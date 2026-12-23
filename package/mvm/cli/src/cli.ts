@@ -44,6 +44,7 @@ import {
   runOneShotInAMachine,
 } from './run-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
+import { runWindowsDevToolsBakeFromEnvironment, } from './windows-dev-tools-template-background-bake.ts';
 
 
 
@@ -137,6 +138,10 @@ async function dispatch(): Promise<void> {
         ...args.argv,
       ],
     },);
+    return;
+  }
+  if (args.cmd === 'bakeWindowsDevTools') {
+    await runWindowsDevToolsBakeFromEnvironment();
     return;
   }
   /**
@@ -281,6 +286,18 @@ async function dispatch(): Promise<void> {
       );
     }
     await backend.removeNetwork({ name: args.name, },);
+  }
+  else if (args.cmd === 'bakeDevToolsTemplate') {
+    if (backend.bakeDevToolsTemplate === undefined) {
+      throw new Error(`the ${kind} backend bakes no local dev-tools template, so there is nothing to bake`,);
+    }
+    await backend.bakeDevToolsTemplate();
+  }
+  else if (args.cmd === 'bakeDevToolsImage') {
+    if (backend.bakeDevToolsImage === undefined) {
+      throw new Error(`the ${kind} backend builds no local Podman dev-tools image, so there is nothing to bake`,);
+    }
+    await backend.bakeDevToolsImage();
   }
   else if (args.cmd
     === 'update')

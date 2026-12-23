@@ -26,7 +26,8 @@ use crate::screen_reading_fixtures::{
 };
 
 /// What:
-/// A late segment value wider than the screen test window, so it wraps onto more rows.
+/// A late segment value wider than the screen test window,
+/// so it wraps onto more rows.
 /// `&str` is borrowed fixed text (sibling:
 /// `String`,
 /// owned and growable).
@@ -44,7 +45,8 @@ pub const OVERFLOW_RESULT: &str = "LATE-OVERFLOW-VALUE-0123456789-ABCDEFGHIJKLMN
 /// `u16` is the pseudo-terminal column type (siblings:
 /// `usize`,
 /// `u32`);
-/// it is wide enough for the fixture's folder row, while the long result is wider.
+/// it is wide enough for the fixture's folder row,
+/// while the long result is wider.
 /// Why:
 /// The folder row stays one row while the longer result wraps and needs inserted rows.
 ///
@@ -85,7 +87,8 @@ pub fn overflow_configuration(run_json: &str) -> String {
 
 /// What:
 /// Builds the configuration with the slow segment alone on the first line
-/// and folder, shell and character on the prompt line.
+/// and folder,
+/// shell and character on the prompt line.
 /// `run_json` is borrowed JSON for the slow segment's command array;
 /// `String` is the owned JSONC configuration text.
 /// Why:
@@ -113,7 +116,8 @@ pub fn wide_result_configuration(run_json: &str) -> String {
 
 /// What:
 /// Finds the lowest screen row holding the shell's prompt marker and prompt character.
-/// `snapshot` is borrowed; `shell_marker` is borrowed;
+/// `snapshot` is borrowed;
+/// `shell_marker` is borrowed;
 /// `Option<usize>` is the zero-based row index or `None` when no prompt row is painted.
 /// Why:
 /// Tests check the current prompt row after rows are inserted above it.
@@ -140,7 +144,9 @@ pub fn find_prompt_row(
 
 /// What:
 /// Waits until the screen shows the shell's prompt row with the cursor resting on it.
-/// `session` is borrowed mutably; `shell_marker` is borrowed; `wait_limit` is copied;
+/// `session` is borrowed mutably;
+/// `shell_marker` is borrowed;
+/// `wait_limit` is copied;
 /// `ScreenSnapshot` is the matching screen.
 /// Why:
 /// Typing and triggering a result need the shell ready at its finished prompt.
@@ -174,9 +180,11 @@ pub fn wait_for_prompt_ready(
 
 /// What:
 /// Checks that the whole result text appears across the screen rows and no row carries `…`.
-/// `snapshot` is borrowed; `result` is borrowed.
+/// `snapshot` is borrowed;
+/// `result` is borrowed.
 /// Why:
-/// Wrapped rows join end to end, so concatenating their trimmed text must hold every character of the result.
+/// Wrapped rows join end to end,
+/// so concatenating their trimmed text must hold every character of the result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,7 +220,9 @@ pub fn assert_result_shown_without_cut(
 /// What:
 /// Sends filler echo commands until the current prompt sits on the screen's bottom row,
 /// and returns the snapshot with that prompt row and cursor.
-/// `session` is borrowed mutably; `shell_marker` is borrowed; `wait_limit` is copied.
+/// `session` is borrowed mutably;
+/// `shell_marker` is borrowed;
+/// `wait_limit` is copied.
 /// Why:
 /// The bottom-row test must start with the prompt on the last screen row so inserting rows needs a scroll first.
 ///

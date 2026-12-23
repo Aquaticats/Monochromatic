@@ -11,7 +11,11 @@ import {
   secondsWithinTheTaskTimeLimit,
 } from './the-time-limit-of-one-task.ts';
 import { IDLE_SECONDS_OF_A_RUN, } from './driver-constants.ts';
-import { parseCommandLine, } from './parse-command-line-options.ts';
+import {
+  type OptionSpecs,
+  parseCommandLine,
+} from './parse-command-line-options.ts';
+import { SHARED_START_OPTION_SPECS, } from './run-settings-of-one-run.ts';
 import {
   MODEL_OF_A_RUN_NAMING_NONE,
   PROVIDER_OF_A_RUN_NAMING_NONE,
@@ -41,6 +45,13 @@ export const WORKTREE_LAUNCHER_USAGE: string =
   'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu-percent=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
     + '[--base=<commit or branch>] [--run=<number>] [--session=<file>] [--provider=<name>] [--model=<name>] [--turn-cap=<n>] '
     + '[--no-enforce-task-time-limit] [--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
+
+/**
+ The options the worktree launcher takes: the shared start options and no option of its own.
+ */
+export const WORKTREE_LAUNCHER_OPTION_SPECS: OptionSpecs = {
+  ...SHARED_START_OPTION_SPECS,
+};
 
 /**
  The branch name that tells the launcher to run in the checkout itself, without making a worktree.
@@ -414,26 +425,7 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
      */
     const { values, } = parseCommandLine({
       commandLine,
-      options: {
-        name: { type: 'string', },
-        branch: { type: 'string', },
-        base: { type: 'string', },
-        prompt: { type: 'string', },
-        'cpu-percent': { type: 'string', },
-        memory: { type: 'string', },
-        tasks: { type: 'string', },
-        wall: { type: 'string', },
-        [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]: { type: 'boolean', },
-        run: { type: 'string', },
-        session: { type: 'string', },
-        provider: { type: 'string', },
-        model: { type: 'string', },
-        'turn-cap': { type: 'string', },
-        'idle-seconds': { type: 'string', },
-        'runs-folder': { type: 'string', },
-        'checkout-folder': { type: 'string', },
-        'wait-for-the-git-wrapper': { type: 'boolean', },
-      },
+      options: WORKTREE_LAUNCHER_OPTION_SPECS,
       usage: WORKTREE_LAUNCHER_USAGE,
       errorOf: worktreeLauncherOptionsErrorOf,
     },);

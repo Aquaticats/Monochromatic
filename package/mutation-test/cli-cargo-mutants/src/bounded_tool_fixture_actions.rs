@@ -29,11 +29,13 @@ use std::path::{
 };
 /// Import thread sleep and durations.
 use std::thread;
+/// Import the duration type of the stalled-child and ceiling modes.
 use std::time::Duration;
 /// Import process spawning for descendant modes.
 use std::process::Command;
 /// Import the fixture directory and runner under test.
 use crate::bounded_tool_fixture_directory::BoundedToolFixture;
+/// Import the fixture runner and its owned request record.
 use crate::bounded_tool_run_fixture::{
     FixtureProgramRequest,
     run_in_fixture,
@@ -51,7 +53,7 @@ use rustix::process::Signal;
 // process.on('SIGTERM', () => {});
 // ```
 unsafe extern "C" {
-    // Set one signal disposition and return the previous value.
+    /// Set one signal disposition and return the previous value.
     fn signal(signal_number: i32, handler: usize) -> usize;
 }
 

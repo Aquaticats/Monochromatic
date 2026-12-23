@@ -11,8 +11,12 @@ Keeping the existing tool plans and comparing the versioned files solves both pr
 Codex implemented the choice in `9b89e6452fa` and `bca236c01b0`.
 The [chooser][chooser] checks the stated requirement against the repository baseline,
 even on the development machine where `getconf GNU_LIBC_VERSION` printed `glibc 2.44`.
-The checks cover numeric ordering, the exact limit, a newer version, malformed requirements,
-explicit filters, other architectures and a tie between different programs.
+The checks cover numeric ordering,
+the exact limit,
+a newer version,
+malformed requirements,
+explicit filters,
+other architectures and a tie between different programs.
 The full `//package/chromapm/cli:test` run passed 1,576 tests and skipped eight.
 The package's `lint.clippy` target passed.
 
@@ -34,7 +38,8 @@ against its source commit `d61be559ce6`.
 Its newest numeric glibc symbol was 2.39.
 The extracted program printed `chromapm 0.3.0-alpha.12` and its update help on Ubuntu 24.04.
 This check covers the named binaries and release configuration.
-It does not certify all third-party downloads, particularly those with no declared requirement in the name.
+It does not certify all third-party downloads,
+particularly those with no declared requirement in the name.
 No separate owner review of the implementation is recorded.
 
 [issue]: https://github.com/Aquaticats/Monochromatic/issues/7147

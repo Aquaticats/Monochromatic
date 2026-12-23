@@ -24,6 +24,14 @@
 
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Imports the lines and labels an old copy or an older managed copy is reported with.
+use super::words_about_an_old_copy::{
+    failure_label,
+    kept_warning,
+    loser_copy_kept_by_processes,
+    loser_kept_warning,
+    loser_label,
+};
 /// Imports `atomic_symlink` from `super::install_support`.
 use super::install_support::atomic_symlink;
 /// Imports `is_executable` from `super::layout`.
@@ -79,22 +87,6 @@ pub struct OldCopyOutcome {
     pub failed: Vec<(String, String)>,
 }
 
-/// The warning for an old copy that stays.
-fn kept_warning(
-    plan: &OldCopyPlan,
-    reason: &str,
-) -> String {
-    return format!(
-        "old copy {} of {} is kept (it is not the one `install` put there): {reason}",
-        shown_in_a_sentence(&plan.path),
-        plan.tool_id
-    );
-}
-
-/// The label of a failure about one old copy.
-fn failure_label(plan: &OldCopyPlan) -> String {
-    return format!("old copy {}", shown_in_a_sentence(&plan.path));
-}
 
 /// Re-points one link,
 /// recording the line or the failure under `label`.
@@ -194,53 +186,6 @@ fn apply_plan(
     }
 }
 
-/// The label of a failure about the older copies of one tool in one root.
-fn loser_label(plan: &LoserPlan) -> String {
-    return format!(
-        "older managed copy of {} in {}",
-        plan.tool_id,
-        shown_in_a_sentence(&plan.root)
-    );
-}
-
-/// The warning for older managed copies that stay.
-fn loser_kept_warning(
-    plan: &LoserPlan,
-    reason: &str,
-) -> String {
-    return format!(
-        "older managed copy of {} in {} is kept ({} in {} runs): {reason}",
-        plan.tool_id,
-        shown_in_a_sentence(&plan.root),
-        plan.winner_version,
-        shown_in_a_sentence(&plan.winner_root)
-    );
-}
-
-/// The warning for one older managed version that stays because a process still executes or maps it.
-/// Why:
-/// The line names the version's directory and how many processes hold it,
-/// so a person can see which copy stayed and when a later install removes it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function loser_copy_kept_by_processes(plan: LoserPlan, copy: LoserCopy, count: number): string
-/// ```
-fn loser_copy_kept_by_processes(
-    plan: &LoserPlan,
-    copy: &LoserCopy,
-    count: usize,
-) -> String {
-    return format!(
-        "older managed copy {} of {} in {} is kept ({} in {} runs): {}; a later install removes it once none does",
-        shown_in_a_sentence(&copy.directory),
-        plan.tool_id,
-        shown_in_a_sentence(&plan.root),
-        plan.winner_version,
-        shown_in_a_sentence(&plan.winner_root),
-        processes_still_using_it(count)
-    );
-}
 
 /// What:
 /// Applies the plan for the older managed copies of one tool in one root:

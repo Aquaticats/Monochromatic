@@ -6,7 +6,8 @@
 //! and the ordered manifest try.
 //! Why:
 //! The package segment answers from the first manifest that gives a version,
-//! so each ecosystem's parser, fallback and malformed input needs its own fixture folder.
+//! so each ecosystem's parser,
+//! fallback and malformed input needs its own fixture folder.
 
 mod c_gradle_terraform_package_fixtures;
 
@@ -42,7 +43,8 @@ use crate::c_gradle_terraform_package_fixtures::ScratchFolder;
 use crate::c_gradle_terraform_package_fixtures::fresh_cancellation;
 use crate::c_gradle_terraform_package_fixtures::write_file;
 
-/// The shared cleaner removes every double quote, trims whitespace and strips a leading `v`.
+/// The shared cleaner removes every double quote,
+/// trims whitespace and strips a leading `v`.
 #[test]
 fn package_version_cleanup_and_formatter_handle_each_shape() {
     assert_eq!(clean_a_package_version("\"v1.2.3\""), "1.2.3");
@@ -51,7 +53,8 @@ fn package_version_cleanup_and_formatter_handle_each_shape() {
     assert_eq!(starship_package_version("\" 1.2.3 \""), "v1.2.3");
 }
 
-/// The Cargo getter covers a plain version, both workspace forms and each failure shape.
+/// The Cargo getter covers a plain version,
+/// both workspace forms and each failure shape.
 #[test]
 fn cargo_toml_version_shapes() {
     let scratch = ScratchFolder::new();
@@ -199,7 +202,9 @@ fn nimble_version_runs_only_with_nimble_extension() {
     );
 }
 
-/// `package.json` covers ordinary versions, private packages, the null text and both semantic placeholders.
+/// `package.json` covers ordinary versions,
+/// private packages,
+/// the null text and both semantic placeholders.
 #[test]
 fn package_json_version_rules() {
     let scratch = ScratchFolder::new();
@@ -332,7 +337,9 @@ fn deno_and_jsr_manifests_try_each_name_in_order() {
     assert_eq!(read_the_deno_or_jsr_version(&none), None);
 }
 
-/// `pyproject.toml` covers static PEP 621, hatchling dynamic paths, Poetry and malformed input.
+/// `pyproject.toml` covers static PEP 621,
+/// hatchling dynamic paths,
+/// Poetry and malformed input.
 #[test]
 fn pyproject_toml_version_sources() {
     let scratch = ScratchFolder::new();
@@ -501,7 +508,9 @@ fn composer_and_vpkg_versions() {
     assert_eq!(read_the_vpkg_version(&missing), None);
 }
 
-/// Gradle manifests prefer `gradle.properties`, then `build.gradle`, then `build.gradle.kts`.
+/// Gradle manifests prefer `gradle.properties`,
+/// then `build.gradle`,
+/// then `build.gradle.kts`.
 #[test]
 fn gradle_manifest_versions_follow_starship_order() {
     let scratch = ScratchFolder::new();
@@ -725,7 +734,9 @@ fn meson_build_version_shapes() {
     assert_eq!(read_the_meson_build_version(&missing), None);
 }
 
-/// The V, Scala, R and Zig manifests each match their Starship pattern.
+/// The V,
+/// Scala,
+/// R and Zig manifests each match their Starship pattern.
 #[test]
 fn small_text_manifest_versions_follow_their_patterns() {
     let scratch = ScratchFolder::new();

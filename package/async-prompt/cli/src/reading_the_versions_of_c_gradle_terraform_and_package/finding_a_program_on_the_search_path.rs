@@ -28,8 +28,10 @@ use std::env;
 /// What:
 /// `OsStr` is a borrowed text in the operating system's encoding,
 /// which need not be valid UTF-8.
-/// Its siblings are `OsString`, which owns such text,
-/// and `str`, which is always valid UTF-8.
+/// Its siblings are `OsString`,
+/// which owns such text,
+/// and `str`,
+/// which is always valid UTF-8.
 /// Why:
 /// A `PATH` value may hold bytes that are not UTF-8,
 /// and `split_paths` takes it as an `OsStr`.

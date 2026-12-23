@@ -26,6 +26,7 @@ import {
   type WindowsImageSpec,
   WINDOWS_DESKTOP_AUTOLOGON_COUNT,
   WINDOWS_DESKTOP_USER_NAME,
+  WINDOWS_PLAIN_IMAGES,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -99,7 +100,7 @@ await describe({
       name: 'the windows-desktop registry entry',
       children: [
         it({
-          name: 'sits beside windows with WIM image 2, its own template file and the same evaluation ISO',
+          name: 'sits beside windows with WIM image 2, its own dev-tools template and the same evaluation ISO',
           fn: async () => {
             /**
              The desktop registry entry.
@@ -112,7 +113,10 @@ await describe({
 
             expect(desktop.imageIndex,).toBe(2,);
             expect(desktop.desktopExperience,).toBe(true,);
-            expect(desktop.templateFileName,).toBe('template-windows-desktop.qcow2',);
+            expect(desktop.templateFileName,).toBe('template-windows-desktop-dev-tools.qcow2',);
+            expect(desktop.plainImageName,).toBe('windows-desktop-plain',);
+            expect(desktop.devToolsLayer,).toBe(true,);
+            expect(desktop.templateNameCarriesDigest,).toBe(true,);
             expect(desktop.diskSize,).toBe('64G',);
             expect(desktop.fileName,).toBe(core.fileName,);
             expect(desktop.url,).toBe(core.url,);
@@ -120,10 +124,21 @@ await describe({
             expect(desktop.osFamily,).toBe('windows',);
             expect(desktop.defaultUser,).toBe('Administrator',);
             expect(desktop.shell,).toBe('powershell.exe',);
+            /**
+             The plain desktop entry whose template the layer stands on.
+             */
+            const plain = WINDOWS_PLAIN_IMAGES['windows-desktop-plain'];
+            expect(plain,).toBeDefined();
+            if ((plain !== undefined) && (plain.osFamily === 'windows')) {
+              expect(plain.templateFileName,).toBe('template-windows-desktop.qcow2',);
+              expect(plain.desktopExperience,).toBe(true,);
+              expect(plain.diskSize,).toBe('64G',);
+              expect(plain.devToolsLayer,).toBeUndefined();
+            }
           },
         },),
         it({
-          name: 'leaves the Server Core image on WIM image 1 with its own template and 40G disk',
+          name: 'leaves the Server Core image on WIM image 1 with its own dev-tools template and 40G disk',
           fn: async () => {
             /**
              The Server Core registry entry.
@@ -131,9 +146,20 @@ await describe({
             const core = coreWindows();
 
             expect(core.imageIndex,).toBe(1,);
-            expect(core.templateFileName,).toBe('template-windows.qcow2',);
+            expect(core.templateFileName,).toBe('template-windows-dev-tools.qcow2',);
+            expect(core.plainImageName,).toBe('windows-plain',);
+            expect(core.devToolsLayer,).toBe(true,);
             expect(core.desktopExperience,).toBeUndefined();
             expect(core.diskSize,).toBeUndefined();
+            /**
+             The plain Server Core entry whose template the layer stands on.
+             */
+            const plain = WINDOWS_PLAIN_IMAGES['windows-plain'];
+            expect(plain,).toBeDefined();
+            if ((plain !== undefined) && (plain.osFamily === 'windows')) {
+              expect(plain.templateFileName,).toBe('template-windows.qcow2',);
+              expect(plain.devToolsLayer,).toBeUndefined();
+            }
             expect(guestAllocation({
               guest: guestOfImage({
                 resolved: {

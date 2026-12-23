@@ -138,16 +138,14 @@ export async function prepareRunCommitPlan({
      */
     const {
       androidDigest,
-      digest,
       pins,
     } = await readToolchainPins({ root: needs.lockRoot, },);
-    return runCommitPreparationScriptOf({
+    return await runCommitPreparationScriptOf({
       androidDigest,
-      digest,
       needsAndroidSdk: needs.needsAndroidSdk,
-      needsCCompiler: needs.needsCCompiler,
       needsWorkspace: needs.needsWorkspace,
       pins,
+      root: needs.lockRoot,
     },);
   })();
   /**

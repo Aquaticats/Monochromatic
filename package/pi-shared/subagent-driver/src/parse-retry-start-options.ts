@@ -5,12 +5,15 @@
  @module
  */
 
-import { parseCommandLine, } from './parse-command-line-options.ts';
+import {
+  type OptionSpecs,
+  parseCommandLine,
+} from './parse-command-line-options.ts';
+import { POOL_GATE_OPTION_SPECS, } from './parse-pool-gate-options.ts';
 import {
   type RequiredOption,
   requiredSeconds,
 } from './required-option-values.ts';
-import { TASK_TIME_LIMIT_NOT_ENFORCED_OPTION, } from './the-time-limit-of-one-task.ts';
 
 /**
  The command's command line, for the error message.
@@ -24,12 +27,28 @@ export const RETRY_START_USAGE =
 const SEPARATOR = '--';
 
 /**
+ The options the retrying start alone reads, which it takes wherever they stand and never hands to the pool gate.
+ */
+export const RETRY_START_OWN_OPTION_SPECS: OptionSpecs = {
+  'deadline-seconds': { type: 'string', },
+  'period-seconds': { type: 'string', },
+};
+
+/**
+ The options the retrying start accepts: its own durations, then every option the pool gate takes.
+ */
+export const RETRY_START_OPTION_SPECS: OptionSpecs = {
+  ...RETRY_START_OWN_OPTION_SPECS,
+  ...POOL_GATE_OPTION_SPECS,
+  // The pool gate takes an empty --session-of and refuses it in its own sentence. The retrying start only forwards the gate's
+  // words and never reads that value, so its parser refuses an empty one before forwarding. Keep the difference beside the option.
+  'session-of': { type: 'string', },
+};
+
+/**
  This command's own options, which it reads wherever they stand and never hands to the pool gate.
  */
-const OWN_OPTIONS: readonly string[] = [
-  'deadline-seconds',
-  'period-seconds',
-];
+const OWN_OPTIONS: readonly string[] = Object.keys(RETRY_START_OWN_OPTION_SPECS,);
 
 /**
  A command line the retrying start cannot use.
@@ -198,31 +217,7 @@ export function parseRetryStartOptions(commandLine: readonly string[],): RetrySt
     commandLine: commandLine.filter(function isNoSeparator(word,) {
       return word !== SEPARATOR;
     },),
-    options: {
-      'deadline-seconds': { type: 'string', },
-      'period-seconds': { type: 'string', },
-      name: { type: 'string', },
-      branch: { type: 'string', },
-      base: { type: 'string', },
-      prompt: { type: 'string', },
-      cpu: { type: 'string', },
-      'cpu-percent': { type: 'string', },
-      memory: { type: 'string', },
-      tasks: { type: 'string', },
-      wall: { type: 'string', },
-      [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]: { type: 'boolean', },
-      run: { type: 'string', },
-      session: { type: 'string', },
-      provider: { type: 'string', },
-      model: { type: 'string', },
-      'turn-cap': { type: 'string', },
-      'idle-seconds': { type: 'string', },
-      'runs-folder': { type: 'string', },
-      'checkout-folder': { type: 'string', },
-      'wait-for-the-git-wrapper': { type: 'boolean', },
-      'session-of': { type: 'string', },
-      'counts-only': { type: 'boolean', },
-    },
+    options: RETRY_START_OPTION_SPECS,
     usage: RETRY_START_USAGE,
     errorOf: retryStartOptionsErrorOf,
   },);

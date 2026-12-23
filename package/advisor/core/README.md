@@ -314,7 +314,8 @@ so a ledger written under this order counts each shortened re-ask and its outcom
   the focused question,
   or the project instructions.
   What was dropped is said to the model with `CONTEXT_TRUNCATION_MARKER`
-  from `package/advisor/evidence-size`, the marker a cut transcript already carries.
+  from `package/advisor/evidence-size`,
+  the marker a cut transcript already carries.
 - By the refusal's own numbers where it states them.
   `@monochromatic-dev/advisor-evidence-size` reads a limit,
   a size the provider counted,

@@ -4,11 +4,13 @@
 //! with the async-prompt hook from `async-prompt init pwsh`:
 //! a slow result repaints with no key pressed,
 //! typed text stays,
-//! Enter, an empty Enter and the shell's exit leave no worker process behind,
+//! Enter,
+//! an empty Enter and the shell's exit leave no worker process behind,
 //! and a command of several lines keeps its worker until the line is accepted.
 //! Why:
 //! The accepted design promises those screen and process outcomes for PowerShell on Windows,
-//! and only real ConPTY bytes, an emulated terminal and real processes show them.
+//! and only real ConPTY bytes,
+//! an emulated terminal and real processes show them.
 
 mod windows_powershell_hook_fixtures;
 
@@ -16,7 +18,8 @@ mod windows_powershell_hook_fixtures;
 /// What:
 /// `ScreenSnapshot` holds one moment's screen rows and cursor position.
 /// Why:
-/// The tests read rows and the cursor to check prompts, results and typed text.
+/// The tests read rows and the cursor to check prompts,
+/// results and typed text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,7 +29,8 @@ use crate::windows_powershell_hook_fixtures::ScreenSnapshot;
 
 /// Import the screen session type.
 /// What:
-/// `ScreenSession` types keys, waits on screens and finishes the real PowerShell.
+/// `ScreenSession` types keys,
+/// waits on screens and finishes the real PowerShell.
 /// Why:
 /// Every test drives a real shell through its pseudo-console.
 ///
@@ -38,9 +42,11 @@ use crate::windows_powershell_hook_fixtures::ScreenSession;
 
 /// Import the disposable Windows fixture type.
 /// What:
-/// `WindowsPwshScratch` makes disposable folders, a copied program and an environment.
+/// `WindowsPwshScratch` makes disposable folders,
+/// a copied program and an environment.
 /// Why:
-/// No test touches a real home, configuration or running worker.
+/// No test touches a real home,
+/// configuration or running worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,8 +56,10 @@ use crate::windows_powershell_hook_fixtures::WindowsPwshScratch;
 
 /// Import the helper test names and syntax.
 /// What:
-/// `RESULT_HELPER_TEST_NAME`, `STAY_ALIVE_HELPER_TEST_NAME`, `GRANDCHILD_HELPER_TEST_NAME`
-/// name the spawned helper tests; `RESULT_MARKER` prefixes the result text;
+/// `RESULT_HELPER_TEST_NAME`,
+/// `STAY_ALIVE_HELPER_TEST_NAME`,
+/// `GRANDCHILD_HELPER_TEST_NAME` name the spawned helper tests;
+/// `RESULT_MARKER` prefixes the result text;
 /// `SLOW_SWITCH_VARIABLE` and `SLOW_VALUE_VARIABLE` configure the helpers.
 /// Why:
 /// The configuration runs the test binary itself as its slow segments.
@@ -110,7 +118,8 @@ fn test_executable() -> PathBuf {
 }
 
 /// What:
-/// Builds one segment JSON object with its switch, command and result output pattern.
+/// Builds one segment JSON object with its switch,
+/// command and result output pattern.
 /// Why:
 /// Both slow segment configurations share the same JSON shape and escaping.
 ///
@@ -197,7 +206,8 @@ fn keep_only_configuration(test_executable: &Path) -> String {
 /// What:
 /// Finds the lowest row holding PowerShell's shell marker and prompt character.
 /// Why:
-/// The current prompt is the lowest such row, and its row above holds the segment row.
+/// The current prompt is the lowest such row,
+/// and its row above holds the segment row.
 fn prompt_row(snapshot: &ScreenSnapshot) -> Option<usize> {
     // `rposition` looks from the bottom of the screen for the current prompt row.
     return snapshot
@@ -230,7 +240,8 @@ fn wait_for_hooked_prompt(session: &mut ScreenSession) -> ScreenSnapshot {
 /// What:
 /// Waits until a different worker tree's line appears after one known worker number.
 /// Why:
-/// A new prompt starts its own worker, so the test waits for a second worker number distinct from the first.
+/// A new prompt starts its own worker,
+/// so the test waits for a second worker number distinct from the first.
 fn wait_for_next_worker_tree(
     pids_path: &Path,
     previous_worker: u32,

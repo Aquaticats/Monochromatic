@@ -1,7 +1,9 @@
 #![allow(dead_code)]
 //! What:
 //! Shared fixtures for the worker tests:
-//! disposable homes, runtime folders, stand-in commands,
+//! disposable homes,
+//! runtime folders,
+//! stand-in commands,
 //! throwaway Git repositories and a real `bash --norc --noprofile` session that starts a worker.
 //! Why:
 //! No test may write under `/tmp` or touch a real home,
@@ -55,7 +57,9 @@ use std::ffi::OsString;
 
 /// Import the file functions.
 /// What:
-/// `fs` is the standard library part that makes folders, writes files, sets modes and removes folders.
+/// `fs` is the standard library part that makes folders,
+/// writes files,
+/// sets modes and removes folders.
 /// Why:
 /// Each fixture creates disposable folders and scripts and removes them when it drops.
 ///
@@ -84,7 +88,8 @@ use std::io::{
 /// What:
 /// `PermissionsExt` adds numeric modes such as `0o700` and `0o755` to file and folder permissions.
 /// Why:
-/// The runtime folder stands in for `$XDG_RUNTIME_DIR`, which only its owner may enter,
+/// The runtime folder stands in for `$XDG_RUNTIME_DIR`,
+/// which only its owner may enter,
 /// and a stand-in command must carry an execute bit.
 ///
 /// In TS you'd write (pseudocode):
@@ -180,7 +185,8 @@ const START_A_WORKER_LIKE_A_HOOK: &str = include_str!("start_a_worker_like_a_hoo
 /// `u32` is the whole number type `Permissions::from_mode` takes;
 /// its siblings `u64` and `i32` would need conversions first.
 /// Why:
-/// The runtime folder stands in for `$XDG_RUNTIME_DIR`, which the design says only the owner may enter.
+/// The runtime folder stands in for `$XDG_RUNTIME_DIR`,
+/// which the design says only the owner may enter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -236,7 +242,8 @@ const INITIAL_FILE_CONTENT: &str = "initial\n";
 /// What:
 /// The author email every fixture repository uses.
 /// Why:
-/// A throwaway commit needs an identity; this address is made up for tests.
+/// A throwaway commit needs an identity;
+/// this address is made up for tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,7 +254,8 @@ const TEST_AUTHOR_EMAIL: &str = "worker-test@example.com";
 /// What:
 /// The author name every fixture repository uses.
 /// Why:
-/// A throwaway commit needs a name; this one is made up for tests.
+/// A throwaway commit needs a name;
+/// this one is made up for tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -268,9 +276,12 @@ const TEST_AUTHOR_NAME: &str = "Worker Test";
 const TEST_SCRATCH_FOLDER: &str = "worker-test-scratch";
 
 /// What:
-/// One disposable fixture folder with its own home, runtime, configuration and state folders.
+/// One disposable fixture folder with its own home,
+/// runtime,
+/// configuration and state folders.
 /// Why:
-/// Tests share one helper so no fixture touches a real home, real runtime folder or the system temporary folder.
+/// Tests share one helper so no fixture touches a real home,
+/// real runtime folder or the system temporary folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -282,7 +293,8 @@ const TEST_SCRATCH_FOLDER: &str = "worker-test-scratch";
 pub struct WorkerScratch {
     /// What:
     /// The root folder of all this fixture's files.
-    /// `PathBuf` owns the path; `&Path` could not be stored in the struct.
+    /// `PathBuf` owns the path;
+    /// `&Path` could not be stored in the struct.
     /// Why:
     /// Every fixture folder and file is built under this root.
     path: PathBuf,
@@ -314,7 +326,9 @@ pub struct WorkerScratch {
     /// What:
     /// The complete environment handed to the worker binary and fixture Git runs.
     /// Why:
-    /// Every child gets its own home, runtime, config and state folders and no session bus.
+    /// Every child gets its own home,
+    /// runtime,
+    /// config and state folders and no session bus.
     environment: BTreeMap<OsString, OsString>,
 }
 
@@ -531,7 +545,8 @@ impl WorkerScratch {
     /// What:
     /// Borrows the fixture root folder.
     /// Why:
-    /// Tests join names onto it for working folders, configuration files and markers.
+    /// Tests join names onto it for working folders,
+    /// configuration files and markers.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -569,7 +584,8 @@ impl WorkerScratch {
 
     /// What:
     /// Gives the folder under `XDG_STATE_HOME` where the worker writes folder state.
-    /// `PathBuf` owns the joined path; its sibling `&Path` would borrow from this fixture.
+    /// `PathBuf` owns the joined path;
+    /// its sibling `&Path` would borrow from this fixture.
     /// Why:
     /// A natural-end test checks the last shown value stored there after the worker removed its results folder.
     ///
@@ -587,7 +603,8 @@ impl WorkerScratch {
     /// What:
     /// Gives the environment map handed to every fixture child.
     /// Why:
-    /// The worker binary starts with exactly these variables, with its own home and no session bus.
+    /// The worker binary starts with exactly these variables,
+    /// with its own home and no session bus.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -627,7 +644,8 @@ impl WorkerScratch {
     /// What:
     /// Makes a folder below the fixture root and returns its path.
     /// Why:
-    /// Working folders, marker folders and repository roots are built inside the disposable fixture.
+    /// Working folders,
+    /// marker folders and repository roots are built inside the disposable fixture.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -645,9 +663,11 @@ impl WorkerScratch {
     }
 
     /// What:
-    /// Writes a file below the fixture, making its parent folders first.
+    /// Writes a file below the fixture,
+    /// making its parent folders first.
     /// Why:
-    /// Tests place marker files, configuration files and hook scripts at known paths.
+    /// Tests place marker files,
+    /// configuration files and hook scripts at known paths.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -685,7 +705,9 @@ impl WorkerScratch {
     /// What:
     /// Writes one executable stand-in command into the fixture's `bin` folder.
     /// What in detail:
-    /// The file starts with `#!/bin/sh`, then the given body, and is given `0755`.
+    /// The file starts with `#!/bin/sh`,
+    /// then the given body,
+    /// and is given `0755`.
     /// Why:
     /// A configured tool-version entry finds and runs this stand-in command on the fixture's `PATH`.
     ///
@@ -870,7 +892,9 @@ impl WorkerScratch {
 
     /// What:
     /// Starts a real `bash --norc --noprofile` session that runs `async-prompt start` the way a hook would.
-    /// `mode` is `hold`, `close` or `exit`; `wait_file` pauses the script until that marker file has text.
+    /// `mode` is `hold`,
+    /// `close` or `exit`;
+    /// `wait_file` pauses the script until that marker file has text.
     /// Why:
     /// The worker's liveness pipe and group ending are tested through an actual shell holding the pipe.
     ///
@@ -957,7 +981,8 @@ impl Drop for WorkerScratch {
     /// What:
     /// Removes the fixture folder and everything inside it when the test ends.
     /// Why:
-    /// A failed assertion still drops the fixture, so no test leaves folders under the build directory.
+    /// A failed assertion still drops the fixture,
+    /// so no test leaves folders under the build directory.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -994,7 +1019,8 @@ pub struct BashWorker {
     stdin: Option<ChildStdin>,
     /// The results folder path `start` printed.
     results_folder: PathBuf,
-    /// Whether the test already waited for the bash process, so drop does not wait again.
+    /// Whether the test already waited for the bash process,
+    /// so drop does not wait again.
     waited: bool,
 }
 
@@ -1015,7 +1041,8 @@ impl BashWorker {
     /// What:
     /// Closes the test's end of the script's standard input pipe.
     /// Why:
-    /// After the script's `cat` sees end of file, it closes the shell's liveness pipe in `hold` mode,
+    /// After the script's `cat` sees end of file,
+    /// it closes the shell's liveness pipe in `hold` mode,
     /// or lets the shell exit in `close` mode.
     ///
     /// In TS you'd write (pseudocode):
@@ -1107,7 +1134,8 @@ impl Drop for BashWorker {
 }
 
 /// What:
-/// Waits until `condition` is true or the given limit passes, failing the test on the deadline.
+/// Waits until `condition` is true or the given limit passes,
+/// failing the test on the deadline.
 /// `Duration` is the span of time the wait may take;
 /// its siblings `Instant` and `SystemTime` are moments rather than spans.
 /// Why:
@@ -1156,10 +1184,13 @@ pub fn wait_for(
 }
 
 /// What:
-/// Lists the process numbers whose process group is `group`, by reading `/proc`.
-/// `i32` is the process number type Linux uses; its siblings `u32` and `pid_t` aliases would need conversions.
+/// Lists the process numbers whose process group is `group`,
+/// by reading `/proc`.
+/// `i32` is the process number type Linux uses;
+/// its siblings `u32` and `pid_t` aliases would need conversions.
 /// Why:
-/// Closing the liveness pipe must leave no process in the worker's group, Git's own children included.
+/// Closing the liveness pipe must leave no process in the worker's group,
+/// Git's own children included.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1320,7 +1351,8 @@ pub fn group_has_process_named(
 }
 
 /// What:
-/// Reads a marker file's text into a string, waiting until it exists and is non-empty.
+/// Reads a marker file's text into a string,
+/// waiting until it exists and is non-empty.
 /// Why:
 /// Stand-in scripts and Git hooks write process numbers and their group into marker files before sleeping.
 ///

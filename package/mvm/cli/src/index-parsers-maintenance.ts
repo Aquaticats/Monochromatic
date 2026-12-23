@@ -99,6 +99,63 @@ export const removeNetworkCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
+ Parser for `bake-windows-dev-tools` (hidden), which a create starts in a user
+ unit of its own
+ */
+export const bakeWindowsDevToolsCmd: SubcommandParser = command(
+  'bake-windows-dev-tools',
+  map(
+    object({},),
+    function toBakeWindowsDevToolsArgs(): MvmArgs {
+      return { cmd: 'bakeWindowsDevTools', };
+    },
+  ),
+  {
+    brief: message`Bake one Windows dev-tools layer template beside the create that started it`,
+    hidden: true,
+  },
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `bake-dev-tools-template` (hidden), which a create starts in a
+ user unit of its own
+ */
+export const bakeDevToolsTemplateCmd: SubcommandParser = command(
+  'bake-dev-tools-template',
+  map(
+    object({},),
+    function toBakeDevToolsTemplateArgs(): MvmArgs {
+      return { cmd: 'bakeDevToolsTemplate', };
+    },
+  ),
+  {
+    brief: message`Bake one local dev-tools template in the background unit a create starts`,
+    hidden: true,
+  },
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `bake-dev-tools-image` (hidden), which a create starts in a user
+ unit of its own
+ */
+export const bakeDevToolsImageCmd: SubcommandParser = command(
+  'bake-dev-tools-image',
+  map(
+    object({},),
+    function toBakeDevToolsImageArgs(): MvmArgs {
+      return { cmd: 'bakeDevToolsImage', };
+    },
+  ),
+  {
+    brief: message`Bake one local Podman dev-tools image in the background unit a create starts`,
+    hidden: true,
+  },
+);
+
+/**
+ TODO: deprecate Optique
  Parser for `update` -- re-downloads and rebuilds all template images
  */
 export const updateCmd: SubcommandParser = command(

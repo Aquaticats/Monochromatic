@@ -338,9 +338,11 @@ fn the_acknowledge_subcommand_acknowledges_the_journal_the_refusal_named() {
 /// only the length is set.
 /// A file system whose maximum file size is smaller than that (ext4's)
 /// gets a tmpfs mounted at the fixture root inside a private user and mount namespace,
-/// because tmpfs's maximum is `MAX_LFS_FILESIZE`, `LLONG_MAX` on 64-bit
+/// because tmpfs's maximum is `MAX_LFS_FILESIZE`,
+/// `LLONG_MAX` on 64-bit
 /// (`include/linux/fs.h:1325`).
-/// Where this host lets no such namespace, the control says by the package's line that it did not run.
+/// Where this host lets no such namespace,
+/// the control says by the package's line that it did not run.
 #[test]
 fn kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse() {
     // What:    `in_a_fixture_root_taking_a_huge_sparse_length` answers whether this half may make the huge sparse entries

@@ -58,6 +58,52 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Waiting off the priority path: how async-prompt reaches `PATH` on Windows (written 2026-12-21T15:03:55-05:00)
+
+The owner is trying async-prompt in bash on Linux;
+this waits until that settles.
+async-prompt's PowerShell hook on Windows is built and tested in a Windows guest (merged 2026-12-21),
+and finds the program with `Get-Command async-prompt`,
+so a person on Windows needs `async-prompt.exe` on `PATH`.
+What stands today:
+`chromapm` does not run on Windows
+(`package/chromapm/cli/README.md`:
+"Windows is no host at all,
+because the crate runs on `std::os::unix` systems only"),
+and async-prompt's releases build Linux archives only,
+while the same publish workflow builds Windows archives for other crates (`.github/workflows/cargo-publish.yml`,
+the `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` targets).
+
+Options,
+ranked:
+Windows archives,
+placed by hand > a Scoop manifest > `chromapm` on Windows.
+
+- Windows archives placed by hand:
+  async-prompt's releases also build `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` archives,
+  and the README says to put `async-prompt.exe` in a folder on `PATH`.
+  Pros:
+  small,
+  uses what the workflow already does for other crates.
+  Cons:
+  every update is by hand.
+  It ranks first because it makes Windows usable at once with the least new machinery.
+- A Scoop manifest in a bucket this repository keeps:
+  `scoop install` and `scoop update` place and update it.
+  Pros:
+  updates without handwork.
+  Cons:
+  a bucket to keep and publish,
+  and Scoop on the Windows machine.
+  It ranks below the archives because it needs them anyway and adds a channel to keep.
+- `chromapm` on Windows:
+  the machine-global toolchain grows a Windows host.
+  Pros:
+  one install route on every system.
+  Cons:
+  the largest change by far,
+  across a tool that is Unix-only by design today.
+
 ## Shared Search on UniFFI's JNI backend: questions that wait for their step (written 2026-12-20T11:36:21-05:00)
 
 Nothing waits for these today.

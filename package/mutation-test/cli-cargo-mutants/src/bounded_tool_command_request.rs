@@ -33,6 +33,7 @@ use std::collections::BTreeMap;
 /// Import owned program,
 /// argument and path text.
 use std::ffi::OsString;
+/// Import the owned working-directory path type.
 use std::path::PathBuf;
 /// Import durations for the deadline.
 use std::time::Duration;

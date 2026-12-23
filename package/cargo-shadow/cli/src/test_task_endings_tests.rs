@@ -900,7 +900,9 @@ fn a_whole_run_that_passed_ends_with_zero() {
 
 /// What:
 /// `fn a_delegated_run_that_left_out_failed_tests_keeps_the_suite_accounting_exact()` drives the gate path where the host
-/// answers the question with 0, two tests fail by naming themselves not run, and a passing control prints the same wording.
+/// answers the question with 0,
+/// two tests fail by naming themselves not run,
+/// and a passing control prints the same wording.
 /// Why:
 /// The push-check task on GitHub's runner takes this path;
 /// a passing control that prints the not-run line must not be listed as left out or count toward the accounting.

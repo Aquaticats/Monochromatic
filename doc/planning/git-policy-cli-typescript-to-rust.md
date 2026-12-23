@@ -4,7 +4,8 @@ The [accepted decisions](../decision/git-wrapper-typescript-port-and-current-sco
 The owner accepted them at 2026-11-07T22:23:31-05:00 for work after the layout move.
 The layout was declared finished on 2026-12-10.
 The owner confirmed the entire current package on 2026-12-21.
-See [current work](git-wrapper-rust-port-current-work.md) for counts, holds and proof.
+See [current work](git-wrapper-rust-port-current-work.md) for counts,
+holds and proof.
 The November plan records the tools and file names at proposal time.
 First drafted 2026-11-07T17:06:00-05:00 and revised after two cross-vendor review runs at 2026-11-07T17:40:00-05:00,
 on a worktree of `6e8521c8fa` (the merge that put the wrapper on tokio).

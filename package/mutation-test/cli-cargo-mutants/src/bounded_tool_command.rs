@@ -350,9 +350,9 @@ pub async fn run_bounded_command_awaiting(
 /// ```
 enum WaitStep {
     /// The wait answered with an exit status or an error.
-    Finished(std::io::Result<ExitStatus>),
+    Finished(/** The exit status or the wait error. */ std::io::Result<ExitStatus>),
     /// The deadline passed with the child still waiting.
-    Deadline(Duration),
+    Deadline(/** The bound that expired while the child still ran. */ Duration),
 }
 
 /// What:

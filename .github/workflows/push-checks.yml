@@ -655,12 +655,9 @@ jobs:
 # Three crates and their tests build here at once. With debugging data and incremental caches that filled a disk of 50 GB on
 # a rented machine, so Cargo's settings turn both off. A file carries them, because Pants hands a task only the environment
 # variables its target names.
-        run: |
-          mkdir --parents "${CARGO_HOME:-$HOME/.cargo}"
-          printf '%s\n' '[build]' 'incremental = false' '[profile.dev]' 'debug = 0' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
-          cargo fetch --locked --manifest-path package/git-policy/cli.container-tests/Cargo.toml
-          cargo fetch --locked --manifest-path package/git-policy/cli.e2e/Cargo.toml
-          cargo fetch --locked --manifest-path package/git-policy/cli.mutation/Cargo.toml
+# The file write and the three fetches are one tested Node program
+# (package/monorepo-task/core-exec/src/ci-push-checks-fetch-locked-crates.ts).
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-fetch-locked-crates.ts
       - name: Run the fast-subset tasks this push selected
 # One loop, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every selected task
 # starts whatever the tasks before it did, and the step publishes which of them passed, so each task keeps its own
