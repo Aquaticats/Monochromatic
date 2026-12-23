@@ -81,10 +81,7 @@ class PeakSweepService : Service() {
     /** Marks this process as needing the peak cache before the service runs any sweep. */
     override fun onCreate() {
         super.onCreate()
-        ProcessStartCacheGate.needCache()
-        // The measuring service may be the first to need the chosen folder's levels; it returns at once.
-        MusicFolderProcessOwner.followRememberedFolder(this)
-    }
+        ProcessStartCacheGate.needCache()    }
 
     /** Bound clients are not supported; this service is start-only. */
     override fun onBind(intent: Intent?): IBinder? = null

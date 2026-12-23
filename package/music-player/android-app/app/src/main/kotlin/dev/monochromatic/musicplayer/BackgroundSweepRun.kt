@@ -232,8 +232,6 @@ internal class BackgroundSweepRun(
             return BackgroundSweepResult.INDEX_UNAVAILABLE
         }
         needCache()
-        // A background check may be the first to need the chosen folder's levels; it returns at once.
-        MusicFolderProcessOwner.followRememberedFolder(context)
         /** Stored ledger, or null when the cache stayed locked. */
         val storedLedger: SweepLedger = readLedger(context).ledgerOrNull() ?: run {
             Log.i(BACKGROUND_TAG, "PeakSweepWorker kept the stored ledger because the cache stayed locked")

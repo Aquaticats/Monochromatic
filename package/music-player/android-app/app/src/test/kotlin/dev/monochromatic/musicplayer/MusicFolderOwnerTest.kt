@@ -27,6 +27,15 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 // ```
 import java.util.concurrent.CountDownLatch
 
+// What:     `Executors` makes thread pools.
+// Why:      the hang case runs the owner on a real thread of its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a serial task queue
+// ```
+import java.util.concurrent.Executors
+
 // What:     `LinkedBlockingQueue` is a queue whose `take` waits for an element.
 // Why:      the answer thread waits there as it would in the native library.
 //
@@ -76,7 +85,7 @@ import org.junit.Assert.assertTrue
 private const val PATIENCE_SECONDS: Long = 5L
 
 /** Stand-in facade: answers what the case puts into [answers], and hangs where the case asks for it. */
-private class StandInFacade(val hang: Boolean = false) : MusicFolderFacade {
+private class StandInFacade(val hang: Boolean = false, val hangInCalls: Boolean = false) : MusicFolderFacade {
     val answers: LinkedBlockingQueue<Any> = LinkedBlockingQueue()
     val looks: MutableList<FolderWalkResult> = mutableListOf()
     val release: CountDownLatch = CountDownLatch(1)
@@ -100,12 +109,24 @@ private class StandInFacade(val hang: Boolean = false) : MusicFolderFacade {
 
     override fun look(walk: FolderWalkResult) {
         looks.add(walk)
+        hangWhenAsked()
     }
 
-    override fun trackUriOf(path: String): String = "uri:$path"
+    override fun trackUriOf(path: String): String {
+        hangWhenAsked()
+        return "uri:$path"
+    }
 
     override fun close() {
         closed = true
+        hangWhenAsked()
+    }
+
+    /** Stays in the call until the case lets go. */
+    private fun hangWhenAsked() {
+        if (hangInCalls) {
+            release.await()
+        }
     }
 
     /** Sends one answer and waits until the owner asks for the next. */
@@ -222,6 +243,29 @@ class MusicFolderOwnerTest {
         owner.offerWalk("elsewhere", walk) { "music" }
         assertEquals(1, facades.size)
         assertEquals(listOf(walk), facades[0].looks)
+    }
+
+    @Test(timeout = 10_000L)
+    fun noCallerWaitsWhenEveryCallOfTheFacadeHangs() {
+        /** The control thread of the case, so a hang inside it cannot hold the caller. */
+        val control = Executors.newSingleThreadExecutor()
+        val facade = StandInFacade(hangInCalls = true)
+        val owner = MusicFolderOwner(
+            facadeFor = { _ -> facade },
+            gains = recorder,
+            writes = recorder,
+            control = control,
+        )
+        owner.follow { "music" }
+        owner.offerWalk("music", walk) { "music" }
+        owner.follow { "other" }
+        owner.follow { null }
+        owner.afterFollowing { }
+        val list = owner.listOf("music")
+        assertTrue(!list.isCompleted)
+        facade.release.countDown()
+        facade.answers.put(Unit)
+        control.shutdown()
     }
 
     @Test(timeout = 10_000L)
