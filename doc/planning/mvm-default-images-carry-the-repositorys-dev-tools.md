@@ -64,6 +64,35 @@ The tools live in one folder every account of the guest can read,
 with links in `/usr/local/bin`.
 Rust's toolchain is shared and each account keeps its own Cargo folder.
 
+### On Windows
+
+The owner added on 2026-12-23:
+"Plus Windows."
+Both Windows images of libvirt get the tools too,
+`windows` and `windows-desktop`.
+Windows Server guests of this repository downloaded Rust,
+a linker,
+PowerShell 7 and Git anew in one validation after another
+([examples](../audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md)).
+
+- Rust in the pinned release with its components,
+  `cargo-nextest`,
+  Node,
+  pnpm,
+  Git with its Bash and PowerShell 7.
+- The two linkers the Windows releases use:
+  Microsoft's `link.exe` and GNU `ld` from MinGW-w64
+  ([decision](../decision/music-player-windows-linkers.md)).
+  Size,
+  time and licence of Microsoft's build tools are read before they go in.
+- Long paths switched on for Windows and for Git,
+  because tracked paths here are longer than Windows takes by default.
+
+The tools form a layer of their own on the finished Windows template.
+Installing Windows takes 15 to 30 minutes and Rust's pin moves almost every day,
+so a new tool release must not install Windows again.
+The plain images stay reachable as `windows-plain` and `windows-desktop-plain`.
+
 ## Which versions and when they change
 
 The image is named after its date and a digest of the recipe,
@@ -129,8 +158,12 @@ far less than the machine time every job spends on installing the tools.
 
 1.  The recipe,
     the local Ubuntu template and the Podman image.
-2.  The Google Cloud image and the Beam template,
-    each on its own once the recipe stands.
+2.  Beside it,
+    because they need only the recipe's interface or nothing of it:
+    the rules that keep,
+    expire and renew a cloud image with the Google Cloud image as their first user,
+    and the Windows images.
+    The Beam template follows on the same rules.
 3.  The jobs that install these tools today look for them first:
     the rented gate and its checks,
     the ZFS guest recipe and `run-commit`.
