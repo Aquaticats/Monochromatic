@@ -35,9 +35,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     AStagedUnmount,
     clean_up_after_the_unmount,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::live_removal_unmount::LiveRemovalUnmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     ExpectedUnmount,
-    LiveRemovalUnmount,
     UnmountAnswer,
     verify_the_answer,
 };

@@ -82,6 +82,7 @@ pub(crate) fn the_forced_start_past_a_plan(
             forced_before: forced_past_a_plan(plan_path),
             holders: request.holders,
             forced_arm: request.forced_arm,
+            compare_clone_cleanup: request.compare_clone_cleanup,
         })?,
     });
 }

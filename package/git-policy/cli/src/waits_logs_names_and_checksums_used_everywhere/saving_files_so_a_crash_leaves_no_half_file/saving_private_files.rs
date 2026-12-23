@@ -227,6 +227,33 @@ pub(crate) fn is_a_staging_name(name: &str) -> bool {
 }
 
 /// What:
+///  Whether one name is the staging name `staging_beside` makes for the one record named `record`.
+/// Why:
+///   A writer killed after filling its staging file leaves that file beside the record;
+///  a later command clears only staging names that belong to the record it is about to write,
+///  so no other entry of the folder is removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isStagingNameFor = (name, record) => name.startsWith('.' + record + '.') && name.endsWith('.partial') && name.length > ('.' + record + '.partial').length;
+/// ```
+pub(crate) fn is_a_staging_name_for(
+    name: &str,
+    record: &str,
+) -> bool {
+    let Some(body) = name.strip_prefix(STAGING_LEADING_DOT) else {
+        return false;
+    };
+    let Some(stem) = body.strip_suffix(STAGING_SUFFIX) else {
+        return false;
+    };
+    let Some((found_record, random)) = stem.rsplit_once(STAGING_RANDOM_SEPARATOR) else {
+        return false;
+    };
+    return !record.is_empty() && found_record == record && !random.is_empty();
+}
+
+/// What:
 ///  Make `staged` appear at `path` when the filesystem answered neither `renameat2` with `RENAME_NOREPLACE` nor a hard link:
 ///  `AlreadyExists` when `path` is taken,
 /// the rename otherwise.
@@ -486,6 +513,26 @@ pub fn write_exclusive_synced(
     bytes: &[u8],
 ) -> std::io::Result<()> {
     return write_then_publish(path, bytes, None, true);
+}
+
+/// What:
+///  Write one file exclusively with exact permission bits `mode`,
+///  refusing links,
+///  and publish it whole and durable.
+/// Why:
+///   A file another program reads needs its final mode before it appears at its name,
+///  and publishing by link makes a kill leave the complete file or no file at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staged = await stagingBeside(path); await writeAll(staged, bytes); await chmod(staged, mode); await publishExclusive(staged, path);
+/// ```
+pub(crate) fn write_exclusive_synced_with_mode(
+    path: &Path,
+    bytes: &[u8],
+    mode: u32,
+) -> std::io::Result<()> {
+    return write_then_publish(path, bytes, Some(mode), true);
 }
 
 /// What:

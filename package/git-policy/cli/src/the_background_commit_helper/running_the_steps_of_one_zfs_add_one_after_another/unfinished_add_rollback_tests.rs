@@ -13,6 +13,7 @@ use super::{
     keep_only_the_fills_tree,
     record_the_live_clones_identity,
 };
+use super::super::unfinished_add_rollback_tree::settle_a_legacy_fill_digest;
 use super::super::add_proof_tree::{
     copied_git_before_fill,
     digest_of_the_tree,
@@ -160,6 +161,25 @@ fn a_legacy_fill_digest_still_checks_both_the_checkout_and_its_copied_git_files(
     std::fs::remove_file(admin.join("draft")).expect("remove the fixture draft");
     std::fs::write(slot.join("note"), b"work").expect("a working file");
     check().expect_err("a new working file must survive");
+    remove(&root);
+}
+
+/// The production legacy branch still settles an older digest record as before.
+#[test]
+fn the_new_proof_settles_a_legacy_digest_as_before() {
+    let root = fixture("legacy-digest-production-branch");
+    let slot = root.join("topic");
+    let admin = slot.join(".git");
+    std::fs::create_dir_all(&admin).expect("the copied Git folder");
+    let record = the_record(Phase::Mounted, slot.as_path(), root.join("worktrees/topic").as_path());
+    let digest = digest_of_the_tree(&slot).expect("the original format");
+    settle_a_legacy_fill_digest(root.join("home").as_path(), "topic", &record, slot.as_path(), digest.as_str())
+        .expect("untouched legacy tree");
+    std::fs::write(admin.join("draft"), b"new").expect("a draft");
+    let refused = settle_a_legacy_fill_digest(root.join("home").as_path(), "topic", &record, slot.as_path(), digest.as_str())
+        .expect_err("a draft differs from the old digest");
+    assert!(refused.contains("tree differs"), "{refused}");
+    assert_eq!(std::fs::read(admin.join("draft")).expect("draft stays"), b"new");
     remove(&root);
 }
 

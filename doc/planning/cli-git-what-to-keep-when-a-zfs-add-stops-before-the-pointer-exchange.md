@@ -685,3 +685,58 @@ and with one written during the fill,
 With one written after the last record it kept the tree.
 No pool took part,
 so no deletion was run.
+
+## A write watch from before the proof through the unmount at 2026-12-23T04:47:44-05:00
+
+Unapproved and non-final.
+A file saved in the mounted clone after the comparison looked at its entry
+and before the clone was unmounted was lost when the comparison had answered unchanged.
+The previous section's two ideas need a permission or a mount the account does not have:
+
+- The documented delegation grants `snapshot` only on the checkout dataset,
+  and the clone container's grants are `create` and `mount` locally and `mount`,
+  `userprop` and `destroy` on descendants.
+  OpenZFS `zfs-2.4.4` `zfs_secpolicy_snapshot_perms` requires `snapshot` on the clone itself,
+  so the account cannot snapshot the clone.
+- Setting `readonly` on a clone requires the `readonly` delegated permission,
+  which the account lacks.
+  The root handler's attach uses fixed `MOUNT_ATTR_NOSUID | MOUNT_ATTR_NODEV` attributes
+  and takes no read-only request,
+  so the handler is unchanged.
+- A user namespace cannot mount ZFS here:
+  `zfs_domount` refuses a source outside the global zone
+  (`module/os/linux/zfs/zfs_vfsops.c` at `zfs-2.4.4`),
+  as the start-probe design records.
+
+The repair instead arms an inotify watch on every folder of the clone before either proof reads it,
+and keeps the watch alive through the unmount.
+The watch reports changes in child files and folders through the folder that holds them.
+After the unmount and before the destroy it reads the queue:
+a write,
+creation,
+deletion,
+move or metadata change keeps the tree,
+mounts the clone again through the existing handler request,
+records the changed path in `<slot>.kept-tree` when there is one,
+and returns the kept-tree sentence naming the path or the reason.
+The mask excludes opens,
+reads and access-time updates.
+`IN_UNMOUNT` and `IN_IGNORED` are ignored.
+`IN_Q_OVERFLOW` alone is ignored because a change before the unmount queues before the unmount's own events
+and the first events stay readable while later ones are dropped;
+a temporary host probe with ten thousand watched folders showed the write events before the overflow.
+
+The watch runs for the zero-written-space path and the legacy digest path as well as the fresh-copy comparison.
+If the watch cannot be armed the tree is kept.
+A clone with more folders than `fs.inotify.max_user_watches` allows cannot use the watch and is kept.
+
+Host controls in `add_proof_writes_after_the_comparison_tests.rs` passed four tests:
+a file saved after its entry was compared keeps the tree and names its path,
+a new file does the same,
+a change to the clone root names that reason,
+and reading files keeps nothing.
+A guest arm in `binary_zfs_add_guest_tests.rs` holds the recovery after the comparison,
+saves a file before the unmount and expects the clone kept and mounted again.
+That guest arm was not run here;
+the owner runs it.
+No root-handler change was made.

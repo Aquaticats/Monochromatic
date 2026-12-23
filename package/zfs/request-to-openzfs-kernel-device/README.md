@@ -284,7 +284,7 @@ The recipe goes further.
 Each suite must also print no skip line from a live arm,
 and a `MEASUREMENT` line only a live arm writes,
 so a guest run whose arms skipped fails.
-`e2e/README.md` lists the guest's contents (Ubuntu 24.04 on the plan's `6.8.0-147-generic`,
+`e2e/README.md` lists the guest's contents (Ubuntu 24.04 on the kernel its image boots,
 or on Beam's `6.18.64` image whose headers and BTF `prepare` builds from kernel.org's source for the running release,
 OpenZFS 2.4.4 built from the release tarball against those headers with a module that carries BTF,
 Git,

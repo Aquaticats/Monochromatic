@@ -98,6 +98,7 @@ const CONTROL_NAMES: readonly string[] = [
   'disappear-after-listings',
   'exec-exit',
   'exec-message',
+  'exec-stdout',
   'list-exit',
   'list-exit-after-destroy',
   'listings-seen',
@@ -185,8 +186,9 @@ export type Run = {
 
  @returns the environment the step's `mvm` calls are given
  */
-async function writeTheScenario({ scenario, }: {
+async function writeTheScenario({ scenario, standInPrograms = {}, }: {
   readonly scenario: Omit<Scenario, 'bounds'>;
+  readonly standInPrograms?: Readonly<Record<string, string>>;
 },): Promise<Readonly<Record<string, string>>> {
   await rm(
     WORK,
@@ -218,6 +220,19 @@ async function writeTheScenario({ scenario, }: {
       PATH_FOLDER,
       'node',
     ),
+  );
+  await Promise.all(
+    Object.entries(standInPrograms,)
+      .map(async function oneProgram([programName, programText,]: readonly [string, string,],): Promise<void> {
+        await writeFile(
+          join(
+            PATH_FOLDER,
+            programName,
+          ),
+          programText,
+          { mode: 0o755, },
+        );
+      },),
   );
   await writeFile(
     CALLS,
@@ -370,10 +385,14 @@ export async function runTheGuestRecipe({
   keepGuest = false,
   scenario,
   step,
+  extraArguments = [],
+  standInPrograms = {},
 }: {
   readonly scenario: Omit<Scenario, 'bounds'>;
   readonly keepGuest?: boolean;
-  readonly step: 'all' | 'arm';
+  readonly step: string;
+  readonly extraArguments?: readonly string[];
+  readonly standInPrograms?: Readonly<Record<string, string>>;
 },): Promise<Run> {
   /**
    Start the actual command, so a refusal returned by create also reaches the outer cleanup code.
@@ -392,10 +411,11 @@ export async function runTheGuestRecipe({
       scenario.machineName ?? 'guest-a',
       '--log-dir',
       LOG_FOLDER,
+      ...extraArguments,
       ...(keepGuest ? ['--keep-guest',] : []),
     ],
     {
-      env: await writeTheScenario({ scenario, },),
+      env: await writeTheScenario({ scenario, standInPrograms, },),
       stdio: [
         'ignore',
         'ignore',

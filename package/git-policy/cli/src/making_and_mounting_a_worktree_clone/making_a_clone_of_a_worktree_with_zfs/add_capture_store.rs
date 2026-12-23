@@ -56,6 +56,38 @@ pub const MARKER_SUFFIX: &str = ".capture.passed";
 /// when it names another add.
 pub const SETTLE_SUFFIX: &str = ".settle";
 
+/// The suffix of the one path that kept a tree.
+pub(crate) const KEPT_PATH_SUFFIX: &str = ".kept-tree";
+
+/// The suffix of the record that a tree proof ended with no answer from the root handler.
+pub(crate) const UNANSWERED_PROOF_SUFFIX: &str = ".proof-unanswered";
+
+/// The suffix of the record of left-out paths.
+pub(crate) const LEFT_OUT_CHANGES_SUFFIX: &str = ".left-out-changes";
+
+/// The suffix of the record of restore changes.
+pub(crate) const RESTORE_CHANGES_SUFFIX: &str = ".restore-changes";
+
+/// The kept-path record name for one slot.
+pub(crate) fn kept_path_name(slot: &str) -> String {
+    return format!("{slot}{KEPT_PATH_SUFFIX}");
+}
+
+/// The unanswered-proof record name for one slot.
+pub(crate) fn unanswered_proof_name(slot: &str) -> String {
+    return format!("{slot}{UNANSWERED_PROOF_SUFFIX}");
+}
+
+/// The left-out change record name for one slot.
+pub(crate) fn left_out_changes_name(slot: &str) -> String {
+    return format!("{slot}{LEFT_OUT_CHANGES_SUFFIX}");
+}
+
+/// The restore change record name for one slot.
+pub(crate) fn restore_changes_name(slot: &str) -> String {
+    return format!("{slot}{RESTORE_CHANGES_SUFFIX}");
+}
+
 /// The capture's file name for one slot.
 pub fn capture_name(slot: &str) -> String {
     return format!("{slot}{CAPTURE_SUFFIX}");
@@ -289,12 +321,16 @@ pub fn clear_other_adds_records(
     slot: &str,
     nonce: &RequestNonce,
 ) -> Result<(), String> {
-    let names: [String; 5] = [
+    let names: [String; 9] = [
         capture_name(slot),
         marker_name(slot),
         settle_name(slot),
         capture_staging_name(slot),
         super::add_fill_tree_store::fill_tree_name(slot),
+        kept_path_name(slot),
+        unanswered_proof_name(slot),
+        left_out_changes_name(slot),
+        restore_changes_name(slot),
     ];
     for name in names {
         let path: PathBuf = home.join(name.as_str());

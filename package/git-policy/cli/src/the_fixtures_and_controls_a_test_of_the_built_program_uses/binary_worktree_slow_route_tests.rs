@@ -166,27 +166,44 @@ fn quiet_silences_the_slow_route_line() {
     remove(&fixture);
 }
 
-/// A Git command running in the source (its `index.lock`) is named as the cause,
-/// with the wait as the remedy.
+/// A Git command running in the source (its `index.lock`) keeps the quick route:
+/// Git writes a whole new index into the lock,
+/// so the index the snapshot carries is whole,
+/// and the new worktree starts without the copied lock.
 #[test]
-fn a_running_git_command_in_the_source_is_named() {
+fn a_running_git_command_in_the_source_keeps_the_snapshot() {
     let fixture: Fixture = fixture("slow-route-lock");
     if !on_btrfs_or_acknowledged(&fixture, "slow-route-lock") {
         remove(&fixture);
         return;
     }
     let repo: PathBuf = subvolume_repository(&fixture);
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("a lock");
+    std::fs::write(repo.join(".git/index.lock"), b"held").expect("a lock");
     let created: Observed = add(&fixture, repo.as_path(), "topic", &[]);
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
-    let lines: Vec<String> = slow_lines(&created);
-    assert_eq!(lines.len(), 1, "{}", stderr_of(&created));
-    assert!(
-        lines[0].contains("another Git command is running"),
+    assert_eq!(
+        slow_lines(&created),
+        Vec::<String>::new(),
         "{}",
-        lines[0]
+        stderr_of(&created)
     );
-    assert!(lines[0].contains("index.lock"), "{}", lines[0]);
+    assert!(
+        stderr_of(&created).contains(git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        "a snapshot served it: {}",
+        stderr_of(&created)
+    );
+    assert_eq!(
+        std::fs::read(repo.join(".git/index.lock")).expect("the lock stands"),
+        b"held",
+        "the running command keeps its lock"
+    );
+    // Git takes the new worktree's own index lock for this,
+    // so a copied lock would stop it.
+    git(
+        &fixture,
+        fixture.root.join("topic").as_path(),
+        &["read-tree", "HEAD"],
+    );
     remove(&fixture);
 }
 

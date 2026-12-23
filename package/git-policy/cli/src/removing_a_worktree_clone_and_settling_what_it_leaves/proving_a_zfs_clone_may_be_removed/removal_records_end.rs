@@ -26,6 +26,13 @@
 //! const gone = removeTheRemovalRecords(commonDir, slot, plan);
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    kept_path_name,
+    left_out_changes_name,
+    restore_changes_name,
+    unanswered_proof_name,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_as_hexadecimal;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
@@ -146,20 +153,22 @@ pub fn remove_the_removal_records(
         plan_removed: false,
         folder_removed: false,
     };
-    for name in [
+    let names: [String; 8] = [
         origin_inventory_name(slot),
         clone_inventory_name(slot),
+        kept_path_name(slot),
+        fill_tree_name(slot),
+        left_out_changes_name(slot),
+        restore_changes_name(slot),
+        unanswered_proof_name(slot),
         binding_name(slot),
-    ] {
+    ];
+    for name in names.clone() {
         let path: PathBuf = home.join(name.as_str());
         remove_one_file(path.as_path())?;
-        gone.files.push(String::from(name));
+        gone.files.push(name);
     }
-    for name in [
-        origin_inventory_name(slot),
-        clone_inventory_name(slot),
-        binding_name(slot),
-    ] {
+    for name in names {
         let path: PathBuf = home.join(name.as_str());
         if std::fs::symlink_metadata(path.as_path()).is_ok() {
             return Err(RemovalStop::TheRecordsCouldNotGo {
@@ -322,20 +331,22 @@ pub(crate) fn remove_the_binding_and_inventories_keeping_the_plan(
         plan_removed: false,
         folder_removed: false,
     };
-    for name in [
+    let names: [String; 8] = [
         origin_inventory_name(slot),
         clone_inventory_name(slot),
+        kept_path_name(slot),
+        fill_tree_name(slot),
+        left_out_changes_name(slot),
+        restore_changes_name(slot),
+        unanswered_proof_name(slot),
         binding_name(slot),
-    ] {
+    ];
+    for name in names.clone() {
         let path: PathBuf = home.join(name.as_str());
         remove_one_file(path.as_path())?;
-        gone.files.push(String::from(name));
+        gone.files.push(name);
     }
-    for name in [
-        origin_inventory_name(slot),
-        clone_inventory_name(slot),
-        binding_name(slot),
-    ] {
+    for name in names {
         let path: PathBuf = home.join(name.as_str());
         if std::fs::symlink_metadata(path.as_path()).is_ok() {
             return Err(RemovalStop::TheRecordsCouldNotGo {

@@ -41,6 +41,13 @@
 //!   with the stat fields of the files the clones made.
 //! - `worktree_completion_file_inspection.rs`:
 //!   the descriptor-bound look at one added path's worktree copy.
+//! - `worktree_completion_winning_tree.rs`:
+//!   the tree entries and blob bytes of the winning commit a retried completion lands on.
+//! - `worktree_completion_replacement_state.rs`:
+//!   what a destination carries that its replacement keeps,
+//!   and the checks of the file the exchange displaced.
+//! - `worktree_completion_replacement.rs`:
+//!   the replacement steps of one prepared worktree copy.
 //! - `worktree_completion.rs`:
 //!   bringing added paths' worktree copies to their landed bytes.
 //! - `worktree_clone_conversion_decline.rs`:
@@ -302,6 +309,16 @@ pub mod worktree_completion;
 
 /// The descriptor-bound look at one added path's worktree copy.
 pub mod worktree_completion_file_inspection;
+
+/// The tree entries and blob bytes of the winning commit a retried completion lands on.
+pub(crate) mod worktree_completion_winning_tree;
+
+/// What a destination carries that its replacement keeps,
+/// and the checks of the file the exchange displaced.
+pub(crate) mod worktree_completion_replacement_state;
+
+/// The replacement steps of one prepared worktree copy.
+pub(crate) mod worktree_completion_replacement;
 
 /// The worktree a `git worktree move` renames,
 /// resolved the way Git resolves that operand.

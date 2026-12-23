@@ -299,8 +299,8 @@ fn invalid_policy_options_are_rejected_by_key() {
             "Configuration key policies.markdown/autofix[1].rules must name at least one rule",
         ),
         (
-            r#"{ "policies": { "markdown/autofix": ["warn", { "rules": ["lfs-image-url", "semantic-line-breaks"] }] } }"#,
-            "Configuration key policies.markdown/autofix[1].rules[1] names an unknown Markdown rule \"semantic-line-breaks\"",
+            r#"{ "policies": { "markdown/autofix": ["warn", { "rules": ["lfs-image-url", "unknown-rule"] }] } }"#,
+            "Configuration key policies.markdown/autofix[1].rules[1] names an unknown Markdown rule \"unknown-rule\"",
         ),
         (
             r#"{ "policies": { "markdown/autofix": ["warn", { "rules": ["--fix"] }] } }"#,

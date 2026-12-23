@@ -23,9 +23,11 @@ fn every_request_number_is_the_openzfs_one() {
         (Operation::Snapshot, 0x5a23),
         (Operation::PoolGetProps, 0x5a27),
         (Operation::GetFsacl, 0x5a29),
+        (Operation::SpaceWritten, 0x5a39),
         (Operation::DestroySnaps, 0x5a3b),
         (Operation::Clone, 0x5a42),
         (Operation::GetBookmarks, 0x5a44),
+        (Operation::PoolSync, 0x5a47),
         (Operation::ChannelProgram, 0x5a48),
     ];
     for (operation, code) in expected {
@@ -77,6 +79,7 @@ fn the_state_changing_split_is_the_designs() {
             Operation::Snapshot,
             Operation::DestroySnaps,
             Operation::Clone,
+            Operation::PoolSync,
             Operation::ChannelProgram,
         ]
     );

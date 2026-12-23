@@ -23,6 +23,11 @@ use super::request::{
 };
 /// The field a request name is bound for.
 use crate::names::NameField;
+/// The name check under another name,
+/// for the second name a request binds.
+use super::request::checked_name as check_field_name;
+/// The boolean list builder for an input that names a value.
+use crate::nvlist::NvList;
 
 /// `ZFS_IOC_POOL_GET_PROPS` for a named pool.
 /// OpenZFS returns the GUID in the default set without an input list.
@@ -121,6 +126,55 @@ pub fn get_bookmarks(
     if !properties.is_empty() {
         request.attach_input(&flag_list(properties))?;
     }
+    return Ok(request);
+}
+
+/// `ZFS_IOC_SPACE_WRITTEN` for `target` since `snapshot`:
+/// the space the dataset references that the snapshot does not.
+///
+/// # Throws
+///
+/// [`Error::Name`] when either name does not fit its field.
+pub fn space_written(
+    target: &str,
+    snapshot: &str,
+) -> Result<Request, Error> {
+    let request_name = checked_name(
+        Operation::SpaceWritten,
+        target,
+        NameField::CommandName,
+        target,
+    )?;
+    let value = check_field_name(
+        Operation::SpaceWritten,
+        target,
+        NameField::CommandValue,
+        snapshot,
+    )?;
+    let mut request: Request = Request::new(Operation::SpaceWritten, request_name);
+    value.write_into(request.command_mut());
+    return Ok(request);
+}
+
+/// `ZFS_IOC_POOL_SYNC` for `pool`:
+/// commit the pool's open transaction group,
+/// with `force` false so no uberblock update is forced.
+///
+/// # Throws
+///
+/// [`Error::Name`] when the pool name does not fit `zc_name`,
+/// or [`Error::Encode`] when the input list cannot be packed.
+pub fn pool_sync(pool: &str) -> Result<Request, Error> {
+    let name = checked_name(
+        Operation::PoolSync,
+        pool,
+        NameField::CommandName,
+        pool,
+    )?;
+    let mut request: Request = Request::new(Operation::PoolSync, name);
+    let mut input: NvList = NvList::new();
+    input.add_boolean("force", false);
+    request.attach_input(&input)?;
     return Ok(request);
 }
 

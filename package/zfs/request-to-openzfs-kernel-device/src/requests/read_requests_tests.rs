@@ -70,6 +70,29 @@ fn a_bookmark_read_without_properties_carries_no_input() {
     assert_eq!(request.command().zc_nvlist_src, 0);
 }
 
+/// The pool sync carries the `force` key the kernel requires,
+/// set false.
+#[test]
+fn a_pool_sync_passes_force_false() {
+    let request: Request = pool_sync("pool").expect("the name fits");
+    assert_eq!(request.operation(), Operation::PoolSync);
+    assert_eq!(request.command().name(), "pool");
+    let input: NvList = NvList::unpack(request.input_bytes()).expect("the input decodes");
+    assert_eq!(input.get("force"), Some(&NvData::Boolean { value: false }));
+    assert_eq!(input.pairs.len(), 1);
+}
+
+/// The space-written read names the later dataset and the older snapshot it is read from.
+#[test]
+fn a_space_written_read_names_both_datasets() {
+    let request: Request =
+        space_written("pool/clone", "pool/checkout@origin").expect("the names fit");
+    assert_eq!(request.operation(), Operation::SpaceWritten);
+    assert_eq!(request.command().name(), "pool/clone");
+    assert_eq!(request.command().value(), "pool/checkout@origin");
+    assert_eq!(request.command().zc_nvlist_src, 0);
+}
+
 #[test]
 fn the_delegation_read_names_the_dataset() {
     let request: Request = get_fsacl("pool/dataset").expect("the name fits");
