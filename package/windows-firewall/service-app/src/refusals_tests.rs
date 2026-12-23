@@ -645,12 +645,13 @@ fn rule_limited_to_another_port_keeps_the_question() {
 /// A policy rule names its rule and marks the row as policy-owned.
 #[test]
 fn policy_rule_blocks_without_question_and_marks_the_row_managed() {
+    let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Name=Policy block|";
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    core.known_rule_names = std::sync::Arc::new(vec![wfwc_windows_access::BlockingRuleName {
-        unique_name: "policy-block-gpo".to_string(),
-        display_name: "Policy block".to_string(),
-        managed: true,
-    }]);
+    core.known_blocking_rules = std::sync::Arc::new(vec![registry_block_rule(
+        "policy-block-gpo",
+        data,
+        true,
+    )]);
     let outcome: RefusalOutcome = core.record_refusal(
         &refused_with_origin(Some("policy-block-gpo")),
         "2026-12-22",

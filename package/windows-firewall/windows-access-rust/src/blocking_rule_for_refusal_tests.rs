@@ -11,7 +11,17 @@
 /// ```
 use super::*;
 /// What:
-///     `crate::firewall_rule::FirewallRule` is one rule read from Windows.
+///     `crate::blocking_rule_matches::stops_traffic` checks one rule against one connection.
+/// Why:
+///     The controls assert the rule comparison directly beside the cause decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stopsTraffic } from './blocking_rule_matches.ts';
+/// ```
+use crate::blocking_rule_matches::stops_traffic;
+/// What:
+///     `crate::firewall_rule::FirewallRule` is one rule read from Windows or parsed from registry text.
 /// Why:
 ///     The controls start from the same rule value the service reads from COM.
 ///
@@ -78,7 +88,12 @@ fn basic_rule(program: &str) -> BlockingRule {
         remote_machines_authorized: String::new(),
         secure_flags: 0,
     };
-    return BlockingRule::from(&rule);
+    return BlockingRule {
+        firewall_rule: rule,
+        unique_name: None,
+        managed: false,
+        unknown_restriction: false,
+    };
 }
 
 /// Builds one refusal of win2.exe to an IPv4 address and port.
@@ -108,9 +123,9 @@ fn traffic(
 #[test]
 fn rule_limited_to_another_port_does_not_match() {
     let mut rule: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
-    rule.remote_ports = "443".to_string();
+    rule.firewall_rule.remote_ports = "443".to_string();
     let refusal: RefusedTraffic = traffic(80, "1.1.1.1");
-    assert_eq!(rule_matches_traffic(&rule, &refusal), RuleMatch::DoesNotMatch);
+    assert!(!stops_traffic(&rule, &refusal));
     assert_eq!(
         block_cause_for_refusal(&refusal, &[rule]),
         BlockCause::NothingAllows
@@ -121,9 +136,9 @@ fn rule_limited_to_another_port_does_not_match() {
 #[test]
 fn rule_limited_to_the_refused_port_matches() {
     let mut rule: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
-    rule.remote_ports = "80,443-445".to_string();
+    rule.firewall_rule.remote_ports = "80,443-445".to_string();
     let refusal: RefusedTraffic = traffic(443, "1.1.1.1");
-    assert_eq!(rule_matches_traffic(&rule, &refusal), RuleMatch::Matches);
+    assert!(stops_traffic(&rule, &refusal));
     assert_eq!(
         block_cause_for_refusal(&refusal, &[rule]),
         BlockCause::Rule {
@@ -133,33 +148,23 @@ fn rule_limited_to_the_refused_port_matches() {
     );
 }
 
-/// A rule limited to another remote address does not match.
+/// A rule limited to another remote address does not match, while a network and a range do.
 #[test]
 fn rule_limited_to_another_address_does_not_match() {
     let mut rule: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
-    rule.remote_addresses = "8.8.8.8".to_string();
-    assert_eq!(
-        rule_matches_traffic(&rule, &traffic(443, "1.1.1.1")),
-        RuleMatch::DoesNotMatch
-    );
-    rule.remote_addresses = "1.1.1.0/255.255.255.0".to_string();
-    assert_eq!(
-        rule_matches_traffic(&rule, &traffic(443, "1.1.1.1")),
-        RuleMatch::Matches
-    );
-    rule.remote_addresses = "1.1.1.1-1.1.1.9".to_string();
-    assert_eq!(
-        rule_matches_traffic(&rule, &traffic(443, "1.1.1.5")),
-        RuleMatch::Matches
-    );
+    rule.firewall_rule.remote_addresses = "8.8.8.8".to_string();
+    assert!(!stops_traffic(&rule, &traffic(443, "1.1.1.1")));
+    rule.firewall_rule.remote_addresses = "1.1.1.0/255.255.255.0".to_string();
+    assert!(stops_traffic(&rule, &traffic(443, "1.1.1.1")));
+    rule.firewall_rule.remote_addresses = "1.1.1.1-1.1.1.9".to_string();
+    assert!(stops_traffic(&rule, &traffic(443, "1.1.1.5")));
 }
 
-/// A rule limited to a network kind that is not the active one does not match,
-/// while one with some active and some inactive networks cannot be told.
+/// A rule limited to a network kind matches only when it covers every active kind.
 #[test]
 fn rule_limited_to_a_network_kind_matches_only_when_the_connection_network_is_known() {
     let mut rule: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
-    rule.networks = Networks {
+    rule.firewall_rule.networks = Networks {
         domain: false,
         private: true,
         public: false,
@@ -170,13 +175,13 @@ fn rule_limited_to_a_network_kind_matches_only_when_the_connection_network_is_kn
         private: false,
         public: true,
     };
-    assert_eq!(rule_matches_traffic(&rule, &refusal), RuleMatch::DoesNotMatch);
+    assert!(!stops_traffic(&rule, &refusal));
     refusal.active_networks = Networks {
         domain: false,
         private: true,
         public: true,
     };
-    assert_eq!(rule_matches_traffic(&rule, &refusal), RuleMatch::CannotTell);
+    assert!(!stops_traffic(&rule, &refusal));
     assert_eq!(
         block_cause_for_refusal(&refusal, &[rule]),
         BlockCause::NothingAllows
@@ -187,42 +192,62 @@ fn rule_limited_to_a_network_kind_matches_only_when_the_connection_network_is_kn
 #[test]
 fn rule_tied_to_a_service_asks_instead_of_naming_it() {
     let mut rule: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
-    rule.service_name = "Dnscache".to_string();
+    rule.firewall_rule.service_name = "Dnscache".to_string();
     let refusal: RefusedTraffic = traffic(443, "1.1.1.1");
-    assert_eq!(rule_matches_traffic(&rule, &refusal), RuleMatch::CannotTell);
+    assert!(!stops_traffic(&rule, &refusal));
     assert_eq!(
         block_cause_for_refusal(&refusal, &[rule]),
         BlockCause::NothingAllows
     );
 }
 
-/// The event's rule origin names the rule directly and maps to its display name and policy source.
+/// The event's rule origin names the local rule by registry id or by display name,
+/// and names a policy rule with its policy flag.
 #[test]
 fn filter_origin_names_a_local_and_a_managed_rule() {
     let mut local: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
-    local.name = "trial-win-block".to_string();
-    local.unique_name = Some("{47768149-1fd2-4bee-a46f-bffb564aca29}".to_string());
+    local.firewall_rule.name = "trial-win-block".to_string();
+    let names: [BlockingRuleName; 1] = [BlockingRuleName {
+        unique_name: "{47768149-1fd2-4bee-a46f-bffb564aca29}".to_string(),
+        display_name: "trial-win-block".to_string(),
+        managed: false,
+    }];
     let mut refused: RefusedTraffic = traffic(443, "1.1.1.1");
     refused.filter_origin = Some("{47768149-1fd2-4bee-a46f-bffb564aca29}".to_string());
     assert_eq!(
-        block_cause_for_refusal(&refused, &[local]),
+        block_cause_for_refusal_with_names(&refused, &[local], &names),
         BlockCause::Rule {
             name: "trial-win-block".to_string(),
             managed: false,
         }
     );
-    let managed: BlockingRuleName = BlockingRuleName {
-        unique_name: "policy-block-gpo".to_string(),
-        display_name: "Policy block".to_string(),
-        managed: true,
-    };
+    let mut managed: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
+    managed.firewall_rule.name = "Policy block".to_string();
+    managed.unique_name = Some("policy-block-gpo".to_string());
+    managed.managed = true;
     refused.filter_origin = Some("policy-block-gpo".to_string());
     assert_eq!(
-        block_cause_for_refusal_with_names(&refused, &[], &[managed]),
+        block_cause_for_refusal_with_names(&refused, &[managed], &[]),
         BlockCause::Rule {
             name: "Policy block".to_string(),
             managed: true,
         }
+    );
+}
+
+/// A policy rule blocked by an unknown registry field asks instead of naming it.
+#[test]
+fn policy_rule_with_unknown_restriction_asks() {
+    let mut managed: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
+    managed.firewall_rule.name = "Policy block".to_string();
+    managed.unique_name = Some("policy-block-gpo".to_string());
+    managed.managed = true;
+    managed.unknown_restriction = true;
+    let mut refused: RefusedTraffic = traffic(443, "1.1.1.1");
+    refused.filter_origin = Some("policy-block-gpo".to_string());
+    assert_eq!(
+        block_cause_for_refusal(&refused, &[managed]),
+        BlockCause::NothingAllows
     );
 }
 
@@ -242,9 +267,9 @@ fn default_outbound_origin_asks_about_the_program() {
 #[test]
 fn origin_rule_for_another_port_does_not_suppress_the_question() {
     let mut rule: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");
-    rule.name = "only-443".to_string();
+    rule.firewall_rule.name = "only-443".to_string();
     rule.unique_name = Some("only-443".to_string());
-    rule.remote_ports = "443".to_string();
+    rule.firewall_rule.remote_ports = "443".to_string();
     let mut refused: RefusedTraffic = traffic(80, "1.1.1.1");
     refused.filter_origin = Some("only-443".to_string());
     assert_eq!(
@@ -272,9 +297,9 @@ fn allow_by_default_unknown_refusal_is_a_named_or_unnamed_rule() {
 #[test]
 fn incoming_rule_matches_its_local_port() {
     let mut rule: BlockingRule = basic_rule("");
-    rule.direction = Direction::Incoming;
-    rule.protocol = 6;
-    rule.local_ports = "445".to_string();
+    rule.firewall_rule.direction = Direction::Incoming;
+    rule.firewall_rule.protocol = 6;
+    rule.firewall_rule.local_ports = "445".to_string();
     let refusal: RefusedTraffic = RefusedTraffic {
         direction: Direction::Incoming,
         local_address: "10.0.2.15".to_string(),
@@ -283,5 +308,5 @@ fn incoming_rule_matches_its_local_port() {
         remote_port: 50000,
         ..traffic(443, "1.1.1.1")
     };
-    assert_eq!(rule_matches_traffic(&rule, &refusal), RuleMatch::Matches);
+    assert!(stops_traffic(&rule, &refusal));
 }

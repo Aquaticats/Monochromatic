@@ -422,34 +422,33 @@ pub use event_xml::{
     parse_event_xml,
 };
 /// What:
-///     `pub use blocking_rule_for_refusal::{ ... }` passes the refusal rule-cause types and functions.
+/// It passes the refusal rule-cause types and functions.
 /// Why:
 ///     The service records and asks about refusals through these names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { BlockCause, BlockingRule, BlockingRuleName, RefusedTraffic, RuleMatch, blockCauseForRefusal, blockCauseForRefusalWithNames, ruleMatchesTraffic } from './blocking_rule_for_refusal.ts';
+/// export { BlockCause, BlockingRule, BlockingRuleName, RefusedTraffic, blockCauseForRefusal, blockCauseForRefusalWithNames, stopsTraffic } from './blocking_rule_for_refusal.ts';
 /// ```
 pub use blocking_rule_for_refusal::{
     BlockCause,
     BlockingRule,
     BlockingRuleName,
     RefusedTraffic,
-    RuleMatch,
     block_cause_for_refusal,
     block_cause_for_refusal_with_names,
     is_default_block_filter_origin,
 };
 /// What:
-///     `pub use blocking_rule_matches::rule_matches_traffic` passes the rule-versus-connection comparison.
+///     `pub use blocking_rule_matches::stops_traffic` passes the rule-versus-connection comparison.
 /// Why:
-///     The service countdown recheck names one rule's comparison through this export.
+///     The decision code checks one rule's limits through this export.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { ruleMatchesTraffic } from './blocking_rule_matches.ts';
+/// export { stopsTraffic } from './blocking_rule_matches.ts';
 /// ```
-pub use blocking_rule_matches::rule_matches_traffic;
+pub use blocking_rule_matches::stops_traffic;
 /// What:
 ///     `pub use firewall_rule::{ ... }` passes the firewall rule type,
 ///     its refusal and translation functions to callers at the crate root.

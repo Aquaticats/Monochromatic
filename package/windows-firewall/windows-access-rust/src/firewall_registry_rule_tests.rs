@@ -31,11 +31,11 @@ fn policy_rule_value_parses_name_program_and_policy_flag() {
     let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\trial-allow\win2.exe|Name=policy-block-gpo|";
     let rule: crate::blocking_rule_for_refusal::BlockingRule =
         blocking_rule_from_registry_data("policy-block-gpo", data, true);
-    assert_eq!(rule.name, "policy-block-gpo");
+    assert_eq!(rule.firewall_rule.name, "policy-block-gpo");
     assert_eq!(rule.managed, true);
-    assert_eq!(rule.action, wfwc_rule_core::Action::Block);
-    assert_eq!(rule.direction, wfwc_rule_core::Direction::Outgoing);
-    assert_eq!(rule.application_name, r"C:\trial-allow\win2.exe");
+    assert_eq!(rule.firewall_rule.action, wfwc_rule_core::Action::Block);
+    assert_eq!(rule.firewall_rule.direction, wfwc_rule_core::Direction::Outgoing);
+    assert_eq!(rule.firewall_rule.application_name, r"C:\trial-allow\win2.exe");
     assert_eq!(rule.unknown_restriction, false);
     let traffic: crate::blocking_rule_for_refusal::RefusedTraffic =
         crate::blocking_rule_for_refusal::RefusedTraffic {
@@ -74,7 +74,7 @@ fn registry_value_name_maps_to_its_display_name() {
 /// A rule value with an unknown restriction asks instead of matching.
 #[test]
 fn unknown_restriction_field_marks_the_rule_uncertain() {
-    let data: &str = "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\win2.exe|Name=odd|Defer=TRUE|";
+    let data: &str = "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\win2.exe|Name=odd|Mystery=1|";
     let rule: crate::blocking_rule_for_refusal::BlockingRule =
         blocking_rule_from_registry_data("odd", data, false);
     assert_eq!(rule.unknown_restriction, true);
@@ -86,10 +86,10 @@ fn ports_and_profiles_parse_from_the_value() {
     let data: &str = "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\win2.exe|Protocol=6|RPort=80|Profile=Domain|Profile=Private|Name=limited|";
     let rule: crate::blocking_rule_for_refusal::BlockingRule =
         blocking_rule_from_registry_data("limited", data, true);
-    assert_eq!(rule.protocol, 6);
-    assert_eq!(rule.remote_ports, "80");
-    assert_eq!(rule.networks.domain, true);
-    assert_eq!(rule.networks.private, true);
-    assert_eq!(rule.networks.public, false);
+    assert_eq!(rule.firewall_rule.protocol, 6);
+    assert_eq!(rule.firewall_rule.remote_ports, "80");
+    assert_eq!(rule.firewall_rule.networks.domain, true);
+    assert_eq!(rule.firewall_rule.networks.private, true);
+    assert_eq!(rule.firewall_rule.networks.public, false);
     assert_eq!(rule.unknown_restriction, false);
 }

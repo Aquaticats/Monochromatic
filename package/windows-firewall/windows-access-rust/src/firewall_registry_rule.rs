@@ -1,9 +1,9 @@
 //! What:
 //!     Parsing one Windows Firewall rule value from the registry's pipe-separated text
-//!     into the matcher's rule value and display name.
+//!     into the existing `FirewallRule` value and display name.
 //! Why:
-//!     Policy rules of whoever manages the PC live in that registry key and are absent from COM,
-//!     so their names and limits must be read from the text without Windows calls.
+//!     Policy rules of whoever manages the PC live only in that registry key on the probed Windows,
+//!     so their names and limits must be read from the text without COM.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,9 +12,9 @@
 //! ```
 
 /// What:
-///     `crate::blocking_rule_for_refusal::BlockingRule` is the rule value the matcher reads.
+///     `crate::blocking_rule_for_refusal::BlockingRule` wraps the parsed rule with its registry id and policy flag.
 /// Why:
-///     A policy rule parsed from the registry becomes the same value as a COM rule.
+///     A policy rule parsed from registry text becomes the same value as a COM rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -22,15 +22,18 @@
 /// ```
 use crate::blocking_rule_for_refusal::BlockingRule;
 /// What:
-///     `crate::firewall_rule::PROTOCOL_ANY` is Windows' protocol number for any protocol.
+///     `crate::firewall_rule::{ FirewallRule, PROTOCOL_ANY }` are the existing rule reading and Windows' any-protocol number.
 /// Why:
-///     A rule value without Protocol applies to every protocol.
+///     This parser fills the same fields the COM rule reader fills.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PROTOCOL_ANY } from './firewall_rule.ts';
+/// import { FirewallRule, PROTOCOL_ANY } from './firewall_rule.ts';
 /// ```
-use crate::firewall_rule::PROTOCOL_ANY;
+use crate::firewall_rule::{
+    FirewallRule,
+    PROTOCOL_ANY,
+};
 /// What:
 ///     `wfwc_rule_core::{ Action, Direction, Networks }` are the rule action,
 ///     direction and profile set.
@@ -64,10 +67,8 @@ const ALL_NETWORKS: Networks = Networks {
 
 /// What:
 ///     `field_value` reads one `Key=Value` field's value from a pipe-separated rule value.
-///     `Option<String>` is the value or nothing when the key is absent;
-///     its sibling `String` could not say the field was absent.
 /// Why:
-///     `Name`, `App`, ports and profiles each need one value from the same text.
+///     `Name` and each limit need one value from the same text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +83,6 @@ fn field_value(
             continue;
         };
         if key.eq_ignore_ascii_case(wanted) {
-            // `Some(value.trim().to_string())` copies the field text into an owned present value.
             return Some(value.trim().to_string());
         }
     }
@@ -90,10 +90,7 @@ fn field_value(
 }
 
 /// What:
-///     `display_name_from_registry_data` reads the display name a registry rule value holds,
-///     falling back to the registry value name.
-///     `String` owns the returned name;
-///     its sibling `&str` could not borrow from the trimmed temporary.
+///     `display_name_from_registry_data` reads the `Name` field and falls back to the registry value name.
 /// Why:
 ///     The event's `FilterOrigin` names the registry value and a person reads the display name.
 ///
@@ -114,47 +111,31 @@ pub fn display_name_from_registry_data(
 }
 
 /// What:
-///     `parse_action` turns the registry `Action` text into the rule-core action.
-///     `Action` is allow or block;
-///     its sibling `bool` would lose which word Windows wrote.
+///     `append_text_list` joins two non-empty registry list values with a comma.
 /// Why:
-///     Only block rules stop connections and allow rules must not be blamed.
+///     IPv4 and IPv6 address parts and repeated fields become one list for the matcher.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function parseAction(text: string): Action
+/// function appendTextList(current: string, addition: string): string
 /// ```
-fn parse_action(text: &str) -> Action {
-    if text.eq_ignore_ascii_case("Allow") {
-        return Action::Allow;
+fn append_text_list(
+    current: &str,
+    addition: &str,
+) -> String {
+    if addition.is_empty() {
+        return current.to_string();
     }
-    return Action::Block;
+    if current.is_empty() {
+        return addition.to_string();
+    }
+    return format!("{current},{addition}");
 }
 
 /// What:
-///     `parse_direction` turns the registry `Dir` text into the rule-core direction.
-///     `Direction` is outgoing or incoming;
-///     its sibling `bool` would lose the two names Windows uses.
+///     `apply_profile_token` adds one `Profile` token into a network set and reports whether it was understood.
 /// Why:
-///     A rule for visitors must not be matched against outgoing traffic.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parseDirection(text: string): Direction
-/// ```
-fn parse_direction(text: &str) -> Direction {
-    if text.eq_ignore_ascii_case("In") {
-        return Direction::Incoming;
-    }
-    return Direction::Outgoing;
-}
-
-/// What:
-///     `parse_profile` adds one registry `Profile` token into a network set.
-///     `bool` says whether the token was understood;
-///     its sibling `Option<Networks>` would not mutate one shared set.
-/// Why:
-///     Windows writes one `Profile=` part per profile or `Any`,
+///     Windows writes one Profile part per profile or `Any`,
 ///     and an unknown token must mark the rule uncertain.
 ///
 /// In TS you'd write (pseudocode):
@@ -187,34 +168,10 @@ fn apply_profile_token(
 }
 
 /// What:
-///     `append_text_list` adds one registry list value to an accumulated comma-separated text.
+///     `blocking_rule_from_registry_data` parses one policy rule value into a `BlockingRule`.
 /// Why:
-///     IPv4 and IPv6 address parts of one rule become one address list for the matcher.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function appendTextList(current: string, addition: string): string
-/// ```
-fn append_text_list(
-    current: &str,
-    addition: &str,
-) -> String {
-    if addition.is_empty() {
-        return current.to_string();
-    }
-    if current.is_empty() {
-        return addition.to_string();
-    }
-    // `format!` joins the two non-empty lists with the comma Windows lists use.
-    return format!("{current},{addition}");
-}
-
-/// What:
-///     `blocking_rule_from_registry_data` parses one registry rule value into the matcher's rule value.
-///     `BlockingRule` is the parsed rule;
-///     its sibling `Option<BlockingRule>` would make an unreadable value look absent.
-/// Why:
-///     Policy rules are read from the registry and matched for names and limits.
+///     Policy rules are absent from the probed COM collection,
+///     so their names and limits come from this text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,49 +182,48 @@ pub fn blocking_rule_from_registry_data(
     data: &str,
     managed: bool,
 ) -> BlockingRule {
-    // `ALL_NETWORKS` starts the profile set; a Profile part replaces it.
+    // `ALL_NETWORKS` starts the profile set; the first Profile part clears it before adding its tokens.
     let mut networks: Networks = ALL_NETWORKS;
-    // `bool` records whether a Profile part was seen.
     let mut profile_seen: bool = false;
-    // `String` accumulates the local and remote address parts.
     let mut local_addresses: String = String::new();
     let mut remote_addresses: String = String::new();
-    // `String` accumulates protocol-specific port parts.
     let mut local_ports: String = String::new();
     let mut remote_ports: String = String::new();
-    // `bool` records whether a registry field outside the checked ones limits the rule.
+    let mut icmp_types: String = String::new();
     let mut unknown_restriction: bool = false;
-    // `i32` holds the rule's protocol number and starts at Windows' any protocol.
     let mut protocol: i32 = PROTOCOL_ANY;
     let mut action: Action = Action::Block;
     let mut direction: Direction = Direction::Outgoing;
     let mut enabled: bool = true;
     let mut application_name: String = String::new();
     let mut service_name: String = String::new();
-    let mut icmp_types: String = String::new();
     let mut interface_types: String = "All".to_string();
     let mut package_id: String = String::new();
     let mut user_owner: String = String::new();
     let mut user_authorized: String = String::new();
     for part in data.split('|') {
         let Some((key, value)) = part.split_once('=') else {
-            // A leading version token such as `v2.33` has no equals sign and is not a restriction.
             continue;
         };
         let trimmed_key: &str = key.trim();
         let trimmed_value: &str = value.trim();
-        // What: `match` compares each registry key without letter case and records its field.
-        // Why: Windows writes the keys in an order this parser must not depend on.
         if trimmed_key.eq_ignore_ascii_case("Name")
             || trimmed_key.eq_ignore_ascii_case("Desc")
             || trimmed_key.eq_ignore_ascii_case("EmbedCtxt")
             || trimmed_key.eq_ignore_ascii_case("Edge")
             || trimmed_key.eq_ignore_ascii_case("RuleId")
+            || trimmed_key.eq_ignore_ascii_case("Defer")
+            || trimmed_key.eq_ignore_ascii_case("Platform")
+            || trimmed_key.eq_ignore_ascii_case("Platform2")
         {
             continue;
         }
         if trimmed_key.eq_ignore_ascii_case("Action") {
-            action = parse_action(trimmed_value);
+            action = if trimmed_value.eq_ignore_ascii_case("Allow") {
+                Action::Allow
+            } else {
+                Action::Block
+            };
             continue;
         }
         if trimmed_key.eq_ignore_ascii_case("Active") {
@@ -275,11 +231,14 @@ pub fn blocking_rule_from_registry_data(
             continue;
         }
         if trimmed_key.eq_ignore_ascii_case("Dir") {
-            direction = parse_direction(trimmed_value);
+            direction = if trimmed_value.eq_ignore_ascii_case("In") {
+                Direction::Incoming
+            } else {
+                Direction::Outgoing
+            };
             continue;
         }
         if trimmed_key.eq_ignore_ascii_case("Protocol") {
-            // `Some(number)` keeps a parsed protocol number; `.ok()` turns failure into `None`.
             let Some(number) = trimmed_value.parse::<i32>().ok() else {
                 unknown_restriction = true;
                 continue;
@@ -299,7 +258,11 @@ pub fn blocking_rule_from_registry_data(
             local_addresses = append_text_list(local_addresses.as_str(), trimmed_value);
             continue;
         }
-        if trimmed_key.eq_ignore_ascii_case("RA4") || trimmed_key.eq_ignore_ascii_case("RA6") {
+        if trimmed_key.eq_ignore_ascii_case("RA4")
+            || trimmed_key.eq_ignore_ascii_case("RA6")
+            || trimmed_key.eq_ignore_ascii_case("RA42")
+            || trimmed_key.eq_ignore_ascii_case("RA62")
+        {
             remote_addresses = append_text_list(remote_addresses.as_str(), trimmed_value);
             continue;
         }
@@ -353,15 +316,10 @@ pub fn blocking_rule_from_registry_data(
     if remote_addresses.is_empty() {
         remote_addresses = "*".to_string();
     }
-    // `BlockingRule { ... }` builds the matcher value with the fields the registry text supplied.
-    return BlockingRule {
+    let firewall_rule: FirewallRule = FirewallRule {
         name: display_name_from_registry_data(unique_name, data),
-        unique_name: Some(unique_name.to_string()),
-        managed,
-        is_wfwc: false,
-        enabled,
-        action,
-        direction,
+        description: field_value(data, "Desc").unwrap_or_default(),
+        grouping: String::new(),
         application_name,
         service_name,
         protocol,
@@ -372,13 +330,23 @@ pub fn blocking_rule_from_registry_data(
         icmp_types_and_codes: icmp_types,
         interface_types,
         interfaces: Vec::new(),
+        direction,
+        action,
+        networks,
+        enabled,
+        edge_traversal: false,
+        edge_traversal_options: 0,
         package_id,
         user_owner,
         user_authorized,
         remote_users_authorized: String::new(),
         remote_machines_authorized: String::new(),
         secure_flags: 0,
-        networks,
+    };
+    return BlockingRule {
+        firewall_rule,
+        unique_name: Some(unique_name.to_string()),
+        managed,
         unknown_restriction,
     };
 }

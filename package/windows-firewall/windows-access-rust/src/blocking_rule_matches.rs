@@ -10,7 +10,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function ruleMatchesTraffic(rule: BlockingRule, traffic: RefusedTraffic): RuleMatch
+//! export function ruleStopsTraffic(rule: BlockingRule, traffic: RefusedTraffic): boolean
 //! ```
 
 /// What:
@@ -27,19 +27,23 @@ use crate::blocking_rule_for_refusal::{
     RefusedTraffic,
 };
 /// What:
-///     `crate::firewall_rule::PROTOCOL_ANY` is Windows' protocol number for any protocol.
+///     `crate::firewall_rule::{ PROTOCOL_ANY, PROTOCOL_TCP, PROTOCOL_UDP }` are Windows' protocol numbers.
 /// Why:
-///     A rule whose protocol is any applies to every refused protocol number.
+///     A rule's protocol number is compared with the refused protocol through these constants.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PROTOCOL_ANY } from './firewall_rule.ts';
+/// import { PROTOCOL_ANY, PROTOCOL_TCP, PROTOCOL_UDP } from './firewall_rule.ts';
 /// ```
-use crate::firewall_rule::PROTOCOL_ANY;
+use crate::firewall_rule::{
+    PROTOCOL_ANY,
+    PROTOCOL_TCP,
+    PROTOCOL_UDP,
+};
 /// What:
 ///     `crate::refused_connection::ConnectionProtocol` is the refused connection's TCP, UDP or other number.
 /// Why:
-///     The rule's protocol number is compared with the refused protocol through this value.
+///     A UDP rule must not explain a TCP refusal even when program and port agree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,282 +81,176 @@ use std::net::{
 };
 
 /// What:
-///     `RuleMatch` says whether one rule matches one refused connection:
-///     it matches,
-///     it does not,
-///     or a limit in it cannot be checked from the refusal.
-///     Its sibling is a bare bool,
-///     which would hide the case where a question is safer than a silent "no".
+///     `stops_traffic` says whether one rule definitely stops one refused connection.
+///     `bool` treats an unreadable limit as a non-match,
+///     which asks the person when nothing else matches,
+///     instead of hiding their question.
 /// Why:
-///     An unchecked service or interface limit must ask rather than claim the rule let the connection fail.
+///     A limit this code cannot check must not keep the question away on a blocking default.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RuleMatch = 'matches' | 'doesNotMatch' | 'cannotTell';
+/// function stopsTraffic(rule: BlockingRule, traffic: RefusedTraffic): boolean
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RuleMatch {
-    /// The rule stops this connection.
-    Matches,
-    /// The rule cannot stop this connection because one of its limits differs.
-    DoesNotMatch,
-    /// A limit in the rule cannot be checked from the refused connection.
-    CannotTell,
-}
-
-/// What:
-///     `FieldMatch` is one field's comparison result before fields are combined.
-///     Its sibling is `RuleMatch`,
-///     which is what the caller finally needs.
-/// Why:
-///     A field's mismatch rules out the whole rule,
-///     while a field that cannot be checked only makes the whole rule uncertain.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type FieldMatch = 'matches' | 'doesNotMatch' | 'cannotTell';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum FieldMatch {
-    /// The field covers the connection value.
-    Matches,
-    /// The field definitely excludes the connection value.
-    DoesNotMatch,
-    /// The field uses a value this code cannot evaluate.
-    CannotTell,
-}
-
-/// What:
-///     `combined_fields` turns field results into one field result:
-///     any definite mismatch loses and any uncertain field stays uncertain.
-///     Its sibling is `RuleMatch`,
-///     which is the whole rule answer.
-/// Why:
-///     Combining in this order makes a definite port mismatch win over an unchecked service limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function combinedFields(fields: FieldMatch[]): FieldMatch
-/// ```
-fn combined_fields(fields: &[FieldMatch]) -> FieldMatch {
-    // `bool` tracks whether some field needs a question.
-    let mut uncertain: bool = false;
-    for field in fields {
-        // `match` reads each field result and returns early on a definite mismatch.
-        match field {
-            FieldMatch::DoesNotMatch => return FieldMatch::DoesNotMatch,
-            FieldMatch::CannotTell => uncertain = true,
-            FieldMatch::Matches => {}
-        }
+pub fn stops_traffic(
+    known: &BlockingRule,
+    traffic: &RefusedTraffic,
+) -> bool {
+    let rule = &known.firewall_rule;
+    if !rule.enabled || rule.action != Action::Block || rule.direction != traffic.direction {
+        return false;
     }
-    if uncertain {
-        return FieldMatch::CannotTell;
+    if has_unchecked_limit(known) {
+        return false;
     }
-    return FieldMatch::Matches;
-}
-
-/// What:
-///     `combined` turns field results into one rule result:
-///     any definite mismatch loses,
-///     any uncertain field asks,
-///     and only all matches say the rule stops the connection.
-///     Its sibling is `FieldMatch`,
-///     which only describes one field.
-/// Why:
-///     Callers of the rule comparison receive the three-outcome rule answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function combined(fields: FieldMatch[]): RuleMatch
-/// ```
-fn combined(fields: &[FieldMatch]) -> RuleMatch {
-    // `match` maps the combined field result to the rule result.
-    return match combined_fields(fields) {
-        FieldMatch::Matches => RuleMatch::Matches,
-        FieldMatch::DoesNotMatch => RuleMatch::DoesNotMatch,
-        FieldMatch::CannotTell => RuleMatch::CannotTell,
-    };
+    return program_matches(rule.application_name.as_str(), traffic.program.as_str())
+        && protocol_matches(rule.protocol, traffic.protocol)
+        && ports_match(
+            rule.local_ports.as_str(),
+            rule.remote_ports.as_str(),
+            traffic.local_port,
+            traffic.remote_port,
+        )
+        && addresses_match(
+            rule.local_addresses.as_str(),
+            rule.remote_addresses.as_str(),
+            traffic.local_address.as_str(),
+            traffic.remote_address.as_str(),
+        )
+        && networks_match(rule.networks, traffic.active_networks);
 }
 
 /// What:
 ///     `protocol_number` gives the IP protocol number of a refused connection.
-///     `i32` matches the firewall rule's protocol number;
-///     its sibling `u8` would need conversion at every comparison.
 /// Why:
-///     Windows stores rule protocols as numbers and TCP and UDP are 6 and 17.
+///     Windows stores rule protocols as numbers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function protocolNumber(protocol: ConnectionProtocol): number
 /// ```
 fn protocol_number(protocol: ConnectionProtocol) -> i32 {
-    // What: `match` turns the enum into its number; the unknown branch keeps Windows' number.
-    // Why: A rule's protocol number must be compared with whatever Windows reported.
     return match protocol {
-        ConnectionProtocol::Tcp => 6,
-        ConnectionProtocol::Udp => 17,
+        ConnectionProtocol::Tcp => PROTOCOL_TCP,
+        ConnectionProtocol::Udp => PROTOCOL_UDP,
         ConnectionProtocol::Other(number) => i32::from(number),
     };
 }
 
 /// What:
-///     `program_matches` checks a rule's program path against the refused program.
-///     `FieldMatch` has three outcomes;
-///     its sibling `bool` would not say the rule has no program limit.
+///     `program_matches` checks an empty program limit as every program
+///     and otherwise compares paths without letter case.
 /// Why:
-///     An empty program in a rule means every program,
-///     while another path excludes this program.
+///     A rule for another program must not explain this refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function programMatches(rule: BlockingRule, traffic: RefusedTraffic): FieldMatch
+/// function programMatches(limit: string, program: string): boolean
 /// ```
 fn program_matches(
-    rule: &BlockingRule,
-    traffic: &RefusedTraffic,
-) -> FieldMatch {
-    if rule.application_name.trim().is_empty() {
-        return FieldMatch::Matches;
+    limit: &str,
+    program: &str,
+) -> bool {
+    if limit.trim().is_empty() {
+        return true;
     }
-    // `WindowsPath` compares two Windows paths part by part without letter case.
-    let rule_path: WindowsPath = WindowsPath::new(rule.application_name.as_str());
-    let traffic_path: WindowsPath = WindowsPath::new(traffic.program.as_str());
-    if rule_path == traffic_path {
-        return FieldMatch::Matches;
-    }
-    return FieldMatch::DoesNotMatch;
+    return WindowsPath::new(limit) == WindowsPath::new(program);
 }
 
 /// What:
-///     `protocol_matches` checks a rule's protocol number against the refused protocol.
-///     `FieldMatch` is the per-field result;
-///     its sibling `bool` would not keep the any-protocol case distinct.
+///     `protocol_matches` checks the any-protocol value or the exact protocol number.
 /// Why:
-///     A UDP rule must not explain a TCP refusal even when program and port agree.
+///     A rule's protocol number must match the refusal's protocol family.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function protocolMatches(ruleProtocol: number, refused: ConnectionProtocol): FieldMatch
+/// function protocolMatches(ruleProtocol: number, refused: ConnectionProtocol): boolean
 /// ```
 fn protocol_matches(
     rule_protocol: i32,
     refused: ConnectionProtocol,
-) -> FieldMatch {
-    if rule_protocol == PROTOCOL_ANY || rule_protocol == protocol_number(refused) {
-        return FieldMatch::Matches;
-    }
-    return FieldMatch::DoesNotMatch;
+) -> bool {
+    return rule_protocol == PROTOCOL_ANY || rule_protocol == protocol_number(refused);
 }
 
 /// What:
-///     `port_token_matches` checks one port token (`80`, `443-445` or `*`) against a port number.
-///     `FieldMatch` distinguishes a mismatch from a token this code cannot parse;
-///     its sibling `bool` would turn a strange token into a silent mismatch.
+///     `port_token_matches` checks one port, a port range or `*`.
+///     `bool` treats an unreadable token as no match.
 /// Why:
-///     Windows writes single ports and ranges in a comma-separated list and an unreadable token must ask.
+///     Windows writes comma-separated ports and ranges, and a strange token must ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function portTokenMatches(token: string, port: number): FieldMatch
+/// function portTokenMatches(token: string, port: number): boolean
 /// ```
 fn port_token_matches(
     token: &str,
     port: u16,
-) -> FieldMatch {
+) -> bool {
     let trimmed: &str = token.trim();
     if trimmed == "*" {
-        return FieldMatch::Matches;
+        return true;
     }
     if let Some((left, right)) = trimmed.split_once('-') {
-        // `parse::<u16>()` reads a port number; `.ok()` turns a parse error into `None`.
         let start: Option<u16> = left.trim().parse::<u16>().ok();
         let end: Option<u16> = right.trim().parse::<u16>().ok();
-        // What: `(Some(start_port), Some(end_port))` tests that both parse and names both values.
-        // Why: A bad range must ask instead of being read as a mismatch.
         let (Some(start_port), Some(end_port)) = (start, end) else {
-            return FieldMatch::CannotTell;
+            return false;
         };
-        if start_port <= port && port <= end_port {
-            return FieldMatch::Matches;
-        }
-        return FieldMatch::DoesNotMatch;
+        return start_port <= port && port <= end_port;
     }
-    // `Some(number)` is the present variant of `Option` when the token parses as a port.
     let Some(number) = trimmed.parse::<u16>().ok() else {
-        return FieldMatch::CannotTell;
+        return false;
     };
-    if number == port {
-        return FieldMatch::Matches;
-    }
-    return FieldMatch::DoesNotMatch;
+    return number == port;
 }
 
 /// What:
-///     `port_list_matches` checks a Windows comma-separated port list against one port number.
-///     `FieldMatch` carries the three outcomes;
-///     its sibling `bool` would hide an unparseable token.
+///     `port_list_matches` checks a comma-separated Windows port list against one port.
 /// Why:
-///     A rule's LocalPorts or RemotePorts field may list many ports and ranges.
+///     Local and remote limits in a rule use the same list text format.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function portListMatches(spec: string, port: number): FieldMatch
+/// function portListMatches(spec: string, port: number): boolean
 /// ```
 fn port_list_matches(
     spec: &str,
     port: u16,
-) -> FieldMatch {
+) -> bool {
     let trimmed: &str = spec.trim();
     if trimmed.is_empty() || trimmed == "*" {
-        return FieldMatch::Matches;
+        return true;
     }
-    // `bool` records whether some token needs a question.
-    let mut uncertain: bool = false;
-    // `.split(',')` walks each comma-separated port token.
     for token in trimmed.split(',') {
-        // `match` reads each token result and returns on a match.
-        match port_token_matches(token, port) {
-            FieldMatch::Matches => return FieldMatch::Matches,
-            FieldMatch::CannotTell => uncertain = true,
-            FieldMatch::DoesNotMatch => {}
+        if port_token_matches(token, port) {
+            return true;
         }
     }
-    if uncertain {
-        return FieldMatch::CannotTell;
-    }
-    return FieldMatch::DoesNotMatch;
+    return false;
 }
 
 /// What:
-///     `ports_match` checks a rule's local and remote port limits against the refusal's two ports.
-///     `FieldMatch` is the combined field outcome;
-///     its sibling `bool` would drop the uncertain case.
+///     `ports_match` checks both this PC's port limit and the other side's port limit.
 /// Why:
-///     Outgoing rules limit the other side's port and the local port in separate fields,
-///     and incoming rules swap those sides.
+///     Windows stores those two ports in separate fields in both directions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function portsMatch(rule: BlockingRule, traffic: RefusedTraffic): FieldMatch
+/// function portsMatch(localLimit: string, remoteLimit: string, localPort: number, remotePort: number): boolean
 /// ```
 fn ports_match(
-    rule: &BlockingRule,
-    traffic: &RefusedTraffic,
-) -> FieldMatch {
-    let local_limit: &str = rule.local_ports.as_str();
-    let remote_limit: &str = rule.remote_ports.as_str();
-    // What: Both sides name this PC's port as local and the other side's port as remote,
-    //       in both directions; `traffic.local_port` and `traffic.remote_port` hold those two.
-    // Why: Checking the same pair in both directions needs no direction branch here.
-    let local_result: FieldMatch = port_list_matches(local_limit, traffic.local_port);
-    let remote_result: FieldMatch = port_list_matches(remote_limit, traffic.remote_port);
-    return combined_fields(&[local_result, remote_result]);
+    local_limit: &str,
+    remote_limit: &str,
+    local_port: u16,
+    remote_port: u16,
+) -> bool {
+    return port_list_matches(local_limit, local_port)
+        && port_list_matches(remote_limit, remote_port);
 }
 
 /// What:
-///     `ipv4_mask_prefix` counts the leading one bits of a dotted IPv4 netmask.
-///     `Option<u8>` is the prefix length or `None`;
-///     its sibling `bool` would not carry the length.
+///     `ipv4_mask_prefix` counts leading one bits of a dotted IPv4 netmask.
 /// Why:
 ///     Windows writes an IPv4 network limit with a dotted netmask.
 ///
@@ -362,7 +260,6 @@ fn ports_match(
 /// ```
 fn ipv4_mask_prefix(mask: Ipv4Addr) -> Option<u8> {
     let bits: u32 = u32::from(mask);
-    // `u8` counts leading one bits.
     let mut prefix: u8 = 0;
     while prefix < 32 && (bits & (0x8000_0000u32 >> prefix)) != 0 {
         prefix += 1;
@@ -373,16 +270,13 @@ fn ipv4_mask_prefix(mask: Ipv4Addr) -> Option<u8> {
     if bits & remaining != 0 {
         return None;
     }
-    // `Some(prefix)` wraps the prefix length as a present `Option`.
     return Some(prefix);
 }
 
 /// What:
-///     `ip_in_cidr` says whether an address lies in one address and prefix length.
-///     `Option<bool>` is the answer or `None` for an unusable prefix;
-///     its sibling `bool` would call an invalid prefix a mismatch.
+///     `ip_in_cidr` tests one address against one base and prefix length in its own family.
 /// Why:
-///     Rule address limits may name a network such as `10.0.0.0/8`.
+///     Rule address limits may name networks such as `10.0.0.0/8`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,7 +287,6 @@ fn ip_in_cidr(
     base: IpAddr,
     prefix: u8,
 ) -> Option<bool> {
-    // `match` pairs the same address family and rejects a mixed pair as not in the network.
     return match (address, base) {
         (IpAddr::V4(host), IpAddr::V4(network)) => {
             if prefix > 32 {
@@ -404,7 +297,6 @@ fn ip_in_cidr(
             } else {
                 u32::MAX << (32 - u32::from(prefix))
             };
-            // `Some(...)` returns the masked comparison as a present `Option`.
             return Some((u32::from(host) & mask) == (u32::from(network) & mask));
         }
         (IpAddr::V6(host), IpAddr::V6(network)) => {
@@ -418,7 +310,6 @@ fn ip_in_cidr(
             } else {
                 u128::MAX << (128 - u32::from(prefix))
             };
-            // `Some(...)` returns the masked comparison for the IPv6 pair.
             return Some((host_bits & mask) == (network_bits & mask));
         }
         _ => Some(false),
@@ -427,325 +318,222 @@ fn ip_in_cidr(
 
 /// What:
 ///     `cidr_match` parses one `address/prefix` or `address/netmask` token and tests one address.
-///     `FieldMatch` carries the three outcomes;
-///     its sibling `bool` would hide an unreadable network token.
 /// Why:
-///     Windows stores both CIDR prefixes and dotted IPv4 netmasks in remote address lists.
+///     Windows stores both CIDR prefixes and dotted netmasks in address lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function cidrMatch(address: IpAddr, token: string): FieldMatch
+/// function cidrMatch(address: IpAddr, token: string): boolean
 /// ```
 fn cidr_match(
     address: IpAddr,
     token: &str,
-) -> FieldMatch {
+) -> bool {
     let Some((base_text, mask_text)) = token.split_once('/') else {
-        return FieldMatch::CannotTell;
+        return false;
     };
-    // `Some(base)` requires a parsed IP address; `None` means the token is unreadable.
     let Some(base) = base_text.trim().parse::<IpAddr>().ok() else {
-        return FieldMatch::CannotTell;
+        return false;
     };
-    // What: `prefix` holds a numeric prefix length when the mask is a number.
-    // Why: Windows writes either `/24` or `/255.255.255.0`.
-    let prefix_result: Option<u8> = if let Some(number) = mask_text.trim().parse::<u8>().ok() {
+    let prefix: Option<u8> = if let Some(number) = mask_text.trim().parse::<u8>().ok() {
         Some(number)
     } else {
-        // `Some(netmask)` requires a dotted IPv4 netmask before counting its one bits.
         let Some(netmask) = mask_text.trim().parse::<Ipv4Addr>().ok() else {
-            return FieldMatch::CannotTell;
+            return false;
         };
         ipv4_mask_prefix(netmask)
     };
-    let Some(prefix) = prefix_result else {
-        return FieldMatch::CannotTell;
+    let Some(prefix_length) = prefix else {
+        return false;
     };
-    // `match` reads the membership answer; `None` means the prefix did not fit the address family.
-    match ip_in_cidr(address, base, prefix) {
-        Some(true) => return FieldMatch::Matches,
-        Some(false) => return FieldMatch::DoesNotMatch,
-        None => return FieldMatch::CannotTell,
-    }
+    return ip_in_cidr(address, base, prefix_length).unwrap_or(false);
 }
 
 /// What:
 ///     `range_match` parses one `first-last` address range and tests one address.
-///     `FieldMatch` is the parsed comparison outcome;
-///     its sibling `bool` would silently reject a malformed range.
 /// Why:
 ///     Windows address limits may write ranges such as `10.0.0.1-10.0.0.9`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rangeMatch(address: IpAddr, token: string): FieldMatch
+/// function rangeMatch(address: IpAddr, token: string): boolean
 /// ```
 fn range_match(
     address: IpAddr,
     token: &str,
-) -> FieldMatch {
+) -> bool {
     let Some((left_text, right_text)) = token.split_once('-') else {
-        return FieldMatch::CannotTell;
+        return false;
     };
     let Some(left) = left_text.trim().parse::<IpAddr>().ok() else {
-        return FieldMatch::CannotTell;
+        return false;
     };
     let Some(right) = right_text.trim().parse::<IpAddr>().ok() else {
-        return FieldMatch::CannotTell;
+        return false;
     };
-    // What: `match` pairs the address with both range ends in the same family.
-    // Why: A mixed-family range is unusable and must ask.
     return match (address, left, right) {
         (IpAddr::V4(host), IpAddr::V4(start), IpAddr::V4(end)) => {
             let value: u32 = u32::from(host);
-            if value >= u32::from(start) && value <= u32::from(end) {
-                return FieldMatch::Matches;
-            }
-            return FieldMatch::DoesNotMatch;
+            value >= u32::from(start) && value <= u32::from(end)
         }
         (IpAddr::V6(host), IpAddr::V6(start), IpAddr::V6(end)) => {
             let value: u128 = u128::from(host);
-            let start_value: u128 = u128::from(start);
-            let end_value: u128 = u128::from(end);
-            if value >= start_value && value <= end_value {
-                return FieldMatch::Matches;
-            }
-            return FieldMatch::DoesNotMatch;
+            value >= u128::from(start) && value <= u128::from(end)
         }
-        _ => FieldMatch::CannotTell,
+        _ => false,
     };
 }
 
 /// What:
-///     `address_token_matches` checks one address token (host,
+///     `address_token_matches` checks one host,
 ///     network,
-///     range,
-///     `*` or a Windows keyword) against one connection address.
-///     `FieldMatch` keeps "cannot check" separate from "does not match";
-///     its sibling `bool` would send a keyword like `LocalSubnet` to the wrong branch.
+///     range or `*`;
+///     a keyword it cannot check returns false.
 /// Why:
 ///     A rule limited to another address must not keep the question away,
-///     while a keyword this code cannot evaluate must ask.
+///     and a keyword such as `LocalSubnet` must ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function addressTokenMatches(token: string, address: string): FieldMatch
+/// function addressTokenMatches(token: string, address: string): boolean
 /// ```
 fn address_token_matches(
     token: &str,
     address: &str,
-) -> FieldMatch {
+) -> bool {
     let trimmed: &str = token.trim();
     if trimmed == "*" {
-        return FieldMatch::Matches;
+        return true;
     }
     if trimmed.eq_ignore_ascii_case("LocalSubnet") {
-        return FieldMatch::CannotTell;
+        return false;
     }
     if trimmed.contains('/') {
-        // `Some(parsed)` requires a valid connection address to test against a network token.
         let Some(parsed) = address.parse::<IpAddr>().ok() else {
-            return FieldMatch::CannotTell;
+            return false;
         };
         return cidr_match(parsed, trimmed);
     }
     if trimmed.contains('-') {
         let Some(parsed) = address.parse::<IpAddr>().ok() else {
-            return FieldMatch::CannotTell;
+            return false;
         };
         return range_match(parsed, trimmed);
     }
     let Some(wanted) = trimmed.parse::<IpAddr>().ok() else {
-        return FieldMatch::CannotTell;
+        return false;
     };
-    let Some(parsed) = address.parse::<IpAddr>().ok() else {
-        return FieldMatch::CannotTell;
+    let Some(actual) = address.parse::<IpAddr>().ok() else {
+        return false;
     };
-    if wanted == parsed {
-        return FieldMatch::Matches;
-    }
-    return FieldMatch::DoesNotMatch;
+    return wanted == actual;
 }
 
 /// What:
-///     `address_list_matches` checks a Windows comma-separated address list against one address.
-///     `FieldMatch` is the combined list result;
-///     its sibling `bool` would hide an unevaluated keyword.
+///     `address_list_matches` checks a comma-separated Windows address list against one address.
 /// Why:
-///     Both local and remote address limits may name several hosts or networks.
+///     Local and remote address limits may name several hosts or networks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function addressListMatches(spec: string, address: string): FieldMatch
+/// function addressListMatches(spec: string, address: string): boolean
 /// ```
 fn address_list_matches(
     spec: &str,
     address: &str,
-) -> FieldMatch {
+) -> bool {
     let trimmed: &str = spec.trim();
     if trimmed.is_empty() || trimmed == "*" {
-        return FieldMatch::Matches;
+        return true;
     }
-    // `bool` records whether some address token needs a question.
-    let mut uncertain: bool = false;
     for token in trimmed.split(',') {
-        // `match` reads each token's result and returns on a definite match.
-        match address_token_matches(token, address) {
-            FieldMatch::Matches => return FieldMatch::Matches,
-            FieldMatch::CannotTell => uncertain = true,
-            FieldMatch::DoesNotMatch => {}
+        if address_token_matches(token, address) {
+            return true;
         }
     }
-    if uncertain {
-        return FieldMatch::CannotTell;
-    }
-    return FieldMatch::DoesNotMatch;
+    return false;
 }
 
 /// What:
-///     `addresses_match` checks a rule's local and remote address limits against the refusal.
-///     `FieldMatch` is the combined address result;
-///     its sibling `bool` would turn an unknown keyword into a mismatch.
+///     `addresses_match` checks both this PC's address limit and the other side's limit.
 /// Why:
-///     Local and remote address limits are separate fields and both must hold.
+///     Windows stores local and remote address limits in separate fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function addressesMatch(rule: BlockingRule, traffic: RefusedTraffic): FieldMatch
+/// function addressesMatch(localLimit: string, remoteLimit: string, localAddress: string, remoteAddress: string): boolean
 /// ```
 fn addresses_match(
-    rule: &BlockingRule,
-    traffic: &RefusedTraffic,
-) -> FieldMatch {
-    let local_result: FieldMatch =
-        address_list_matches(rule.local_addresses.as_str(), traffic.local_address.as_str());
-    let remote_result: FieldMatch =
-        address_list_matches(rule.remote_addresses.as_str(), traffic.remote_address.as_str());
-    return combined_fields(&[local_result, remote_result]);
+    local_limit: &str,
+    remote_limit: &str,
+    local_address: &str,
+    remote_address: &str,
+) -> bool {
+    return address_list_matches(local_limit, local_address)
+        && address_list_matches(remote_limit, remote_address);
 }
 
 /// What:
-///     `networks_match` checks a rule's network kinds against the active network kinds.
-///     `FieldMatch` separates a rule that covers no active network from one covering only some;
-///     its sibling `bool` would ask or answer wrongly for one of those cases.
+///     `networks_match` checks that the rule covers every network kind active now.
 /// Why:
-///     A rule limited to one kind of network must not be blamed for a connection on another kind,
-///     and when several kinds are active the connection's kind is unknown.
+///     A rule limited to another kind must not explain this connection,
+///     and with several kinds active the connection's kind is unknown,
+///     so only covering all active kinds counts as a match.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function networksMatch(rule: BlockingRule, active: Networks): FieldMatch
+/// function networksMatch(ruleNetworks: Networks, active: Networks): boolean
 /// ```
 fn networks_match(
     rule_networks: Networks,
     active: Networks,
-) -> FieldMatch {
-    let pairs: [(bool, bool); 3] = [
-        (rule_networks.domain, active.domain),
-        (rule_networks.private, active.private),
-        (rule_networks.public, active.public),
-    ];
-    // `bool` counts how many active network kinds the rule covers.
-    let mut covered: usize = 0;
-    // `usize` counts active network kinds; its sibling `u32` would need conversions in comparisons.
-    let mut active_count: usize = 0;
-    for (rule_has, active_has) in pairs {
-        if active_has {
-            active_count += 1;
-            if rule_has {
-                covered += 1;
-            }
-        }
+) -> bool {
+    if !active.domain && !active.private && !active.public {
+        return false;
     }
-    if active_count == 0 {
-        return FieldMatch::CannotTell;
+    if active.domain && !rule_networks.domain {
+        return false;
     }
-    if covered == 0 {
-        return FieldMatch::DoesNotMatch;
+    if active.private && !rule_networks.private {
+        return false;
     }
-    if covered < active_count {
-        return FieldMatch::CannotTell;
+    if active.public && !rule_networks.public {
+        return false;
     }
-    return FieldMatch::Matches;
+    return true;
 }
 
 /// What:
 ///     `has_unchecked_limit` says whether a rule limits something the refusal does not name,
-///     such as a Windows service,
-///     an adapter,
-///     a package,
-///     an account or a connection security level.
-///     `bool` gives the direct answer;
-///     its sibling `Option<bool>` has no third answer here.
+///     such as a service,
+///     adapter,
+///     package,
+///     account,
+///     ICMP type or connection security.
 /// Why:
-///     When it cannot be told whether such a rule fits, a question is better than silence.
+///     When it cannot be told whether such a rule fits, a question is safer than silence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hasUncheckedLimit(rule: BlockingRule): boolean
+/// function hasUncheckedLimit(known: BlockingRule): boolean
 /// ```
-fn has_unchecked_limit(rule: &BlockingRule) -> bool {
-    if !rule.service_name.trim().is_empty() {
+fn has_unchecked_limit(known: &BlockingRule) -> bool {
+    if known.unknown_restriction {
         return true;
     }
-    if !rule.interface_types.trim().is_empty()
-        && !rule.interface_types.trim().eq_ignore_ascii_case("All")
-    {
-        return true;
-    }
-    if !rule.interfaces.is_empty()
+    let rule = &known.firewall_rule;
+    let interface_types: &str = rule.interface_types.trim();
+    let interface_limited: bool = !interface_types.is_empty()
+        && !interface_types.eq_ignore_ascii_case("All")
+        && interface_types != "*";
+    return !rule.service_name.trim().is_empty()
+        || interface_limited
+        || !rule.interfaces.is_empty()
         || !rule.package_id.trim().is_empty()
         || !rule.user_owner.trim().is_empty()
         || !rule.user_authorized.trim().is_empty()
         || !rule.remote_users_authorized.trim().is_empty()
         || !rule.remote_machines_authorized.trim().is_empty()
         || !rule.icmp_types_and_codes.trim().is_empty()
-        || rule.secure_flags != 0
-        || rule.unknown_restriction
-    {
-        return true;
-    }
-    return false;
-}
-
-/// What:
-///     `rule_matches_traffic` decides whether one rule stops one refused connection.
-///     `RuleMatch` holds the three outcomes;
-///     its sibling `bool` could not say a rule's limit cannot be checked.
-/// Why:
-///     Refusals are matched against the cached rules by their program,
-///     protocol,
-///     ports,
-///     addresses and network kinds through this one function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ruleMatchesTraffic(rule: BlockingRule, traffic: RefusedTraffic): RuleMatch
-/// ```
-pub fn rule_matches_traffic(
-    rule: &BlockingRule,
-    traffic: &RefusedTraffic,
-) -> RuleMatch {
-    if !rule.enabled || rule.action != Action::Block || rule.direction != traffic.direction {
-        return RuleMatch::DoesNotMatch;
-    }
-    let program_result: FieldMatch = program_matches(rule, traffic);
-    if program_result == FieldMatch::DoesNotMatch {
-        return RuleMatch::DoesNotMatch;
-    }
-    let fields: [FieldMatch; 5] = [
-        program_result,
-        protocol_matches(rule.protocol, traffic.protocol),
-        ports_match(rule, traffic),
-        addresses_match(rule, traffic),
-        networks_match(rule.networks, traffic.active_networks),
-    ];
-    let combined_fields: RuleMatch = combined(&fields);
-    if combined_fields == RuleMatch::DoesNotMatch {
-        return RuleMatch::DoesNotMatch;
-    }
-    if has_unchecked_limit(rule) {
-        return RuleMatch::CannotTell;
-    }
-    return combined_fields;
+        || rule.secure_flags != 0;
 }

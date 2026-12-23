@@ -72,9 +72,10 @@ use wfwc_windows_access::{
 };
 
 /// What:
-///     `refresh_known_rules` converts the local COM rules and parses the policy rules into the core's cache.
+///     `refresh_known_rules` converts the local COM rules and adds only policy rules Windows did not list.
 /// Why:
-///     Refusal matching reads the cache and never enumerates rules during a refusal.
+///     Refusal matching reads the cache and never enumerates rules during a refusal,
+///     and a policy rule already listed by Windows uses the COM reading with its full properties.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,17 +86,57 @@ pub(crate) fn refresh_known_rules(
     existing: &[FirewallRule],
 ) -> Result<(), String> {
     let registry = read_firewall_registry().map_err(|error| return error.to_string())?;
-    // `Vec::new()` starts the matcher rule list empty before the conversions append rows.
+    // `Vec::new()` starts the cache list empty before the wrapped COM rules and missing policy rules fill it.
     let mut rules: Vec<BlockingRule> = Vec::new();
     for rule in existing {
-        rules.push(BlockingRule::from(rule));
+        // `managed_policy` finds a policy registry rule Windows also listed in COM,
+        // so its managed flag and registry id still apply.
+        let managed_policy = registry.policy_rules.iter().find(|policy| {
+            return same_policy_rule(&policy.firewall_rule, rule);
+        });
+        rules.push(BlockingRule {
+            firewall_rule: rule.clone(),
+            unique_name: managed_policy.and_then(|policy| return policy.unique_name.clone()),
+            managed: managed_policy.is_some(),
+            unknown_restriction: false,
+        });
     }
-    for rule in registry.policy_rules {
-        rules.push(rule);
+    for policy in &registry.policy_rules {
+        let listed_by_windows: bool = existing
+            .iter()
+            .any(|rule| return same_policy_rule(&policy.firewall_rule, rule));
+        if !listed_by_windows {
+            rules.push(policy.clone());
+        }
     }
     core.known_blocking_rules = Arc::new(rules);
     core.known_rule_names = Arc::new(registry.names);
     return Ok(());
+}
+
+/// What:
+///     `same_policy_rule` says whether a COM rule is the same policy rule a registry value describes.
+/// Why:
+///     Windows did not list policy rules in COM on the probed build,
+///     and if a later build does, the duplicate must not be added twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function samePolicyRule(registry: FirewallRule, com: FirewallRule): boolean
+/// ```
+fn same_policy_rule(
+    registry: &FirewallRule,
+    com: &FirewallRule,
+) -> bool {
+    return registry.name == com.name
+        && registry.application_name.eq_ignore_ascii_case(com.application_name.as_str())
+        && registry.direction == com.direction
+        && registry.action == com.action
+        && registry.protocol == com.protocol
+        && registry.local_ports == com.local_ports
+        && registry.remote_ports == com.remote_ports
+        && registry.networks == com.networks
+        && registry.enabled == com.enabled;
 }
 
 /// What:
@@ -155,7 +196,7 @@ pub(crate) fn unknown_rule_origins(
             continue;
         }
         let in_rules: bool = core.known_blocking_rules.iter().any(|rule| {
-            return rule.name.eq_ignore_ascii_case(trimmed)
+            return rule.firewall_rule.name.eq_ignore_ascii_case(trimmed)
                 || rule
                     .unique_name
                     .as_deref()
