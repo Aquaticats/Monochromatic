@@ -506,16 +506,29 @@ object SessionStore {
      * @param plainBytes UTF-8 bytes the sealed selection carried
      */
     internal fun parseSelection(plainBytes: ByteArray): OpenedSelection {
-        /** Selected URI, display path, and optional gain line split into at most three pieces. */
-        val parts: List<String> = String(plainBytes, Charsets.UTF_8).split('\n', limit = 3)
+        /** The address on the first line, then everything after it. */
+        val parts: List<String> = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
         /** Selected track URI, or null when the first line is empty. */
         val uri: String? = parts.getOrNull(0)?.takeIf { it.isNotEmpty() }
-        /** Selected track display path, or null when the second line is empty or absent. */
-        val display: String? = parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
+        /** Display path, and the gain line behind it when there is one; empty when nothing follows the address. */
+        val rest: String = parts.getOrNull(1).orEmpty()
+        // What:     `rest.substringAfterLast('\n', missingDelimiterValue = "")` takes the text after the last line break,
+        //           or nothing when there is no line break.
+        // Why:      A file name may hold line breaks of its own, so the gain line is found from the end; counting lines
+        //           from the start would cut such a name short and lose its gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gain = parseSelectionGain(rest.includes("\n") ? rest.slice(rest.lastIndexOf("\n") + 1) : "");
+        // ```
+        /** Saved gain on the last line, or null when that line belongs to the display path. */
+        val gain: Float? = parseSelectionGain(line = rest.substringAfterLast('\n', missingDelimiterValue = ""))
+        /** Selected track display path with every line of it, or null when there is none. */
+        val display: String? = (if (gain == null) rest else rest.substringBeforeLast('\n')).takeIf { it.isNotEmpty() }
         return OpenedSelection(
             selected = uri,
             selectedDisplay = display,
-            selectedGain = parseSelectionGain(line = parts.getOrNull(2)),
+            selectedGain = gain,
         )
     }
 

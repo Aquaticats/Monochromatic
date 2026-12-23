@@ -184,6 +184,26 @@ class SessionStoreSelectedGainTest {
         }
     }
 
+    /** A display path with line breaks of its own comes back whole, with its gain and without one. */
+    @Test
+    fun aNameWithLineBreaksComesBackWholeWithItsGain() {
+        /** Display path of a file whose name holds two line breaks. */
+        val display = "Folder/first\nsecond\nthird.flac"
+        for (gain in listOf(SELECTED_GAIN, null)) {
+            /** Plaintext the store seals for the track. */
+            val payload: String = SessionStore.selectionPayload(
+                selected = SELECTED_URI,
+                selectedDisplay = display,
+                selectedGain = gain,
+            )
+            /** Selection read back from that plaintext. */
+            val opened = SessionStore.parseSelection(payload.toByteArray(Charsets.UTF_8))
+            assertEquals(SELECTED_URI, opened.selected)
+            assertEquals(display, opened.selectedDisplay)
+            assertEquals(gain?.toRawBits(), opened.selectedGain?.toRawBits())
+        }
+    }
+
     /** A store whose sealed selection has the older two-line payload opens with no saved gain. */
     @Test
     fun anOlderStoreWithoutAGainStillOpens() {
