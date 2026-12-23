@@ -129,6 +129,7 @@ fn payload_of(rows: &[PrivacyCacheListed]) -> ViewPayload {
         uris: vec![String::new(); rows.len()],
         pages: vec!["folder:Album".to_owned(); rows.len()],
         opener: None,
+        walk_follows: false,
     };
 }
 

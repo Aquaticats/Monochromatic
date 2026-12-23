@@ -64,6 +64,9 @@ pub(crate) struct ViewPayload {
     pub(crate) pages: Vec<String>,
     /// Opener for reading Opus content IDs through descriptors supplied by Kotlin.
     pub(crate) opener: Option<SharedFileOpener>,
+    /// Whether an unseen folder walk that reports exact times follows this registration,
+    /// so no new generation may start until the walk ends.
+    pub(crate) walk_follows: bool,
 }
 
 /// Actor-side state of one registered unit view.

@@ -20,6 +20,24 @@ package dev.monochromatic.musicplayer
 // ```
 import java.io.File
 
+// What:     `import org.junit.Assert.assertEquals` compares the number of index listings that announce a walk.
+// Why:      a listing that forgets it would let a new cache start too early.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { expect } from "test";
+// ```
+import org.junit.Assert.assertEquals
+
+// What:     `import org.junit.Assert.assertFalse` checks that a cancelled walk tells the cache nothing.
+// Why:      a cancelled walk has not brought every time.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { expect } from "test";
+// ```
+import org.junit.Assert.assertFalse
+
 // What:     `import org.junit.Assert.assertTrue` checks each required wiring call is present.
 // Why:      a removed call would otherwise only show on a device.
 //
@@ -47,6 +65,16 @@ import org.junit.Test
 // const HELD_TREE_OVERLAY_SITES = 2;
 // ```
 private const val HELD_TREE_OVERLAY_SITES: Int = 2
+
+// What:     `private const val INDEX_LISTING_SITES: Int = 3` is the number of service paths that register a listing from
+//           the media index: the launch, a picked folder and the rescan.
+// Why:      each of them is followed by a walk, and the peak cache has to know.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const INDEX_LISTING_SITES = 3;
+// ```
+private const val INDEX_LISTING_SITES: Int = 3
 
 /** Pins the playback service calls that keep the index listing, the walk gate and the waiting selection. */
 class PlaybackServiceIndexWalkWiringTest {
@@ -115,6 +143,30 @@ class PlaybackServiceIndexWalkWiringTest {
         assertTrue(
             "the folder observer counts reports for the gate",
             service.contains("folderChangeCount += 1"),
+        )
+    }
+
+    /** The peak cache hears that a walk ended when it failed or was left out, and never from a cancelled one. */
+    @Test(timeout = 10_000L)
+    fun theCacheHearsOfAFailedAndASkippedWalkButNotOfACancelledOne() {
+        /** PlaybackService code text without comments. */
+        val service: String = codeOnly(source("PlaybackService.kt"))
+        /** The walk's own function, up to the next member. */
+        val walk: String = service.substringAfter("private fun startBackgroundWalk(").substringBefore("private val localBinder")
+        assertFalse("nothing of the walk runs when it is cancelled", walk.contains("finally"))
+        assertTrue(
+            "a failed walk ends the wait",
+            walk.substringAfterLast("} else {").contains("TruePeakGain.walkEnded(treeUri.toString())"),
+        )
+        assertTrue(
+            "a walk that is left out ends the wait",
+            service.substringAfter("the folder walk is left out").substringBefore("}")
+                .contains("TruePeakGain.walkEnded(heldTree.toString())"),
+        )
+        assertEquals(
+            "each listing from the index says that a walk follows",
+            INDEX_LISTING_SITES,
+            Regex("""registerViews\(this@PlaybackService, tracks, walkFollows = indexed != null\)""").findAll(service).count(),
         )
     }
 

@@ -242,6 +242,64 @@ impl ActorState {
         }
     }
 
+    /// Try the time locks of one exact listing without starting a new generation.
+    pub(super) fn try_whole_listing_locks(
+        &mut self,
+        rows: &[PrivacyCacheListed],
+    ) -> bool {
+        if self.unlocked {
+            return true;
+        }
+        if rows.is_empty() {
+            return false;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
+        let outcome = lib.unlock(rows, KeystoreAnswer::NeedsYou, &mut |_| return None);
+        match outcome {
+            Ok(unlocked) => {
+                if !matches!(
+                    unlocked.opened,
+                    PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock
+                ) {
+                    return false;
+                }
+                let opened: bool = self.mark_opened(unlocked);
+                if opened {
+                    self.queue_reseal_for_lock();
+                }
+                return opened;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "android whole-listing lock attempt at walk end failed");
+                return false;
+            }
+        }
+    }
+
+    /// Finish an unseen walk:
+    /// try its whole listing's exact locks once more,
+    /// then allow the normal unlock path to start a new generation when the keystore settled.
+    pub(crate) fn walk_ended(
+        &mut self,
+        unit: &str,
+    ) {
+        let exact_rows: Vec<PrivacyCacheListed> = self.take_walk_of(unit).unwrap_or_default();
+        if self.unlocked {
+            return;
+        }
+        if !exact_rows.is_empty() && self.try_whole_listing_locks(&exact_rows) {
+            return;
+        }
+        if self.library.is_some() && self.views.contains_key(unit) {
+            let _ = self.ensure_unlocked(Some(unit), &[]);
+        }
+        if !self.unlocked && self.keystore_settled_locked() {
+            self.answer_unlock_locked_final();
+        }
+    }
+
     /// Unlock the cache library with the stored keystore answer and any registered view's locks.
     pub(super) fn ensure_unlocked(
         &mut self,
@@ -261,6 +319,20 @@ impl ActorState {
             KeystoreAnswer::Unreachable => return false,
             other => other,
         };
+        // What:     Keep only locks allowed while a walk is pending or the platform call still runs.
+        // Why:      A Lost or unreachable answer must not roll a new generation before the exact times arrive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if ((this.callRunning || this.hasPendingWalk()) && keystore.kind !== "opened") keystore = "needsYou";
+        // ```
+        let usable_keystore: KeystoreAnswer = if self.unlock_wait_blocked()
+            && !matches!(keystore, KeystoreAnswer::Opened(_))
+        {
+            KeystoreAnswer::NeedsYou
+        } else {
+            keystore
+        };
         let unit_key: Option<String> = match unit {
             Some(text) => Some(text.to_owned()),
             None => self.views.keys().next().cloned(),
@@ -273,7 +345,7 @@ impl ActorState {
             Some(unit_view) => !unit_view.listed.is_empty(),
             None => false,
         };
-        if !has_registered_view && !matches!(keystore, KeystoreAnswer::Opened(_)) {
+        if !has_registered_view && !matches!(usable_keystore, KeystoreAnswer::Opened(_)) {
             tracing::debug!("android cache unlock deferred until a view is registered");
             return false;
         }
@@ -293,7 +365,7 @@ impl ActorState {
         let Some(lib) = self.library.as_mut() else {
             return false;
         };
-        let outcome = unlock_with_resolver(lib, unlock_listed.as_ref(), keystore, move |index| {
+        let outcome = unlock_with_resolver(lib, unlock_listed.as_ref(), usable_keystore, move |index| {
             return opus_content_at(
                 resolver_listed.as_ref(),
                 resolver_uris.as_ref(),
@@ -322,6 +394,7 @@ impl ActorState {
         payload: ViewPayload,
     ) -> bool {
         let unit = payload.unit.clone();
+        let walk_follows: bool = payload.walk_follows;
         // What:     Build the new view and take the previous view back out of the map.
         // Why:      Comparing the two views directly avoids copying every old row's address,
         //           metadata and page at each rescan.
@@ -335,6 +408,14 @@ impl ActorState {
         let count: usize = next_view.listed.len();
         let old_view: Option<UnitView> = self.views.remove(&unit);
         self.views.insert(unit.clone(), next_view);
+        // What:     Remember or clear the pending unseen walk for this unit before unlock work runs.
+        // Why:      An index registration waits for the walk's exact times, while a later registration ends the hold.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const endedWalkRows = this.noteWalkOfRegistration(unit, walkFollows);
+        // ```
+        let ended_walk_rows: Option<Vec<PrivacyCacheListed>> = self.note_walk_of_registration(&unit, walk_follows);
         // What:     Drop stale gain-table entries and restart this unit's table fill for the new view.
         // Why:      A replaced or removed file must stop answering its old gain.
         //
@@ -346,6 +427,15 @@ impl ActorState {
         tracing::info!(unit = %unit, files = count, "android cache view registered");
         if self.unlocked {
             return true;
+        }
+        if let Some(exact_rows) = ended_walk_rows
+            && !exact_rows.is_empty()
+            && self.try_whole_listing_locks(&exact_rows)
+        {
+            return true;
+        }
+        if walk_follows {
+            return self.try_locks_only(&unit);
         }
         if !self.keystore_known
             || self.keystore_retry.is_some()
@@ -425,6 +515,7 @@ impl ActorState {
             // ```ts
             // const found = lib.lookup(listedRows, clusters); view.recordCachedContents(missing, found);
             // ```
+            let lookup_started = std::time::Instant::now();
             match lib.lookup(&listed_rows, &clusters) {
                 Ok(found) => view.record_cached_contents(&missing, &found),
                 Err(error) => {
@@ -435,6 +526,12 @@ impl ActorState {
                     );
                 }
             }
+            let elapsed_ms: u64 = u64::try_from(lookup_started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            tracing::info!(
+                rows = missing.len(),
+                elapsed_ms,
+                "android view cached content lookup finished"
+            );
         }
         match lib.relock(&view.listed, &view.fresh, &view.contents) {
             Ok(written) => {

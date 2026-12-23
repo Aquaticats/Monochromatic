@@ -122,6 +122,20 @@ size and time key the walk gives the same file.
 Both sources cut a modification time to its whole second ([`core/FolderIndexPath.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderIndexPath.kt)),
 because the media index reports whole seconds while the document provider may report milliseconds,
 so an unchanged library writes nothing to the encrypted cache at a launch and its time locks open.
+An index registration records that the unseen walk follows,
+so the cache stays closed and starts no generation while the walk is to end;
+only time and Opus locks or the keystore's answer may open it meanwhile.
+Each finished folder reports its exact times to the cache actor,
+and queued reports are replaced only by one with the same folder and the same rows,
+times included;
+none is dropped while the cache is closed,
+so memory is bounded by the listing's own rows (one whole-second copy per folder at most)
+and the queue is cleared when the cache opens.
+When the walk ends,
+including a failed or cancelled walk,
+the exact times of the whole listing are tried once more,
+root locks included,
+and only then may the normal unlock path start a new generation.
 The first launch after this change finds the records and locks written under millisecond times do not match:
 the keystore opens the cache without a prompt,
 the records are rewritten once,
@@ -466,6 +480,8 @@ matched by file name,
 size and time,
 and stores the content ID each cache record carries;
 no music file is opened to renew a lock.
+That lookup logs its elapsed milliseconds and row count without names,
+so a phone run can tell whether the whole-library step matters.
 A new or changed file keeps no content ID until its measurement arrives through
 `ActorState::put`,
 which carries the content ID of the file the sweep opened to measure.
@@ -503,6 +519,9 @@ it keeps a stored sealed selection when the cache stayed locked or sealing faile
 A locked selection waits off the main thread in `SavedSessionResume.answerAsync`,
 which logs `play request waits for the cached selection to unlock`,
 and ends when the cache unlocks or when the keystore's final answer or shared retry schedule ends it.
+It keeps waiting while a platform keystore call still runs or an unseen walk is to end,
+without holding a thread the app needs and without delaying the library,
+so a late Opened answer can still restore the saved track in that session.
 A request that stays locked logs `play request resumes nothing: the cache stayed locked`;
 an unusable selection logs `play request resumes nothing: no unlocked cache opens the saved selection`.
 A newer Play,

@@ -628,6 +628,16 @@ class PlaybackService : MediaSessionService() {
                 analyzeNewTracks()
                 Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
             } else {
+                // What:     `TruePeakGain.walkEnded(treeUri.toString())` tells the peak cache that no more folders come.
+                // Why:      The cache starts anew only after the walk it waits for. A finished walk says so by registering
+                //           what it found, a failed one here. A cancelled one says nothing: a newer listing takes its
+                //           place, and the old cache must still get the times that one brings.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // TruePeakGain.walkEnded(treeUri.toString());
+                // ```
+                TruePeakGain.walkEnded(treeUri.toString())
                 analyzeNewTracks()
             }
         }
@@ -1387,7 +1397,7 @@ class PlaybackService : MediaSessionService() {
             val final = outcome.final
             /** The source's own sorted list, used when the ingest could not be trusted. */
             val tracks: List<Track> = outcome.returned
-            TruePeakGain.registerViews(this@PlaybackService, tracks)
+            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `val result = controller.finishLoad(tracks, session)` declares a read-only
             //           `FinishLoadResult` local. `finishLoad` runs the terminal step: it keeps a
             //           mid-load tap if one happened, otherwise reselects the saved track at the
@@ -1693,7 +1703,7 @@ class PlaybackService : MediaSessionService() {
             )
             /** The source's own sorted list of the picked folder. */
             val tracks: List<Track> = outcome.returned
-            TruePeakGain.registerViews(this@PlaybackService, tracks)
+            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `sessionRestored = true` flips the save gate just BEFORE delivering the
             //           picked folder.
             // Why:      A folder pick has no saved session to read first; flipping before
@@ -1839,7 +1849,7 @@ class PlaybackService : MediaSessionService() {
              * its source and use.
              */
             val tracks = if (indexed != null) indexed else LibrarySource.load(this@PlaybackService)
-            TruePeakGain.registerViews(this@PlaybackService, tracks)
+            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `controller.reconcileLibrary(tracks)` reconciles the queue with the
             //           scan, preserving the playing track by URI WITHOUT restarting playback.
             // Why:      The live update: added/removed/renamed files show up, the current track
@@ -1892,6 +1902,15 @@ class PlaybackService : MediaSessionService() {
                     startBackgroundWalk(heldTree, rawIndexed)
                 } else {
                     Log.i(LOG_TAG, "the media index and the granted folder are unchanged; the folder walk is left out")
+                    // What:     `TruePeakGain.walkEnded(heldTree.toString())` ends the wait this rescan's listing began.
+                    // Why:      The listing was registered as one a walk follows, and an earlier walk of this process has
+                    //           already brought every time the folder has.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // TruePeakGain.walkEnded(heldTree.toString());
+                    // ```
+                    TruePeakGain.walkEnded(heldTree.toString())
                     analyzeNewTracks()
                 }
             } else {

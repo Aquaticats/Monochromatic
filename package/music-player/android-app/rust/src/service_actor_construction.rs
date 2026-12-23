@@ -147,6 +147,7 @@ impl ActorState {
             next_reseal_attempt: 1,
             reseal_retry_at: None,
             keystore_call_running: false,
+            pending_walk: None,
             keystore_late_attempt: None,
             keystore_late_next_at: None,
             pending_selection_opens: Vec::new(),

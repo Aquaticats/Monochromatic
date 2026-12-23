@@ -126,6 +126,8 @@ struct ReadViewBody<'a, 'local> {
     pages: &'a JObjectArray<'local, JString<'local>>,
     /// Kotlin descriptor opener object.
     opener: &'a JObject<'local>,
+    /// Whether an unseen folder walk follows this index registration.
+    walk_follows: bool,
 }
 
 /// Convert the JNI view arguments into one actor payload.
@@ -190,6 +192,7 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
             uris,
             pages,
             opener,
+            walk_follows: self.walk_follows,
         }));
     }
 }
@@ -208,6 +211,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReg
     uris: JObjectArray<'local, JString<'local>>,
     pages: JObjectArray<'local, JString<'local>>,
     opener: JObject<'local>,
+    walk_follows: jboolean,
 ) -> jboolean {
     let Some(service) = service_ref(handle) else {
         return false;
@@ -221,6 +225,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReg
         uris: &uris,
         pages: &pages,
         opener: &opener,
+        walk_follows,
     };
     let Some(Some(payload)) = run_with_env(&mut env, "nativeRegisterView", body) else {
         return false;
@@ -249,4 +254,30 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeFin
         return;
     };
     let _ = service.finish_view(unit_text);
+}
+
+/// Tell the actor an unseen folder walk ended,
+/// opened,
+/// failed or was cancelled,
+/// so the whole listing's locks are tried once more and a new generation may start.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWalkEnded<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    unit: JString<'local>,
+) {
+    let Some(service) = service_ref(handle) else {
+        return;
+    };
+    let Some(unit_text) = run_with_env(
+        &mut env,
+        "nativeWalkEnded",
+        ReadJavaString {
+            text: &unit,
+        },
+    ) else {
+        return;
+    };
+    service.walk_ended(unit_text);
 }
