@@ -6972,3 +6972,17 @@ After the reload `ssh-keygen -Y sign` with a throwaway key signed such a file th
 To undo,
 put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drive-2026-12-23`
 as `/etc/apparmor.d/local/ssh-keygen` and reload the profile.
+
+## `inxi` reads the system's name and starts its helper programs, loaded 2026-12-23T17:11:26-05:00
+
+`inxi --full` was refused `/etc/os-release`,
+device folders and the programs it asks for versions,
+and so printed errors and an incomplete report.
+Under the owner's standing "Always widen apparmor."
+Claude Code added `/etc/apparmor.d/local/inxi`,
+which did not exist before,
+and reloaded the profile.
+The same command then ran without an error or a new refusal.
+The rules,
+their tradeoff and how to undo them:
+[the inxi record](apparmor-inxi-cannot-read-os-release-or-start-its-helper-programs.md).
