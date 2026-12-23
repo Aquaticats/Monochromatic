@@ -150,22 +150,7 @@ fn screen_after(
 /// ```
 fn rule_with_disk_case(rule: &wfwc_rule_core::Rule) -> wfwc_rule_core::Rule {
     let mut copy: wfwc_rule_core::Rule = rule.clone();
-    match &mut copy.target {
-        Target::Program {
-            path,
-            ..
-        }
-        | Target::Folder {
-            path,
-        } => {
-            // `disk_case_path` spells the stored path as Windows writes it on disk.
-            let disk_text: String = wfwc_windows_access::disk_case_path(path.as_str());
-            *path = wfwc_rule_core::WindowsPath::new(disk_text.as_str());
-        }
-        Target::Port {
-            ..
-        } => {}
-    }
+    crate::path_as_written_on_disk::write_target_as_on_disk(&mut copy.target);
     return copy;
 }
 

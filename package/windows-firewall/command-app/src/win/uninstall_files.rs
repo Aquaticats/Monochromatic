@@ -87,7 +87,8 @@ use windows::core::{
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct RemovalFiles {
-    /// Where the moved program waits for the next start, when one was moved.
+    /// Where the moved program waits for the next start,
+    /// when one was moved.
     pub restart_copy: Option<String>,
     /// Things that stay and why.
     pub leftovers: Vec<String>,

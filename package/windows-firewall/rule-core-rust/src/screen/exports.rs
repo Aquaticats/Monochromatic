@@ -512,18 +512,28 @@ pub use super::text::{
 /// ```
 pub use super::undo_confirmation::undo_confirmation_screen;
 /// What:
+///     `super::uninstall_effects::DecisionKinds` counts the decisions of each kind that removing wfwc meets.
+/// Why:
+///     Removing names only the kinds that are there,
+///     and the command counts them before it asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { DecisionKinds } from './uninstall_effects.ts';
+/// ```
+pub use super::uninstall_effects::DecisionKinds;
+/// What:
 ///     `super::uninstall_screens` removal screen builders and their count values re-exported here.
 /// Why:
 ///     The uninstall command reads the counts and the screen builders through the `screen` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { DecisionKinds, UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
+/// export { UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
 ///   uninstallDoneScreen, uninstallEndingOnlyQuestionScreen, uninstallFailedScreen,
 ///   uninstallLinesOnly, uninstallNonterminalScreen, uninstallNothingScreen,
 ///   uninstallPendingScreen, uninstallQuestionScreen, uninstallZeroQuestionScreen } from './uninstall_screens.ts';
 /// ```
-pub use super::uninstall_effects::DecisionKinds;
 pub use super::uninstall_screens::{
     UninstallDecisions,
     UninstallSummary,

@@ -179,7 +179,8 @@ pub(crate) fn deleting_effect_lines(
 /// What:
 ///     `ending_effect_lines` states what happens when decisions that end by themselves go.
 /// Why:
-///     Those decisions go in any case, so the question,
+///     Those decisions go in any case,
+///     so the question,
 ///     confirmation and end screen must say what their going does only for kinds present.
 ///
 /// In TS you'd write (pseudocode):

@@ -102,6 +102,8 @@ const MOST_REMEMBERED_PATHS: usize = 10_000;
 /// function caseCache(): CaseCache
 /// ```
 fn case_cache() -> &'static CaseCache {
+    /// The one map of this process,
+    /// made when the first path is asked for.
     static CACHE: OnceLock<CaseCache> = OnceLock::new();
     // `get_or_init` builds the mutex once; the closure runs only on the first call.
     return CACHE.get_or_init(|| return Mutex::new(HashMap::new()));

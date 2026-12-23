@@ -18,32 +18,18 @@
 use std::path::PathBuf;
 
 /// What:
-///     `wfwc_rule_core::screen::{ SetupHolds as ScreenSetupHolds, SetupStep as ScreenSetupStep }`
-///     are the setup result and the step kinds the screens use.
-///     `as` renames them here so they do not clash with the same names imported through `setup_run`.
+///     `wfwc_rule_core::screen::SetupStep` is one step as the screens name it.
+///     `as` gives it another name here,
+///     because the crate has a setup step of its own.
 /// Why:
-///     This runner receives screen step values and returns screen holds,
-///     and the aliases keep those two names apart from the crate's own setup types.
+///     The person said yes to these steps,
+///     and this file carries out exactly them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupHolds as ScreenSetupHolds, SetupStep as ScreenSetupStep } from 'wfwc_rule_core';
+/// import { SetupStep as ScreenSetupStep } from 'wfwc_rule_core';
 /// ```
-use wfwc_rule_core::screen::{
-    SetupHolds as ScreenSetupHolds,
-    SetupStep as ScreenSetupStep,
-};
-/// What:
-///     `wfwc_windows_access::refused_connections_recorded` reads whether Windows records refused connections.
-/// Why:
-///     The fresh check after setup reports that recording is on,
-///     and a read failure counts as off.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { refusedConnectionsRecorded } from 'wfwc_windows_access';
-/// ```
-use wfwc_windows_access::refused_connections_recorded;
+use wfwc_rule_core::screen::SetupStep as ScreenSetupStep;
 
 /// What:
 ///     `crate::setup_plan::has_takeover_step` says whether this run includes taking over an older wfwc.
@@ -71,28 +57,36 @@ use crate::setup_run::{
     SetupRunResult,
 };
 /// What:
-///     `crate::win::setup::{ MARKER_FILE, MARKER_TEXT, folder_path, install_folder, path_has_folder, programs_present, run_service_command }`
-///     are the installer's own paths,
-///     marker file,
-///     PATH test,
-///     programs check and service command runner.
+///     `crate::win::setup::{ MARKER_FILE, MARKER_TEXT, folder_path, path_has_folder, run_service_command }`
+///     are the marker file and its text,
+///     the folder of wfwc,
+///     the test for it in PATH and the runner for one command of the service program.
 /// Why:
 ///     Running a step writes the marker and copies programs to the same folder
 ///     and checks the same marker and PATH that setup inspection uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MARKER_FILE, MARKER_TEXT, folderPath, installFolder, pathHasFolder, programsPresent, runServiceCommand } from './setup.ts';
+/// import { MARKER_FILE, MARKER_TEXT, folderPath, pathHasFolder, runServiceCommand } from './setup.ts';
 /// ```
 use crate::win::setup::{
     MARKER_FILE,
     MARKER_TEXT,
     folder_path,
-    install_folder,
     path_has_folder,
-    programs_present,
     run_service_command,
 };
+/// What:
+///     `crate::win::setup_holds::what_holds_now` looks at what is in place on this PC.
+/// Why:
+///     Every run ends with it,
+///     also one with nothing to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { whatHoldsNow } from './setup_holds.ts';
+/// ```
+use crate::win::setup_holds::what_holds_now;
 /// What:
 ///     `crate::win::setup_registry` reads and writes the machine PATH value in the Windows registry.
 /// Why:
@@ -218,52 +212,10 @@ pub fn perform_setup_steps(
             return lines.join("\n");
         };
     if steps.is_empty() {
-        // `map_err` rewrites a failed `Result`'s error, and the `?` after the call
-        // returns that error early from this function when the firewall read fails.
-        let after_empty = wfwc_windows_access::firewall_policy_state().map_err(|error| {
-            return SetupRunFailure::Message(format!("cannot read Windows Firewall: {error}"));
-        })?;
-        let empty_policy_off: bool = after_empty.local_rules_overruled;
-        let (
-            firewall_on,
-            firewall_on_networks,
-            firewall_kept_off_by_policy,
-            firewall_kept_off_networks,
-        ) = crate::firewall_network_text::firewall_holds_fields(
-            after_empty.domain_enabled,
-            after_empty.private_enabled,
-            after_empty.public_enabled,
-            empty_policy_off && !after_empty.domain_enabled,
-            empty_policy_off && !after_empty.private_enabled,
-            empty_policy_off && !after_empty.public_enabled,
-        );
-        // What:     `Ok(ScreenSetupHolds { ... })` wraps the success value in `Result::Ok`.
-        //           `.unwrap_or(false)` takes the inner boolean or falls back to `false`
-        //           when a read failed, dropping the error.
-        // Why:      A failed recording or PATH read counts as not set,
-        //           so setup will not claim that piece holds.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { ok: true, value: { folder: installFolder(), ..., recording: refusedConnectionsRecorded() ?? false, ... } };
-        // ```
-        let recording: bool = refused_connections_recorded().unwrap_or(false);
-        crate::win::uninstall_recording::remember_current_recording_state(recording);
-        return Ok(SetupRunResult::Holds(ScreenSetupHolds {
-            folder: install_folder(),
-            programs_present: programs_present(),
-            service_installed: probe_before.installed,
-            service_running: probe_before.running,
-            recording,
-            on_path: setup_registry::read_machine_path()
-                .map(|(value, _)| return path_has_folder(value.as_str()))
-                .unwrap_or(false),
-            firewall_on,
-            firewall_kept_off_by_policy,
-            firewall_on_networks,
-            firewall_kept_off_networks,
-            adopted_decisions: 0,
-        }));
+        // Nothing to do still ends with a look, which finds no decisions to bring back.
+        return what_holds_now(None, 0)
+            .map(SetupRunResult::Holds)
+            .map_err(SetupRunFailure::Message);
     }
     // `if let Err(error) = ...` runs only when creating the folder failed.
     if let Err(error) = std::fs::create_dir_all(folder.as_path()) {
@@ -456,50 +408,7 @@ pub fn perform_setup_steps(
         setup_registry::tell_windows_the_path_changed();
     }
     let adopted: usize = crate::win::kept_answers::adopt_kept_answers();
-    let probe_after = setup_system::service_probe();
-    let after_firewall = wfwc_windows_access::firewall_policy_state()
-        .map_err(|error| return SetupRunFailure::Message(error.to_string()))?;
-    let policy_kept_domain: bool = match firewall_switch {
-        Some(outcome) => outcome.domain_kept_off_by_policy,
-        None => after_firewall.local_rules_overruled && !after_firewall.domain_enabled,
-    };
-    let policy_kept_private: bool = match firewall_switch {
-        Some(outcome) => outcome.private_kept_off_by_policy,
-        None => after_firewall.local_rules_overruled && !after_firewall.private_enabled,
-    };
-    let policy_kept_public: bool = match firewall_switch {
-        Some(outcome) => outcome.public_kept_off_by_policy,
-        None => after_firewall.local_rules_overruled && !after_firewall.public_enabled,
-    };
-    let (
-        firewall_on,
-        firewall_on_networks,
-        firewall_kept_off_by_policy,
-        firewall_kept_off_networks,
-    ) = crate::firewall_network_text::firewall_holds_fields(
-        after_firewall.domain_enabled,
-        after_firewall.private_enabled,
-        after_firewall.public_enabled,
-        policy_kept_domain,
-        policy_kept_private,
-        policy_kept_public,
-    );
-    let recording: bool = refused_connections_recorded().unwrap_or(false);
-    crate::win::uninstall_recording::remember_current_recording_state(recording);
-    let holds: ScreenSetupHolds = ScreenSetupHolds {
-        folder: install_folder(),
-        programs_present: programs_present(),
-        service_installed: probe_after.installed,
-        service_running: probe_after.running,
-        recording,
-        on_path: setup_registry::read_machine_path()
-            .map(|(value, _)| return path_has_folder(value.as_str()))
-            .unwrap_or(false),
-        firewall_on,
-        firewall_kept_off_by_policy,
-        firewall_on_networks,
-        firewall_kept_off_networks,
-        adopted_decisions: adopted,
-    };
-    return Ok(SetupRunResult::Holds(holds));
+    return what_holds_now(firewall_switch, adopted)
+        .map(SetupRunResult::Holds)
+        .map_err(SetupRunFailure::Message);
 }

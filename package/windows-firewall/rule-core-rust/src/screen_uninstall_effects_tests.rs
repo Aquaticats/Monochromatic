@@ -472,7 +472,8 @@ fn uninstall_done_keeps_the_restart_copy_path_whole() {
 /// What:
 ///     A single removed opened port uses the singular past-tense sentence.
 /// Why:
-///     One port reads "The port you opened is closed", not "ports are".
+///     One port reads "The port you opened is closed",
+///     not "ports are".
 #[test]
 fn removed_effects_word_one_opened_port_in_singular() {
     let kinds: DecisionKinds = DecisionKinds {

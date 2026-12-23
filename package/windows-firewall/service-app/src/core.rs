@@ -382,22 +382,7 @@ impl ServiceCore {
             };
             // `Rule` is a copy of the stored answer with its target path spelled as Windows writes it on disk.
             let mut stored_rule: Rule = rule.clone();
-            match &mut stored_rule.target {
-                Target::Program {
-                    path,
-                    ..
-                }
-                | Target::Folder {
-                    path,
-                } => {
-                    // `disk_case_path` spells the stored path as Windows writes it on disk.
-                    let disk_text: String = wfwc_windows_access::disk_case_path(path.as_str());
-                    *path = wfwc_rule_core::WindowsPath::new(disk_text.as_str());
-                }
-                Target::Port {
-                    ..
-                } => {}
-            }
+            crate::path_as_written_on_disk::write_target_as_on_disk(&mut stored_rule.target);
             answers.push(AnswerView {
                 rule: stored_rule,
                 remaining,

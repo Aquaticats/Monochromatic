@@ -8,7 +8,8 @@
 /// What:
 ///     `profile_phrase` names one set of the three Windows network profiles in plain words.
 /// Why:
-///     Warnings, mend lines and first-setup lines all name profiles the same way.
+///     Warnings,
+///     mend lines and first-setup lines all name profiles the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,7 +36,8 @@ pub fn profile_phrase(
 /// What:
 ///     `all_networks_off` says whether every network profile has its firewall off.
 /// Why:
-///     When all three are off, the command names no profile at all.
+///     When all three are off,
+///     the command names no profile at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,7 +77,8 @@ pub fn any_active_off(
 /// What:
 ///     `firewall_holds_fields` builds the four firewall fields of `SetupHolds` from the per-profile outcome.
 /// Why:
-///     First setup, mend and the empty-step path report the same network phrases.
+///     First setup,
+///     mend and the empty-step path report the same network phrases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

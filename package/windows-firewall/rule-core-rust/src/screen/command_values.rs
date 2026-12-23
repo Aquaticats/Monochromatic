@@ -288,10 +288,12 @@ pub struct SetupHolds {
     pub firewall_on: bool,
     /// Whether a policy of whoever manages this PC keeps any firewall profile off.
     pub firewall_kept_off_by_policy: bool,
-    /// The network profiles whose firewall is on, as one plain phrase.
+    /// The network profiles whose firewall is on,
+    /// as one plain phrase.
     #[serde(default)]
     pub firewall_on_networks: String,
-    /// The network profiles whose firewall owner policy keeps off, as one plain phrase.
+    /// The network profiles whose firewall owner policy keeps off,
+    /// as one plain phrase.
     #[serde(default)]
     pub firewall_kept_off_networks: String,
     /// How many decisions kept from a removal setup gave back to the service.

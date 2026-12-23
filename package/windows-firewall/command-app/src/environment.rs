@@ -357,7 +357,8 @@ pub enum FolderPresence {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FirewallReport {
-    /// Every network profile whose firewall is off, active or not.
+    /// Every network profile whose firewall is off,
+    /// active or not.
     pub off_networks: Vec<String>,
     /// Whether all three network profiles have their firewall off.
     /// A plain sentence names no profile when all three are off.

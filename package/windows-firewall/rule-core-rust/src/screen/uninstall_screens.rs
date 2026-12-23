@@ -180,7 +180,8 @@ pub struct UninstallSummary {
     pub ending_removed: usize,
     /// Whether any answer existed before removal.
     pub had_decisions: bool,
-    /// Where a copy of the program waits for the next start of the PC, when one does.
+    /// Where a copy of the program waits for the next start of the PC,
+    /// when one does.
     #[serde(default)]
     pub restart_copy: Option<String>,
     /// Which kinds of answers were deleted from Windows Firewall.

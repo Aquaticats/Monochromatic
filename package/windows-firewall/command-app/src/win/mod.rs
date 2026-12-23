@@ -130,6 +130,11 @@ pub mod setup;
 ///     An already elevated console keeps its progress line moving while the steps run.
 pub mod setup_execution;
 /// What:
+///     `mod setup_holds` declares looking at what is in place after setting up.
+/// Why:
+///     Setup ends with a fresh look and not with a list of its steps.
+mod setup_holds;
+/// What:
 ///     `pub mod setup_registry` declares reading and writing the machine PATH.
 /// Why:
 ///     Setup adds its folder to PATH without dropping other folders.

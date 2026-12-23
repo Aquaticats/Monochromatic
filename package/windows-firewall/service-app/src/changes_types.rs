@@ -259,22 +259,7 @@ pub(crate) fn normalize_put_answer(
     seen: &SeenTarget,
 ) -> Rule {
     let mut adjusted: Rule = answer.clone();
-    match &mut adjusted.target {
-        Target::Program {
-            path,
-            ..
-        }
-        | Target::Folder {
-            path,
-        } => {
-            // `disk_case_path` stores the program or folder path as Windows writes it on disk.
-            let disk_text: String = wfwc_windows_access::disk_case_path(path.as_str());
-            *path = wfwc_rule_core::WindowsPath::new(disk_text.as_str());
-        }
-        Target::Port {
-            ..
-        } => {}
-    }
+    crate::path_as_written_on_disk::write_target_as_on_disk(&mut adjusted.target);
     if let (
         Target::Program {
             signer,

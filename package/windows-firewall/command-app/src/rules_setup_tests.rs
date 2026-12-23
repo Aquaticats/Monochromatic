@@ -1487,7 +1487,8 @@ fn mend_after_switching_firewall_on_reports_only_the_firewall() {
 /// What:
 ///     A firewall off for all three profiles names all three networks as off.
 /// Why:
-///     The warning must cover a network the PC joins later too, not only the active one.
+///     The warning must cover a network the PC joins later too,
+///     not only the active one.
 #[test]
 fn firewall_off_for_all_three_networks_names_all_three() {
     let mut env = FakeEnvironment::new().with_input("");
