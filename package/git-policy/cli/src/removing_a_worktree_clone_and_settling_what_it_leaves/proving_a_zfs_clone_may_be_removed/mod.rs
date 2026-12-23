@@ -50,6 +50,10 @@
 //! - `removal_stop.rs`:
 //!   every way the removal stops.
 //!
+//! - `removal_stop_after_the_unmount.rs`:
+//!   the clause a stop carries once the clone has left its slot,
+//!   and which stops keep their own words.
+//!
 //! - `plan_publication.rs`:
 //!   the folder's creation and the one write a removal makes.
 //!
@@ -233,6 +237,10 @@
 //! - `unmount_request.rs`:
 //!   the removal intent and the verified answer.
 //!
+//! - `live_removal_unmount.rs`:
+//!   the release answer to the removal's intent:
+//!   step 7's property writer and wait.
+//!
 //! - `removal_entry_facts.rs`:
 //!   the loss a standing plan records,
 //!   the plan fields the first write carries,
@@ -248,6 +256,9 @@
 //!   the staging folder the handler binds,
 //!   the unmount and its verified answer,
 //!   and the plan this run writes.
+//!
+//! - `removal_compare_clone_cleanup.rs`:
+//!   the seam one whole removal asks to clear the comparison clone a proof left behind.
 //!
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
@@ -403,6 +414,8 @@ pub(crate) mod holder_pidfd;
 
 pub mod removal_completion_holder_scan;
 
+pub mod removal_compare_clone_cleanup;
+
 pub mod removal_completion_inputs;
 
 pub mod removal_destruction;
@@ -464,6 +477,8 @@ pub mod removal_start_inputs;
 
 pub mod removal_stop;
 
+mod removal_stop_after_the_unmount;
+
 pub mod removal_stop_sentences;
 
 pub mod removal_stop_sentences_for_the_holders;
@@ -499,6 +514,8 @@ mod the_settling_command_sentences;
 mod the_slot_claim_sentences;
 
 mod the_snapshot_requests_of_the_head_present_path;
+
+pub mod live_removal_unmount;
 
 pub mod unmount_request;
 
@@ -764,9 +781,10 @@ pub use the_self_cancelling_seam::{
     is_the_handlers_rollback,
 };
 
+pub use live_removal_unmount::LiveRemovalUnmount;
+
 pub use unmount_request::{
     ExpectedUnmount,
-    LiveRemovalUnmount,
     RemovalIntent,
     RemovalUnmount,
     UnmountAnswer,

@@ -264,6 +264,12 @@ const BOOT_PLANT_SLOT: &str = "boot-plant";
 
 /// The slot the power-loss arm fills.
 const POWER_SLOT: &str = "power";
+/// The slot the log-only draft arm fills.
+const LOG_DRAFT_SLOT: &str = "log-draft";
+/// The draft's name in the interrupted clone.
+const LOG_DRAFT_NAME: &str = "log-draft.txt";
+/// The draft bytes flushed into the clone's intent log.
+const LOG_DRAFT_BYTES: &[u8] = b"a flushed draft after the restore\n";
 
 /// The variable that makes the power-loss arm's before half cut the guest's power,
 /// once its own work is done.
@@ -327,7 +333,125 @@ fn only_the_named_idle_sweep_can_wait_for_the_next_request() {
     assert!(!idle_sweep_waits_for_work(Some(EXIT_REFUSED), "held: the pass budget is spent for this window ("));
 }
 
+/// Put the shared source file,
+/// its permissions,
+/// the cache pin and the arm's slot back when dropped,
+/// even when an arm fails before its own cleanup.
+struct SharedFixtureRestore {
+    fixture: Fixture,
+    slot: std::cell::RefCell<Option<String>>,
+}
+
+/// One Git command of the cleanup whose failure must not panic while a test unwinds.
+fn quiet_fixture_git(
+    fixture: &Fixture,
+    arguments: &[&str],
+) {
+    let mut command: Command = Command::new("/usr/bin/git");
+    command
+        .current_dir(fixture.root.as_path())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture.home_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .args(arguments);
+    let _ = output_of_within_bound(&mut command, COMMAND_CEILING);
+}
+
+impl Fixture {
+    /// Keep this arm's shared source file,
+    /// permissions and slot clean even if it panics.
+    fn shared_restore(
+        &self,
+        slot: Option<&str>,
+    ) -> SharedFixtureRestore {
+        return SharedFixtureRestore {
+            fixture: <Fixture as Clone>::clone(self),
+            slot: std::cell::RefCell::new(slot.map(String::from)),
+        };
+    }
+}
+
+impl SharedFixtureRestore {
+    /// Name the slot the cleanup clears if the arm ends early.
+    fn watch(
+        &self,
+        slot: &str,
+    ) {
+        let _old: Option<String> = self.slot.replace(Some(String::from(slot)));
+    }
+
+    /// Forget the current slot after the arm cleared it itself.
+    fn forget(&self) {
+        let _old: Option<String> = self.slot.replace(None);
+    }
+}
+
+impl Drop for SharedFixtureRestore {
+    fn drop(&mut self) {
+        let current: Option<String> = self.slot.borrow().clone();
+        let fixture: Fixture = <Fixture as Clone>::clone(&self.fixture);
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            if let Some(name) = current.as_deref() {
+                fixture.clear_the_slot(name);
+            }
+        }));
+        let source_fixture: Fixture = <Fixture as Clone>::clone(&self.fixture);
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            if !source_fixture.root.join(".git").is_dir() {
+                return;
+            }
+            let _ = std::fs::write(source_fixture.root.join(PROOF_RETRY_FILE), PROOF_RETRY_BASE);
+            let _ = std::fs::set_permissions(
+                source_fixture.root.join(PROOF_RETRY_FILE),
+                std::fs::Permissions::from_mode(0o644),
+            );
+            let _ = std::fs::remove_file(source_fixture.root.join("notes-from-source.txt"));
+            let _ = std::fs::remove_dir_all(source_fixture.root.join("sub"));
+            let exclude: PathBuf = source_fixture.common().join("info").join("exclude");
+            if let Ok(bytes) = std::fs::read(exclude.as_path()) {
+                let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
+                let mut kept: String = String::new();
+                for line in text.lines() {
+                    if line != "sub/.cache/" {
+                        kept.push_str(line);
+                        kept.push('\n');
+                    }
+                }
+                if kept.is_empty() {
+                    let _ = std::fs::remove_file(exclude.as_path());
+                } else {
+                    let _ = std::fs::write(exclude.as_path(), kept.as_bytes());
+                }
+            }
+            quiet_fixture_git(&source_fixture, &["add", "--", PROOF_RETRY_FILE]);
+            quiet_fixture_git(
+                &source_fixture,
+                &[
+                    "-c",
+                    "user.name=Fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "restore plain",
+                    "--",
+                    PROOF_RETRY_FILE,
+                ],
+            );
+            source_fixture.write_the_cache_pin();
+        }));
+    }
+}
+
 /// The fixture the arm drives.
+#[derive(Clone)]
 struct Fixture {
     /// The checkout root.
     root: PathBuf,
@@ -512,7 +636,40 @@ impl Fixture {
         let _removed: std::io::Result<()> = std::fs::remove_file(Self::cache_pin_path());
     }
 
-    /// Run one pass of the built root handler's default sweep.
+    /// The clone made last,
+    /// or nothing when the container holds none.
+    /// While an add or a recovery is served,
+    /// that is the clone whose request a real history event would name.
+    fn clone_made_last(&self) -> Option<String> {
+        let container: String = self.container();
+        let listed: Output = self.zfs(&[
+            "list",
+            "-H",
+            "-o",
+            "name",
+            "-s",
+            "createtxg",
+            "-d",
+            "1",
+            "-t",
+            "filesystem",
+            container.as_str(),
+        ]);
+        if !listed.status.success() {
+            return None;
+        }
+        return String::from_utf8_lossy(listed.stdout.as_slice())
+            .lines()
+            .rfind(|name| return *name != container)
+            .map(String::from);
+    }
+
+    /// Run one pass of the built root handler's default sweep,
+    /// started the way ZFS starts it:
+    /// a real history event names its pool and its dataset.
+    /// Without the dataset the handler cannot see that the event's clone waits for an answer,
+    /// and once its budget of one second per minute is spent it holds the sweep,
+    /// so the request waits until its bound.
     fn run_the_real_handler(&self) {
         let binary: PathBuf = super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
         let mut command: Command = Command::new(binary);
@@ -528,6 +685,11 @@ impl Fixture {
                 "LD_LIBRARY_PATH",
                 format!("{}/lib", self.sbin.trim_end_matches("/sbin")),
             );
+        if let Some(clone) = self.clone_made_last() {
+            command
+                .env("ZEVENT_POOL", self.pool.as_str())
+                .env("ZEVENT_HISTORY_DSNAME", clone);
+        }
         let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the root handler's sweep runs within the arm's ceiling");
         if !output.status.success()
@@ -1607,167 +1769,226 @@ impl Fixture {
 ///  The incident of 2026-12-20 left a mounted worktree whose `.git` was a copy of the checkout's administration,
 ///  `doctor` passed its registration,
 ///  and a Git command there would have committed into the copy.
-///  Each arm kills the add at one step's own boundary,
+///  Each step has a test of its own,
+///  so one run names every step that fails.
+///  A test kills the add at its step's own boundary,
 ///  asserts the state that kill leaves,
 ///  runs the next wrapper command through the built root handler,
 ///  and asserts the clone,
 ///  registration,
 ///  snapshot and records that ending leaves.
-#[test]
-fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
+fn the_next_command_settles_an_add_ended_at(
+    step: &str,
+    expected_copied_admin: Option<bool>,
+    ready_to_exchange: bool,
+) {
     if !guest() {
         return;
     }
     let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
-    // The step,
-    // whether its slot holds the copied administration,
-    // and whether the fill is ready for the exchange.
-    let arms: [(&str, Option<bool>, bool); 11] = [
-        ("clone", Some(false), false),
-        ("clone-inventory", Some(false), false),
-        ("mount-intent", None, false),
-        ("mount", Some(true), false),
-        ("proof", Some(true), false),
-        ("leave-outs", Some(true), false),
-        ("index", Some(true), false),
-        ("restore", Some(true), false),
-        ("trash-entry", Some(true), true),
-        ("publish", Some(true), true),
-        ("exchange", Some(false), true),
-    ];
-    let setup_program = fixture.wrapper.clone();
-    for (step, expected_copied_admin, ready_to_exchange) in arms {
-        // Start each interruption with its test-only switches, even after a release exercised recovery.
-        if fixture.wrapper != setup_program {
-            fixture.wrapper.clone_from(&setup_program);
-            fixture.make_the_wrapper_link();
-        }
-        let name: String = format!("recover-{step}");
-        fixture.clear_the_slot(name.as_str());
-        let mut command: Command = fixture.add_command(name.as_str(), Some(step));
-        let child: Child = spawn_owned(&mut command).expect("the add starts");
-        if step != "mount-intent" {
-            fixture.serve_the_real_handler_until_end(&child);
-        }
-        let killed: Output = output_of_the_started_child(child);
-        assert_eq!(
-            killed.status.signal(),
-            Some(libc::SIGKILL),
-            "the switch killed the add at {step}: {}",
-            String::from_utf8_lossy(killed.stderr.as_slice())
-        );
-        fixture.select_recovery_program();
-        let record: BindingRecord = fixture
-            .binding(name.as_str())
-            .unwrap_or_else(|| panic!("the {step} kill left a binding"));
-        let slot: PathBuf = fixture.slot(name.as_str());
-        let dot_git: PathBuf = slot.join(".git");
-        let metadata: std::fs::Metadata = std::fs::symlink_metadata(dot_git.as_path())
-            .unwrap_or_else(|error| panic!("the {step} slot's .git cannot be examined: {error}"));
-        let copied_admin: bool = metadata.is_dir();
-        if let Some(expected) = expected_copied_admin {
-            assert_eq!(
-                copied_admin, expected,
-                "the {step} slot holds the copied administration exactly when expected"
-            );
-        }
-        if copied_admin {
-            let report: String = fixture.doctor_report();
-            assert!(
-                report.contains("zfs: registration: finding:"),
-                "doctor fails the copied administration at {step}: {report}"
-            );
-            assert!(
-                report.contains("copied Git administration"),
-                "doctor names the copied administration at {step}: {report}"
-            );
-            assert!(
-                report.contains("finishes the exchange or rolls the unfinished add back"),
-                "doctor names the repair at {step}: {report}"
-            );
-        }
-        let next: Output = if step == "mount-intent" {
-            fixture
-                .run_wrapper_at_without_handler(fixture.root.as_path(), &["status", "--porcelain"])
-        } else {
-            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"])
-        };
-        let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
-        assert!(
-            next.status.success(),
-            "the next wrapper command succeeds after the {step} kill: {said}"
-        );
-        if ready_to_exchange {
-            assert!(
-                said.contains(&format!(
-                    "finished the exchange for the unfinished ZFS add at `{name}`"
-                )),
-                "the next command says it finished the exchange at {step}: {said}"
-            );
-            let finished: BindingRecord = fixture
-                .binding(name.as_str())
-                .unwrap_or_else(|| panic!("the finished add left its record after {step}"));
-            assert_eq!(
-                finished.phase,
-                Phase::Filled,
-                "the {step} recovery filled the record"
-            );
-            assert!(
-                std::fs::symlink_metadata(slot.join(".git").as_path())
-                    .expect("the finished slot's .git")
-                    .is_file(),
-                "the finished slot holds the pointer after {step}"
-            );
-            assert!(
-                fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
-                "the clone stands after finishing the exchange at {step}"
-            );
-            assert!(
-                fixture.mounted_at(slot.as_path()),
-                "the clone stays mounted at {step}"
-            );
-            assert_eq!(
-                fixture.porcelain(name.as_str()),
-                "",
-                "the finished worktree is clean at {step}"
-            );
-        } else {
-            assert!(
-                said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
-                "the next command says it rolled the add back at {step}: {said}"
-            );
-            assert!(
-                fixture.binding(name.as_str()).is_none(),
-                "the rollback removed the binding at {step}"
-            );
-            assert!(
-                !fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
-                "the rollback destroyed the clone at {step}"
-            );
-            assert!(
-                !fixture.snapshot_stands(record.origin_snapshot.as_str()),
-                "the rollback destroyed the origin snapshot at {step}"
-            );
-            assert!(
-                !fixture
-                    .common()
-                    .join("worktrees")
-                    .join(name.as_str())
-                    .exists(),
-                "the rollback removed the registration at {step}"
-            );
-            assert!(
-                !fixture.mounted_at(slot.as_path()),
-                "the rollback unmounted the clone at {step}"
-            );
-            assert!(
-                std::fs::symlink_metadata(slot.join(".git").as_path()).is_err(),
-                "the rolled-back slot holds no .git at {step}"
-            );
-        }
-        fixture.clear_the_slot(name.as_str());
+    let name: String = format!("recover-{step}");
+    fixture.clear_the_slot(name.as_str());
+    let mut command: Command = fixture.add_command(name.as_str(), Some(step));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    if step != "mount-intent" {
+        fixture.serve_the_real_handler_until_end(&child);
     }
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at {step}: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    fixture.select_recovery_program();
+    let record: BindingRecord = fixture
+        .binding(name.as_str())
+        .unwrap_or_else(|| panic!("the {step} kill left a binding"));
+    let slot: PathBuf = fixture.slot(name.as_str());
+    let dot_git: PathBuf = slot.join(".git");
+    let metadata: std::fs::Metadata = std::fs::symlink_metadata(dot_git.as_path())
+        .unwrap_or_else(|error| panic!("the {step} slot's .git cannot be examined: {error}"));
+    let copied_admin: bool = metadata.is_dir();
+    if let Some(expected) = expected_copied_admin {
+        assert_eq!(
+            copied_admin, expected,
+            "the {step} slot holds the copied administration exactly when expected"
+        );
+    }
+    if copied_admin {
+        let report: String = fixture.doctor_report();
+        assert!(
+            report.contains("zfs: registration: finding:"),
+            "doctor fails the copied administration at {step}: {report}"
+        );
+        assert!(
+            report.contains("copied Git administration"),
+            "doctor names the copied administration at {step}: {report}"
+        );
+        assert!(
+            report.contains("finishes the exchange or rolls the unfinished add back"),
+            "doctor names the repair at {step}: {report}"
+        );
+    }
+    // The recovery mounts a clone that was never mounted before it judges it (issue 7138), so it needs the root handler at
+    // every step, also after an add whose own mount request nobody answered.
+    let next: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert!(
+        next.status.success(),
+        "the next wrapper command succeeds after the {step} kill: {said}"
+    );
+    if ready_to_exchange {
+        assert!(
+            said.contains(&format!(
+                "finished the exchange for the unfinished ZFS add at `{name}`"
+            )),
+            "the next command says it finished the exchange at {step}: {said}"
+        );
+        let finished: BindingRecord = fixture
+            .binding(name.as_str())
+            .unwrap_or_else(|| panic!("the finished add left its record after {step}"));
+        assert_eq!(
+            finished.phase,
+            Phase::Filled,
+            "the {step} recovery filled the record"
+        );
+        assert!(
+            std::fs::symlink_metadata(slot.join(".git").as_path())
+                .expect("the finished slot's .git")
+                .is_file(),
+            "the finished slot holds the pointer after {step}"
+        );
+        assert!(
+            fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
+            "the clone stands after finishing the exchange at {step}"
+        );
+        assert!(
+            fixture.mounted_at(slot.as_path()),
+            "the clone stays mounted at {step}"
+        );
+        assert_eq!(
+            fixture.porcelain(name.as_str()),
+            "",
+            "the finished worktree is clean at {step}"
+        );
+    } else {
+        assert!(
+            said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+            "the next command says it rolled the add back at {step}: {said}"
+        );
+        assert!(
+            fixture.binding(name.as_str()).is_none(),
+            "the rollback removed the binding at {step}"
+        );
+        assert!(
+            !fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
+            "the rollback destroyed the clone at {step}"
+        );
+        assert!(
+            !fixture.snapshot_stands(record.origin_snapshot.as_str()),
+            "the rollback destroyed the origin snapshot at {step}"
+        );
+        assert!(
+            !fixture
+                .common()
+                .join("worktrees")
+                .join(name.as_str())
+                .exists(),
+            "the rollback removed the registration at {step}"
+        );
+        assert!(
+            !fixture.mounted_at(slot.as_path()),
+            "the rollback unmounted the clone at {step}"
+        );
+        assert!(
+            std::fs::symlink_metadata(slot.join(".git").as_path()).is_err(),
+            "the rolled-back slot holds no .git at {step}"
+        );
+    }
+    fixture.clear_the_slot(name.as_str());
+}
+
+/// An add killed once its clone was made,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_clone_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("clone", Some(false), false);
+}
+
+/// An add killed once its clone was written into the inventory,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_clone_inventory_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("clone-inventory", Some(false), false);
+}
+
+/// An add killed once it recorded that it will ask for the mount,
+/// and nobody mounted the clone,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_mount_intent_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("mount-intent", None, false);
+}
+
+/// An add killed once its clone was mounted,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_mount_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("mount", Some(true), false);
+}
+
+/// An add killed once it recorded the proof of its clone,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_proof_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("proof", Some(true), false);
+}
+
+/// An add killed once it moved the folders a worktree does not take into the trash,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_leave_outs_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("leave-outs", Some(true), false);
+}
+
+/// An add killed once it wrote the index,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_index_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("index", Some(true), false);
+}
+
+/// An add killed once it restored the changed files,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_restore_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("restore", Some(true), false);
+}
+
+/// An add killed once it wrote the trash entry,
+/// so the exchange is ready,
+/// is finished by the next command.
+#[test]
+fn an_add_ended_at_trash_entry_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("trash-entry", Some(true), true);
+}
+
+/// An add killed once it published the registration,
+/// so the exchange is ready,
+/// is finished by the next command.
+#[test]
+fn an_add_ended_at_publish_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("publish", Some(true), true);
+}
+
+/// An add killed once it exchanged the pointer,
+/// is finished by the next command.
+#[test]
+fn an_add_ended_at_exchange_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("exchange", Some(false), true);
 }
 
 /// What:
@@ -2031,7 +2252,12 @@ fn a_draft_between_fill_steps(
         refused.status.success(),
         "the draft must stop rollback and allow status in main: {said}"
     );
-    assert!(said.contains("tree differs"), "{said}");
+    // The retry has recorded which path kept the tree,
+    // so this command looks at that path alone and names it.
+    assert!(
+        said.contains(relative) && said.contains("still differs from the tree the add started from"),
+        "the kept draft must be named: {said}"
+    );
     assert!(fixture.mounted_at(&slot));
     assert_eq!(std::fs::read(&draft).expect("the draft is kept"), contents);
     std::fs::remove_file(&draft).expect("the owner took the draft away");
@@ -2386,6 +2612,11 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    // A failed step must leave no slot and no comparison clone for the arms after this one.
+    let restore: SharedFixtureRestore = fixture.shared_restore(None);
+    // The resume may compare the interrupted clone with a second one,
+    // and only the real handler serves a clone the arm has not named.
+    fixture.prepare_the_real_handler();
     // Each arm kills the add after one step's write and then runs the same add
     // again, which resumes it. The phase the kill leaves is the last one that
     // step wrote.
@@ -2402,11 +2633,12 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
     ];
     for (step, left) in arms {
         let name: String = format!("kill-{step}");
+        restore.watch(name.as_str());
         // What: the add this arm kills at one step, started in a group of its own and ended with this test thread.
         // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next arm.
         let mut command: Command = fixture.add_command(name.as_str(), Some(step));
         let child: Child = spawn_owned(&mut command).expect("the add starts");
-        fixture.mount_when_the_clone_appears(name.as_str(), &child);
+        fixture.serve_the_real_handler_until_end(&child);
         // What: the killed add's own status and streams, from the bounded wait for a child this arm started.
         // Why:  `Child::wait_with_output` waits with no end, and a kill the add's switch never made would hold the
         //  guest run.
@@ -2463,7 +2695,7 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
                 );
             }
         }
-        let resumed: Output = fixture.run_add(name.as_str());
+        let resumed: Output = fixture.run_add_with_the_real_handler(name.as_str());
         assert!(
             resumed.status.success(),
             "the resume after {step} failed: {}",
@@ -2482,6 +2714,7 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
             "the resume after {step} recorded the clone's identity"
         );
         fixture.clear_the_slot(name.as_str());
+        restore.forget();
     }
 }
 
@@ -2709,6 +2942,7 @@ fn a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(None);
     let first: String = fixture.head_commit();
     // The commit the add asks for, which the checkout does not stand on.
     std::fs::write(fixture.root.join("plain.txt"), b"second plain\n")
@@ -2924,6 +3158,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("proof-retry-once"));
     fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_ONCE_RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
@@ -3029,6 +3264,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("proof-retry-every"));
     fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_EVERY_RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
@@ -3453,8 +3689,9 @@ impl Fixture {
         let marker: String = std::fs::read_to_string(self.home().join(format!("{slot}.settle")))
             .expect("the settle marker");
         assert!(
-            marker.contains("tree="),
-            "the marker carries the tree digest: {marker}"
+            !marker.contains("tree=")
+                && marker.contains(&format!("nonce={}", record.nonce.as_str())),
+            "the marker names this add's settle and carries no whole-tree digest: {marker}"
         );
         assert!(
             self.dataset_stands(self.clone(slot).as_str()),
@@ -3628,6 +3865,7 @@ fn a_refused_settle_leaves_a_state_the_next_add_continues() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some(PROOF_RETRY_NEXT_SLOT));
     fixture.prepare_the_real_handler();
     let _said: String = fixture.leave_a_half_filled_worktree(PROOF_RETRY_NEXT_SLOT);
     fixture.write_the_cache_pin();
@@ -3663,6 +3901,7 @@ fn a_refused_settle_leaves_a_state_git_worktree_remove_clears() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some(PROOF_RETRY_REMOVE_SLOT));
     fixture.prepare_the_real_handler();
     let _said: String = fixture.leave_a_half_filled_worktree(PROOF_RETRY_REMOVE_SLOT);
     fixture.write_the_cache_pin();
@@ -3709,6 +3948,7 @@ fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some(PROOF_RETRY_PERSON_SLOT));
     fixture.prepare_the_real_handler();
     let _said: String = fixture.leave_a_half_filled_worktree(PROOF_RETRY_PERSON_SLOT);
     fixture.write_the_cache_pin();
@@ -3814,6 +4054,7 @@ fn a_holder_in_another_mount_namespace_still_leaves_a_right_worktree() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some(PROOF_RETRY_HELD_SLOT));
     fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_HELD_RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
@@ -3919,6 +4160,7 @@ fn adding_the_branch_a_stopped_add_made_continues_it() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some(PROOF_RETRY_BRANCH_SLOT));
     fixture.prepare_the_real_handler();
     fixture.clear_the_slot(PROOF_RETRY_BRANCH_SLOT);
     let _said: String = fixture
@@ -3978,6 +4220,108 @@ fn adding_the_branch_a_stopped_add_made_continues_it() {
 }
 
 //endregion A holder in another mount namespace and an add that names the branch
+
+/// What:
+///  An add killed at each stop between its clone and its first mount record,
+///  with and without a draft,
+///  rolls back clean when untouched and keeps a draft.
+/// Why:
+///  A missing mount record of this add compares with the binding's origin snapshot,
+///  and no change record can explain a draft,
+///  so only an untouched clone rolls back.
+#[test]
+fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let _restore = fixture.shared_restore(Some("no-record-clone"));
+    for stop in ["clone", "clone-inventory", "mount-intent"] {
+        for with_draft in [false, true] {
+            let name: String = format!(
+                "no-record-{stop}-{}",
+                if with_draft { "draft" } else { "clean" }
+            );
+            _restore.watch(name.as_str());
+            fixture.clear_the_slot(name.as_str());
+            let mut command: Command = fixture.add_command(name.as_str(), Some(stop));
+            let child: Child = spawn_owned(&mut command).expect("the add starts");
+            fixture.serve_the_real_handler_until_end(&child);
+            let killed: Output = output_of_the_started_child(child);
+            assert_eq!(
+                killed.status.signal(),
+                Some(libc::SIGKILL),
+                "the switch killed the add at {stop}: {}",
+                String::from_utf8_lossy(killed.stderr.as_slice())
+            );
+            fixture.select_recovery_program();
+            let slot: PathBuf = fixture.slot(name.as_str());
+            let draft_bytes: &[u8] = b"a draft before the mount record\n";
+            if with_draft {
+                if !fixture.mounted_at(slot.as_path()) {
+                    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+                    let mut mount: Command = Command::new("/usr/bin/mount");
+                    mount.args([
+                        "-t",
+                        "zfs",
+                        "-o",
+                        "nosuid,nodev",
+                        fixture.clone(name.as_str()).as_str(),
+                        slot.to_str().expect("the slot path"),
+                    ]);
+                    let mounted: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
+                        .expect("the fixture mounts the clone");
+                    assert!(
+                        mounted.status.success(),
+                        "the fixture mounts the clone at {stop}: {}",
+                        String::from_utf8_lossy(mounted.stderr.as_slice())
+                    );
+                }
+                let draft: PathBuf = slot.join("draft.txt");
+                let mut file: std::fs::File = std::fs::File::create(draft.as_path()).expect("the draft opens");
+                file.write_all(draft_bytes).expect("the draft is written");
+                file.sync_all().expect("the draft is flushed");
+                drop(file);
+                let mut unmount: Command = Command::new("/usr/bin/umount");
+                unmount.arg(slot.as_path());
+                let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+                    .expect("the fixture unmounts the clone");
+                assert!(
+                    unmounted.status.success(),
+                    "the fixture unmounts the clone at {stop}: {}",
+                    String::from_utf8_lossy(unmounted.stderr.as_slice())
+                );
+            }
+            let next: Output = fixture.run_wrapper_at_with_handler(
+                fixture.root.as_path(),
+                &["status", "--porcelain"],
+            );
+            let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+            assert!(next.status.success(), "the next command succeeds at {stop}: {said}");
+            if with_draft {
+                assert!(
+                    said.contains("cannot prove") && said.contains("are kept"),
+                    "the draft keeps the tree at {stop}: {said}"
+                );
+                assert_eq!(
+                    std::fs::read(slot.join("draft.txt").as_path()).expect("the draft survives"),
+                    draft_bytes,
+                    "the draft survives at {stop}"
+                );
+                assert!(fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+            } else {
+                assert!(
+                    said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+                    "the clean add rolls back at {stop}: {said}"
+                );
+                assert!(!fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+                assert!(!fixture.mounted_at(slot.as_path()));
+            }
+            fixture.clear_the_slot(name.as_str());
+        }
+    }
+}
 
 //region The two arms a boot and a power cut split in half
 
@@ -4193,6 +4537,96 @@ fn boot_plant(fixture: &Fixture) {
 }
 
 /// What:
+///  The half before the guest loses power for the log-only draft arm:
+///  a killed add at restore leaves its clone mounted and its proof record written;
+///  the arm writes and flushes a draft in the slot,
+///  runs no pool sync after that,
+///  prints `zdb -i` for the clone's intent log,
+///  and cuts the guest's power at once.
+/// Why:
+///  The draft must be only in the dataset's intent log when the copy loses power:
+///  `File::sync_all` flushes the file data to the log,
+///  no `zpool sync` or `zfs sync` commits its transaction group afterward,
+///  the clone stays mounted until the cut,
+///  and the cut follows the fsync before `zfs_txg_timeout` closes that transaction group.
+///  `zdb -i <clone>` reads the dataset's intent log,
+///  so its output in this half records what the log holds.
+///  The next boot replays the log only when the clone is mounted.
+fn log_draft_power_before(fixture: &Fixture) {
+    fixture.prepare_the_real_handler();
+    fixture.clear_one_slot(LOG_DRAFT_SLOT);
+    let mut command: Command = fixture.add_command(LOG_DRAFT_SLOT, Some("restore"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at restore: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(LOG_DRAFT_SLOT);
+    assert!(fixture.mounted_at(slot.as_path()), "the clone is mounted after the restore kill");
+    let draft: PathBuf = slot.join(LOG_DRAFT_NAME);
+    let mut file: std::fs::File = std::fs::File::create(draft.as_path()).expect("the draft opens");
+    file.write_all(LOG_DRAFT_BYTES).expect("the draft is written");
+    file.sync_all().expect("fsync flushes the draft into the log");
+    drop(file);
+    assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted until the cut");
+    let intent_log: Output = fixture.openzfs("zdb", &["-i", fixture.clone(LOG_DRAFT_SLOT).as_str()]);
+    fixture.keep("log-draft.bytes", LOG_DRAFT_BYTES);
+    fixture.keep("log-draft.boot-id", this_boot().as_bytes());
+    println!(
+        "MEASUREMENT log-draft slot={LOG_DRAFT_SLOT} fsync=1 syncs_after=0 mounted=1 zdb_i_status={:?} zdb_i={:?} boot-id={}",
+        intent_log.status.code(),
+        String::from_utf8_lossy(intent_log.stdout.as_slice()).lines().take(12).collect::<Vec<&str>>(),
+        this_boot()
+    );
+    if std::env::var(CUT_VARIABLE).is_ok() {
+        cut_the_power();
+    }
+}
+
+/// What:
+///  The half after the log-only draft arm's power cut:
+///  the next command meets the unmounted clone,
+///  mounts it so its intent log replays,
+///  and keeps the tree because the draft is unexplained.
+fn log_draft_power_after(fixture: &Fixture) {
+    let before: String =
+        String::from_utf8(fixture.kept("log-draft.boot-id")).expect("the kept boot identifier");
+    let now: String = this_boot();
+    assert_ne!(
+        now, before,
+        "the boot identifier is still {now}, so this half ran without the guest losing power"
+    );
+    let expected: Vec<u8> = fixture.kept("log-draft.bytes");
+    let slot: PathBuf = fixture.slot(LOG_DRAFT_SLOT);
+    assert!(!fixture.mounted_at(slot.as_path()), "the reboot left the clone unmounted");
+    let next: Output = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &["status", "--porcelain"],
+    );
+    let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert!(next.status.success(), "the next command succeeds after the cut: {said}");
+    assert!(
+        said.contains("cannot prove") && said.contains("are kept"),
+        "the flushed draft keeps the tree after replay: {said}"
+    );
+    assert_eq!(
+        std::fs::read(slot.join(LOG_DRAFT_NAME).as_path()).expect("the draft survives"),
+        expected,
+        "the flushed draft in the log survived the cut and the next command"
+    );
+    println!(
+        "MEASUREMENT log-draft-after slot={LOG_DRAFT_SLOT} bytes={} bytes-match=yes boot-id={now}",
+        expected.len()
+    );
+    assert!(fixture.dataset_stands(fixture.clone(LOG_DRAFT_SLOT).as_str()));
+    fixture.clear_one_slot(LOG_DRAFT_SLOT);
+}
+
+/// What:
 ///  The half before the guest loses power:
 ///  one whole add,
 ///  its record kept and this boot's identifier kept,
@@ -4348,6 +4782,41 @@ fn a_flushed_write_is_read_back_after_the_guest_loses_power() {
     power_after(&fixture);
 }
 
+/// What:
+///  A person writes and flushes a draft in the slot of an interrupted add,
+///  the guest loses power,
+///  and after the restart the next command mounts the clone,
+///  replays the log,
+///  and keeps the draft.
+/// Why:
+///  `SPACE_WRITTEN` counts neither log blocks nor a dataset's unmounted log,
+///  and a destroy throws the log away;
+///  mounting first replays it so the fresh-copy proof sees the draft.
+#[test]
+fn a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut() {
+    if !guest() {
+        return;
+    }
+    let Some(half) = requested_half("the log-only draft power arm") else {
+        return;
+    };
+    let mut fixture: Fixture = Fixture::bare();
+    fixture.import_the_pool();
+    if half == BEFORE {
+        fixture.adopt_the_guest();
+        log_draft_power_before(&fixture);
+        return;
+    }
+    fixture.adopt_the_guest();
+    let cache = fixture.cache_dataset();
+    if fixture.dataset_stands(cache.as_str()) && fixture.zfs_value("mounted", cache.as_str()) != "yes" {
+        fixture.zfs_ok(&["mount", cache.as_str()]);
+    }
+    fixture.prepare_the_real_handler();
+    fixture.select_recovery_program();
+    log_draft_power_after(&fixture);
+}
+
 //endregion The two arms a boot and a power cut split in half
 
 //region The grant split, as the delegated account
@@ -4368,6 +4837,7 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
         return;
     }
     let mut fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("proof-draft-before-settle"));
     fixture.prepare_the_real_handler();
     let name = "proof-draft-before-settle";
     let release = PathBuf::from(KEPT_FOLDER).join(name);
@@ -4437,8 +4907,9 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     if !guest() {
         return;
     }
-    let mut fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
+    let _restore = fixture.shared_restore(Some("no-mount-digest"));
     let name = "no-mount-digest";
     fixture.clear_the_slot(name);
     let mut command = fixture.add_command(name, Some("index"));
@@ -4456,11 +4927,12 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     let file = git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name(name);
     std::fs::remove_file(fixture.home().join(file)).expect("model a missing tree record");
 
-    let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
+    fixture.select_recovery_program();
+    let main = fixture.run_wrapper_at_with_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
     let said = String::from_utf8_lossy(&main.stderr);
     assert!(main.status.success(), "a different worktree remains usable: {said}");
     assert_eq!(String::from_utf8_lossy(&main.stdout).trim(), fixture.root.to_str().expect("fixture path"));
-    assert!(said.contains(name) && said.contains("no tree digest"), "{said}");
+    assert!(said.contains(name) && said.contains("cannot prove") && said.contains("are kept"), "{said}");
     assert!(!said.contains("this command did not run"), "{said}");
 
     let path = slot.to_str().expect("fixture worktree");
@@ -4578,6 +5050,7 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
         return;
     }
     let mut fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("unmounted-settle"));
     fixture.prepare_the_real_handler();
     let name = "unmounted-settle";
     let _refusal = fixture.leave_a_half_filled_worktree(name);
@@ -4629,4 +5102,644 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
     fixture.write_the_cache_pin();
+}
+
+/// The kinds of draft a person can leave in an interrupted clone.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum DraftKind {
+    /// A path the tree did not carry before.
+    NewFile,
+    /// An edit of one tracked file.
+    EditTracked,
+    /// A rewrite keeping the file's length and old modification time.
+    SameSizeOldTime,
+    /// A file inside a folder the add moved to its trash.
+    TrashFile,
+}
+
+/// Name one draft kind for the arm's slot name.
+fn draft_kind_name(kind: DraftKind) -> &'static str {
+    return match kind {
+        DraftKind::NewFile => "new",
+        DraftKind::EditTracked => "tracked",
+        DraftKind::SameSizeOldTime => "same-size",
+        DraftKind::TrashFile => "trash",
+    };
+}
+
+/// Find the trash entry directory the add moved folder `d0` to.
+fn the_first_trash_entry(slot: &Path) -> PathBuf {
+    let parent: PathBuf = slot.join(".claude").join("cli-git-trash");
+    let entries = std::fs::read_dir(parent.as_path()).unwrap_or_else(|error| {
+        panic!("the clone's trash parent {} cannot be listed: {error}", parent.display())
+    });
+    for entry in entries.flatten() {
+        let path: PathBuf = entry.path();
+        if path.is_dir() {
+            let candidate: PathBuf = path.join("d0");
+            if candidate.is_dir() {
+                return candidate;
+            }
+        }
+    }
+    panic!("the clone has no trash entry d0 under {}", parent.display());
+}
+
+/// Write one draft of the chosen kind into the mounted slot and answer its path and bytes.
+fn write_the_draft(
+    slot: &Path,
+    kind: DraftKind,
+) -> (PathBuf, Vec<u8>) {
+    return match kind {
+        DraftKind::NewFile => {
+            let path: PathBuf = slot.join("draft.txt");
+            let bytes: &[u8] = b"a person's draft\n";
+            std::fs::write(path.as_path(), bytes).expect("the new-file draft");
+            (path, bytes.to_vec())
+        }
+        DraftKind::EditTracked => {
+            let path: PathBuf = slot.join("second.txt");
+            let bytes: &[u8] = b"edited by a person\n";
+            std::fs::write(path.as_path(), bytes).expect("the tracked-file edit");
+            (path, bytes.to_vec())
+        }
+        DraftKind::SameSizeOldTime => {
+            let path: PathBuf = slot.join("plain.txt");
+            let old: Vec<u8> = std::fs::read(path.as_path()).expect("the tracked file");
+            let old_time = std::fs::metadata(path.as_path())
+                .expect("the tracked file's metadata")
+                .modified()
+                .expect("its modification time");
+            let mut changed: Vec<u8> = old.clone();
+            for byte in changed.iter_mut() {
+                if *byte != b'\n' && *byte != b'\r' {
+                    *byte = b'x';
+                }
+            }
+            if changed == old {
+                changed[0] = b'y';
+            }
+            std::fs::write(path.as_path(), changed.as_slice()).expect("the same-size rewrite");
+            let file = std::fs::OpenOptions::new()
+                .write(true)
+                .open(path.as_path())
+                .expect("the rewritten file opens");
+            file.set_modified(old_time).expect("the old time is put back");
+            (path, changed)
+        }
+        DraftKind::TrashFile => {
+            let entry: PathBuf = the_first_trash_entry(slot);
+            let path: PathBuf = entry.join("draft-in-trash.txt");
+            let bytes: &[u8] = b"a draft in a trashed directory\n";
+            std::fs::write(path.as_path(), bytes).expect("the trash-folder draft");
+            (path, bytes.to_vec())
+        }
+    };
+}
+
+/// Give the main checkout one untracked file,
+/// one edited tracked file and one ignored folder the add leaves out.
+fn write_the_dirty_source(fixture: &Fixture) -> (Vec<u8>, Option<Vec<u8>>) {
+    let plain: PathBuf = fixture.root.join("plain.txt");
+    let original_plain: Vec<u8> = std::fs::read(plain.as_path()).expect("the source tracked file");
+    std::fs::write(plain.as_path(), b"edited in the source\n").expect("the source edit");
+    std::fs::write(fixture.root.join("notes-from-source.txt"), b"from the source\n")
+        .expect("the source untracked file");
+    let sub: PathBuf = fixture.root.join("sub");
+    std::fs::create_dir_all(sub.join(".cache").as_path()).expect("the source ignored folder");
+    std::fs::write(sub.join("note.txt"), b"a note\n").expect("the untracked file beside the cache");
+    std::fs::write(sub.join(".cache").join("state.txt"), b"ignored cache state\n")
+        .expect("the source ignored state");
+    let exclude: PathBuf = fixture.common().join("info").join("exclude");
+    let original_exclude: Option<Vec<u8>> = std::fs::read(exclude.as_path()).ok();
+    std::fs::create_dir_all(exclude.parent().expect("exclude parent")).expect("git info folder");
+    let mut text: Vec<u8> = original_exclude.clone().unwrap_or_default();
+    text.extend_from_slice(b"sub/.cache/\n");
+    std::fs::write(exclude.as_path(), text.as_slice()).expect("the source ignore rule");
+    return (original_plain, original_exclude);
+}
+
+/// Put the shared source checkout back the way the other arms find it.
+fn restore_the_dirty_source(
+    fixture: &Fixture,
+    original_plain: &[u8],
+    original_exclude: Option<&[u8]>,
+) {
+    let _ = std::fs::write(fixture.root.join("plain.txt"), original_plain);
+    let _ = std::fs::remove_file(fixture.root.join("notes-from-source.txt"));
+    let _ = std::fs::remove_dir_all(fixture.root.join("sub"));
+    let exclude: PathBuf = fixture.common().join("info").join("exclude");
+    match original_exclude {
+        Some(bytes) => {
+            let _ = std::fs::write(exclude.as_path(), bytes);
+        }
+        None => {
+            let _ = std::fs::remove_file(exclude.as_path());
+        }
+    }
+}
+
+/// Assert that no recovery slot folder or handler slot record remains.
+fn assert_no_recovery_slot_or_handler_record(fixture: &Fixture) {
+    let worktrees: PathBuf = fixture.root.join(".claude").join("worktrees");
+    if let Ok(entries) = std::fs::read_dir(worktrees.as_path()) {
+        for entry in entries.flatten() {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            assert!(
+                !name.starts_with("cli-git-recovery-"),
+                "a recovery slot folder remains: {name}"
+            );
+        }
+    }
+    let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
+    if let Ok(entries) = std::fs::read_dir(store) {
+        for entry in entries.flatten() {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            assert!(
+                !name.starts_with("cli-git-recovery-"),
+                "a handler recovery slot record remains: {name}"
+            );
+        }
+    }
+}
+
+/// What:
+///  An add interrupted at each phase after the mount is compared with a fresh clone of its origin snapshot,
+///  from a dirty source and with drafts of different kinds.
+/// Why:
+///  No normal add walks the tree to record it now:
+///  an untouched clone must still roll back,
+///  a clone after the add's leave-outs or restore must roll back when its own records explain every difference,
+///  and any draft must keep the tree and survive.
+///  The source carries an untracked file,
+///  an edited tracked file and an ignored folder the leave-outs move,
+///  so the comparison reads real left-out and restore records.
+///  Draft pairs are chosen for distinct failing paths rather than repeated at every phase:
+///  mount with a new file and a same-size old-time rewrite covers an extra path and a changed fact before any record;
+///  proof with a tracked edit covers a changed fact before leave-outs;
+///  leave-outs with a file in the moved trash entry covers the manifest's mapped path;
+///  index with a tracked edit covers a fact the left-out record does not explain;
+///  restore with a new file covers an unexplained extra path beside a restore record;
+///  restore with a same-size old-time rewrite covers the restore record's stat check on a written path;
+///  and the three exchange phases with new,
+///  trash and tracked drafts must keep them through finishing the exchange.
+#[test]
+fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let _restore = fixture.shared_restore(Some("origin-clean-mount"));
+    let (original_plain, original_exclude) = write_the_dirty_source(&fixture);
+    let clean_phases: [(&str, bool); 8] = [
+        ("mount", false),
+        ("proof", false),
+        ("leave-outs", false),
+        ("index", false),
+        ("restore", false),
+        ("trash-entry", true),
+        ("publish", true),
+        ("exchange", true),
+    ];
+    for (phase, ends_whole) in clean_phases {
+        let name: String = format!("origin-clean-{phase}");
+        _restore.watch(name.as_str());
+        fixture.clear_the_slot(name.as_str());
+        let mut command: Command = fixture.add_command(name.as_str(), Some(phase));
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        fixture.serve_the_real_handler_until_end(&child);
+        let killed: Output = output_of_the_started_child(child);
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "the switch killed the add at {phase}: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        fixture.select_recovery_program();
+        let slot: PathBuf = fixture.slot(name.as_str());
+        let next: Output = fixture.run_wrapper_at_with_handler(
+            fixture.root.as_path(),
+            &["status", "--porcelain"],
+        );
+        let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+        assert!(
+            next.status.success(),
+            "the next command succeeds at {phase}: {said}"
+        );
+        if ends_whole {
+            assert!(
+                said.contains(&format!("finished the exchange for the unfinished ZFS add at `{name}`")),
+                "the next command finishes the exchange at {phase}: {said}"
+            );
+            assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted at {phase}");
+        } else {
+            assert!(
+                said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+                "the untouched add rolls back at {phase}: {said}"
+            );
+            assert!(!fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+            assert!(!fixture.mounted_at(slot.as_path()));
+            assert!(
+                !fixture.common().join("worktrees").join(name.as_str()).exists(),
+                "the registration is gone at {phase}"
+            );
+        }
+        fixture.clear_the_slot(name.as_str());
+    }
+    let draft_pairs: [(&str, DraftKind, bool); 10] = [
+        ("mount", DraftKind::NewFile, false),
+        ("mount", DraftKind::SameSizeOldTime, false),
+        ("proof", DraftKind::EditTracked, false),
+        ("leave-outs", DraftKind::TrashFile, false),
+        ("index", DraftKind::EditTracked, false),
+        ("restore", DraftKind::NewFile, false),
+        ("restore", DraftKind::SameSizeOldTime, false),
+        ("trash-entry", DraftKind::NewFile, true),
+        ("publish", DraftKind::TrashFile, true),
+        ("exchange", DraftKind::EditTracked, true),
+    ];
+    for (phase, kind, ends_whole) in draft_pairs {
+        let name: String = format!("origin-{}-{phase}", draft_kind_name(kind));
+        _restore.watch(name.as_str());
+        fixture.clear_the_slot(name.as_str());
+        let mut command: Command = fixture.add_command(name.as_str(), Some(phase));
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        fixture.serve_the_real_handler_until_end(&child);
+        let killed: Output = output_of_the_started_child(child);
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "the switch killed the add at {phase}: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        fixture.select_recovery_program();
+        let slot: PathBuf = fixture.slot(name.as_str());
+        let (draft_path, draft_bytes) = write_the_draft(slot.as_path(), kind);
+        let next: Output = fixture.run_wrapper_at_with_handler(
+            fixture.root.as_path(),
+            &["status", "--porcelain"],
+        );
+        let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+        assert!(
+            next.status.success(),
+            "the next command succeeds at {phase} with {}: {said}",
+            draft_kind_name(kind)
+        );
+        if ends_whole {
+            assert!(
+                said.contains(&format!("finished the exchange for the unfinished ZFS add at `{name}`")),
+                "the next command finishes the exchange at {phase}: {said}"
+            );
+            assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted at {phase}");
+        } else {
+            assert!(
+                said.contains("cannot prove that the worktree") && said.contains("are kept"),
+                "the {} draft keeps the tree at {phase}: {said}",
+                draft_kind_name(kind)
+            );
+            assert!(fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+            assert!(fixture.mounted_at(slot.as_path()));
+        }
+        assert_eq!(
+            std::fs::read(draft_path.as_path()).expect("the draft stays"),
+            draft_bytes,
+            "the {} draft survives at {phase}",
+            draft_kind_name(kind)
+        );
+        fixture.clear_the_slot(name.as_str());
+    }
+    restore_the_dirty_source(&fixture, original_plain.as_slice(), original_exclude.as_deref());
+    _restore.forget();
+}
+
+/// What:
+///  An add killed after its restore has a person's file written in the mounted clone and is then unmounted,
+///  as a power cut or restart leaves it;
+///  the next command proves it from the pool and the tree,
+///  rolling a clean clone back and keeping one with a draft.
+/// Why:
+///  Before this change an unmounted clone was destroyed without any look into its tree.
+///  The pool answers written space without a mount,
+///  and written space mounts the clone for the same proof a mounted one gets.
+#[test]
+fn a_draft_in_an_unmounted_clone_survives_the_next_command() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    for with_draft in [false, true] {
+        let name: &str = if with_draft { "unmounted-draft" } else { "unmounted-clean" };
+        fixture.clear_the_slot(name);
+        let mut command: Command = fixture.add_command(name, Some("restore"));
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        fixture.serve_the_real_handler_until_end(&child);
+        let killed: Output = output_of_the_started_child(child);
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "the switch killed the add at restore: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        fixture.select_recovery_program();
+        let slot: PathBuf = fixture.slot(name);
+        let draft: PathBuf = slot.join("draft.txt");
+        let draft_bytes: &[u8] = b"a draft before the power cut\n";
+        if with_draft {
+            std::fs::write(draft.as_path(), draft_bytes).expect("the draft is written");
+        }
+        let mut unmount: Command = Command::new("/usr/bin/umount");
+        unmount.arg(slot.as_path());
+        let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+            .expect("the fixture unmounts the interrupted clone");
+        assert!(
+            unmounted.status.success(),
+            "the fixture unmounts the slot: {}",
+            String::from_utf8_lossy(unmounted.stderr.as_slice())
+        );
+        assert!(!fixture.mounted_at(slot.as_path()), "the clone is unmounted before the next command");
+        let next: Output = fixture.run_wrapper_at_with_handler(
+            fixture.root.as_path(),
+            &["status", "--porcelain"],
+        );
+        let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+        assert!(next.status.success(), "the next command succeeds: {said}");
+        if with_draft {
+            assert!(
+                said.contains("cannot prove that the worktree") && said.contains("are kept"),
+                "the unmounted draft keeps the tree: {said}"
+            );
+            assert!(fixture.mounted_at(slot.as_path()), "the clone is mounted to prove it");
+            assert_eq!(
+                std::fs::read(draft.as_path()).expect("the draft stays"),
+                draft_bytes
+            );
+            assert!(fixture.dataset_stands(fixture.clone(name).as_str()));
+        } else {
+            assert!(
+                said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+                "the untouched unmounted clone rolls back: {said}"
+            );
+            assert!(!fixture.dataset_stands(fixture.clone(name).as_str()));
+            assert!(!fixture.mounted_at(slot.as_path()));
+        }
+        fixture.clear_the_slot(name);
+    }
+}
+
+/// What:
+///  Two recoveries of one slot in a row leave neither a recovery slot folder nor a handler slot record.
+/// Why:
+///  The handler ends its slot record after an unmount it served,
+///  and the recovery removes the folder only by the held identity and only when it holds nothing but its pointer.
+///  Two clean recoveries of the same slot create and remove a comparison clone twice.
+#[test]
+fn two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "recovery-twice";
+    for round in 0..2 {
+        fixture.clear_the_slot(name);
+        let mut command: Command = fixture.add_command(name, Some("restore"));
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        fixture.serve_the_real_handler_until_end(&child);
+        let killed: Output = output_of_the_started_child(child);
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "round {round} killed the add at restore: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        fixture.select_recovery_program();
+        let next: Output = fixture.run_wrapper_at_with_handler(
+            fixture.root.as_path(),
+            &["status", "--porcelain"],
+        );
+        let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+        assert!(
+            next.status.success() && said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+            "round {round} rolled the add back: {said}"
+        );
+        assert_no_recovery_slot_or_handler_record(&fixture);
+    }
+}
+
+/// What:
+///  A kept tree meets two plain `git status` commands and the second makes no second clone.
+/// Why:
+///  Each forwarded command runs recovery for a kept tree.
+///  The shortcut looks at the one path that kept the tree and keeps it without a sync,
+///  a clone or a walk.
+///  A dataset placed at the comparison clone's deterministic name makes any second clone attempt fail and name it.
+#[test]
+fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "kept-shortcut";
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("restore"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at restore: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    fixture.select_recovery_program();
+    let slot: PathBuf = fixture.slot(name);
+    let draft: PathBuf = slot.join("draft.txt");
+    let draft_bytes: &[u8] = b"a draft that keeps the tree\n";
+    std::fs::write(draft.as_path(), draft_bytes).expect("the draft is written");
+    let first: Output = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &["status", "--porcelain"],
+    );
+    let first_said: String = String::from_utf8_lossy(first.stderr.as_slice()).into_owned();
+    assert!(
+        first.status.success()
+            && first_said.contains("cannot prove that the worktree")
+            && first_said.contains("are kept"),
+        "the first status keeps the draft's tree: {first_said}"
+    );
+    let digest = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(name.as_bytes());
+    let mut hex: String = String::new();
+    for byte in &digest[..8] {
+        hex.push_str(format!("{byte:02x}").as_str());
+    }
+    let temp_slot: String = format!("cli-git-recovery-{hex}");
+    let blocking_clone: String = format!("{}/{temp_slot}", fixture.container());
+    fixture.zfs_ok(&["create", blocking_clone.as_str()]);
+    let second: Output = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &["status", "--porcelain"],
+    );
+    let second_said: String = String::from_utf8_lossy(second.stderr.as_slice()).into_owned();
+    assert!(
+        second.status.success()
+            && second_said.contains("cannot prove that the worktree")
+            && second_said.contains("are kept"),
+        "the second status keeps the tree at once: {second_said}"
+    );
+    assert!(
+        !second_said.contains(blocking_clone.as_str()),
+        "the second status made no second clone attempt: {second_said}"
+    );
+    assert_eq!(
+        std::fs::read(draft.as_path()).expect("the draft stays"),
+        draft_bytes
+    );
+    let _destroyed: Output = fixture.zfs(&["destroy", blocking_clone.as_str()]);
+    assert_no_recovery_slot_or_handler_record(&fixture);
+    fixture.clear_the_slot(name);
+}
+
+/// What:
+///  A file saved after its entry was compared and before the clone was unmounted keeps the tree.
+/// Why:
+///  The comparison has already passed the entry when the person saves the file,
+///  and the clone stays mounted while the comparison clone is removed and the clone is unmounted.
+///  The recovery is held at the seam after the comparison;
+///  the saved file is written,
+///  and the post-unmount watch must keep the tree,
+///  mount it again at its slot and name the path.
+#[test]
+fn a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tree() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "late-write-after-comparison";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("restore"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at restore: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let release: PathBuf = PathBuf::from(KEPT_FOLDER).join(name);
+    std::fs::create_dir_all(KEPT_FOLDER).expect("guest control folder");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut recovery: Command = fixture.wrapper_command_at(
+        fixture.root.as_path(),
+        &["status", "--porcelain"],
+    );
+    recovery
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "recovery-comparison")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let recovery_child: Child = spawn_owned(&mut recovery).expect("the recovery starts");
+    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &recovery_child,
+        release.as_path(),
+        "",
+    );
+    let saved: PathBuf = slot.join("saved-after-comparison.txt");
+    let saved_bytes: &[u8] = b"saved after the comparison began\n";
+    std::fs::write(saved.as_path(), saved_bytes).expect("the person saves the file");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the recovery");
+    fixture.serve_the_real_handler_until_end(&recovery_child);
+    let output: Output = output_of_the_started_child(recovery_child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the recovery succeeds: {said}");
+    assert!(
+        said.contains("cannot prove that the worktree"),
+        "the late save keeps the tree: {said}"
+    );
+    assert!(said.contains("are kept"), "the kept sentence is printed: {said}");
+    assert!(
+        said.contains("saved-after-comparison.txt"),
+        "the changed path is named: {said}"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone dataset stays"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone is mounted again at its slot"
+    );
+    assert_eq!(
+        std::fs::read(saved.as_path()).expect("the saved file stays"),
+        saved_bytes
+    );
+    assert_no_recovery_slot_or_handler_record(&fixture);
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  Measure only:
+///  a normal uninterrupted add is held between its mount and its restore,
+///  a new untracked file and an edit of a tracked file are saved in the new worktree,
+///  and the add goes on and reports what became of both.
+/// Why:
+///  `restore_dirty` runs `git clean --force -d` and `git read-tree --reset -u` in the clone while it is already visible at its slot.
+///  This arm asserts neither outcome and prints both,
+///  so the report can propose the smallest change that would keep such files.
+#[test]
+fn what_happens_to_a_persons_files_written_before_the_restore() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "restore-observation";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-restore-observation-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "proof")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    // The proof hold stands after the mount, so the handler must serve the mount request while the arm waits.
+    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    let slot: PathBuf = fixture.slot(name);
+    let new_file: PathBuf = slot.join("observation-new.txt");
+    let tracked: PathBuf = slot.join("plain.txt");
+    let new_bytes: &[u8] = b"written during the add\n";
+    let edited_bytes: &[u8] = b"edited during the add\n";
+    std::fs::write(new_file.as_path(), new_bytes).expect("the new file is saved");
+    std::fs::write(tracked.as_path(), edited_bytes).expect("the tracked edit is saved");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let new_after: Option<Vec<u8>> = std::fs::read(new_file.as_path()).ok();
+    let tracked_after: Option<Vec<u8>> = std::fs::read(tracked.as_path()).ok();
+    println!(
+        "RESTORE_OBSERVATION add_success={} new_file_exists={} new_file_bytes={:?} tracked_file_bytes={:?} stderr_tail={:?}",
+        output.status.success(),
+        new_file.exists(),
+        new_after.as_ref().map(|bytes| return String::from_utf8_lossy(bytes).into_owned()),
+        tracked_after.as_ref().map(|bytes| return String::from_utf8_lossy(bytes).into_owned()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+            .lines()
+            .rev()
+            .take(5)
+            .collect::<Vec<&str>>()
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    _restore.forget();
 }

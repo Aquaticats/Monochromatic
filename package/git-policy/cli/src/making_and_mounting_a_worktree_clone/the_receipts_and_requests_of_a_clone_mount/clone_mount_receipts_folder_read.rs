@@ -162,7 +162,7 @@ pub(super) fn read_a_receipt(
 /// ```ts
 /// const directory = openTrusted(resultsDirectory, owner);
 /// ```
-fn open_the_directory(
+pub(super) fn open_the_directory(
     directory: &Path,
     owner: u32,
 ) -> Result<std::fs::File, ReceiptsRefusal> {

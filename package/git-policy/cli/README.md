@@ -1023,32 +1023,94 @@ run the real Git unchanged.
   before that it rolls the add back,
   checking the live clone's GUID,
   creation transaction group and origin snapshot against the record,
-  unmounting the clone when it stands at the slot only while the mounted tree matches the digest the fill last wrote,
+  unmounting the clone when it stands at the slot only while its proof accepts the tree,
   destroying the clone and its origin snapshot by the identities the record carries,
   clearing the lock,
   the registration and the empty underlay,
   and removing the add's records.
   A changed clone,
-  a missing or different tree digest,
+  a missing,
+  damaged or different proof record,
   and a person's edit in the mounted tree keep the tree,
   clone,
   snapshot and records.
-  At mount the wrapper reads every entry,
-  including ignored files and the staged state in `.git/index`.
-  It saves a separate digest for the contents of the top-level `.git` folder.
-  The fill uses a private index outside the clone.
-  After leave-outs and after restore it scans the working files again,
-  keeping the original digest of the copied Git files.
-  Before retrying an unfinished fill or rolling back a mounted clone,
-  the wrapper rereads both parts of the live tree.
-  It can still check an older record with a single digest.
+  A normal add records no digest of the tree.
+  At mount it writes `<slot>.fill-tree` naming the origin snapshot.
+  After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
+  After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
+  An unmounted clone is mounted at its slot first,
+  always,
+  before the proof;
+  mounting replays the dataset's intent log,
+  whose blocks written space does not count and a destroy would discard,
+  and a mount the handler cannot make keeps the tree and says how to go on.
+  Before rolling back a mounted clone the wrapper syncs the clone's file system and then the pool,
+  and reads the space written since the origin snapshot.
+  Before either proof it arms a write watch on every folder of the clone and keeps it through the unmount.
+  Zero written space proves nobody wrote,
+  and any other result compares the clone with a fresh clone of the same origin snapshot.
+  After the unmount and before the clone is destroyed it reads the watch:
+  a write,
+  creation,
+  deletion,
+  move or metadata change after the watch was armed keeps the tree,
+  mounts the clone again at its slot,
+  and names the changed path or the reason,
+  while reads and access-time updates are not changes and the unmount's own events are ignored.
+  When this add has no mount record at `<slot>.fill-tree` (missing or another add's nonce),
+  the proof uses `record.origin_snapshot` from the binding and makes that comparison directly,
+  even when written space would answer zero;
+  a damaged mount record or one naming another snapshot keeps the tree as before.
+  It accepts only differences the add's records explain:
+  a directory moved into the manifest's trash at the path its identity matches,
+  a removed path the restore record names,
+  or a written path whose stat data matches the restore record.
+  A missing,
+  unreadable,
+  damaged or other add's change record explains nothing,
+  and so does a record of an older format.
+  An older add with its whole-tree digest record is still checked by that digest as before.
+  A failed sync or space read goes on to the comparison with the fresh copy,
+  because the shortcut only saves work and the comparison is the proof.
+  A failed fresh clone,
+  a comparison that cannot be made,
+  a changed clone,
+  an unexplained difference and a person's edit keep the tree,
+  clone,
+  snapshot and records.
+  The fresh clone is mounted through the root handler at a private slot under the worktrees folder,
+  and removed after the comparison or on failure;
+  before its mount the recovery refuses a private slot folder holding any entry beside its own pointer,
+  writes the pointer whole or not at all,
+  completes an empty or partial pointer an earlier killed write left,
+  and removes its own abandoned staging file;
+  before its unmount is requested the recovery makes its staging claim and folder and writes its destruction plan under the clone's GUID with the request's nonce,
+  and keeps the plan until the handler answers and the clone is destroyed;
+  after the answer the recovery cleans its staging claim and after the destroy it removes the plan,
+  then the compare-clone record;
+  a handler-served unmount ends the slot's identity record before the recovery removes the private slot folder by its held identity,
+  only when it holds nothing but the pointer written for it;
+  a recovery killed at any point between the compare-clone record and the handler's answer leaves its `<slot>.compare-clone` record,
+  the plan or the claim for the next recovery of that slot to remove its clone first,
+  and that recovery clears the plan,
+  the claim,
+  the slot folder and the record itself;
+  the next command also clears those leftovers before the kept-path shortcut or zero-written-space answer,
+  and a cleanup that fails while the trees differ or the tree is kept is named in the same sentence.
+  A comparison that refuses records the one path and its facts in `<slot>.kept-tree`:
+  while that path still holds those facts the next command keeps the tree without a sync,
+  a clone or a walk,
+  clears any leftover comparison clone first,
+  and the record never removes anything.
+  A second mount reply for the same attempt refuses another origin snapshot,
+  so it cannot adopt a new draft as the initial state.
   Missing evidence or a changed file stops the retry before it writes.
   A prepared exchange can finish publishing the pointer.
   It compares the index by staged entries,
   modes,
   flags and extensions other than rebuildable caches.
   It compares unrecognized index formats byte for byte.
-  For other files it records each file's length,
+  A whole-tree digest record of an earlier release records each file's length,
   mode,
   modification time and change time,
   so writing the old bytes back after an in-place edit still differs;
@@ -1964,7 +2026,9 @@ provided all of these hold:
    outside the worktree:
    the list holds `kscreenlocker_g`,
    the KDE screen locker,
-   which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+   and `kscreenlocker_w`,
+   its worker process (issue 7183),
+   which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
    and `sshd`,
    the daemon that serves this account's own ssh connections,
    which starts when a connection arrives and is therefore younger than every worktree made before that connection,

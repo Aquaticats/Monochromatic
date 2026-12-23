@@ -29,7 +29,17 @@ const asRoot = [
   'the_add_makes_a_verified_clone_and_a_second_add_refuses',
   'an_add_goes_through_while_another_command_holds_the_index_lock',
   'a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes',
-  'an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_clone_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_clone_inventory_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_mount_intent_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_mount_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_proof_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_leave_outs_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_index_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_restore_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_trash_entry_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_publish_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_exchange_is_settled_by_the_next_wrapper_command',
   'a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs',
   'a_changed_clone_identity_survives_a_recovery',
   'a_persons_edit_in_an_interrupted_mounted_slot_is_kept',
@@ -43,6 +53,14 @@ const asRoot = [
   'a_person_write_into_a_half_filled_worktree_is_kept_and_named',
   'a_holder_in_another_mount_namespace_still_leaves_a_right_worktree',
   'adding_the_branch_a_stopped_add_made_continues_it',
+  'each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft',
+  'a_draft_in_an_unmounted_clone_survives_the_next_command',
+  'two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record',
+  'a_second_status_after_a_kept_tree_makes_no_second_clone',
+  'a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tree',
+  'what_happens_to_a_persons_files_written_before_the_restore',
+  'a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut',
+  'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
@@ -101,6 +119,8 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
 
  @param role - fixture owner for this invocation
 
+ @param runner - the nextest invocation, the in-guest build's or the prebuilt archive's
+
  @returns guest shell lines after entering the wrapper's crate and setting the guest variables
 
  @example
@@ -108,7 +128,7 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
  addTestSteps('account');
  ```
  */
-export function addTestSteps(role: 'checkout' | 'account',): readonly string[] {
+export function addTestSteps(role: 'checkout' | 'account', runner: string = addNextest,): readonly string[] {
   /**
    The two invocations leave separate logs even when one of them fails.
    */
@@ -121,7 +141,7 @@ export function addTestSteps(role: 'checkout' | 'account',): readonly string[] {
     account ? 'export CLI_GIT_ZFS_ADD_ACCOUNT_ARM=1' : 'unset CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
     'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
     account ? 'log=/root/step10-account.log' : 'log=/root/step10-suite.log',
-    `if ${addNextest} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
+    `if ${runner} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
     'test "$status" = 0',
     ...checkAddLog(role,),

@@ -59,6 +59,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::clear_held_worktree;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::CleanupByFunction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
@@ -70,7 +71,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_sweep::report_staging_after_removal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheRemovalCancelling;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::LiveRemovalUnmount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::live_removal_unmount::LiveRemovalUnmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::path::Path;
@@ -167,6 +168,7 @@ pub fn complete_the_bound_clones_removal(
     cancelling: &dyn TheRemovalCancelling,
     force: RemovalForce,
     forced_arm: &dyn TheHoldersAForceEnds,
+    compare_clone_cleanup: &dyn Fn(&Path, &str) -> Result<(), String>,
 ) -> TheRemovalAnswer {
     return remove_after_check(
         common_dir,
@@ -175,6 +177,7 @@ pub fn complete_the_bound_clones_removal(
         force,
         forced_arm,
         &the_check_that_always_passes,
+        compare_clone_cleanup,
     );
 }
 
@@ -196,6 +199,7 @@ pub(crate) fn remove_after_check(
     force: RemovalForce,
     forced_arm: &dyn TheHoldersAForceEnds,
     before_removal: &dyn Fn() -> Result<(), String>,
+    compare_clone_cleanup: &dyn Fn(&Path, &str) -> Result<(), String>,
 ) -> TheRemovalAnswer {
     let entry: RemovalEntry<'_> = RemovalEntry {
         common_dir,
@@ -246,6 +250,9 @@ pub(crate) fn remove_after_check(
     // The moment the origin cleanup record carries is read here; the plan's own `started=` comes from `TheLiveClock` after the
     // unmount, through the same `started_moment::now_with_offset`, so the two spellings agree without being one read.
     let now: String = the_moment_the_records_carry();
+    let cleanup: CleanupByFunction<'_> = CleanupByFunction {
+        call: compare_clone_cleanup,
+    };
     let input: RemovalCompletion<'_> = RemovalCompletion {
         entry: &entry,
         reads: &reads,
@@ -257,6 +264,7 @@ pub(crate) fn remove_after_check(
         snapshots: &snapshots,
         head: &snapshots,
         holders: &TheLiveHolderScan,
+        compare_clone_cleanup: &cleanup,
         settle: &TheLiveSettle,
         cancelling: Some(cancelling),
         budget: the_removals_request_budget(),

@@ -37,7 +37,7 @@ fn a_mount_after_the_deadline_cannot_finish_the_add() {
     let root = fixture("an-add-that-never-saw-the-mount");
     let clone = "tank/clones/topic";
     let last = "the slot shows no mount";
-    let message = super::the_missing_mount_at_the_deadline(&root, clone, last);
+    let message = super::the_missing_mount_at_the_deadline(&root, clone, last, MOUNT_WAIT);
     remove(&root);
     assert!(message.contains(clone), "{message}");
     assert!(message.contains(last), "{message}");

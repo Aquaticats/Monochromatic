@@ -48,6 +48,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::RemovalClock;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
     EnteredRemoval,
     EnteringTheRemoval,
@@ -160,6 +161,7 @@ pub fn start_the_removal(
         force: RemovalForce::none(),
         holders: None,
         forced_arm: None,
+        compare_clone_cleanup: &NoCompareCloneCleanup,
     });
 }
 
@@ -225,6 +227,7 @@ pub fn start_the_removal_with_force(
                 forced_before: ForcedActs::nothing(),
                 holders: request.holders,
                 forced_arm: request.forced_arm,
+                compare_clone_cleanup: request.compare_clone_cleanup,
             })?,
         });
     };
@@ -356,6 +359,26 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         });
     };
     refuse_the_live_intent(request.probe, plan.facts.clone_dataset.as_str())?;
+    // What: clear the comparison clone after the read-only proof and before this removal unmounts or destroys anything.
+    // Why:  the comparison clone hangs on the same origin snapshot this removal destroys, so a removal that cannot
+    //  clear it stops with every record still standing, and a resumed removal leaves no comparison clone behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cleared = request.compareCloneCleanup.cleanUp(entry.commonDir, entry.slot);
+    // if (cleared.err) throw theStopNamingWhatForceDid(stop('comparison clone not cleared', cleared.err), prepared.forced);
+    // ```
+    let cleared: Result<(), RemovalStop> = match request
+        .compare_clone_cleanup
+        .clean_up(entry.common_dir, entry.slot)
+    {
+        Ok(()) => Ok(()),
+        Err(reason) => Err(RemovalStop::CompareCloneNotCleared {
+            slot: String::from(entry.slot),
+            reason,
+        }),
+    };
+    a_stop_naming_what_force_did_for(cleared, &prepared.forced)?;
     // What: the second of this entry's two positions: the endings in place of the holders that read passed, after the last
     //       refusal this entry can make from a read and before it asks the handler for its second unmount.
     // Why:  the rows are the first position's own scan and every holder is weighed again from its own record, so nothing
