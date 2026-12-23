@@ -156,6 +156,22 @@ export function waitForSystemdRunCalls(
   },
 ): Promise<readonly string[]>;
 /**
+ Waits until the detached stand-in `systemd-run` records a start naming a unit
+ through a test-supplied call reader, and returns its arguments.
+
+ @param options - reader for recorded calls and unit name to find
+
+ @returns arguments recorded for that unit
+
+ @throws Error when no start naming the unit arrives before the last-resort bound
+ */
+export function waitForSystemdRunCalls(
+  options: {
+    readonly readCalls: ReadSystemdRunCalls;
+    readonly unitName: string;
+  },
+): Promise<readonly string[]>;
+/**
  Waits until the detached stand-in `systemd-run` records at least the wanted
  number of starts in a sandbox, and returns every recorded call.
 
