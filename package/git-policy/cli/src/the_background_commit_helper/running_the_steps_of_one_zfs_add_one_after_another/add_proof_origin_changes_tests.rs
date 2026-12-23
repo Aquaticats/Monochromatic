@@ -5,8 +5,10 @@
 //!  while a clone equal to the fresh copy and one whose differences its records explain are accepted.
 
 use super::super::add_proof_origin_changes::{
+    WalkedTrees,
     compare_a_clone_with_a_fresh_copy,
     compare_and_keep_path,
+    compare_walked_trees,
 };
 use super::super::add_proof_kept_path::kept_path_still_differs;
 use super::super::add_proof_origin_records::{
@@ -18,6 +20,12 @@ use super::super::add_proof_origin_restore_records::{
     read_restore_changes,
     restore_changes_name,
 };
+use super::super::add_proof_origin_tree_walk::{
+    entries_of,
+    root_entry,
+};
+use super::super::add_proof_tree_entry::folder_facts;
+use crate::converting_the_main_checkout::subvolume_sync_attrs_extended::carried_attributes_at_path;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
@@ -33,9 +41,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::CString;
 use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::{
@@ -128,29 +133,6 @@ fn give_user_attribute(path: &Path) -> bool {
     return result == 0;
 }
 
-/// Change the owner and group of `path` through a user namespace of the helper's own;
-/// false where this machine lets no unprivileged process make one.
-fn change_owner(
-    path: &Path,
-    owner: &str,
-) -> bool {
-    let mut command: std::process::Command = std::process::Command::new("unshare");
-    command
-        .args(["--user", "--map-root-user", "--map-auto", "--", "chown"])
-        .arg(owner)
-        .arg(path)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
-    let child: std::process::Child = match spawn_owned(&mut command) {
-        Ok(child) => child,
-        Err(_error) => return false,
-    };
-    return match wait_within(child, CHILD_TEST_DEADLINE) {
-        Ok(status) => status.success(),
-        Err(_error) => false,
-    };
-}
-
 /// A group the account belongs to beside the one its files already carry;
 /// nothing where it belongs to no second group.
 fn another_group() -> Option<libc::gid_t> {
@@ -165,6 +147,63 @@ fn another_group() -> Option<libc::gid_t> {
     return groups
         .into_iter()
         .find(|group: &libc::gid_t| return *group != current);
+}
+
+/// The fresh-copy facts of one folder with its owner replaced by another number.
+fn folder_facts_with_another_owner(path: &Path) -> Vec<u8> {
+    let metadata = std::fs::symlink_metadata(path).expect("the folder metadata");
+    let attributes = carried_attributes_at_path(path);
+    return folder_facts(
+        &metadata,
+        metadata.uid().wrapping_add(1),
+        metadata.gid(),
+        &attributes,
+    );
+}
+
+/// The fresh-copy facts of one folder with its group replaced by another number.
+fn folder_facts_with_another_group(path: &Path) -> Vec<u8> {
+    let metadata = std::fs::symlink_metadata(path).expect("the folder metadata");
+    let attributes = carried_attributes_at_path(path);
+    return folder_facts(
+        &metadata,
+        metadata.uid(),
+        metadata.gid().wrapping_add(1),
+        &attributes,
+    );
+}
+
+/// Ask the comparison seam with one path's facts replaced by hand;
+/// `.` names the root folder.
+fn compared_with_changed_facts(
+    fresh_root: &Path,
+    clone_root: &Path,
+    relative: &[u8],
+    facts: Vec<u8>,
+) -> Result<(), String> {
+    let fresh_entries = entries_of(fresh_root).expect("the fresh copy walks");
+    let mut current_entries = entries_of(clone_root).expect("the clone walks");
+    let fresh_root_entry = root_entry(fresh_root).expect("the fresh root reads");
+    let mut current_root_entry = root_entry(clone_root).expect("the clone root reads");
+    if relative == b"." {
+        current_root_entry.facts = facts;
+    } else {
+        let entry = current_entries
+            .get_mut(relative)
+            .expect("the folder entry exists");
+        entry.facts = facts;
+    }
+    let mut kept = None;
+    let trees = WalkedTrees {
+        clone_root,
+        fresh: &fresh_entries,
+        current: &current_entries,
+        fresh_root_entry: &fresh_root_entry,
+        current_root_entry: &current_root_entry,
+        left_out: None,
+        restore: None,
+    };
+    return compare_walked_trees(trees, &mut kept);
 }
 
 /// The left-out record with `.claude` as the add left it and no trash parent yet.
@@ -705,24 +744,15 @@ fn a_mode_change_of_a_folder_keeps_the_tree() {
 #[test]
 fn an_owner_change_of_a_folder_keeps_the_tree() {
     let (root, fresh, clone) = pair("origin-folder-owner");
-    let nonce = RequestNonce::fresh().expect("nonce");
     let folder: PathBuf = clone.join("dir");
-    if !change_owner(folder.as_path(), "2:2") {
-        eprintln!(
-            "OWNER CONTROL NOT RUN: an_owner_change_of_a_folder_keeps_the_tree (the machine lets no unprivileged user namespace change an owner)"
-        );
-        remove(root.as_path());
-        return;
-    }
-    let outcome = compared(
+    let facts: Vec<u8> = folder_facts_with_another_owner(folder.as_path());
+    let refused = compared_with_changed_facts(
         fresh.as_path(),
         clone.as_path(),
-        root.join("home").as_path(),
-        &nonce,
-    );
-    let restored: bool = change_owner(folder.as_path(), "0:0");
-    assert!(restored, "the control gives the folder its owner back");
-    let refused = outcome.expect_err("the folder's owner differs");
+        b"dir",
+        facts,
+    )
+    .expect_err("the folder's owner differs");
     assert!(refused.contains("dir"), "{refused}");
     remove(root.as_path());
 }
@@ -732,34 +762,43 @@ fn an_owner_change_of_a_folder_keeps_the_tree() {
 fn a_group_change_of_a_folder_keeps_the_tree() {
     let (root, fresh, clone) = pair("origin-folder-group");
     let nonce = RequestNonce::fresh().expect("nonce");
-    let Some(other): Option<libc::gid_t> = another_group() else {
-        eprintln!(
-            "GROUP CONTROL NOT RUN: a_group_change_of_a_folder_keeps_the_tree (the account belongs to no second group)"
-        );
-        remove(root.as_path());
-        return;
-    };
     let folder: PathBuf = clone.join("dir");
-    let path: CString = bytes_path(folder.as_path());
-    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
-    let changed: libc::c_int = unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, other) };
-    if changed != 0 {
-        eprintln!(
-            "GROUP CONTROL NOT RUN: a_group_change_of_a_folder_keeps_the_tree (this namespace maps no second group the account belongs to)"
-        );
-        remove(root.as_path());
-        return;
-    }
-    let outcome = compared(
-        fresh.as_path(),
-        clone.as_path(),
-        root.join("home").as_path(),
-        &nonce,
-    );
-    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
-    let restored: libc::c_int =
-        unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, libc::getgid()) };
-    assert_eq!(restored, 0, "the control gives the folder its group back");
+    let outcome = match another_group() {
+        Some(other) => {
+            let original: libc::gid_t = std::fs::symlink_metadata(folder.as_path())
+                .expect("the folder metadata")
+                .gid();
+            let path: CString = bytes_path(folder.as_path());
+            // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+            let changed: libc::c_int =
+                unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, other) };
+            if changed == 0 {
+                let outcome = compared(
+                    fresh.as_path(),
+                    clone.as_path(),
+                    root.join("home").as_path(),
+                    &nonce,
+                );
+                // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+                let restored: libc::c_int =
+                    unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, original) };
+                assert_eq!(restored, 0, "the control gives the folder its group back");
+                outcome
+            } else {
+                let facts: Vec<u8> = folder_facts_with_another_group(folder.as_path());
+                compared_with_changed_facts(
+                    fresh.as_path(),
+                    clone.as_path(),
+                    b"dir",
+                    facts,
+                )
+            }
+        }
+        None => {
+            let facts: Vec<u8> = folder_facts_with_another_group(folder.as_path());
+            compared_with_changed_facts(fresh.as_path(), clone.as_path(), b"dir", facts)
+        }
+    };
     let refused = outcome.expect_err("the folder's group differs");
     assert!(refused.contains("dir"), "{refused}");
     remove(root.as_path());
@@ -812,23 +851,14 @@ fn a_mode_change_of_the_root_folder_keeps_the_tree() {
 #[test]
 fn an_owner_change_of_the_root_folder_keeps_the_tree() {
     let (root, fresh, clone) = pair("origin-root-owner");
-    let nonce = RequestNonce::fresh().expect("nonce");
-    if !change_owner(clone.as_path(), "2:2") {
-        eprintln!(
-            "OWNER CONTROL NOT RUN: an_owner_change_of_the_root_folder_keeps_the_tree (the machine lets no unprivileged user namespace change an owner)"
-        );
-        remove(root.as_path());
-        return;
-    }
-    let outcome = compared(
+    let facts: Vec<u8> = folder_facts_with_another_owner(clone.as_path());
+    let refused = compared_with_changed_facts(
         fresh.as_path(),
         clone.as_path(),
-        root.join("home").as_path(),
-        &nonce,
-    );
-    let restored: bool = change_owner(clone.as_path(), "0:0");
-    assert!(restored, "the control gives the root folder its owner back");
-    let refused = outcome.expect_err("the root folder's owner differs");
+        b".",
+        facts,
+    )
+    .expect_err("the root folder's owner differs");
     assert!(refused.contains(&clone.display().to_string()), "{refused}");
     remove(root.as_path());
 }
@@ -838,38 +868,40 @@ fn an_owner_change_of_the_root_folder_keeps_the_tree() {
 fn a_group_change_of_the_root_folder_keeps_the_tree() {
     let (root, fresh, clone) = pair("origin-root-group");
     let nonce = RequestNonce::fresh().expect("nonce");
-    let Some(other): Option<libc::gid_t> = another_group() else {
-        eprintln!(
-            "GROUP CONTROL NOT RUN: a_group_change_of_the_root_folder_keeps_the_tree (the account belongs to no second group)"
-        );
-        remove(root.as_path());
-        return;
+    let outcome = match another_group() {
+        Some(other) => {
+            let original: libc::gid_t = std::fs::metadata(clone.as_path())
+                .expect("the root metadata")
+                .gid();
+            let path: CString = bytes_path(clone.as_path());
+            // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+            let changed: libc::c_int =
+                unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, other) };
+            if changed == 0 {
+                let outcome = compared(
+                    fresh.as_path(),
+                    clone.as_path(),
+                    root.join("home").as_path(),
+                    &nonce,
+                );
+                // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+                let restored: libc::c_int =
+                    unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, original) };
+                assert_eq!(
+                    restored, 0,
+                    "the control gives the root folder its group back"
+                );
+                outcome
+            } else {
+                let facts: Vec<u8> = folder_facts_with_another_group(clone.as_path());
+                compared_with_changed_facts(fresh.as_path(), clone.as_path(), b".", facts)
+            }
+        }
+        None => {
+            let facts: Vec<u8> = folder_facts_with_another_group(clone.as_path());
+            compared_with_changed_facts(fresh.as_path(), clone.as_path(), b".", facts)
+        }
     };
-    let original: libc::gid_t = std::fs::metadata(clone.as_path())
-        .expect("the root metadata")
-        .gid();
-    let path: CString = bytes_path(clone.as_path());
-    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
-    let changed: libc::c_int = unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, other) };
-    if changed != 0 {
-        eprintln!(
-            "GROUP CONTROL NOT RUN: a_group_change_of_the_root_folder_keeps_the_tree (this namespace maps no second group the account belongs to)"
-        );
-        remove(root.as_path());
-        return;
-    }
-    let outcome = compared(
-        fresh.as_path(),
-        clone.as_path(),
-        root.join("home").as_path(),
-        &nonce,
-    );
-    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
-    let restored: libc::c_int = unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, original) };
-    assert_eq!(
-        restored, 0,
-        "the control gives the root folder its group back"
-    );
     let refused = outcome.expect_err("the root folder's group differs");
     assert!(refused.contains(&clone.display().to_string()), "{refused}");
     remove(root.as_path());

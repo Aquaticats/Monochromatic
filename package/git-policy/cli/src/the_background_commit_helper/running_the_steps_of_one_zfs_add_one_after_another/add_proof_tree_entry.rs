@@ -82,11 +82,40 @@ fn add_folder_attributes(
     metadata: &std::fs::Metadata,
     attributes_at: &Path,
 ) {
-    encoded.extend_from_slice(&(metadata.mode() & 0o7777).to_le_bytes());
-    encoded.extend_from_slice(&metadata.uid().to_le_bytes());
-    encoded.extend_from_slice(&metadata.gid().to_le_bytes());
     let attributes: std::collections::BTreeMap<Vec<u8>, Vec<u8>> =
         carried_attributes_at_path(attributes_at);
+    add_folder_fields(
+        encoded,
+        metadata.mode() & 0o7777,
+        metadata.uid(),
+        metadata.gid(),
+        &attributes,
+    );
+}
+
+/// What:
+///  Append one folder's permission bits,
+///  owner,
+///  group and carried extended attributes to `encoded` from the values given.
+/// Why:
+///  The fresh-copy comparison and its controls build the same folder facts from a folder's metadata or from values chosen by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// encoded.push(...u32le(mode), ...u32le(owner), ...u32le(group));
+/// encoded.push(...u64le(attributes.size));
+/// for (const [name, value] of attributes) { addBytes(encoded, name); addBytes(encoded, value); }
+/// ```
+fn add_folder_fields(
+    encoded: &mut Vec<u8>,
+    mode: u32,
+    owner: u32,
+    group: u32,
+    attributes: &std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
+) {
+    encoded.extend_from_slice(&mode.to_le_bytes());
+    encoded.extend_from_slice(&owner.to_le_bytes());
+    encoded.extend_from_slice(&group.to_le_bytes());
     encoded.extend_from_slice(&(attributes.len() as u64).to_le_bytes());
     for (name, value) in attributes {
         add_bytes(encoded, name.as_slice());
@@ -177,10 +206,37 @@ pub(super) fn root_directory_facts(
     folder: &std::fs::File,
     metadata: &std::fs::Metadata,
 ) -> Vec<u8> {
+    let attributes_at: PathBuf = handle_path(folder).join(".");
+    let attributes: std::collections::BTreeMap<Vec<u8>, Vec<u8>> =
+        carried_attributes_at_path(attributes_at.as_path());
+    return folder_facts(metadata, metadata.uid(), metadata.gid(), &attributes);
+}
+
+/// What:
+///  The folder facts for one folder's metadata,
+///  owner and group values and carried extended attributes.
+/// Why:
+///  A control hands the comparison facts whose owner or group differs by hand where the account may change neither on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = folderFacts(metadata, owner, group, attributes); // [DIRECTORY_TAG, ...fields]
+/// ```
+pub(super) fn folder_facts(
+    metadata: &std::fs::Metadata,
+    owner: u32,
+    group: u32,
+    attributes: &std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
+) -> Vec<u8> {
     let mut encoded: Vec<u8> = Vec::new();
     encoded.push(DIRECTORY_TAG);
-    let attributes_at: PathBuf = handle_path(folder).join(".");
-    add_folder_attributes(&mut encoded, metadata, attributes_at.as_path());
+    add_folder_fields(
+        &mut encoded,
+        metadata.mode() & 0o7777,
+        owner,
+        group,
+        attributes,
+    );
     return encoded;
 }
 

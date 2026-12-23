@@ -65,6 +65,40 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
     return compare_and_keep_path(clone_root, fresh_root, home, slot, nonce, &mut kept);
 }
 
+/// What:
+///  The walked entries and records one fresh-copy comparison judges.
+/// Why:
+///  The walk is kept apart from the comparison so a control can hand the comparison folder facts it changes by hand where the account may change no owner or group on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface WalkedTrees {
+///   cloneRoot: string;
+///   fresh: Map<Buffer, TreeEntry>;
+///   current: Map<Buffer, TreeEntry>;
+///   freshRootEntry: TreeEntry;
+///   currentRootEntry: TreeEntry;
+///   leftOut: LeftOutChanges | undefined;
+///   restore: RestoreChanges | undefined;
+/// }
+/// ```
+pub(super) struct WalkedTrees<'a> {
+    /// The clone root the refusal names.
+    pub(super) clone_root: &'a Path,
+    /// The entries of the fresh copy.
+    pub(super) fresh: &'a BTreeMap<Vec<u8>, TreeEntry>,
+    /// The entries of the clone being compared.
+    pub(super) current: &'a BTreeMap<Vec<u8>, TreeEntry>,
+    /// The fresh copy's root folder entry.
+    pub(super) fresh_root_entry: &'a TreeEntry,
+    /// The clone's root folder entry.
+    pub(super) current_root_entry: &'a TreeEntry,
+    /// The leave-out record when one stands.
+    pub(super) left_out: Option<&'a LeftOutChanges>,
+    /// The restore record when one stands.
+    pub(super) restore: Option<&'a RestoreChanges>,
+}
+
 /// Compare the two trees and answer the path that kept the tree when one path did.
 pub(super) fn compare_and_keep_path(
     clone_root: &Path,
@@ -80,10 +114,45 @@ pub(super) fn compare_and_keep_path(
     let current: BTreeMap<Vec<u8>, TreeEntry> = entries_of(clone_root)?;
     let fresh_root_entry: TreeEntry = root_entry(fresh_root)?;
     let current_root_entry: TreeEntry = root_entry(clone_root)?;
+    let trees = WalkedTrees {
+        clone_root,
+        fresh: &fresh,
+        current: &current,
+        fresh_root_entry: &fresh_root_entry,
+        current_root_entry: &current_root_entry,
+        left_out: left_out.as_ref(),
+        restore: restore.as_ref(),
+    };
+    return compare_walked_trees(trees, kept);
+}
+
+/// What:
+///  Compare two walked trees against the add's records and name the path that kept the tree when one does.
+/// Why:
+///  A control can call this seam with folder facts it makes by hand,
+///  so an owner or group change is still shown to keep the tree on a machine that lets the account change neither on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = compareWalkedTrees({ cloneRoot, fresh, current, freshRootEntry, currentRootEntry, leftOut, restore });
+/// ```
+pub(super) fn compare_walked_trees(
+    trees: WalkedTrees<'_>,
+    kept: &mut Option<KeptPathFact>,
+) -> Result<(), String> {
+    let WalkedTrees {
+        clone_root,
+        fresh,
+        current,
+        fresh_root_entry,
+        current_root_entry,
+        left_out,
+        restore,
+    } = trees;
     if fresh_root_entry.facts != current_root_entry.facts {
         *kept = Some(KeptPathFact {
             path: b".".to_vec(),
-            facts: Some(current_root_entry.facts),
+            facts: Some(current_root_entry.facts.clone()),
         });
         return Err(format!(
             "the root folder {} differs from the fresh copy",
@@ -92,12 +161,12 @@ pub(super) fn compare_and_keep_path(
     }
     let mut fresh_handled: BTreeSet<Vec<u8>> = BTreeSet::new();
     let mut current_handled: BTreeSet<Vec<u8>> = BTreeSet::new();
-    if let Some(record) = left_out.as_ref() {
+    if let Some(record) = left_out {
         let claude_bytes: Vec<u8> = b".claude".to_vec();
         accept_the_adds_trash_folder(
             claude_bytes.as_slice(),
-            &fresh,
-            &current,
+            fresh,
+            current,
             &record.claude,
             &mut current_handled,
             kept,
@@ -105,8 +174,8 @@ pub(super) fn compare_and_keep_path(
         let parent_bytes: Vec<u8> = Path::new(TRASH_PARENT).as_os_str().as_bytes().to_vec();
         accept_the_adds_trash_folder(
             parent_bytes.as_slice(),
-            &fresh,
-            &current,
+            fresh,
+            current,
             &record.trash_parent,
             &mut current_handled,
             kept,
@@ -238,7 +307,7 @@ pub(super) fn compare_and_keep_path(
             }
         }
     }
-    if let Some(changes) = restore.as_ref() {
+    if let Some(changes) = restore {
         for path in &changes.absent {
             if let Some(found) = current.get(path.as_slice()) {
                 *kept = Some(KeptPathFact {
