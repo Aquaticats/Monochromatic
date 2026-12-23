@@ -173,6 +173,9 @@ pub struct StoppedState {
     /// One row per program,
     /// direction and port.
     pub entries: Vec<StoppedEntry>,
+    /// How many further entries the limit left out that day.
+    #[serde(default)]
+    pub left_out_count: u32,
 }
 
 /// What:

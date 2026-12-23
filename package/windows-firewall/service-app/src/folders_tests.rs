@@ -216,6 +216,34 @@ fn signature_is_needed_only_for_potential_update_files() {
     ));
     let core: ServiceCore = ServiceCore::new(data);
     assert!(core.signature_might_be_needed(&WindowsPath::new(r"C:\App\versions\2.0\app.exe")));
-    assert!(!core.signature_might_be_needed(&WindowsPath::new(r"C:\App\versions\1.0\app.exe")));
+    assert!(core.signature_might_be_needed(&WindowsPath::new(r"C:\App\versions\1.0\app.exe")));
     assert!(!core.signature_might_be_needed(&WindowsPath::new(r"C:\App\versions\2.0\other.exe")));
+}
+
+/// A file that was looked at and found unsigned does not keep the old company's name.
+#[test]
+fn unsigned_checked_update_does_not_keep_old_signer() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(program_rule(
+        r"C:\App\versions\1.0\app.exe",
+        Some("Contoso"),
+    ));
+    data.present
+        .push(present(r"C:\App\versions\1.0\app.exe", Some("Contoso")));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let scanned: Vec<PresentFile> = vec![present(r"C:\App\versions\1.0\app.exe", None)];
+    let checked_unsigned: Vec<WindowsPath> = vec![WindowsPath::new(r"C:\App\versions\1.0\app.exe")];
+    core.apply_program_watch_scan_checked(
+        &WindowsPath::new(r"C:\App\versions"),
+        scanned.as_slice(),
+        checked_unsigned.as_slice(),
+        60,
+    );
+    let row = core
+        .data
+        .present
+        .iter()
+        .find(|f| return f.path == WindowsPath::new(r"C:\App\versions\1.0\app.exe"))
+        .expect("the file is still present");
+    assert_eq!(row.signer, None);
 }

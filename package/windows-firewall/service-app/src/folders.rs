@@ -248,6 +248,25 @@ impl ServiceCore {
         files: &[PresentFile],
         now_unix_seconds: i64,
     ) {
+        self.apply_program_watch_scan_checked(root, files, &[], now_unix_seconds);
+    }
+
+    /// What:
+    ///     `apply_program_watch_scan_checked` is the scan method with paths whose signature was read.
+    /// Why:
+    ///     A checked unsigned file must not keep an old company name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // stub before fix
+    /// ```
+    pub fn apply_program_watch_scan_checked(
+        &mut self,
+        root: &WindowsPath,
+        files: &[PresentFile],
+        checked_unsigned: &[WindowsPath],
+        now_unix_seconds: i64,
+    ) {
         let rules = self.data.rules.clone();
         for rule in &rules {
             let Target::Program {
@@ -294,7 +313,8 @@ impl ServiceCore {
                     continue;
                 }
                 let mut chosen: PresentFile = candidate.clone();
-                if chosen.signer.is_none() && exact {
+                let looked_unsigned: bool = checked_unsigned.contains(&chosen.path);
+                if chosen.signer.is_none() && exact && !looked_unsigned {
                     chosen.signer = stored_signer.clone();
                 }
                 if !present_has_path(self.data.present.as_slice(), chosen.path.as_str()) {
@@ -441,7 +461,7 @@ impl ServiceCore {
                 continue;
             };
             if candidate == stored_path {
-                continue;
+                return true;
             }
             let stored_name: String = match stored_path.file_name() {
                 Some(name) => name.to_lowercase(),

@@ -41,6 +41,8 @@ use crate::data::StoppedState;
 /// import { Expiry, Rule, Target, answersForFile, removeEnded } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
+    Action,
+    Limit,
     Target,
     answers_for_file,
     remove_ended,
@@ -73,6 +75,34 @@ use wfwc_windows_access::{
     ConnectionProtocol,
     RefusedConnection,
 };
+
+/// What:
+///     `MAX_STOPPED_ENTRIES` bounds today’s stopped list rows.
+/// Why:
+///     A visitor knocking on many ports must not grow the list without limit.
+///
+/// In TS you’d write (pseudocode):
+/// ```ts
+/// const MAX_STOPPED_ENTRIES = 500;
+/// ```
+pub const MAX_STOPPED_ENTRIES: usize = 500;
+
+/// What:
+///     `is_svchost` says whether a program path is Windows' shared service host.
+/// Why:
+///     svchost.exe runs many Windows services and never gets a pop-up question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isSvchost(path: string): boolean
+/// ```
+fn is_svchost(path: &str) -> bool {
+    let wrapped: wfwc_rule_core::WindowsPath = wfwc_rule_core::WindowsPath::new(path);
+    return match wrapped.file_name() {
+        Some(name) => name.eq_ignore_ascii_case("svchost.exe"),
+        None => false,
+    };
+}
 
 /// What:
 ///     `RefusalOutcome` says what recording one refusal did.
@@ -134,6 +164,7 @@ pub fn stopped_entry_from_connection(connection: &RefusedConnection) -> StoppedE
         direction: connection.direction,
         port,
         protocol: protocol_from_connection(connection.protocol),
+        port_count: 1,
         refused_count: 1,
         last_time: connection.time.clone(),
         remote_address: connection.remote_address.clone(),
@@ -165,11 +196,23 @@ fn entry_is_explained(
                 now_unix_seconds,
                 current_boot_id,
             );
-            return !answers.is_empty();
+            for rule in answers {
+                if rule.action != Action::Block {
+                    continue;
+                }
+                if !outgoing_limit_covers(rule, entry) {
+                    continue;
+                }
+                return true;
+            }
+            return false;
         }
         wfwc_rule_core::Direction::Incoming => {
             for rule in &core.data.rules {
                 if !rule.is_active(now_unix_seconds, current_boot_id) {
+                    continue;
+                }
+                if rule.action != Action::Block {
                     continue;
                 }
                 if let Target::Port {
@@ -185,6 +228,39 @@ fn entry_is_explained(
             return false;
         }
     }
+}
+
+/// What:
+///     `outgoing_limit_covers` says whether one block answer's limit covers a refusal's port or address.
+/// Why:
+///     A block limited to port 443 must not hide a refusal on port 80.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outgoingLimitCovers(rule: Rule, entry: StoppedEntry): boolean
+/// ```
+fn outgoing_limit_covers(
+    rule: &wfwc_rule_core::Rule,
+    entry: &StoppedEntry,
+) -> bool {
+    let Target::Program {
+        limit,
+        ..
+    } = &rule.target
+    else {
+        return true;
+    };
+    let Some(narrowed) = limit else {
+        return true;
+    };
+    return match narrowed {
+        Limit::Port {
+            port,
+        } => port.port == entry.port && port_protocol_matches(port.protocol, entry.protocol),
+        Limit::Address {
+            address,
+        } => address.eq_ignore_ascii_case(entry.remote_address.as_str()),
+    };
 }
 
 /// What:
@@ -249,6 +325,7 @@ impl ServiceCore {
         self.data.stopped = StoppedState {
             day: day.to_string(),
             entries: Vec::new(),
+            left_out_count: 0,
         };
     }
 
@@ -269,6 +346,54 @@ impl ServiceCore {
         now_unix_seconds: i64,
         current_boot_id: u32,
     ) -> RefusalOutcome {
+        return self.record_refusal_inner(
+            connection,
+            day,
+            now_unix_seconds,
+            current_boot_id,
+            false,
+        );
+    }
+
+    /// What:
+    ///     `record_log_refusal` records a refusal read from the log before the service started,
+    ///     counting it without asking a pop-up question.
+    /// Why:
+    ///     Refusals from before the start belong in today's list,
+    ///     but the service must not ask about them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordLogRefusal(connection: RefusedConnection, day: string, now: number, boot: number): RefusalOutcome
+    /// ```
+    pub fn record_log_refusal(
+        &mut self,
+        connection: &RefusedConnection,
+        day: &str,
+        now_unix_seconds: i64,
+        current_boot_id: u32,
+    ) -> RefusalOutcome {
+        return self.record_refusal_inner(connection, day, now_unix_seconds, current_boot_id, true);
+    }
+
+    /// What:
+    ///     `record_refusal_inner` counts one refusal and only asks a question for a live refusal.
+    /// Why:
+    ///     Log seeding and live events share counting,
+    ///     hiding and newest-time rules.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordRefusalInner(connection, day, now, boot, fromLog): RefusalOutcome
+    /// ```
+    fn record_refusal_inner(
+        &mut self,
+        connection: &RefusedConnection,
+        day: &str,
+        now_unix_seconds: i64,
+        current_boot_id: u32,
+        from_log: bool,
+    ) -> RefusalOutcome {
         self.reset_day_if_needed(day);
         let entry: StoppedEntry = stopped_entry_from_connection(connection);
         if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id) {
@@ -278,18 +403,34 @@ impl ServiceCore {
         for existing in &mut self.data.stopped.entries {
             let same: bool = existing.program == entry.program
                 && existing.direction == entry.direction
-                && existing.port == entry.port;
+                && existing.protocol == entry.protocol
+                && (entry.direction == wfwc_rule_core::Direction::Incoming
+                    || existing.port == entry.port);
             if same {
                 existing.refused_count = existing.refused_count.saturating_add(1);
-                existing.last_time = entry.last_time.clone();
-                existing.remote_address = entry.remote_address.clone();
-                existing.protocol = entry.protocol;
+                if entry.last_time >= existing.last_time {
+                    existing.last_time = entry.last_time.clone();
+                    existing.remote_address = entry.remote_address.clone();
+                }
+                if entry.direction == wfwc_rule_core::Direction::Incoming
+                    && existing.port != entry.port
+                {
+                    existing.port_count = existing.port_count.saturating_add(1);
+                }
                 found = true;
                 break;
             }
         }
         if !found {
-            self.data.stopped.entries.push(entry.clone());
+            if self.data.stopped.entries.len() < MAX_STOPPED_ENTRIES {
+                self.data.stopped.entries.push(entry.clone());
+            } else {
+                self.data.stopped.left_out_count =
+                    self.data.stopped.left_out_count.saturating_add(1);
+            }
+        }
+        if from_log {
+            return RefusalOutcome::Known;
         }
         let undecided: UndecidedEvent = UndecidedEvent {
             program: entry.program.clone(),
@@ -320,33 +461,42 @@ impl ServiceCore {
         &mut self,
         event: UndecidedEvent,
     ) -> bool {
-        for existing in &self.undecided {
-            let same: bool = existing.program == event.program
-                && existing.direction == event.direction
-                && existing.port == event.port;
-            if same {
-                return false;
-            }
+        if self.open_question.is_some() {
+            return false;
         }
-        self.undecided.push(event);
+        if is_svchost(event.program.as_str()) {
+            return false;
+        }
+        self.open_question = Some(event);
         return true;
     }
 
     /// What:
-    ///     `take_undecided` removes and returns the oldest queued undecided refusal.
+    ///     `question` returns the open undecided refusal,
+    ///     if one exists.
     /// Why:
-    ///     A waiting pop-up reader receives one question at a time.
+    ///     The service itself will show one question at a time and nothing is queued behind it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// takeUndecided(): UndecidedEvent | undefined
+    /// question(): UndecidedEvent | undefined
     /// ```
-    pub fn take_undecided(&mut self) -> Option<UndecidedEvent> {
-        if self.undecided.is_empty() {
-            return None;
-        }
-        // `remove(0)` shifts the queue and returns the oldest event.
-        return Some(self.undecided.remove(0));
+    pub fn question(&self) -> Option<&UndecidedEvent> {
+        return self.open_question.as_ref();
+    }
+
+    /// What:
+    ///     `close_question` clears the open question when it is answered or dismissed.
+    /// Why:
+    ///     While a question is open nothing else is asked;
+    ///     closing it lets a later refusal ask.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// closeQuestion(): UndecidedEvent | undefined
+    /// ```
+    pub fn close_question(&mut self) -> Option<UndecidedEvent> {
+        return self.open_question.take();
     }
 
     /// What:
@@ -370,22 +520,25 @@ impl ServiceCore {
             }
         }
         self.data.stopped.entries = kept_entries;
-        let mut kept_undecided: Vec<UndecidedEvent> = Vec::new();
-        for event in &self.undecided {
-            let entry: StoppedEntry = StoppedEntry {
-                program: event.program.clone(),
-                direction: event.direction,
-                port: event.port,
-                protocol: event.protocol,
-                refused_count: 1,
-                last_time: event.time.clone(),
-                remote_address: event.remote_address.clone(),
-            };
-            if !entry_is_explained(self, &entry, now_unix_seconds, current_boot_id) {
-                kept_undecided.push(event.clone());
+        let explained_question: bool = match &self.open_question {
+            Some(event) => {
+                let entry: StoppedEntry = StoppedEntry {
+                    program: event.program.clone(),
+                    direction: event.direction,
+                    port: event.port,
+                    protocol: event.protocol,
+                    port_count: 1,
+                    refused_count: 1,
+                    last_time: event.time.clone(),
+                    remote_address: event.remote_address.clone(),
+                };
+                entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
             }
+            None => false,
+        };
+        if explained_question {
+            self.open_question = None;
         }
-        self.undecided = kept_undecided;
     }
 }
 

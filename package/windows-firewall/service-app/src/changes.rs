@@ -289,9 +289,10 @@ impl ServiceCore {
                 },
                 ObservedTarget::Folder,
             ) => {
-                if let Some(files) = folder_scan {
-                    self.apply_folder_scan(path, files.as_slice(), now_unix_seconds);
-                }
+                let Some(files) = folder_scan else {
+                    return refused("the folder could not be searched");
+                };
+                self.apply_folder_scan(path, files.as_slice(), now_unix_seconds);
             }
             _ => {}
         }
@@ -407,3 +408,16 @@ impl ServiceCore {
         };
     }
 }
+
+/// What:
+///     `mod tests` declares the sidecar test module for this file.
+/// Why:
+///     It keeps the changing controls in a separate file.
+///
+/// In TS you’d write (pseudocode):
+/// ```ts
+/// // `changes_tests.rs` beside `changes.rs`.
+/// ```
+#[cfg(test)]
+#[path = "changes_tests.rs"]
+mod tests;
