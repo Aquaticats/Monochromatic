@@ -263,8 +263,7 @@ rights,
 service display name,
 start type,
 failure actions and flag,
-dependencies,
-binary path and event source state,
+dependencies and binary path,
 moves the new program files aside as `.new-wfwc` instead of deleting them,
 and restarts the older service when it was running.
 A killed rollback resumes on the next `takeover-rollback` or `takeover`.
