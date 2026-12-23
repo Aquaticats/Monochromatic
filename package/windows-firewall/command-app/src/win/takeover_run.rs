@@ -120,16 +120,17 @@ use crate::win::takeover_lookup::{
     service_program_path,
 };
 /// What:
-///     `wfwc_rule_core::screen::{ OlderTakeover, OlderVersionState, TakeoverFailureReport, ... }`
-///     are the plan,
-///     lookup states,
-///     failure report and plain phrases.
+///     `wfwc_rule_core::screen::{ OlderTakeover, OlderVersionState, TakeoverFailureReport,
+///     takeover_reading_plan_phrase, takeover_reading_service_program_phrase, takeover_safely_phrase,
+///     takeover_unfinished_phrase }` are the plan,
+///     lookup state,
+///     failure report and the four person-facing phrases.
 /// Why:
 ///     The screen values and every person-facing phrase come from rule-core.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OlderTakeover, OlderVersionState, TakeoverFailureReport, takeoverFailurePhrase, ... } from 'wfwc_rule_core';
+/// import { OlderTakeover, OlderVersionState, TakeoverFailureReport, takeoverReadingPlanPhrase, takeoverReadingServiceProgramPhrase, takeoverSafelyPhrase, takeoverUnfinishedPhrase } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     OlderTakeover,
@@ -141,15 +142,16 @@ use wfwc_rule_core::screen::{
     takeover_unfinished_phrase,
 };
 /// What:
-///     `wfwc_rule_core::{ FileFingerprint, TakeoverProgressLine, parse_takeover_progress_line }`
-///     are the expected bytes,
-///     a progress line and its reader.
+///     `wfwc_rule_core::{ FileFingerprint, TakeoverEnding, TakeoverProgressLine, parse_takeover_ending_line,
+///     parse_takeover_progress_line }` are the expected bytes,
+///     how the take-over ended,
+///     a progress line and the readers of both line kinds.
 /// Why:
-///     The child's lines are parsed by the Linux-tested reader before forwarding.
+///     The child's lines are parsed by the Linux-tested readers before forwarding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FileFingerprint, TakeoverProgressLine, parseTakeoverProgressLine } from 'wfwc_rule_core';
+/// import { FileFingerprint, TakeoverEnding, TakeoverProgressLine, parseTakeoverEndingLine, parseTakeoverProgressLine } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     FileFingerprint,

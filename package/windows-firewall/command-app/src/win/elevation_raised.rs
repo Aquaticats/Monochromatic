@@ -32,20 +32,22 @@ use crate::confirmed_check::{
     validate_elevated_action,
 };
 /// What:
-///     `crate::environment::ChangeAnswer` is the command-side change answer.
+///     `crate::environment::{ ChangeAnswer, ConfirmedChange }` are the command-side change answer
+///     and the confirmed change request.
 /// Why:
-///     The raised part reports a refused change as data.
+///     The raised part reads confirmed changes from the pipe and reports a refused change as data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ChangeAnswer, ConfirmedChange } from './environment.ts';
+/// import { ChangeAnswer, ConfirmedChange } from '../environment.ts';
 /// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
 };
 /// What:
-///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the worker's progress and failures.
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure, takeover_result_from_failure }`
+///     are the worker's progress events and failures and the mapper to a raised take-over result.
 /// Why:
 ///     The setup worker forwards progress and maps failure endings for the console.
 ///

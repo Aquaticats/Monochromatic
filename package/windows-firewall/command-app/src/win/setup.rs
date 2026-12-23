@@ -416,9 +416,14 @@ pub(super) fn run_service_command(action: &str) -> Result<(), String> {
     }
 }
 /// What:
-///     `perform_setup_steps` is re-exported from the sibling setup steps file.
+///     `crate::win::setup_steps::perform_setup_steps` is re-exported as `perform_setup_steps`.
 /// Why:
 ///     Callers keep using the setup module while the steps live under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { performSetupSteps } from './setup_steps.ts';
+/// ```
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

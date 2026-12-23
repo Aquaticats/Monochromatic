@@ -68,15 +68,21 @@ use crate::win::host_state::{
     save_person_state,
 };
 /// What:
-///     `crate::win::{ console, elevation, pipe_client, setup }` are the Windows helpers this host drives.
+///     `crate::win::{ console, elevation, pipe_client, setup as windows_setup }` are the Windows helpers
+///     this host drives,
+///     with `setup` renamed `windows_setup` here.
 /// Why:
 ///     Terminal,
 ///     pipes,
-///     elevation and setup each live in their own Windows file.
+///     elevation and setup each live in their own Windows file,
+///     and the alias keeps this module's own `setup` helper distinct.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { console, elevation, pipeClient, windowsSetup } from './win.ts';
+/// import * as console from './console.ts';
+/// import * as elevation from './elevation.ts';
+/// import * as pipeClient from './pipe_client.ts';
+/// import * as windowsSetup from './setup.ts';
 /// ```
 use crate::win::{
     console,

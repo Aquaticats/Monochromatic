@@ -24,9 +24,12 @@ use crate::change_flow::{
     perform_confirmed_change,
 };
 /// What:
-///     `crate::deletion_facts` reads other rules and Windows' outbound default.
+///     `crate::deletion_facts::{ home_still_reaches, other_program_rules, other_visitors_rule,
+///     readable_outbound_default }` read other rules and Windows' outbound default.
 /// Why:
-///     Deleting a rule says when another rule still lets visitors in or the program out.
+///     Deleting a rule says when home still reaches it,
+///     when another rule still lets visitors or the program through,
+///     and what Windows does to programs with no rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,14 +87,20 @@ use crate::rule_shapes::{
     rule_choice_from_other,
 };
 /// What:
-///     `wfwc_rule_core::screen::{ ... }` are the screens for choosing,
+///     `wfwc_rule_core::screen::{ AnswerMeaning, AudienceChoice, OtherRuleChange, RuleChangeConfirmation,
+///     RuleChoice, RuleDeletion, Screen, change_audience_screen, change_port_screen,
+///     delete_rule_confirmation_screen, nothing_changed_screen, other_rule_change_screen,
+///     rule_action_screen, rule_change_confirmation_screen }` are the answer meaning,
+///     audience choices,
+///     change and deletion data,
+///     the Screen type and every screen for choosing,
 ///     changing and deleting another rule.
 /// Why:
 ///     Every word of changing another rule comes from the one screen place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ... } from 'wfwc_rule_core';
+/// import { AnswerMeaning, AudienceChoice, OtherRuleChange, RuleChangeConfirmation, RuleChoice, RuleDeletion, Screen, changeAudienceScreen, changePortScreen, deleteRuleConfirmationScreen, nothingChangedScreen, otherRuleChangeScreen, ruleActionScreen, ruleChangeConfirmationScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     AnswerMeaning,

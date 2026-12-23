@@ -44,9 +44,13 @@ use windows::Win32::Foundation::{
     ERROR_SUCCESS,
 };
 /// What:
-///     `windows::Win32::System::Registry::{ ... }` open,
-///     write,
-///     read and delete the uninstall key.
+///     `windows::Win32::System::Registry::{ HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_DWORD,
+///     REG_OPTION_NON_VOLATILE, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW,
+///     RegOpenKeyExW, RegQueryValueExW, RegSetValueExW }` are the registry handle and root key,
+///     access and value-type constants and the calls that open,
+///     create,
+///     read,
+///     write and delete registry values.
 /// Why:
 ///     Windows Installed apps reads only this one registry location.
 ///

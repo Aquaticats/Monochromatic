@@ -41,11 +41,14 @@ use std::path::{
 };
 
 /// What:
-///     `windows::Win32::Storage::FileSystem::{ MOVEFILE_DELAY_UNTIL_REBOOT, MOVEFILE_REPLACE_EXISTING, MoveFileExW }`
-///     rename the running program now and schedule it for deletion on the next start.
+///     `windows::Win32::Storage::FileSystem::{ FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
+///     MOVEFILE_DELAY_UNTIL_REBOOT, MOVEFILE_REPLACE_EXISTING, MoveFileExW }` are the folder and
+///     junction attribute bits and the move call that renames the running program now and schedules
+///     it for deletion on the next start.
 /// Why:
 ///     Windows cannot delete a running exe,
-///     so it is moved out of the folder and removed by Windows at boot without any script.
+///     so it is moved out of the folder and removed by Windows at boot without any script,
+///     and the attribute bits tell a junction from a real folder before deleting it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

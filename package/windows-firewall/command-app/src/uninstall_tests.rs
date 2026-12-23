@@ -15,13 +15,15 @@
 //! ```
 
 /// What:
-///     `FakeEnvironment` is the scripted host implementing the environment trait.
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
 /// Why:
-///     Removal commands run without Windows through this fake.
+///     Removal commands run without Windows through this fake,
+///     and `run_words` drives the full command line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FakeEnvironment } from './fake_environment_tests.ts';
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
 /// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,

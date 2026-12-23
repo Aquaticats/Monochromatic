@@ -39,8 +39,10 @@ use std::path::PathBuf;
 /// ```
 use crate::environment::ReadAnswer;
 /// What:
-///     `crate::uninstall_plan::{ own_rules, rules_of_ending_answers, split_answers, unknown_own_rules }`
-///     decide which rules go and which answers last.
+///     `crate::uninstall_plan::{ rule_belongs_to_ending_answer, rule_is_unknown_wfwc, rule_is_wfwc_own,
+///     split_answers }` decide which rules go,
+///     which are wfwc's own or unknown,
+///     and which answers last.
 /// Why:
 ///     These choices are pure and tested on Linux.
 ///

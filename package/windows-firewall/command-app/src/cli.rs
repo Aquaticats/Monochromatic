@@ -121,7 +121,7 @@ pub struct CliArgs {
 }
 
 /// What:
-///     `CommandArgs` lists the seven commands wfwc offers from the sibling file.
+///     `crate::cli_command::CommandArgs` lists the seven commands wfwc offers from the sibling file.
 /// Why:
 ///     This file stays under the line limit while callers still use `cli::CommandArgs`.
 ///

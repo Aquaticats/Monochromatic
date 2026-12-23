@@ -80,13 +80,15 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ Reply, Request }` are the service read request and reply values.
+///     `wfwc_service_messages::{ Reply, Request, WaitingProgramView }` are the service read request
+///     and reply values and one waiting-program reply row.
 /// Why:
-///     Waiting programs are read from the service's system account over the read channel.
+///     Waiting programs are read from the service's system account over the read channel
+///     and mapped from those rows into the screen waiting value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reply, Request } from 'wfwc-service-messages';
+/// import { Reply, Request, WaitingProgramView } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
     Reply,

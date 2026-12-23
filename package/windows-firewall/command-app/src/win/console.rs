@@ -56,11 +56,18 @@ use windows::Win32::Foundation::{
     INVALID_HANDLE_VALUE,
 };
 /// What:
-///     `windows::Win32::System::Console::{ CONSOLE_SCREEN_BUFFER_INFO, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, STD_OUTPUT_HANDLE, SetConsoleMode }`
-///     read the window width and switch on ANSI colour when the console supports it.
+///     `windows::Win32::System::Console::{ CONSOLE_MODE, CONSOLE_SCREEN_BUFFER_INFO, ENABLE_VIRTUAL_TERMINAL_PROCESSING,
+///     GetConsoleMode, GetConsoleProcessList, GetConsoleScreenBufferInfo, GetStdHandle, STD_OUTPUT_HANDLE,
+///     SetConsoleMode, SetConsoleTitleW }` are the console mode value,
+///     the screen buffer information and the calls that read the supported mode,
+///     read the window width,
+///     get the output handle,
+///     set the mode,
+///     list the console's processes and set its title.
 /// Why:
 ///     Windows Terminal supports ANSI colour,
-///     while the old console only does after enabling it.
+///     while the old console only does after enabling it,
+///     and the width and progress-line rules come from the real console.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

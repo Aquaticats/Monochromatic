@@ -51,7 +51,9 @@ use windows::Win32::System::Registry::{
     RegDeleteTreeW,
 };
 /// What:
-///     `windows::Win32::System::Services::{ ... }` stop and delete the service through the SCM.
+///     `windows::Win32::System::Services::{ CloseServiceHandle, ControlService, DeleteService, OpenSCManagerW,
+///     OpenServiceW, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_CONTROL_STOP, SERVICE_QUERY_STATUS,
+///     SERVICE_STATUS, SERVICE_STOP, SERVICE_STOPPED }` stop and delete the service through the SCM.
 /// Why:
 ///     Stopping first and deleting the service entry before touching rules is the crash-safe order.
 ///

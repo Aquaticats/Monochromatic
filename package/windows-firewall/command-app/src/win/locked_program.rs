@@ -80,10 +80,11 @@ use wfwc_rule_core::{
 /// ```
 use windows::Win32::Foundation::GENERIC_READ;
 /// What:
-///     `windows::Win32::Storage::FileSystem::{ CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, OPEN_EXISTING }`
-///     open the program file with read sharing only.
+///     `windows::Win32::Storage::FileSystem::{ CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_DELETE,
+///     FILE_SHARE_READ, OPEN_EXISTING }` open the program file with read and delete sharing.
 /// Why:
-///     `FILE_SHARE_READ` without write or delete sharing keeps any other program from replacing the file.
+///     `FILE_SHARE_DELETE` lets cleanup remove the file while `FILE_SHARE_READ` keeps any other
+///     program from writing to or replacing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
