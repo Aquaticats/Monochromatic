@@ -1,6 +1,16 @@
 //! Controls for logging each trouble once at its start and end.
 
-/// Everything in the file under test.
+/// What:
+///     `super::*` brings `Troubles` and `TroubleAction` from `trouble.rs` into this test file,
+///     private names included.
+/// Why:
+///     The controls call `Troubles::observe` with a repeating and an ending trouble
+///     and check the `TroubleAction` list each call returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as trouble from './trouble.ts';
+/// ```
 use super::*;
 
 /// Repeated failure logs once;

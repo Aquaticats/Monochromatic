@@ -423,9 +423,11 @@ fn write_atomically(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `state_store_tests.rs` beside `state_store.rs`,
+///     where the state store controls live.
 /// Why:
-///     It keeps the state store controls in a separate file.
+///     The state store checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

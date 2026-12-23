@@ -1,7 +1,17 @@
 //! Controls for the one versioned state file and its refusals.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings the state-file readers and writers of `state_store.rs` into this
+///     test file, private names included: `read_service_state`, `write_service_state`,
+///     `parse_state`, `StateStoreError` and the temporary-file helpers.
+/// Why:
+///     The controls write and read real state files in a test folder
+///     and check the error each unreadable or unknown-version file gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as stateStore from './state_store.ts';
+/// ```
 use super::*;
 /// What:
 ///     `std::fs` reads and clears the test folders.

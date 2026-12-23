@@ -1,5 +1,17 @@
 //! Tests for the older watch-file rights decision.
 
+/// What:
+///     `WatchFileTrust` is the collected trust facts of a data folder and watch file,
+///     and `check_watch_file_trust` and `check_takeover_record_trust` list every trust problem
+///     of a watch file or takeover record.
+/// Why:
+///     The controls build a trusted `WatchFileTrust` and change one fact at a time
+///     to check the problem list each check returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WatchFileTrust, checkTakeoverRecordTrust, checkWatchFileTrust } from './takeover_trust.ts';
+/// ```
 use crate::takeover_trust::{
     WatchFileTrust,
     check_takeover_record_trust,

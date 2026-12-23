@@ -1,16 +1,27 @@
 //! Controls for checking the pop-up answer line and building its stored rule.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `wfwc_service_messages::{ Direction, UndecidedEvent }` build the asked question fixture.
+///     `super::*` brings every answer checker of `popup_answer.rs` into this test file,
+///     private names included: `parse_answer_line`, `answer_matches_question`, `rule_for_answer`,
+///     `seen_target_for_question`, `expiry_for`, `rule_limit` and the answer types.
 /// Why:
-///     The matching checks compare answers with this exact question.
+///     The controls parse answer lines, match them against the asked question
+///     and build the stored rule from the parsed answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Direction, UndecidedEvent } from 'wfwc_service_messages';
+/// import * as popupAnswer from './popup_answer.ts';
+/// ```
+use super::*;
+/// What:
+///     `wfwc_rule_core::Direction` is the incoming or outgoing side of a refusal.
+/// Why:
+///     `asked_event` gives the refused outgoing connection its `Direction` so the matching checks
+///     compare answers with an outgoing question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Direction } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::Direction;
 

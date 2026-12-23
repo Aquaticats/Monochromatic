@@ -1,6 +1,17 @@
 //! Controls for keys and caps of honest and hidden-identity pipe clients.
 
-/// Everything in the file under test.
+/// What:
+///     `super::*` brings every name of `connection_keys.rs` into this test file,
+///     private ones included: `connection_key`, `cap_for_key`, `UNTRUSTED_PREFIX`,
+///     `UNIDENTIFIED_KEY` and `MAX_UNTRUSTED_CLIENTS`.
+/// Why:
+///     The controls call `connection_key` and `cap_for_key` with claimed, process and missing
+///     identities and compare against the three constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connectionKeys from './connection_keys.ts';
+/// ```
 use super::*;
 
 /// A client with a normal thread identity uses the unspoofable process owner as its user key.

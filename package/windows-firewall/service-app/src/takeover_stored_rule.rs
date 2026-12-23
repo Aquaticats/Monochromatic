@@ -10,23 +10,26 @@
 //! ```
 
 /// What:
-///     `Deserialize, Serialize` turn the journal and report values into JSON and read them back.
+///     `Serialize` turns a value into JSON and `Deserialize` builds it back from JSON;
+///     both come from the derive attribute `#[derive(..., Serialize, Deserialize)]`.
 /// Why:
-///     The journal and report are plain JSON files the commands and person can read.
+///     `StoredFirewallRule` derives both so the journal stores each removed rule as plain JSON
+///     and reads it back on rollback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Deserialize, Serialize } from 'serde';
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
 /// ```
 use serde::{
     Deserialize,
     Serialize,
 };
 /// What:
-///     `Action, Direction, Networks` provide the answer,
-///     target and Windows-rule values takeover plans with.
+///     `Action` is allow or block, `Direction` is incoming or outgoing,
+///     and `Networks` is the set of network profiles a rule covers.
 /// Why:
-///     The new service state and desired rules use the shared rule model.
+///     `StoredFirewallRule` stores those three fields of an older rule in these shared rule-core types,
+///     and both `From` conversions map them back and forth.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,10 +41,10 @@ use wfwc_rule_core::{
     Networks,
 };
 /// What:
-///     `FirewallRule` read,
-///     change and translate Windows firewall rules and program files.
+///     `FirewallRule` is the plain record of one Windows firewall rule.
 /// Why:
-///     Takeover works on the exact Windows rules and plain firewall fields.
+///     The `From` conversions translate between `StoredFirewallRule` and the `FirewallRule`
+///     that the Windows firewall calls take and return.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

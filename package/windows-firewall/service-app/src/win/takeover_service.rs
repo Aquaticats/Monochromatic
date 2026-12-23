@@ -13,13 +13,15 @@
 //! ```
 
 /// What:
-///     `Path, PathBuf` name file and folder places as borrowed or owned paths.
+///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
+///     as `&str` and `String` are for text.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     `program_folder_for` takes an optional borrowed `&Path` override and returns an owned `PathBuf`,
+///     which it also builds from the registered service program path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Path, PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::{
     Path,
@@ -27,14 +29,18 @@ use std::path::{
 };
 
 /// What:
-///     `CloseServiceHandle, OpenServiceW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START, SERVICE_STATUS, StartServiceW` query and change the wfwc service configuration through Win32.
+///     `OpenServiceW`, `QueryServiceStatus`, `StartServiceW` and `CloseServiceHandle` are the Win32
+///     service-control calls; `SC_HANDLE` is a manager or service handle,
+///     `SERVICE_STATUS` is the status record, `SC_MANAGER_CONNECT`, `SERVICE_QUERY_STATUS` and
+///     `SERVICE_START` are the access rights they take, and `SERVICE_RUNNING` is the running state.
 /// Why:
-///     The takeover service functions query,
-///     start and stop the same service through the SCM API.
+///     `service_is_running` and the two start helpers open the manager and the wfwc service,
+///     query or start it, and close both handles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CloseServiceHandle, OpenServiceW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START, SERVICE_STATUS, StartServiceW } from 'windows::Win32::System::Services';
+/// import { load } from 'koffi'; // bind advapi32.dll's OpenServiceW and friends
+/// // or spawn `sc.exe query wfwc`.
 /// ```
 use windows::Win32::System::Services::{
     CloseServiceHandle,
@@ -49,13 +55,14 @@ use windows::Win32::System::Services::{
     StartServiceW,
 };
 /// What:
-///     `HSTRING, PCWSTR` provide the wide-string and pointer types the Win32 calls take.
+///     `HSTRING` owns a UTF-16 Windows string and `PCWSTR` is a pointer to a null-terminated UTF-16 string;
+///     its sibling `PWSTR` is a writable pointer.
 /// Why:
-///     SDDL and service names cross the FFI boundary as Windows string values.
+///     The service name is widened into an `HSTRING` and passed as a `PCWSTR` to `OpenServiceW`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HSTRING, PCWSTR } from 'windows::core';
+/// // Built in: `Buffer.from(name + '\0', 'utf16le')` passed to the FFI binding.
 /// ```
 use windows::core::{
     HSTRING,
@@ -63,34 +70,39 @@ use windows::core::{
 };
 
 /// What:
-///     `ServiceConfiguration` holds the installed service settings takeover reads before changing them.
+///     `ServiceConfiguration` holds the installed wfwc service settings:
+///     service and start type, binary path, dependencies, display name and failure policy.
 /// Why:
-///     The program folder and every old setting come from the full service configuration.
+///     `configured_service` returns the installed old settings as this record so `TakeoverReady`
+///     keeps them and rollback restores every setting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceConfiguration } from 'crate::takeover_service_settings';
+/// import { ServiceConfiguration } from './takeover_service_settings.ts';
 /// ```
 use crate::takeover_service_settings::ServiceConfiguration;
 /// What:
-///     `is_elevated` tells whether this process has administrator rights.
+///     `is_elevated` tells whether this process runs with administrator rights.
 /// Why:
-///     Only ordinary-user planning falls back to the readable service registry key.
+///     `configured_service` only falls back to the readable registry configuration
+///     when the process is not elevated.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_elevated } from 'crate::win::acl';
+/// import { isElevated } from './acl.ts';
 /// ```
 use crate::win::acl::is_elevated;
 /// What:
-///     `SERVICE_NAME, open_manager, open_service, windows_error` open the wfwc service manager and service handle.
+///     `SERVICE_NAME` is the wfwc service's registered name,
+///     `open_manager` and `open_service` open the service manager and a service with access rights,
+///     and `windows_error` formats a Win32 error with the call name.
 /// Why:
-///     Takeover stops,
-///     configures and starts the same service through one handle helper.
+///     `service_is_running`, `stop_old_service` and the start helpers reach the service
+///     through these one helpers and report every failed SCM call through `windows_error`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SERVICE_NAME, open_manager, open_service, windows_error } from 'crate::win::service';
+/// import { SERVICE_NAME, openManager, openService, windowsError } from './service.ts';
 /// ```
 use crate::win::service::{
     SERVICE_NAME,
@@ -99,35 +111,37 @@ use crate::win::service::{
     windows_error,
 };
 /// What:
-///     `stop_service_quiet` stop the installed wfwc service without writing a line.
+///     `stop_service_quiet` stops the installed wfwc service and waits for it to end,
+///     without writing any output.
 /// Why:
-///     The old service is stopped only after the new programs are staged and the state is written.
+///     `stop_old_service` calls it to stop the running service during takeover and rollback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { stop_service_quiet } from 'crate::win::service_commands';
+/// import { stopServiceQuiet } from './service_commands.ts';
 /// ```
 use crate::win::service_commands::stop_service_quiet;
 /// What:
-///     `read_service_configuration` query,
-///     configure,
-///     stop and start the wfwc service during takeover.
+///     `read_service_configuration` queries the installed wfwc service's configuration through the SCM API.
 /// Why:
-///     Takeover controls the same service name while replacing its programs and settings.
+///     `configured_service` returns its result when elevated,
+///     and reads the registry instead when an ordinary user cannot open the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { read_service_configuration } from 'crate::win::service_configuration';
+/// import { readServiceConfiguration } from './service_configuration.ts';
 /// ```
 use crate::win::service_configuration::read_service_configuration;
 /// What:
-///     `wait_for_running` wait until the service reports running.
+///     `wait_for_running` polls the opened service handle until its status reports running
+///     or the wait times out.
 /// Why:
-///     Takeover and rollback verify the restarted service is up before reporting success.
+///     `start_service_strict` and `start_service_quiet` call it after `StartServiceW`
+///     so a started service is known to be up before returning.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { wait_for_running } from 'crate::win::service_wait';
+/// import { waitForRunning } from './service_wait.ts';
 /// ```
 use crate::win::service_wait::wait_for_running;
 

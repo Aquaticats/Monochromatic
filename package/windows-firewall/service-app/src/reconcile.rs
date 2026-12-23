@@ -210,9 +210,11 @@ pub fn plan_other_change(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `reconcile_tests.rs` beside `reconcile.rs`,
+///     where the reconciliation controls live.
 /// Why:
-///     It keeps the reconciliation controls in a separate file.
+///     The reconciliation checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -29,23 +29,30 @@ use crate::changes_types::{
     ObservedTarget,
 };
 /// What:
-///     `crate::core::ServiceCore` is the decision state these methods update.
+///     `ServiceCore` is the service decision state, with `data`, the open question and the queues.
 /// Why:
-///     The methods live beside the core type and use its public fields.
+///     The pop-up answer methods are inherent methods that read the open question and
+///     change `self.data.rules`, `self.data.undo`, `self.data.countdown_rule_ids`
+///     and `self.data.quiet_questions`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceCore } from './core';
+/// import { ServiceCore } from './core.ts';
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::popup_answer::{ ... }` build the rule and check the answer against its question.
+///     `AnsweredBy` says who produced an answer (a person, the countdown or `NeedsPermission`);
+///     `PopupAnswer` is one parsed answer; `answer_matches_question` checks an answer against the
+///     asked question; `rule_for_answer` builds the stored rule from the answer; and
+///     `seen_target_for_question` builds the observed state that rule was checked against.
 /// Why:
-///     Both the immediate and permission paths use the same rule and seen target.
+///     Both the immediate and permission paths call those three helpers
+///     and branch on the parsed `PopupAnswer` and its `AnsweredBy` value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answerMatchesQuestion, ruleForAnswer, seenTargetForQuestion } from './popup_answer';
+/// import { AnsweredBy, PopupAnswer, answerMatchesQuestion, ruleForAnswer,
+///   seenTargetForQuestion } from './popup_answer.ts';
 /// ```
 use crate::popup_answer::{
     AnsweredBy,
@@ -128,13 +135,17 @@ pub const POPUP_FAILURE_BACKOFF_SECONDS: i64 = 60;
 /// ```
 pub const PENDING_PERMISSION_LIFETIME_SECONDS: i64 = 300;
 /// What:
-///     `CONFIRM_POPUP_QUESTION_FLAG` and the permission exit codes are the shared command constants.
+///     `CONFIRM_POPUP_QUESTION_FLAG` is the hidden command-line word that asks to confirm a
+///     pending question, and `PERMISSION_EXIT_ANSWERED`, `PERMISSION_EXIT_DECLINED` and
+///     `PERMISSION_EXIT_FAILED` are the exit codes the raised `wfwc.exe` returns.
 /// Why:
-///     The service and `wfwc.exe` agree on these words and codes from one place.
+///     This module re-exports all four and maps the three exit codes to `PermissionLauncherEnd`
+///     values, so the service and `wfwc.exe` share one set of names and codes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { CONFIRM_POPUP_QUESTION_FLAG, PERMISSION_EXIT_ANSWERED, PERMISSION_EXIT_DECLINED, PERMISSION_EXIT_FAILED } from 'wfwc-service-messages';
+/// export { CONFIRM_POPUP_QUESTION_FLAG, PERMISSION_EXIT_ANSWERED, PERMISSION_EXIT_DECLINED,
+///   PERMISSION_EXIT_FAILED } from 'wfwc_service_messages';
 /// ```
 pub use wfwc_service_messages::{
     CONFIRM_POPUP_QUESTION_FLAG,
@@ -394,9 +405,11 @@ impl ServiceCore {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `popup_flow_tests.rs` beside `popup_flow.rs`,
+///     where the pop-up flow controls live.
 /// Why:
-///     It keeps the pop-up flow controls in a separate file.
+///     The pop-up flow checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,6 +1,16 @@
 //! Controls for the takeover plan report JSON shape.
 
-/// Everything in the file under test.
+/// What:
+///     `super::*` brings `TakeoverPlan` and `no_older_plan` from `takeover_report.rs`
+///     into this test file, private names included.
+/// Why:
+///     The control encodes and decodes `TakeoverPlan` values through JSON
+///     to check the `unfinished` field default and round trip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as takeoverReport from './takeover_report.ts';
+/// ```
 use super::*;
 
 /// A plan read from JSON without the unfinished field means finished reporting.

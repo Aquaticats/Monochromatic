@@ -274,9 +274,11 @@ pub fn root_covering_path(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `paths_tests.rs` beside `paths.rs`,
+///     where the path controls live.
 /// Why:
-///     It keeps the path controls in a separate file.
+///     The path checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

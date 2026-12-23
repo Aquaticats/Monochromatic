@@ -11,67 +11,78 @@
 //! ```
 
 /// What:
-///     `Read` provide the read,
-///     buffered-line and write methods this module calls.
+///     `Read` is the standard library's trait for reading bytes from a source;
+///     it provides `read_to_string`, which fills a `String` to the end of the file.
 /// Why:
-///     Files and command input are read and written through standard IO traits.
+///     `read_trusted_file` opens the watch file or record and reads its whole text
+///     with `read_to_string`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Read } from 'std::io';
+/// // Built in: `fs.readFileSync(path, 'utf8')`.
+/// import { readFileSync } from 'node:fs';
 /// ```
 use std::io::Read;
 /// What:
-///     `MetadataExt` expose Windows file attribute bits on metadata.
+///     `MetadataExt` is the Windows extension trait on `std::fs::Metadata`
+///     that exposes the raw Windows attribute bits through `file_attributes`.
 /// Why:
-///     A reparse point is recognized by its Windows attribute bit.
+///     `is_reparse_point` reads the reparse-point attribute bit from each ancestor's metadata
+///     to recognize a link or junction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MetadataExt } from 'std::os::windows::fs';
+/// // Built in: `fs.lstatSync(path).isSymbolicLink()`, though Windows junctions also count here.
 /// ```
 use std::os::windows::fs::MetadataExt;
 /// What:
-///     `Path` name file and folder places as borrowed or owned paths.
+///     `Path` is the standard library's borrowed file-system path;
+///     its sibling `PathBuf` is the owned form.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     Every trust and read helper here takes the data folder, watch file or record path
+///     as a borrowed `&Path` to inspect or open it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Path } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::Path;
 
 /// What:
-///     `WatchFileTrust` check the older watch file and data folder owner and rights.
+///     `WatchFileTrust` is the collected trust facts of a data folder and watch file:
+///     owner and rights of each, foreign writers, replacers and allowed accounts,
+///     and whether either is a link.
 /// Why:
-///     An untrusted older file is refused before any takeover change.
+///     `inspect_watches_trust` and `inspect_takeover_record_trust` fill it
+///     so `check_watch_file_trust` and `check_takeover_record_trust` can list each trust problem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WatchFileTrust } from 'crate::takeover_trust';
+/// import { WatchFileTrust } from './takeover_trust.ts';
 /// ```
 use crate::takeover_trust::WatchFileTrust;
 /// What:
-///     `is_reparse_point` detect reparse points on Windows entries.
+///     `is_reparse_point` says whether one Windows file-system entry is a reparse point,
+///     which is how Windows marks links and junctions.
 /// Why:
-///     A link or junction in the older watch path is refused,
+///     A link or junction at the watch file, record or folder path is refused here,
 ///     never followed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_reparse_point } from 'crate::win::acl_data_folder';
+/// import { isReparsePoint } from './acl_data_folder.ts';
 /// ```
 use crate::win::acl_data_folder::is_reparse_point;
 /// What:
-///     `DaclReport, inspect_dacl` read the watch file owner and DACL report.
+///     `DaclReport` is the inspected owner, protection flag and foreign-account facts of one entry,
+///     and `inspect_dacl` reads them from a path.
 /// Why:
-///     Trust checks compare every allowed,
-///     writer and replacer account.
+///     The trust inspections call `inspect_dacl` on the watch file or record and on the data folder
+///     and copy those facts into `WatchFileTrust`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DaclReport, inspect_dacl } from 'crate::win::acl_inspect';
+/// import { DaclReport, inspectDacl } from './acl_inspect.ts';
 /// ```
 use crate::win::acl_inspect::{
     DaclReport,

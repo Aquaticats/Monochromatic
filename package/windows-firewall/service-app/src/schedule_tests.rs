@@ -1,6 +1,16 @@
 //! Controls for the runtime wake schedule.
 
-/// Everything in the file under test.
+/// What:
+///     `super::*` brings `WakeInput`, `next_wake_millis` and `MAX_IDLE_WAIT_MILLIS`
+///     from `schedule.rs` into this test file, private names included.
+/// Why:
+///     The controls build a `WakeInput` with due times and check that `next_wake_millis`
+///     waits until the nearest one but never longer than `MAX_IDLE_WAIT_MILLIS`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as schedule from './schedule.ts';
+/// ```
 use super::*;
 
 /// With nothing due the loop waits the maximum idle interval,

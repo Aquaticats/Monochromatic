@@ -113,9 +113,11 @@ pub fn other_rule_from_firewall(rule: &FirewallRule) -> OtherRule {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `other_rule_tests.rs` beside `other_rule.rs`,
+///     where the translation controls live.
 /// Why:
-///     It keeps the translation controls in a separate file.
+///     The translation checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

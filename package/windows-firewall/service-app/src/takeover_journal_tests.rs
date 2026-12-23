@@ -1,17 +1,74 @@
 //! Tests for the takeover journal and stored firewall rule roundtrip.
 
+/// What:
+///     `ServiceData` is the stored service state record, and `SignatureCacheEntry` is one
+///     remembered program signature in its cache.
+/// Why:
+///     `sample_journal` stores a `ServiceData` in the journal and then empties its
+///     `signature_cache` with an empty `Vec<SignatureCacheEntry>` for the round-trip check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceData, SignatureCacheEntry } from './data.ts';
+/// ```
 use crate::data::{
     ServiceData,
     SignatureCacheEntry,
 };
+/// What:
+///     `FileFingerprint` is the byte length and SHA-256 digest of one program file.
+/// Why:
+///     `sample_journal` fills the journal's `new_service_fingerprint` with a fixed value
+///     so the JSON round trip has it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint } from './takeover_fingerprint.ts';
+/// ```
 use crate::takeover_fingerprint::FileFingerprint;
+/// What:
+///     `JOURNAL_VERSION` is the journal format version, `TakeoverJournal` the record of phases
+///     and prepared values, `TakeoverPhase` the phase names, and `parse_journal` reads JSON text
+///     into a journal.
+/// Why:
+///     `sample_journal` builds a `TakeoverJournal` at `JOURNAL_VERSION` for a chosen `TakeoverPhase`,
+///     and the controls parse journal text with `parse_journal` and check the error on bad text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, parseJournal } from './takeover_journal.ts';
+/// ```
 use crate::takeover_journal::{
     JOURNAL_VERSION,
     TakeoverJournal,
     TakeoverPhase,
     parse_journal,
 };
+/// What:
+///     `TakeoverPlan` is the report record of counts, trust state and kept reasons.
+/// Why:
+///     `sample_journal` fills the journal's `plan` with `TakeoverPlan::default`
+///     so the journal round trip carries one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverPlan } from './takeover_report.ts';
+/// ```
 use crate::takeover_report::TakeoverPlan;
+/// What:
+///     `ServiceConfiguration` holds one service setup, `ServiceFailureActionsSetting` its
+///     failure policy and `ServiceActionSetting` one failure action;
+///     `SERVICE_FAILURE_RESET_SECONDS` and `SERVICE_START_AUTO` are the reset period and
+///     automatic start constants.
+/// Why:
+///     `sample_journal` stores a full `ServiceConfiguration` with automatic start, one
+///     `ServiceActionSetting` and its `ServiceFailureActionsSetting` for the round trip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_FAILURE_RESET_SECONDS, SERVICE_START_AUTO, ServiceActionSetting,
+///   ServiceConfiguration, ServiceFailureActionsSetting } from './takeover_service_settings.ts';
+/// ```
 use crate::takeover_service_settings::{
     SERVICE_FAILURE_RESET_SECONDS,
     SERVICE_START_AUTO,
@@ -19,12 +76,42 @@ use crate::takeover_service_settings::{
     ServiceConfiguration,
     ServiceFailureActionsSetting,
 };
+/// What:
+///     `StoredFirewallRule` is one Windows firewall rule as plain JSON fields.
+/// Why:
+///     The controls convert `sample_rule` into a `StoredFirewallRule`, encode it,
+///     and parse it back to check every field survives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
+/// ```
 use crate::takeover_stored_rule::StoredFirewallRule;
+/// What:
+///     `Action` is allow or block, `Direction` incoming or outgoing,
+///     and `Networks` the set of network profiles a rule covers.
+/// Why:
+///     `sample_rule` fills those three fields of the sample `FirewallRule`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Networks } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Direction,
     Networks,
 };
+/// What:
+///     `FirewallRule` is the plain record of one Windows firewall rule.
+/// Why:
+///     `sample_rule` builds one with every field filled so the stored-rule round trip
+///     and the journal sample cover all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::FirewallRule;
 
 fn sample_rule() -> FirewallRule {
@@ -175,6 +262,17 @@ fn unfinished_phases_are_recognised() {
 /// A cut around the record and marker changes leaves the take-over either finishable or finished.
 #[test]
 fn plan_unfinished_follows_the_record_and_marker_cuts() {
+    /// What:
+    ///     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the
+    ///     layout marker; `InstallMarker` names that marker: missing, `TakingOver`, final or other.
+    /// Why:
+    ///     The control walks every phase and marker pair and checks the unfinished answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { planUnfinishedForPhase } from './takeover_journal.ts';
+    /// import { InstallMarker } from 'wfwc_rule_core';
+    /// ```
     use crate::takeover_journal::plan_unfinished_for_phase;
     use wfwc_rule_core::InstallMarker;
     for phase in [

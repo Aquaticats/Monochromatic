@@ -1,7 +1,15 @@
 //! Controls for the service state value.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings `ServiceData`, its `new` constructor and `STATE_FILE_VERSION`
+///     from `data.rs` into this test file, private names included.
+/// Why:
+///     The control builds a fresh `ServiceData` and checks its version and empty lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as data from './data.ts';
+/// ```
 use super::*;
 
 /// A fresh state carries the current format version and no entries.
