@@ -60,7 +60,10 @@ pub(crate) use self::faults::Fault;
 /// ```ts
 /// export { InMemoryCache } from "./music_folder_library_test_folder/in_memory_cache_folder";
 /// ```
-pub(crate) use self::in_memory_cache_folder::InMemoryCache;
+pub(crate) use self::in_memory_cache_folder::{
+    InMemoryCache,
+    Step,
+};
 
 /// Re-exports the in-memory app folder fixture.
 /// What:

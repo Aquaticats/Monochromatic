@@ -498,3 +498,8 @@ mod test_folder;
 #[cfg(test)]
 #[path = "music_folder_library_tests.rs"]
 mod tests;
+
+/// A power loss at every step of writing facts and the listening state.
+#[cfg(test)]
+#[path = "music_folder_library_power_loss_tests.rs"]
+mod power_loss_tests;

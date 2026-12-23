@@ -25,7 +25,11 @@
 /// ```ts
 /// import type { RecordFile } from "../appended_records";
 /// ```
-use crate::appended_records::RecordFile;
+use crate::appended_records::{
+    FileKind,
+    RecordFile,
+    parse_file_name,
+};
 
 /// Import the cache file entry shape and the cache-folder trait this fixture implements.
 /// What:
@@ -169,6 +173,10 @@ pub(crate) struct CacheState {
     pub(crate) deletes: usize,
     /// The number the next temporary file name uses.
     pub(crate) next_temp: u64,
+    /// Every step since the start.
+    pub(crate) journal: Journal,
+    /// Number the next new file gets.
+    pub(crate) next_id: u64,
 }
 
 /// What:
@@ -181,7 +189,36 @@ pub(crate) struct CacheState {
 /// ```ts
 /// type StoredFile = { bytes: Uint8Array; modifiedNanos: bigint };
 /// ```
+/// What one write,
+/// sync or name change did,
+/// for replaying a power loss.
+#[derive(Clone)]
+pub(crate) enum Step {
+    /// A file appeared under `name`,
+    /// as number `file`.
+    Created { name: OsString, file: u64 },
+    /// A file got another name.
+    Renamed { from: OsString, to: OsString },
+    /// A name was removed.
+    Deleted { name: OsString },
+    /// The folder was forced to the disk:
+    /// every name change so far stays.
+    FolderForced,
+    /// The content of `file` became `bytes`,
+    /// not yet forced to the disk.
+    Wrote { file: u64, bytes: Vec<u8> },
+    /// The content of `file` was forced to the disk.
+    Forced { file: u64 },
+}
+
+/// The steps since recording started,
+/// shared with the file handles.
+pub(crate) type Journal = Arc<Mutex<Vec<Step>>>;
+
 pub(crate) struct StoredFile {
+    /// Number telling this file from every other,
+    /// whatever its name.
+    pub(crate) id: u64,
     /// The file's whole content.
     pub(crate) bytes: Vec<u8>,
     /// The clock value at the file's last write,
@@ -208,6 +245,8 @@ struct InMemoryRecordFile {
     faults: Arc<Mutex<Faults>>,
     /// Whether this handle belongs to the temporary file being written anew.
     is_new: bool,
+    /// Where writes and forces are noted.
+    journal: Journal,
 }
 
 /// What:
@@ -402,6 +441,7 @@ impl RecordFile for InMemoryRecordFile {
         // guard.bytes.set(bytes, start);
         // ```
         guard.bytes[start..end].copy_from_slice(bytes);
+        self.journal.lock().expect("journal").push(Step::Wrote { file: guard.id, bytes: guard.bytes.clone() });
         // What:     Lock the shared clock for the modification time.
         // Why:      every write advances it so a listing sees a new time.
         //
@@ -479,24 +519,18 @@ impl RecordFile for InMemoryRecordFile {
     /// syncAll(): void { this.faults.maybe(this.isNew ? "syncNew" : "appendSync"); }
     /// ```
     fn sync_all(&self) -> io::Result<()> {
-        // What:     A handle for the new file fires an armed `SyncNew` fault and returns its answer.
-        // Why:      the write-new path forces the temporary file before renaming it.
+        // What:     A new file fires `SyncNew` and any other `AppendSync`; `?` returns the armed error early.
+        // Why:      The writer forces a facts file, and a test can fail exactly that step.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.isNew) return this.faults.maybe("syncNew");
+        // this.faults.maybe(this.isNew ? "syncNew" : "appendSync"); this.journal.push({ kind: "forced", file: this.file.id });
         // ```
-        if self.is_new {
-            return self.faults.lock().expect("faults").maybe(Fault::SyncNew);
-        }
-        // What:     Any other handle fires an armed `AppendSync` fault and returns its answer. Tail expression.
-        // Why:      appending forces the existing file after the new records.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.faults.maybe("appendSync");
-        // ```
-        return self.faults.lock().expect("faults").maybe(Fault::AppendSync);
+        let fault = if self.is_new { Fault::SyncNew } else { Fault::AppendSync };
+        self.faults.lock().expect("faults").maybe(fault)?;
+        let id: u64 = self.file.lock().expect("file").id;
+        self.journal.lock().expect("journal").push(Step::Forced { file: id });
+        return Ok(());
     }
 }
 
@@ -535,6 +569,8 @@ impl InMemoryCache {
                 reads: Vec::new(),
                 deletes: 0,
                 next_temp: 1,
+                journal: Arc::new(Mutex::new(Vec::new())),
+                next_id: 1,
             })),
         };
     }
@@ -684,7 +720,10 @@ impl InMemoryCache {
         // ```ts
         // const file = { bytes, modifiedNanos: modified };
         // ```
+        let id = guard.next_id;
+        guard.next_id += 1;
         let file = Arc::new(Mutex::new(StoredFile {
+            id,
             bytes,
             modified_nanos: modified,
         }));
@@ -716,6 +755,11 @@ impl InMemoryCache {
     /// ```ts
     /// names(): string[] { return [...this.files.keys()].map(String).sort(); }
     /// ```
+    /// The steps noted since the start.
+    pub(crate) fn journal(&self) -> Vec<Step> {
+        return self.state.lock().expect("cache state").journal.lock().expect("journal").clone();
+    }
+
     pub(crate) fn names(&self) -> Vec<String> {
         // What:     Lock the cache state while the names are copied out.
         // Why:      the map must not change under the collection.
@@ -1005,6 +1049,7 @@ impl CacheFolder for InMemoryCache {
             clock: guard.clock.clone(),
             faults: guard.faults.clone(),
             is_new: false,
+            journal: guard.journal.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -1068,6 +1113,7 @@ impl CacheFolder for InMemoryCache {
             clock: guard.clock.clone(),
             faults: guard.faults.clone(),
             is_new: false,
+            journal: guard.journal.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -1208,7 +1254,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // const tempFile = { bytes: new Uint8Array(), modifiedNanos: modified };
         // ```
+        let id = guard.next_id;
+        guard.next_id += 1;
+        guard.journal.lock().expect("journal").push(Step::Created { name: temp_name.clone(), file: id });
         let temp_file = Arc::new(Mutex::new(StoredFile {
+            id,
             bytes: Vec::new(),
             modified_nanos: modified,
         }));
@@ -1240,6 +1290,7 @@ impl CacheFolder for InMemoryCache {
             clock,
             faults: guard.faults.clone(),
             is_new: true,
+            journal: guard.journal.clone(),
         };
         // What:     Box the handle and run the caller's write function on it, keeping the result.
         // Why:      the caller writes the whole new file through this one handle.
@@ -1310,6 +1361,14 @@ impl CacheFolder for InMemoryCache {
         // guard.files.set(finalName, file);
         // ```
         guard.files.insert(final_name.to_os_string(), file);
+        {
+            let mut journal = guard.journal.lock().expect("journal");
+            journal.push(Step::Renamed { from: temp_name.clone(), to: final_name.to_os_string() });
+            // As `DesktopCacheFolder` does: the folder is forced after a facts file is renamed.
+            if parse_file_name(final_name).is_some_and(|parsed| return parsed.kind == FileKind::Facts) {
+                journal.push(Step::FolderForced);
+            }
+        }
         // What:     Fire an armed `AfterRename` fault; `?` returns that error early.
         // Why:      the branch after the rename is reachable here.
         //
@@ -1377,6 +1436,7 @@ impl CacheFolder for InMemoryCache {
         // guard.deletes++;
         // ```
         guard.deletes += 1;
+        guard.journal.lock().expect("journal").push(Step::Deleted { name: name.to_os_string() });
         // What:     `Ok(())` reports the file is gone. Tail expression.
         // Why:      the library can go on with its next step.
         //

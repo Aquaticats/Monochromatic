@@ -11,6 +11,8 @@ use crate::appended_records::{
     append_records,
     encode_frame,
     write_new_file,
+    write_new_file_unforced,
+    FileKind,
 };
 /// Import the I/O result type and error kind.
 use std::io;
@@ -324,7 +326,19 @@ fn write_one_file(
         if let Err(error) = append_records(file.as_ref(), plan.append) {
             return Err(failure(error, earlier_write_worked));
         }
-        if let Err(error) = file.sync_all() {
+        // What:     Only an added batch of facts is forced to disk.
+        // Why:      A full card (Android) or a full network share (desktop) can take every write
+        //           and report only here; unreported, hours of levels would be dropped instead of
+        //           kept in the private cache. A listening state that does not arrive is one
+        //           position, which the app's own folder holds too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (slot.kind === "facts") await file.sync();
+        // ```
+        if slot.kind == FileKind::Facts
+            && let Err(error) = file.sync_all()
+        {
             return Err(failure(error, earlier_write_worked));
         }
         let length: u64 = match file.len() {
@@ -371,8 +385,19 @@ fn write_one_file(
     let final_name: OsString = name_of(slot.kind, installation, final_number);
     let mut observed: Option<(u64, Vec<u8>)> = None;
     let mut closure_error: Option<io::Error> = None;
+    // What:     `match` picks the writer by the kind of file.
+    // Why:      A facts file must be on disk before its older one goes; a listening state need not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writer = slot.kind === "facts" ? writeNewFile : writeNewFileUnforced;
+    // ```
+    let writer = match slot.kind {
+        FileKind::Facts => write_new_file,
+        FileKind::ListeningState => write_new_file_unforced,
+    };
     let write_result = folder.create_new_file(final_name.as_os_str(), &mut |file| {
-        if let Err(error) = write_new_file(file, plan.all) {
+        if let Err(error) = writer(file, plan.all) {
             closure_error = Some(error);
             return Err(io::Error::other("write failed"));
         }

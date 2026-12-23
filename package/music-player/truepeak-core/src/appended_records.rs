@@ -158,6 +158,7 @@ pub use self::types::{
 pub use self::writer::{
     append_records,
     write_new_file,
+    write_new_file_unforced,
 };
 
 /// The unit tests of the appended-record file.
