@@ -36,7 +36,6 @@ export {
   WorktreeLauncherOptionsError,
   parseWorktreeLauncherOptions,
   worktreeFolderOf,
-  writtenWordsIn,
 } from './parse-worktree-launcher-options.ts';
 export {
   DRIVER_OPTION_NAMES,

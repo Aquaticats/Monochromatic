@@ -4,7 +4,7 @@
 
  The rename of 2026-12-20 changed `--cpu` to `--cpu-percent`. A launcher process that loaded the old code before the change keeps
  the command line it parsed and starts a new launcher with those words when it wakes a run whose own work outlived its turn
- (`wakeResumeWordsOf` included `--cpu`), and a run continued with `--session-of` or resumed from a finished run arrives with the
+ (the wake included `--cpu`), and a run continued with `--session-of` or resumed from a finished run arrives with the
  old name as well. That would lose the wake or resume, so the old name is accepted only for a run whose own record (the
  `session.json` or `summary.json` of a folder of that run's name under the runs folder) names the session file given with
  `--session`.
