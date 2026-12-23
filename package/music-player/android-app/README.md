@@ -131,11 +131,16 @@ times included;
 none is dropped while the cache is closed,
 so memory is bounded by the listing's own rows (one whole-second copy per folder at most)
 and the queue is cleared when the cache opens.
-When the walk ends,
-including a failed or cancelled walk,
-the exact times of the whole listing are tried once more,
+When the walk ends or fails,
+every folder it reported is tried first,
+then the exact times of the whole listing,
 root locks included,
 and only then may the normal unlock path start a new generation.
+A cancelled walk ends nothing:
+the newer listing that replaced it keeps the wait and what was reported so far,
+and a listing of another folder ends it.
+A return to the front that leaves the walk out ends the wait at once,
+because an earlier walk of the process has brought every time.
 The first launch after this change finds the records and locks written under millisecond times do not match:
 the keystore opens the cache without a prompt,
 the records are rewritten once,
