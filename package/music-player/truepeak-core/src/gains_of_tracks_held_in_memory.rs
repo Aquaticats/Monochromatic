@@ -20,15 +20,31 @@
 //! What one write costs:
 //! A new measurement adds or replaces one entry in one sorted part of at most `PART_ENTRIES` entries,
 //! so the writer copies at most that part's key-and-gain entries (an insertion that overflows the part also writes its split half),
-//! and it copies the snapshot's list of part pointers (one pointer per part, at most one part per `MIN_PART_ENTRIES` entries).
+//! and it copies the snapshot's list of part pointers (one pointer per part,
+//! at most one part per `MIN_PART_ENTRIES` entries).
 //! At a million tracks that is a few tens of kilobytes of pointers and one or two roughly twelve-kilobyte parts,
 //! never the whole table;
-//! an entry removal copies at most that same part and, when the part falls under `MIN_PART_ENTRIES`,
+//! an entry removal copies at most that same part and,
+//! when the part falls under `MIN_PART_ENTRIES`,
 //! the one neighbouring part it is rebalanced with,
 //! and a write at the bound adds one such victim removal to that cost.
 //!
+//! What a batch write costs:
+//! `record_batch` sorts its slice once,
+//! classifies each key against the loaded snapshot,
+//! and merges every insertion,
+//! replacement,
+//! and removal into the sorted parts in one pass before publishing one snapshot.
+//! It copies the part-pointer list once and rewrites only the parts that the batch's changes touch,
+//! at most one part per changed key (and its split or rebalance when needed);
+//! unaffected parts stay shared,
+//! so a batch of many keys pays one snapshot publication instead of one per pair.
+//! At the bound a batch of non-startable tracks stops adding when the table is full instead of evicting other non-startable entries,
+//! while a startable key in the batch still takes the place of a non-startable entry.
+//!
 //! The part memory is sized by the measurement in `built_table_holds_only_the_reserved_bytes_per_track`:
-//! a built library of `DESIGN_LIBRARY_TRACKS` entries (4,500) held 54,368 bytes, 12.081 bytes per track,
+//! a built library of `DESIGN_LIBRARY_TRACKS` entries (4,500) held 54,368 bytes,
+//! 12.081 bytes per track,
 //! including the small per-part overhead,
 //! and `cache_budget::split` reserves `13` bytes per track so a million tracks fit in its share of the maximum cap.
 
@@ -62,9 +78,11 @@ use std::mem::size_of;
 ///     `use std::sync::Arc;` imports the shared owning pointer that keeps a snapshot and its parts alive
 ///     while readers still hold them.
 /// Why:
-///     `ArcSwap` swaps shared pointers, and a new snapshot shares unchanged parts with the old snapshot
+///     `ArcSwap` swaps shared pointers,
+///     and a new snapshot shares unchanged parts with the old snapshot
 ///     through `Arc` clones instead of copying their entries.
-///     The sibling `Rc` is single-threaded only; `Box` has a single owner and cannot be shared between threads.
+///     The sibling `Rc` is single-threaded only;
+///     `Box` has a single owner and cannot be shared between threads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,29 +132,151 @@ pub const TRACK_GAIN_KEY_DOMAIN_TAG: &[u8] =
 pub type TrackGainKey = [u8; 8];
 
 /// What:
-///     `const PART_ENTRIES: usize` is the largest number of sorted key-and-gain entries one immutable part holds.
-///     `usize` (sibling `u32`) matches `Vec` lengths and indexing without casts.
+///     `mod parts;` attaches the sibling parts module under `gains_of_tracks_held_in_memory/`.
 /// Why:
-///     Fixed-size parts bound the work one write copies without copying the whole table;
-///     a part holds 1024 entries, about twelve kilobytes of key-and-gain pairs.
+///     The immutable part and snapshot storage plus their sorted-entry helpers live there so this file stays under the code-line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PART_ENTRIES = 1024;
+/// // Implementation detail module imported by gains_of_tracks_held_in_memory.ts.
 /// ```
-const PART_ENTRIES: usize = 1024;
+mod parts;
 
 /// What:
-///     `const MIN_PART_ENTRIES: usize` is the smallest entry count a part normally keeps before it is rebalanced.
+///     `mod batch;` attaches the sibling batch-write module under `gains_of_tracks_held_in_memory/`.
 /// Why:
-///     Keeping parts at least a quarter full bounds how many part pointers a snapshot needs,
-///     so one write never copies an ever-growing list of tiny parts.
+///     Batch simulation and the one-pass sorted-part merge live there so this file stays under the code-line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MIN_PART_ENTRIES = PART_ENTRIES / 4;
+/// // Implementation detail module imported by gains_of_tracks_held_in_memory.ts.
 /// ```
-const MIN_PART_ENTRIES: usize = PART_ENTRIES / 4;
+mod batch;
+
+/// Import the batch snapshot builder for `record_batch`.
+/// What:
+///     `batch_snapshot` applies many key-and-gain pairs to one loaded snapshot and returns one next snapshot.
+/// Why:
+///     The public batch method delegates the simulation and sorted merge to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { batchSnapshot } from "./batch.ts";
+/// ```
+use self::batch::batch_snapshot;
+
+/// Import the one stored key-and-gain entry type.
+/// What:
+///     `GainEntry` is the twelve-byte pair stored inside a sorted part.
+/// Why:
+///     `record` names the old entry's type when checking whether its gain already matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GainEntry } from "./parts.ts";
+/// ```
+use self::parts::GainEntry;
+
+/// Import the immutable sorted part type.
+/// What:
+///     `Part` is one sorted fixed-size run of gain entries shared between snapshots.
+/// Why:
+///     `record` and `remove` copy the part list and replace only the affected part.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Part } from "./parts.ts";
+/// ```
+use self::parts::Part;
+
+/// Import the immutable snapshot type.
+/// What:
+///     `TableSnapshot` is one consistent view of the part list and entry count.
+/// Why:
+///     Readers and writers exchange snapshots through the atomic pointer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TableSnapshot } from "./parts.ts";
+/// ```
+use self::parts::TableSnapshot;
+
+/// Import the sorted key lookup helper.
+/// What:
+///     `find_existing_entry` locates a key's part and entry positions in a snapshot.
+/// Why:
+///     Reads,
+/// replacements,
+/// and removals all start with this binary search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findExistingEntry } from "./parts.ts";
+/// ```
+use self::parts::find_existing_entry;
+
+/// Import the non-startable victim search helper.
+/// What:
+///     `find_first_non_startable_entry` returns the first sorted stored key outside the startable set.
+/// Why:
+///     A single write at the bound evicts that entry before any startable entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findFirstNonStartableEntry } from "./parts.ts";
+/// ```
+use self::parts::find_first_non_startable_entry;
+
+/// Import the sorted insertion helper.
+/// What:
+///     `insert_entry` inserts one absent key into the sorted part list and splits an overflowing part.
+/// Why:
+///     `record` uses it to add a new measurement without copying other parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { insertEntry } from "./parts.ts";
+/// ```
+use self::parts::insert_entry;
+
+/// Import the sorted removal helper.
+/// What:
+///     `remove_entry_at` removes one entry,
+/// drops an empty part,
+/// and rebalances an underfilled part.
+/// Why:
+///     `remove` uses it to drop a replaced or removed track's gain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeEntryAt } from "./parts.ts";
+/// ```
+use self::parts::remove_entry_at;
+
+/// Import the one-entry replacement helper.
+/// What:
+///     `replace_gain_in_part` builds a new part with one entry's gain replaced.
+/// Why:
+///     `record` swaps only the affected part when a new measurement replaces an entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { replaceGainInPart } from "./parts.ts";
+/// ```
+use self::parts::replace_gain_in_part;
+
+/// Import the test-only snapshot byte estimator.
+/// What:
+///     `snapshot_held_bytes` estimates the heap bytes held by one snapshot's parts and entries.
+/// Why:
+///     The measurement test justifies the reserved bytes per track from a built table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { snapshotHeldBytes } from "./parts.ts"; // test-only
+/// ```
+#[cfg(test)]
+use self::parts::snapshot_held_bytes;
 
 /// What:
 ///     `const RESERVED_BYTES_PER_TRACK: usize` is the byte budget charged for one stored track,
@@ -158,7 +298,8 @@ const RESERVED_BYTES_PER_TRACK: usize = 13;
 ///     `&str` (sibling `String`) borrows the caller's text so hashing allocates only the small material buffer.
 /// Why:
 ///     Both apps derive the same key from the same track text,
-///     and the table stores only this digest, never the path or address itself.
+///     and the table stores only this digest,
+///     never the path or address itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,85 +379,6 @@ pub fn track_gain_key(path_or_address: &str) -> TrackGainKey {
 }
 
 /// What:
-///     `struct GainEntry` is one stored pair: the eight-byte track key and the four-byte `f32` gain.
-/// Why:
-///     The table holds nothing else of a cache row, so one entry is twelve bytes of key and gain;
-///     `f64` would be eight bytes where the gain is four, and `Option<f32>` would add a stored
-///     "not known" variant the design forbids.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type GainEntry = { key: Uint8Array; gain: number };
-/// ```
-#[derive(Clone, Copy, Debug)]
-struct GainEntry {
-    /// The opaque eight-byte key of the measured track.
-    key: TrackGainKey,
-    /// The track's four-byte `f32` normalization gain.
-    gain: f32,
-}
-
-/// What:
-///     `struct Part` is one immutable sorted run of gain entries, with at most `PART_ENTRIES` entries.
-///     `Box<[GainEntry]>` (siblings `Vec<GainEntry>` and `&[GainEntry]`) is an owned fixed-length heap slice;
-///     `Vec` would carry extra spare capacity and `&[GainEntry]` borrows storage owned elsewhere.
-/// Why:
-///     A part is shared through `Arc` between snapshots and swapped as one unit when a write touches it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Part = { entries: ReadonlyArray<GainEntry> };
-/// ```
-struct Part {
-    /// The sorted entries of this part, ordered by key.
-    entries: Box<[GainEntry]>,
-}
-
-/// What:
-///     `struct TableSnapshot` is one immutable view of the whole table:
-///     its sorted list of non-overlapping parts and its total entry count.
-/// Why:
-///     A reader loads one snapshot and sees a consistent table,
-///     while a writer publishes a snapshot that shares every unchanged part.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TableSnapshot = { parts: ReadonlyArray<Part>; entryCount: number };
-/// ```
-struct TableSnapshot {
-    /// The sorted parts whose key ranges do not overlap.
-    parts: Vec<Arc<Part>>,
-    /// The total number of entries across all parts.
-    entry_count: usize,
-}
-
-/// Methods of the snapshot.
-impl TableSnapshot {
-    /// What:
-    ///     `TableSnapshot::empty` builds the snapshot with no parts and no entries.
-    /// Why:
-    ///     A new table and a cleared table both start from this empty snapshot.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static empty(): TableSnapshot { return { parts: [], entryCount: 0 }; }
-    /// ```
-    fn empty() -> TableSnapshot {
-        // What:     Construct the empty snapshot with an empty part list and zero entries.
-        // Why:      This is the shared starting state for a new or cleared table.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { parts: [], entryCount: 0 };
-        // ```
-        return TableSnapshot {
-            parts: Vec::new(),
-            entry_count: 0,
-        };
-    }
-}
-
-/// What:
 ///     `struct SharedGainTable` is the lock-free state shared by the writer and every reader handle.
 /// Why:
 ///     The writer swaps its snapshot pointer atomically and readers load it without a lock;
@@ -327,7 +389,8 @@ impl TableSnapshot {
 /// type SharedGainTable = { snapshot: AtomicRef<TableSnapshot>; maxEntries: number };
 /// ```
 struct SharedGainTable {
-    /// The current snapshot pointer, loaded by readers and stored by the single writer.
+    /// The current snapshot pointer,
+    /// loaded by readers and stored by the single writer.
     snapshot: ArcSwap<TableSnapshot>,
     /// The maximum number of entries the table holds at the bound.
     max_entries: usize,
@@ -337,7 +400,8 @@ struct SharedGainTable {
 ///     `pub struct GainsOfTracksHeldInMemory` is the single-writer table of track gains held in memory.
 /// Why:
 ///     The cache actor owns this value and is the only code that calls its write methods,
-///     so the Rust type enforces one writer, while cloned `GainsOfTracksReader` handles read on any thread.
+///     so the Rust type enforces one writer,
+///     while cloned `GainsOfTracksReader` handles read on any thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -350,7 +414,8 @@ struct SharedGainTable {
 pub struct GainsOfTracksHeldInMemory {
     /// The shared snapshot and entry limit that readers also reach through their handles.
     shared: Arc<SharedGainTable>,
-    /// The sorted keys of tracks that can start next, used to choose eviction victims.
+    /// The sorted keys of tracks that can start next,
+    /// used to choose eviction victims.
     startable_keys: Vec<TrackGainKey>,
 }
 
@@ -358,7 +423,8 @@ pub struct GainsOfTracksHeldInMemory {
 ///     `pub struct GainsOfTracksReader` is a cheap cloneable handle that reads gains from a table snapshot.
 /// Why:
 ///     Any thread can hold one and call `gain` without a lock or a message to the cache actor;
-///     it exposes only reads, so a reader cannot become a second writer.
+///     it exposes only reads,
+///     so a reader cannot become a second writer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -465,7 +531,10 @@ impl GainsOfTracksHeldInMemory {
 
     /// What:
     ///     `set_startable_keys(&mut self, keys: &[TrackGainKey])` replaces the keys of tracks that can start next:
-    ///     the saved track, the folder being played, the open page, and visible search results.
+    ///     the saved track,
+    ///     the folder being played,
+    ///     the open page,
+    ///     and visible search results.
     /// Why:
     ///     At the bound the writer keeps entries for these keys before entries for tracks that cannot start next;
     ///     sorting and deduplicating lets the eviction scan test membership by binary search.
@@ -516,7 +585,8 @@ impl GainsOfTracksHeldInMemory {
     ///     replacing any earlier gain for the same key.
     /// Why:
     ///     The cache actor reports every new measurement through this one write;
-    ///     a replacement updates its entry, an absent key joins the table inside the bound,
+    ///     a replacement updates its entry,
+    ///     an absent key joins the table inside the bound,
     ///     and at the bound a non-startable entry is evicted before any startable one.
     ///
     /// In TS you'd write (pseudocode):
@@ -865,6 +935,86 @@ impl GainsOfTracksHeldInMemory {
     }
 
     /// What:
+    ///     `record_batch(&mut self, measurements: &[(TrackGainKey, f32)])` stores many measured gains in one write,
+    ///     replacing entries,
+    ///     adding new keys within the bound,
+    ///     and keeping the last gain of a repeated key.
+    /// Why:
+    ///     The apps fill the table after launch in slices of tracks;
+    ///     one sorted merge and one snapshot publication serve the whole slice,
+    ///     and at the bound a non-startable batch stops adding when the table is full instead of churning other non-startable entries.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordBatch(measurements: [Uint8Array, number][]): void {
+    ///   const read = this.shared.snapshot.load();
+    ///   const next = batchSnapshot(read, this.shared.maxEntries, this.startableKeys, measurements);
+    ///   if (next) this.shared.snapshot.store(next);
+    /// }
+    /// ```
+    pub fn record_batch(
+        &mut self,
+        measurements: &[(TrackGainKey, f32)],
+    ) {
+        // What:     Load the current snapshot as a shared `Arc` before computing the batch result.
+        // Why:      The batch merge shares every unaffected part from this consistent snapshot.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = this.shared.snapshot.load();
+        // ```
+        let read: Arc<TableSnapshot> = Arc::clone(&*self.shared.snapshot.load());
+        // What:     Ask the batch module for the next snapshot after applying every pair.
+        //           `Option<TableSnapshot>` is either the changed snapshot or the absent result when nothing changed.
+        // Why:      An empty or no-op batch publishes no pointer swap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next = batchSnapshot(read, this.shared.maxEntries, this.startableKeys, measurements);
+        // ```
+        let next: Option<TableSnapshot> = batch_snapshot(
+            &read,
+            self.shared.max_entries,
+            &self.startable_keys,
+            measurements,
+        );
+        // What:     Match the optional next snapshot and publish it only when present.
+        // Why:      The absent result leaves the current snapshot unchanged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (next) this.shared.snapshot.store(next);
+        // ```
+        match next {
+            // What:     Publish the changed snapshot atomically.
+            // Why:      Every reader sees the whole batch or the snapshot before it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(snapshot) => this.shared.snapshot.store(snapshot)
+            // ```
+            Some(snapshot) => {
+                // What:     Store the batch's next snapshot in the shared atomic pointer.
+                // Why:      One write publishes the entire batch without a lock.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.shared.snapshot.store(snapshot);
+                // ```
+                self.shared.snapshot.store(Arc::new(snapshot));
+            }
+            // What:     Do nothing when the batch changed nothing.
+            // Why:      The existing snapshot stays published.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // None => {}
+            // ```
+            None => {}
+        }
+    }
+
+    /// What:
     ///     `remove(&mut self, key: TrackGainKey)` drops the entry of a track whose file was replaced or removed.
     /// Why:
     ///     A stale gain must never answer for a track whose file changed,
@@ -1094,7 +1244,8 @@ impl GainsOfTracksHeldInMemory {
 
     /// What:
     ///     `held_bytes(&self) -> usize` is a test helper estimating the snapshot's heap bytes:
-    ///     the snapshot allocation and pointer list, and each part's allocation and entries.
+    ///     the snapshot allocation and pointer list,
+    ///     and each part's allocation and entries.
     /// Why:
     ///     The budget share is justified by measuring a built table instead of guessing,
     ///     and this estimate counts every stored key-and-gain pair plus part overhead.
@@ -1133,7 +1284,8 @@ impl GainsOfTracksReader {
     ///     including tiny positive ones.
     /// Why:
     ///     A track start reads this handle on its own thread and never waits for the cache actor;
-    ///     not-known is the absence of an entry, never a stored value.
+    ///     not-known is the absence of an entry,
+    ///     never a stored value.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1208,952 +1360,6 @@ impl GainsOfTracksReader {
             }
         };
     }
-}
-
-/// What:
-///     `replace_gain_in_part` builds a new part equal to `part` except the entry at `entry_index`
-///     carries `key` and `gain`.
-/// Why:
-///     A replacement swaps only the part holding the track and shares every other part unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function replaceGainInPart(part: Part, entryIndex: number, key: Uint8Array, gain: number): Part {
-///   const entries = part.entries.slice();
-///   entries[entryIndex] = { key, gain };
-///   return { entries };
-/// }
-/// ```
-fn replace_gain_in_part(
-    part: &Part,
-    entry_index: usize,
-    key: TrackGainKey,
-    gain: f32,
-) -> Arc<Part> {
-    // What:     Allocate the replacement part's entry buffer at exactly the old length.
-    // Why:      The entry count is unchanged and the buffer needs no spare capacity.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries: GainEntry[] = [];
-    // ```
-    let mut entries: Vec<GainEntry> = Vec::with_capacity(part.entries.len());
-    // What:     Walk each old entry with its index, borrowing entries read-only from the part.
-    //           `for (index, entry) in ...enumerate()` is Rust's indexed iterator loop;
-    //           `.iter()` borrows each element and `.enumerate()` pairs it with its position.
-    // Why:      Every entry except the replaced one keeps its exact old key and gain.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // part.entries.forEach((entry, index) => { ... });
-    // ```
-    for (index, entry) in part.entries.iter().enumerate() {
-        // What:     Check whether this position is the entry being replaced.
-        // Why:      Only the matching position receives the new gain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (index === entryIndex) { ... } else { ... }
-        // ```
-        if index == entry_index {
-            // What:     Push the new key and gain at the replaced position.
-            // Why:      The new measurement replaces the old one for this key.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // entries.push({ key, gain });
-            // ```
-            entries.push(GainEntry { key, gain });
-        } else {
-            // What:     Copy the old borrowed entry by value into the new buffer.
-            //           `*entry` dereferences the shared reference to copy the `GainEntry`, which is `Copy`.
-            // Why:      Unchanged entries keep their exact keys and gains.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // entries.push(entry);
-            // ```
-            entries.push(*entry);
-        }
-    }
-    // What:     Return the new immutable part holding the replacement buffer.
-    // Why:      The snapshot swaps this part in while sharing all other parts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { entries };
-    // ```
-    return part_from_entries(entries);
-}
-
-/// What:
-///     `part_from_entries` wraps an owned `Vec<GainEntry>` into an immutable `Arc<Part>` with an exact-size slice.
-/// Why:
-///     Every part built by replacement, insertion, split or rebalance takes the same immutable shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function partFromEntries(entries: GainEntry[]): Part { return { entries }; }
-/// ```
-fn part_from_entries(entries: Vec<GainEntry>) -> Arc<Part> {
-    // What:     Shrink the vector's allocation to its exact length and wrap it in a shared pointer.
-    //           `.into_boxed_slice()` converts the growable `Vec` into a fixed-length owned slice, dropping spare capacity.
-    // Why:      A fixed-length slice holds only the entries and makes the per-part overhead predictable.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { entries };
-    // ```
-    return Arc::new(Part {
-        entries: entries.into_boxed_slice(),
-    });
-}
-
-/// What:
-///     `find_existing_entry(parts: &[Arc<Part>], key: TrackGainKey) -> Option<(usize, usize)>` locates a key
-///     in the sorted non-overlapping parts, returning its `(part index, entry index)` when stored.
-/// Why:
-///     Reads, replacements and removals all need one search over sorted parts and sorted entries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function findExistingEntry(parts: Part[], key: Uint8Array): [number, number] | undefined {
-///   // binary-search parts by first key, then binary-search the chosen part's entries
-/// }
-/// ```
-fn find_existing_entry(
-    parts: &[Arc<Part>],
-    key: TrackGainKey,
-) -> Option<(usize, usize)> {
-    // What:     Return the absent option immediately when there are no parts.
-    // Why:      An empty table stores no key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (parts.length === 0) return undefined;
-    // ```
-    if parts.is_empty() {
-        // What:     Return the absent option.
-        // Why:      No part can hold the key.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
-        return None;
-    }
-    // What:     Start a binary search over part indexes, with `low` inclusive and `high` exclusive.
-    // Why:      Parts are sorted by their first key, so the search finds the rightmost part that could hold the key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let low = 0, high = parts.length;
-    // ```
-    let mut low: usize = 0;
-    // What:     Initialize the exclusive upper bound to the part count.
-    // Why:      The loop narrows toward the first part whose first key is greater than `key`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let high = parts.length;
-    // ```
-    let mut high: usize = parts.len();
-    // What:     Binary-search while the range has more than one candidate.
-    // Why:      Logarithmic search avoids scanning the table's parts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (low < high) { ... }
-    // ```
-    while low < high {
-        // What:     Compute the midpoint without overflowing the sum.
-        // Why:      Half the range narrows the search each iteration.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const middle = low + Math.floor((high - low) / 2);
-        // ```
-        let middle: usize = low + (high - low) / 2;
-        // What:     Compare the candidate part's first entry key with the searched key.
-        // Why:      A part whose first key is at or before the searched key may be the one holding it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (parts[middle].entries[0].key <= key) { ... }
-        // ```
-        if parts[middle].entries[0].key <= key {
-            // What:     Move the lower bound past the midpoint.
-            // Why:      The searched key is at or after this part's first key.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // low = middle + 1;
-            // ```
-            low = middle + 1;
-        } else {
-            // What:     Move the upper bound to the midpoint.
-            // Why:      This part starts after the searched key and cannot hold it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // high = middle;
-            // ```
-            high = middle;
-        }
-    }
-    // What:     Return the absent option when every part starts after the searched key.
-    // Why:      No earlier part can hold a key smaller than the first part's first key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (low === 0) return undefined;
-    // ```
-    if low == 0 {
-        // What:     Return the absent option for a key below the table's first part.
-        // Why:      The key is not stored.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
-        return None;
-    }
-    // What:     Choose the last part whose first key is at or before the searched key.
-    // Why:      Non-overlapping sorted parts mean only this part can contain the key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const partIndex = low - 1;
-    // ```
-    let part_index: usize = low - 1;
-    // What:     Borrow the chosen part's entry list for binary search.
-    // Why:      Entries inside a part are sorted by key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries = parts[partIndex].entries;
-    // ```
-    let entries = &parts[part_index].entries;
-    // What:     Binary-search the entries by key using a closure that returns the ordering.
-    //           `binary_search_by` takes a closure `|entry| return ...`; the `|...|` syntax is a lambda
-    //           and the explicit `return` follows this crate's implicit-return lint.
-    // Why:      One comparison per step finds an exact key without scanning the part.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = binarySearchBy(entries, (entry) => compareBytes(entry.key, key));
-    // ```
-    let found: Result<usize, usize> =
-        entries.binary_search_by(|entry| return entry.key.cmp(&key));
-    // What:     Turn the binary-search result into the present or absent option.
-    // Why:      `Ok` carries the exact entry index and `Err` means the key is not stored there.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return found.ok !== undefined ? [partIndex, found.index] : undefined;
-    // ```
-    return match found {
-        // What:     Wrap the found entry and part indexes into the present option.
-        // Why:      The caller needs both to replace or remove the entry.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Ok(entryIndex) => Some((partIndex, entryIndex))
-        // ```
-        Ok(entry_index) => {
-            // What:     Return both positions in the present option.
-            // Why:      One lookup result serves reads, replacements and removals.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return [partIndex, entryIndex];
-            // ```
-            Some((part_index, entry_index))
-        }
-        // What:     Return the absent option when the key is not in this part.
-        // Why:      A gap between parts means the key is not stored anywhere.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Err(_) => None
-        // ```
-        Err(_) => {
-            // What:     Return the absent option when the key is absent from this part.
-            // Why:      Reads only care whether the key is stored.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return undefined;
-            // ```
-            None
-        }
-    };
-}
-
-/// What:
-///     `find_first_non_startable_entry` scans parts and entries in sorted order for the first stored key
-///     that is not in `startable_keys`.
-/// Why:
-///     At the bound this entry leaves first, so tracks that can start next keep their gains longer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firstNonStartable(parts: Part[], startableKeys: Uint8Array[]): [number, number] | undefined {
-///   for (const [partIndex, part] of parts.entries())
-///     for (const [entryIndex, entry] of part.entries.entries())
-///       if (!startableKeys.includes(entry.key)) return [partIndex, entryIndex];
-///   return undefined;
-/// }
-/// ```
-fn find_first_non_startable_entry(
-    parts: &[Arc<Part>],
-    startable_keys: &[TrackGainKey],
-) -> Option<(usize, usize)> {
-    // What:     Walk each part with its index, borrowing the part list read-only.
-    // Why:      The first non-startable entry in sorted order is a deterministic eviction victim.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let partIndex = 0; partIndex < parts.length; partIndex++) { ... }
-    // ```
-    for (part_index, part) in parts.iter().enumerate() {
-        // What:     Walk each entry of this part with its index.
-        // Why:      The scan may find a non-startable entry inside any part.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (let entryIndex = 0; entryIndex < part.entries.length; entryIndex++) { ... }
-        // ```
-        for (entry_index, entry) in part.entries.iter().enumerate() {
-            // What:     Test whether this entry's key is absent from the sorted startable list.
-            // Why:      An absent key means the track cannot start next and leaves first at the bound.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (binarySearch(startableKeys, entry.key) < 0) return [partIndex, entryIndex];
-            // ```
-            if startable_keys.binary_search(&entry.key).is_err() {
-                // What:     Return the found entry's part and entry indexes.
-                // Why:      The caller removes exactly this entry before inserting the new key.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return [partIndex, entryIndex];
-                // ```
-                return Some((part_index, entry_index));
-            }
-        }
-    }
-    // What:     Return the absent option when every stored entry is startable or the table is empty.
-    // Why:      The caller then handles the all-startable or empty case.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return undefined;
-    // ```
-    return None;
-}
-
-/// What:
-///     `insert_entry(parts: &mut Vec<Arc<Part>>, key: TrackGainKey, gain: f32)` inserts an absent key in sorted order,
-///     splitting the receiving part into two halves when it grows past `PART_ENTRIES`.
-/// Why:
-///     One insertion copies only the receiving part and keeps every part sorted and bounded in size.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function insertEntry(parts: Part[], key: Uint8Array, gain: number): void {
-///   // find receiving part, insert at its sorted position, split if over PART_ENTRIES
-/// }
-/// ```
-fn insert_entry(
-    parts: &mut Vec<Arc<Part>>,
-    key: TrackGainKey,
-    gain: f32,
-) {
-    // What:     Handle an empty table by creating its first one-entry part.
-    // Why:      There is no existing part to choose or split.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (parts.length === 0) { parts.push({ entries: [{ key, gain }] }); return; }
-    // ```
-    if parts.is_empty() {
-        // What:     Build a one-element array literal holding the new entry.
-        // Why:      The first part starts with exactly this entry.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const entries = [{ key, gain }];
-        // ```
-        let entries: [GainEntry; 1] = [GainEntry { key, gain }];
-        // What:     Push a part built from that array converted to a growable `Vec`.
-        // Why:      The table now has its first sorted part.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // parts.push(partFromEntries(entries));
-        // ```
-        parts.push(part_from_entries(Vec::from(entries)));
-        // What:     Return after creating the first part.
-        // Why:      The insertion is complete.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return;
-    }
-    // What:     Start a binary search over parts to find the last part starting at or before `key`.
-    // Why:      The key belongs beside the part whose range is nearest at or below it, keeping part ranges ordered.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let low = 0, high = parts.length;
-    // ```
-    let mut low: usize = 0;
-    // What:     Initialize the exclusive upper bound to the part count.
-    // Why:      The loop finds the first part starting after `key`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let high = parts.length;
-    // ```
-    let mut high: usize = parts.len();
-    // What:     Binary-search the sorted parts by their first key.
-    // Why:      The search is logarithmic in part count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (low < high) { ... }
-    // ```
-    while low < high {
-        // What:     Compute the midpoint of the current range.
-        // Why:      Each step halves the candidate parts.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const middle = low + Math.floor((high - low) / 2);
-        // ```
-        let middle: usize = low + (high - low) / 2;
-        // What:     Compare the middle part's first key with the inserted key.
-        // Why:      A part starting at or before the key is a candidate receiving part.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (parts[middle].entries[0].key <= key) { ... }
-        // ```
-        if parts[middle].entries[0].key <= key {
-            // What:     Move the lower bound past the midpoint.
-            // Why:      The key is at or after this part's start.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // low = middle + 1;
-            // ```
-            low = middle + 1;
-        } else {
-            // What:     Move the upper bound to the midpoint.
-            // Why:      This part starts after the key.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // high = middle;
-            // ```
-            high = middle;
-        }
-    }
-    // What:     Choose the receiving part index: the part before the first part starting after `key`, or the first part.
-    // Why:      Inserting into a part starting before the key keeps non-overlapping part order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const partIndex = low === 0 ? 0 : low - 1;
-    // ```
-    let part_index: usize = if low == 0 { 0 } else { low - 1 };
-    // What:     Borrow the receiving part's sorted entries for the insertion-position search.
-    // Why:      The new entry goes at the sorted position inside this part.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const oldEntries = parts[partIndex].entries;
-    // ```
-    let old_entries = &parts[part_index].entries;
-    // What:     Find the insertion position inside the receiving part by binary search.
-    // Why:      The part must remain sorted by key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = binarySearchBy(oldEntries, e => compareBytes(e.key, key));
-    // ```
-    let found: Result<usize, usize> =
-        old_entries.binary_search_by(|entry| return entry.key.cmp(&key));
-    // What:     Extract the insertion position from the binary-search error variant.
-    // Why:      The caller guarantees the key is absent, so the sorted insertion point is `Err(position)`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const position = found.index;
-    // ```
-    let position: usize = match found {
-        // What:     Handle a defensively matched existing key by replacing it in place.
-        // Why:      A duplicate key must never add a second entry to the same table.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Ok(existing) => existing
-        // ```
-        Ok(existing) => existing,
-        // What:     Use the error variant's insertion point for an absent key.
-        // Why:      This is the normal path for a new measurement.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Err(insertionPoint) => insertionPoint
-        // ```
-        Err(insertion_point) => insertion_point,
-    };
-    // What:     Allocate a replacement buffer one entry larger than the old part.
-    // Why:      The insertion copies only this part's entries and adds the new one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries: GainEntry[] = [];
-    // ```
-    let mut entries: Vec<GainEntry> = Vec::with_capacity(old_entries.len() + 1);
-    // What:     Copy the old entries before the insertion position into the new buffer.
-    // Why:      Sorted order is preserved before the new key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // entries.push(...oldEntries.slice(0, position));
-    // ```
-    entries.extend_from_slice(&old_entries[..position]);
-    // What:     Push the new entry at the sorted position.
-    // Why:      The new measurement enters the part.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // entries.push({ key, gain });
-    // ```
-    entries.push(GainEntry { key, gain });
-    // What:     Copy the old entries after the insertion position into the new buffer.
-    // Why:      Sorted order is preserved after the new key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // entries.push(...oldEntries.slice(position));
-    // ```
-    entries.extend_from_slice(&old_entries[position..]);
-    // What:     Check whether the part still fits within its fixed maximum size.
-    // Why:      An oversized part must split so one write's part copy stays bounded.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (entries.length <= PART_ENTRIES) { parts[partIndex] = partFromEntries(entries); return; }
-    // ```
-    if entries.len() <= PART_ENTRIES {
-        // What:     Replace the receiving part with the new part holding the inserted entry.
-        // Why:      The table stays sorted and the snapshot can share every other part.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // parts[partIndex] = partFromEntries(entries);
-        // ```
-        parts[part_index] = part_from_entries(entries);
-        // What:     Return after storing the updated part.
-        // Why:      The insertion is complete without a split.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return;
-    }
-    // What:     Compute the split position at the middle of the oversized part.
-    // Why:      Two balanced halves keep future inserts bounded and keep both parts above the minimum.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const splitAt = Math.floor(entries.length / 2);
-    // ```
-    let split_at: usize = entries.len() / 2;
-    // What:     Split off the right half into its own owned vector.
-    // Why:      The two halves become two consecutive sorted parts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rightEntries = entries.splice(splitAt);
-    // ```
-    let right_entries: Vec<GainEntry> = entries.split_off(split_at);
-    // What:     Store the left half in the original part's slot.
-    // Why:      Its keys all sort before the right half's keys.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // parts[partIndex] = partFromEntries(entries);
-    // ```
-    parts[part_index] = part_from_entries(entries);
-    // What:     Insert the right half as the next part in the sorted list.
-    // Why:      Part order stays sorted and every other part is shared unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // parts.splice(partIndex + 1, 0, partFromEntries(rightEntries));
-    // ```
-    parts.insert(part_index + 1, part_from_entries(right_entries));
-}
-
-/// What:
-///     `remove_entry_at(parts: &mut Vec<Arc<Part>>, part_index: usize, entry_index: usize) -> bool` removes one entry,
-///     dropping an emptied part and rebalancing an underfilled part, returning whether an entry was removed.
-/// Why:
-///     Dropping a track removes only its part's entry while keeping the part list compact for bounded write cost.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeEntryAt(parts: Part[], partIndex: number, entryIndex: number): boolean {
-///   // rebuild the part without that entry, drop if empty, rebalance if underfull
-/// }
-/// ```
-fn remove_entry_at(
-    parts: &mut Vec<Arc<Part>>,
-    part_index: usize,
-    entry_index: usize,
-) -> bool {
-    // What:     Borrow the targeted part's entries read-only to copy them around the removed position.
-    // Why:      The new part keeps every other entry in sorted order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const oldEntries = parts[partIndex].entries;
-    // ```
-    let old_entries = &parts[part_index].entries;
-    // What:     Return false when the requested entry position is outside the part.
-    // Why:      Defensive guard against an impossible index keeps the entry count accurate.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (entryIndex >= oldEntries.length) return false;
-    // ```
-    if entry_index >= old_entries.len() {
-        // What:     Report that nothing was removed.
-        // Why:      The caller leaves the snapshot unchanged.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return false;
-        // ```
-        return false;
-    }
-    // What:     Allocate the replacement buffer one entry shorter than the old part.
-    // Why:      Only the affected part is copied; every other part stays shared.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries = [];
-    // ```
-    let mut entries: Vec<GainEntry> = Vec::with_capacity(old_entries.len() - 1);
-    // What:     Copy entries before the removed position.
-    // Why:      Their sorted order is unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // entries.push(...oldEntries.slice(0, entryIndex));
-    // ```
-    entries.extend_from_slice(&old_entries[..entry_index]);
-    // What:     Copy entries after the removed position, skipping the removed entry entirely.
-    // Why:      The removed key disappears from the part.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // entries.push(...oldEntries.slice(entryIndex + 1));
-    // ```
-    entries.extend_from_slice(&old_entries[entry_index + 1..]);
-    // What:     Check whether the part became empty.
-    // Why:      An empty part has no key range and must leave the part list.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (entries.length === 0) { parts.splice(partIndex, 1); return true; }
-    // ```
-    if entries.is_empty() {
-        // What:     Remove the empty part from the part-pointer list.
-        // Why:      An empty part would break the first-key range search.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // parts.splice(partIndex, 1);
-        // ```
-        parts.remove(part_index);
-        // What:     Report that the entry was removed.
-        // Why:      The caller subtracts one from the entry count.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return true;
-        // ```
-        return true;
-    }
-    // What:     Replace the affected part with the new shorter part.
-    // Why:      The snapshot shares all other parts unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // parts[partIndex] = partFromEntries(entries);
-    // ```
-    parts[part_index] = part_from_entries(entries);
-    // What:     Rebalance the part list when the part fell below its minimum occupancy.
-    // Why:      Keeping parts from becoming tiny bounds the part-pointer list a future write copies.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // rebalanceUnderfilledPart(parts, partIndex);
-    // ```
-    rebalance_underfilled_part(parts, part_index);
-    // What:     Report that one entry was removed.
-    // Why:      The caller updates its entry count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return true;
-    // ```
-    return true;
-}
-
-/// What:
-///     `rebalance_underfilled_part` merges or balances `parts[index]` with one adjacent part
-///     when the part holds fewer than `MIN_PART_ENTRIES` entries.
-/// Why:
-///     Keeping parts at least a quarter full bounds the number of parts a snapshot holds and keeps one write's pointer copy small.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rebalanceUnderfilledPart(parts: Part[], index: number): void {
-///   if (parts.length <= 1 || parts[index].entries.length >= MIN_PART_ENTRIES) return;
-///   // combine with next or previous neighbor; merge when it fits, otherwise split evenly
-/// }
-/// ```
-fn rebalance_underfilled_part(
-    parts: &mut Vec<Arc<Part>>,
-    index: usize,
-) {
-    // What:     Return when there is only one part, because it has no neighbor to rebalance with.
-    // Why:      A single underfilled part is the whole table and needs no merge.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (parts.length <= 1) return;
-    // ```
-    if parts.len() <= 1 {
-        // What:     Leave the single part as it is.
-        // Why:      There is no neighboring part to combine with.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return;
-    }
-    // What:     Return when the part still meets the minimum occupancy.
-    // Why:      Balanced parts need no rebuild.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (parts[index].entries.length >= MIN_PART_ENTRIES) return;
-    // ```
-    if parts[index].entries.len() >= MIN_PART_ENTRIES {
-        // What:     Keep the part unchanged.
-        // Why:      Its occupancy is healthy.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return;
-    }
-    // What:     Choose the next part as neighbor, or the previous part when this is the last part.
-    // Why:      Every part needs one adjacent neighbor to combine with.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const neighborIndex = index + 1 < parts.length ? index + 1 : index - 1;
-    // ```
-    let neighbor_index: usize = if index + 1 < parts.len() { index + 1 } else { index - 1 };
-    // What:     Order the two indexes so the left part comes first in key order.
-    // Why:      The combined sorted entries must preserve part order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const leftIndex = Math.min(index, neighborIndex), rightIndex = Math.max(index, neighborIndex);
-    // ```
-    let left_index: usize = if index < neighbor_index { index } else { neighbor_index };
-    // What:     Name the right part's index in sorted order.
-    // Why:      Concatenating left then right keeps the combined entries sorted.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rightIndex = Math.max(index, neighborIndex);
-    // ```
-    let right_index: usize = if index < neighbor_index { neighbor_index } else { index };
-    // What:     Allocate one buffer sized for both parts' entries together.
-    // Why:      The rebalance copies only these two neighboring parts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const combined = [];
-    // ```
-    let mut combined: Vec<GainEntry> = Vec::with_capacity(
-        parts[left_index].entries.len() + parts[right_index].entries.len(),
-    );
-    // What:     Append the left part's entries first.
-    // Why:      Left keys sort before right keys.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // combined.push(...parts[leftIndex].entries);
-    // ```
-    combined.extend_from_slice(&parts[left_index].entries);
-    // What:     Append the right part's entries second.
-    // Why:      The combined vector is sorted by key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // combined.push(...parts[rightIndex].entries);
-    // ```
-    combined.extend_from_slice(&parts[right_index].entries);
-    // What:     Check whether both parts' entries fit into one fixed-size part.
-    // Why:      When they fit, merging removes one part from the list.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (combined.length <= PART_ENTRIES) { ... }
-    // ```
-    if combined.len() <= PART_ENTRIES {
-        // What:     Store the merged entries in the left part's slot.
-        // Why:      The left position keeps key order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // parts[leftIndex] = partFromEntries(combined);
-        // ```
-        parts[left_index] = part_from_entries(combined);
-        // What:     Remove the now-empty right part's slot from the list.
-        // Why:      The merged part holds both ranges and the list stays sorted.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // parts.splice(rightIndex, 1);
-        // ```
-        parts.remove(right_index);
-        // What:     Return after merging.
-        // Why:      No further rebalancing is needed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return;
-    }
-    // What:     Compute the middle split of the combined entries when one part cannot hold them all.
-    // Why:      Splitting evenly restores both parts above the minimum occupancy.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const splitAt = Math.floor(combined.length / 2);
-    // ```
-    let split_at: usize = combined.len() / 2;
-    // What:     Split off the right half into its own vector.
-    // Why:      Two balanced parts replace the underfilled and neighbor parts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rightEntries = combined.splice(splitAt);
-    // ```
-    let right_entries: Vec<GainEntry> = combined.split_off(split_at);
-    // What:     Store the left half in the left slot.
-    // Why:      Its keys sort before the right half.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // parts[leftIndex] = partFromEntries(combined);
-    // ```
-    parts[left_index] = part_from_entries(combined);
-    // What:     Store the right half in the right slot.
-    // Why:      Both parts now stay within the maximum and above the minimum.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // parts[rightIndex] = partFromEntries(rightEntries);
-    // ```
-    parts[right_index] = part_from_entries(right_entries);
-}
-
-/// What:
-///     `snapshot_held_bytes` estimates the heap bytes one snapshot holds:
-///     its own shared allocation, its part-pointer vector, and each part's allocation and entries.
-/// Why:
-///     The test measures a built table with this estimate and proves the reserved bytes per track cover it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function snapshotHeldBytes(snapshot: TableSnapshot): number {
-///   let total = 2 * 8 + sizeOf(TableSnapshot) + snapshot.parts.length * 8;
-///   for (const part of snapshot.parts) total += 2 * 8 + sizeOf(Part) + part.entries.length * sizeOf(GainEntry);
-///   return total;
-/// }
-/// ```
-#[cfg(test)]
-fn snapshot_held_bytes(snapshot: &TableSnapshot) -> usize {
-    // What:     Start with the snapshot's own struct bytes and its shared-pointer control block.
-    // Why:      The snapshot allocation itself is part of what the built table holds.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let total = sizeof(TableSnapshot) + 2 * sizeof(usize);
-    // ```
-    let mut total: usize = size_of::<TableSnapshot>() + 2 * size_of::<usize>();
-    // What:     Add the bytes of the part-pointer vector's allocated slots.
-    // Why:      One write copies this pointer list, so its size counts toward the table's memory.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // total += snapshot.parts.length * sizeof(Arc<Part>);
-    // ```
-    total += snapshot.parts.capacity() * size_of::<Arc<Part>>();
-    // What:     Walk every part and add its share of the held bytes.
-    // Why:      Per-part allocations and entry buffers account for the rest of the table.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const part of snapshot.parts) { total += ...; }
-    // ```
-    for part in &snapshot.parts {
-        // What:     Add this part's struct, shared-pointer control block, and entry buffer bytes.
-        // Why:      These allocations hold the sorted key-and-gain entries.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // total += sizeof(Part) + 2 * sizeof(usize) + part.entries.length * sizeof(GainEntry);
-        // ```
-        total += size_of::<Part>() + 2 * size_of::<usize>();
-        // What:     Add the exact entry payload bytes for this part.
-        // Why:      Each entry is the eight-byte key plus four-byte gain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // total += part.entries.length * 12;
-        // ```
-        total += part.entries.len() * size_of::<GainEntry>();
-    }
-    // What:     Return the summed snapshot bytes.
-    // Why:      The measurement test divides this by the track count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return total;
-    // ```
-    return total;
 }
 
 /// What:

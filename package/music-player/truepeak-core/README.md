@@ -146,7 +146,10 @@ so playback cannot overflow the converter.
    any number of threads read without a lock or a message to the writer.
    The table holds only a key and a four-byte gain per track,
    puts the entries of tracks that can start next ahead of others when its share of the cache cap fills,
-   and writes one measurement by copying only the affected part and the part-pointer list.
+   writes one measurement by copying only the affected part and the part-pointer list,
+   and writes a slice of measurements with `record_batch` by merging them into the sorted parts once and publishing one snapshot.
+   At the bound a non-startable batch stops adding when the table is full instead of churning other non-startable entries,
+   while a startable key in a batch still replaces a non-startable entry.
 - `KeystoreNoticeDecider`,
    `KeystoreNoticeEvent`,
    `KeystoreScreenRows`,
@@ -262,6 +265,16 @@ and clear.
 Each snapshot holds fixed-size sorted parts of twelve-byte entries (an eight-byte key and a four-byte `f32` gain),
 and a write copies only the part it touches plus the part-pointer list,
 not the whole table.
+`record_batch` takes many `(key, gain)` pairs in input order,
+keeps the last gain of a repeated key,
+merges their insertions,
+replacements,
+and removals into the sorted parts once,
+and publishes one snapshot for the whole batch.
+At the bound a non-startable batch stops adding when the table is full instead of evicting other non-startable entries,
+while a startable key in a batch still replaces a non-startable entry.
+A release-build fill of 1,000,000 keys hashed from distinct track paths in 1,024-key slices took 1,245 ms on 2026-12-22
+(`gains_of_tracks_held_in_memory::tests::measure_filling_a_million_keys_in_slices_of_1024`, run with `cargo nextest run --release --all-features --run-ignored only`).
 `GainsOfTracksReader` handles read a gain on any thread without a lock or a message to the actor,
 returning the gain or not known;
 not known is the absence of a key,

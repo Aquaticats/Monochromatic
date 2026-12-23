@@ -114,7 +114,8 @@ pub struct Split {
     /// Why:
     ///     The table's entry bound is its share of the cache cap divided by the measured size per track;
     ///     one eighth of the maximum 100 MiB cap is 12.5 MiB (13,107,200 bytes),
-    ///     and the built 4,500-track table measured 54,368 bytes, 12.081 bytes per track,
+    ///     and the built 4,500-track table measured 54,368 bytes,
+    ///     12.081 bytes per track,
     ///     so the reserved 13 bytes per track let that share hold a million tracks.
     ///
     /// In TS you'd write (pseudocode):
@@ -128,7 +129,8 @@ pub struct Split {
 /// What:
 ///     `pub fn split(cap: usize) -> Split`.
 /// Why:
-///     Centralizes the ratios so `Cache`, `Library` and the in-memory gain table never drift apart,
+///     Centralizes the ratios so `Cache`,
+/// `Library` and the in-memory gain table never drift apart,
 ///     and every named share including the gain table adds up to no more than `cap`.
 ///
 /// In TS you'd write (pseudocode):
