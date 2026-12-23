@@ -87,8 +87,12 @@ pub(crate) enum Read {
     },
     /// Refresh the catalog's listing for paths that a watcher reported changed.
     RefreshListings {
-        /// Paths whose current metadata should replace their catalog listing.
-        paths: Vec<PathBuf>,
+        /// Each path with the listing metadata the sender just read,
+        /// `None` when the file is gone.
+        /// The sender reads it so that the actor,
+        /// which other threads wait for,
+        /// never waits for a drive here.
+        listed: Vec<(PathBuf, Option<truepeak_core::PrivacyCacheListed>)>,
     },
     /// Replace the tracks that can start next and queue their gain-table fill.
     SetStartableTracks {

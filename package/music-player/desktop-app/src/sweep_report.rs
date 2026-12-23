@@ -118,6 +118,10 @@ pub enum SweepReport {
     Unreadable {
         /// Generation of the queue load that started the sweep.
         generation: u64,
+        /// The version of each failed file,
+        /// in the order of `files`,
+        /// read by the sweep so that the controller's thread does not ask the drive.
+        versions: Vec<Option<u64>>,
         /// Each failed file.
         files: Vec<PathBuf>,
     },

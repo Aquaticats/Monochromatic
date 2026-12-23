@@ -250,7 +250,7 @@ impl ActorState {
         // ```
         let mut gain_updates: Vec<(PathBuf, Option<(f32, truepeak_core::DecisionKind)>)> = Vec::new();
         for item in batch {
-            match self.fresh_listing_and_update_changed(&item.path) {
+            match self.fresh_listing_and_update_changed(&item.path, crate::peakcache::listed_from_path(&item.path)) {
                 Some((meta, changed)) => {
                     if changed {
                         self.refreshed_listings.insert(item.path.clone(), meta.clone());

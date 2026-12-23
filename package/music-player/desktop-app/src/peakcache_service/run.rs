@@ -150,8 +150,8 @@ pub(super) fn run(
                     paths,
                 } => actor.remove_listings(&paths),
                 Read::RefreshListings {
-                    paths,
-                } => actor.refresh_listings(&paths),
+                    listed,
+                } => actor.refresh_listings(listed),
                 Read::SetStartableTracks {
                     current,
                     page_anchor,

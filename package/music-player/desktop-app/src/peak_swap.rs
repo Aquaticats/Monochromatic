@@ -521,8 +521,12 @@ fn spawn_current_track_measurement(
             // ```ts
             // try { sender.send({ generation, gain: decision.gain, path, decision }); } catch {}
             // ```
+            // The file is looked at again here, on the measuring thread: a result for a file that changed while it
+            // was measured carries no version, so the controller's thread need not ask the drive about it.
+            let unchanged: Option<u64> =
+                fingerprint.filter(|before| return peakcache::fingerprint(&path) == Some(*before));
             let _ = sender.send(PeakGainResult {
-                fingerprint,
+                fingerprint: unchanged,
                 generation,
                 gain: decision.gain,
                 path,

@@ -973,20 +973,17 @@ impl Controller {
                 generation = self.analysis_generation,
                 "refresh sweep started"
             );
-            // What:     Ask the cache actor to restat these watched paths before the sweep checks exactness or writes.
+            // What:     The paths whose listing is read again, as an owned list the thread can keep.
             // Why:      A replaced file's fresh size and time must replace its old scan listing and old dirty decision.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.peaks.refreshListings(tracks);
+            // const refreshPaths = refreshExtra ?? [...tracks];
             // ```
-            let refresh_paths: &[PathBuf] = match refresh_extra.as_deref() {
+            let refresh_paths: Vec<PathBuf> = match refresh_extra {
                 Some(extra) => extra,
-                None => &tracks,
+                None => tracks.clone(),
             };
-            if !refresh_paths.is_empty() {
-                self.peaks.refresh_listings(refresh_paths);
-            }
             // What:     `spawn_queue_measurement(SweepJob { ... });` starts the background sweep. `SweepJob { ... }` builds a record with
             //           every field named: a bare name (`tracks`, `listed`, `announce`) is shorthand for `name: name`; `current: selected`
             //           names a field and a different variable; `cache: self.peaks.clone()` copies the handle to the cache (a cheap copy of
@@ -1004,7 +1001,7 @@ impl Controller {
             // spawnQueueMeasurement({ tracks, current: selected, cache: this.peaks, sink: this.sweepSink, generation: this.analysisGeneration,
             //   gate: SweepGate.shared(), claims: this.sweepClaims, quiet: true, listed, announce, refreshId: current.id });
             // ```
-            spawn_queue_measurement(SweepJob {
+            let job: SweepJob = SweepJob {
                 tracks,
                 current: selected,
                 cache: self.peaks.clone(),
@@ -1021,6 +1018,22 @@ impl Controller {
                 on_measured: self.music_folder_start.measure_notify.clone(),
                 private_levels: Arc::clone(&self.music_folder_start.private_levels),
                 known_facts: Arc::clone(&self.music_folder_start.known_facts),
+            };
+            // What:     A thread reads the listings from the drive, hands them to the cache, then starts the sweep. `move ||`
+            //           is a closure that takes ownership of what it names.
+            // Why:      Reading asks the drive, which this thread must not wait for; the listings still reach the cache
+            //           before the sweep asks it anything. The coalescer runs one refresh at a time, so no pile grows.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // void (async () => { await peaks.refreshListings(refreshPaths); spawnQueueMeasurement(job); })();
+            // ```
+            let cache = self.peaks.clone();
+            let _detached = std::thread::spawn(move || {
+                if !refresh_paths.is_empty() {
+                    cache.refresh_listings(&refresh_paths);
+                }
+                spawn_queue_measurement(job);
             });
         }
     }

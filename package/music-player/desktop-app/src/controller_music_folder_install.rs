@@ -25,7 +25,7 @@ impl Controller {
         if let Some(state) = answer.last_listening_state.as_ref() {
             let in_folder: (Option<PathBuf>, f64) =
                 (Some(path_from_below_root(root, &state.path)), state.position_secs);
-            let session_is_newer: bool = place.same_library(root)
+            let session_is_newer: bool = answer.saved_folder_is_opened
                 && i128::from(place.written_at_nanos.unwrap_or(0)) > state.written_at_nanos;
             if !session_is_newer {
                 return in_folder;
@@ -39,7 +39,7 @@ impl Controller {
             return in_folder;
         }
         if place.written_at_nanos.is_some() {
-            let saved_matches: bool = place.same_library(root)
+            let saved_matches: bool = answer.saved_folder_is_opened
                 && match (place.saved_track(root), selected.as_ref()) {
                     (Some(saved), Some(chosen)) => {
                         let chosen_abs: PathBuf = if chosen.is_relative() {

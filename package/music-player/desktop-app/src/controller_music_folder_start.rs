@@ -16,12 +16,13 @@ impl Controller {
         volume: f32,
         playback_mode: PlaybackMode,
     ) -> bool {
-        let Some(request) = self.open_request(&root) else {
+        let Some(mut request) = self.open_request(&root) else {
             return false;
         };
         self.flush_listening_state_now();
         self.reset_listening_for_library();
         let place: SessionPlace = SessionPlace::load();
+        request.saved_folder = place.source_root.clone();
         self.volume = volume;
         self.restore_run = None;
         self.restore_notice_wait = None;
@@ -63,12 +64,13 @@ impl Controller {
         select: Option<PathBuf>,
         play: bool,
     ) -> bool {
-        let Some(request) = self.open_request(root) else {
+        let Some(mut request) = self.open_request(root) else {
             return false;
         };
         self.flush_listening_state_now();
         self.reset_listening_for_library();
         let place: SessionPlace = SessionPlace::load();
+        request.saved_folder = place.source_root.clone();
         self.restore_run = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));

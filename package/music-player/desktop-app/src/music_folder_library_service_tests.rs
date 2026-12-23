@@ -73,6 +73,7 @@ fn base_request(tree: &TempTree, opened: &Path, app: &Path) -> OpenRequest {
     let home = tree.path("home");
     fs::create_dir_all(&home).expect("home fixture");
     return OpenRequest {
+        saved_folder: None,
         opened_folder: opened.to_path_buf(),
         app_folder: app.to_path_buf(),
         home_folder: home,
@@ -271,6 +272,7 @@ fn child_process_stops_between_note_and_write() {
         on_cache_operation: None,
     });
     let request = OpenRequest {
+        saved_folder: None,
         opened_folder: std::path::PathBuf::from(opened),
         app_folder: std::path::PathBuf::from(app),
         home_folder: std::path::PathBuf::from(home),

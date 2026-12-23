@@ -238,9 +238,15 @@ impl Controller {
                 PendingPeakStatus::Closed => continue,
                 PendingPeakStatus::Ready(result) => result,
             };
+            // The measuring thread already dropped the version of a file that changed under it.
+            // A failure recorded for another version stays: this result says nothing about that one.
+            let failed_as_another_version: bool =
+                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable)
+                    .get(&result.path)
+                    .is_some_and(|failed| return *failed != result.fingerprint);
             if result.fingerprint.is_some()
                 && self.queue.position_of_path(&result.path).is_some()
-                && result.fingerprint == crate::peakcache::fingerprint(&result.path)
+                && !failed_as_another_version
             {
                 self.publish_decision_measure(&result.path, &result.decision);
             } else {
@@ -338,6 +344,7 @@ impl Controller {
             SweepReport::Unreadable {
                 generation,
                 files,
+                versions,
             } => {
                 if generation != self.analysis_generation {
                     tracing::debug!(
@@ -347,7 +354,7 @@ impl Controller {
                     );
                     return;
                 }
-                self.report_unplayable_once(files);
+                self.report_unplayable_versions(files.into_iter().zip(versions).collect());
             }
         }
     }
@@ -382,6 +389,18 @@ impl Controller {
             let version = crate::peakcache::fingerprint(&file);
             versions.push((file, version));
         }
+        self.report_unplayable_versions(versions);
+    }
+
+    /// Report the files whose failed version was not reported before.
+    /// The versions come with them,
+    /// so this asks the drive nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reportUnplayableVersions(versions: [string, number | undefined][]): void
+    /// ```
+    pub(crate) fn report_unplayable_versions(&self, versions: Vec<(PathBuf, Option<u64>)>) {
         let mut fresh = Vec::new();
         {
             let mut reported =

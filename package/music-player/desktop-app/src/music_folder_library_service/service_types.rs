@@ -63,6 +63,10 @@ pub struct OpenRequest {
     pub home_folder: PathBuf,
     /// The identity every level stored in facts must carry.
     pub identity: CacheIdentity,
+    /// The folder the session file was written for,
+    /// compared with the opened one by the worker:
+    /// resolving a path asks the drive.
+    pub saved_folder: Option<PathBuf>,
 }
 
 /// What opening a desktop library answers.
@@ -87,6 +91,8 @@ pub struct OpenAnswer {
     pub damaged_start: bool,
     /// Whether the own facts file had a newer format version.
     pub newer_format: bool,
+    /// Whether the session's saved folder is the opened one.
+    pub saved_folder_is_opened: bool,
 }
 
 /// The result of one desktop facts write attempt.

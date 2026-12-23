@@ -71,6 +71,7 @@ fn wait_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
 
 fn seed_library(root: &Path, app: &Path, home: &Path, tracks: &[&str], state: Option<(&str, f64, i128)>) {
     let request = OpenRequest {
+        saved_folder: None,
         opened_folder: root.to_path_buf(),
         app_folder: app.to_path_buf(),
         home_folder: home.to_path_buf(),
@@ -762,6 +763,7 @@ fn child_writes_listening_state_after_a_track_change_and_lingers() {
     std::fs::create_dir_all(&root).expect("root");
     std::fs::create_dir_all(&home).expect("home");
     let request = OpenRequest {
+        saved_folder: None,
         opened_folder: root,
         app_folder: app,
         home_folder: home,
@@ -810,6 +812,7 @@ fn a_kill_right_after_a_track_change_keeps_the_last_state() {
     let _ = child.wait();
     assert!(saw, "the child wrote its listening state before the kill");
     let request = OpenRequest {
+        saved_folder: None,
         opened_folder: marker.join("library"),
         app_folder: marker.join("app"),
         home_folder: marker.join("home"),
