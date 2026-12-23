@@ -92,7 +92,7 @@ pub const LEDGER_FILE: &str = ".cargo-shadow-workspace";
 /// `limits.h`),
 /// so twice that is longer than any ledger this tool writes and small enough that a file of another kind is rejected
 /// rather than read.
-const LEDGER_BYTES: usize = 8_192;
+pub(crate) const LEDGER_BYTES: usize = 8_192;
 
 /// The template token the base is cut at.
 const HASH_TOKEN: &str = "{workspace-path-hash}";

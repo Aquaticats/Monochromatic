@@ -2177,6 +2177,8 @@ fn a_dry_run_removes_an_old_working_container_and_judges_its_image() {
 
 //region A build folder goes and its workspace's pin stays
 
+use cargo_shadow::lean_remembered_workspaces::REMEMBERED_FOLDER;
+
 /// A world with an installed nightly that one workspace,
 /// which is no checkout of the repository,
 /// pins,
@@ -2194,7 +2196,7 @@ fn a_world_whose_only_pin_is_behind_a_build_folder() -> (World, PathBuf, PathBuf
 
 /// The text of every record of a remembered workspace in the fixture's state directory.
 fn remembered_workspaces(world: &World) -> Vec<String> {
-    let folder: PathBuf = world.state_directory().join("lean-remembered-workspaces");
+    let folder: PathBuf = world.state_directory().join(REMEMBERED_FOLDER);
     let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
     };
@@ -2301,7 +2303,7 @@ fn a_remembered_workspace_that_may_be_on_a_drive_that_is_not_there_is_not_forgot
 #[test]
 fn a_build_folder_stays_when_its_workspace_cannot_be_remembered() {
     let (world, nightly, _workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
-    std::fs::write(world.state_directory().join("lean-remembered-workspaces"), b"")
+    std::fs::write(world.state_directory().join(REMEMBERED_FOLDER), b"")
         .expect("a file where the records go");
     let printed: String = run_the_steps(&world, "trees,toolchains");
     assert!(tree.exists(), "the folder stays: {printed}");
@@ -2311,6 +2313,29 @@ fn a_build_folder_stays_when_its_workspace_cannot_be_remembered() {
     );
     assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
     assert!(nightly.is_dir());
+}
+
+/// An entry of the list that cannot be read may name any workspace,
+/// so it keeps every nightly;
+/// what a killed write left is neither an entry nor kept.
+#[test]
+fn an_entry_that_names_nothing_keeps_every_nightly_and_a_leftover_of_a_killed_write_goes() {
+    let world: World = make_mount_world();
+    let nightly: PathBuf = add_installed_nightly(&world);
+    // A base that is there and holds something, so no other folder keeps the nightly.
+    std::fs::create_dir_all(base_of(&world).join("toolchain")).expect("the build base");
+    let folder: PathBuf = world.state_directory().join(REMEMBERED_FOLDER);
+    std::fs::create_dir_all(&folder).expect("the list");
+    let leftover: PathBuf = folder.join("cut.1-0.new");
+    std::fs::write(&leftover, b"").expect("a write that was never renamed");
+    std::fs::write(folder.join("broken"), b"").expect("an entry that names nothing");
+    let printed: String = run_the_steps(&world, "trees,toolchains");
+    assert!(!leftover.exists(), "{printed}");
+    assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
+    assert!(nightly.is_dir());
+    std::fs::remove_file(folder.join("broken")).expect("a person removes it");
+    let after: String = run_the_steps(&world, "trees,toolchains");
+    assert!(started(&world).contains("toolchain uninstall"), "{after}");
 }
 
 /// A ledger that is there and cannot be read hides which workspace to remember,

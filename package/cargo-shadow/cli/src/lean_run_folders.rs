@@ -43,6 +43,11 @@ use crate::lean_policy::{
     SMALL_DRIVE_BOUND_MULTIPLE,
 };
 /// The run's report type and options.
+/// The workspaces written down before their folders go.
+use crate::lean_remembered_workspaces::{
+    HeldBack,
+    remember_before_removal,
+};
 use crate::lean_run::{
     MechanismReport,
     RunOptions,
@@ -55,7 +60,13 @@ use crate::lean_run_report::{
     total_bytes,
 };
 /// The base path type.
-use std::path::Path;
+use std::{
+    collections::HashSet,
+    path::{
+        Path,
+        PathBuf,
+    },
+};
 
 /// What:
 /// `fn free_text(bytes: Option<u64>) -> String` writes a free-room reading or says it was not readable.
@@ -123,6 +134,37 @@ fn folder_note(outcome: &FolderOutcome) -> Option<String> {
         }
         FolderVerdict::Removed { .. } | FolderVerdict::Keep(_) => None,
     };
+}
+
+/// What:
+/// `fn held_note(lines, held)` names the build folders that stay because their workspace was not written down.
+/// Why:
+/// A folder that stays for this would otherwise stay with no line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldNote(lines: string[], held: [string, string][]): void
+/// ```
+fn held_note(
+    lines: &mut Vec<String>,
+    held: &[(PathBuf, String)],
+) {
+    for (folder, why) in held.iter().take(FOLDER_EXAMPLES) {
+        lines.push(format!("  kept {}: {why}", folder.display()));
+    }
+    // What: `held.len()` is the length, a `usize` as every length is.
+    // Why: the folders past the examples are counted rather than named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (held.length > FOLDER_EXAMPLES) lines.push(`  and ${held.length - FOLDER_EXAMPLES} more`)
+    // ```
+    if held.len() > FOLDER_EXAMPLES {
+        lines.push(format!(
+            "  and {} more build folder(s) kept for the same kind of reason",
+            held.len() - FOLDER_EXAMPLES
+        ));
+    }
 }
 
 /// What:
@@ -273,7 +315,7 @@ pub(crate) fn folder_report(
     now: i64,
     deleter: Option<FolderClaimDeleter>,
 ) -> MechanismReport {
-    let listing = match list_trees_with_the_folders_not_listed(base, deadline) {
+    let mut listing = match list_trees_with_the_folders_not_listed(base, deadline) {
         Some(found) => found,
         None => {
             return MechanismReport {
@@ -284,6 +326,28 @@ pub(crate) fn folder_report(
             };
         }
     };
+    // What: `held` is each listed folder the step may not take, with why, after every other folder's workspace was written
+    // down; `retain` keeps the trees the closure answers true for. A dry run takes nothing, so it writes nothing.
+    // Why: the ledger in a folder is the only record of a workspace that is no checkout, and its pin must outlive the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = options.dryRun ? [] : rememberBeforeRemoval(stateDirectory(), listing.trees, deadline)
+    // listing.trees = listing.trees.filter((tree) => !held.some(([folder]) => folder === tree.path))
+    // ```
+    let held: HeldBack = if options.dry_run {
+        Vec::new()
+    } else {
+        remember_before_removal(
+            crate::lean_progress::state_directory().as_deref(),
+            &listing.trees,
+            deadline,
+        )
+    };
+    let held_folders: HashSet<&Path> = held.iter().map(|(folder, _)| return folder.as_path()).collect();
+    listing
+        .trees
+        .retain(|tree| return !held_folders.contains(tree.path.as_path()));
     let drive_total: u64 = total_bytes(base).unwrap_or(0);
     let base_for_room: std::path::PathBuf = base.to_path_buf();
     let free_reader: Box<dyn FnMut() -> Option<u64> + Send> = Box::new(move || {
@@ -321,6 +385,7 @@ pub(crate) fn folder_report(
             started.early.set_aside
         )]
     };
+    held_note(&mut lines, &held);
     listing_note(
         &mut lines,
         &listing.folders_not_listed,

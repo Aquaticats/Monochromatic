@@ -98,6 +98,21 @@ use crate::lean_keyed_folder::{
 use crate::lean_mounts::{
     Absence,
     absence_of,
+    confirmed_gone,
+};
+/// What:
+/// `use crate::lean_remembered_workspaces::{Remembered, read_remembered};` imports the list of workspaces whose build folder
+/// may have gone.
+/// Why:
+/// Their pin files are read like those a ledger leads to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Remembered, readRemembered } from '../lean_remembered_workspaces.ts'
+/// ```
+use crate::lean_remembered_workspaces::{
+    Remembered,
+    read_remembered,
 };
 /// What:
 /// `use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;` imports the variable a checkout's environment file names its toolchain
@@ -332,19 +347,12 @@ pub(crate) fn fallback_settings_path() -> PathBuf {
 /// ```
 pub(super) fn pins_in_workspaces_of(
     base: &Path,
+    seen: &mut HashSet<PathBuf>,
     pins: &mut PinScan,
 ) {
-    // What: `seen` holds the workspace roots already read, so one workspace's files are read once whatever number of trees it has.
-    // Why: a checkout with forty keyed folders would otherwise have its lock read forty times in one pass.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const seen: Set<string> = new Set();
-    // ```
     if pins.out_of_time() {
         return;
     }
-    let mut seen: HashSet<PathBuf> = HashSet::new();
     // What: `absent_file_system_at(base)` asks whether the base itself, or a folder above it, is a mount point a register or a pass
     // names and no file system is mounted at now, and that is asked before the folder the ledgers live in.
     // Why: a bare mount point is an ordinary folder that is there, and whatever a build wrote into it while its file system was away
@@ -455,29 +463,99 @@ pub(super) fn pins_in_workspaces_of(
                     }
                     Ledger::Named(named) => named,
                 };
-                if !seen.insert(root.clone()) {
-                    continue;
-                }
-                // What: `pins_in` reads the lock, the environment record and the two `rust-toolchain` names, which are the four pins a
-                // registered checkout has.
-                // Why: an unregistered clone's only pin is its lock or its environment record, and reading only the two file names
-                // retired its nightly and removed its tree (High 2 of the second-pass read of `0.1.5-alpha.24`).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // pinsIn(root, pins); pinsInMemberDirectories(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
-                // ```
-                pins_in(&root, pins);
+                pins_of_workspace(&root, seen, pins);
                 if pins.out_of_time() {
                     return;
                 }
-                pins_in_member_directories(&root, pins);
-                if pins.out_of_time() {
-                    return;
-                }
-                pins_in_folders_above(&root, pins);
             }
         }
+    }
+}
+
+/// What:
+/// `fn pins_of_workspace(root: &Path, seen: &mut HashSet<PathBuf>, pins: &mut PinScan)` reads every pin file a build in one
+/// workspace could have read,
+/// once for each workspace of a pass.
+/// `&mut HashSet<PathBuf>` is the caller's own set,
+/// lent so this function may add to it.
+/// Why:
+/// A workspace is named by the ledgers of its build folders and by the list of remembered workspaces,
+/// and a checkout with forty keyed folders would otherwise have its lock read forty times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pinsOfWorkspace(root: string, seen: Set<string>, pins: PinScan): void
+/// ```
+fn pins_of_workspace(
+    root: &Path,
+    seen: &mut HashSet<PathBuf>,
+    pins: &mut PinScan,
+) {
+    if !seen.insert(root.to_path_buf()) {
+        return;
+    }
+    // What: `pins_in` reads the lock, the environment record and the two `rust-toolchain` names, which are the four pins a
+    // registered checkout has.
+    // Why: an unregistered clone's only pin is its lock or its environment record, and reading only the two file names
+    // retired its nightly and removed its tree (High 2 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pinsIn(root, pins); pinsInMemberDirectories(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
+    // ```
+    pins_in(root, pins);
+    if pins.out_of_time() {
+        return;
+    }
+    pins_in_member_directories(root, pins);
+    if pins.out_of_time() {
+        return;
+    }
+    pins_in_folders_above(root, pins);
+}
+
+/// What:
+/// `fn pins_in_remembered_workspaces(state: Option<&Path>, seen: &mut HashSet<PathBuf>, pins: &mut PinScan)` reads the pin
+/// files of every workspace written down before its build folder was taken.
+/// Why:
+/// Such a workspace has no ledger left to name it,
+/// and its nightly is in use while the workspace is there.
+/// One that is confirmed gone pins nothing and is skipped;
+/// one that may be on a file system that is not mounted is read,
+/// and `pins_in` then keeps every dated nightly.
+/// An entry that could not be read may name any workspace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pinsInRememberedWorkspaces(state: string | undefined, seen: Set<string>, pins: PinScan): void
+/// ```
+pub(super) fn pins_in_remembered_workspaces(
+    state: Option<&Path>,
+    seen: &mut HashSet<PathBuf>,
+    pins: &mut PinScan,
+) {
+    let remembered: Remembered = read_remembered(state);
+    // What: `for (path, why) in &remembered.not_read` walks borrowed pairs.
+    // Why: each one is named in the line that keeps every dated nightly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [path, why] of remembered.notRead) pins.notRead(path, why)
+    // ```
+    for (path, why) in &remembered.not_read {
+        pins.result.not_read(
+            path,
+            &format!("the list of remembered workspaces was not read whole: {why}"),
+        );
+    }
+    for entry in &remembered.entries {
+        if pins.out_of_time() {
+            return;
+        }
+        if confirmed_gone(&entry.workspace) {
+            continue;
+        }
+        pins_of_workspace(&entry.workspace, seen, pins);
     }
 }
 
