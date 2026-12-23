@@ -16,12 +16,12 @@
 //! keepOnlyTheFillsTree(homePath, slot, record, slotPath);
 //! ```
 
+#[cfg(test)]
 use super::add_proof_tree::{
     digest_for_rollback,
     the_tree_is_kept_line,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::read_fill_tree;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -165,12 +165,14 @@ pub(super) fn the_origin_snapshot_is_the_records(
 ///  a missing digest and a different digest both keep the tree,
 ///  clone,
 ///  snapshot and records.
+#[cfg(test)]
 pub(super) fn keep_only_the_fills_tree(
     home_path: &Path,
     slot: &str,
     record: &BindingRecord,
     slot_path: &Path,
 ) -> Result<(), String> {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::read_fill_tree;
     let recorded: String = match read_fill_tree(home_path, slot, &record.nonce) {
         Ok(Some(digest)) => digest,
         Ok(None) => {

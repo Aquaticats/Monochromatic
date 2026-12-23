@@ -36,7 +36,13 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import { qcow2Header, } from './fixture.qcow2-header.ts';
+import {
+  WAIT_CASE_TIMEOUT_MS,
+  waitForSystemdRunCalls,
+} from './fixture.wait-for-systemd-run-calls.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -73,6 +79,11 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   ),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   ensureWindowsDevToolsTemplate,
   IMAGES,
@@ -84,7 +95,7 @@ const {
   windowsDevToolsPlainFallbackLine,
   windowsDevToolsRecipeOf,
   writeWindowsDevToolsReleaseRecord,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder the stand-in `systemd-run` records its calls in.
@@ -615,30 +626,6 @@ async function systemdRunCalls(): Promise<readonly { readonly accepted: boolean;
 }
 
 /**
- Polls until the stand-in `systemd-run` recorded at least the wanted calls.
-
- @param wanted - fewest calls to wait for
-
- @returns recorded calls
- */
-async function waitForSystemdRunCalls(wanted: number,): Promise<readonly { readonly accepted: boolean; readonly args: readonly string[]; }[]> {
-  /**
-   When this wait gives up unless the calls arrived first.
-   */
-  const deadline = Date.now() + 5_000;
-  for (;;) {
-    // oxlint-disable-next-line no-await-in-loop -- short poll until the detached starts are recorded
-    const calls = await systemdRunCalls();
-    if ((calls.length >= wanted) || (Date.now() >= deadline))
-      return calls;
-    // oxlint-disable-next-line no-await-in-loop -- short wait between polls
-    await new Promise(function wait(resolve,) {
-      setTimeout(resolve, 25,);
-    },);
-  }
-}
-
-/**
  Seeds the plain Windows template the layer stands on.
 
  @param bytes - bytes of the stand-in plain template
@@ -745,7 +732,10 @@ await describe({
           root: REPO_ROOT,
           spec,
         },);
-        const calls = await waitForSystemdRunCalls(1,);
+        const calls = await waitForSystemdRunCalls({
+          atLeast: 1,
+          readCalls: systemdRunCalls,
+        },);
 
         expect(templatePath,).toBe(plainPath,);
         expect(await qemuCalls(),).toEqual([],);
@@ -771,6 +761,7 @@ await describe({
           ),
         ),).toEqual([],);
       },
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
 
     it({
@@ -916,7 +907,10 @@ await describe({
             spec,
           },),
         ],);
-        const calls = await waitForSystemdRunCalls(2,);
+        const calls = await waitForSystemdRunCalls({
+          atLeast: 2,
+          readCalls: systemdRunCalls,
+        },);
 
         expect(answers,).toEqual([
           plainPath,
@@ -931,6 +925,7 @@ await describe({
         expect(calls[0]?.args,).toContain('--unit=mvm-windows-dev-tools-bake-windows',);
         expect(calls[1]?.args,).toContain('--unit=mvm-windows-dev-tools-bake-windows',);
       },
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
 
     it({
@@ -975,7 +970,10 @@ await describe({
           root,
           spec,
         },);
-        const calls = await waitForSystemdRunCalls(1,);
+        const calls = await waitForSystemdRunCalls({
+          atLeast: 1,
+          readCalls: systemdRunCalls,
+        },);
 
         expect(answer,).toBe(plainPath,);
         expect(calls.filter(function accepted(call,) {
@@ -987,6 +985,7 @@ await describe({
         expect(logged.join('\n',),).toContain(plainPath,);
         expect(await readdir(IMAGES_DIR,),).toEqual(['template-windows.qcow2',]);
       },
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
 
     it({

@@ -16,6 +16,9 @@ use std::fs::File;
 /// Imports the path type that names the probed file.
 use std::path::Path;
 
+/// Imports the channel layout,
+/// whose number of channels the header reports.
+use symphonia::core::audio::Channels;
 /// Imports the hint that tells the format probe the file extension.
 use symphonia::core::formats::probe::Hint;
 /// Imports the format options,
@@ -115,7 +118,11 @@ pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
     // Stop here if the selected stream has no audio parameters.
     let params = crate::decode::audio_params_of(track)?;
     // A missing or zero rate leaves both rate and duration unknown.
-    let sample_rate = params.sample_rate.filter(|rate| return *rate > 0);
+    let sample_rate = match params.sample_rate {
+        // A header that states zero says as little as one that states nothing.
+        Some(0) | None => None,
+        Some(rate) => Some(rate),
+    };
     // Only perform the division when both inputs are present.
     let duration_secs = match (track.num_frames, sample_rate) {
         // The number of frames covers all channels together.
@@ -124,7 +131,7 @@ pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
         _ => None,
     };
     // Borrow the layout while counting channels so the reader can keep owning it.
-    let channels = params.channels.as_ref().map(|layout| return layout.count());
+    let channels = params.channels.as_ref().map(Channels::count);
     // Return all available facts together.
     return Some(AudioHeader {
         duration_secs,

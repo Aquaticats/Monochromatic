@@ -22,6 +22,7 @@
 //! const lines = await finishWithGitsOwnCheckout(steps, record, reason);
 //! ```
 
+use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
@@ -31,6 +32,7 @@ use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_the_added_clone,
 };
+use super::add_proof_keep_tree_after_a_late_write::keep_the_tree_if_written_after_the_comparison_at_slot;
 use super::add_proof_kept_clone::{
     KeptCloneFill,
     a_verified_mounted_clone_is_held,
@@ -199,7 +201,7 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
-    keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+    let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
     if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
         let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
             steps,
@@ -210,6 +212,8 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
+    keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
+        .map_err(StepRefusal::refused)?;
     if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
         steps
             .device
@@ -263,6 +267,7 @@ fn run_the_retry_settle(
         origin_inventory_name(steps.route.slot.as_str()).as_str(),
     )?;
     remove_capture(steps.home_path, steps.route.slot.as_str());
+    remove_kept_path(steps.home_path, steps.route.slot.as_str());
     remove_settle_marker(steps.home_path, steps.route.slot.as_str())
         .map_err(StepRefusal::refused)?;
     return Ok(RetrySettleEnd::Retry);

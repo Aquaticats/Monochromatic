@@ -26,6 +26,7 @@ import { pathToFileURL, } from 'node:url';
 
 import spawn, { SubprocessError, } from 'nano-spawn';
 
+import { userCacheHome, } from '../dist/final/node/index.mjs';
 import { writeFixturePriceLists, } from './backend/price-lists/fixture.price-lists.ts';
 import {
   SYSTEMD_RUN_CALLS_FILE,
@@ -33,6 +34,7 @@ import {
   type SystemdRunOutcome,
   systemdRunBody,
 } from './fixture.fake-systemd-run.ts';
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import {
   fixtureSocketListing,
   fixtureUnitProperties,
@@ -541,6 +543,88 @@ export type CliResult = {
 };
 
 /**
+ Builds a child environment whose mvm folders all sit inside a sandbox home,
+ refusing an override that moves one outside.
+
+ @param env - variables a case adds; HOME or XDG values here must stay inside the home
+
+ @param home - sandbox's disposable home
+
+ @returns the home and XDG defaults with `env` applied on top
+
+ @throws Error naming the first mvm folder an override moves outside the home
+
+ @example
+ ```ts
+ const env = checkedSandboxEnvironment({ env: { MVM_VIRSH_COMMAND: '' }, home: sandbox.home });
+ ```
+ */
+export function checkedSandboxEnvironment({
+  env = {},
+  home,
+}: {
+  readonly env?: Readonly<Record<string, string>>;
+  readonly home: string;
+},): Readonly<Record<string, string>> {
+  /**
+   Variables the child receives, its home and XDG folders inside the sandbox's
+   disposable home unless the case names its own.
+   */
+  const childEnv: Readonly<Record<string, string>> = {
+    HOME: home,
+    XDG_CACHE_HOME: join(
+      home,
+      '.cache',
+    ),
+    XDG_DATA_HOME: join(
+      home,
+      '.local',
+      'share',
+    ),
+    XDG_RUNTIME_DIR: home,
+    XDG_STATE_HOME: join(
+      home,
+      '.local',
+      'state',
+    ),
+    ...env,
+  };
+  /**
+   Home the child's mvm computes its data folder under.
+   */
+  const childHome = childEnv.HOME ?? home;
+  /**
+   Cache home the child's mvm computes its images folder under.
+   */
+  const childCacheHome = userCacheHome({
+    home: childHome,
+    xdgCacheHome: childEnv.XDG_CACHE_HOME ?? '',
+  },);
+  assertMvmFoldersInsideHome({
+    home,
+    mvmFolders: {
+      CACHE_DIR: join(
+        childCacheHome,
+        'mvm',
+      ),
+      IMAGES_DIR: join(
+        childCacheHome,
+        'mvm',
+        'images',
+      ),
+      VMS_DIR: join(
+        childHome,
+        '.local',
+        'share',
+        'mvm',
+        'vms',
+      ),
+    },
+  },);
+  return childEnv;
+}
+
+/**
  Runs the built `mvm` with a private home and a `PATH` holding only the sandbox's stand-ins.
 
  @param args - Arguments after `mvm`
@@ -572,6 +656,31 @@ export async function runCli({
   readonly cwd?: string;
   readonly sandbox: Sandbox;
 },): Promise<CliResult> {
+  /**
+   Variables the child receives, its home and XDG folders all inside the
+   sandbox's disposable home unless the case names its own.
+   */
+  const childEnv: Readonly<Record<string, string>> = {
+    MVM_DEV_TOOLS_LOCK_ROOT: sandbox.home,
+    MVM_FAKE_PODMAN_DIR: join(
+      sandbox.home,
+      '.fake-podman',
+    ),
+    MVM_QEMU_IMG_COMMAND: '',
+    MVM_PODMAN_COMMAND: JSON.stringify([
+      process.execPath,
+      join(
+        import.meta.dirname,
+        'fixture.fake-podman.ts',
+      ),
+    ],),
+    MVM_VIRSH_COMMAND: '',
+    PATH: sandbox.bin,
+    ...checkedSandboxEnvironment({
+      env,
+      home: sandbox.home,
+    },),
+  };
   try {
     /**
      Completed run with exit status 0.
@@ -585,26 +694,7 @@ export async function runCli({
       ],
       {
         ...(cwd === undefined ? {} : { cwd, }),
-        env: {
-          HOME: sandbox.home,
-          MVM_DEV_TOOLS_LOCK_ROOT: sandbox.home,
-          MVM_FAKE_PODMAN_DIR: join(
-            sandbox.home,
-            '.fake-podman',
-          ),
-          MVM_QEMU_IMG_COMMAND: '',
-          MVM_PODMAN_COMMAND: JSON.stringify([
-            process.execPath,
-            join(
-              import.meta.dirname,
-              'fixture.fake-podman.ts',
-            ),
-          ],),
-          MVM_VIRSH_COMMAND: '',
-          PATH: sandbox.bin,
-          XDG_RUNTIME_DIR: sandbox.home,
-          ...env,
-        },
+        env: childEnv,
       },
     );
     return {

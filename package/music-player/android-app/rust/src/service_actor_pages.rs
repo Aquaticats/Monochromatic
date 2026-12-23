@@ -32,6 +32,14 @@ impl ActorState {
         listed: &[PrivacyCacheListed],
         screen: Option<(usize, usize)>,
     ) -> PageReply {
+        // What:     Mark the first screen seen on the first page read so preload runs after it.
+        // Why:      Preload is scheduled once after the first screen, not after every startable message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.noteFirstScreen();
+        // ```
+        self.note_first_screen();
         let count = listed.len();
         let mut out: Vec<Option<truepeak_core::Decision>> = vec![None; count];
         if count == 0 {

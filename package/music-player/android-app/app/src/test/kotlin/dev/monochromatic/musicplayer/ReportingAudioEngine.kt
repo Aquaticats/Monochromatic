@@ -18,6 +18,12 @@ class ReportingAudioEngine : AudioEngine {
     /** Every load call in order, as pairs of the URI and the play flag it asked for. */
     val loads: MutableList<Pair<String, Boolean>> = mutableListOf()
 
+    /** Saved-session gain of each load in order, null for an ordinary load, aligned with [loads]. */
+    val loadSavedGains: MutableList<Float?> = mutableListOf()
+
+    /** Gain this fake reports as known for the loaded track, or null when the track is unmeasured. */
+    var knownGainValue: Float? = null
+
     /** Every seek position the controller asked for, in seconds and in order, which a resume case reads. */
     val seeks: MutableList<Double> = mutableListOf()
 
@@ -63,9 +69,10 @@ class ReportingAudioEngine : AudioEngine {
     }
 
     /** Records the load, which starts the playhead at the track's beginning. */
-    override fun load(uri: String, play: Boolean) {
+    override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
         loadedUri = uri
         loads += uri to play
+        loadSavedGains += savedSessionGain
         positionSecValue = 0.0
         if (uri in unreadable) {
             setPlaying(false)
@@ -74,6 +81,9 @@ class ReportingAudioEngine : AudioEngine {
         }
         setPlaying(play)
     }
+
+    /** Reports [knownGainValue] for the loaded track only, or null for any other address. */
+    override fun knownGain(uri: String): Float? = if (uri == loadedUri) knownGainValue else null
 
     /** Starts playback of what is loaded. */
     override fun play() {

@@ -21,9 +21,12 @@
   "policies": {
     // Rewrites Markdown image links that point at LFS-tracked files to the LFS server's immutable object URLs
     // inside the commit transaction, so GitHub renders the image instead of the pointer (issue #476).
-    // The rule list is the policy's default, stated here; `package/ssg/` is excluded because those MDX pages
+    // Sets the line breaks that Markdown and Rust doc comments miss, in the commit itself (issue #6267): it changes the text
+    // and refuses nothing, and a file the linter cannot process is committed as typed.
+    // `--no-enforce-markdown/autofix` skips it for one command.
+    // The rule list is stated here; `package/ssg/` is excluded because those MDX pages
     // resolve images through the site build, not GitHub.
-    "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
+    "markdown/autofix": ["warn", { "rules": ["lfs-image-url", "semantic-line-breaks"], "exclude": ["package/ssg/"] }],
     // The incumbent ran this policy at its default severity (`error`) without the root configuration naming it,
     // because the repository policy plugin registered it. Native policies run only when listed, so it is listed.
     // Refuses a new branch or worktree whose name is too short to say what it is for, judged by its structure and by no

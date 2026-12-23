@@ -83,7 +83,10 @@ export {
   isQuotaExceededRefusal,
   isZoneCapacityRefusal,
   kindOfGcloudCreateFailure,
+  NO_OPTION_QUOTA_REFUSAL,
+  optionQuotaRefusalOf,
   type GcloudCreateFailureKind,
+  type GcloudRegionQuotaRefusal,
 } from './failure.ts';
 /**
  Google Cloud record fields, exposed for built-artifact verification.
@@ -226,8 +229,10 @@ export {
   GCLOUD_CUSTOM_MACHINE_PREMIUM,
   GCLOUD_CUSTOM_VM_TYPE,
   GCLOUD_MEBIBYTES_PER_GIBIBYTE,
+  GCLOUD_NAT_PAIR_HOURLY_USD,
   gcloudOptionsOfAttempts,
   MODELS_TO_TRY,
+  orderGcloudOptionsByStandingNatPairs,
   type GcloudCreateAttempt,
   type GcloudCreateOption,
   type GcloudCreatePlan,
@@ -271,6 +276,19 @@ export {
   quotaRefOf,
   readGcloudQuotaLine,
 } from './quota-read.ts';
+export {
+  gcloudFamilyQuotaLeftOutLine,
+} from './create-failure-messages.ts';
+export {
+  emptyGcloudFamilyQuotaPass,
+  gcloudFamilyQuotaLeavesOptionOut,
+  gcloudMachineFamilyOf,
+  nextGcloudOptionAfterFamilyQuotaRefusal,
+  optionIsLeftOutByGcloudFamilyQuota,
+  recordGcloudFamilyQuotaRefused,
+  type GcloudFamilyQuotaPass,
+  type GcloudRefusedFamilyQuota,
+} from './family-quota-pass.ts';
 export {
   gcloudQuotaAcceptedLine,
   gcloudQuotaWaitStartLine,

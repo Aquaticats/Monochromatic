@@ -92,6 +92,14 @@ import android.os.IBinder
 // ```
 import android.database.ContentObserver
 import dev.monochromatic.musicplayer.core.RescanPlan
+// What:     `import dev.monochromatic.musicplayer.core.Session` brings the pure saved-session value.
+// Why:      the load reads the plain session first and later applies the one whose selection opened from the cache.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Session } from "./core/Session";
+// ```
+import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.UnplayableReport
 import android.os.Handler
 import android.os.Looper
@@ -129,6 +137,33 @@ import androidx.media3.session.MediaSession
 // import { MediaSessionService } from "media3/session";
 // ```
 import androidx.media3.session.MediaSessionService
+
+// What:     `import android.view.ViewConfiguration` holds the device's own touch and key timings.
+// Why:      media3 waits this device's double-tap time before it handles a play/pause key.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ViewConfiguration } from "android/view";
+// ```
+import android.view.ViewConfiguration
+
+// What:     `import androidx.annotation.OptIn` declares that a function knowingly uses media3's unstable API.
+// Why:      `triggerNotificationUpdate` is marked unstable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OptIn } from "androidx/annotation";
+// ```
+import androidx.annotation.OptIn
+
+// What:     `import androidx.media3.common.util.UnstableApi` names the marker of unstable media3 API.
+// Why:      `OptIn` needs the marker it agrees to.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { UnstableApi } from "media3/common/util";
+// ```
+import androidx.media3.common.util.UnstableApi
 
 // What:     `import kotlinx.coroutines.CoroutineScope` pulls in `CoroutineScope`, the
 //           type that bounds the lifetime of a group of coroutines (cancel the scope,
@@ -198,6 +233,15 @@ import kotlinx.coroutines.cancel
 // import { launch } from "kotlinx/coroutines"; // scope.launch { } ~ fire-and-forget async
 // ```
 import kotlinx.coroutines.launch
+
+// What:     `import kotlinx.coroutines.delay` waits inside a coroutine without blocking its thread.
+// Why:      the notification is brought up to date only after media3 has handled a play key.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const delay = (ms: number) => new Promise((done) => setTimeout(done, ms));
+// ```
+import kotlinx.coroutines.delay
 
 // What:     `import kotlinx.coroutines.withContext` imports the coroutine function
 //           `withContext(dispatcher) { ... }`, which runs a block on a given dispatcher
@@ -321,6 +365,40 @@ class PlaybackService : MediaSessionService() {
      * explain its source and use.
      */
     private var sessionRestored: Boolean = false
+
+    // What:     `private var selectionStayedLocked: Boolean = false` records that the saved selection could not open
+    //           because the cache stayed locked during the library load.
+    // Why:      saves must keep the stored sealed selection instead of overwriting it with none while that is true.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private selectionStayedLocked = false;
+    // ```
+    /** Whether the library load left the stored selection unopened because the cache stayed locked. */
+    @Volatile
+    private var selectionStayedLocked: Boolean = false
+
+    // What:     `private var deferredSelectionJob: Job? = null` holds the coroutine waiting for a locked saved
+    //           selection to open after the library load finished.
+    // Why:      a new load or folder pick cancels the old wait, and the service scope cancels it on destroy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private deferredSelectionJob: Job | null = null;
+    // ```
+    /** Job waiting for the saved selection of the current load to unlock, or null when none waits. */
+    private var deferredSelectionJob: Job? = null
+
+    // What:     `private var mediaButtonForegroundPromoted: Boolean = false` records that this service was promoted to
+    //           foreground for a media-button start and the waiting notice is still posted.
+    // Why:      when the Play request resumes nothing no media notification replaces the waiting notice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private mediaButtonForegroundPromoted = false;
+    // ```
+    /** Whether the waiting media-button foreground notice is currently posted by this service. */
+    private var mediaButtonForegroundPromoted: Boolean = false
 
     // What:     `private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)`
     //           declares a private read-only `CoroutineScope` field. The value is built
@@ -662,7 +740,23 @@ class PlaybackService : MediaSessionService() {
         /** Answers a Play request that finds no current track, from the saved session. */
         val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(
             controller = controller,
-            savedSession = { SessionStore.load(this@PlaybackService) },
+            source = ContextSavedSessionSource(this@PlaybackService),
+            onNothingResumed = {
+                // What:     Remove the waiting foreground notice when the request resumed no track.
+                // Why:      no media3 playback replaces that notice, so it must not stay in the notification shade.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (this.mediaButtonForegroundPromoted) {
+                //   this.mediaButtonForegroundPromoted = false;
+                //   removePlaybackResumeNotice(this);
+                // }
+                // ```
+                if (mediaButtonForegroundPromoted) {
+                    mediaButtonForegroundPromoted = false
+                    removePlaybackResumeNotice(this@PlaybackService)
+                }
+            },
         )
         // What:     `val built: MediaSession = MediaSession.Builder(this, brainPlayer).setCallback(...).build()`
         //           declares a read-only `MediaSession` local `built`. `MediaSession.Builder(this, brainPlayer)`
@@ -788,6 +882,85 @@ class PlaybackService : MediaSessionService() {
     override fun onBind(intent: Intent?): IBinder? =
         if (intent?.action == ACTION_LOCAL_BIND) localBinder else super.onBind(intent)
 
+    // What:     `override fun onStartCommand(intent, flags, startId)` promotes a media-button start to the foreground
+    //           before media3 handles the key when the player holds no track.
+    // Why:      its Play request may wait for the cache to unlock, and a service started through
+    //           `startForegroundService` must enter the foreground within the platform's window; a play key for a
+    //           loaded track enters it under the player's own notification, which media3 then brings up to date.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // override onStartCommand(intent, flags, startId): number {
+    //   let loadedPlay = false;
+    //   promoteMediaButtonStart(this, intent, session?.player, () => { loadedPlay = true; }, () => {
+    //     mediaButtonForegroundPromoted = true;
+    //   });
+    //   const answer = super.onStartCommand(intent, flags, startId);
+    //   if (loadedPlay) updateNotificationAfterPlayKey();
+    //   return answer;
+    // }
+    // ```
+    /** Brings a media-button start into the foreground, then lets media3 handle the start command. */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        /** Whether this start is a play key for a loaded track that does not play. */
+        var loadedPlay: Boolean = false
+        // What:     `promoteMediaButtonStart(service = this, ..., onLoadedPlay = { ... }) { ... }` enters the
+        //           foreground when Android expects it; the last function in braces runs for a player without a track.
+        //           The player comes from the session as media3's stable `Player`.
+        // Why:      Android ends an app whose service was started for the foreground and did not enter it in time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // promoteMediaButtonStart(this, intent, session?.player, () => { loadedPlay = true; }, () => {
+        //   mediaButtonForegroundPromoted = true;
+        // });
+        // ```
+        promoteMediaButtonStart(
+            service = this,
+            intent = intent,
+            player = session?.player,
+            onLoadedPlay = { loadedPlay = true },
+        ) {
+            mediaButtonForegroundPromoted = true
+        }
+        // What:     `super.onStartCommand(intent, flags, startId)` lets media3 handle the key event.
+        // Why:      media3 owns the session dispatch and the foreground notification machinery.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = super.onStartCommand(intent, flags, startId);
+        // ```
+        /** Media3's answer to Android about restarting the service. */
+        val answer: Int = super.onStartCommand(intent, flags, startId)
+        if (loadedPlay) {
+            updateNotificationAfterPlayKey()
+        }
+        return answer
+    }
+
+    // What:     `private fun updateNotificationAfterPlayKey()` waits until media3 has handled the key and asks it to
+    //           post its notification again. `scope.launch { ... }` starts work that ends with the service;
+    //           `delay(...)` waits without blocking.
+    // Why:      when the player was refused the audio nothing changes in it, so media3 would post nothing and the
+    //           service would stay in the foreground. media3 waits one double-tap time before it handles a play/pause
+    //           key, in case a second press makes it a skip; two of them leave room for the handling itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private async updateNotificationAfterPlayKey() {
+    //   await wait(2 * ViewConfiguration.getDoubleTapTimeout());
+    //   this.triggerNotificationUpdate();
+    // }
+    // ```
+    /** Has media3 post its notification again, in or out of the foreground, once it has handled a play key. */
+    @OptIn(UnstableApi::class)
+    private fun updateNotificationAfterPlayKey() {
+        scope.launch {
+            delay(PLAY_KEY_HANDLED_DOUBLE_TAPS * ViewConfiguration.getDoubleTapTimeout().toLong())
+            triggerNotificationUpdate()
+        }
+    }
+
     // What:     `fun ensureLibraryLoaded() { ... }` declares a public (Kotlin default)
     //           method, block body, returning `Unit` (void).
     // Why:      Load the library and hand it to the brain, ONCE. Safe to call from both
@@ -847,23 +1020,20 @@ class PlaybackService : MediaSessionService() {
         } else {
             KeystoreNotices.folderOpened()
         }
-        // What:     `val session = SessionStore.load(this)` reads the persisted session (selected
-        //           track URI + settings + position), or the model defaults when none was saved.
-        //           Read UP FRONT, synchronously on the main thread, so the saved settings are
-        //           applied before any repaint or first user interaction can change the controls.
-        // Why:      Both the early settings application and the terminal track restore need the
-        //           saved values. `saveSession` cannot overwrite them before then: its
-        //           `sessionRestored` gate stays closed until the session has been consumed.
+        // What:     `val read: StoredSessionRead = SessionStore.read(this)` reads the persisted session's plain
+        //           values and
+        //           its sealed selection bytes, synchronously on the main thread, without opening the sealed bytes.
+        // Why:      the saved settings apply before any repaint, while the selection opens off the main thread so a
+        //           locked cache neither blocks the main thread nor looks like a store with nothing saved.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const session = SessionStore.load(this);
+        // const read = SessionStore.read(this);
         // ```
-        /**
-         * Defines session value for this music-player component; the TypeScript-oriented notes above explain its
-         * source and use.
-         */
-        val session = SessionStore.load(this)
+        /** The saved session's plain values and sealed selection bytes. */
+        val read: StoredSessionRead = SessionStore.read(this)
+        /** Plain saved session values, whose selection is filled once the cache opens it. */
+        val session: Session = read.session
         // What:     `controller.applySettings(session)` applies the saved shuffle, repeat, and
         //           volume to the controller NOW, before the load starts.
         // Why:      The controls are live during the streaming load, so the saved settings must
@@ -895,6 +1065,15 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // this.loadJob?.cancel();
         // ```
+        // What:     `deferredSelectionJob?.cancel()` stops an older load's saved-selection wait.
+        // Why:      a new load replaces the saved selection target.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.deferredSelectionJob?.cancel(); this.deferredSelectionJob = null;
+        // ```
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
         loadJob?.cancel()
         // What:     `loadJob = scope.launch { ... }` starts a new coroutine on `scope` and
         //           stores its `Job` handle in `loadJob`. `scope.launch { ... }` is the
@@ -915,6 +1094,26 @@ class PlaybackService : MediaSessionService() {
         // });
         // ```
         loadJob = launchLoad {
+            // What:     `val sessionLoader = LibraryLoadSession(controller, read, openNow, awaitOpen)` holds the
+            //           immediate non-waiting open and the later waiting restore for this library load.
+            // Why:      the load finishes while the keystore is still locked, and a locked saved selection restores
+            //           paused later when the cache opens it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const sessionLoader = new LibraryLoadSession(controller, read, openNow, awaitOpen);
+            // ```
+            /** Saved-selection helper for this library load. */
+            val sessionLoader: LibraryLoadSession = LibraryLoadSession(
+                controller = controller,
+                read = read,
+                openNow = { sealed ->
+                    openSelectionNow(context = this@PlaybackService, sealed = sealed)
+                },
+                awaitOpen = { sealed ->
+                    openSelectionAwaitingUnlock(context = this@PlaybackService, sealed = sealed)
+                },
+            )
             // What:     `val outcome = scanner.scan(source = { onBatch -> LibrarySource.load(this, onBatch) },
             //           publish = { built -> controller.reconcileBuilt(built, feedSearch = false) })`
             //           declares a read-only local `outcome` (a `ScanOutcome`) from the `suspend` `scan`.
@@ -962,15 +1161,44 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // const result = this.controller.finishLoad(tracks, session);
             // ```
+            // What:     `val resolved: SessionForLoad = withContext(Dispatchers.IO) { sessionLoader.resolveNow() }`
+            //           resolves the saved selection without waiting for the keystore.
+            // Why:      the library load finishes and sessionRestored flips even while an unreachable keystore
+            //           retries or a keystore call never returns; a locked selection is restored after the load.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const resolved = read.sealedSelection === null ? { session, selectionLocked: false,
+            //   selectionUnusable: false } : await io(() => sessionLoader.resolveNow());
+            // selectionStayedLocked = resolved.selectionLocked;
+            // ```
+            /** Session to restore, with whether its selection stayed locked or could not be opened. */
+            val resolved: SessionForLoad = if (read.sealedSelection != null) {
+                withContext(Dispatchers.IO) { sessionLoader.resolveNow() }
+            } else {
+                SessionForLoad(
+                    session = session,
+                    selectionLocked = false,
+                    selectionUnusable = false,
+                )
+            }
+            selectionStayedLocked = resolved.selectionLocked
+            if (resolved.selectionLocked) {
+                Log.w(LOG_TAG, "library load found the cache locked; keeping the stored selection")
+            } else if (resolved.selectionUnusable) {
+                Log.i(LOG_TAG, "library load found no unlocked cache opening the stored selection")
+            }
+            /** Saved session whose selection is filled when the cache opened it. */
+            val loadSession: Session = resolved.session
             /**
              * Defines result value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
             val result = try {
                 if (final != null) {
-                    controller.finishBuilt(final.built, session, feedSearch = false).also { outcome.complete() }
+                    controller.finishBuilt(final.built, loadSession, feedSearch = false).also { outcome.complete() }
                 } else {
-                    controller.finishLoad(tracks, session)
+                    controller.finishLoad(tracks, loadSession)
                 }
             } finally {
                 outcome.close()
@@ -1005,6 +1233,45 @@ class PlaybackService : MediaSessionService() {
             // ```
             if (result == FinishLoadResult.KeptUserSelectionDuringLoad) {
                 saveSession()
+            }
+            // What:     `if (resolved.selectionLocked) { deferredSelectionJob = scope.launch { ... } }` waits for the
+            //           locked saved selection off the load path.
+            // Why:      the load is already finished and saved; a later unlock restores the saved track paused unless
+            //           a person or the session chose or played something meanwhile.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (resolved.selectionLocked) {
+            //   this.deferredSelectionJob = this.scope.launch(async () => {
+            //     const restored = await sessionLoader.restoreWhenUnlocked();
+            //     if (restored.open.kind !== "locked") this.selectionStayedLocked = false;
+            //     /* log opened/restored or skipped, locked kept, unusable */
+            //   });
+            // }
+            // ```
+            if (resolved.selectionLocked) {
+                deferredSelectionJob = scope.launch {
+                    /** Result of waiting for the locked saved selection and restoring it when it opens. */
+                    val restored: DeferredSelectionRestore = sessionLoader.restoreWhenUnlocked()
+                    if (restored.open !is SelectionOpen.Locked) {
+                        selectionStayedLocked = false
+                    }
+                    when (restored.open) {
+                        is SelectionOpen.Opened -> {
+                            if (restored.restored) {
+                                Log.i(LOG_TAG, "library load restored the saved track after the cache unlocked")
+                            } else {
+                                Log.i(LOG_TAG, "library load skipped the saved track because a newer choice exists")
+                            }
+                        }
+                        SelectionOpen.Locked -> {
+                            Log.i(LOG_TAG, "library load kept the stored selection because the cache stayed locked")
+                        }
+                        SelectionOpen.Unusable -> {
+                            Log.i(LOG_TAG, "library load found no unlocked cache opening the stored selection")
+                        }
+                    }
+                }
             }
             // What:     `Log.i(LOG_TAG, "PlaybackService streamed ${tracks.size} tracks ($result)")`
             //           logs the final count and which terminal path ran (`$result` interpolates
@@ -1045,6 +1312,16 @@ class PlaybackService : MediaSessionService() {
         // this.libraryLoaded = true;
         // ```
         libraryLoaded = true
+        // What:     `selectionStayedLocked = false` clears the locked-cache guard for the newly picked folder.
+        // Why:      a folder pick has no saved selection to keep, and the controller's new state may be saved.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // selectionStayedLocked = false;
+        // ```
+        selectionStayedLocked = false
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
         watchGrantedTree()
         // What:     `PeakSweepScheduler.enqueue(this)` schedules the background peak sweep
         //           (idempotent).
@@ -1398,16 +1675,16 @@ class PlaybackService : MediaSessionService() {
         // if (!this.sessionRestored) return;
         // ```
         if (!sessionRestored) return
-        // What:     `SessionStore.save(this, controller.currentSession())` writes the snapshot.
-        //           `controller.currentSession()` builds a `core.Session` from the live queue +
-        //           engine; `this` is the service `Context`.
-        // Why:      Durably record where the user is, for the next launch's restore.
+        // What:     `SessionStore.save(this, controller.currentSession(), keepLockedSelection = selectionStayedLocked)`
+        //           writes the snapshot and keeps the stored sealed selection while the cache stayed locked.
+        // Why:      Durably record where the user is without overwriting a saved track the locked cache could not open.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // SessionStore.save(this, this.controller.currentSession());
+        // SessionStore.save(this, this.controller.currentSession(),
+        //   { keepLockedSelection: this.selectionStayedLocked });
         // ```
-        SessionStore.save(this, controller.currentSession())
+        SessionStore.save(this, controller.currentSession(), keepLockedSelection = selectionStayedLocked)
     }
 
     // What:     `override fun onDestroy() { ... }` overrides the lifecycle hook Android
@@ -1542,6 +1819,9 @@ class PlaybackService : MediaSessionService() {
 
         /** Time the player gathers files it passes into one notification before posting it. */
         private const val UNPLAYABLE_NOTICE_DELAY_MS: Long = 400L
+
+        /** Double-tap times after which media3 has handled a play key: one it waits for a second press, one to act. */
+        private const val PLAY_KEY_HANDLED_DOUBLE_TAPS: Long = 2L
 
         /**
          * Defines action local bind value for this music-player component; the TypeScript-oriented notes above

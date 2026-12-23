@@ -593,6 +593,7 @@ fn a_forced_start_goes_past_a_plan_it_cannot_read() {
             force: RemovalForce::of_count(count),
             holders: None,
             forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
         })
         .unwrap_or_else(|stop| {
             panic!(
@@ -865,6 +866,7 @@ fn the_resume_met(
             force,
             holders: None,
             forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
         });
     return (started, unmount.asked.get());
 }
@@ -1124,6 +1126,7 @@ fn the_resume_of(
             force,
             holders,
             forced_arm: arm,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
         });
     return (started, unmount, staging);
 }
@@ -1609,6 +1612,7 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
             force: RemovalForce::of_count(2),
             holders: Some(&holders),
             forced_arm: Some(&arm),
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
         });
     let said: String =
         the_resume_refused(started, "the read that refuses stops the removal").message();

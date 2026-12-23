@@ -130,7 +130,7 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # adds the shared `track_fingerprint` (XXH3-64 through `twox-hash`, run-time AVX2/SSE2/NEON
 # selection, no `-C target-feature` flag) that src/peakcache.rs calls; see
 # ../../../doc/decision/music-player-fingerprint-hash.md.
-truepeak-core = { path = "../truepeak-core", features = ["service", "fingerprint"], version = "=0.3.0" }
+truepeak-core = { path = "../truepeak-core", features = ["service", "fingerprint"], version = "=0.4.0" }
 trash = { workspace = true }
 arboard = { workspace = true }
 

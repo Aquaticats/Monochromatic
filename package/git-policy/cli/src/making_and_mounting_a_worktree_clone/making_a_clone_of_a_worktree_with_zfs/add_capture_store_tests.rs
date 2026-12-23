@@ -13,6 +13,7 @@ use super::{
     publish_waiver_marker,
     read_capture,
     remove_capture,
+    unanswered_proof_name,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -222,5 +223,38 @@ fn another_adds_records_are_cleared_and_this_adds_are_kept() {
         "this add's own record stays"
     );
     let _shown: &Path = home.as_path();
+    remove(root.as_path());
+}
+
+/// A new add at the same slot clears another add's unanswered-proof record
+/// and keeps its own.
+#[test]
+fn a_new_add_clears_another_adds_unanswered_proof_record() {
+    let (root, home) = a_home("capture-store-clear-proof");
+    let ours: RequestNonce = RequestNonce::fresh().expect("a nonce");
+    let theirs: RequestNonce = RequestNonce::fresh().expect("another nonce");
+    let path: PathBuf = home.join(unanswered_proof_name("topic"));
+    std::fs::write(
+        path.as_path(),
+        format!("kind=proof-unanswered\nnonce={}\n", theirs.as_str()),
+    )
+    .expect("another add's unanswered-proof record");
+    clear_other_adds_records(home.as_path(), "topic", &ours)
+        .expect("the clearing");
+    assert!(
+        !path.exists(),
+        "another add's unanswered-proof record is gone"
+    );
+    std::fs::write(
+        path.as_path(),
+        format!("kind=proof-unanswered\nnonce={}\n", ours.as_str()),
+    )
+    .expect("this add's unanswered-proof record");
+    clear_other_adds_records(home.as_path(), "topic", &ours)
+        .expect("the second clearing");
+    assert!(
+        path.exists(),
+        "this add's own unanswered-proof record stays"
+    );
     remove(root.as_path());
 }

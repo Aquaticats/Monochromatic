@@ -342,6 +342,14 @@ impl Controller {
             }
             Command::SetPageScope(indices) => {
                 self.queue.set_page_scope(indices);
+                // What:     Tell the actor the new open page's startable tracks without waiting.
+                // Why:      A changed page changes which gains the table fills first.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.tellStartableTracks();
+                // ```
+                self.tell_startable_tracks();
             }
             Command::SetVisibleTracks(indices) => {
                 self.lookup_visible_tracks(&indices);

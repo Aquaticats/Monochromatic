@@ -666,7 +666,7 @@
     },
     "cargo:monochromatic-lint": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.5.2-alpha.35",
+      "version": "0.5.2-alpha.36",
       "route": "archive",
       "bins": [
         "monochromatic-lint"
@@ -677,30 +677,30 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "b14b181130bac925aa6af811611a986976a8a74211aef94058145238adc143de"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.36/monochromatic-lint-0.5.2-alpha.36-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "9fd99bf15617e4bb849c2912fb77d536d17aeb98d0a51e80ad7d1ffbe81efd73"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "9958422459d70578fa06ec8f34c158d55ba74d6e594270077202fc8678ca4f9a"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.36/monochromatic-lint-0.5.2-alpha.36-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "40acec45e46ecc969cab88f513aac1bf2731dfd43f3d7608ffc636d310efb974"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "c771fa6b7a7be6d4e335e4ed414f892f634f3986e3a8f747827d011e8fdc1abe"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.36/monochromatic-lint-0.5.2-alpha.36-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "498d5b68a7aa54c9530d0e9230b523112cdbed95f5d41567d3e168dafd4a684c"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "12b7768df41128c69cc7eefe3bbaac277dcb99206182a62f4bf0355bb4e1d311"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.36/monochromatic-lint-0.5.2-alpha.36-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "4db0ed8e1ce2e3d5c0fceb3304717cd4cc5eba4b9c75f458ba087e6198a38684"
         },
         "macos-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-aarch64-apple-darwin.tar.gz",
-          "sha256": "e832adf9a2f6b53ecefe84b8ffa38ac7f3ec333a23596997561330f9cd28e479"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.36/monochromatic-lint-0.5.2-alpha.36-aarch64-apple-darwin.tar.gz",
+          "sha256": "8b162e872c012a4316435bea44b781ddb2cc8715788bb5631b956a7cc985ed1e"
         }
       }
     },
     "cargo:monochromatic-git-policy-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.6.1-alpha.136",
+      "version": "0.6.1-alpha.137",
       "route": "archive",
       "bins": [
         "monochromatic-git-policy-cli"
@@ -722,12 +722,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.136/monochromatic-git-policy-cli-0.6.1-alpha.136-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "1e2684a834a557af8b8261c9fcb6281e108f9f1dbe85ba621336b21a96a9a863"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.137/monochromatic-git-policy-cli-0.6.1-alpha.137-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "b2b393d5814d298c412b60915da8aabdf2f0e4547ca78f570e80fa2d5aadfeb1"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.136/monochromatic-git-policy-cli-0.6.1-alpha.136-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "a42aeae6b01796f33ad43df1eaf26286b44e51758d50c746b065a7c70ae445a7"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.137/monochromatic-git-policy-cli-0.6.1-alpha.137-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "1f257f19b191f0cae66ef4c7d2b4383519181a67a8cdc455d4fc0e997db7e190"
         }
       }
     },
@@ -1752,5 +1752,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:e809ed512f4c39737752e52a76a38f227168faea0452f628261a5c160547df50"
+  "digest": "sha256:2b72674605eda56201428f6fdd59fa56e718e34a58281ebfdff734d47fb853b7"
 }

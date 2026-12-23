@@ -34,6 +34,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 
@@ -93,6 +95,11 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   FAKE_VIRSH_PATH,
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   IMAGES,
   installedFixedImageTemplates,
@@ -103,7 +110,7 @@ const {
   VIRTIO_WIN_DIGEST,
   VIRTIO_WIN_URL,
   WINFSP_FILENAME,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  The registry's entries with one fixed file to download, which an update always

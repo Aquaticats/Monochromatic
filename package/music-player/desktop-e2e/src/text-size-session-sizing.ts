@@ -37,6 +37,11 @@ const STEP_PX = 1;
 export const SMALLEST_PX = 10;
 
 /**
+ The largest size a stepper reaches: Right stops there.
+ */
+export const LARGEST_PX = 32;
+
+/**
  Pane title size after one press of Right from the default, in pixels.
  */
 export const PANE_TITLE_ONE_RIGHT_PX: number = DEFAULT_PANE_TITLE_PX + STEP_PX;

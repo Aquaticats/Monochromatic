@@ -378,12 +378,17 @@ await describe({
             /**
              What calling the function directly answered.
              */
-            const result = await startAPiRunInAWorktree({
-              options: parseWorktreeLauncherOptions({
-                commandLine: words,
-                checkoutFolder: checkout,
-              },),
+            const parsed = parseWorktreeLauncherOptions({
               commandLine: words,
+              checkoutFolder: checkout,
+            },);
+            const {
+              session,
+              ...options
+            } = parsed;
+            const result = await startAPiRunInAWorktree({
+              options,
+              ...(session === undefined ? {} : { session, }),
             },);
             /**
              The unit command the function asked the unit manager for.

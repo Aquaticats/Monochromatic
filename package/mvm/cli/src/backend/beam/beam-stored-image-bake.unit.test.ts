@@ -32,10 +32,14 @@ import {
 import {
   createSandbox,
   installFakeSystemdRun,
-  systemdRunCalls,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
+import {
+  WAIT_CASE_TIMEOUT_MS,
+  waitForStandInCalls,
+  waitForSystemdRunCalls,
+} from '../../fixture.wait-for-systemd-run-calls.ts';
 import {
   beamCalls,
   beamEnv,
@@ -251,45 +255,6 @@ async function fileExists(path: string,): Promise<boolean> {
   }
 }
 
-/**
- Waits until a predicate over the stand-in's recorded calls is true, or the
- bound passes.
-
- @param check - predicate over recorded calls
-
- @returns whether the predicate became true before the bound
-
- @example
- ```ts
- const arrived = await waitForCalls({ check: (calls) => calls.some(isNew) });
- ```
- */
-async function waitForCalls({
-  check,
-  state,
-}: {
-  readonly check: (calls: readonly (readonly string[])[],) => boolean;
-  readonly state: string;
-},): Promise<boolean> {
-  /**
-   When this wait gives up.
-   */
-  const deadline = Date.now() + 20_000;
-  while (Date.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- one short poll until the stand-in records the awaited call
-    if (check(await beamCalls({ state, },),))
-      return true;
-    // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-    await new Promise(function waitTick(resolve,) {
-      setTimeout(
-        resolve,
-        20,
-      );
-    },);
-  }
-  return false;
-}
-
 //endregion Fixtures
 
 await describe({
@@ -449,14 +414,17 @@ await describe({
           recipe,
           rl: QUIET_LOG,
         },);
-        expect(await waitForCalls({
+        await waitForStandInCalls({
           check: function hasMachine(calls,) {
             return calls.some(function isCreate(call,) {
               return isBeamVmCommand({ call, words: ['new'], },);
             },);
           },
-          state,
-        },),).toBe(true,);
+          missing: 'vm new call',
+          readCalls: function readBeamCalls() {
+            return beamCalls({ state, },);
+          },
+        },);
         /**
          Second bake meeting the standing lock.
          */
@@ -485,7 +453,7 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'a recipe failure removes the machine, leaves no template, and releases the lock',
@@ -637,14 +605,17 @@ await describe({
           rl: QUIET_LOG,
           signal: abort.signal,
         },);
-        expect(await waitForCalls({
+        await waitForStandInCalls({
           check: function hasExec(calls,) {
             return calls.some(function isExec(call,) {
               return isBeamVmCommand({ call, words: ['exec'], },);
             },);
           },
-          state,
-        },),).toBe(true,);
+          missing: 'vm exec call',
+          readCalls: function readBeamCalls() {
+            return beamCalls({ state, },);
+          },
+        },);
         abort.abort();
         /**
          Error the interrupted bake threw.
@@ -671,7 +642,7 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'starts a detached unit and returns without waiting for a slow systemd-run',
@@ -702,37 +673,12 @@ await describe({
         expect(started,).toBe(true,);
         expect(elapsedMs,).toBeLessThan(SLOW_SYSTEMD_RUN_MS,);
         /**
-         When the poll for the recorded detached call gives up.
+         The recorded call's arguments once the detached stand-in wrote them.
          */
-        const deadline = Date.now() + 5_000;
-        /**
-         The recorded call's arguments, or empty when none arrived.
-         */
-        let unitArgs: readonly string[] = [];
-        while (Date.now() < deadline) {
-          /**
-           Recorded fake systemd-run calls so far.
-           */
-          // oxlint-disable-next-line no-await-in-loop -- one short poll until the detached fake records its start
-          const calls = await systemdRunCalls(sandbox,);
-          /**
-           Call naming the Beam bake unit.
-           */
-          const found = calls.find(function isBakeUnit(call,) {
-            return call.args.includes(`--unit=${BEAM_BAKE_UNIT}`,);
-          },);
-          if (found !== undefined) {
-            unitArgs = found.args;
-            break;
-          }
-          // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-          await new Promise(function waitTick(resolve,) {
-            setTimeout(
-              resolve,
-              20,
-            );
-          },);
-        }
+        const unitArgs = await waitForSystemdRunCalls({
+          sandbox,
+          unitName: BEAM_BAKE_UNIT,
+        },);
         expect(unitArgs,).toContain(`--unit=${BEAM_BAKE_UNIT}`,);
         expect(unitArgs,).toContain('--user',);
         expect(unitArgs,).toContain('--collect',);
@@ -741,7 +687,7 @@ await describe({
         expect(unitArgs,).toContain('bake-stored-image',);
         expect(unitArgs,).toContain('beam',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'reads the repository recipe from the root environment when no recipe is given',

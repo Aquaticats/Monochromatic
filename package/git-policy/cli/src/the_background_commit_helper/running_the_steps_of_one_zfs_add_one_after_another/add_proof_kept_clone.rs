@@ -184,7 +184,7 @@ pub(crate) fn keep_the_clone_and_finish_the_worktree(
     attempt: u32,
     tree: Option<&str>,
 ) -> Result<Option<PendingTrash>, StepRefusal> {
-    keep_a_tree_the_add_did_not_write(steps, record, tree)?;
+    let _writes = keep_a_tree_the_add_did_not_write(steps, record, tree)?;
     return keep_the_clone_after_its_tree(steps, record, reason, attempt, tree);
 }
 

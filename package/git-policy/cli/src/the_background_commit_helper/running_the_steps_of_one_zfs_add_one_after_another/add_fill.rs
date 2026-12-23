@@ -53,9 +53,14 @@ use super::add_fill_restore::{
     restore_the_clone,
     the_restore_still_runs,
 };
+use super::add_proof_origin_records::publish_left_out_changes;
 use super::add_proof_tree::{
     copied_git_before_fill,
     record_fill_change,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+    FillTreeProof,
+    read_fill_tree_proof,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_frozen_proof::prove_the_clone;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
@@ -188,9 +193,13 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         }
         input.nonce.as_str();
     }
+    let fresh_proof: bool = matches!(
+        read_fill_tree_proof(input.home, input.slot, input.nonce)?,
+        Some(FillTreeProof::OriginSnapshot(_))
+    );
     // Read the original Git evidence once, before changing the working tree.
     // After the exchange there is no copied Git directory at this path.
-    let original_git: Option<String> = if only_exchange {
+    let original_git: Option<String> = if only_exchange || fresh_proof {
         None
     } else {
         Some(copied_git_before_fill(
@@ -200,11 +209,20 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
             input.clone_root,
         )?)
     };
-    let manifest: Option<TrashManifest> = match original_git.as_deref() {
-        None => the_existing_trash(input.clone_root)?,
-        Some(administration) => {
-            let left_out: Option<TrashManifest> =
-                end_step_with(begin_step("zfsLeaveOuts"), leave_out_the_clone(input))?;
+    let manifest: Option<TrashManifest> = if only_exchange {
+        the_existing_trash(input.clone_root)?
+    } else {
+        let left_out: Option<TrashManifest> =
+            end_step_with(begin_step("zfsLeaveOuts"), leave_out_the_clone(input))?;
+        if fresh_proof {
+            publish_left_out_changes(
+                input.home,
+                input.slot,
+                input.nonce,
+                input.clone_root,
+                left_out.as_ref(),
+            )?;
+        } else if let Some(administration) = original_git.as_deref() {
             record_fill_change(
                 input.home,
                 input.slot,
@@ -212,9 +230,9 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 input.clone_root,
                 administration,
             )?;
-            input.stops.after("leave-outs");
-            left_out
         }
+        input.stops.after("leave-outs");
+        left_out
     };
     if !only_exchange && !published_stands(input.admin_path) && !pending_stands(input.admin_path) {
         // The seed is the clone's copied index, which D1 just proved equal to the
@@ -266,17 +284,20 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         write_the_private_index(&admin, bytes.as_slice())?;
         input.stops.after("index");
     }
-    if let Some(administration) = original_git.as_deref()
-        && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
+    if !only_exchange && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
     {
-        restore_the_clone(input)?;
-        record_fill_change(
-            input.home,
-            input.slot,
-            input.nonce,
-            input.clone_root,
-            administration,
-        )?;
+        restore_the_clone(input, fresh_proof)?;
+        if !fresh_proof
+            && let Some(administration) = original_git.as_deref()
+        {
+            record_fill_change(
+                input.home,
+                input.slot,
+                input.nonce,
+                input.clone_root,
+                administration,
+            )?;
+        }
         input.stops.after("restore");
     }
     let prepared: PreparedExchange = end_step_with(
@@ -304,6 +325,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     // the design's order: the marker first, then the capture. A kill between
     // them leaves a capture whose nonce the next add clears.
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture(input.home, input.slot);
+    crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_kept_path::remove_kept_path(input.home, input.slot);
     return Ok(Filled {
         trash: Some(PendingTrash {
             destination: input.clone_root.to_path_buf(),

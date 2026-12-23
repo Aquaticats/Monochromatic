@@ -49,14 +49,12 @@ import {
   containerNameOf,
   runNameOf,
 } from './a-container-name-of-a-run.ts';
-import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 import {
   CONTAINER_SERVICE_LABEL,
   CONTAINER_SERVICE_SECONDS,
-  containerServicePropertiesOf,
+  containerServiceUnitWordsOf,
 } from './container-service-lifecycle.ts';
 import {
-  setenvWordsOf,
   stringsOfEnvironment,
 } from './container-service-environment.ts';
 import { refusalOfAPodmanCommandThatReachesOthers, } from './the-containers-a-podman-command-reaches.ts';
@@ -239,39 +237,35 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
    that a manager may keep running outside their own service.
    */
   const bindsToOwningUnit = startsAContainer || ((words[0] ?? '') === 'start');
+  /**
+   The words the service runs after the account podman: the subcommand, the labels and timeout a container start carries, and
+   the run's own arguments.
+   */
+  const programWords = [
+    ...words.slice(
+      0,
+      1,
+    ),
+    ...(startsAContainer ? [
+      `--label=${CONTAINER_LABEL_OF_A_RUN}=${request.ownUnit}`,
+      ...(runsAContainer ? [`--label=${CONTAINER_SERVICE_LABEL}=${request.unitName}`] : []),
+      `--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,
+    ] : []),
+    ...words.slice(1,),
+  ];
   return {
     command: 'systemd-run',
-    words: [
-      '--user',
-      `--slice=${AGENT_WORK_SLICE}`,
-      '--quiet',
-      '--collect',
-      `--unit=${request.unitName}`,
-      ...containerServicePropertiesOf({
-        ownUnit: request.ownUnit,
-        unitName: request.unitName,
-        podman: request.podman,
-        bindsToOwningUnit,
-        removesItsContainer: runsAContainer,
-      },),
-      ...(detached ? [] : [
-        '--wait',
-        '--pipe',
-      ]),
-      `--working-directory=${request.workingFolder}`,
-      ...setenvWordsOf({ environment: request.environment, },),
-      request.podman,
-      ...words.slice(
-        0,
-        1,
-      ),
-      ...(startsAContainer ? [
-        `--label=${CONTAINER_LABEL_OF_A_RUN}=${request.ownUnit}`,
-        ...(runsAContainer ? [`--label=${CONTAINER_SERVICE_LABEL}=${request.unitName}`] : []),
-        `--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,
-      ] : []),
-      ...words.slice(1,),
-    ],
+    words: containerServiceUnitWordsOf({
+      ownUnit: request.ownUnit,
+      unitName: request.unitName,
+      podman: request.podman,
+      bindsToOwningUnit,
+      removesItsContainer: runsAContainer,
+      waits: !detached,
+      workingFolder: request.workingFolder,
+      environment: request.environment,
+      programWords,
+    },),
     waits: !detached,
     containerName,
   };

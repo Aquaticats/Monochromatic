@@ -273,7 +273,7 @@ await describe({
           },
         },),
         it({
-          name: 'shows the two-pane library, expanded text controls and a wrapped heading',
+          name: 'shows the two-pane library, the Text size page, the Memory page and a wrapped heading',
           fn: async () => {
             const shots = twoPaneSteps()
               .filter(function isShot(step,): step is Extract<ReturnType<typeof twoPaneSteps>[number], { does: 'shot' }> {
@@ -289,6 +289,7 @@ await describe({
               'search',
               'settings',
               'text-size',
+              'memory',
               'licenses',
               'copy',
               'details',

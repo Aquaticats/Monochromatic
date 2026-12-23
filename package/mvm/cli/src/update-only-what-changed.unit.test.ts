@@ -34,6 +34,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import type {
   FixedImageSpec,
   LinuxImageSpec,
@@ -196,6 +198,11 @@ await chmod(
 );
 process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([QEMU_IMG,],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   claimDevToolsTemplateBake,
   devToolsRecipeOf,
@@ -212,7 +219,7 @@ const {
   WINDOWS_PLAIN_IMAGES,
   windowsEvaluationTemplateIsDue,
   writeTemplateBakeRecord,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  One registry image, refusing a name the registry no longer holds or an image

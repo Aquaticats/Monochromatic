@@ -19,6 +19,7 @@
 //! await finishTheUnfinishedAdd(common, homePath, slot, record, realGit, overlay);
 //! ```
 
+use super::add_proof_kept_path::remove_kept_path;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_check::check_the_filled_worktree;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::hand_over_to_the_service;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
@@ -113,6 +114,7 @@ fn remember_the_worktree(
         }
     };
     remove_capture(home_path, slot);
+    remove_kept_path(home_path, slot);
     if let Some(found) = manifest {
         let trash: PendingTrash = PendingTrash {
             destination: slot_path.to_path_buf(),

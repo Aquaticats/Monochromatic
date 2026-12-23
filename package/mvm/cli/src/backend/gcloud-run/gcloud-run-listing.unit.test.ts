@@ -45,7 +45,10 @@ import {
   writeContainerRouteRecord,
   type ContainerRouteRecord,
 } from '../../../dist/final/node/index.mjs';
-import { CLI_PATH, } from '../../fixture.cli-harness.ts';
+import {
+  checkedSandboxEnvironment,
+  CLI_PATH,
+} from '../../fixture.cli-harness.ts';
 import type { FakeGcloudRunWorld, } from './fixture.gcloud-run-cli-stand-in.ts';
 
 //region Fixtures
@@ -314,17 +317,18 @@ async function runBuiltCliOnFixture({
         ...args,
       ],
       {
-        env: {
-          [CONTAINER_ROUTES_DIR_ENV]: fixture.routes,
-          [FAKE_STATE_ENV]: fixture.state,
-          [GCLOUD_COMMAND_ENV]: JSON.stringify([
-            process.execPath,
-            STAND_IN_PATH,
-          ],),
-          HOME: fixture.home,
-          PATH: '',
-          XDG_RUNTIME_DIR: fixture.home,
-        },
+        env: checkedSandboxEnvironment({
+          env: {
+            [CONTAINER_ROUTES_DIR_ENV]: fixture.routes,
+            [FAKE_STATE_ENV]: fixture.state,
+            [GCLOUD_COMMAND_ENV]: JSON.stringify([
+              process.execPath,
+              STAND_IN_PATH,
+            ],),
+            PATH: '',
+          },
+          home: fixture.home,
+        },),
       },
     );
     return {

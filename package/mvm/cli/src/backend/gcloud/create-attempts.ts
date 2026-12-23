@@ -1,73 +1,56 @@
 /**
  Running the ordered zone attempts of one Google Cloud create: spot first,
  standard in the same zone on a capacity refusal, the next zone on a standard
- capacity refusal, the quota wait or immediate refusal on a quota refusal, and
- cleanup of what a failed, interrupted or unreadable create left.
+ capacity refusal, the next priced option on one family and region's quota
+ refusal while leaving out that family's other options in that region asking at
+ least as many processors for the rest of the pass, the quota wait when a pass
+ refused at least one option for a quota and repeats every option, immediate
+ refusal when no option refused for a quota, and cleanup of what a failed,
+ interrupted or unreadable create left.
 
  @module
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { VM_PREFIX, } from '../../config.ts';
 import {
   gcloudNetworkRoute,
   type GcloudNetworkRoute,
 } from './config.ts';
-import { readCreateAnswer, } from './create-answer.ts';
-import {
-  discardFailedCreateSentence,
-  discardFailedGcloudCreate,
-  createMayStandSentence,
-  outcomeAfterRefusal,
-} from './create-cleanup.ts';
-import {
-  gcloudCreateArgs,
-  gcloudLabelsOf,
-} from './create-arguments.ts';
-import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
-import { handleGcloudCapacityRefusal, } from './create-attempt-capacity.ts';
+import { tryGcloudCreateOption, } from './create-attempt-option.ts';
 import { reportInterruptedGcloudCreate, } from './create-attempt-interrupted.ts';
 import type {
   GcloudCreateOutcome,
   GcloudMadeMachine,
 } from './create-attempt-result-types.ts';
 import {
-  gcloudCreateFailedMessage,
+  gcloudFamilyQuotaLeftOutLine,
   gcloudNoZoneFailure,
-  gcloudUnreadableCreateMessage,
 } from './create-failure-messages.ts';
-import { describeGcloudCreate, } from './create-size-line.ts';
+import {
+  emptyGcloudFamilyQuotaPass,
+  gcloudFamilyQuotaLeavesOptionOut,
+  recordGcloudFamilyQuotaRefused,
+  type GcloudFamilyQuotaPass,
+} from './family-quota-pass.ts';
 import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type {
-  GcloudCreateAttempt,
+  GcloudCreateOption,
   GcloudCreatePlan,
   GcloudProvisioningModel,
 } from './create-size.ts';
-import {
-  GcloudCreateFailureError,
-  gcloudFailureText,
-  isNameTakenRefusal,
-  isQuotaExceededRefusal,
-  isZoneCapacityRefusal,
-} from './failure.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
-  gcloudQuotaAcceptedLine,
   handleGcloudQuotaRefusal,
   type GcloudQuotaWaitState,
 } from './quota-wait.ts';
-import {
-  runGcloud,
-  type GcloudProject,
+import type {
+  GcloudAnswer,
+  GcloudProject,
 } from './runner.ts';
-import {
-  bootImageStateOf,
-  fallBackFromRefusedStoredImage,
-} from './stored-image-fallback.ts';
+import { bootImageStateOf, } from './stored-image-fallback.ts';
 import { watchGcloudCreateSignals, } from './create-attempt-signals.ts';
-import type { GcloudMachine, } from './types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -86,9 +69,9 @@ const l = tagged({ tag: 'mvm', },);
 //region Create attempts
 
 /**
-
  Runs every ordered zone attempt of one Google Cloud create, handling signals,
- quota waits, capacity fallbacks and failed-create cleanup.
+ family-and-region quota fallbacks, quota waits, capacity fallbacks and
+ failed-create cleanup.
 
  @param fullName - full machine name with mvm's prefix
 
@@ -181,214 +164,172 @@ export async function runGcloudCreateAttempts({
   /**
    Signal that stops this create's running command when one arrives.
    */
-  const { signal: abortSignal } = signals.abort;
-  for (const option of plan.options) {
-    if ((state.interrupted !== undefined) || (state.made !== undefined))
-      break;
+  const { signal: abortSignal, } = signals.abort;
+  while ((state.made === undefined) && (state.interrupted === undefined)) {
     /**
-     Zone, machine type attempt and provisioning model of this option.
+     Information from this pass over the plan, including the last family quota
+     refusal to wait on when at least one option refused for a quota.
      */
-    const {
-      attempt,
-      model,
-    } = option;
-    if (iapNatGate !== undefined) {
-      /**
-       Whether this region may hold a machine.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
-      const allowed = await passesIapNatGate({
-        gate: iapNatGate,
-        refusals: state.refusals,
-        region: attempt.region,
-      },);
-      if (!allowed) continue;
-    }
-    for (;;) {
-      if (state.interrupted !== undefined)
+    const pass: {
+      readonly familyQuota: GcloudFamilyQuotaPass;
+      lastOptionQuota?: {
+        readonly answer: GcloudAnswer;
+        readonly model: GcloudProvisioningModel;
+        readonly option: GcloudCreateOption;
+      };
+    } = { familyQuota: emptyGcloudFamilyQuotaPass(), };
+    /**
+     Options this pass refused for one family-and-region quota.
+     */
+    let optionQuotaRefusals = 0;
+    /**
+     Options this pass lost to gate refusals or capacity instead of a quota,
+     named in the waiting line.
+     */
+    let nonQuotaOutcomes = 0;
+    for (const option of plan.options) {
+      if ((state.interrupted !== undefined) || (state.made !== undefined))
         break;
+      if (gcloudFamilyQuotaLeavesOptionOut({
+        option,
+        refused: pass.familyQuota
+          .refused,
+      },)) {
+        pass.familyQuota
+          .leftOut += 1;
+        continue;
+      }
       /**
-       The size line this attempt logs before asking Google Cloud.
+       Zone, machine type attempt and provisioning model of this option.
        */
-      const line = describeGcloudCreate({
+      const {
         attempt,
-        floors: plan.floors,
-        fullName,
         model,
-      },);
-      rl.info(line,);
-      /**
-       What this attempt's create command answered.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal waits and retries the same request
-      const answer = await runGcloud({
-        args: gcloudCreateArgs({
-          attempt,
-          fullName,
-          ...((bootImage.image === '') ? {} : { image: bootImage.image, }),
-          ...((bootImage.imageProject === '') ? {} : { imageProject: bootImage.imageProject, }),
-          labels,
-          model,
-          projectArgs: project.projectArgs,
-          publicKey,
-          route,
-        },),
-        deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-        signal: abortSignal,
-      },);
-      if (state.interrupted !== undefined)
-        break;
-      if ((!answer.timedOut) && (answer.status === 0)) {
+      } = option;
+      if (iapNatGate !== undefined) {
         /**
-         What reading the create answer found.
+         Whether this region may hold a machine.
          */
-        const read = readCreateAnswer({
-          answer,
-          project,
+        // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
+        const allowed = await passesIapNatGate({
+          gate: iapNatGate,
+          refusals: state.refusals,
+          region: attempt.region,
         },);
-        if (read.machine === undefined) {
-          /**
-           What discarding a machine this unreadable answer may have left
-           came to.
-           */
-          // oxlint-disable-next-line no-await-in-loop -- one bounded removal before reporting the failure
-          const outcome = await discardFailedGcloudCreate({
-            fullName,
-            project,
-            rl,
-            zones,
-          },);
-          signals.detach();
-          throw new GcloudCreateFailureError({
-            kind: 'outage',
-            message: gcloudUnreadableCreateMessage({
-              machineType: attempt.machineType,
-              model,
-              name,
-              outcomeSentence: discardFailedCreateSentence({
-                fullName,
-                name,
-                outcome,
-              },),
-              problem: read.problem,
-              zone: attempt.zone,
-            },),
-          },);
+        if (!allowed) {
+          nonQuotaOutcomes += 1;
+          continue;
         }
-        if (quotaWait.told) {
-          rl.info(gcloudQuotaAcceptedLine({
-            fullName,
-            model,
-            zone: attempt.zone,
-          },),);
-        }
+      }
+      /**
+       What trying this option came to.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one priced option at a time, the order is the plan
+      const answer = await tryGcloudCreateOption({
+        abortSignal,
+        bootImage,
+        detachSignals: signals.detach,
+        familyQuota: pass.familyQuota,
+        fullName,
+        labels,
+        model,
+        name,
+        option,
+        plan,
+        project,
+        publicKey,
+        quotaWait,
+        ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+        refusals: state.refusals,
+        rl,
+        route,
+        zones,
+      },);
+      if (answer.kind === 'interrupted')
+        break;
+      if (answer.kind === 'made') {
         state.made = {
           attempt,
-          line,
-          machine: read.machine,
+          line: answer.line,
+          machine: answer.machine,
           model,
         };
         break;
       }
-      if ((!answer.timedOut) && isQuotaExceededRefusal(answer,)) {
-        /**
-         Whether the quota refusal retries the same request or ends on a
-         signal.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one refusal waits for room before the same request is tried again
-        const next = await handleGcloudQuotaRefusal({
-          answer,
-          fullName,
-          model,
-          name,
-          project,
-          quotaWait,
-          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-          requestVcpus: attempt.vcpus,
-          rl,
-          signal: abortSignal,
-          zone: attempt.zone,
-          zones,
-        },);
-        if (next === 'interrupted')
-          break;
+      /**
+       Quota refusal this answer carries, when it was for one family and region.
+       */
+      const { quota, } = answer;
+      if (quota === undefined) {
+        nonQuotaOutcomes += 1;
         continue;
       }
-      if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {
-        // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying the next priced option
-        await handleGcloudCapacityRefusal({
-          answer,
-          attempt,
-          fullName,
-          model,
-          name,
-          project,
-          refusals: state.refusals,
-          rl,
-          zones,
-        },);
-        break;
-      }
-      /**
-       Why this create failed, masked.
-       */
-      const reason = gcloudFailureText({
-        answer,
-        project: project.id,
+      recordGcloudFamilyQuotaRefused({
+        attempt,
+        pass: pass.familyQuota,
+        quota: quota.refusal,
       },);
-      /**
-       Whether the refusal says another machine already holds this name.
-       */
-      const nameTaken = (!answer.timedOut) && isNameTakenRefusal(answer,);
-      if ((!nameTaken)
-        // oxlint-disable-next-line no-await-in-loop -- one bounded cleanup before retrying the same option on the plain image
-        && await fallBackFromRefusedStoredImage({
-          answer,
-          fullName,
-          project,
-          rl,
-          state: bootImage,
-          zones,
-        },)) {
-        continue;
-      }
-      signals.detach();
-      /**
-       What became of any machine this refusal left; a name conflict leaves
-       another caller's machine alone.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one bounded removal of the machine this refusal may have left
-      const outcome = await outcomeAfterRefusal({
-        fullName,
-        nameTaken,
-        project,
-        rl,
-        zones,
-      },);
-      throw new GcloudCreateFailureError({
-        kind: nameTaken
-          ? 'name-taken'
-          : isQuotaExceededRefusal(answer,)
-            ? 'quota'
-            : isZoneCapacityRefusal(answer,)
-              ? 'capacity'
-              : 'outage',
-        message: gcloudCreateFailedMessage({
-          after: nameTaken
-            ? ` ${createMayStandSentence({ name, },)}`
-            : discardFailedCreateSentence({
-              fullName,
-              name,
-              outcome,
-            },),
-          machineType: attempt.machineType,
-          model,
-          name,
-          reason,
-          zone: attempt.zone,
-        },),
-      },);
+      optionQuotaRefusals += 1;
+      pass.lastOptionQuota = {
+        answer: quota.answer,
+        model: quota.model,
+        option,
+      };
     }
+    /**
+     Options this pass left out for refused family-and-region quotas.
+     */
+    const { leftOut, } = pass.familyQuota;
+    if (leftOut > 0) {
+      rl.info(gcloudFamilyQuotaLeftOutLine({ count: leftOut, },),);
+    }
+    if ((state.interrupted !== undefined) || (state.made !== undefined))
+      break;
+    /**
+     The last family quota refusal to wait on when a pass refused at least one
+     option for a quota.
+     */
+    const { lastOptionQuota, } = pass;
+    if ((optionQuotaRefusals === 0)
+      || (lastOptionQuota === undefined))
+      break;
+    /**
+     Zone, machine type attempt and provisioning model of the last refusal.
+     */
+    const { option: lastOption, } = lastOptionQuota;
+    /**
+     Zone and type attempt of the last refusal.
+     */
+    const { attempt: lastAttempt, } = lastOption;
+    /**
+     vCPU count the last refusal asked for.
+     */
+    const { vcpus: lastVcpus, } = lastAttempt;
+    /**
+     Zone the last refusal stood in.
+     */
+    const { zone: lastZone, } = lastAttempt;
+    /**
+     Whether the wait retries the plan or ends on a signal.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one wait after a pass with at least one family quota refusal, then the options are tried again
+    const next = await handleGcloudQuotaRefusal({
+      answer: lastOptionQuota.answer,
+      fullName,
+      model: lastOptionQuota.model,
+      name,
+      otherOptionsHadNoPlace: nonQuotaOutcomes > 0,
+      project,
+      quotaWait,
+      ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+      requestVcpus: lastVcpus,
+      rl,
+      signal: abortSignal,
+      zone: lastZone,
+      zones,
+    },);
+    if (next === 'interrupted')
+      break;
   }
   if (state.interrupted !== undefined) {
     /**

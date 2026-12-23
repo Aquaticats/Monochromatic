@@ -1123,6 +1123,7 @@ await describe({
               runsFolder: join(process.env.HOME ?? '', 'temp', 'agent', 'pi-runs',),
               checkoutFolder: '/repo',
               waitForTheGitWrapper: false,
+              noEnforceTaskTimeLimit: false,
             },);
           },
         },),
@@ -1168,6 +1169,7 @@ await describe({
               runsFolder: '/runs',
               checkoutFolder: '/elsewhere',
               waitForTheGitWrapper: false,
+              noEnforceTaskTimeLimit: false,
             },);
           },
         },),

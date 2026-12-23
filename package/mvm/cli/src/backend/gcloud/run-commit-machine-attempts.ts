@@ -1,76 +1,37 @@
 /**
  The ordered create attempts of one Google Cloud `run-commit` create: candidate
- disk creation, instance create, quota wait, spot-to-standard and zone fallback,
- and refusal classification.
+ disk creation, instance create, next priced option fallback on one family's
+ regional quota refusal while leaving out that family's other options in that
+ region asking at least as many processors for the rest of the pass, quota wait
+ when a pass refused at least one option for a quota and repeats every option,
+ spot-to-standard and zone fallback, and refusal classification.
 
  @module
  */
 
-import { readCreateAnswer, } from './create-answer.ts';
-import { gcloudLabelsOf, } from './create-arguments.ts';
-import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
-import { createCandidateDisk, } from './run-commit-machine-disk.ts';
-import { describeGcloudCreate, } from './create-size-line.ts';
+import { gcloudFamilyQuotaLeftOutLine, } from './create-failure-messages.ts';
 import {
-  GcloudCreateFailureError,
-  gcloudFailureText,
-  isQuotaExceededRefusal,
-  isZoneCapacityRefusal,
-} from './failure.ts';
+  emptyGcloudFamilyQuotaPass,
+  gcloudFamilyQuotaLeavesOptionOut,
+  recordGcloudFamilyQuotaRefused,
+  type GcloudFamilyQuotaPass,
+} from './family-quota-pass.ts';
 import type { GcloudLog, } from './machine-presence.ts';
-import {
-  gcloudQuotaAcceptedLine,
-  handleGcloudQuotaRefusal,
-  type GcloudQuotaWaitState,
+import { tryGcloudRunCommitOption, } from './run-commit-machine-option.ts';
+import type {
+  GcloudRunCommitAttemptState,
+  GcloudRunCommitCandidate,
+} from './run-commit-machine-option-types.ts';
+import { waitForGcloudRunCommitQuota, } from './run-commit-machine-quota.ts';
+import type {
+  GcloudQuotaWaitState,
 } from './quota-wait.ts';
-import {
-  isBusyTemplateRefusal,
-  runCommitInstanceArgs,
-} from './run-commit-machine-args.ts';
-import {
-  classifyCreateFailure,
-  removeFailedAttempt,
-} from './run-commit-machine-failure.ts';
-import {
-  removeRunCommitInstance,
-} from './run-commit-machine-state.ts';
 import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
 import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
-import {
-  GcloudRunCommitFailureError,
-} from './run-commit-failure.ts';
-import {
-  NO_RUN_COMMIT_TEMPLATE_DISK,
-} from './run-commit-templates.ts';
-import { runGcloud, } from './runner.ts';
+import type { GcloudAnswer, } from './runner.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
-
-//region Shapes
-
-/**
-   State accumulated across the create attempts.
- */
-export type GcloudRunCommitAttemptState = {
-  readonly refusals: string[];
-  interrupted?: NodeJS.Signals;
-  made?: {
-    readonly line: string;
-    readonly option: GcloudCreateOption;
-  };
-};
-
-/**
- Candidate disk this run created, when any.
- */
-export type GcloudRunCommitCandidate = {
-  created: boolean;
-  diskName: string;
-  zone: string;
-};
-
-//endregion Shapes
 
 //region Attempts
 
@@ -126,248 +87,133 @@ export async function runGcloudRunCommitAttempts({
   readonly setup: GcloudRunCommitSetup;
   readonly state: GcloudRunCommitAttemptState;
 },): Promise<void> {
-  for (const option of setup.ordered) {
-    if ((state.interrupted !== undefined) || (state.made !== undefined))
-      break;
-    if (iapNatGate !== undefined) {
-      /**
-       Whether this region has the router and public NAT the IAP route needs.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
-      const allowed = await passesIapNatGate({
-        gate: iapNatGate,
-        refusals: state.refusals,
-        region: option.attempt
-          .region,
-      },);
-      if (!allowed)
+  while ((state.made === undefined) && (state.interrupted === undefined)) {
+    /**
+     Information from this pass over the options, including the last family
+     quota refusal to wait on when at least one option refused for a quota.
+     */
+    const pass: {
+      readonly familyQuota: GcloudFamilyQuotaPass;
+      lastOptionQuota?: {
+        readonly answer: GcloudAnswer;
+        readonly option: GcloudCreateOption;
+      };
+    } = { familyQuota: emptyGcloudFamilyQuotaPass(), };
+    /**
+     Options this pass refused for one family-and-region quota.
+     */
+    let optionQuotaRefusals = 0;
+    /**
+     Options this pass lost to gate refusals or capacity instead of a quota,
+     named in the waiting line.
+     */
+    let nonQuotaOutcomes = 0;
+    for (const option of setup.ordered) {
+      if ((state.interrupted !== undefined) || (state.made !== undefined))
+        break;
+      if (gcloudFamilyQuotaLeavesOptionOut({
+        option,
+        refused: pass.familyQuota
+          .refused,
+      },)) {
+        pass.familyQuota
+          .leftOut += 1;
         continue;
-    }
-    /**
-     Whether this option attaches the kept template disk.
-     */
-    const usesKept = (setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
-      && (option.attempt
-        .zone
-        === setup.keptDisk
-          .zone);
-    /**
-     Disk name this option boots from.
-     */
-    const diskName = usesKept ? setup.keptDisk
-      .name : setup.templateDiskName;
-    if (!usesKept) {
-      if (candidate.created && (candidate.zone
-        !== option.attempt
-          .zone)) {
-        // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying another zone
-        await dropCandidate();
       }
-      if (!candidate.created) {
-        try {
-          // oxlint-disable-next-line no-await-in-loop -- one candidate disk per zone tried
-          await createCandidateDisk({
-            attempt: option.attempt,
-            project: setup.project,
-            signal: abort.signal,
-            templateDiskName: setup.templateDiskName,
-          },);
-        }
-        catch (error: unknown) {
-          if (state.interrupted === undefined) {
-            detachSignals();
-            try {
-              // oxlint-disable-next-line no-await-in-loop -- one bounded cleanup of the failed candidate disk
-              await dropCandidate();
-            }
-            catch (cleanupError: unknown) {
-              rl.info(`could not remove the candidate disk after a failure: ${String(cleanupError)}`,);
-            }
-          }
-          throw error;
-        }
-        if (state.interrupted !== undefined)
-          break;
-        candidate.created = true;
-        candidate.zone = option.attempt
-          .zone;
-        candidate.diskName = setup.templateDiskName;
-      }
-    }
-    /**
-     Create line naming this option.
-     */
-    const line = describeGcloudCreate({
-      attempt: option.attempt,
-      floors: setup.plan
-        .floors,
-      fullName: setup.fullName,
-      model: option.model,
-    },);
-    rl.info(line,);
-    for (;;) {
-      if (state.interrupted !== undefined)
-        break;
-      /**
-       What this attempt's create command answered.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal retries the same request
-      const answer = await runGcloud({
-        args: [
-          'compute',
-          'instances',
-          'create',
-          setup.fullName,
-          ...runCommitInstanceArgs({
-            attempt: option.attempt,
-            diskName,
-            labels: gcloudLabelsOf(request.name,),
-            model: option.model,
-            projectArgs: setup.project
-              .projectArgs,
-            publicKey: setup.publicKey,
-            route: setup.route,
-          },),
-        ],
-        deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-        signal: abort.signal,
-      },);
-      if (state.interrupted !== undefined)
-        break;
-      if ((!answer.timedOut) && (answer.status === 0)) {
+      if (iapNatGate !== undefined) {
         /**
-         What reading the create answer found.
+         Whether this region has the router and public NAT the IAP route needs.
          */
-        const read = readCreateAnswer({
-          answer,
-          project: setup.project,
+        // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
+        const allowed = await passesIapNatGate({
+          gate: iapNatGate,
+          refusals: state.refusals,
+          region: option.attempt
+            .region,
         },);
-        if (read.machine === undefined) {
-          detachSignals();
-          // oxlint-disable-next-line no-await-in-loop -- one bounded removal after an unreadable answer
-          await removeFailedAttempt({
-            fullName: setup.fullName,
-            name: request.name,
-            project: setup.project,
-            removeDisk: dropCandidate,
-            rl,
-            zones: setup.zones,
-          },);
-          throw new GcloudRunCommitFailureError({
-            kind: 'outage',
-            message: `Google Cloud answered the create of ${setup.fullName} unreadably: ${read.problem}`,
-          },);
+        if (!allowed) {
+          nonQuotaOutcomes += 1;
+          continue;
         }
-        if (quotaWait.told) {
-          rl.info(gcloudQuotaAcceptedLine({
-            fullName: setup.fullName,
-            model: option.model,
-            zone: option.attempt
-              .zone,
-          },),);
-        }
+      }
+      /**
+       What trying this option came to.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one priced option at a time, the order is the plan
+      const answer = await tryGcloudRunCommitOption({
+        abort,
+        candidate,
+        detachSignals,
+        dropCandidate,
+        familyQuota: pass.familyQuota,
+        option,
+        quotaWait,
+        request,
+        rl,
+        setup,
+        state,
+      },);
+      if (answer.kind === 'interrupted')
+        break;
+      if (answer.kind === 'made') {
         state.made = {
-          line,
+          line: answer.line,
           option,
         };
         break;
       }
-      if ((!answer.timedOut) && isQuotaExceededRefusal(answer,)) {
-        /**
-         The quota wait's answer: retry the same request, or the signal ended it.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one refusal waits for room before the same request is tried again
-        const next = await (async function waitForQuota(): Promise<'interrupted' | 'retry'> {
-          try {
-            return await handleGcloudQuotaRefusal({
-              answer,
-              fullName: setup.fullName,
-              model: option.model,
-              name: request.name,
-              project: setup.project,
-              quotaWait,
-              ...((request.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
-              requestVcpus: option.attempt
-                .vcpus,
-              rl,
-              signal: abort.signal,
-              zone: option.attempt
-                .zone,
-              zones: setup.zones,
-            },);
-          }
-          catch (error: unknown) {
-            await dropCandidate();
-            if (error instanceof GcloudCreateFailureError) {
-              throw new GcloudRunCommitFailureError({
-                ...((error.cause === undefined) ? {} : { cause: error.cause, }),
-                kind: (error.kind === 'quota') ? 'quota' : 'outage',
-                message: error.message,
-              },);
-            }
-            throw error;
-          }
-        })();
-        if (next === 'interrupted')
-          break;
+      /**
+       Quota refusal this answer carries, when it was for one family and region.
+       */
+      const { quota, } = answer;
+      if (quota === undefined) {
+        nonQuotaOutcomes += 1;
         continue;
       }
-      if ((!answer.timedOut) && isBusyTemplateRefusal(answer,)) {
-        detachSignals();
-        throw new GcloudRunCommitFailureError({
-          kind: 'busy-template',
-          message: `the worktree template disk ${diskName} in ${option.attempt
-            .zone} is attached to another machine, so this template is busy: wait for that run to finish or run this command with another --name`,
-        },);
-      }
-      if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {
-        state.refusals
-          .push(`${option.model} in ${option.attempt
-            .zone}: zone capacity refused`,);
-        rl.info(`${option.model} in ${option.attempt
-          .zone} has no capacity; trying the next priced option`,);
-        try {
-          // oxlint-disable-next-line no-await-in-loop -- bounded cleanup before the next priced option
-          await removeRunCommitInstance({
-            fullName: setup.fullName,
-            name: request.name,
-            project: setup.project,
-            rl,
-            zones: setup.zones,
-          },);
-        }
-        catch (error: unknown) {
-          rl.info(`cleanup of a capacity-refused create did not finish: ${String(error)}`,);
-        }
-        break;
-      }
-      /**
-       Classified refusal of this create.
-       */
-      const classified = classifyCreateFailure({
-        answer,
-        projectId: setup.project
-          .id,
+      recordGcloudFamilyQuotaRefused({
+        attempt: option.attempt,
+        pass: pass.familyQuota,
+        quota: quota.refusal,
       },);
-      detachSignals();
-      if (classified.kind !== 'name-taken') {
-        // oxlint-disable-next-line no-await-in-loop -- one bounded removal after a refused create
-        await removeFailedAttempt({
-          fullName: setup.fullName,
-          name: request.name,
-          project: setup.project,
-          removeDisk: dropCandidate,
-          rl,
-          zones: setup.zones,
-        },);
-      }
-      throw new GcloudRunCommitFailureError({
-        kind: classified.kind,
-        message: `creating ${setup.fullName} failed in ${option.attempt
-          .zone} on ${option.model}: ${classified.reason}`,
-      },);
+      optionQuotaRefusals += 1;
+      pass.lastOptionQuota = {
+        answer: quota.answer,
+        option,
+      };
     }
-    if (state.made !== undefined)
+    /**
+     Options this pass left out for refused family-and-region quotas.
+     */
+    const { leftOut, } = pass.familyQuota;
+    if (leftOut > 0) {
+      rl.info(gcloudFamilyQuotaLeftOutLine({ count: leftOut, },),);
+    }
+    if ((state.made !== undefined) || (state.interrupted !== undefined))
+      break;
+    /**
+     The last family quota refusal to wait on when a pass refused at least one
+     option for a quota.
+     */
+    const { lastOptionQuota, } = pass;
+    if ((optionQuotaRefusals === 0)
+      || (lastOptionQuota === undefined))
+      break;
+    /**
+     Whether the wait retries the options or ends on a signal.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one wait after a pass with at least one family quota refusal, then the options are tried again
+    const next = await waitForGcloudRunCommitQuota({
+      abort,
+      answer: lastOptionQuota.answer,
+      dropCandidate,
+      option: lastOptionQuota.option,
+      otherOptionsHadNoPlace: nonQuotaOutcomes > 0,
+      quotaWait,
+      request,
+      rl,
+      setup,
+    },);
+    if (next === 'interrupted')
       break;
   }
 }

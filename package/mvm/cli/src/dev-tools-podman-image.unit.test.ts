@@ -22,7 +22,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -30,6 +29,14 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import type { SystemdRunCall, } from './fixture.cli-harness.ts';
+
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import {
+  WAIT_CASE_TIMEOUT_MS,
+  waitForSystemdRunCalls,
+} from './fixture.wait-for-systemd-run-calls.ts';
 
 //region Disposable home and stand-ins
 
@@ -64,6 +71,11 @@ await copyFile(
 );
 process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   DEFAULT_IMAGE,
   DEV_TOOLS_BUILD_MEMORY,
@@ -84,7 +96,7 @@ const {
   podmanImageNamed,
   podmanImagePlainFallbackLine,
   updatePodmanDevToolsImage,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder holding the stand-in `systemd-run` executable.
@@ -166,16 +178,17 @@ async function podmanCalls(): Promise<readonly (readonly string[])[]> {
 }
 
 /**
- Reads the recorded stand-in systemd-run calls.
+ Reads the recorded stand-in systemd-run calls. The local stand-in records no
+ refusal, so every call is marked accepted.
 
- @returns argument arrays, one per start
+ @returns recorded calls, one per start
 
  @example
  ```ts
  const calls = await systemdRunCalls();
  ```
  */
-async function systemdRunCalls(): Promise<readonly (readonly string[])[]> {
+async function systemdRunCalls(): Promise<readonly SystemdRunCall[]> {
   /**
    Log text, empty before the first start.
    */
@@ -185,47 +198,11 @@ async function systemdRunCalls(): Promise<readonly (readonly string[])[]> {
       return line !== '';
     },)
     .map(function parsed(line,) {
-      return JSON.parse(line,) as readonly string[];
+      return {
+        accepted: true,
+        args: JSON.parse(line,) as readonly string[],
+      };
     },);
-}
-
-/**
- Waits for one recorded stand-in systemd-run start naming a unit.
-
- @param unit - unit name to find
-
- @returns its arguments, or empty when none arrived before the deadline
-
- @example
- ```ts
- const call = await unitCallOf('mvm-podman-dev-tools-image-bake');
- ```
- */
-async function unitCallOf(unit: string,): Promise<readonly string[]> {
-  /**
-   When this wait gives up unless the start arrived first.
-   */
-  const deadline = Date.now() + 2_000;
-  while (Date.now() < deadline) {
-    /**
-     Recorded calls so far.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
-    const calls = await systemdRunCalls();
-    /**
-     Call naming the unit, if one was recorded.
-     */
-    const found = calls.find(function namesUnit(args,) {
-      return args.some(function unitArgument(arg,) {
-        return arg === `--unit=${unit}`;
-      },);
-    },);
-    if (found !== undefined)
-      return found;
-    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
-    await wait(20,);
-  }
-  return [];
 }
 
 /**
@@ -335,7 +312,10 @@ await describe({
         /**
          The recorded unit start that bakes beside the create.
          */
-        const unitCall = await unitCallOf(PODMAN_DEV_TOOLS_BAKE_UNIT,);
+        const unitCall = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: PODMAN_DEV_TOOLS_BAKE_UNIT,
+        },);
         expect(unitCall.length,).toBeGreaterThan(0,);
         expect(unitCall,).toContain('--collect',);
         expect(unitCall,).toContain('bake-dev-tools-image',);
@@ -446,6 +426,7 @@ await describe({
         ).toBe(true,);
         expect((await listPodmanDevToolsImages()).length,).toBeGreaterThan(0,);
       },
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
   ],
 },);

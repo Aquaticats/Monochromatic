@@ -716,6 +716,38 @@ fn a_hidden_process_whose_name_is_one_the_list_holds_is_gone_past() {
 }
 
 /// What:
+///  The screen locker's hidden worker is gone past like the locker itself.
+/// Why:
+///  A locked screen runs `kscreenlocker_greet` and `kscreenlocker_worker`,
+///  both younger than every worktree made before the lock,
+///  so listing the first alone still kept every landed worktree (issue 7183).
+#[test]
+fn a_hidden_worker_of_the_screen_locker_is_gone_past() {
+    let root: PathBuf = fixture("process-hidden-locker-worker");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let pid: u32 = 5051;
+    // Up for a thousand seconds and started at the 99 900th tick, so it is younger than a folder made ten seconds ago.
+    let table: PathBuf = saying_it_started(
+        a_table_with_a_process_whose_folder_cannot_be_read(pid),
+        pid,
+        1_000,
+        99_900,
+    );
+    saying_its_program_is(table.as_path(), pid, "kscreenlocker_worker");
+    assert_eq!(
+        process_working_inside(
+            worktree.as_path(),
+            &worktree.join(".git"),
+            table.as_path(),
+            Some(Duration::from_secs(10))
+        ),
+        None,
+        "the locker's worker is on the list beside the locker"
+    );
+}
+
+/// What:
 ///  A hidden `sshd` is gone past as well,
 ///  and the name the walk went past comes back for the notice to name.
 /// Why:

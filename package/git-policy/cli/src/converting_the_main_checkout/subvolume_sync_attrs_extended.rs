@@ -317,3 +317,24 @@ pub fn carried_attributes_equal(
     };
     return carried_attributes(from.as_c_str()) == carried_attributes(to.as_c_str());
 }
+
+/// What:
+///  The carried extended attributes of one path (user attributes and POSIX ACLs),
+///  by name,
+///  read with the `l` calls so a symbolic link at the path itself is not followed.
+/// Why:
+///  The fresh-copy comparison binds a folder to its attributes,
+///  and names that folder through the path of a held directory descriptor.
+///  A read the filesystem refuses answers no attributes,
+///  as `carried_attributes_equal` reads a refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const attributes = carriedAttributesAt('/proc/self/fd/12/dir'); // Map<string, Buffer>
+/// ```
+pub(crate) fn carried_attributes_at_path(path: &Path) -> BTreeMap<Vec<u8>, Vec<u8>> {
+    let Ok(asked) = c_path("llistxattr", path) else {
+        return BTreeMap::new();
+    };
+    return carried_attributes(asked.as_c_str());
+}

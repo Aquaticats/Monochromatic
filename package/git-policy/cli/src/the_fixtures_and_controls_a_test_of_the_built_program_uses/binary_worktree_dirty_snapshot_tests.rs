@@ -387,7 +387,6 @@ fn quiet_silences_the_note_about_left_out_changes() {
 
 /// Every refusal that is not an ordinary change still holds:
 /// an unfinished merge,
-/// a running Git command,
 /// a skip-worktree entry
 ///  and an assume-unchanged entry each send the add the slow way,
 /// with the sentence that names the cause.
@@ -441,7 +440,14 @@ fn the_refusals_that_are_no_ordinary_change_still_hold() {
     assert_slow(&attempt("merging"), "merge", "MERGE_HEAD");
     std::fs::remove_file(repo.join(".git/MERGE_HEAD")).expect("end the merge");
     std::fs::write(repo.join(".git/index.lock"), b"").expect("lock");
-    assert_slow(&attempt("locked"), "lock", "index.lock");
+    let locked: Observed = attempt("locked");
+    assert_eq!(locked.code, Some(0), "{}", stderr_of(&locked));
+    assert!(
+        stderr_of(&locked).contains(git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE)
+            && !stderr_of(&locked).contains(SLOW_MARK),
+        "a held index.lock is no refusal: {}",
+        stderr_of(&locked)
+    );
     std::fs::remove_file(repo.join(".git/index.lock")).expect("release");
     git(
         &fixture,

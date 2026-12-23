@@ -678,22 +678,20 @@ Where it lives:
   so the two password secrets hold the same value.
   Secrets cannot be read back from GitHub.
 - A backup outside GitHub,
-  encrypted with sops to the signing backup identity,
-  originally stored at `~/.config/mise/age.txt`:
+  encrypted with sops to the identity `~/.config/monochromatic-dev/age.txt`:
   `music-player-release.p12.sops.json` (the keystore) and `credentials.txt.sops.json` (its alias and password),
-  in `~/.local/share/music-player-release-keys` on the maintainer's primary machine
+  in `~/.config/monochromatic-dev/music-player-release-keys` on the maintainer's primary machine
   (directory mode 700,
-  files mode 600;
-  made on 2026-10-14,
-  encrypted on 2026-10-15 with the plaintext deleted).
+  files mode 600).
+  The hourly `kopia-snapshot-all` user service carries `~/.config` to the maintainer's pCloud,
+  so the backup and its identity are there too,
+  behind Kopia's own password.
   Restore the keystore with
   `SOPS_AGE_KEY_FILE=~/.config/monochromatic-dev/age.txt sops --decrypt --input-type json --output-type binary FILE`
   and write the output to the file name without the `.sops.json` suffix.
   Substitute the encrypted file path for `FILE`.
-  Use the original identity path if it has not been migrated.
   The backup is only as safe as that age identity:
-  keep a copy of `age.txt` outside the machine,
-  or the signing key is lost with the machine.
+  without `age.txt` nobody can open it.
 - The public certificate fingerprint is written in the workflow as `EXPECTED_ANDROID_CERT_SHA256`.
   A real release fails if the APK carries any other certificate.
   Print the fingerprint of a keystore with `keytool -list -v -keystore <file>`.

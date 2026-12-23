@@ -22,7 +22,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { SESSION_DAEMON_UNIT, } from './config.ts';
 import { GuestPlacementError, } from './guest-placement-error.ts';
-import { PROBE_DEADLINE_MS, } from './session-daemon-question.ts';
+import { probeDeadlineMs, } from './session-daemon-question.ts';
 import { ensureSessionDaemon, } from './session-daemon.ts';
 import { peerPid, } from './socket-peer-process.ts';
 import { spawn, } from './spawn.ts';
@@ -103,7 +103,7 @@ async function listenerPid({
       '--processes',
       `src = ${path}`,
     ],
-    deadlineMs: PROBE_DEADLINE_MS,
+    deadlineMs: probeDeadlineMs(),
   },);
   if (listing.includes('\n',) || (!listing.startsWith('u_str ',))
     || (!listing.includes(` ${path} `,))
@@ -166,7 +166,7 @@ async function unitProperties(listener: string,): Promise<string> {
         '--property=ActiveState',
         unit,
       ],
-      deadlineMs: PROBE_DEADLINE_MS,
+      deadlineMs: probeDeadlineMs(),
     },);
   }
   catch (error) {

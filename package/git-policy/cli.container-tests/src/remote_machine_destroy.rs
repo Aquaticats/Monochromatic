@@ -146,6 +146,7 @@ pub fn destroy_one_machine<R: RemoteMachineProgramRunner>(
         "destroy",
         &[],
         backend,
+        &mut |_line: &str| {},
     ) {
         Ok(()) => None,
         Err(error) => Some(String::from(error.message())),
@@ -245,6 +246,7 @@ pub fn destroy_the_machines_of_the_round<R: RemoteMachineProgramRunner>(
             "destroy",
             &[],
             backend,
+            report,
         ) {
             let reason: String = String::from(error.message());
             failed.push(FailedDestroy {

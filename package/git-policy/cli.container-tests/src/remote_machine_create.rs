@@ -163,6 +163,7 @@ pub fn make_the_machine_when_none_is_listed<R: RemoteMachineProgramRunner>(
         "create",
         computed.as_slice(),
         backend,
+        report,
     )
     .map_err(RemoteMachineCreateFailure::Recipe)?;
     return Ok(true);

@@ -18,6 +18,11 @@ import {
   LAUNCH_UNIT_MEMORY,
   LAUNCH_UNIT_TASK_COUNT,
 } from './send-back-launch-command.ts';
+import { setenvWordsOf, } from './container-service-environment.ts';
+import {
+  unitPropertyWordsOf,
+  unitWordsOf,
+} from './unit-command-of-a-run.ts';
 
 /**
  Minutes in an hour, which sizes the service's bound.
@@ -186,28 +191,21 @@ export function containerCleanupCommandLineOf({
 }
 
 /**
- Writes the properties of one hand-over's transient container service: its bound, its kill mode, its tie to the unit that owns
- the command and, when the command runs a container, the stop commands that remove the container.
+ The properties one hand-over's container service carries beside its bound and caps: its type, its kill mode, its tie to the unit
+ that owns the command and, when the command runs a container, the stop commands that remove the container.
 
  @param request - the owning unit, the service's unit name, the account podman, whether it binds to the owning unit and whether
  its stop commands remove its container
 
- @returns one `--property=` word per service property
+ @returns one `--property=` word per property
 
  @example
  ```ts
- const words = containerServicePropertiesOf({ ownUnit: 'pi-a.service', unitName: 'container-of-a-1', podman: '/usr/bin/podman', bindsToOwningUnit: true, removesItsContainer: true, });
+ const words = containerServiceExtraPropertiesOf({ ownUnit: 'pi-a.service', unitName: 'container-of-a-1', podman: '/usr/bin/podman', bindsToOwningUnit: true, removesItsContainer: true, });
  ```
  */
-export function containerServicePropertiesOf(request: ContainerServicePropertiesRequest,): readonly string[] {
+function containerServiceExtraPropertiesOf(request: ContainerServicePropertiesRequest,): readonly string[] {
   return [
-    `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
-    // The guard of a run refuses a unit that carries no caps, and this hand-over is a unit a run's own program starts: it carries the
-    // same caps as a send-back launch unit, which is the other program-starting unit of this package.
-    `--property=MemoryMax=${LAUNCH_UNIT_MEMORY}`,
-    `--property=MemorySwapMax=${LAUNCH_UNIT_MEMORY}`,
-    `--property=CPUQuota=${String(LAUNCH_UNIT_CPU_PERCENT,)}%`,
-    `--property=TasksMax=${String(LAUNCH_UNIT_TASK_COUNT,)}`,
     '--property=Type=exec',
     `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
     ...(request.bindsToOwningUnit ? [
@@ -225,4 +223,113 @@ export function containerServicePropertiesOf(request: ContainerServiceProperties
       },)}`,
     ] : []),
   ];
+}
+
+/**
+ Writes the properties of one hand-over's transient container service: its bound, its kill mode, its tie to the unit that owns
+ the command and, when the command runs a container, the stop commands that remove the container.
+
+ @param request - the owning unit, the service's unit name, the account podman, whether it binds to the owning unit and whether
+ its stop commands remove its container
+
+ @returns one `--property=` word per service property
+
+ @example
+ ```ts
+ const words = containerServicePropertiesOf({ ownUnit: 'pi-a.service', unitName: 'container-of-a-1', podman: '/usr/bin/podman', bindsToOwningUnit: true, removesItsContainer: true, });
+ ```
+ */
+export function containerServicePropertiesOf(request: ContainerServicePropertiesRequest,): readonly string[] {
+  return unitPropertyWordsOf({
+    runtimeMaxSeconds: CONTAINER_SERVICE_SECONDS,
+    limits: {
+      cpuPercent: LAUNCH_UNIT_CPU_PERCENT,
+      memory: LAUNCH_UNIT_MEMORY,
+      taskCount: LAUNCH_UNIT_TASK_COUNT,
+    },
+    extraProperties: containerServiceExtraPropertiesOf(request,),
+  },);
+}
+
+/**
+ What writes one hand-over's transient container service unit: its properties, its folder, its environment and the account podman
+ with the words the service runs.
+ */
+export type ContainerServiceUnitRequest = ContainerServicePropertiesRequest & {
+  /**
+   The folder the podman command runs in.
+   */
+  readonly workingFolder: string;
+
+  /**
+   Variables of the run's own environment the service is given.
+   */
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
+
+  /**
+   The words the service runs after the account podman: its subcommand, labels, timeout and the run's arguments.
+   */
+  readonly programWords: readonly string[];
+
+  /**
+   Whether the caller waits for the service and reads its output.
+   */
+  readonly waits: boolean;
+};
+
+/**
+ Writes one hand-over's transient container service unit through the shared unit helper: the guard of a run refuses a unit that
+ carries no caps, and this hand-over is a unit a run's own program starts, so it carries the same caps as a send-back launch unit.
+
+ @param request - the service's properties, folder, environment, words and whether it waits
+
+ @returns the words after `systemd-run`
+
+ @example
+ ```ts
+ const words = containerServiceUnitWordsOf({ ownUnit: 'pi-a.service', unitName: 'container-of-a-1', podman: '/usr/bin/podman', bindsToOwningUnit: true, removesItsContainer: true, workingFolder: '/repo/.claude/worktrees/pi-a', environment: { HOME: '~', }, programWords: ['run', 'alpine'], waits: true, });
+ ```
+ */
+export function containerServiceUnitWordsOf(request: ContainerServiceUnitRequest,): readonly string[] {
+  /**
+   The variables of the run's own environment the service is given.
+   */
+  const { environment, } = request;
+  /**
+   The program's words after the account podman.
+   */
+  const { programWords, } = request;
+  /**
+   The program's first word, when the program takes one.
+   */
+  const [firstProgramWord,] = programWords;
+  return unitWordsOf({
+    unitName: request.unitName,
+    optionOrder: [
+      'slice',
+      'quiet',
+      'collect',
+      'unit',
+    ],
+    runtimeMaxSeconds: CONTAINER_SERVICE_SECONDS,
+    limits: {
+      cpuPercent: LAUNCH_UNIT_CPU_PERCENT,
+      memory: LAUNCH_UNIT_MEMORY,
+      taskCount: LAUNCH_UNIT_TASK_COUNT,
+    },
+    extraProperties: containerServiceExtraPropertiesOf(request,),
+    optionsAfterProperties: [
+      ...(request.waits ? [
+        '--wait',
+        '--pipe',
+      ] : []),
+      `--working-directory=${request.workingFolder}`,
+    ],
+    setenvWords: setenvWordsOf({ environment, },),
+    pathOfSession: environment.PATH ?? '',
+    home: environment.HOME ?? '',
+    node: request.podman,
+    ...((firstProgramWord === undefined) ? {} : { entry: firstProgramWord, }),
+    arguments: programWords.slice(1,),
+  },);
 }

@@ -30,8 +30,13 @@ use music_player::settings_layout::{
     list_pane_width,
     row_width,
 };
+use slint::platform::{
+    PointerEventButton,
+    WindowEvent,
+};
 use slint::{
     ComponentHandle,
+    LogicalPosition,
     Model,
     ModelRc,
 };
@@ -52,7 +57,9 @@ use crate::ui_screen::{
 use crate::ui_screen_view::Route;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
+    advance,
     chord,
+    focus_label,
     fresh_window_at,
     settle,
     tap,
@@ -102,6 +109,51 @@ fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
     let position = element.absolute_position();
     let size = element.size();
     return (position.x, position.y, size.width, size.height);
+}
+
+/// What:
+/// `click_center` presses and releases the left pointer button at the middle of `element`.
+/// Why:
+/// a pointer click is how a person activates a row beside an open page.
+fn click_center(
+    app: &AppWindow,
+    element: &ElementHandle,
+) {
+    let (x, y, width, height) = box_of(element);
+    let position = LogicalPosition::new(x + width / 2.0, y + height / 2.0);
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved {
+            position,
+        });
+    app.window()
+        .dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+    settle();
+}
+
+/// What:
+/// `focus_settings_list` moves the keyboard back to the Settings list with Shift+Tab.
+/// Why:
+/// the list stays beside a page in a wide window, and Enter or Space acts on its focused row.
+fn focus_settings_list(app: &AppWindow) {
+    for _ in 0..40 {
+        if focus_label(app) == "settings-list" {
+            return;
+        }
+        chord(app, &["Shift"], "Tab");
+        settle();
+    }
+    panic!(
+        "Shift+Tab never reached the Settings list, focus is {:?}",
+        focus_label(app)
+    );
 }
 
 /// What:
@@ -160,12 +212,12 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             Some("Third-party notices"),
             "width {width}"
         );
-        // The row sits one 44 px heading below the collapsed Text size row that ends Appearance, 16 px in from the
-        // pane edges, and is as tall as every row.
+        // The row sits one 44 px heading below the Memory row that ends the groups, 16 px in from the pane edges,
+        // and is as tall as every row.
         let switch = only(&app, "SettingsPage::switch-row");
-        let reset = only(&app, "SettingsPage::size-toggle");
+        let memory = only(&app, "SettingsPage::memory-touch");
         let (switch_x, _switch_y, switch_width, _switch_height) = box_of(&switch);
-        let (_reset_x, reset_y, _reset_width, reset_height) = box_of(&reset);
+        let (_memory_x, memory_y, _memory_width, memory_height) = box_of(&memory);
         let (x, y, row_wide, row_high) = box_of(&touch);
         assert_eq!((x, row_high), (SIDE_MARGIN, ROW_HEIGHT), "width {width}");
         assert_eq!(x, switch_x, "width {width}");
@@ -174,7 +226,7 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             switch_width.min(row_width(list_pane_width(width))),
             "width {width}"
         );
-        assert_eq!(y, reset_y + reset_height + HEADING_HEIGHT, "width {width}");
+        assert_eq!(y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
     }
 }
 
@@ -496,6 +548,221 @@ fn a_template_editor_visited_after_licenses_returns_to_the_first_row_not_to_lice
         app.get_route(),
         Route::TemplateEditor.to_int(),
         "the keyboard is on the first row again, not on Licenses"
+    );
+}
+
+//endregion
+
+//region Switching between pages
+
+/// Every page row opens its page from another page or a template by click, Enter and Space.
+/// Why:
+/// the three open functions used to return unless the route was Settings,
+/// so in a wide window the rows beside an open page did nothing.
+#[test]
+fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space() {
+    let rows = [
+        (
+            "SettingsPage::size-touch",
+            "Text size",
+            Route::TextSize,
+            "TextSizePage",
+            "text-size-0-number",
+        ),
+        (
+            "SettingsPage::memory-touch",
+            "Memory for track levels",
+            Route::Memory,
+            "MemoryPage",
+            "memory-number",
+        ),
+        (
+            "SettingsPage::licenses-touch",
+            "Licenses",
+            Route::Licenses,
+            "LicensesPage",
+            "licenses-text",
+        ),
+    ];
+    let sources: [Option<&str>; 4] = [
+        None,
+        Some("SettingsPage::size-touch"),
+        Some("SettingsPage::memory-touch"),
+        Some("SettingsPage::licenses-touch"),
+    ];
+    for source in sources {
+        for (target_row, target_label, target_route, _target_page, target_focus) in rows {
+            if source == Some(target_row) {
+                continue;
+            }
+            for method in ["click", "Enter", " "] {
+                let app = open_settings_at(850.0);
+                if let Some(source_row) = source {
+                    only(&app, source_row).invoke_accessible_default_action();
+                    settle();
+                    advance(160);
+                } else {
+                    assert_eq!(count_of(&app, "TemplateEditor"), 1, "a template sits in the right pane");
+                }
+                if source == Some("SettingsPage::licenses-touch") {
+                    assert!(app.get_licenses_lines().row_count() > 0, "the source Licenses page holds its text");
+                }
+                if method == "click" {
+                    click_center(&app, &only(&app, target_row));
+                } else {
+                    focus_settings_list(&app);
+                    tap(&app, "End");
+                    if target_route != Route::Licenses {
+                        tap(&app, "Up");
+                    }
+                    if target_route == Route::TextSize {
+                        tap(&app, "Up");
+                    }
+                    tap(&app, method);
+                }
+                settle();
+                advance(160);
+                assert_eq!(
+                    app.get_route(),
+                    target_route.to_int(),
+                    "{method} on {target_label} from {source:?}"
+                );
+                for (_row_id, _label, route, page, _focus) in rows {
+                    assert_eq!(
+                        count_of(&app, page),
+                        usize::from(route == target_route),
+                        "{page} presence after opening {target_label}"
+                    );
+                }
+                assert_eq!(count_of(&app, "SettingsPage"), 1, "the wide list stays mounted");
+                assert!(
+                    labelled_by_id_or_label(&app, target_label).accessible_checked().unwrap_or(false),
+                    "the {target_label} row is selected"
+                );
+                assert_eq!(focus_label(&app), target_focus, "focus after opening {target_label}");
+                if source == Some("SettingsPage::licenses-touch") {
+                    assert_eq!(
+                        app.get_licenses_lines().row_count(),
+                        0,
+                        "leaving Licenses released the notice text"
+                    );
+                }
+                assert!(escape(&app), "Escape closes wide Settings from {target_label}");
+                assert_eq!(app.get_route(), Route::Player.to_int(), "the way back closes Settings");
+            }
+        }
+    }
+}
+
+/// What:
+/// `labelled_by_id_or_label` finds the Settings row whose accessible label is `label`.
+/// Why:
+/// one row's touch element is matched by the name a screen reader announces.
+fn labelled_by_id_or_label(
+    app: &AppWindow,
+    label: &str,
+) -> ElementHandle {
+    let mut found: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(app, label)
+        .filter(|element| return element.accessible_role() == Some(AccessibleRole::Button))
+        .collect();
+    assert_eq!(found.len(), 1, "exactly one button is labelled {label:?}");
+    return found.remove(0);
+}
+
+/// Leaving a number page for another page applies its open field and clears number editing.
+/// Why:
+/// D144 applies a typed number when its field is left,
+/// and the old page's editing flag used to stay set,
+/// so the next Escape did nothing.
+#[test]
+fn leaving_a_number_page_for_another_page_applies_the_open_field() {
+    let pairs = [
+        (
+            "SettingsPage::size-touch",
+            "SettingsPage::memory-touch",
+            Route::Memory,
+            "Text size",
+            "memory-field",
+        ),
+        (
+            "SettingsPage::memory-touch",
+            "SettingsPage::licenses-touch",
+            Route::Licenses,
+            "Memory for track levels",
+            "licenses",
+        ),
+    ];
+    for (source_row, target_row, target_route, target_label, _target_focus) in pairs {
+        let app = open_settings_at(850.0);
+        only(&app, source_row).invoke_accessible_default_action();
+        settle();
+        advance(160);
+        tap(&app, "Enter");
+        assert_eq!(focus_label(&app), if source_row == "SettingsPage::size-touch" {
+            "text-size-0-field"
+        } else {
+            "memory-field"
+        });
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: slint::SharedString::from("29"),
+        });
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: slint::SharedString::from("29"),
+        });
+        settle();
+        assert!(app.get_number_editing(), "the field is editing before the switch");
+        only(&app, target_row).invoke_accessible_default_action();
+        settle();
+        advance(160);
+        assert_eq!(app.get_route(), target_route.to_int(), "the {target_label} row opened its page");
+        assert!(!app.get_number_editing(), "leaving the page closed the open field");
+        if source_row == "SettingsPage::size-touch" {
+            assert_eq!(
+                read_state(|state| return state.text_sizes),
+                music_player::text_size::TextSizes::default()
+                    .with(music_player::text_size::TextElement::PaneTitle, 29),
+                "leaving the field applied the typed size"
+            );
+        } else {
+            assert_eq!(
+                read_state(|state| return state.memory_limit_mb),
+                Some(29),
+                "leaving the field applied the typed limit"
+            );
+        }
+        assert!(escape(&app), "Escape closes wide Settings after the switch");
+        assert_eq!(app.get_route(), Route::Player.to_int());
+    }
+}
+
+/// A template row pressed while a number is typed applies the number and shows the template.
+/// Why:
+/// a press on a row does not take the keyboard from the field,
+/// so the page is told to apply what was typed before it goes.
+#[test]
+fn a_template_row_pressed_while_typing_applies_the_number() {
+    let app = open_settings_at(850.0);
+    only(&app, "SettingsPage::memory-touch").invoke_accessible_default_action();
+    settle();
+    advance(160);
+    tap(&app, "Enter");
+    assert_eq!(focus_label(&app), "memory-field");
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: slint::SharedString::from("29"),
+    });
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: slint::SharedString::from("29"),
+    });
+    settle();
+    click_center(&app, &elements(&app, "SettingsPage::row-touch")[1]);
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::Settings.to_int(), "the template sits beside the list again");
+    assert!(!app.get_number_editing());
+    assert_eq!(read_state(|state| return state.memory_limit_mb), Some(29));
+    assert!(
+        elements(&app, "SettingsPage::row-touch")[1].accessible_checked().unwrap_or(false),
+        "the pressed template row is selected"
     );
 }
 

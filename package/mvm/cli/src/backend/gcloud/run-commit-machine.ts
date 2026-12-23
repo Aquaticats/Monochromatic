@@ -13,12 +13,13 @@ import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import type { GcloudQuotaWaitState, } from './quota-wait.ts';
-import {
-  runGcloudRunCommitAttempts,
-  type GcloudRunCommitAttemptState,
-  type GcloudRunCommitCandidate,
-} from './run-commit-machine-attempts.ts';
+import { runGcloudRunCommitAttempts, } from './run-commit-machine-attempts.ts';
+import type {
+  GcloudRunCommitAttemptState,
+  GcloudRunCommitCandidate,
+} from './run-commit-machine-option-types.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
+import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import {
   removeRunCommitCandidateDisk,
   removeRunCommitInstance,
@@ -160,6 +161,39 @@ export async function createGcloudRunCommitMachine({
     rl,
     route: setup.route,
   },);
+  /**
+   Kept template disk, or its sentinel when this run has none.
+   */
+  const { keptDisk, } = setup;
+  /**
+   Options ordered by effective hourly cost, keeping the kept template disk's
+   zone first when one exists and ordering the rest with standing NAT pairs.
+   */
+  const ordered = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    ? orderGcloudOptionsByStandingNatPairs({
+      options: setup.ordered,
+      ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+    },)
+    : [
+      ...orderGcloudOptionsByStandingNatPairs({
+        options: setup.ordered
+          .filter(function inKeptZone(option,) {
+            return option.attempt
+              .zone
+              === keptDisk.zone;
+          },),
+        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+      },),
+      ...orderGcloudOptionsByStandingNatPairs({
+        options: setup.ordered
+          .filter(function outsideKeptZone(option,) {
+            return option.attempt
+              .zone
+              !== keptDisk.zone;
+          },),
+        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+      },),
+    ];
   await runGcloudRunCommitAttempts({
     abort,
     candidate,
@@ -169,7 +203,10 @@ export async function createGcloudRunCommitMachine({
     quotaWait,
     request,
     rl,
-    setup,
+    setup: {
+      ...setup,
+      ordered,
+    },
     state,
   },);
   /**

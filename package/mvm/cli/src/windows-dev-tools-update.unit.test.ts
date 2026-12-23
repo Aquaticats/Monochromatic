@@ -30,6 +30,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home and stand-in tools
 
 /**
@@ -65,12 +67,17 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   ),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   IMAGES,
   update,
   windowsDevToolsRecipeOf,
   windowsDevToolsReleaseRecordPathOf,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder mvm caches images and baked templates in.

@@ -4,7 +4,12 @@ Status:
 confirmed by the owner on 2026-12-22 ("Yes,
 build it,
 and smooth out the level change so it's max 1dB/s"),
-being built.
+built,
+and on `main` since `53264c81116` (2026-12-23).
+No release carries it yet.
+A Pixel 6 has run it since 2026-12-23,
+and [showed three older faults](#what-the-pixel-6-showed-with-a-library-of-4414-tracks),
+which are being mended.
 It covers problem 3 of the music player review of 2026-12-18
 (`Music player review.html`,
 rechecked on 2026-12-22):
@@ -40,7 +45,7 @@ An older decision stands:
 on a cache miss the measured gain is applied mid-song when it lands
 (`doc/handover/music-player-android-port.md:1133`).
 
-## What happens today
+## What happened before
 
 Android:
 
@@ -334,6 +339,12 @@ five runs of each.
   it began at the ceiling gain and moved at 1 dB per second.
 - A seek back over a staged track no longer leaves the old track at the ceiling gain:
   in ten of ten it moved to its own.
+- A long loud track played at its estimate,
+  0.45 dB below its exact gain.
+  That is the sampling of long tracks with its margin
+  ([the shared core](../../package/music-player/truepeak-core/README.md)):
+  the background pass measures every track exactly except the selected one,
+  and this library held no other.
 
 ### What the emulator showed about the memory setting
 
@@ -375,10 +386,115 @@ the app built from `adb68890c98`.
 So a start looks into the table once more just before it plays,
 and the saved session keeps the gain of the saved track.
 
-The two gaps after a launch are being mended by opening the cache with the process.
+Both gaps are closed.
+Measured again on the same day at `186ade6afeb`,
+with 40 invented files:
+
+- Play by media key with the app's process gone began at the saved track's own gain in 20 of 20
+  (`source=saved-session`),
+  ten after a force stop and ten after `am kill`.
+  Six of them were recorded:
+  their first 100 ms are at that gain,
+  and it stays flat.
+- The earliest tap a script could make after a force stop and a launch began at the track's own gain in ten of ten
+  (`source=table`).
+  The table was filled 11 to 119 ms before the start,
+  in some launches only after the tap.
+- A track restored paused and then played in the window began at its own gain in five of five,
+  and did not slide.
+- A saved file replaced by a louder one while the app was gone began at its old gain and moved to its new one,
+  0.92 dB lower,
+  within 1.1 s,
+  at no more than about 1 dB per second.
+- A media key for a loaded track,
+  playing or paused,
+  leaves the player's notification and its controls in place.
+- Play in the notification while a call holds the audio ended the app before `0df6734e148`,
+  in three of three presses with the app in the background,
+  about 40 s after the press:
+  media3 enters the foreground only for a player that is set to play.
+  With that commit the app lived through ten of ten,
+  its notification kept its controls,
+  and the service left the foreground again.
+  Without a call the same button played in ten of ten,
+  a notification swiped away stayed away in three of three,
+  and Play worked again after the call.
+- The Memory row stands in line at the usual and at the largest font,
+  on both screens,
+  light and dark,
+  and stays whole above the keyboard.
+
 An emulator's times are not a phone's,
 and it has no hardware keystore,
 headset or speaker.
+
+### What the Pixel 6 showed with a library of 4,414 tracks
+
+The build of `53264c81116`,
+installed over 0.1.21 on 2026-12-23,
+Android 17:
+
+- Skips while the app was open took their gain from the table in five of five starts.
+- A session restored after the process was gone began at its saved gain
+  (`source=saved-session`).
+- The first start after the update had no gain,
+  because 0.1.21 had saved none.
+
+Three faults showed,
+all of them in 0.1.21 too:
+
+- The cache opened 11 s and 14 s after the process started,
+  both times through the files' sizes and times,
+  after the whole library scan.
+  The keystore did not open it,
+  and no log line says why.
+  Until then no track has its level,
+  and Play by a media key waits.
+- After a scan,
+  the thread that owns the cache opened every Opus file of the library through Android's file provider.
+  A press on Previous saved the session on the main thread,
+  waited for that thread for more than ten seconds,
+  and Android closed the app.
+- `PeakSweepService` ended the app with `ForegroundServiceStartNotAllowedException`
+  when the measuring was asked for in the background.
+  The phone had recorded the same on 2026-12-20.
+
+The owner added two on the same day:
+"opening the app from a cold start makes me wait 1s visibly before showing anything,
+which is bad too"
+and "On a normal launch it should not even have to show the "loading your library" screen."
+
+- The first frame came after 599 to 656 ms (five cold starts,
+  a sixth took 1,307 ms),
+  and after 500 to 565 ms (nine) once the app was compiled.
+  In one compiled start of 474 ms from the process start to the first frame,
+  408 ms had passed when the native library began to load:
+  the app process runs a whole `ZygoteInit` of its own on this phone,
+  before any code of the app.
+  The app's own share was 66 ms.
+  An installation through `adb` had left it uncompiled (`run-from-apk`),
+  while the phone's other apps are compiled in full.
+- The app saves no track list.
+  With a chosen folder it walks that folder through the Storage Access Framework at every launch,
+  about 10 s for 4,414 tracks.
+  Asked whether to save an encrypted list,
+  the owner answered "Surely there is a better way and the cache already saves it?"
+  The cache holds only keyed hashes,
+  so no name can be read back from it.
+  Android's own media index holds 4,413 of the 4,414 tracks of that folder,
+  and answered in about a tenth of a second (1,144 ms for a shell query that reads nothing,
+  1,234 ms for all rows,
+  medians of three).
+  So Android lists the library from that index at launch,
+  and the walk of the folder follows unseen,
+  for what the index lacks.
+- Desktop walks 4,946 files of the same library in 18 to 373 ms on the owner's computer,
+  so it saves no list either.
+
+The emulator showed none of the three faults:
+its library had 40 files,
+none of them Opus,
+and its keystore answered.
 
 ## Records to correct with the change
 

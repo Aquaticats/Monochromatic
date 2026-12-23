@@ -56,7 +56,15 @@ fn the_digest_keeps_the_order_and_paths_of_existing_rollback_records() {
         let name = path.file_name().expect("a name").to_os_string();
         let metadata = std::fs::symlink_metadata(root.join(path)).expect("the entry");
         let mut encoded = Vec::new();
-        super::add_entry(&mut encoded, path, &folder, &name, &metadata).expect("the entry reads");
+        super::add_entry(
+            &mut encoded,
+            path,
+            &folder,
+            &name,
+            &metadata,
+            super::super::add_proof_tree_entry::FolderFacts::RollbackRecord,
+        )
+        .expect("the entry reads");
         expected.update(&encoded);
     }
     assert_eq!(
@@ -101,7 +109,10 @@ fn a_wide_tree_needs_descriptors_for_its_depth_and_not_its_width() {
     let limited = digest_of_the_tree(&root);
     drop(filled);
     restore_limit(before);
-    assert_eq!(limited.expect("the same proof under a small limit"), expected);
+    assert_eq!(
+        limited.expect("the same proof under a small limit"),
+        expected
+    );
     remove(&root);
 }
 
@@ -189,8 +200,11 @@ fn a_copied_index_refresh_is_not_a_worktree_change_but_git_files_and_worktree_ed
         baseline,
         "removing the ref restores the digest"
     );
-    std::fs::write(root.join("plain.txt"), b"a person's changed worktree file\n")
-        .expect("the person's edit");
+    std::fs::write(
+        root.join("plain.txt"),
+        b"a person's changed worktree file\n",
+    )
+    .expect("the person's edit");
     let after_worktree: String = digest_of_the_tree(root.as_path()).expect("the tree digests");
     assert_ne!(
         after_worktree, baseline,
@@ -232,15 +246,16 @@ fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out
 /// Encode the previous format directly so the new encoder cannot mask a change on both sides.
 #[test]
 fn legacy_and_split_proofs_preserve_the_existing_field_order() {
+    use sha2::Digest as _;
     use std::os::unix::ffi::OsStrExt as _;
     use std::os::unix::fs::MetadataExt as _;
-    use sha2::Digest as _;
 
     let root = fixture("proof-field-order");
     let admin = root.join(".git");
     std::fs::create_dir(&admin).expect("copied administration folder");
     std::fs::write(admin.join("HEAD"), b"ref: refs/heads/sample\n").expect("copied branch name");
-    std::os::unix::fs::symlink("../missing", admin.join("symbolic")).expect("dangling relative target");
+    std::os::unix::fs::symlink("../missing", admin.join("symbolic"))
+        .expect("dangling relative target");
     let file = root.join("run");
     std::fs::write(&file, b"sample").expect("working bytes");
     use std::os::unix::fs::PermissionsExt as _;
@@ -251,10 +266,26 @@ fn legacy_and_split_proofs_preserve_the_existing_field_order() {
     let mut copied = sha2::Sha256::new();
     // Sorted siblings come before children. Only the descendants belong in the copied part.
     for (path, tag, in_copy) in [
-        (".git", super::super::add_proof_tree_entry::DIRECTORY_TAG, false),
-        ("run", super::super::add_proof_tree_entry::REGULAR_TAG, false),
-        (".git/HEAD", super::super::add_proof_tree_entry::REGULAR_TAG, true),
-        (".git/symbolic", super::super::add_proof_tree_entry::LINK_TAG, true),
+        (
+            ".git",
+            super::super::add_proof_tree_entry::DIRECTORY_TAG,
+            false,
+        ),
+        (
+            "run",
+            super::super::add_proof_tree_entry::REGULAR_TAG,
+            false,
+        ),
+        (
+            ".git/HEAD",
+            super::super::add_proof_tree_entry::REGULAR_TAG,
+            true,
+        ),
+        (
+            ".git/symbolic",
+            super::super::add_proof_tree_entry::LINK_TAG,
+            true,
+        ),
     ] {
         let entry = root.join(path);
         let metadata = std::fs::symlink_metadata(&entry).expect("recorded entry");
@@ -287,8 +318,14 @@ fn legacy_and_split_proofs_preserve_the_existing_field_order() {
     let files = super::hexadecimal(super::sha256_digest(working));
     let git = super::hexadecimal(super::sha256_digest(copied));
     let split = format!("{}{}:{files}", super::SPLIT_TREE, git);
-    assert_eq!(super::digest_for_rollback(&root, &old).expect("legacy"), old);
-    assert_eq!(super::digest_for_rollback(&root, &split).expect("split"), split);
+    assert_eq!(
+        super::digest_for_rollback(&root, &old).expect("legacy"),
+        old
+    );
+    assert_eq!(
+        super::digest_for_rollback(&root, &split).expect("split"),
+        split
+    );
     remove(&root);
 }
 
@@ -303,12 +340,67 @@ fn one_failed_lookup_leaves_the_held_directory_ready_for_its_siblings() {
     std::os::unix::fs::symlink("../outside", root.join("link")).expect("link");
     let mut siblings = super::SiblingMetadata::new(&held);
     for name in ["..", "/absolute", "part/file"] {
-        let refusal = siblings.read(OsStr::new(name)).expect_err("one component only");
+        let refusal = siblings
+            .read(OsStr::new(name))
+            .expect_err("one component only");
         assert_eq!(refusal.kind(), ErrorKind::InvalidInput);
     }
-    let missing = siblings.read(OsStr::new("missing")).expect_err("the file is absent");
+    let missing = siblings
+        .read(OsStr::new("missing"))
+        .expect_err("the file is absent");
     assert_eq!(missing.kind(), ErrorKind::NotFound);
     let link = siblings.read(OsStr::new("link")).expect("the last file");
     assert!(link.is_symlink());
     remove(&root);
+}
+
+/// A legacy digest record of the same add stands and continues on the old path.
+#[test]
+fn a_legacy_mount_record_stands_when_the_new_mount_record_runs() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+        FillTreeProof,
+        publish_fill_tree,
+        read_fill_tree_proof,
+    };
+    let root: PathBuf = fixture("legacy-mount-record-stands");
+    let home = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::fresh().expect("nonce");
+    publish_fill_tree(home.as_path(), "topic", &nonce, "abc123").expect("a legacy record");
+    super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@origin")
+        .expect("the legacy record of the same add stands");
+    let proof = read_fill_tree_proof(home.as_path(), "topic", &nonce)
+        .expect("proof reads")
+        .expect("proof stands");
+    assert_eq!(proof, FillTreeProof::Legacy(String::from("abc123")));
+    remove(root.as_path());
+}
+
+/// Recording the mounted clone names the origin snapshot and walks nothing.
+#[test]
+fn the_origin_mount_record_names_the_snapshot_and_refuses_another() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+        FillTreeProof,
+        read_fill_tree_proof,
+    };
+    let root: PathBuf = fixture("origin-mount-record");
+    let home = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::fresh().expect("nonce");
+    super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@origin")
+        .expect("the mount proof is written");
+    super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@origin")
+        .expect("the same mount proof is accepted again");
+    let proof = read_fill_tree_proof(home.as_path(), "topic", &nonce)
+        .expect("proof reads")
+        .expect("proof stands");
+    assert_eq!(
+        proof,
+        FillTreeProof::OriginSnapshot(String::from("tank/checkout@origin"))
+    );
+    let refused =
+        super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@other")
+            .expect_err("another snapshot cannot replace the mount proof");
+    assert!(refused.contains("another mount proof"), "{refused}");
+    remove(root.as_path());
 }

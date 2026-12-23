@@ -229,6 +229,7 @@ fn the_ordered_removal(
             force: input.force,
             holders: Some(input.holders),
             forced_arm: Some(input.forced_arm),
+            compare_clone_cleanup: input.compare_clone_cleanup,
         }),
         input,
     )?;
