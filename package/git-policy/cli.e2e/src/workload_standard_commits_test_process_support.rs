@@ -50,6 +50,8 @@ pub(crate) struct NativeProcessState {
     pub(crate) add_starts: BTreeMap<String, usize>,
     /// Commit tokens in start order.
     pub(crate) commit_starts: Vec<String>,
+    /// Number of commits that reached settlement.
+    pub(crate) commit_ends: usize,
     /// Adds currently settling.
     pub(crate) active_adds: usize,
     /// Peak concurrent adds observed.
@@ -127,6 +129,7 @@ impl NativeWorkerProcess {
                 invocations: Vec::new(),
                 add_starts: BTreeMap::new(),
                 commit_starts: Vec::new(),
+                commit_ends: 0,
                 active_adds: 0,
                 max_active_adds: 0,
                 active_commits: 0,

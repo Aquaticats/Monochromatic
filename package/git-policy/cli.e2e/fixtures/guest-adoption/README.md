@@ -105,8 +105,12 @@ A `status`,
 selects a rejected path or a command status without changing the TypeScript code.
 The `scripts.json` file holds exact script text returned by the two exported script builders.
 The `fixture-constants.json` file holds every exported constant of `adoption-fixture.ts`.
-The `cases.json` file holds the 50 cases,
+The `cases.json` file holds the captured cases,
 their command traces and their created log artifacts.
+It also holds `cli-build-add-success` and `cli-build-batch-success`,
+two steps the TypeScript driver did not have:
+their commands and files are those of the captured direct builds,
+and the list of steps in `cli-unknown-step` names them.
 File modes are recorded as four octal digits and the `snapshot/` subtree is excluded
 from file contents because the push snapshot test uses its own fixed tree.
 Pull destinations are written by the inert stand-in,

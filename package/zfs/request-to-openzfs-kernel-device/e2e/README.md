@@ -1080,7 +1080,8 @@ the product half belongs to the step that makes the handler's first request.
 ## The wrapper's add and snapshot tests in a prepared guest
 
 Choose the disposable guest by `--name` and select its backend for every step.
-The wrapper's [build command](../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts)
+The recipe starts the `build-add` or `build-batch` step of `//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets`.
+That [build](../../../git-policy/cli.e2e/src/check_guest_adoption_crate_build.rs)
 packages the dependencies found in the manifests and builds inside the guest.
 The transport can end before a release build finishes.
 The compiler runs detached and the driver waits for its result.

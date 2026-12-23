@@ -271,3 +271,28 @@ fn binary_rejects_malformed_shared_flags_and_a_backend_before_the_step() {
     assert!(stderr.contains("hetzner"), "pre-step refusal names the word: {stderr}");
     assert!(!before_step.case_dir.join("logs").exists(), "no log folder for pre-step refusal");
 }
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/managed-git-lock-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
+    let case: RejectionCase = RejectionCase::new();
+    let logs: String = case.logs_text();
+    let output: Output = case.run(&["no-such-step", "--log-dir", logs.as_str()], &[]);
+    assert_eq!(output.status.code(), Some(1), "missing backend exit code");
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "", "missing backend stdout");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!case.case_dir.join("logs").exists(), "missing backend leaves no log folder");
+}

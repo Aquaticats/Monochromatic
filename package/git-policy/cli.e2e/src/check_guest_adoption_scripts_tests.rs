@@ -2,7 +2,10 @@
 
 use super::*;
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
-use crate::check_guest_adoption_fixture::EXPECTED_SCAN_MARKERS;
+use crate::check_guest_adoption_fixture::{
+    EXPECTED_SCAN_MARKERS,
+    EXPECTED_SCAN_MEASUREMENTS,
+};
 use git_policy_cli_container_tests::guest_options_backend_resolution::resolve_guest_backend;
 use git_policy_cli_container_tests::guest_script_arm_log::holds_line_starting_with;
 use serde::Deserialize;
@@ -119,6 +122,19 @@ fn holder_scan_script_unmounts_before_removing_and_refuses_skip_lines() {
     assert!(holds_line_starting_with("SKIPPED the arm did not run\n", "SKIP ") == false);
     let marker_text = format!("{}\n", EXPECTED_SCAN_MARKERS.join("\n"));
     assert!(holds_line_starting_with(marker_text.as_str(), "SKIP ") == false);
+    // Check the measurement lines a performed arm also prints.
+    // Why: The skip guard must refuse only a skipped log, never a performed one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(grepFinds({ pattern, log: expectedScanMeasurements.join('\n') })).toBe(false);
+    // ```
+    let measurement_text = format!("{}\n", EXPECTED_SCAN_MEASUREMENTS.join("\n"));
+    assert!(holds_line_starting_with(measurement_text.as_str(), "SKIP ") == false);
+    let mut performed_lines: Vec<&str> = EXPECTED_SCAN_MARKERS.to_vec();
+    performed_lines.extend_from_slice(EXPECTED_SCAN_MEASUREMENTS);
+    let performed_text = format!("{}\n", performed_lines.join("\n"));
+    assert!(holds_line_starting_with(performed_text.as_str(), "SKIP ") == false);
     let first_marker: &str = EXPECTED_SCAN_MARKERS[0];
     let marker_line: usize = lines
         .iter()

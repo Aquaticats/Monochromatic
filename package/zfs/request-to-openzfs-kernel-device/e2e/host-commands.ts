@@ -75,6 +75,10 @@ export type HostCommand = {
    (`the-home-a-check-writes-under.ts`); the recipe names none, so a real run's `mvm` reads the account's own home.
    */
   readonly environment?: Readonly<Record<string, string>>;
+  /**
+   The folder the program is started in, or `undefined` for this process's own.
+   */
+  readonly workingFolder?: string;
 };
 
 /**
@@ -147,6 +151,7 @@ export function host({
   log,
   timeoutMs,
   environment,
+  workingFolder,
 }: HostCommand,): void {
   /**
    The log this command's whole output goes to, closed however this call ends.
@@ -171,6 +176,7 @@ export function host({
       ],
       timeout: timeoutMs ?? HOST_COMMAND_TIMEOUT_MS,
       ...((environment === undefined) ? {} : { env: environment, }),
+      ...((workingFolder === undefined) ? {} : { cwd: workingFolder, }),
     },
   );
   if ((result.error) || (result.status !== 0)) {

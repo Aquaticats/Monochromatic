@@ -320,10 +320,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: unknown step 'nonsense'; use create, prepare, run, sweep, delegation, snapdir, destroy, all\n",
+      "stderr": "Error: unknown step 'nonsense'; use create, prepare, build-add, build-batch, run, sweep, delegation, snapdir, destroy, all\n",
       "error": {
         "name": "Error",
-        "message": "unknown step 'nonsense'; use create, prepare, run, sweep, delegation, snapdir, destroy, all"
+        "message": "unknown step 'nonsense'; use create, prepare, build-add, build-batch, run, sweep, delegation, snapdir, destroy, all"
       }
     },
     "commands": [],
@@ -599,6 +599,278 @@
         "guest-snapdir.log": {
           "mode": "0600",
           "content": "SNAPDIR visible listed=true entered=true mounts-grown=true\nSNAPDIR hidden listed=false entered=true mounts-grown=true\nSNAPDIR disabled listed=false entered=false mounts-grown=false\nSNAPDIR account-cannot-set-it-back=true\nSNAPDIR release has-disabled=true\nSNAPDIR done\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "cli-build-add-success",
+    "entry": "cli",
+    "argv": [
+      "build-add",
+      "--log-dir",
+      "<case>/logs"
+    ],
+    "backend": "libvirt",
+    "control_changes": {},
+    "outcome": {
+      "exit": 0,
+      "stdout": "git-policy adoption guest: step 'build-add' finished; logs in <case>/logs\n",
+      "stderr": "",
+      "error": null
+    },
+    "commands": [
+      {
+        "program": "tar",
+        "arguments": [
+          "--create",
+          "--gzip",
+          "--file",
+          "<case>/logs/subject.tar.gz",
+          "--exclude=target",
+          "--directory",
+          "<case>/logs/snapshot",
+          "."
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "push",
+          "git-policy-cli-adoption",
+          "<case>/logs/subject.tar.gz",
+          "/shared/subject.tar.gz"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "push",
+          "git-policy-cli-adoption",
+          "<case>/logs/step10-wrapper-build.log.step.sh",
+          "/shared/step10-wrapper-build.log.step.sh"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "push",
+          "git-policy-cli-adoption",
+          "<case>/logs/step10-wrapper-build.log.launch.sh",
+          "/shared/step10-wrapper-build.log.launch.sh"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "exec",
+          "git-policy-cli-adoption",
+          "--",
+          "sh",
+          "/mnt/shared/step10-wrapper-build.log.launch.sh"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "exec",
+          "git-policy-cli-adoption",
+          "--",
+          "tail",
+          "--lines=1",
+          "/mnt/shared/step10-wrapper-build.log"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "pull",
+          "git-policy-cli-adoption",
+          "/mnt/shared/step10-wrapper-build.log",
+          "<case>/logs/step10-wrapper-build.log"
+        ]
+      }
+    ],
+    "artifacts": {
+      "directories": {
+        ".": "0700"
+      },
+      "files": {
+        "guest-push-step10-wrapper-build.log.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "guest-push.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "host-package.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "host-pull-step10-wrapper-build.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "step10-wrapper-build.log": {
+          "mode": "0644",
+          "content": "DONE=0\n"
+        },
+        "step10-wrapper-build.log.launch.sh": {
+          "mode": "0600",
+          "content": "test \"$(hostname)\" = git-policy-cli-adoption || exit 1\nrm --force /mnt/shared/step10-wrapper-build.log.started\nsetsid nohup sh /mnt/shared/step10-wrapper-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step10-wrapper-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step10-wrapper-build.log.started ] || exit 3\nexit 0\n"
+        },
+        "step10-wrapper-build.log.step.sh": {
+          "mode": "0600",
+          "content": "echo \"$$\" > /mnt/shared/step10-wrapper-build.log.started\ntimeout 7140 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force '\\''/opt/zfs-step-10-repo'\\''\nmkdir --parents '\\''/opt/zfs-step-10-repo'\\''\ntar --extract --gzip --file /root/subject.tar.gz --directory '\\''/opt/zfs-step-10-repo'\\''\ncd '\\''/opt/zfs-step-10-repo'\\''/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nrustup toolchain install '\\''nightly-2026-12-22'\\'' --profile minimal --no-self-update --override\nrustc --version\ncargo nextest --version\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked --features test-only-switches > '\\''/root/step10-wrapper-build.log'\\'' 2>&1; then status=0; else status=$?; fi\ntail --lines=30 '\\''/root/step10-wrapper-build.log'\\''\nexit \"$status\"' > /mnt/shared/step10-wrapper-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step10-wrapper-build.log\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "cli-build-batch-success",
+    "entry": "cli",
+    "argv": [
+      "build-batch",
+      "--log-dir",
+      "<case>/logs"
+    ],
+    "backend": "libvirt",
+    "control_changes": {},
+    "outcome": {
+      "exit": 0,
+      "stdout": "git-policy adoption guest: step 'build-batch' finished; logs in <case>/logs\n",
+      "stderr": "",
+      "error": null
+    },
+    "commands": [
+      {
+        "program": "tar",
+        "arguments": [
+          "--create",
+          "--gzip",
+          "--file",
+          "<case>/logs/subject.tar.gz",
+          "--exclude=target",
+          "--directory",
+          "<case>/logs/snapshot",
+          "."
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "push",
+          "git-policy-cli-adoption",
+          "<case>/logs/subject.tar.gz",
+          "/shared/subject.tar.gz"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "push",
+          "git-policy-cli-adoption",
+          "<case>/logs/step16-wrapper-build.log.step.sh",
+          "/shared/step16-wrapper-build.log.step.sh"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "push",
+          "git-policy-cli-adoption",
+          "<case>/logs/step16-wrapper-build.log.launch.sh",
+          "/shared/step16-wrapper-build.log.launch.sh"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "exec",
+          "git-policy-cli-adoption",
+          "--",
+          "sh",
+          "/mnt/shared/step16-wrapper-build.log.launch.sh"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "exec",
+          "git-policy-cli-adoption",
+          "--",
+          "tail",
+          "--lines=1",
+          "/mnt/shared/step16-wrapper-build.log"
+        ]
+      },
+      {
+        "program": "mvm",
+        "arguments": [
+          "--backend",
+          "libvirt",
+          "pull",
+          "git-policy-cli-adoption",
+          "/mnt/shared/step16-wrapper-build.log",
+          "<case>/logs/step16-wrapper-build.log"
+        ]
+      }
+    ],
+    "artifacts": {
+      "directories": {
+        ".": "0700"
+      },
+      "files": {
+        "guest-push-step16-wrapper-build.log.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "guest-push.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "host-package.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "host-pull-step16-wrapper-build.log": {
+          "mode": "0600",
+          "content": ""
+        },
+        "step16-wrapper-build.log": {
+          "mode": "0644",
+          "content": "DONE=0\n"
+        },
+        "step16-wrapper-build.log.launch.sh": {
+          "mode": "0600",
+          "content": "test \"$(hostname)\" = git-policy-cli-adoption || exit 1\nrm --force /mnt/shared/step16-wrapper-build.log.started\nsetsid nohup sh /mnt/shared/step16-wrapper-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step16-wrapper-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step16-wrapper-build.log.started ] || exit 3\nexit 0\n"
+        },
+        "step16-wrapper-build.log.step.sh": {
+          "mode": "0600",
+          "content": "echo \"$$\" > /mnt/shared/step16-wrapper-build.log.started\ntimeout 7140 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force '\\''/opt/zfs-step-16-batch-repo'\\''\nmkdir --parents '\\''/opt/zfs-step-16-batch-repo'\\''\ntar --extract --gzip --file /root/subject.tar.gz --directory '\\''/opt/zfs-step-16-batch-repo'\\''\ncd '\\''/opt/zfs-step-16-batch-repo'\\''/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nrustup toolchain install '\\''nightly-2026-12-22'\\'' --profile minimal --no-self-update --override\nrustc --version\ncargo nextest --version\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif CARGO_BUILD_JOBS=1 cargo test --release --locked --features test-only-switches --lib --no-run > '\\''/root/step16-wrapper-build.log'\\'' 2>&1; then status=0; else status=$?; fi\ntail --lines=30 '\\''/root/step16-wrapper-build.log'\\''\nexit \"$status\"' > /mnt/shared/step16-wrapper-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step16-wrapper-build.log\n"
         }
       }
     }
