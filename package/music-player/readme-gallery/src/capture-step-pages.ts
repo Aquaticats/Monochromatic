@@ -111,10 +111,11 @@ export function searchNoneSteps(): readonly CaptureStep[] {
 
 
 /**
- Text size sits directly before Licenses in the collapsed list.
- End always reaches Licenses, including after the text controls are expanded.
+ Text size and Memory sit between the Appearance switches and Licenses in the list, and each opens its own page in the two-pane window.
+ End reaches Licenses; from there one Up reaches the Memory row and two Ups reach the Text size row.
+ Each page is closed with Escape before Settings opens again.
 
- @returns steps for the default list, the expanded controls and the notices
+ @returns steps for the default list, the Text size page, the Memory page with a chosen limit, and the notices
 
  @example
  ```ts
@@ -149,13 +150,44 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
     },
     {
       does: 'tap',
+      key: 'up',
+    },
+    {
+      does: 'tap',
       key: 'enter',
+    },
+    {
+      does: 'waitForState',
+      condition: 'text-size-shown',
     },
     {
       does: 'wait',
       ms: SETTINGS_SETTLE_MS,
     },
-    // Scroll to Reset so the last stepper is visible even when the expanded list exceeds the window.
+    {
+      does: 'shot',
+      view: 'text-size',
+    },
+    {
+      does: 'tap',
+      key: 'escape',
+    },
+    {
+      does: 'waitForState',
+      condition: 'player-shown',
+    },
+    {
+      does: 'chord',
+      ...SETTINGS_CHORD,
+    },
+    {
+      does: 'waitForState',
+      condition: 'settings-shown',
+    },
+    {
+      does: 'wait',
+      ms: SETTINGS_SETTLE_MS,
+    },
     {
       does: 'tap',
       key: 'end',
@@ -165,12 +197,53 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
       key: 'up',
     },
     {
+      does: 'tap',
+      key: 'enter',
+    },
+    {
+      does: 'waitForState',
+      condition: 'memory-number-focused',
+    },
+    {
+      does: 'wait',
+      ms: SETTINGS_SETTLE_MS,
+    },
+    // Right steps the shown Automatic size to the next larger power of two in MB, which is a chosen size and makes Reset to Automatic active.
+    {
+      does: 'tap',
+      key: 'right',
+    },
+    {
+      does: 'waitForState',
+      condition: 'memory-chosen',
+    },
+    {
       does: 'wait',
       ms: SETTINGS_SETTLE_MS,
     },
     {
       does: 'shot',
-      view: 'text-size',
+      view: 'memory',
+    },
+    {
+      does: 'tap',
+      key: 'escape',
+    },
+    {
+      does: 'waitForState',
+      condition: 'player-shown',
+    },
+    {
+      does: 'chord',
+      ...SETTINGS_CHORD,
+    },
+    {
+      does: 'waitForState',
+      condition: 'settings-shown',
+    },
+    {
+      does: 'wait',
+      ms: SETTINGS_SETTLE_MS,
     },
     {
       does: 'tap',

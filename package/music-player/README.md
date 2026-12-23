@@ -180,10 +180,11 @@ Under Playback you can turn off **Auto-play on select**.
 Under Appearance you can invert the theme or open **Text size** to adjust pane titles,
 group heading letters,
 folder names and track titles.
+Under Memory you can open **Memory for track levels** to choose how much memory the app may use for saved track levels.
 
-![Settings with the Track rows template, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d9147833a370a285399bea7673c50814c51903844ba6b3200cb8cd403d43539d/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
+![Settings with the Track rows template and the Memory group, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/3159b6b06b1dd73f0cf0d7888a028e4fdb8bcefe2edd091865c68f5a3392f346/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
 
-![Settings with the Track rows template, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/18b14a138da5824ddaf32833727d1ffc353dfcefb9712df77d5b72e7e2a6599e/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
+![Settings with the Track rows template and the Memory group, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/16a05a4ec7c5c3f7b76e241a008a13e22a7dabfd4bbff341b3d37866c622c8f3/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
 
 Open **Text size** to adjust each size separately or reset all four to their defaults.
 In a wide window the four rows and Reset appear beside the settings list with the Text size row selected;
@@ -192,12 +193,27 @@ Each row has a minus button,
 a number you can type in pixels between the buttons,
 and a plus button.
 
+![The Text size page beside the settings list in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/c448bd8196f5e1ae6a5b2a6f609e50adf10a392e678a5514e7d85bba6d46f137/package/music-player/asset/readme/desktop-text-size-two-pane-light.avif)
+
+![The Text size page beside the settings list in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/d7af6d4656060e980f2ffe9930735a042bdedd32faa36b3e325f1940180dbe23/package/music-player/asset/readme/desktop-text-size-two-pane-dark.avif)
+
+Open **Memory for track levels** to set the memory the app may use for saved track levels.
+In a wide window the number stepper and **Reset to Automatic** appear beside the settings list
+with the Memory row selected;
+in a narrow window they fill the page and Back returns to the list.
+Automatic is the default,
+and choosing a size makes **Reset to Automatic** active.
+
+![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/5ce6c847b93e7331eca53df50108c57e67b4d4ca2d03704f6b82acb7992d58a0/package/music-player/asset/readme/desktop-memory-two-pane-light.avif)
+
+![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/3bfa92fe9eaeb1694d7ab19393916bc5606e3ce26147507af77970a762e1cc68/package/music-player/asset/readme/desktop-memory-two-pane-dark.avif)
+
 Select **Licenses** to read the notices in the right pane while keeping the settings list in view.
 The command `music-player --licenses` prints the same notices.
 
-![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/ba12bc00d8a59096efaeb69961784af2ad55209e5b4388d44c13beb0ebf4e20b/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d0d552c5507206d0aae373334e0a22dd01d81d1ae1e3ea3719e9bd429b103b37/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
 
-![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/c7e1b89771b145d42a16eefdb98adea313261a6499489b961b6b62d1c8d18163/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
+![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/0eeede44f5e557f0864f3ccd8d196166b6c4df47e9d4f39a6ed6cf45f3a1abff/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
 
 A window too narrow for two panes opens a template as a page of its own,
 with the same preview,
@@ -296,9 +312,9 @@ while its title,
 file name,
 extension and path keep their values.
 
-![The Track rows editor over loose files, light appearance](https://monochromatic-lfs.aquaticat.workers.dev/549cdd8b4e298f218daf9738d237ee747b4b196e19800f4f0b2b172d47cfdd66/package/music-player/asset/readme/desktop-template-none-two-pane-light.avif)
+![The Track rows editor over loose files, light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d324f889ba7a9d79a5741ebd0822a819b9cfe653b97ae215ed04f16267283325/package/music-player/asset/readme/desktop-template-none-two-pane-light.avif)
 
-![The Track rows editor over loose files, dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/15ab320b5a630adc915cc43c120a6edaeff01ae57d8f566a6b8c4df9ec6b27d0/package/music-player/asset/readme/desktop-template-none-two-pane-dark.avif)
+![The Track rows editor over loose files, dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/2f57cac598cf2b9cba3e5731d83a5ec48d68f921c6511340082d4c191f020332/package/music-player/asset/readme/desktop-template-none-two-pane-dark.avif)
 
 ### The Android app
 
@@ -774,7 +790,9 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
 - **About** holds **Licenses**,
   including the Slint attribution on desktop.
 
-In wide windows the template editor or license notices appear beside the list.
+In wide windows the template editor,
+the Text size page,
+the Memory page or license notices appear beside the list.
 Select a different template to switch back to editing.
 On a narrow screen,
 use **Back** to return to the list.
@@ -834,8 +852,8 @@ Search and playback keep working.
 Desktop shows a notice with an Unlock button while true peaks wait for the keyring.
 Both apps show a notice when an older cache could not be opened and rows measure again.
 Android's keystore needs no user unlock,
-so it shows no waiting notice,
-and its Settings shows when no keystore answered.
+so it shows no waiting notice;
+both apps' Settings show when no keystore answered.
 When the old cache's key is lost,
 a new cache starts beside it,
 and the old measurements return if its key opens later.
@@ -1398,6 +1416,8 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
   for the Auto-play on select row,
   and `check` and `close`,
   for the marks in the switch thumb.
+- `memory`,
+  for the Memory for track levels row of both apps.
 - `license`,
   for the Licenses row of both apps.
 

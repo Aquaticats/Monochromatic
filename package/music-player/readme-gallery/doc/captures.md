@@ -1,28 +1,13 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `2f752e08a704` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `9481adcab260` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
-Except for the File details refresh,
-the desktop images were written by `mise run //package/music-player/readme-gallery:capture:desktop`,
+Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
 which builds the invented library,
 drives the app and strips each screenshot;
 `avif` then searches the AVIF settings of each capture.
-
-## File details refresh (2026-12-21T14:55:24-05:00)
-
-Codex captured and checked the dialogs in both schemes with the generated `01 Midnight Train.flac`.
-The player builds report `0.1.21`.
-The desktop release build includes the window fix at `806db13368c`.
-The Android debug builds use `a77df42f859` for dark and `d863661c5be` for light.
-No separate owner review of the captures is recorded.
-
-The nested desktop session used a private mount at `/mnt/Music` to keep host paths out of the frame.
-The Android session used a private Fold emulator and cropped the system bars.
-Only the `details` views were refreshed.
-The gallery's `avif --only` task measured the stripped captures in isolation,
-preserving all other entries.
 
 ## The window shapes
 
@@ -86,8 +71,7 @@ so a README `<picture>` can pick one scheme per reader.
 Captured with the gallery at commit `40296125e92c` on an Android emulator (Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)),
 headful on the host GPU,
 from a private copy-on-write copy of the owned Pixel 9 Pro Fold AVD and a 360 dp phone AVD made from the installed system image.
-Except for the File details refresh,
-the Android images were written by `mise run //package/music-player/readme-gallery:capture:android`,
+Every Android image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.android`,
 which pushes the invented library into the emulator,
 rescans MediaStore,
 drives the app over adb,
@@ -150,7 +134,12 @@ the desktop deck with both names on two lines and their ends preserved
 
 ### text-size
 
-the text size controls expanded in the Appearance group
+the Text size page of four size steppers and Reset beside the settings list
+
+### memory
+
+the Memory for track levels page beside the settings list,
+with a chosen whole-MB limit and Reset to Automatic active
 
 ### menu
 
@@ -173,8 +162,10 @@ with the page's own status text
 ### settings
 
 the Settings list beside the template editor,
-with Playback,
-Appearance and About
+with Templates,
+Playback,
+Appearance,
+Memory and About
 
 ### licenses
 
@@ -427,8 +418,10 @@ drawn from the same session and cropped to the app's own card
 
 - View:
   the Settings list beside the template editor,
-  with Playback,
-  Appearance and About
+  with Templates,
+  Playback,
+  Appearance,
+  Memory and About
 - Window shape:
   two-pane,
   3036 by 2400 pixels
@@ -443,15 +436,15 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-light.png`,
-  301015 bytes
+  356213 bytes
 - AVIF:
-  42506 bytes,
-  SSIMULACRA 2 85.60 at `q50 s6 444 ssim`
+  52178 bytes,
+  SSIMULACRA 2 85.18 at `q50 s6 444 ssim`
 
 ### `desktop-text-size-two-pane-light.avif`
 
 - View:
-  the text size controls expanded in the Appearance group
+  the Text size page of four size steppers and Reset beside the settings list
 - Window shape:
   two-pane,
   3036 by 2400 pixels
@@ -466,10 +459,34 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-text-size-two-pane-light.png`,
-  295007 bytes
+  295447 bytes
 - AVIF:
-  40247 bytes,
-  SSIMULACRA 2 85.51 at `q50 s6 444 ssim`
+  76522 bytes,
+  SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
+
+### `desktop-memory-two-pane-light.avif`
+
+- View:
+  the Memory for track levels page beside the settings list,
+  with a chosen whole-MB limit and Reset to Automatic active
+- Window shape:
+  two-pane,
+  3036 by 2400 pixels
+- Colour scheme:
+  light
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  1012 CSS px,
+  the README column,
+  which the image fills without a width attribute
+- PNG capture:
+  `desktop-memory-two-pane-light.png`,
+  271989 bytes
+- AVIF:
+  65463 bytes,
+  SSIMULACRA 2 85.00 at `q60 s6 422 ssim`
 
 ### `desktop-licenses-two-pane-light.avif`
 
@@ -490,10 +507,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-light.png`,
-  667651 bytes
+  360142 bytes
 - AVIF:
-  99597 bytes,
-  SSIMULACRA 2 85.34 at `q50 s6 444 ssim`
+  95353 bytes,
+  SSIMULACRA 2 85.16 at `q60 s6 444 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -785,8 +802,10 @@ drawn from the same session and cropped to the app's own card
 
 - View:
   the Settings list beside the template editor,
-  with Playback,
-  Appearance and About
+  with Templates,
+  Playback,
+  Appearance,
+  Memory and About
 - Window shape:
   two-pane,
   3036 by 2400 pixels
@@ -801,15 +820,15 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-dark.png`,
-  304866 bytes
+  360038 bytes
 - AVIF:
-  48217 bytes,
-  SSIMULACRA 2 85.38 at `q60 s6 422 ssim`
+  61067 bytes,
+  SSIMULACRA 2 88.07 at `q60 s6 444 ssim`
 
 ### `desktop-text-size-two-pane-dark.avif`
 
 - View:
-  the text size controls expanded in the Appearance group
+  the Text size page of four size steppers and Reset beside the settings list
 - Window shape:
   two-pane,
   3036 by 2400 pixels
@@ -824,10 +843,34 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-text-size-two-pane-dark.png`,
-  298129 bytes
+  299123 bytes
 - AVIF:
-  46058 bytes,
-  SSIMULACRA 2 85.13 at `q60 s6 422 ssim`
+  77874 bytes,
+  SSIMULACRA 2 86.32 at `q60 s6 420 iq`
+
+### `desktop-memory-two-pane-dark.avif`
+
+- View:
+  the Memory for track levels page beside the settings list,
+  with a chosen whole-MB limit and Reset to Automatic active
+- Window shape:
+  two-pane,
+  3036 by 2400 pixels
+- Colour scheme:
+  dark
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  1012 CSS px,
+  the README column,
+  which the image fills without a width attribute
+- PNG capture:
+  `desktop-memory-two-pane-dark.png`,
+  275791 bytes
+- AVIF:
+  67273 bytes,
+  SSIMULACRA 2 86.73 at `q60 s6 420 iq`
 
 ### `desktop-licenses-two-pane-dark.avif`
 
@@ -848,10 +891,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-dark.png`,
-  675354 bytes
+  365481 bytes
 - AVIF:
-  117700 bytes,
-  SSIMULACRA 2 86.16 at `q60 s6 444 ssim`
+  92085 bytes,
+  SSIMULACRA 2 86.07 at `q60 s6 420 iq`
 
 ### `desktop-copy-two-pane-dark.avif`
 
@@ -1634,10 +1677,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-template-none-two-pane-light.png`,
-  312242 bytes
+  367251 bytes
 - AVIF:
-  43494 bytes,
-  SSIMULACRA 2 85.45 at `q50 s6 444 ssim`
+  53526 bytes,
+  SSIMULACRA 2 85.11 at `q50 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-dark.avif`
 
@@ -1658,10 +1701,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-template-none-two-pane-dark.png`,
-  316914 bytes
+  371478 bytes
 - AVIF:
-  49492 bytes,
-  SSIMULACRA 2 85.38 at `q60 s6 422 ssim`
+  62278 bytes,
+  SSIMULACRA 2 87.99 at `q60 s6 444 ssim`
 
 ### `desktop-trash-two-pane-dark.avif`
 

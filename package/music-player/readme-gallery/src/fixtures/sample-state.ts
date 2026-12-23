@@ -6,7 +6,10 @@
  @module
  */
 
-import type { UiState, } from '@monochromatic-dev/music-player-desktop-e2e/ts/ui-state.ts';
+import {
+  NO_INDEX,
+  type UiState,
+} from '@monochromatic-dev/music-player-desktop-e2e/ts/ui-state.ts';
 
 /**
  Text the first-run pane shows in the stand-in, which any non-empty text satisfies.
@@ -43,6 +46,7 @@ export function sampleState(overrides: Partial<UiState> = {},): UiState {
     menu_width: 0,
     menu_x: 0,
     menu_y: 0,
+    memory_limit_mb: NO_INDEX,
     mode: 0,
     picker_open: false,
     playing: false,
