@@ -163,6 +163,45 @@ pub(super) fn the_origin_snapshot_is_the_records(
 }
 
 /// What:
+///  Settle an earlier release's whole-tree digest record as that release did.
+/// Why:
+///  An add interrupted by an older release keeps its own record and proof,
+///  so this release compares the live tree with that digest as before.
+///
+/// # Errors
+/// The live tree differs from the digest or cannot be read.
+pub(super) fn settle_a_legacy_fill_digest(
+    _home_path: &Path,
+    slot: &str,
+    record: &BindingRecord,
+    slot_path: &Path,
+    digest: &str,
+) -> Result<(), String> {
+    let now: String = match digest_for_rollback(slot_path, digest) {
+        Ok(now) => now,
+        Err(why) => {
+            return Err(the_tree_is_kept_line(
+                slot,
+                slot_path,
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+                format!("its tree could not be read ({why})").as_str(),
+            ));
+        }
+    };
+    if now != digest {
+        return Err(the_tree_is_kept_line(
+            slot,
+            slot_path,
+            record.clone_dataset.as_str(),
+            record.origin_snapshot.as_str(),
+            "the tree differs from the tree the add last wrote",
+        ));
+    }
+    return Ok(());
+}
+
+/// What:
 ///  Keep a mounted tree unless this release can prove only the add changed it,
 ///  settling an earlier release's digest record as that release did.
 /// Why:
@@ -205,28 +244,7 @@ pub(super) fn keep_the_adds_tree(
     };
     return match proof {
         FillTreeProof::Legacy(digest) => {
-            let now: String = match digest_for_rollback(slot_path, &digest) {
-                Ok(now) => now,
-                Err(why) => {
-                    return Err(the_tree_is_kept_line(
-                        slot,
-                        slot_path,
-                        record.clone_dataset.as_str(),
-                        record.origin_snapshot.as_str(),
-                        format!("its tree could not be read ({why})").as_str(),
-                    ));
-                }
-            };
-            if now != digest {
-                return Err(the_tree_is_kept_line(
-                    slot,
-                    slot_path,
-                    record.clone_dataset.as_str(),
-                    record.origin_snapshot.as_str(),
-                    "the tree differs from the tree the add last wrote",
-                ));
-            }
-            Ok(())
+            settle_a_legacy_fill_digest(home_path, slot, record, slot_path, digest.as_str())
         }
         FillTreeProof::OriginSnapshot(snapshot) => {
             if snapshot != record.origin_snapshot {
