@@ -7835,8 +7835,8 @@ takes one of two routes on its kind of holder:
 
 Measured on 2026-11-27 in a throwaway Ubuntu 24.04 guest of systemd 255 and kernel `6.8.0-147-generic`,
 by the forced act's driver
-(`e2e/forced-act-guest.ts`,
-its `user-manager` step):
+(`package/git-policy/cli.e2e/src/bin/check_guest_forced_act.rs`,
+its `user-manager` step in `package/git-policy/cli.e2e/src/check_guest_forced_act_measurement.rs`):
 `loginctl enable-linger root` starts the account's own user manager,
 a transient unit started with `systemd-run --user --property=PrivateMounts=yes`
 has a mount namespace `mnt:[4026532398]` whose owner `NS_GET_USERNS` reads as
@@ -9915,7 +9915,7 @@ through the same repair a copied worktree gets:
 `pnpm install --offline --frozen-lockfile` first where a lock and a `node_modules` are there,
 with the same one online install after missing offline metadata as a copied worktree gets,
 the Cargo prewarm and the workspace-member clean with the cross-filesystem lockfile restore,
-and the mise launchers'.
+and the chromapm launchers'.
 That runs only where the route serves the add,
 which plan step 19's migration makes possible,
 and the repair is the copy route's own.
@@ -11334,7 +11334,7 @@ it is printed on standard error and the command ends with the refusal status,
 which the gate's stop line's dash keeps from failing the shutdown.
 The proof is one guest arm
 (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs`,
-driven by `e2e/shutdown-unmount-guest.ts`),
+driven by `package/git-policy/cli.e2e/src/bin/check_guest_shutdown_unmount.rs`),
 which calls the pass itself as root on a file-backed pool.
 The migration,
 the property changes and the install are the agent's act,
@@ -11486,7 +11486,7 @@ Reading the report creates no directory,
 consumes no pending pass and leaves the exit status alone.
 
 The texts are read by a real manager only in a guest.
-`e2e/zfs-step-19-guest.ts` writes the plan at the paths systemd reads,
+`pants --no-pantsd export-codegen //package/git-policy/cli:e2e.zfs-checkout-boot` writes the plan at the paths systemd reads,
 has the guest's own `systemd-analyze verify` parse each unit file,
 reads each drop-in back from the guest's manager
 (`DropInPaths`,
@@ -11513,7 +11513,7 @@ The [shutdown check](./doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdow
 Both sweep modes call the shared-propagation step.
 The [real-pool trial](../../../doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md)
 records what happened when the checkout mount was replaced and a clone was unmounted.
-The `changeover` arm of `e2e/zfs-step-19-guest.ts` rehearses replacing an older root copy,
+The `changeover` arm of `//package/git-policy/cli:e2e.zfs-checkout-boot` rehearses replacing an older root copy,
 the shared checkout and a removal under a following copy,
 the next boot and the way back.
 
@@ -11702,7 +11702,7 @@ An idle repository gets no periodic retry.
 A build without default features still retires answered records but makes no offer.
 
 Only a build with both `zfs-lost-event-nudge` and `test-only-switches` accepts the measurement inputs.
-The `native:build:zfs-retry-measurement` task produces that executable for disposable fixtures.
+The `native.build.zfs-retry-measurement` task produces that executable for disposable fixtures.
 Do not install it.
 All of `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
 `CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS` and `CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS` must be positive milliseconds.
@@ -21602,7 +21602,7 @@ Each commit passes through three phases:
     Measured (btrfs,
     host,
     release build,
-    the repository's own `native:perf` task,
+    the repository's own `native.perf` task,
     three alternating runs of each arm,
     180 landings each,
     service log of the request):
@@ -30086,7 +30086,7 @@ every wrapper commit is measured beside a native Git commit of the same change s
 in the same repository,
 under the same conditions,
 alternating with it.
-The `native:perf` task judges a commit by this rule:
+The `native.perf` task judges a commit by this rule:
 each paired round's added time against `max(5,000 ms, 2 x that round's native time)`,
 and a round over it is named with the round,
 its added time and that round's native time,
@@ -30099,7 +30099,7 @@ no wrapped command has to finish within a fixed time.
 
 The 5-second kill in the binary tests (`TIME_BOUND_SECONDS`) is a hang guard of the test harness,
 not this requirement.
-The `native:perf` task enforces both latency requirements:
+The `native.perf` task enforces both latency requirements:
 the forwarded bound on the added p95 of each forwarded command,
 and the commit bound on the maximum paired delta of each commit arm.
 
@@ -30459,7 +30459,10 @@ CI compares like-for-like scenarios and reports both absolute and relative regre
 
 ## TypeScript check scopes
 
-The package's TypeScript checks (`bin/native-ts-checks.ts`) run one task per capped transient systemd user scope.
+The package's TypeScript checks (`run_verification_checks` in
+`package/git-policy/cli.container-tests/src/bounded_check_command_cli_run.rs`)
+run one task per capped transient systemd user scope
+(`run_in_capped_scope` in `package/git-policy/cli.container-tests/src/bounded_check_command_scope_run.rs`).
 A check's command ends when its `systemd-run` client exits,
 not when its standard output and standard error streams close,
 so a descendant that inherits those streams cannot hold the runner until its deadline.
@@ -30482,7 +30485,7 @@ Before release readiness:
   which compiles with the Rust toolchain `chromapm.lock.json` records:
   the container image installs `.tools.rust.version` through pacman's `rustup`
   (`native-test-base.Containerfile`),
-  `package/test-container/core/src/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
+  `package/git-policy/cli.container-tests/src/base_image_command_derived.rs` passes that name as the build argument `RUST_TOOLCHAIN`,
   `pants --no-pantsd run //package/git-policy/cli:test.git-image` prints the compiler's own version line,
   and the image tag covers the name,
   so a lock that moves the date builds a new base;
@@ -30501,7 +30504,7 @@ Before release readiness:
   which a release that is not an alpha waits for before it dispatches
   (`pants --no-pantsd run //package/git-policy/cli:native.release.host-controls`):
   the container gate's fixtures live on a tmpfs the container makes
-  (`bin/native-gate-fixture-root.ts`),
+  (`package/git-policy/cli.container-tests/src/gate_manifest_fixture_root.rs`),
   so no fixture root there is a btrfs filesystem,
   and each of those controls prints `BTRFS CONTROL NOT RUN`,
   passes,
