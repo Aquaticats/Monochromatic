@@ -142,6 +142,36 @@ fn an_abandoned_pointer_staging_file_is_removed() {
     remove(fixture.root.as_path());
 }
 
+/// A staging-looking file holding anything but a pointer write is a person's entry,
+/// so it refuses the mount and stays as it was.
+#[test]
+fn a_staging_looking_entry_that_is_not_a_pointer_write_is_refused_and_kept() {
+    let fixture: RecoverySlotFixture =
+        a_recovery_slot_fixture("recovery-slot-staging-looking-person-file");
+    std::fs::create_dir_all(fixture.temp_path.as_path()).expect("recovery slot folder");
+    let pointer_path: PathBuf = fixture.temp_path.join(".git");
+    let staged: tempfile::NamedTempFile =
+        staging_beside(pointer_path.as_path()).expect("the staging-looking file is made");
+    let (staging_file, staging_path): (std::fs::File, PathBuf) = staged
+        .keep()
+        .expect("the staging-looking file stays as a person left it");
+    drop(staging_file);
+    std::fs::write(staging_path.as_path(), b"a person's draft\n")
+        .expect("the person's bytes stand in the staging-looking file");
+    let refused = prepare_the_recovery_slot(
+        &fixture.record,
+        fixture.slot_path.as_path(),
+        fixture.temp_slot.as_str(),
+    )
+    .expect_err("a staging-looking file that is no pointer write refuses the mount");
+    assert!(refused.contains("Ways forward"), "{refused}");
+    assert_eq!(
+        std::fs::read(staging_path.as_path()).expect("the person's entry stays"),
+        b"a person's draft\n"
+    );
+    remove(fixture.root.as_path());
+}
+
 /// A person's entry beside the pointer refuses the mount and stays as it was.
 #[test]
 fn a_foreign_entry_beside_the_pointer_is_refused_and_kept() {
