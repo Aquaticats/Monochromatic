@@ -988,6 +988,22 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
         );
         return;
     };
+    // What:     `is_the_child()` asks whether this run is the second one, which began with nothing at the numbers a mark may be
+    //           given; `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      `a_channel` below takes one of those numbers in this process, and finds none where the program that started the
+    //           tests left every one of them open, so the first run only starts the second.  It stands below the skip for a host
+    //           without dash, whose line the outer run has to print itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isTheChild()) { runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(aBound().limit * 3); return }
+    // ```
+    if !is_the_child() {
+        run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+            a_bound().limit * 3,
+        );
+        return;
+    }
     // What:     `cancel` is the flag the channel's worker looks at, and this test never asks it to stop early.
     // Why:      `a_channel` is the run's own maker of the mark, so the control takes the descriptor number the run takes.
     // In TS you'd write (pseudocode):
@@ -1387,6 +1403,21 @@ fn a_start_without_a_channel_runs_the_command_once() {
 /// ```
 #[test]
 fn a_mark_whose_write_fails_ends_the_start_before_the_command_runs() {
+    // What:     `is_the_child()` asks whether this run is the second one, which began with nothing at the numbers a mark may be
+    //           given; `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      `a_channel` below takes one of those numbers in this process, and finds none where the program that started the
+    //           tests left every one of them open, so the first run only starts the second.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isTheChild()) { runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(aBound().limit * 3); return }
+    // ```
+    if !is_the_child() {
+        run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+            a_bound().limit * 3,
+        );
+        return;
+    }
     let directory: tempfile::TempDir = scratch();
     // What:     `listing` is the file the command would write when it runs, and the absence of it is this control's other half.
     // Why:      A status alone does not show that the command did not run; the missing file does.

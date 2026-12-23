@@ -656,7 +656,25 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
 /// ```
 #[test]
 fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
-    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    // What:     `is_the_child()` asks whether this run is the second one, which began with nothing at the numbers a mark may be
+    //           given; `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      The control takes descriptor 9 below, so the first run only starts the second; the child makes one bounded run,
+    //           and a test program starts around it.
+    // Gotcha:   the delegated scope is asked about here and not in the child.  Asking starts a program, and the thread that reads
+    //           what it wrote can still hold its pipe at a low number when the answer is in, so a number taken right after it
+    //           may be held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isTheChild()) { thisTestNeedsADelegatedScope(); runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(aBound().limit * 3); return }
+    // ```
+    if !is_the_child() {
+        crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+        run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+            a_bound().limit * 3,
+        );
+        return;
+    }
     forget_the_deadline_refusal();
     let directory: tempfile::TempDir = scratch();
     let launcher_log: std::path::PathBuf = directory.path().join("launcher-calls");
