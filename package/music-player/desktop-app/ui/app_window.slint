@@ -210,6 +210,8 @@ export component AppWindow inherits Window {
     // True while a number stepper is being typed; the key handler then lets Escape reach the field instead of closing
     // the page.
     in-out property <bool> number-editing: false;
+    // Changes when the Settings Back arrow is pressed beside a number page, so the page applies its draft and leaves.
+    in-out property <int> number-page-leave-tick: 0;
     // The notice text of the Licenses page, one source line per entry; empty while the page is closed, so the text is
     // built when the page opens and released when it closes.
     in property <[string]> licenses-lines: [];
@@ -698,7 +700,13 @@ export component AppWindow inherits Window {
         open-licenses => { root.settings-open-licenses(); }
         open-template(i) => { root.settings-open-template(i); }
         select-template(i) => { root.settings-select-template(i); }
-        back => { root.settings-back(); }
+        back => {
+            if (root.route == 5 || root.route == 6) {
+                root.number-page-leave-tick += 1;
+            } else {
+                root.settings-back();
+            }
+        }
     }
 
     // A wide window keeps the Settings list mounted across detail changes.
@@ -724,6 +732,7 @@ export component AppWindow inherits Window {
         embedded: root.unfolded;
         text-sizes-default: root.text-sizes-default;
         number-editing <=> root.number-editing;
+        leave-tick: root.number-page-leave-tick;
         step-text-size(index, step) => { root.settings-step-text-size(index, step); }
         set-text-size(index, value) => { root.settings-set-text-size(index, value); }
         reset-text-sizes => { root.settings-reset-text-sizes(); }
@@ -751,6 +760,7 @@ export component AppWindow inherits Window {
         memory-chosen: root.memory-chosen;
         reset-line: root.memory-reset-line;
         number-editing <=> root.number-editing;
+        leave-tick: root.number-page-leave-tick;
         step-memory(step) => { root.settings-step-memory(step); }
         set-memory(value) => { root.settings-set-memory(value); }
         reset-memory => { root.settings-reset-memory(); }

@@ -30,6 +30,9 @@ import {
   WIDE_WINDOW,
 } from './layout.ts';
 import {
+  checkMemoryPageSwitching,
+} from './memory-session-page-switching.ts';
+import {
   press,
 } from './press.ts';
 import { pollUntilDeadline, } from './poll.ts';
@@ -278,6 +281,13 @@ async function runCase({
       return `memory limit ${(await session.last()).memory_limit_mb} MB after typing 128 and stepping Right and Left`;
     },
   },);
+  if (!testCase.narrow) {
+    await checkMemoryPageSwitching({
+      context,
+      label: testCase.label,
+      session,
+    },);
+  }
 }
 
 /**

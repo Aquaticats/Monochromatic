@@ -155,6 +155,8 @@ export component NumberStepper inherits Rectangle {
 
     // True while the number is being typed.
     out property <bool> editing: false;
+    // Changes when the host asks the open field to drop its draft, as a Reset row does.
+    in property <int> cancel-tick: 0;
     // Fires when typing starts and when it ends, so the host lets Escape reach the field only while typing.
     callback editing-changed(bool);
 
@@ -217,6 +219,12 @@ export component NumberStepper inherits Rectangle {
     public function focus-number() {
         number-stop.focus();
     }
+    // Applies the open field's draft as leaving the field does, so a Back arrow keeps what was typed.
+    public function commit-editing() {
+        if (root.editing) {
+            root.finish-editing(field.text, false);
+        }
+    }
     // Ends typing; `raw` is the typed text, empty keeps the old value, anything else is held inside the limits and
     // applied when it differs from `value`. `return-focus` puts the keyboard back on the number target.
     function finish-editing(raw: string, return-focus: bool) {
@@ -241,6 +249,12 @@ export component NumberStepper inherits Rectangle {
         root.editing-changed(false);
         field.text = root.applied-text;
         number-stop.focus();
+    }
+    // A host cancel ends typing and drops the draft, as Escape does.
+    changed cancel-tick => {
+        if (root.editing) {
+            root.cancel-editing();
+        }
     }
 
     NumberStepButton {

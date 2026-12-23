@@ -1401,3 +1401,136 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
         }
     }
 }
+
+//region Page faults
+
+/// Reset text sizes pressed while a number is being typed holds after leaving the field or pressing Enter.
+/// Why:
+/// an open field used to keep the old draft and apply it later, undoing the reset.
+#[test]
+fn reset_text_sizes_while_typing_holds_after_the_field_is_left() {
+    let app = page_at(WIDE_WIDTH);
+    show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, 15));
+    click_number(&app, row(3), 15);
+    assert_eq!(focus_label(&app), "text-size-3-field");
+    type_text(&app, "29");
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
+    settle();
+    assert_eq!(sizes(), TextSizes::default(), "the reset put all four back");
+    tap(&app, "Tab");
+    settle();
+    assert_eq!(sizes(), TextSizes::default(), "leaving the field after the reset keeps the reset");
+    show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, 15));
+    click_number(&app, row(3), 15);
+    type_text(&app, "29");
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
+    settle();
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(sizes(), TextSizes::default(), "Enter after the reset keeps the reset");
+}
+
+/// The Back arrow pressed while typing applies the typed number and clears editing.
+/// Why:
+/// leaving the page used to drop the draft and leave number editing set.
+#[test]
+fn the_back_arrow_while_typing_applies_the_number() {
+    let app = page_at(NARROW_WIDTH);
+    click_number(&app, row(0), 20);
+    assert_eq!(focus_label(&app), "text-size-0-field");
+    type_text(&app, "25");
+    let back = labelled(&app, "Back");
+    click_center(&app, &back);
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert_eq!(sizes().get(TextElement::PaneTitle), 25, "Back applied what was typed");
+    assert!(!app.get_number_editing(), "leaving the page cleared number editing");
+}
+
+/// Escape leaves the page after its Back arrow was pressed while typing.
+/// Why:
+/// a stale number-editing flag used to make the next visit's Escape do nothing.
+#[test]
+fn escape_leaves_the_page_after_the_back_arrow_was_pressed_while_typing() {
+    let app = page_at(NARROW_WIDTH);
+    click_number(&app, row(0), 20);
+    type_text(&app, "25");
+    let back = labelled(&app, "Back");
+    click_center(&app, &back);
+    settle();
+    tap(&app, "Enter");
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    tap(&app, "Escape");
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int(), "Escape left the page on its first press");
+}
+
+/// The Settings Back arrow pressed while typing applies the typed number.
+/// Why:
+/// closing wide Settings used to discard the open field's draft.
+#[test]
+fn the_settings_back_arrow_while_typing_applies_the_number() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    assert_eq!(focus_label(&app), "text-size-3-field");
+    type_text(&app, "18");
+    let back = labelled(&app, "Back");
+    click_center(&app, &back);
+    settle();
+    assert_eq!(app.get_route(), Route::Player.to_int());
+    assert_eq!(sizes().get(TextElement::TrackTitle), 18, "the wide Back arrow applied what was typed");
+    assert!(!app.get_number_editing(), "closing Settings cleared number editing");
+}
+
+/// A width change while typing keeps the draft until Back applies it, and a reset holds across the change.
+/// Why:
+/// the two forms mount and drop the Settings list around the page, and neither may leave number editing set.
+#[test]
+fn a_width_change_while_typing_keeps_the_draft_and_escape_after_back() {
+    let app = page_at(NARROW_WIDTH);
+    click_number(&app, row(0), 20);
+    type_text(&app, "25");
+    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::TextSize.to_int(), "the page stays open across the widening");
+    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    click_center(&app, &labelled(&app, "Back"));
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert_eq!(sizes().get(TextElement::PaneTitle), 25, "the typed size survived the width changes and was applied by Back");
+    assert!(!app.get_number_editing(), "number editing was cleared");
+    tap(&app, "Enter");
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    tap(&app, "Escape");
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int(), "Escape left the page after Back");
+    tap(&app, "Enter");
+    settle();
+    advance(160);
+
+    show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, 15));
+    click_number(&app, row(3), 15);
+    type_text(&app, "29");
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
+    settle();
+    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    advance(160);
+    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    tap(&app, "Tab");
+    settle();
+    assert_eq!(sizes(), TextSizes::default(), "the reset held across the width changes and leaving the field");
+}
+
+//endregion
