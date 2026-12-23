@@ -54,6 +54,11 @@ const SWITCHED_MIRRORS_TEXT = 'https://archive.ubuntu.com/ubuntu/\tpriority:1\n'
 const BOUND_MILLISECONDS = 250;
 
 /**
+ The bound as the error sentence prints it, in seconds.
+ */
+const BOUND_SECONDS_TEXT = String(BOUND_MILLISECONDS / 1_000,);
+
+/**
  The Ubuntu package names the tests pass in `LIBRARIES`.
  */
 const LIBRARIES = 'cmake libqt6-dev';
@@ -172,7 +177,7 @@ async function recordedCallsOf(
 /**
  Runs the install step with one stand-in mode.
 
- @param request - the fixture, the `FAKE_APT_MODE` value, the mirror list text and the bound, null for the step's own
+ @param request - the fixture, the `FAKE_APT_MODE` value, the mirror list text and the bound, which is omitted for the step's own bound
 
  @returns what the step left, and the mirror list path
 
@@ -185,12 +190,12 @@ async function runInstall({
   fixture,
   mode,
   mirrorsText,
-  boundMilliseconds = BOUND_MILLISECONDS,
+  boundMilliseconds,
 }: {
   readonly fixture: Awaited<ReturnType<typeof createStepFixture>>;
   readonly mode: string;
   readonly mirrorsText?: string;
-  readonly boundMilliseconds?: number | null;
+  readonly boundMilliseconds?: number;
 }): Promise<{ readonly run: StepRun; readonly mirrorsFile: string }> {
   /**
    The disposable mirror-list path.
@@ -211,7 +216,7 @@ async function runInstall({
     FAKE_APT_MODE: mode,
     CLOSURE_APT_MIRRORS_FILE: mirrorsFile,
   };
-  if (boundMilliseconds !== null) environment.CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS = String(boundMilliseconds,);
+  if (boundMilliseconds !== undefined) environment.CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS = String(boundMilliseconds,);
   /**
    What the step printed and its status.
    */
@@ -239,7 +244,6 @@ await describe({
               fixture,
               mode: 'succeed',
               mirrorsText: RUNNER_MIRRORS_TEXT,
-              boundMilliseconds: null,
             },);
             expect(run.status,).toBe(0,);
             expect(run.stderr,).toBe('',);
@@ -285,7 +289,7 @@ await describe({
             },);
             expect(run.status,).toBe(1,);
             expect(run.stderr,).toContain(
-              `::error::Downloading the Ubuntu packages pkg-config ${LIBRARIES} did not finish within ${String(BOUND_MILLISECONDS / 1000,)} seconds from http://azure.archive.ubuntu.com/ubuntu/ nor from https://archive.ubuntu.com/ubuntu/, both listed in ${mirrorsFile}.`,
+              `::error::Downloading the Ubuntu packages pkg-config ${LIBRARIES} did not finish within ${BOUND_SECONDS_TEXT} seconds from http://azure.archive.ubuntu.com/ubuntu/ nor from https://archive.ubuntu.com/ubuntu/, both listed in ${mirrorsFile}.`,
             );
             expect(run.stderr,).toContain('The archives already downloaded stay in /var/cache/apt/archives.',);
             expect(await readFile(mirrorsFile, 'utf8',),).toBe(SWITCHED_MIRRORS_TEXT,);
@@ -322,7 +326,7 @@ await describe({
             },);
             expect(run.status,).toBe(1,);
             expect(run.stderr,).toContain(
-              `::error::Updating the Ubuntu package lists for pkg-config ${LIBRARIES} did not finish within ${String(BOUND_MILLISECONDS / 1000,)} seconds from http://azure.archive.ubuntu.com/ubuntu/ nor from https://archive.ubuntu.com/ubuntu/, both listed in ${mirrorsFile}.`,
+              `::error::Updating the Ubuntu package lists for pkg-config ${LIBRARIES} did not finish within ${BOUND_SECONDS_TEXT} seconds from http://azure.archive.ubuntu.com/ubuntu/ nor from https://archive.ubuntu.com/ubuntu/, both listed in ${mirrorsFile}.`,
             );
             expect(run.stdout,).toContain('puts https://archive.ubuntu.com/ubuntu/ first',);
             expect(await readFile(mirrorsFile, 'utf8',),).toBe(SWITCHED_MIRRORS_TEXT,);

@@ -42,10 +42,14 @@ export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 120_000;
  ```
  */
 function selectedFoldersOf({ packages, }: { readonly packages: string; },): readonly string[] {
-  return [...new Set(packages.split(' ',)
+  /**
+   The named folders, each kept once.
+   */
+  const unique = [...new Set(packages.split(' ',)
     .filter(function hasText(folder: string,): boolean {
       return folder !== '';
-    },),),].toSorted(function byPath(
+    },),),];
+  return unique.toSorted(function byPath(
     left: string,
     right: string,
   ): number {

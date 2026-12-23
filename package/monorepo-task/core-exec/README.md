@@ -1979,8 +1979,8 @@ then `apt-get install --download-only` for `pkg-config` and the leg's libraries,
 then `apt-get install` from the archives already downloaded.
 The download is bounded at 300 seconds:
 run 51378725186 of 2026-12-23 measured the same 225 MB at 3 seconds,
-252 seconds at 891 kB/s and 1602 seconds at
-140 kB/s from the first mirror,
+at 252 seconds when it arrived at 891 kB/s,
+and at 1602 seconds when it arrived at 140 kB/s from the first mirror,
 which kept sending bytes so APT's own timeout never moved.
 When the bound is reached the step puts the second mirror of `/etc/apt/apt-mirrors.txt` first and retries,
 keeping the archives already downloaded in `/var/cache/apt/archives`;
@@ -1996,8 +1996,7 @@ and the packages that were red at the last run that looked at them;
 and the plan writes the package list and shard matrix into the quick job's outputs.
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the package times measured in run 51378725186:
 282 seconds for `package/git-policy/cli.mutation`,
-231 for `package/git-policy/cli.container-tests` and
-`package/git-policy/cli.e2e`,
+231 for `package/git-policy/cli.container-tests` and `package/git-policy/cli.e2e`,
 201 for `package/git-policy/cli`,
 187 for `package/file-manager/variant-qt`,
 133 for `package/before-enter/cli`,
