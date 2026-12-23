@@ -106,6 +106,22 @@ pub mod cache_locks;
 #[cfg(feature = "service")]
 pub mod cache_store;
 
+/// The file of appended records for the music folder cache (behind `service`).
+/// What:
+///     `pub mod appended_records;` declares the versioned appended-record file
+///     used by both apps for track facts and listening state.
+/// Why:
+///     One shared implementation owns the framing,
+/// checksums,
+/// names and rewrite rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as appendedRecords from "./appended_records.ts";
+/// ```
+#[cfg(feature = "service")]
+pub mod appended_records;
+
 /// Single-generation folder-open flow for the encrypted peak cache (behind `service`).
 #[cfg(feature = "service")]
 pub mod cache_flow;
