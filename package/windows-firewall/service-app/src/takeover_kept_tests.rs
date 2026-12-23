@@ -1,13 +1,98 @@
 //! Controls for turning the trusted takeover report into read-channel reasons.
 
+/// What:
+///     `Action` is a rule's allow or block value.
+/// Why:
+///     The sample kept rules and other rules are built with `Action::Block` and `Action::Allow`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Action;
+/// What:
+///     `Direction` is a rule's incoming or outgoing side.
+/// Why:
+///     The built `FirewallRule` sample fills its `direction` field with `Direction::Outgoing`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Direction } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Direction;
+/// What:
+///     `Networks` is the set of network profiles (domain, private, public) a rule covers.
+/// Why:
+///     The built `FirewallRule` sample fills its `networks` field with one `Networks` value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Networks } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Networks;
+/// What:
+///     `WindowsPath` is a normalized Windows path string.
+/// Why:
+///     The built `FirewallRule` sample names its program through `WindowsPath::new`
+///     so the other-rule conversion compares paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::WindowsPath;
+/// What:
+///     `LeftAloneReason` names why a kept rule or folder stayed untouched: `ServiceTied`,
+///     `SwitchedOff`, `SomeNetworks`, `IncomingOnly`, `Unexpressible`, `NotSingleProgram`,
+///     `NotCovered`, `ChangedInWindows`, `OrphanFolder`, `ConflictingDecisions`,
+///     `UnreadableName`, `UnreadableDescription`, the `Folder*` kinds and `Unknown`.
+/// Why:
+///     The controls compare the reason kind the read-channel view gives with these values
+///     and check that unmapped text gives `Unknown`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftAloneReason } from 'wfwc_rule_core/left_alone';
+/// ```
 use wfwc_rule_core::left_alone::LeftAloneReason;
+/// What:
+///     `FirewallRule` is the plain record of one Windows firewall rule.
+/// Why:
+///     The helpers build plain kept rules with every field the report stores.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::FirewallRule;
 
+/// What:
+///     `other_rule_from_firewall` turns a plain Windows firewall rule into the
+///     screen-facing other-rule description.
+/// Why:
+///     The control compares the read-channel rule with the description built from the same
+///     `FirewallRule` sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherRuleFromFirewall } from './other_rule.ts';
+/// ```
 use crate::other_rule::other_rule_from_firewall;
+/// What:
+///     The `RULE_*_REASON` constants are the notice texts coverage reports for an older rule
+///     left untouched (differs, disabled, incoming only, networks scoped, not covered,
+///     not a program rule, orphan watch, service tied, unexpressible).
+/// Why:
+///     The controls pass every one of these reason texts to `left_alone_reason_from_report`
+///     and check that none maps to `LeftAloneReason::Unknown`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RULE_DIFFERS_REASON, RULE_DISABLED_REASON, RULE_IN_ONLY_REASON,
+///   RULE_NETWORKS_REASON, RULE_NOT_COVERED_REASON, RULE_NOT_PROGRAM_REASON,
+///   RULE_ORPHAN_WATCH_REASON, RULE_SERVICE_REASON, RULE_UNEXPRESSIBLE_REASON }
+///   from './takeover_coverage.ts';
+/// ```
 use crate::takeover_coverage::{
     RULE_DIFFERS_REASON,
     RULE_DISABLED_REASON,
@@ -19,15 +104,55 @@ use crate::takeover_coverage::{
     RULE_SERVICE_REASON,
     RULE_UNEXPRESSIBLE_REASON,
 };
+/// What:
+///     `trusted_takeover_kept` trusts a report only when the record trust facts pass and parses it;
+///     `parse_takeover_kept` parses report text without a trust check;
+///     and `left_alone_reason_from_report` maps one report reason text to a `LeftAloneReason`.
+/// Why:
+///     The controls check the view from trusted and untrusted records, parse a legacy report
+///     and map each wording to its reason kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { leftAloneReasonFromReport, parseTakeoverKept, trustedTakeoverKept }
+///   from './takeover_kept.ts';
+/// ```
 use crate::takeover_kept::{
     left_alone_reason_from_report,
     parse_takeover_kept,
     trusted_takeover_kept,
 };
+/// What:
+///     `RULE_UNREADABLE_DESCRIPTION_REASON` and `RULE_UNREADABLE_NAME_REASON` are the notice
+///     texts for an older rule whose description or name could not be read.
+/// Why:
+///     The controls check that the name wording maps to `LeftAloneReason::UnreadableName`
+///     and the description wording to `LeftAloneReason::UnreadableDescription`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RULE_UNREADABLE_DESCRIPTION_REASON, RULE_UNREADABLE_NAME_REASON }
+///   from './takeover_origin.ts';
+/// ```
 use crate::takeover_origin::{
     RULE_UNREADABLE_DESCRIPTION_REASON,
     RULE_UNREADABLE_NAME_REASON,
 };
+/// What:
+///     The `FOLDER_*_REASON` constants are the notice texts for an older folder watch left
+///     unchanged: depth, duplicate, exceptions, extension, flat, incoming only, networks,
+///     no directions, no id and switched off.
+/// Why:
+///     The controls map a report carrying each of those folder reason texts
+///     to its `LeftAloneReason` kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLDER_DEPTH_REASON, FOLDER_DUPLICATE_REASON, FOLDER_EXCLUDES_REASON,
+///   FOLDER_EXT_REASON, FOLDER_FLAT_REASON, FOLDER_IN_ONLY_REASON, FOLDER_NETWORKS_REASON,
+///   FOLDER_NO_DIRECTIONS_REASON, FOLDER_NO_ID_REASON, FOLDER_OFF_REASON }
+///   from './takeover_plan_folders.ts';
+/// ```
 use crate::takeover_plan_folders::{
     FOLDER_DEPTH_REASON,
     FOLDER_DUPLICATE_REASON,
@@ -40,8 +165,39 @@ use crate::takeover_plan_folders::{
     FOLDER_NO_ID_REASON,
     FOLDER_OFF_REASON,
 };
+/// What:
+///     `PROGRAM_MULTIPLE_REASON` is the notice for a program whose older rules held
+///     conflicting decisions.
+/// Why:
+///     The controls check that this wording maps to the `LeftAloneReason::ConflictingDecisions`
+///     kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PROGRAM_MULTIPLE_REASON } from './takeover_programs.ts';
+/// ```
 use crate::takeover_programs::PROGRAM_MULTIPLE_REASON;
+/// What:
+///     `StoredFirewallRule` is one Windows firewall rule as plain JSON fields.
+/// Why:
+///     The report fixture stores each kept rule's exact properties as a `StoredFirewallRule`
+///     built from the plain sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
+/// ```
 use crate::takeover_stored_rule::StoredFirewallRule;
+/// What:
+///     `WatchFileTrust` is the collected trust facts of a data folder and report file.
+/// Why:
+///     `trusted` builds a passing `WatchFileTrust`, and the controls pass faulty and linked ones
+///     to `trusted_takeover_kept` to check it gives no reasons.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WatchFileTrust } from './takeover_trust.ts';
+/// ```
 use crate::takeover_trust::WatchFileTrust;
 
 fn trusted() -> WatchFileTrust {
