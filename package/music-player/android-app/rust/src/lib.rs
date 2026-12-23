@@ -232,6 +232,9 @@ mod music_folder_cache_jni_calls;
 /// ```
 mod jni_call;
 
+/// The check that no test of this crate is left out of the host's test run.
+#[cfg(test)]
+mod every_test_in_the_sources_runs_on_the_host_tests;
 /// What:
 ///      `mod kotlin_methods_kept_in_release_tests;` declares the check of the R8 rules against this crate's calls.
 /// Why:
