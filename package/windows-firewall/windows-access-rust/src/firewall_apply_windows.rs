@@ -233,6 +233,7 @@ pub(crate) fn apply_firewall_changes_with_progress(
                 selected_pre.as_slice(),
                 &mut removed,
                 &mut reports,
+                &mut |gone| on_progress("removed", gone, removal_values.len()),
             )
         {
             let (left_added, left_removed) = take_back(
@@ -244,7 +245,10 @@ pub(crate) fn apply_firewall_changes_with_progress(
             );
             return Err(rollback_failure(error, &left_added, &left_removed));
         }
-        on_progress("removed", removal_values.len(), removal_values.len());
+        if removed.len() < removal_values.len() {
+            // Somebody else removed the others meanwhile; they are gone all the same.
+            on_progress("removed", removal_values.len(), removal_values.len());
+        }
     }
     if let Err(error) = verify_after_change(
         &policy,
@@ -269,15 +273,33 @@ pub(crate) fn apply_firewall_changes_with_progress(
 }
 
 /// What:
-///     `remove_selected_rules` plans and runs the selected existing rules' removals.
-///     `removed` receives every intended rule this call removed;
-///     reports hold netsh name line counts.
+///     `NETSH_DELETES_AT_ONCE` is how many delete commands one start of netsh gets.
 /// Why:
-///     One entry point executes exact COM deletions and one netsh call for the rest.
+///     Nothing can be counted while netsh works,
+///     and with all 1856 commands of a taking over in one start the person saw "0 of 1856" for over a minute.
+///     Removing 300 rules of one command each took about two seconds on a Windows Server 2025 guest on 2026-12-23,
+///     so a portion of this size moves the count about every second,
+///     and netsh starts seldom enough to cost little.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeSelectedRules(rules, allRules, objects, selected, removed, reports): void
+/// const NETSH_DELETES_AT_ONCE = 100;
+/// ```
+const NETSH_DELETES_AT_ONCE: usize = 100;
+
+/// What:
+///     `remove_selected_rules` plans and runs the selected existing rules' removals.
+///     `removed` receives every intended rule this call removed;
+///     reports hold netsh name line counts;
+///     `on_removed` hears after each portion how many rules are gone.
+/// Why:
+///     One entry point executes exact COM deletions and the netsh commands for the rest,
+///     and a long removal can be followed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeSelectedRules(rules, allRules, objects, selected, removed, reports,
+///   onRemoved: (gone: number) => void): void
 /// ```
 pub(crate) fn remove_selected_rules(
     rules: &INetFwRules,
@@ -289,6 +311,7 @@ pub(crate) fn remove_selected_rules(
     selected: &[usize],
     removed: &mut Vec<FirewallRule>,
     reports: &mut Vec<NameDeletionReport>,
+    on_removed: &mut dyn FnMut(usize),
 ) -> Result<(), AccessError> {
     let plan: RemovalPlan = plan_removal(all_rules, selected);
     for index in &plan.exact_indices {
@@ -300,25 +323,26 @@ pub(crate) fn remove_selected_rules(
         };
         delete_rule_object(rules, object, all_rules[*index].name.as_str())?;
         removed.push(all_rules[*index].clone());
+        on_removed(removed.len());
     }
-    let lines: Vec<String> = plan.netsh_lines();
-    if !lines.is_empty() {
+    // `chunks` splits the commands into portions, so that the caller can count between them.
+    for portion in plan.netsh_deletes().chunks(NETSH_DELETES_AT_ONCE) {
+        let lines: Vec<String> = portion
+            .iter()
+            .map(|delete| return delete.line.clone())
+            .collect();
         run_netsh_delete_script(lines.as_slice())?;
-        for delete in &plan.name_deletes {
-            reports.push(NameDeletionReport {
-                name: delete.name.clone(),
-            });
-        }
-        for delete in &plan.name_deletes {
+        for delete in portion {
             for index in &delete.indices {
                 removed.push(all_rules[*index].clone());
             }
         }
-        for exact in &plan.netsh_exact {
-            for index in &exact.indices {
-                removed.push(all_rules[*index].clone());
-            }
-        }
+        on_removed(removed.len());
+    }
+    for delete in &plan.name_deletes {
+        reports.push(NameDeletionReport {
+            name: delete.name.clone(),
+        });
     }
     return Ok(());
 }

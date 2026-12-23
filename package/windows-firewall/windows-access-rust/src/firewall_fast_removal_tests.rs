@@ -357,9 +357,21 @@ fn old_named_300_rules_removed_exactly() {
     // which shows its progress, so the time is printed and has no limit.
     apply_firewall_changes(&rules, &[]).expect("adding 300 old-named rules");
     let started = std::time::Instant::now();
-    apply_firewall_changes(&[], &rules).expect("removing 300 old-named rules");
+    let mut counted: Vec<usize> = Vec::new();
+    apply_firewall_changes_with_progress(&[], &rules, &mut |what, count, of| {
+        assert_eq!(of, OLD_NAME_RULE_COUNT);
+        if what == "removed" {
+            counted.push(count);
+        }
+    })
+    .expect("removing 300 old-named rules");
     let ms: f64 = started.elapsed().as_secs_f64() * 1000.0;
-    println!("old_named_300_removed_exactly total_ms={ms:.3}");
+    println!("old_named_300_removed_exactly total_ms={ms:.3} counted={counted:?}");
+    assert!(
+        counted.len() > 1 && counted.is_sorted(),
+        "a long removal can be followed: {counted:?}"
+    );
+    assert_eq!(counted.last(), Some(&OLD_NAME_RULE_COUNT));
     let all = firewall_rules().expect("reading every rule");
     assert!(
         !all.iter()
