@@ -277,10 +277,13 @@ and how each piece is shown to work.
   and then the click counts.
   Look and click come from one decision since `268de89c4b1`;
   before that a button looked ready and ignored the click.
-- `wfwc undo` promised more than is true:
-  after a block "It will be allowed again" stood there
-  although Windows blocks by default.
-  Being mended on `fix/windows-firewall-what-undo-brings-back`.
+- What a question says beforehand is what is so afterwards:
+  the sentences of `wfwc undo`,
+  of deleting and of deciding about a folder look at what else is decided,
+  at the other rules of Windows and at what Windows does with a program nobody decided on.
+  Found on 2026-12-23,
+  when "It will be allowed again" stood there although Windows blocks by default.
+  The accepted screens did not have to change for it.
 - Being built since 2026-12-23,
   each on a branch of its own that starts from the joined one:
   - `feat/windows-firewall-run-the-take-over`:
