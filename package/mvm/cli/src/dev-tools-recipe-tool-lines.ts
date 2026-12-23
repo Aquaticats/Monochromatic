@@ -26,9 +26,7 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
-import {
-  type DevToolsRecipePins,
-} from './dev-tools-recipe-pins.ts';
+import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackagesOf,
   type DevToolsSystem,
@@ -426,7 +424,8 @@ export function manifestLinesOf({
       .release}`,)}`,
     String.raw`  printf '%s\n' ${quotedWord(`openssh=${pins.openssh
       .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`packages=${devToolsPackagesOf(system,).join(' ',)}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`packages=${devToolsPackagesOf(system,)
+      .join(' ',)}`,)}`,
     `} > ${DEV_TOOLS_MANIFEST_PATH}`,
     `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,
   ];

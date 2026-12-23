@@ -26,9 +26,7 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
-import {
-  type DevToolsRecipePins,
-} from './dev-tools-recipe-pins.ts';
+import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
   devToolsPackageInstallLinesOf,
@@ -241,7 +239,10 @@ export function devToolsRecipeTemplateOf({
     ...guestAccountLinesOf(),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),
-    ...manifestLinesOf({ pins, system, }),
+    ...manifestLinesOf({
+      pins,
+      system,
+    },),
     `echo ${quotedWord(`mvm dev tools: prepared ${toolchainBin}`,)}`,
     '',
   ];

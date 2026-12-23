@@ -184,12 +184,13 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
 
 /**
  The packages the recipe installs on CachyOS, named as pacman names them.
- `build-essential`, `g++`, `libc6-dev`, `git-man`,
- `libcurl4-openssl-dev`, `openssh-server` and `uuid-dev` map onto packages
- already in this list or into `gcc`, `glibc`, `git`, `curl`, `openssh` and
- `util-linux-libs`; `pkg-config` is `pkgconf`, `python3` is `python`,
- `xz-utils` is `xz`, `uidmap` keeps its name, and `zlib` stays out because
- CachyOS ships `zlib-ng-compat` in its place
+ `build-essential` is `base-devel`, `g++` is part of `gcc`, `libc6-dev` is
+ part of `glibc`, `git-man` is part of `git`, `libcurl4-openssl-dev` is part
+ of `curl`, `libelf-dev` is `libelf`, `openssh-server` is part of `openssh`,
+ `libblkid-dev` and `uuid-dev` are `util-linux-libs`, `dwarves` is
+ `pahole`, `pkg-config` is `pkgconf`, `python3` is `python`, `uidmap` is
+ `shadow`, `xz-utils` is `xz`, and `zlib` stays out because CachyOS ships
+ `zlib-ng-compat` in its place
  (doc/troubleshooting/cachyos-image-package-and-tool-differences.md).
  */
 export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
@@ -197,6 +198,7 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'autoconf',
   'automake',
   'attr',
+  'base-devel',
   'bash',
   'bc',
   'bison',
@@ -204,8 +206,6 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'ca-certificates',
   'curl',
   'dash',
-  'dwarves',
-  'elfutils',
   'expat',
   'fish',
   'flex',
@@ -216,6 +216,7 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'kmod',
   'ksh',
   'libaio',
+  'libelf',
   'libtool',
   'libtirpc',
   'lsof',
@@ -223,12 +224,13 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'man-db',
   'openssh',
   'openssl',
+  'pahole',
   'pkgconf',
   'python',
   'python-packaging',
+  'shadow',
   'strace',
   'systemd-libs',
-  'uidmap',
   'util-linux-libs',
   'xz',
   'zlib-ng-compat',

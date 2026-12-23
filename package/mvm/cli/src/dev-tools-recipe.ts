@@ -90,7 +90,10 @@ export async function devToolsRecipeOf({
   /**
    Script with the digest left as a placeholder so the digest covers every line.
    */
-  const template = devToolsRecipeTemplateOf({ pins, system, },);
+  const template = devToolsRecipeTemplateOf({
+    pins,
+    system,
+  },);
   /**
    Package names the script installs on this system.
    */
