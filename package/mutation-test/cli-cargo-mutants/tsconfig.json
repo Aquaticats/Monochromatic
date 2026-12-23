@@ -4,5 +4,6 @@
   "include": [
     "src/**/*.ts",
     "bin/**/*.ts",
+    "asset/readme/**/*.ts",
   ],
 }
