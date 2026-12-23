@@ -1038,3 +1038,91 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     );
     let _output: Vec<u8> = session.finish();
 }
+
+/// A finished slow segment shows bright on fish once the prompt settles, and the worker still ends.
+#[test]
+fn a_finished_result_shows_bright_once_the_prompt_settles() {
+    // `scratch` owns this test's disposable home, folders and runtime folder.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("fish-bright-result");
+    // `started` and `trigger` control the one slow segment's result.
+    let started: PathBuf = scratch.root().join("bright-started");
+    let trigger: PathBuf = scratch.root().join("bright-trigger");
+    // `run` is the JSON command array for the slow segment.
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-BRIGHT");
+    // `config` draws the slow segment above the prompt row.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    // `session` is the live fish with the hook loaded.
+    let mut session: ScreenSession = start_fish_with_hook(&scratch, 120);
+    get_prompt_with_slow_segments(&mut session, &scratch);
+    wait_for_file("slow segment started", &started);
+    // `before_result` is the screen before the slow result arrives.
+    let before_result: ScreenSnapshot = session.snapshot();
+    // `prompt_row` is the current prompt row; `folder_row` is the segment row directly above it.
+    let prompt_row: usize = fish_prompt_row(&before_result);
+    let folder_row: usize = prompt_row - 1;
+    assert!(
+        !before_result.rows[folder_row].contains("SEG-BRIGHT"),
+        "the slow segment has no value before the result; screen:\n{}",
+        before_result.text()
+    );
+    // Trigger the slow result.
+    scratch.write_file(&trigger, "go");
+    // `after_result` waits until the fresh result text lands on the segment row.
+    let _after_result: ScreenSnapshot = session.wait_for_screen(
+        "slow result on the segment row",
+        WAIT_LIMIT,
+        |screen| {
+            // `result_on_segment_row` asks whether the segment row shows the fresh result.
+            let result_on_segment_row: bool = screen.rows.get(folder_row).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME) && row.contains("SEG-BRIGHT");
+            });
+            return result_on_segment_row;
+        },
+    );
+    // Let the prompt settle for a moment: the worker may remove the results folder after repainting.
+    let calm_until: Instant = Instant::now() + Duration::from_millis(500);
+    while Instant::now() < calm_until {
+        session.collect_for(Duration::from_millis(50));
+    }
+    // `settled` is the screen after the prompt settled.
+    let settled: ScreenSnapshot = session.snapshot();
+    assert!(
+        settled.rows[folder_row].contains(WORK_FOLDER_NAME)
+            && settled.rows[folder_row].contains("SEG-BRIGHT"),
+        "the finished result must stay on the segment row; screen:\n{}",
+        settled.text()
+    );
+    assert!(
+        !session.row_is_dimmed(folder_row),
+        "the finished result must show bright, not as the dimmed kept last value: {:?}",
+        settled.rows[folder_row]
+    );
+    // `runtime_deadline` bounds the wait for the worker to end and remove its folder and pipe.
+    let runtime_deadline: Instant = Instant::now() + WAIT_LIMIT;
+    loop {
+        // `runtime_empty` asks whether the worker removed its results folder and liveness pipe.
+        let runtime_empty: bool = fs::read_dir(scratch.runtime())
+            .expect("list fixture runtime folder")
+            .next()
+            .is_none();
+        if runtime_empty {
+            break;
+        }
+        if Instant::now() >= runtime_deadline {
+            panic!("runtime folder still holds entries after the settled prompt");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    let _output: Vec<u8> = session.finish();
+}
