@@ -5085,3 +5085,20 @@ open to a veto.
   so they look and behave alike.
 - Android has no Text size setting,
   because it follows the device's font size.
+
+### D146. Text size opens its own page on desktop (2026-12-22)
+
+The human sent a picture of the Text size row with its down arrow and wrote:
+"Make this open instead of fold/unfold."
+Asked what opening means,
+the human chose "Opens its own page (Recommended)" over always showing the sizes.
+
+- A click,
+  `Enter` or `Space` on the row opens the four sizes and the reset
+  beside the settings list in a wide window,
+  or as a page with a Back button in a narrow one.
+- It then works like the template rows and Licenses (D110,
+  D132),
+  the selected row and the way back included.
+- The down arrow goes.
+- This replaces "Desktop Text size starts collapsed and opens in place" in the record of the Settings icon colors.
