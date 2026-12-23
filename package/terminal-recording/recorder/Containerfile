@@ -58,8 +58,13 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
 # sops decrypts and re-encrypts a sops/age store for a recorded CLI such as
 # env-local-json, age supplies age-keygen for a recording that creates its own
 # identity, and ripgrep supplies rg for recordings that search files by name
-# or content.
+# or content. mesa supplies the EGL and GLES software rasterizer, wayland its
+# client libraries and wayland-scanner, libxkbcommon and xkeyboard-config the
+# keymap of a headless nested Wayland session, wayland-protocols the xdg-shell
+# XML a recorded client compiles, and openbsd-netcat the sending client its
+# README control examples use to reach the session's control socket.
 RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgrep \
+      mesa libglvnd libdrm wayland libxkbcommon wayland-protocols openbsd-netcat \
     && cp /usr/bin/wg /usr/local/bin/wg \
     && cp /usr/bin/ip /usr/local/bin/ip \
     && cp /usr/bin/rg /usr/local/bin/rg \
@@ -69,7 +74,15 @@ RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgre
     && age --version \
     && age-keygen --version \
     && rg --version \
-    && /usr/local/bin/ip -V
+    && /usr/local/bin/ip -V \
+    && wayland-scanner --version \
+    && nc -h >/dev/null 2>&1 \
+    && test -e /usr/lib/libEGL.so.1 \
+    && test -e /usr/lib/libGLESv2.so.2 \
+    && test -f /usr/share/glvnd/egl_vendor.d/50_mesa.json \
+    && test -e /usr/lib/libxkbcommon.so.0 \
+    && test -f /usr/share/X11/xkb/symbols/us \
+    && test -f /usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml
 
 # Nightly Rust toolchain for recorded tools that compile small Cargo programs,
 # pinned to the repository's chromapm lock version and used through real
