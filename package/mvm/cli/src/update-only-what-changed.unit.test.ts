@@ -990,6 +990,72 @@ await describe({
       ],
     },),
     describe({
+      name: 'update without --only-what-changed',
+      children: [
+        it({
+          name: 'renews the Podman dev-tools image as every update did before the flag',
+          fn: async ctx => {
+            await resetWorld();
+            /**
+             Recipe the Podman dev-tools image is built for.
+             */
+            const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+            /**
+             Image reference that recipe names.
+             */
+            const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+            await writeFile(
+              join(
+                FAKE_PODMAN_STATE,
+                'state.json',
+              ),
+              JSON.stringify({
+                builds: [],
+                containers: [],
+                images: [],
+              }),
+            );
+            /**
+             Replacement Ubuntu bytes the publisher answers with.
+             */
+            const replacement = replacementBytesOf(UBUNTU,);
+            setFixedDigest(
+              ctx,
+              UBUNTU,
+              replacement,
+            );
+            await writeScenario('virsh-state-ubuntu-unconditional',);
+            /**
+             Scripted answers for the unconditional Ubuntu renewal.
+             */
+            const fetched = scriptedFetch(new Map<string, string>([[
+              UBUNTU.url,
+              replacement,
+            ],],),);
+            ctx.sinon.stub(globalThis, 'fetch',)
+              .callsFake(fetched.fetch,);
+            await using _only = await onlyImages('ubuntu',);
+
+            await update();
+
+            /**
+             Stand-in Podman state after the update.
+             */
+            const podmanState = JSON.parse(await readFile(
+              join(
+                FAKE_PODMAN_STATE,
+                'state.json',
+              ),
+              'utf8',
+            ),) as { readonly images: readonly { readonly RepoTags: readonly string[] }[] };
+            expect(podmanState.images.some(function namesCurrent(row,) {
+              return row.RepoTags.includes(current,);
+            },),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'one Podman image build at a time',
       children: [
         it({
