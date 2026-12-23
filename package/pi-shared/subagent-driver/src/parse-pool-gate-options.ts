@@ -18,6 +18,7 @@ import {
   requiredText,
 } from './required-option-values.ts';
 import {
+  DEFAULT_RUNS_FOLDER_IN_HOME,
   SHARED_START_OPTION_SPECS,
   optionSpecsWithOptionsInsertedAfter,
 } from './run-settings-of-one-run.ts';
@@ -101,15 +102,6 @@ export const WALL_OPTION = '--wall=';
  The option that names a finished run whose session this run resumes.
  */
 export const SESSION_OF_OPTION = '--session-of=';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  The value an option has when the line does not carry it.

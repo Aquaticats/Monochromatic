@@ -13,7 +13,7 @@
  */
 
 import type { BatchEntry, } from './batch-list.ts';
-import { VIRTUAL_WRITER, } from './pool-limits.ts';
+import { RUN_DEFAULTS, } from './run-settings-of-one-run.ts';
 
 /**
  What one round's entry is built from.
@@ -82,14 +82,18 @@ export function entryOfARound(request: RoundEntryRequest,): BatchEntry {
    The provider the run asks for, or empty text for the virtual writer's.
    */
   const provider = request.provider ?? '';
+  /**
+   The writer pair the entry names when the caller names no provider.
+   */
+  const { writer, } = RUN_DEFAULTS;
   return {
     name: request.name,
     branch: request.branch,
     prompt: request.prompt,
     ...((provider === '')
       ? {
-        provider: VIRTUAL_WRITER.provider,
-        model: VIRTUAL_WRITER.model,
+        provider: writer.provider,
+        model: writer.model,
       }
       : {
         provider,

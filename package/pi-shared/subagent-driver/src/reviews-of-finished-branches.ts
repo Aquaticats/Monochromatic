@@ -9,7 +9,6 @@
  @module
  */
 
-import { TASK_TIME_LIMIT_SECONDS, } from './the-time-limit-of-one-task.ts';
 import {
   BATCH_DEFAULT_CPU_PERCENT,
   BATCH_DEFAULT_MEMORY,
@@ -19,15 +18,18 @@ import {
   entryLineOf,
   type StartedEntry,
 } from './batch-list.ts';
+import {
+  REVIEWING_MODEL,
+  REVIEWING_PROVIDER,
+  REVIEW_TURN_CAP,
+  REVIEW_WALL_SECONDS,
+} from './run-settings-of-one-run.ts';
 import { rangeOfABranch, } from './material-of-a-review.ts';
 import {
   branchOfAReview,
   changeNameOfBranch,
-  REVIEWING_MODEL,
-  REVIEWING_PROVIDER,
   runNameOfAReview,
 } from './reviewer-of-a-change.ts';
-import { TURN_CAP_MARGIN, } from './turn-cap-of-finished-runs.ts';
 
 /**
  Seconds a review's start keeps asking for a slot, which is the scratch starter's own six hours: a review takes one slot of the
@@ -36,24 +38,11 @@ import { TURN_CAP_MARGIN, } from './turn-cap-of-finished-runs.ts';
  */
 export const REVIEW_START_DEADLINE_SECONDS = 21_600;
 
-/**
- Seconds a review may last: the time one agent's task has to fit in. A change too large to be read, built and reproduced in it is
- reviewed in parts.
- */
-export const REVIEW_WALL_SECONDS: number = TASK_TIME_LIMIT_SECONDS;
-
-/**
- The longest a review of a finished branch has used, in turns, read on 2026-11-11 from the `turns` of every review run's
- `summary.json` under the coordinator's runs folder: 226 review runs held one, 172 of them ended on their own terms, and those
- used 3 to 156 turns with a median of 51 and 147, 153 and 156 at the top. The 28 reviews measured earlier that day ended at 16 to
- 37 turns, which is why a cap of 47 cut two reviews off mid-reading: they were not the long ones.
- */
-export const LONGEST_MEASURED_REVIEW_TURNS = 156;
-
-/**
- How many model turns a review may start.
- */
-export const REVIEW_TURN_CAP: number = Math.ceil(LONGEST_MEASURED_REVIEW_TURNS * TURN_CAP_MARGIN);
+export {
+  LONGEST_MEASURED_REVIEW_TURNS,
+  REVIEW_TURN_CAP,
+  REVIEW_WALL_SECONDS,
+} from './run-settings-of-one-run.ts';
 
 /**
  One start with the review it read, kept together so no lookup can come up short.
