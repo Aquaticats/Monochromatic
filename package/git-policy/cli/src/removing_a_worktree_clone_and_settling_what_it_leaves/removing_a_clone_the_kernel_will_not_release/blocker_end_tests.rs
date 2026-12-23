@@ -527,9 +527,8 @@ fn a_request_ends_a_locked_namespaces_tasks() {
     // assert(theUnitOfTheAccountsManager(line, ours) instanceof Error);
     // ```
     let ours: u32 = unsafe { libc::getuid() };
-    let line: String = format!(
-        "0::/user.slice/user-{ours}.slice/user@{ours}.service/session-control.scope"
-    );
+    let line: String =
+        format!("0::/user.slice/user-{ours}.slice/user@{ours}.service/session-control.scope");
     let _stated: AHolderCgroupLineStatedByAControl =
         a_holder_cgroup_line_a_control_states(line.as_str());
     assert!(
