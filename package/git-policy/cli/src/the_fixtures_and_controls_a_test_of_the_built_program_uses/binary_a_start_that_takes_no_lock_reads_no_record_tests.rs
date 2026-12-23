@@ -516,8 +516,7 @@ fn fixture_holding_records_and_a_rerere_cache(
 ///  so an ordinary `git status` refreshes its index entry and writes the index.
 /// Why:
 ///  Git 2.98's `git status` takes the optional index lock only when the index needs a write
-///  (`repo_lock_and_update_index_if_able` in `builtin/commit.c` calls `index_needs_write` in
-///  `read-cache.c`),
+///  (`repo_lock_and_update_index_if_able` in `builtin/commit.c` calls `index_needs_write` in `read-cache.c`),
 ///  while Git 2.56 took that lock on every ordinary status;
 ///  a stale modification time with unchanged content makes the refresh rewrite the index on both releases,
 ///  so the tests' lock-taking control proves an optional lock was actually taken.
