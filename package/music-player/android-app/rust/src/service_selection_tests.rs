@@ -267,6 +267,31 @@ fn a_non_waiting_open_reports_locked_at_once() {
     assert!(matches!(state, SelectedOpenState::Locked), "the locked cache reports locked at once");
 }
 
+/// A gain lookup before any view registers waits for unlock, then finds the cached measurement.
+#[test]
+fn a_gain_lookup_before_any_view_finds_the_cached_gain_after_unlock() {
+    let scratch = Scratch::new("gain-before-view");
+    let cache_root = scratch.path().join("peak-cache");
+    let _sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, true);
+    let (mut actor, _clock) = locked_actor(&cache_root);
+    let (wait_tx, wait_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(wait_tx);
+    assert!(
+        wait_rx.try_recv().is_err(),
+        "the gain lookup waits for the unlock before any view exists"
+    );
+    feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
+    assert_eq!(
+        wait_rx.recv_timeout(Duration::from_secs(2)).expect("the keystore answer releases the gain lookup"),
+        true
+    );
+    assert!(actor.views.is_empty(), "no library view registered before the gain lookup");
+    let found = actor
+        .get(UNIT, &one_row())
+        .expect("the cache lookup before any view finds the measured track");
+    assert_eq!(found.gain, TEST_DECISION.gain, "the cached gain answers the start while its file opens");
+}
+
 /// A startable saved track ignored before any view exists is filled from the cache after a view registers.
 #[test]
 fn a_measured_saved_track_fills_after_the_first_view_registers() {

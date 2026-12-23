@@ -300,6 +300,57 @@ The rule is to measure and cache on disk and cache in memory aggressively,
 and only evict what doesn't fit.
 [The shared core](../truepeak-core/README.md#peak-cache) names the memory cap.
 
+## Early cache start and locked selections
+
+`MusicPlayerApplication` starts the cache service on its process-start worker right after the native library
+loads,
+by calling `TruePeakGain.startEarly` in `MusicPlayerApplication.startCacheService`.
+That creates the shared native service and starts its quiet keystore ask off the main thread,
+whether a window,
+a media button,
+the playback service,
+or the analysis starts the process.
+`TruePeakGain.handle` keeps the generation snapshot before service creation and the notice check after the first
+view registration.
+Main-thread callers use `TruePeakGain.currentHandle` instead of creating or waiting for the service.
+
+`nativeOpenSelectedState` answers three ways,
+carried through `SelectedTrackOpen` and `SessionForLoad` to `SavedSessionResume`:
+opened with plaintext,
+locked for now,
+or unusable because an unlocked cache has no secret opening the bytes.
+`SessionStore.read` keeps the sealed selection bytes apart from the plain values,
+and `SessionStore.save` keeps a stored sealed selection when the cache stayed locked or sealing failed.
+A locked selection waits off the main thread in `SavedSessionResume.answerAsync`,
+which logs `play request waits for the cached selection to unlock`,
+and ends when the cache unlocks or when the keystore's final answer or shared retry schedule ends it.
+A request that stays locked logs `play request resumes nothing: the cache stayed locked`;
+an unusable selection logs `play request resumes nothing: no unlocked cache opens the saved selection`.
+A newer Play,
+tap,
+or pause bumps the request number and wins over a waiting request,
+which logs `play request superseded while waiting for the cached selection`;
+`BrainPlayer` then ignores media3's follow-up play after the empty resumption marker.
+While a media-button start waits,
+`MediaButtonForeground` promotes the service to a media-playback foreground with the notice `Resuming playback`.
+
+`PlaybackService` opens the sealed selection on `Dispatchers.IO` while the library scans,
+logs `library load found the cache locked; keeping the stored selection` when it stays locked,
+and saves with the stored selection kept.
+`PeakSweepService` refuses to plan or start when its ledger read stays locked,
+logs `PeakSweepService keeps the stored ledger because the cache stayed locked` or
+`PeakSweepService not started; the cache stayed locked`,
+and leaves the ledger file untouched.
+A gain lookup before the library views register waits for unlock on `Dispatchers.IO` and then reads the cache,
+so a measured track starts at its saved level while its file opens.
+
+`SavedSessionResumeLockedTest`,
+`LockedCacheLoadTest`,
+`BrainPlayerEmptyResumptionTest`,
+`MediaButtonForegroundTest`,
+`MusicPlayerApplicationCacheStartTest`,
+and Rust `service_actor::selection_tests` pin these cases.
+
 ## Peak cache reads on a wide page
 
 `NativeBridge.nativePeekPeaks` sends one page to the native service.
@@ -1055,13 +1106,23 @@ and on API 31 and later the platform session has no other receiver).
 The receiver starts the service as a media-playback foreground service
 and hands it the key event,
 so the key press runs the same resumption path.
+A media-button start promotes `PlaybackService` to the foreground before media3 handles the key,
+through `promoteMediaButtonStart` in `MediaButtonForeground.kt`,
+so waiting off the main thread for a locked saved selection still meets Android's foreground-service rule;
+`SavedSessionResume` removes that waiting notice when nothing resumes.
+A saved selection that is locked waits off the main thread as described under
+[Early cache start and locked selections](#early-cache-start-and-locked-selections),
+and the media-button start posts no notice for other start commands.
 `PlaybackResumptionTest`,
 `PlayerControllerResumeTest`,
 `PlayerControllerResumeEndTest`,
 `SavedSessionResumeTest`,
+`SavedSessionResumeLockedTest`,
 `ResumptionItemsTest`,
 `BrainPlayerResumptionCommandTest`,
-`BrainPlayerResumedSessionTest` and `SessionStoreDisplayPathTest` pin it.
+`BrainPlayerResumedSessionTest`,
+`BrainPlayerEmptyResumptionTest`,
+`MediaButtonForegroundTest` and `SessionStoreDisplayPathTest` pin it.
 The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
 nothing here was measured on a device,
 and the one device log quoted is that run's.

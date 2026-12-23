@@ -11,6 +11,7 @@
 // ```
 package dev.monochromatic.musicplayer
 
+import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.Session
@@ -25,6 +26,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowLog
 
 /** Verifies the locked-cache answers for the library load's selection and for the sweep ledger. */
 @RunWith(RobolectricTestRunner::class)
@@ -187,6 +190,37 @@ class LockedCacheLoadTest {
             assertTrue(read is SweepLedgerRead.Locked)
             assertNull("a locked ledger plans nothing", read.ledgerOrNull())
             assertTrue("the stored ledger bytes stay untouched", storedBytes.contentEquals(file.readBytes()))
+        } finally {
+            SelectionOpenCalls.now = previousNow
+            SelectionOpenCalls.awaitingUnlockBlocking = previousAwait
+        }
+    }
+
+    /** A locked ledger keeps the sweep service from starting and leaves the stored ledger untouched. */
+    @Test
+    fun theSweepStartDoesNotRunAndLogsLockedWhenTheLedgerStaysLocked() {
+        ShadowLog.clear()
+        /** Sealed ledger bytes the ledger file holds before the case. */
+        val storedBytes: ByteArray = byteArrayOf(5, 6, 7, 8)
+        /** App-private ledger file the case writes. */
+        val file = File(context.filesDir, LEDGER_FILE)
+        file.writeBytes(storedBytes)
+        /** Immediate-open hook before the case swapped it. */
+        val previousNow = SelectionOpenCalls.now
+        /** Waiting-open hook before the case swapped it. */
+        val previousAwait = SelectionOpenCalls.awaitingUnlockBlocking
+        SelectionOpenCalls.now = { _, _ -> SelectionOpen.Locked }
+        SelectionOpenCalls.awaitingUnlockBlocking = { _, _ -> SelectionOpen.Locked }
+        try {
+            PeakSweepService.startIfNeeded(context, listOf(savedUri))
+            /** Log messages written when the sweep start checked the ledger. */
+            val logs: String = ShadowLog.getLogs().joinToString(separator = "\n") { line -> line.msg }
+            assertTrue(logs, logs.contains("PeakSweepService not started; the cache stayed locked"))
+            assertTrue("the stored ledger bytes stay untouched", storedBytes.contentEquals(file.readBytes()))
+            assertNull(
+                "a locked ledger starts no sweep service",
+                Shadows.shadowOf(context as Application).nextStartedService,
+            )
         } finally {
             SelectionOpenCalls.now = previousNow
             SelectionOpenCalls.awaitingUnlockBlocking = previousAwait
