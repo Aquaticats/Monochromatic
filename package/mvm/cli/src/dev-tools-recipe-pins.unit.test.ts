@@ -17,6 +17,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_PACKAGES,
   devToolsPinsOf,
 } from '../dist/final/node/index.mjs';
@@ -271,6 +272,17 @@ await describe({
         expect(pins.rustupInit.release,).toBe(await rustStringOf(machine, 'RUSTUP_INIT_RELEASE',),);
         expect(pins.rustupInit.url,).toBe(await rustStringOf(machine, 'RUSTUP_INIT_URL',),);
         expect(pins.rustupInit.sha256,).toBe(await rustStringOf(machine, 'RUSTUP_INIT_SHA256',),);
+      },
+    },),
+    it({
+      name: 'names CachyOS packages once each, with no Debian -dev name and no conflicting zlib',
+      fn: async () => {
+        expect(new Set(DEV_TOOLS_CACHYOS_PACKAGES,).size,).toBe(DEV_TOOLS_CACHYOS_PACKAGES.length,);
+        for (const packageName of DEV_TOOLS_CACHYOS_PACKAGES) {
+          expect(packageName.endsWith('-dev',),).toBe(false,);
+        }
+        expect(DEV_TOOLS_CACHYOS_PACKAGES,).not.toContain('zlib',);
+        expect(DEV_TOOLS_CACHYOS_PACKAGES,).toContain('zlib-ng-compat',);
       },
     },),
     it({

@@ -79,6 +79,8 @@
 //!   the walk,
 //!   the destination's directories,
 //!   and the modes they take last.
+//! - `package_repair_tree_clone_cmake_cache.rs`:
+//!   removing from a clone a CMake cache that names another folder.
 //! - `package_repair_tree_clone_placing.rs`:
 //!   placing one entry of a clone and one slice of its entries.
 //! - `package_repair_tree_clone.rs`:
@@ -252,6 +254,10 @@ pub mod package_repair_tree_clone_entries_and_places;
 /// and the modes they take last.
 #[cfg(target_os = "linux")]
 pub mod package_repair_tree_clone_walk;
+
+/// Removing from a clone a CMake cache that names another folder.
+#[cfg(target_os = "linux")]
+pub mod package_repair_tree_clone_cmake_cache;
 
 /// Placing one entry of a clone and one slice of its entries.
 #[cfg(target_os = "linux")]

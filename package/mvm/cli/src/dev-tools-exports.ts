@@ -21,6 +21,7 @@ export {
   plainUbuntuSpec,
 } from './dev-tools-image.ts';
 export {
+  DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_GUEST_SCRIPT_PATH,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_PACKAGES,
@@ -29,6 +30,9 @@ export {
   type DevToolsRecipePins,
   type DevToolsRelease,
 } from './dev-tools-recipe-pins.ts';
+export {
+  type DevToolsSystem,
+} from './dev-tools-recipe-systems.ts';
 export {
   devToolsRecipeOf,
   machineTracesRemovalScript,
