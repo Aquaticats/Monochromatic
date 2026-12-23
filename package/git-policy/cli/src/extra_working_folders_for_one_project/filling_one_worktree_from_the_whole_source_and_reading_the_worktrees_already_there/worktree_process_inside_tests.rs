@@ -725,7 +725,13 @@ fn a_listing_that_breaks_off_in_the_middle_is_no_partial_reading() {
         )),
     ];
     let reason: String =
-        process_working_inside_from(worktree.as_path(), git_dir.as_path(), entries)
+        process_working_inside_from(
+            worktree.as_path(),
+            git_dir.as_path(),
+            table.as_path(),
+            std::process::id(),
+            entries,
+        )
             .expect_err("a listing that breaks off partway is no reading");
     assert!(reason.contains("stopped being readable"), "{reason}");
 }

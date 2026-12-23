@@ -294,9 +294,18 @@ fn the_process_numbers_named_in(text: &str) -> Vec<u32> {
         // const following = words.next();
         // if (following === undefined) break;
         // ```
-        let Some(following) = words.next() else {
+        let Some(word_after) = words.next() else {
             break;
         };
+        // What: the word without the comma a list of three or more writes after it.
+        //       `&str` is a borrowed view of text, and `.trim_end_matches(',')` is that view without trailing commas.
+        // Why:  a reason names "process 1, process 2 and process 3", and the first number is a number all the same.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const following = wordAfter.replace(/,+$/, '');
+        // ```
+        let following: &str = word_after.trim_end_matches(',');
         // What: whether every character of that word is a decimal digit.
         // Why:  a word of digits is a process number, and any other word here names no process.
         //
