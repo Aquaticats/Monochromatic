@@ -282,15 +282,19 @@ fn unanswered_rows(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function moreLine(hidden: number): Line {
-///   const verb = hidden === 1 ? 'is' : 'are';
-///   return Line.plain(`  ${hidden} more ${verb} blocked the same way.`);
+///   const words = hidden === 1 ? 'older one is' : 'older ones are';
+///   return Line.plain(`  ${hidden} ${words} blocked the same way.`);
 /// }
 /// ```
 fn more_line(hidden: usize) -> Line {
-    // The verb agrees with the hidden count without repeating the noun the group already named.
-    let verb: &str = if hidden == 1 { "is" } else { "are" };
-    // `format!` joins the count and verb into one indented prose line.
-    let text: String = format!("  {hidden} more {verb} blocked the same way.");
+    // The newest ones stand above this line, so the ones left out are the older ones.
+    let words: &str = if hidden == 1 {
+        "older one is"
+    } else {
+        "older ones are"
+    };
+    // `format!` puts the count in front of the words that fit it.
+    let text: String = format!("  {hidden} {words} blocked the same way.");
     return Line::plain(text.as_str());
 }
 

@@ -229,8 +229,9 @@ A lasting answer in the rules list shows no duration.
 The rules list puts the person's own answers first.
 Answers nobody gave follow in one compact group with one sentence saying they are blocked until the PC restarts,
 and each row shows its full path on one line.
-At most five of them are listed;
-a line names how many more exist and `wfwc rules <words>` finds them.
+The newest `MAX_UNANSWERED_SHOWN` of them are listed,
+the newest on top;
+a line names how many older ones exist and `wfwc rules <words>` finds them.
 
 Counts and times read like speech:
 `once`,

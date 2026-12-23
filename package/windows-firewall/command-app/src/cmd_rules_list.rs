@@ -305,12 +305,7 @@ pub(crate) fn show_own_rules(
         show_screen(env, &left);
         return 1;
     };
-    let answers: AnswersView = AnswersView {
-        now_unix_seconds: 1_000_000,
-        current_boot_id: 0,
-        answers: views.to_vec(),
-    };
-    return run_own_rule(env, &chosen.rule, &answers, yes);
+    return run_own_rule(env, &chosen.rule, views, yes);
 }
 
 /// What:
@@ -396,5 +391,5 @@ pub fn run_rules_list(
         show_screen(env, &left);
         return 1;
     };
-    return run_own_rule(env, rule, &answers, yes);
+    return run_own_rule(env, rule, answers.answers.as_slice(), yes);
 }

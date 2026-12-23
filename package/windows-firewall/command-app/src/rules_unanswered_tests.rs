@@ -131,11 +131,11 @@ fn rules_list_groups_own_first_and_a_chosen_number_deletes_the_shown_unanswered_
         "own answer comes before the group: {output}"
     );
     assert!(
-        output.contains("    3  C:\\wfwc-build8\\app8.exe"),
+        output.contains("    3  C:\\wfwc-build8\\app9.exe"),
         "unanswered uses compact numbered rows: {output}"
     );
     assert!(
-        output.contains("    4  C:\\wfwc-build8\\app9.exe"),
+        output.contains("    4  C:\\wfwc-build8\\app8.exe"),
         "numbered row continues after own answers: {output}"
     );
     assert!(
@@ -159,8 +159,8 @@ fn rules_list_groups_own_first_and_a_chosen_number_deletes_the_shown_unanswered_
         vec![
             r"C:\Games\cargo.exe",
             r"C:\Program Files\ShareX\ShareX.exe",
-            r"C:\wfwc-build8\app8.exe",
             r"C:\wfwc-build8\app9.exe",
+            r"C:\wfwc-build8\app8.exe",
         ]
     );
     let deleted: bool = env.change_requests.iter().any(|change| {
@@ -168,7 +168,7 @@ fn rules_list_groups_own_first_and_a_chosen_number_deletes_the_shown_unanswered_
             change,
             crate::environment::ConfirmedChange::DeleteAnswer {
                 seen,
-            } if seen.id == "un2"
+            } if seen.id == "un1"
         );
     });
     assert!(deleted, "number 4 deleted the fourth shown rule");
@@ -197,12 +197,12 @@ fn rules_list_with_forty_unanswered_keeps_own_visible_and_saves_shown_lines() {
         "own answer stays visible"
     );
     assert!(
-        output.contains("35 more are blocked the same way."),
+        output.contains("35 older ones are blocked the same way."),
         "rest named: {output}"
     );
     assert!(output.contains("To find one of them:  wfwc rules <words from its path>"));
     assert!(
-        !output.contains("app6.exe"),
+        !output.contains("app35.exe"),
         "hidden answer stays off the screen"
     );
     assert!(
@@ -217,7 +217,7 @@ fn rules_list_with_forty_unanswered_keeps_own_visible_and_saves_shown_lines() {
     );
     assert_eq!(
         saved.own_rules.last().map(|rule| return rule.id.as_str()),
-        Some("un5")
+        Some("un36")
     );
 }
 

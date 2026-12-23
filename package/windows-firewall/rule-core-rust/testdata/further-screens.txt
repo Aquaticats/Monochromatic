@@ -318,9 +318,9 @@
 
   Nobody answered the pop-up about these, so they are blocked until the PC restarts:
 
-    3  C:\wfwc-build8\app8.exe
+    3  C:\wfwc-build8\app10.exe
     4  C:\wfwc-build8\app9.exe
-    5  C:\wfwc-build8\app10.exe
+    5  C:\wfwc-build8\app8.exe
 
   To find one in the list:  wfwc rules <words from its path>
 
@@ -335,12 +335,12 @@
 
   Nobody answered the pop-up about these, so they are blocked until the PC restarts:
 
-    3  C:\wfwc-build8\app1.exe
-    4  C:\wfwc-build8\app2.exe
-    5  C:\wfwc-build8\app3.exe
-    6  C:\wfwc-build8\app4.exe
-    7  C:\wfwc-build8\app5.exe
-  35 more are blocked the same way.
+    3  C:\wfwc-build8\app40.exe
+    4  C:\wfwc-build8\app39.exe
+    5  C:\wfwc-build8\app38.exe
+    6  C:\wfwc-build8\app37.exe
+    7  C:\wfwc-build8\app36.exe
+  35 older ones are blocked the same way.
 
   To find one of them:  wfwc rules <words from its path>
 

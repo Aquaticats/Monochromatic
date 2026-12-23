@@ -115,9 +115,9 @@ fn rules_list_caps_forty_unanswered_and_names_the_rest_matches_the_file() {
         "wfwc rules with forty programs nobody answered about",
     );
     let text: String = rendered_block(&screen);
-    assert!(text.contains("35 more are blocked the same way."));
+    assert!(text.contains("35 older ones are blocked the same way."));
     assert!(
-        !text.contains("app6.exe"),
+        !text.contains("app35.exe"),
         "hidden entries stay off the screen"
     );
     assert!(text.ends_with("Type a number to change or delete one, or press Enter to leave: "));
@@ -125,10 +125,4 @@ fn rules_list_caps_forty_unanswered_and_names_the_rest_matches_the_file() {
         text.lines().count() < 30,
         "the screen stays one terminal tall"
     );
-}
-
-/// A limit of five is named and documented for the reader of the code.
-#[test]
-fn rules_list_unanswered_limit_is_five() {
-    assert_eq!(MAX_UNANSWERED_SHOWN, 5);
 }
