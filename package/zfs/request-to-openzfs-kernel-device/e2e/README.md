@@ -74,7 +74,7 @@ The run's own log names are `step7-pool.log`,
 - `prepare` checks the guest runs the plan's kernel release,
   stops and masks the image's unattended-upgrade services and timers,
   waits for the `dpkg` lock they may still hold,
-  installs the packages and the guest's Ubuntu headers package only where its archive carries one,
+  installs only missing packages and the guest's Ubuntu headers package only where its archive carries one,
   builds the running release's kernel headers from kernel.org's tarball when the guest has no Ubuntu headers or the kernel exposes no BTF,
   makes a read-only module directory writable with a tmpfs,
   gives OpenZFS configure an empty `Module.symvers` and the `fs/block_dev.c` link kernel 6.18 moved to `block/bdev.c`,
@@ -83,13 +83,15 @@ The run's own log names are `step7-pool.log`,
   loads that module (see "`prepare` in a guest that is already prepared"),
   gives `/dev/zfs` mode `0666` for the delegated account,
   creates the two BTF files the layout check reads where the kernel exposes no BTF,
-  and installs Rust and `cargo-nextest`.
+  and uses the mvm dev-tools image's Rust and `cargo-nextest` when its manifest names the recipe's releases,
+  otherwise installs them.
   Its downloads are checked against the sha256 in this
   recipe (`zfs-2.4.4.tar.gz` against OpenZFS's signed `sha256.asc`,
   `rustup-init` against the digest of the rustup release the recipe pins,
   and the kernel.org tarball against the release's digest in `sha256sums.asc`).
   `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit` runs its stand-in check,
-  `e2e/prepare-the-ubuntu-guest.check.ts`.
+  `e2e/prepare-the-ubuntu-guest.check.ts`, which covers matching, other-release and absent markers
+  and both root and account builds.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
   Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases).
@@ -699,14 +701,24 @@ not a recipe detail.
   Ubuntu's `strace`,
   for the plan's later arms.
 - Rust and `cargo-nextest`:
-  the pinned Rust `1.100.0` through the pinned `rustup` release,
-  then the published `cargo-nextest 0.9.152` Linux executable.
+  the mvm dev-tools image's shared Rust toolchain at `/opt/mvm-dev-tools/rustup` and
+  `cargo-nextest` when `/opt/mvm-dev-tools/manifest` is intact and names `rust=1.100.0`
+  and `cargo-nextest=0.9.152`,
+  with nothing downloaded or installed into the image folder.
+  Each account keeps its own Cargo folder and links the shared toolchain into its
+  `.cargo/bin`;
+  the root build uses the shared Rust home and the delegated account suite uses the
+  shared Rust home when the account has no `.rustup` folder.
+  Otherwise the guest falls back to installing the pinned Rust `1.100.0` through the
+  pinned `rustup` release and the published `cargo-nextest 0.9.152` Linux executable.
   The guest reuses an existing executable.
   If it is missing,
   the installer verifies the release archive in `/root` against the pinned SHA-256.
   A missing or corrupt archive triggers a download from the same upstream release.
   A checksum mismatch on that download stops setup before extraction.
   The installer stages the extracted file before moving it into `/root/.cargo/bin`.
+  A single `zfs prepare: dev tools:` line records what the marker showed, what was
+  used from the image and what was installed.
   `versions.log` records what a run actually used.
   The apt packages float with the image,
   which `versions.log` records too.

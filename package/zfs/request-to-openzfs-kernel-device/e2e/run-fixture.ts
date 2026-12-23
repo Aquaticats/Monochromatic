@@ -70,6 +70,7 @@ import {
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 import {
+  guestRustAccountEnvironmentLines,
   guestRustInstallScript,
   templateRustChecks,
 } from './fixture.rust-tools-for-guest-builds.ts';
@@ -673,11 +674,14 @@ function run(options: Options): void {
   const accountSuite = [
     'set -eu',
     `chown --recursive ${ACCOUNT}:${ACCOUNT} ${CRATE_DIR}`,
-    `cp --archive /root/.cargo /home/${ACCOUNT}/.cargo`,
-    `cp --archive /root/.rustup /home/${ACCOUNT}/.rustup`,
-    `chown --recursive ${ACCOUNT}:${ACCOUNT} /home/${ACCOUNT}/.cargo /home/${ACCOUNT}/.rustup`,
+    `if test ! -d /home/${ACCOUNT}/.cargo; then cp --archive /root/.cargo /home/${ACCOUNT}/.cargo; fi`,
+    `if test -d /root/.rustup; then cp --archive /root/.rustup /home/${ACCOUNT}/.rustup; fi`,
+    `chown --recursive ${ACCOUNT}:${ACCOUNT} /home/${ACCOUNT}/.cargo`,
+    `if test -e /home/${ACCOUNT}/.rustup; then chown --recursive ${ACCOUNT}:${ACCOUNT} /home/${ACCOUNT}/.rustup; fi`,
+    ...guestRustAccountEnvironmentLines({ accountHome: `/home/${ACCOUNT}`, },),
+    `chown --recursive ${ACCOUNT}:${ACCOUNT} /home/${ACCOUNT}/.cargo`,
     `runuser --preserve-environment --user ${ACCOUNT} -- env HOME=/home/${ACCOUNT} ` +
-      `CARGO_HOME=/home/${ACCOUNT}/.cargo RUSTUP_HOME=/home/${ACCOUNT}/.rustup ` +
+      `CARGO_HOME=/home/${ACCOUNT}/.cargo RUSTUP_HOME=$account_rustup_home ` +
       `PATH=/home/${ACCOUNT}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin ` +
       `${fixtureEnvironment(options)} ` +
       `sh -ec ${shellQuote(accountScript)}`,
