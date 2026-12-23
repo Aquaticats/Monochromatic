@@ -1201,6 +1201,39 @@ because the tightened `A1T` would pass the length limit of `RLM`.
 `1FA` also says what the 2026-11-13 record already did:
 an author sent back to answer the review of its own change is still on its one task.
 
+#### Before briefing an agent: why the split is checked right before the start (A1T, K1T, 1HR, H1R)
+
+The owner,
+2026-12-23T02:38-05:00:
+"Strengthen the rule about one thing one subagent and one hour one subagent."
+
+It was the fifth time since 2026-11-13,
+and as on 2026-12-19 the skill was loaded and the rule in view when it was broken.
+One brief had asked for a recipe,
+images for libvirt and Podman,
+their tests,
+trial runs and the documentation;
+the run ended at its turn limit after 118 minutes with eight files uncommitted,
+and the session resumed it with five more tasks.
+
+The times of the twelve runs that had ended that night show the cause.
+Eight had one task each and took 11 to 56 minutes.
+The other four had several and took 76,
+83,
+83 and 118 minutes.
+Each had been started with `--wall-seconds` far past an hour,
+so nothing stopped them.
+
+Stricter words alone had not held,
+so the rule now has a step at the moment of the start:
+the skill asks for the result and its check as one sentence before the prompt is written.
+`1HR` puts the hour into the command,
+`H1R` says what becomes of a run that reaches it or gains a second result,
+and `K1T` names the kinds that keep slipping in,
+now with trials on real machines and lint errors.
+The first line of the skill's description carries the rule as well,
+because that is what always loads.
+
 #### Pre-response checklist: why code may change under its reviewers (MWR)
 
 The owner,
