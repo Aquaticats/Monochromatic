@@ -874,8 +874,7 @@ same status,
 same calls,
 and the same words except for an unknown option.
 No campaign ran,
-because the owner's hold in
-[issue 6359](https://github.com/Aquaticats/Monochromatic/issues/6359) stands.
+because the owner's hold in [issue 6359](https://github.com/Aquaticats/Monochromatic/issues/6359) stands.
 So these programs have not yet started a mutation container from their tasks.
 
 The checkout boot check was the last command that started TypeScript.
