@@ -220,15 +220,21 @@ pub(crate) fn name_with_product(
     file_name: &str,
     product: Option<&str>,
 ) -> String {
+    // What: `let Some(name) = product else { ... }` is Rust's "bind or return early" form;
+    //       on `None` the block runs, on `Some(name)` the rest of the function does.
+    // Why: A program without a product name shows just its file name.
     let Some(name) = product else {
         return file_name.to_string();
     };
     let clean: String = sanitize_external(name);
     let trimmed: &str = clean.trim();
+    // `rsplit_once('.')` returns the text before the last dot and the dot; `Some((before, _))` keeps
+    // the first part and ignores the second.
     let stem: &str = match file_name.rsplit_once('.') {
         Some((before, _)) => before,
         None => file_name,
     };
+    // `eq_ignore_ascii_case` compares two strings without regard to ASCII letter case.
     if trimmed.is_empty()
         || trimmed.eq_ignore_ascii_case(stem)
         || trimmed.eq_ignore_ascii_case(file_name)
@@ -246,6 +252,9 @@ pub(crate) fn product_note(
     file_name: &str,
     product: Option<&str>,
 ) -> Option<String> {
+    // What: `product?` returns `None` from this function when the product name is absent;
+    //       `?` propagates the empty case in one operator.
+    // Why: Only a present product name can add a note to a file name.
     let name = product?;
     let clean: String = sanitize_external(name);
     let trimmed: &str = clean.trim();
@@ -330,6 +339,9 @@ pub(crate) fn stopped_rows(
     now_unix_seconds: i64,
 ) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
+    // What: `.iter().enumerate()` pairs each entry with its zero-based index;
+    //       `zero_based + 1` makes the displayed row number one-based.
+    // Why: Every stopped program gets a numbered row, a full path line and optional notes.
     let max_digits: usize = max_index_digits(entries.len());
     let prefix_width: usize = 4 + max_digits + 2;
     for (zero_based, entry) in entries.iter().enumerate() {
@@ -337,12 +349,17 @@ pub(crate) fn stopped_rows(
         let prefix: String = numbered_prefix(row_number, max_digits);
         let file_name: String = program_file_name(&entry.program.path);
         let mut summary: String = format_count(entry.program.refused_count);
+        // What: `if let Some(last_time)` runs only when a refusal time was recorded;
+        //       `.saturating_sub` subtracts the old time without going below zero.
+        // Why: A stopped entry without a recorded time shows only its count.
         if let Some(last_time) = entry.last_refused_at_unix_seconds {
             let seconds_ago: i64 = now_unix_seconds.saturating_sub(last_time);
             let ago: String = format_ago(seconds_ago);
             summary.push_str(", ");
             summary.push_str(ago.as_str());
         }
+        // `Vec::from([...])` builds the row's first spans from a fixed array;
+        // `Span::styled(..., Emphasis::Name)` draws the file name with name emphasis.
         let first_spans: Vec<Span> = Vec::from([
             Span::plain(&prefix),
             Span::styled(&file_name, Emphasis::Name),
@@ -360,10 +377,14 @@ pub(crate) fn stopped_rows(
             lines.push(Line::plain(&format!("{indent}{note}")));
         }
         if !entry.ports.is_empty() {
+            // What: `Vec::new()` starts an empty owned list of port words.
+            // Why: The ports are printed as a comma-separated list after the count of visitors.
             let mut parts: Vec<String> = Vec::new();
             for port in &entry.ports {
+                // `port.to_string()` converts the number into owned text.
                 parts.push(port.to_string());
             }
+            // `.join(", ")` joins the owned words with a comma and space.
             let list: String = parts.join(", ");
             let suffix: &str = if entry.ports_truncated {
                 " and more"
@@ -376,6 +397,7 @@ pub(crate) fn stopped_rows(
                 "ports"
             };
             let mut text: String = format!("{indent}on {word} {list}{suffix}");
+            // `.first()` returns `Option<&u16>`; `Some(first)` copies the first port for the hint.
             if let Some(first) = entry.ports.first() {
                 text.push_str(format!(", open it with wfwc open {first}").as_str());
             }

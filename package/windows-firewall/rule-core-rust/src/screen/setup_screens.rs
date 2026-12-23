@@ -104,7 +104,8 @@ use crate::screen::text::{
 /// function setupStepLabel(step: SetupStep): string
 /// ```
 pub fn setup_step_label(step: &SetupStep) -> String {
-    // `match` reads each step kind and keeps its folder path unescaped for Span sanitizing.
+    // `match` reads each step kind; `folder.as_str()` lends the path text as `&str`.
+    // `.to_string()` copies a fixed literal into owned text the return type needs.
     match step {
         SetupStep::PutPrograms {
             folder,
@@ -152,7 +153,9 @@ pub fn setup_step_label(step: &SetupStep) -> String {
 /// function setupPlanScreen(plan: SetupPlan): Screen
 /// ```
 pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
+    // `.is_empty()` is true when the plan has no steps to show.
     if plan.steps.is_empty() {
+        // `Vec::from([...])` builds the owned line list from a fixed array.
         let ready: Vec<Line> = Vec::from([Line::plain("  Everything is already set up.")]);
         return Screen::new(ready, None);
     }
@@ -162,12 +165,19 @@ pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
     lines.push(Line::empty());
     let max_digits: usize = max_index_digits(plan.steps.len());
     for (zero_based, step) in plan.steps.iter().enumerate() {
+        // What: `.enumerate()` pairs each step with its zero-based index;
+        //       `numbered_prefix(zero_based + 1, ...)` writes the one-based row number.
+        // Why: The plan numbers steps the way the person saw them in the question.
         let prefix: String = numbered_prefix(zero_based + 1, max_digits);
         let label: String = setup_step_label(step);
+        // `.as_str()` lends the owned prefix text as `&str` for `display_width`.
         let prefix_width: usize = display_width(prefix.as_str());
         let spans: Vec<Span> = Vec::from([Span::plain(&prefix), Span::plain(&label)]);
+        // `with_continuation` sets the column a wrapped step aligns under its number.
         lines.push(Line::new(spans).with_continuation(prefix_width));
+        // `matches!` checks one step variant without reading its fields.
         if matches!(step, SetupStep::SwitchOnFirewall) {
+            // `.repeat` builds a `String` of `prefix_width` spaces.
             let indent: String = " ".repeat(prefix_width);
             let note: String = format!(
                 "{indent}It may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them."
@@ -226,6 +236,8 @@ pub fn firewall_kept_off_screen() -> Screen {
 /// function setupHoldsScreen(holds: SetupHolds): Screen
 /// ```
 pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
+    // `&&` requires every condition to hold; the last is true when the firewall is on
+    // or a policy keeps it off.
     let all_hold: bool = holds.programs_present
         && holds.service_installed
         && holds.service_running
@@ -241,6 +253,7 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
             "  wfwc setup finished, but not everything holds.",
         ));
     }
+    // `.as_str()` lends the owned folder path as `&str` for the sentences below.
     let folder: &str = holds.folder.as_str();
     if holds.programs_present {
         lines.push(Line::plain(&format!("  The programs are in {folder}.")));
@@ -322,10 +335,13 @@ pub fn setup_offer_screen(
     plan: &SetupPlan,
 ) -> Screen {
     let base: Screen = setup_plan_screen(plan);
+    // `Vec::from([...])` builds the owned line list; `format!` builds the reason sentence.
     let mut lines: Vec<Line> = Vec::from([Line::plain(&format!("  {reason}"))]);
     for line in base.lines {
         lines.push(line);
     }
+    // What: `.clone()` copies the optional question so the new screen owns its own.
+    // Why: `base` is consumed line by line above, and the question must survive for the offer.
     return Screen::new(lines, base.question.clone());
 }
 
@@ -410,6 +426,9 @@ pub fn firewall_needs_a_terminal_screen() -> Screen {
 /// function setupFailedScreen(details: string[]): Screen
 /// ```
 pub fn setup_failed_screen(details: &[String]) -> Screen {
+    // What: `&[String]` is a borrowed slice of owned detail strings;
+    //       `Vec::from([Line::new(Vec::from([Span::styled(...)]))])` nests a fixed array inside a list.
+    // Why: Each failure detail becomes its own indented line after the warning heading.
     let mut lines: Vec<Line> = Vec::from([Line::new(Vec::from([crate::screen::Span::styled(
         "  Setting up did not finish.",
         crate::screen::Emphasis::Warning,

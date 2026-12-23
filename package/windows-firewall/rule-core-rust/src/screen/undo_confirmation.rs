@@ -118,6 +118,8 @@ use crate::screen::values::{
 /// Why:
 ///     Undo lines share the indentation of every confirmation screen.
 fn indented_line(text: &str) -> Line {
+    // What: `format!` builds an owned `String` and `&full` borrows it for `Line::plain`.
+    // Why: Every undo sentence starts with the same two-space margin.
     let full: String = format!("  {text}");
     return Line::plain(&full);
 }
@@ -134,6 +136,8 @@ fn indented_line(text: &str) -> Line {
 fn undo_rule_phrase(rule: &RuleChoice) -> String {
     // `local_port.or(remote_port)` picks the one port a rule names, when it has one.
     let port: Option<u16> = rule.local_port.or(rule.remote_port);
+    // What: `match` on `Option<u16>` picks the present port phrase or the absent empty text.
+    // Why: A rule without a port reads as one sentence with no port clause.
     let port_text: String = match port {
         Some(value) => format!(" on port {value}"),
         None => String::new(),
@@ -174,6 +178,9 @@ fn rule_undo_subject(
     name: Option<&String>,
 ) -> String {
     let phrase: String = undo_rule_phrase(rule);
+    // What: `match name` picks the quoted Windows name when present and an unnamed phrase otherwise;
+    //       `sanitize_external(text)` copies the borrowed name into owned safe text.
+    // Why: A deleted rule is named when Windows gave it a name, and described otherwise.
     match name {
         Some(text) => {
             let safe_name: String = sanitize_external(text);
@@ -198,6 +205,7 @@ fn restored_lasting_clause(
 ) -> String {
     // `match` picks the length wording for each stored end kind.
     match expiry {
+        // `String::new()` is the empty owned text: forever adds no duration clause.
         Expiry::Forever => return String::new(),
         Expiry::UntilRestart {
             ..
@@ -205,6 +213,7 @@ fn restored_lasting_clause(
         Expiry::At {
             unix_seconds,
         } => {
+            // `.saturating_sub` subtracts `now` without going below zero.
             let remaining: i64 = unix_seconds.saturating_sub(now_unix_seconds);
             return format!(" {}", format_remaining(remaining));
         }
@@ -232,10 +241,13 @@ fn undo_after_sentence(
             action,
             expiry,
         } => {
+            // `match action` picks between the two stored outcomes as `&str` literals.
             let outcome: &str = match action {
                 crate::rule::Action::Allow => "It will be allowed again",
                 crate::rule::Action::Block => "It will be blocked again",
             };
+            // What: `Some(end)` unwraps the optional stored expiry and `None` adds no clause.
+            // Why: A lasting earlier decision has no duration to speak.
             let lasting: String = match expiry {
                 Some(end) => restored_lasting_clause(*end, now_unix_seconds),
                 None => String::new(),
@@ -325,6 +337,8 @@ pub fn undo_confirmation_screen(
     undo: &UndoConfirmation,
     now_unix_seconds: i64,
 ) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The confirmation adds one line per undone change kind and the question line.
     let mut lines: Vec<Line> = Vec::new();
     let seconds_ago: i64 = now_unix_seconds.saturating_sub(undo.changed_at_unix_seconds);
     let ago: String = format_ago(seconds_ago);
@@ -378,6 +392,7 @@ pub fn undo_confirmation_screen(
         } => {
             // `Option<&String>` is either the rule name that returns or nothing.
             let restored: Option<&String> = restored_rule_name.as_ref();
+            // `if let Some(rule_name)` runs only when a Windows rule comes back.
             if let Some(rule_name) = restored {
                 lines.push(indented_line(&format!(
                     "{ago} you let in visitors on port {port}. They will be turned away again."
@@ -435,5 +450,8 @@ pub fn undo_confirmation_screen(
         }
     }
     lines.push(Line::empty());
+    // What: `Some(confirmation_question())` wraps the question as the present variant of `Option`;
+    //       `None` would mean no question at the end.
+    // Why: Undo asks `y` before taking back the last change.
     return Screen::new(lines, Some(confirmation_question()));
 }

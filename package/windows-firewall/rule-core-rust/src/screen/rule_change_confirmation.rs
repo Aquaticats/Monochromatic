@@ -127,8 +127,12 @@ use crate::screen::values::{
 /// function futureAudiencePhrase(rule: RuleChoice): string
 /// ```
 fn future_audience_phrase(rule: &RuleChoice) -> String {
+    // `&rule.networks` borrows the network flags read-only without copying them.
     let networks: &Networks = &rule.networks;
     if networks.private && !networks.public && !networks.domain {
+        // What: `.as_deref()` lends `Option<String>` as `Option<&str>`;
+        //       `match` reads the optional address and compares it without regard to case.
+        // Why: A private rule for `LocalSubnet` means the person's own home network.
         let home: bool = match rule.address.as_deref() {
             Some(address) => address.eq_ignore_ascii_case("LocalSubnet"),
             None => false,
@@ -159,6 +163,8 @@ fn future_audience_phrase(rule: &RuleChoice) -> String {
 /// function portClauseForNewRule(rule: RuleChoice): string
 /// ```
 fn port_clause_for_new_rule(rule: &RuleChoice) -> String {
+    // What: `match` on the optional port picks the present port text or the absent empty text.
+    // Why: A rule with a protocol but no port has no port clause.
     return match port_of_rule(rule) {
         Some(port) => format!(" on port {port}"),
         None => String::new(),
@@ -219,6 +225,7 @@ fn past_port_clause(
     let new_port: Option<u16> = port_of_rule(next);
     match old_port {
         Some(port) => {
+            // `Option` values compare by `==` too; equal ports add no clause.
             if old_port != new_port {
                 return format!(" on port {port}");
             }
@@ -278,6 +285,8 @@ fn past_rule_phrase(
 /// function ruleChangeConfirmationScreen(change: RuleChangeConfirmation): Screen
 /// ```
 pub fn rule_change_confirmation_screen(change: &RuleChangeConfirmation) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The confirmation pushes the future sentence, the past sentence and a blank line.
     let mut lines: Vec<Line> = Vec::new();
     let name: String = sanitize_external(&change.name);
     let future: String = future_rule_phrase(&change.new);

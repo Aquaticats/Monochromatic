@@ -112,8 +112,10 @@ pub fn resolve_word(
     input: &LookupInput,
     word: &str,
 ) -> ResolvedWord {
-    // Trim outer spaces and one pair of surrounding quotes before deciding what the word is.
+    // `.trim()` borrows the word without leading or trailing whitespace;
+    // `&str` is enough because the word is only read.
     let trimmed: &str = word.trim();
+    // `strip_matching_quotes` returns a borrowed slice, so `.trim()` is needed again.
     let unquoted: &str = strip_matching_quotes(trimmed);
     let cleaned: &str = unquoted.trim();
     if cleaned.is_empty() {
@@ -142,6 +144,7 @@ fn resolve_number(
     input: &LookupInput,
     digits: &str,
 ) -> ResolvedWord {
+    // `.as_slice()` lends the owned list as the borrowed slice `&[RefusedProgram]`.
     let list: &[RefusedProgram] = input.last_shown.as_slice();
     // A number too large for this machine is not a line of the list either.
     let line_number: usize = match digits.parse::<usize>() {
@@ -224,7 +227,10 @@ fn resolve_name(
     name: &str,
 ) -> ResolvedWord {
     let candidates: Vec<Candidate> = collect_name_candidates(input);
+    // `.to_lowercase()` allocates the lowercase word for case-insensitive matching.
     let lowered_word: String = name.to_lowercase();
+    // What: `Vec::new()` starts an empty owned list of `ProgramMatch`.
+    // Why: Exact matches and suggestions are gathered before the result is chosen.
     let mut exact: Vec<ProgramMatch> = Vec::new();
     for candidate in &candidates {
         if candidate_matches_name(candidate, &lowered_word) {
@@ -341,6 +347,7 @@ fn follows_one_another(
     // `.as_deref()` lends each owned signer as `Option<&str>` for follows_update.
     let first_signer: Option<&str> = first.signer.as_deref();
     let second_signer: Option<&str> = second.signer.as_deref();
+    // `&first.path` borrows both paths; the `Option<&str>` signers are `Copy` values.
     return follows_update(&first.path, first_signer, &second.path, second_signer);
 }
 
@@ -362,6 +369,7 @@ fn merge_candidate_group(group: Vec<Candidate>) -> Candidate {
     let best: &Candidate = &group[0];
     let mut total_refusals: u32 = 0;
     let mut product_name: Option<String> = None;
+    // `.clone()` makes full owned copies of the path and optional signer so the merged entry owns them.
     let mut newest_path: WindowsPath = best.path.clone();
     let mut newest_signer: Option<String> = best.signer.clone();
     for candidate in &group {
@@ -458,11 +466,15 @@ fn insert_candidate(
         }
     }
     // `let Some(index)` unwraps the found position or runs the else branch when absent.
+    // What: `let Some(index) = found_index else { ... }` binds the found index or runs the else block;
+    //       `&mut candidates[index]` borrows that entry mutably so its fields can change in place.
+    // Why: Inserting a candidate either updates the matching entry or appends a new one.
     let Some(index) = found_index else {
         candidates.push(candidate);
         return;
     };
     let existing: &mut Candidate = &mut candidates[index];
+    // `.saturating_add` adds the two refusal counts without overflowing.
     existing.refused_count = existing
         .refused_count
         .saturating_add(candidate.refused_count);
