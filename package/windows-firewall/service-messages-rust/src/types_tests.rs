@@ -26,4 +26,11 @@ fn request_channel_classification_keeps_confirmation_on_the_changing_pipe() {
     assert!(!Request::ReadStopped.is_changing());
     assert!(!Request::ReadAnswers.is_changing());
     assert!(!Request::ReadTakeoverKept.is_changing());
+    assert!(
+        !Request::ReadWaitingProgram {
+            port: 135,
+            protocol: wfwc_rule_core::PortProtocol::Tcp,
+        }
+        .is_changing()
+    );
 }

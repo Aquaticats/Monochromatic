@@ -284,6 +284,68 @@ fn takeover_kept_reply_round_trips() {
     assert_eq!(decoded, message);
 }
 
+/// The waiting-program reply round-trips and carries only port,
+/// program and service over the channel.
+#[test]
+fn waiting_program_reply_round_trips_with_only_allowed_fields() {
+    let view: crate::types::WaitingProgramView = crate::types::WaitingProgramView {
+        port: 135,
+        program: Some(wfwc_rule_core::WindowsPath::new(
+            r"C:\Windows\System32\svchost.exe",
+        )),
+        services: vec!["RpcEptMapper".to_string(), "RpcSs".to_string()],
+    };
+    let message: ServerMessage = ServerMessage {
+        version: PROTOCOL_VERSION,
+        reply: Reply::WaitingProgram {
+            listeners: vec![view],
+        },
+    };
+    let body: Vec<u8> = encode_server_message(&message).expect("the reply encodes");
+    let text: String = String::from_utf8(body.clone()).expect("JSON is text");
+    for allowed in ["port", "program", "services"] {
+        assert!(text.contains(allowed), "reply carries {allowed}: {text}");
+    }
+    for forbidden in ["pid", "process_id", "user", "address", "computer"] {
+        assert!(
+            !text.contains(forbidden),
+            "reply leaves out {forbidden}: {text}"
+        );
+    }
+    let decoded: ServerMessage = decode_server_message(body.as_slice()).expect("the reply decodes");
+    assert_eq!(decoded, message);
+}
+
+/// An unnamed waiting program also round-trips as a program without a path.
+#[test]
+fn unnamed_waiting_program_round_trips() {
+    let request: ClientMessage = ClientMessage {
+        version: PROTOCOL_VERSION,
+        request: Request::ReadWaitingProgram {
+            port: 18080,
+            protocol: wfwc_rule_core::PortProtocol::Tcp,
+        },
+    };
+    let body: Vec<u8> = encode_client_message(&request).expect("the request encodes");
+    let decoded: ClientMessage =
+        decode_client_message(body.as_slice()).expect("the request decodes");
+    assert_eq!(decoded, request);
+    let reply: ServerMessage = ServerMessage {
+        version: PROTOCOL_VERSION,
+        reply: Reply::WaitingProgram {
+            listeners: vec![crate::types::WaitingProgramView {
+                port: 18080,
+                program: None,
+                services: Vec::new(),
+            }],
+        },
+    };
+    let reply_body: Vec<u8> = encode_server_message(&reply).expect("the reply encodes");
+    let decoded_reply: ServerMessage =
+        decode_server_message(reply_body.as_slice()).expect("the reply decodes");
+    assert_eq!(decoded_reply, reply);
+}
+
 /// A malformed unknown request kind is invalid JSON rather than a panic.
 #[test]
 fn unknown_request_kind_is_refused() {

@@ -502,6 +502,13 @@ impl ServiceCore {
                     list: self.takeover_kept.clone(),
                 };
             }
+            Request::ReadWaitingProgram {
+                ..
+            } => {
+                return Reply::Refused {
+                    reason: "listing waiting programs needs Windows".to_string(),
+                };
+            }
             Request::ResolveWord {
                 word,
                 last_shown,

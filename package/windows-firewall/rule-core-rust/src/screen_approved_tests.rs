@@ -69,7 +69,10 @@ fn approved_open_port_matches_the_file() {
     let java_path: &str = r"C:\Program Files\Java\bin\java.exe";
     let request: OpenPortRequest = OpenPortRequest {
         port: 25565,
-        waiting_program: Some(program_match(java_path, None, None, 0, false)),
+        waiting_program: WaitingProgram::Named {
+            program: program_match(java_path, None, None, 0, false),
+            services: Vec::new(),
+        },
         blocking_rule: Some(BlockingRule {
             name: "Java".to_string(),
             came_with_windows: true,

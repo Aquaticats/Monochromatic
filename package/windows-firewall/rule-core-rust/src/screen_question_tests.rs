@@ -10,7 +10,7 @@ use super::*;
 fn questions_carry_answers_and_enter_never_changes() {
     let request: OpenPortRequest = OpenPortRequest {
         port: 25565,
-        waiting_program: None,
+        waiting_program: WaitingProgram::Nothing,
         blocking_rule: None,
         blocked_program_rule: None,
     };

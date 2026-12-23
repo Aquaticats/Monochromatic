@@ -196,6 +196,28 @@ fn resolve_word_uses_passed_sources() {
     assert!(matches!(resolved, ResolvedWord::Program { .. }));
 }
 
+/// The waiting-program read names Windows in its core refusal instead of claiming it is not a read request.
+#[test]
+fn waiting_program_read_needs_windows_in_the_pure_core() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let reply: Reply = core.read_request(
+        &Request::ReadWaitingProgram {
+            port: 135,
+            protocol: PortProtocol::Tcp,
+        },
+        LookupInput::default(),
+        100,
+        7,
+    );
+    // `match` reads the refused reason the pure core gives.
+    match reply {
+        Reply::Refused {
+            reason,
+        } => assert_eq!(reason, "listing waiting programs needs Windows"),
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+}
+
 /// A changing request sent on the read path is refused.
 #[test]
 fn non_read_request_on_read_path_is_refused() {

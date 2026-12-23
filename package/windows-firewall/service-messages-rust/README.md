@@ -37,6 +37,11 @@ The read channel answers:
   turns a typed word into programs,
   folders or a reason,
   using the lists the caller last saw.
+- `ReadWaitingProgram`:
+  returns the rows waiting on one port and protocol,
+  with a row whose program Windows will not name kept as a row with no program path.
+  Only the port,
+  the program path when known and the Windows service names go over the channel.
 
 The changing channel accepts:
 

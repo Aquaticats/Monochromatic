@@ -105,6 +105,82 @@ pub(crate) fn sanitized_path(path: &WindowsPath) -> String {
 }
 
 /// What:
+///     `waiting_program_display_name` writes the name a waiting program screen shows:
+///     its file name first,
+///     then the Windows services running inside it when Windows tells them,
+///     or the product name when that adds something.
+/// Why:
+///     `svchost.exe` alone says nothing to a person,
+///     and a refused list's shared-host wording is the fallback when Windows does not name its services.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitingProgramDisplayName(program: ProgramMatch, services: string[]): string {
+///   const fileName = programFileName(program.path);
+///   if (program.runsManyServices) {
+///     const clean = services.filter((s) => s.trim() !== '');
+///     if (clean.length === 0) return `${fileName} (a Windows service)`;
+///     return `${fileName} (${clean.length === 1 ? 'Windows service' : 'Windows services'}: ${clean.join(', ')})`;
+///   }
+///   return programDisplayName(program);
+/// }
+/// ```
+pub fn waiting_program_display_name(
+    program: &ProgramMatch,
+    services: &[String],
+) -> String {
+    let file_name: String = program_file_name(&program.path);
+    if !program.runs_many_services {
+        return program_display_name(program);
+    }
+    // `Vec::new()` starts an empty list of cleaned, distinct Windows service names.
+    let mut names: Vec<String> = Vec::new();
+    for service in services {
+        let clean: String = sanitize_external(service);
+        let trimmed: String = clean.trim().to_string();
+        if trimmed.is_empty() {
+            continue;
+        }
+        // `bool` says whether this cleaned service name was already kept.
+        let mut known: bool = false;
+        for existing in &names {
+            if existing.eq_ignore_ascii_case(trimmed.as_str()) {
+                known = true;
+                break;
+            }
+        }
+        if !known {
+            names.push(trimmed);
+        }
+    }
+    if names.is_empty() {
+        // `format!` writes the same shared-host words the refused list shows when Windows does not say which service.
+        return format!("{file_name} (a Windows service)");
+    }
+    let joined: String = names.join(", ");
+    let word: &str = if names.len() == 1 {
+        "Windows service"
+    } else {
+        "Windows services"
+    };
+    // `format!` puts the service names after the file name so the person learns which Windows service it is.
+    return format!("{file_name} ({word}: {joined})");
+}
+
+/// What:
+///     `unnamed_waiting_program_text` writes the words for a waiting program whose name Windows does not tell.
+/// Why:
+///     Lists and screens say a program waits without a name instead of leaving the row without words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unnamedWaitingProgramText(): string { return 'a program Windows does not name'; }
+/// ```
+pub fn unnamed_waiting_program_text() -> String {
+    return "a program Windows does not name".to_string();
+}
+
+/// What:
 ///     `program_display_name` writes the name a screen shows for a program:
 ///     its file name first,
 ///     then its product name in parentheses when that adds something.

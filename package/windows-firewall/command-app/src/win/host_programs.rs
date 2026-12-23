@@ -1,6 +1,6 @@
 //! What:
 //!     Reading program names and signatures,
-//!     counting a folder's programs and finding a listener.
+//!     counting a folder's programs and reading what waits on a port.
 //! Why:
 //!     These Windows reads stay out of the host's trait methods so each file stays small.
 //!
@@ -8,9 +8,20 @@
 //! ```ts
 //! export function describeProgram(path: WindowsPath): ProgramDescription
 //! export function folderProgramCount(env: Environment, path: WindowsPath): Result<number, string>
-//! export function listeningProgram(port: number): ProgramMatch | undefined
+//! export function waitingProgram(port: number, protocol: PortProtocol): ReadAnswer<WaitingProgram>
 //! ```
 
+/// What:
+///     `crate::environment::ReadAnswer` is a value,
+///     a refusal or no answer from a waiting-program read.
+/// Why:
+///     A failed service read must not turn into "nothing waits".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReadAnswer } from '../environment';
+/// ```
+use crate::environment::ReadAnswer;
 /// What:
 ///     `crate::environment::{ Environment, ProgramDescription }` are the host trait and plain answer kinds.
 /// Why:
@@ -20,27 +31,62 @@ use crate::environment::{
     ProgramDescription,
 };
 /// What:
+///     `crate::waiting_program::waiting_program_from_views` maps reply rows into the screen waiting value.
+/// Why:
+///     The Windows host and the Linux fake share one mapping decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitingProgramFromViews } from '../waiting_program';
+/// ```
+use crate::waiting_program::waiting_program_from_views;
+/// What:
 ///     `std::path::Path` borrows a filesystem path for Windows access calls.
 /// Why:
 ///     Program names and signatures take ordinary path values.
 use std::path::Path;
 /// What:
-///     `wfwc_rule_core::{ ProgramMatch, ProgramSource, WindowsPath }` are the shared program values.
+///     `wfwc_rule_core::screen::WaitingProgram` is the screen value for what waits on a port.
+/// Why:
+///     The host returns that screen value to `wfwc open` and `wfwc rules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WaitingProgram } from 'wfwc-rule-core';
+/// ```
+use wfwc_rule_core::screen::WaitingProgram;
+/// What:
+///     `wfwc_rule_core::{ PortProtocol, ProgramMatch, WindowsPath }` are the shared program and port values.
 /// Why:
 ///     Listening programs and folder searches fill these shared values.
 use wfwc_rule_core::{
+    PortProtocol,
     ProgramMatch,
-    ProgramSource,
     WindowsPath,
 };
 /// What:
-///     `wfwc_windows_access::{ ListeningProtocol, listening_ports, product_name, program_files_in_folder, signature_company }`
+///     `wfwc_service_messages::{ Reply, Request }` are the service read request and reply values.
+/// Why:
+///     Waiting programs are read from the service's system account over the read channel.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Reply, Request } from 'wfwc-service-messages';
+/// ```
+use wfwc_service_messages::{
+    Reply,
+    Request,
+    WaitingProgramView,
+};
+/// What:
+///     `wfwc_windows_access::{ ListeningProgram, ListeningProtocol, ListeningPort, listening_ports, product_name, program_files_in_folder, signature_company }`
 ///     read program names,
 ///     signatures,
 ///     listeners and folder programs.
 /// Why:
-///     Windows access lives in its own crate with its own Linux and Windows tests.
+///     The fallback when the service cannot answer still keeps unnamed listeners as waiting programs.
 use wfwc_windows_access::{
+    ListeningPort,
     ListeningProtocol,
     listening_ports,
     product_name,
@@ -103,28 +149,86 @@ pub(super) fn folder_program_count(
 }
 
 /// What:
-///     `listening_program` finds the program waiting on one local TCP port.
+///     `waiting_program_locally` builds waiting-program rows from this process's own listener read.
 /// Why:
-///     Opening a port names the program that will receive visitors.
-pub(super) fn listening_program(port: u16) -> Option<ProgramMatch> {
-    let ports = listening_ports().ok()?;
-    for listener in ports {
-        if listener.port != port || listener.protocol != ListeningProtocol::Tcp {
+///     A service that cannot answer still leaves a listener unnamed instead of nothing waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitingProgramLocally(port: number, protocol: PortProtocol): ReadAnswer<WaitingProgram>
+/// ```
+fn waiting_program_locally(
+    port: u16,
+    protocol: PortProtocol,
+) -> ReadAnswer<WaitingProgram> {
+    // `match` turns a failed Windows listener read into a disagreement.
+    let listeners: Vec<ListeningPort> = match listening_ports() {
+        Ok(found) => found,
+        Err(error) => {
+            return ReadAnswer::Refused(format!("cannot read the listening ports: {error}"));
+        }
+    };
+    // `Vec::new()` starts an empty list of reply rows built from the local listener read.
+    let mut views: Vec<WaitingProgramView> = Vec::new();
+    for listener in &listeners {
+        let protocol_matches: bool = matches!(
+            (listener.protocol, protocol),
+            (ListeningProtocol::Tcp, PortProtocol::Tcp)
+                | (ListeningProtocol::Udp, PortProtocol::Udp)
+        );
+        if listener.port != port || !protocol_matches {
             continue;
         }
-        let path: WindowsPath = WindowsPath::new(listener.program.as_str());
-        let details: ProgramDescription = describe_program(&path);
-        // `Some(...)` wraps the waiting program for the open-port question.
-        return Some(ProgramMatch {
-            path,
-            product_name: details.product_name,
-            signer: details.signer,
-            source: ProgramSource::Running,
-            refused_count: 0,
-            runs_many_services: false,
+        // `match` gives a named path as `Some(...)` and leaves unnamed rows without a path.
+        let program: Option<WindowsPath> = match &listener.program {
+            wfwc_windows_access::ListeningProgram::Named(path) => {
+                Some(WindowsPath::new(path.as_str()))
+            }
+            _ => None,
+        };
+        views.push(WaitingProgramView {
+            port: listener.port,
+            program,
+            services: listener.services.clone(),
         });
     }
-    return None;
+    let waiting: WaitingProgram = waiting_program_from_views(views.as_slice(), &mut |path| {
+        return describe_program(path);
+    });
+    return ReadAnswer::Value(waiting);
+}
+
+/// What:
+///     `waiting_program` asks the service which program waits on one local port and protocol,
+///     falling back to this process's own listener read.
+/// Why:
+///     The service runs as the system account and can name processes an ordinary user cannot open.
+pub(super) fn waiting_program(
+    port: u16,
+    protocol: PortProtocol,
+) -> ReadAnswer<WaitingProgram> {
+    let request: Request = Request::ReadWaitingProgram {
+        port,
+        protocol,
+    };
+    // `match` uses the service reply and falls back when the read channel gave none.
+    match crate::win::pipe_client::send_read(&request) {
+        ReadAnswer::Value(Reply::WaitingProgram {
+            listeners,
+        }) => {
+            let waiting: WaitingProgram =
+                waiting_program_from_views(listeners.as_slice(), &mut |path| {
+                    return describe_program(path);
+                });
+            return ReadAnswer::Value(waiting);
+        }
+        ReadAnswer::Value(Reply::Refused {
+            reason,
+        }) => return ReadAnswer::Refused(reason),
+        ReadAnswer::Value(_) | ReadAnswer::Refused(_) | ReadAnswer::NoAnswer => {
+            return waiting_program_locally(port, protocol);
+        }
+    }
 }
 
 /// What:

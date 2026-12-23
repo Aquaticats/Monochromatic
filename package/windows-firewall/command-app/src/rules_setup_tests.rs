@@ -77,6 +77,43 @@ fn port_rule() -> Rule {
     );
 }
 
+/// The rules list names a Windows service for a waiting svchost.exe and says when Windows does not name one.
+#[test]
+fn rules_list_names_waiting_svchost_service_and_unnamed_program() {
+    let mut svchost_env = FakeEnvironment::new().with_input("");
+    svchost_env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: port_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    svchost_env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
+        program: FakeEnvironment::program(r"C:\Windows\System32\svchost.exe", None, None, 0),
+        services: vec!["RpcEptMapper".to_string()],
+    });
+    let (code, output) = run_words(&mut svchost_env, &["rules"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("svchost.exe (Windows service: RpcEptMapper)"),
+        "output: {output}"
+    );
+
+    let mut unnamed_env = FakeEnvironment::new().with_input("");
+    unnamed_env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: port_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    unnamed_env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Unnamed);
+    let (code2, output2) = run_words(&mut unnamed_env, &["rules"]);
+    assert_eq!(code2, 0);
+    assert!(
+        output2.contains("a program Windows does not name"),
+        "output: {output2}"
+    );
+}
+
 #[test]
 fn rules_list_shows_own_answers_and_hint_after_enter() {
     let mut env = FakeEnvironment::new().with_input("");
@@ -107,12 +144,10 @@ fn rules_list_shows_own_answers_and_hint_after_enter() {
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
-    env.listening = Some(FakeEnvironment::program(
-        r"C:\Program Files\Java\bin\java.exe",
-        None,
-        None,
-        0,
-    ));
+    env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
+        program: FakeEnvironment::program(r"C:\Program Files\Java\bin\java.exe", None, None, 0),
+        services: Vec::new(),
+    });
     let (code, output) = run_words(&mut env, &["rules"]);
     assert_eq!(code, 0);
     assert!(output.contains("What you decided:"));

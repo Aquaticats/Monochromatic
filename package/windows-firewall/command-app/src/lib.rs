@@ -236,6 +236,16 @@ pub mod uninstall_plan;
 ///     The command,
 ///     the raised copy and the fake share these plain values.
 pub mod uninstall_types;
+/// What:
+///     `mod waiting_program` declares the mapping from service reply rows to the waiting-program value.
+/// Why:
+///     `wfwc open` and `wfwc rules` share one decision about named and unnamed listeners.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as waiting_program from './waiting_program.ts';
+/// ```
+pub mod waiting_program;
 
 /// What:
 ///     `mod allow_block_tests` declares Allow and block command controls.

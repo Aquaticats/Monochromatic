@@ -9,6 +9,17 @@
 //! ```
 
 /// What:
+///     `crate::waiting_program_views::waiting_program_views` keeps only port,
+///     program and service for the asked listeners.
+/// Why:
+///     The reply row carries nothing more than those three things.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitingProgramViews } from '../waiting_program_views';
+/// ```
+use crate::waiting_program_views::waiting_program_views;
+/// What:
 ///     `crate::win::runtime::Runtime` is the runtime state the read request reads.
 /// Why:
 ///     Reads update the signature cache and stopped pruning in the core.
@@ -107,6 +118,21 @@ pub(crate) fn handle_read_request(
             };
         }
     };
+    if let Request::ReadWaitingProgram {
+        port,
+        protocol,
+    } = request
+    {
+        // `match` turns a failed port read into a refusal naming the error.
+        return match wfwc_windows_access::listening_ports() {
+            Ok(listeners) => Reply::WaitingProgram {
+                listeners: waiting_program_views(listeners.as_slice(), *port, *protocol),
+            },
+            Err(error) => Reply::Refused {
+                reason: format!("cannot read the listening ports: {error}"),
+            },
+        };
+    }
     if let Request::ResolveWord {
         word,
         ..
