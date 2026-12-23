@@ -39,6 +39,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_ob
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitFailure, GitOutput, GitRequest};
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::{WorktreeFileState, inspect_worktree_file};
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -261,27 +262,38 @@ pub fn settled_entry(
 }
 
 /// What:
-///  The records for selected files that a policy corrected.
+///  The records for selected files that a policy corrected,
+/// only where the worktree copy still equals the original staged bytes.
 /// Why:
-///   A partially staged edit cannot be replaced by a commit correction;
-/// the installer re-checks each copy before replacing it.
+///   A copy that was already different before the commit began is not recorded,
+///  so the installer does not announce it as one that changed or disappeared while the commit ran;
+///  the installer re-checks each recorded copy before replacing it.
 ///  Every correction of the pass is read with one index listing and no per-file Git start,
 ///  and each record carries the pass's own two byte strings,
 ///  so nothing is read from the object store after the landing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await selectedWorktreeRecords({ gitPath, cwd, indexPath, objectFormat, changes });
+/// await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 /// ```
 #[cfg(test)]
 pub(crate) fn selected_worktree_records(
     context: &GitContext,
     cwd: &Path,
+    repository_root: &Path,
     index: &Path,
     format: ObjectFormat,
     changes: &[InstallChange],
 ) -> Result<Vec<AddedPath>, GitFailure> {
-    return worktree_records_for_changes(context, cwd, index, format, changes, &[]);
+    return worktree_records_for_changes(
+        context,
+        cwd,
+        repository_root,
+        index,
+        format,
+        changes,
+        &[],
+    );
 }
 
 /// What:
@@ -297,17 +309,26 @@ pub(crate) fn selected_worktree_records(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await selectedWorktreeRecordsAfterARetry({ gitPath, cwd, indexPath, objectFormat, changes, carried });
+/// await selectedWorktreeRecordsAfterARetry({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes, carried });
 /// ```
 pub(crate) fn selected_worktree_records_after_a_retry(
     context: &GitContext,
     cwd: &Path,
+    repository_root: &Path,
     index: &Path,
     format: ObjectFormat,
     changes: &[InstallChange],
     carried: &[AddedPath],
 ) -> Result<Vec<AddedPath>, GitFailure> {
-    return worktree_records_for_changes(context, cwd, index, format, changes, carried);
+    return worktree_records_for_changes(
+        context,
+        cwd,
+        repository_root,
+        index,
+        format,
+        changes,
+        carried,
+    );
 }
 
 /// What:
@@ -315,15 +336,18 @@ pub(crate) fn selected_worktree_records_after_a_retry(
 ///  and of every carried path whose committed entry still differs from its original input.
 /// Why:
 ///  A carried path keeps its first original bytes and takes the bytes the winning tree holds;
-///  the installer decides whether each worktree copy may take the committed bytes.
+///  a fresh path records only while its worktree copy still holds the original,
+///  so a copy that was already different before the commit began is not announced as a change.
+///  The installer checks every recorded copy again before replacing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function worktreeRecordsForChanges({ context, cwd, index, format, changes, carried }): AddedPath[];
+/// function worktreeRecordsForChanges({ context, cwd, root, index, format, changes, carried }): AddedPath[];
 /// ```
 fn worktree_records_for_changes(
     context: &GitContext,
     cwd: &Path,
+    repository_root: &Path,
     index: &Path,
     format: ObjectFormat,
     changes: &[InstallChange],
@@ -383,6 +407,50 @@ fn worktree_records_for_changes(
         // A correction counts only while the entry keeps the original's ordinary mode and names another blob.
         if entry_mode.as_str() != git_mode || entry_oid.as_str() == original_oid.as_str() {
             continue;
+        }
+        if carried_record.is_none() {
+            // What: the worktree copy the corrected bytes would replace.
+            // Why:  the copy's state decides whether the commit records it at all.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const destination = join(repositoryRoot, pathFromBytes(change.path));
+            // ```
+            let destination = repository_root.join(path_from_bytes(change.path.as_slice()));
+            // What: the state of that copy, read once before the commit begins.
+            // Why:  only an ordinary copy still holding the original bytes becomes a record;
+            //  a copy already different or missing before the commit is left out,
+            //  which keeps it from being announced as one that changed or disappeared while the commit ran.
+            //  The installer still checks every recorded copy again before replacing it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const state = inspectWorktreeFile(destination, gitMode, original, change.replacement);
+            // if (state !== 'original') continue;
+            // ```
+            match inspect_worktree_file(
+                destination.as_path(),
+                git_mode,
+                original.as_ref(),
+                change.replacement.as_ref(),
+            ) {
+                Ok(WorktreeFileState::Original(_)) => {}
+                // What: any other state is already different from the original, so no record is made.
+                // Why:  skipping it keeps the installer from reporting an older difference as a change
+                //  made while the commit ran.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // // conflict or intended: skip
+                // ```
+                Ok(_) => continue,
+                Err(error) => {
+                    return Err(GitFailure(format!(
+                        "reading {} failed: {error}",
+                        destination.display()
+                    )));
+                }
+            }
         }
         seen.insert(change.path.clone());
         records.push(AddedPath {
@@ -460,6 +528,19 @@ fn worktree_records_for_changes(
         }
     }
     return Ok(records);
+}
+
+/// What:
+///  A repository-relative path from its bytes.
+/// Why:
+///   The worktree path is joined from the exact bytes Git reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(repositoryRoot, path)
+/// ```
+fn path_from_bytes(bytes: &[u8]) -> std::path::PathBuf {
+    return std::path::PathBuf::from(os_from_path_bytes(bytes));
 }
 
 /// Controls for this module stay out of the release executable.

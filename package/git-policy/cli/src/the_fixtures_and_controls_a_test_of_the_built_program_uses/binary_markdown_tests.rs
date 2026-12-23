@@ -947,7 +947,8 @@ fn a_semantic_commit_of_a_partly_staged_file_announces_nothing_changed_or_disapp
 /// // staged = LONG_MARKDOWN; a.md removed; commit; expect(stderr not to include CHANGED_OR_DISAPPEARED)
 /// ```
 #[test]
-fn a_semantic_commit_of_a_file_deleted_from_the_worktree_announces_nothing_changed_or_disappeared() {
+fn a_semantic_commit_of_a_file_deleted_from_the_worktree_announces_nothing_changed_or_disappeared()
+{
     let fixture: Fixture = fixture("markdown-semantic-deleted-quiet");
     let path: OsString = plain_path(&fixture);
     let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
