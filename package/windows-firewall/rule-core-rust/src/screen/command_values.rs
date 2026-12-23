@@ -266,6 +266,7 @@ pub struct SetupPlan {
 ///   folder: WindowsPath; programs_present: boolean; service_installed: boolean;
 ///   service_running: boolean; recording: boolean; on_path: boolean;
 ///   firewall_on: boolean; firewall_kept_off_by_policy: boolean;
+///   firewall_on_networks: string; firewall_kept_off_networks: string;
 ///   adopted_decisions: number;
 /// };
 /// ```
@@ -283,10 +284,16 @@ pub struct SetupHolds {
     pub recording: bool,
     /// Whether the install folder is on the machine PATH.
     pub on_path: bool,
-    /// Whether Windows Firewall is on for every network this PC is on.
+    /// Whether Windows Firewall is on for all three network profiles.
     pub firewall_on: bool,
-    /// Whether a policy of whoever manages this PC keeps the firewall off.
+    /// Whether a policy of whoever manages this PC keeps any firewall profile off.
     pub firewall_kept_off_by_policy: bool,
+    /// The network profiles whose firewall is on, as one plain phrase.
+    #[serde(default)]
+    pub firewall_on_networks: String,
+    /// The network profiles whose firewall owner policy keeps off, as one plain phrase.
+    #[serde(default)]
+    pub firewall_kept_off_networks: String,
     /// How many decisions kept from a removal setup gave back to the service.
     #[serde(default)]
     pub adopted_decisions: usize,

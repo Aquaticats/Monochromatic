@@ -250,6 +250,44 @@ pub(crate) fn has_takeover_step(steps: &[SetupStep]) -> bool {
 }
 
 /// What:
+///     `is_first_setup` says whether the confirmed steps put the programs in place for the first time.
+/// Why:
+///     Only first setup shows the long end screen with every item that holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isFirstSetup(steps: SetupStep[]): boolean { return steps.some(step => step.kind === 'put_programs'); }
+/// ```
+pub(crate) fn is_first_setup(steps: &[SetupStep]) -> bool {
+    return steps.iter().any(|step| {
+        return matches!(step, SetupStep::PutPrograms { .. });
+    });
+}
+
+/// What:
+///     `recording_state_from_observations` picks the first known recording state,
+///     from Windows,
+///     then the service,
+///     then the saved state.
+/// Why:
+///     A stopped service cannot report its saved flag,
+///     and the non-elevated prompt may not read Windows' audit policy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordingStateFromObservations(observed: boolean | undefined, service: boolean | undefined, saved: boolean | undefined): boolean { ... }
+/// ```
+#[cfg(any(windows, test))]
+pub(crate) fn recording_state_from_observations(
+    observed: Option<bool>,
+    service: Option<bool>,
+    saved: Option<bool>,
+) -> bool {
+    // `or` takes the first present option and `unwrap_or(false)` treats all absence as off.
+    return observed.or(service).or(saved).unwrap_or(false);
+}
+
+/// What:
 ///     `takeover_plan_in_steps` borrows the plan the person saw when the steps include a take-over.
 /// Why:
 ///     The done screen reads the kept and left-alone counts from that one plan value.

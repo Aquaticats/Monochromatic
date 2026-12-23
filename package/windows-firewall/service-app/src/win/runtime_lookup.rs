@@ -110,9 +110,11 @@ fn product_name_for(path: &str) -> Option<String> {
 fn program_files_from_paths(paths: Vec<String>) -> Vec<ProgramFile> {
     let mut files: Vec<ProgramFile> = Vec::new();
     for text in paths {
-        let product: Option<String> = product_name_for(&text);
+        // `disk_case_path` spells the source path as Windows writes it on disk.
+        let disk_text: String = wfwc_windows_access::disk_case_path(text.as_str());
+        let product: Option<String> = product_name_for(&disk_text);
         files.push(ProgramFile {
-            path: WindowsPath::new(&text),
+            path: WindowsPath::new(&disk_text),
             product_name: product,
             signer: None,
         });
@@ -154,7 +156,9 @@ fn existing_paths_for_word(
         Ok(metadata) => metadata,
         Err(_) => return Vec::new(),
     };
-    let path: WindowsPath = WindowsPath::new(trimmed);
+    // `disk_case_path` spells the typed existing path as Windows writes it on disk.
+    let disk_text: String = wfwc_windows_access::disk_case_path(trimmed);
+    let path: WindowsPath = WindowsPath::new(disk_text.as_str());
     if metadata.is_dir() {
         return vec![ExistingPath {
             path,
@@ -163,7 +167,7 @@ fn existing_paths_for_word(
         }];
     }
     let mut signer: Option<String> = None;
-    if trimmed.to_lowercase().ends_with(".exe") {
+    if disk_text.to_lowercase().ends_with(".exe") {
         signer = signer_with_cache(core, &path).ok().and_then(|signature| {
             return signature
                 .company()
@@ -192,8 +196,10 @@ pub fn build_lookup_input(
 ) -> LookupInput {
     let mut refused: Vec<RefusedProgram> = Vec::new();
     for entry in &core.data.stopped.entries {
-        let path: WindowsPath = entry.program.clone();
-        let product: Option<String> = product_name_for(entry.program.as_str());
+        // `disk_case_path` shows an old stopped path with the letter case stored on disk.
+        let disk_text: String = wfwc_windows_access::disk_case_path(entry.program.as_str());
+        let path: WindowsPath = WindowsPath::new(disk_text.as_str());
+        let product: Option<String> = product_name_for(disk_text.as_str());
         let signer: Option<String> = core.signer_for_present(&path);
         refused.push(RefusedProgram {
             path,

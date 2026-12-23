@@ -300,6 +300,16 @@ pub use super::run_values::{
     TakeoverResult,
 };
 /// What:
+///     `super::setup_mend_screens::setup_mend_screen` reports only what a repair after setup did.
+/// Why:
+///     The setup command shows the short repair end through the `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { setupMendScreen } from './setup_mend_screens.ts';
+/// ```
+pub use super::setup_mend_screens::setup_mend_screen;
+/// What:
 ///     `super::setup_screens` builders for the setup plan,
 ///     its one question and what holds at the end re-exported here.
 /// Why:
@@ -309,7 +319,7 @@ pub use super::run_values::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export { blankLineScreen, firewallKeptOffScreen, firewallNeedsATerminalScreen,
-///   setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen,
+///   setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen, setupMendScreen,
 ///   setupNeedsAdministratorScreen, setupNonterminalScreen, setupOfferScreen,
 ///   setupPlanScreen, setupStepLabel, switchFirewallConfirmationScreen } from './setup_screens.ts';
 /// ```
@@ -326,6 +336,7 @@ pub use super::setup_screens::{
     setup_plan_screen,
     setup_step_label,
     switch_firewall_confirmation_screen,
+    switch_firewall_confirmation_screen_for,
 };
 /// What:
 ///     `super::stopped` builders for stopped programs,
@@ -507,11 +518,12 @@ pub use super::undo_confirmation::undo_confirmation_screen;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
+/// export { DecisionKinds, UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
 ///   uninstallDoneScreen, uninstallEndingOnlyQuestionScreen, uninstallFailedScreen,
 ///   uninstallLinesOnly, uninstallNonterminalScreen, uninstallNothingScreen,
 ///   uninstallPendingScreen, uninstallQuestionScreen, uninstallZeroQuestionScreen } from './uninstall_screens.ts';
 /// ```
+pub use super::uninstall_effects::DecisionKinds;
 pub use super::uninstall_screens::{
     UninstallDecisions,
     UninstallSummary,

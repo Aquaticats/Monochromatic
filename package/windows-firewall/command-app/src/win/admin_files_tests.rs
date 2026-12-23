@@ -317,6 +317,7 @@ fn removal_marker_and_snapshot_round_trip_without_program_data_files() {
         decisions: 4,
         ending: 2,
         outbound_blocked: true,
+        ..RemovalSnapshot::default()
     };
     write_removal_snapshot(snapshot);
     let read_back: Option<RemovalSnapshot> = read_removal_snapshot();

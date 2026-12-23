@@ -227,7 +227,9 @@ fn show_missing_notices(
         // ```ts
         // const networks: string = report.offNetworks.length === 0 ? 'a network this PC is on' : report.offNetworks.join(', ');
         // ```
-        let networks: String = if report.off_networks.is_empty() {
+        let networks: String = if report.all_networks_off {
+            String::new()
+        } else if report.off_networks.is_empty() {
             "a network this PC is on".to_string()
         } else {
             report.off_networks.join(", ")
@@ -242,8 +244,11 @@ fn show_missing_notices(
         // const screen: Screen = firewallOffScreen(networks, report.keptOffByPolicy || state.firewallKeptOffByPolicy, !offering);
         // showScreen(env, screen);
         // ```
+        let active_off: bool =
+            report.active_network_off || (report.off_networks.is_empty() && state.firewall_off);
         let screen: Screen = firewall_off_screen(
             networks.as_str(),
+            active_off,
             report.kept_off_by_policy || state.firewall_kept_off_by_policy,
             !offering,
         );

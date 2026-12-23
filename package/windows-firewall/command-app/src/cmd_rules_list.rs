@@ -120,21 +120,23 @@ use wfwc_rule_core::screen::{
     RulesList,
 };
 /// What:
-///     `wfwc_rule_core::{ Rule, Target }` are one stored answer and what it applies to
-///     (a program,
-///     a folder or a port).
+///     `wfwc_rule_core::{ Rule, Target, WindowsPath }` are one stored answer,
+///     what it applies to (a program,
+///     a folder or a port) and the case-insensitive Windows path.
 /// Why:
 ///     The row builder matches the target kind to read the product name,
 ///     folder summary or waiting program,
+///     rewrites a path to disk case,
 ///     and the shown-order helper collects stored rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Rule, Target } from 'wfwc_rule_core';
+/// import { Rule, Target, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Rule,
     Target,
+    WindowsPath,
 };
 /// What:
 ///     `wfwc_service_messages::{ AnswerView, AnswersView, ServiceStateView }` are one stored answer
@@ -168,6 +170,24 @@ pub(crate) fn entry_from_answer(
     env: &mut dyn Environment,
     view: &AnswerView,
 ) -> RuleEntry {
+    // `Rule` is a copy of the stored answer with its path spelled as Windows writes it on disk.
+    let mut rule: Rule = view.rule.clone();
+    match &mut rule.target {
+        Target::Program {
+            path,
+            ..
+        }
+        | Target::Folder {
+            path,
+        } => {
+            // `disk_case_path` spells a stored program or folder path as Windows writes it on disk.
+            let disk_text: String = crate::path_case::disk_case_path(path.as_str());
+            *path = WindowsPath::new(disk_text.as_str());
+        }
+        Target::Port {
+            ..
+        } => {}
+    }
     // What:     `Option<String>` is either `Some(text)` or `None`;
     //           this match reads the product name only for a program target and uses `None`
     //           for every other target (`_` catches them all).
@@ -178,14 +198,14 @@ pub(crate) fn entry_from_answer(
     // ```ts
     // const productName: string | undefined = view.rule.target.kind === 'program' ? env.describeProgram(view.rule.target.path).productName : undefined;
     // ```
-    let product_name: Option<String> = match &view.rule.target {
+    let product_name: Option<String> = match &rule.target {
         Target::Program {
             path,
             ..
         } => env.describe_program(path).product_name,
         _ => None,
     };
-    let folder_summary: Option<FolderSummary> = match &view.rule.target {
+    let folder_summary: Option<FolderSummary> = match &rule.target {
         Target::Folder {
             ..
         } => Some(FolderSummary {
@@ -194,7 +214,7 @@ pub(crate) fn entry_from_answer(
         }),
         _ => None,
     };
-    let visitors_program: Option<String> = match &view.rule.target {
+    let visitors_program: Option<String> = match &rule.target {
         Target::Port {
             port,
             protocol,
@@ -230,7 +250,7 @@ pub(crate) fn entry_from_answer(
         _ => None,
     };
     return RuleEntry {
-        rule: view.rule.clone(),
+        rule,
         product_name,
         folder_summary,
         visitors_program,

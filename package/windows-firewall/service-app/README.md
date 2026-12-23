@@ -78,6 +78,10 @@ A trusted folder is left alone at every later install.
   direction,
   protocol and port from the log at start or from the state file,
   never both.
+  Each stored program path is spelled as Windows writes it on disk without following links,
+  remembered so one program is read from disk only once,
+  and kept unchanged when its file is gone;
+  path comparisons ignore letter case.
   Incoming scans of many ports of one program are one entry with a port count,
   and the list stops at a fixed limit and reports how many rows were left out.
   Our own blocking answer that covers the port or address hides a refusal.
@@ -378,7 +382,8 @@ uncovered,
 changed and orphan-watch rules stay untouched with a reason in `kept`.
 The service reads `takeover-report.json` with the same owner,
 rights and link checks as its own record and hands each kept rule and folder reason over the read pipe,
-translated to plain reason kinds;
+translated to plain reason kinds,
+with every program and folder path spelled as Windows writes it on disk;
 a missing,
 unreadable or made-up report gives no reasons and never stops the service.
 

@@ -78,17 +78,19 @@ use crate::data::{
 /// ```
 use crate::reconcile::FirewallPlan;
 /// What:
-///     `wfwc_rule_core::{ Rule, put_answer }` are the stored answer type and replacement operation.
+///     `wfwc_rule_core::{ Rule, Target, put_answer }` are the stored answer type,
+///     what it applies to and the replacement operation.
 /// Why:
 ///     The undo record keeps the added rule and the replaced rules,
-///     and changing an answer uses the rule core's replacement semantics.
+///     changing an answer normalizes its target path and uses the rule core's replacement semantics.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Rule, putAnswer } from 'wfwc-rule-core';
+/// import { Rule, Target, putAnswer } from 'wfwc-rule-core';
 /// ```
 use wfwc_rule_core::{
     Rule,
+    Target,
     put_answer,
 };
 /// What:
@@ -248,6 +250,22 @@ impl ServiceCore {
         );
         let mut adjusted: Rule = replacement.clone();
         adjusted.id = seen.id.clone();
+        match &mut adjusted.target {
+            Target::Program {
+                path,
+                ..
+            }
+            | Target::Folder {
+                path,
+            } => {
+                // `disk_case_path` stores a program or folder path as Windows writes it on disk.
+                let disk_text: String = wfwc_windows_access::disk_case_path(path.as_str());
+                *path = wfwc_rule_core::WindowsPath::new(disk_text.as_str());
+            }
+            Target::Port {
+                ..
+            } => {}
+        }
         let old_rule: Rule = self.data.rules.remove(index);
         let added: Rule = adjusted.clone();
         let replacement_result: wfwc_rule_core::AnswerReplacement =

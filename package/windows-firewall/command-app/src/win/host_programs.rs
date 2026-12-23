@@ -204,7 +204,9 @@ fn waiting_program_locally(
         // `match` gives a named path as `Some(...)` and leaves unnamed rows without a path.
         let program: Option<WindowsPath> = match &listener.program {
             wfwc_windows_access::ListeningProgram::Named(path) => {
-                Some(WindowsPath::new(path.as_str()))
+                // `disk_case_path` spells the listener path as Windows writes it on disk.
+                let disk_text: String = wfwc_windows_access::disk_case_path(path.as_str());
+                Some(WindowsPath::new(disk_text.as_str()))
             }
             _ => None,
         };
@@ -254,24 +256,37 @@ pub(super) fn waiting_program(
 }
 
 /// What:
-///     `firewall_report` reads the firewall state for the active networks.
+///     `firewall_report` reads the firewall state for all three profile kinds,
+///     active or not.
 /// Why:
-///     Every command warns plainly when the firewall is off or policy overrules local rules.
+///     Every command warns plainly when the firewall is off,
+///     including for a network this PC joins later.
 pub(super) fn firewall_report() -> Result<crate::environment::FirewallReport, String> {
     let state =
         wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
+    let domain_off: bool = !state.domain_enabled;
+    let private_off: bool = !state.private_enabled;
+    let public_off: bool = !state.public_enabled;
+    let all_networks_off: bool =
+        crate::firewall_network_text::all_networks_off(domain_off, private_off, public_off);
     let mut off: Vec<String> = Vec::new();
-    if state.active_domain && !state.domain_enabled {
-        off.push("your domain network".to_string());
+    if let Some(text) =
+        crate::firewall_network_text::profile_phrase(domain_off, private_off, public_off)
+    {
+        off.push(text);
     }
-    if state.active_private && !state.private_enabled {
-        off.push("your home network".to_string());
-    }
-    if state.active_public && !state.public_enabled {
-        off.push("a public network".to_string());
-    }
+    let active_network_off: bool = crate::firewall_network_text::any_active_off(
+        state.active_domain,
+        state.active_private,
+        state.active_public,
+        domain_off,
+        private_off,
+        public_off,
+    );
     return Ok(crate::environment::FirewallReport {
         off_networks: off,
+        all_networks_off,
+        active_network_off,
         kept_off_by_policy: state.local_rules_overruled,
         outbound_allows_without_rule: state.outbound_allows_without_rule,
         local_rules_overruled: state.local_rules_overruled,
@@ -292,7 +307,10 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
         }
         let candidate: std::path::PathBuf = std::path::Path::new(clean).join(word);
         if candidate.is_file() {
-            let path: WindowsPath = WindowsPath::new(candidate.to_string_lossy().as_ref());
+            // `disk_case_path` spells the found program path as Windows writes it on disk.
+            let disk_text: String =
+                wfwc_windows_access::disk_case_path(candidate.to_string_lossy().as_ref());
+            let path: WindowsPath = WindowsPath::new(disk_text.as_str());
             let details = crate::win::host_programs::describe_program(&path);
             return Some(ProgramMatch {
                 path,
@@ -307,7 +325,10 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
             let with_exe: std::path::PathBuf =
                 std::path::Path::new(clean).join(format!("{word}.exe"));
             if with_exe.is_file() {
-                let path: WindowsPath = WindowsPath::new(with_exe.to_string_lossy().as_ref());
+                // `disk_case_path` spells the found program path as Windows writes it on disk.
+                let disk_text: String =
+                    wfwc_windows_access::disk_case_path(with_exe.to_string_lossy().as_ref());
+                let path: WindowsPath = WindowsPath::new(disk_text.as_str());
                 let details = crate::win::host_programs::describe_program(&path);
                 return Some(ProgramMatch {
                     path,

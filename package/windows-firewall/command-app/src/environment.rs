@@ -353,12 +353,17 @@ pub enum FolderPresence {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirewallReport = { off_networks: string[]; kept_off_by_policy: boolean; outbound_allows_without_rule: boolean; local_rules_overruled: boolean };
+/// type FirewallReport = { off_networks: string[]; all_networks_off: boolean; active_network_off: boolean; kept_off_by_policy: boolean; outbound_allows_without_rule: boolean; local_rules_overruled: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FirewallReport {
-    /// The networks this PC is on whose firewall is off.
+    /// Every network profile whose firewall is off, active or not.
     pub off_networks: Vec<String>,
+    /// Whether all three network profiles have their firewall off.
+    /// A plain sentence names no profile when all three are off.
+    pub all_networks_off: bool,
+    /// Whether a network this PC is on now has its firewall off.
+    pub active_network_off: bool,
     /// Whether a policy of whoever manages this PC keeps the firewall off.
     pub kept_off_by_policy: bool,
     /// Whether Windows lets a program out when no rule speaks against it.
@@ -373,6 +378,8 @@ impl Default for FirewallReport {
     fn default() -> Self {
         return Self {
             off_networks: Vec::new(),
+            all_networks_off: false,
+            active_network_off: false,
             kept_off_by_policy: false,
             outbound_allows_without_rule: true,
             local_rules_overruled: false,

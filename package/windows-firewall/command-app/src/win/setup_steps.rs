@@ -146,6 +146,7 @@ pub fn perform_setup_steps(
     // this run stopped the service before copying programs.
     let mut service_was_running: bool = probe_before.running;
     let mut restart_after_copy: bool = false;
+    let mut firewall_switch: Option<wfwc_windows_access::FirewallSwitchOutcome> = None;
     // `Vec<usize>` is a growable list of unsigned index values, one per finished step.
     let mut done: Vec<usize> = Vec::new();
     // What:     `|step: &ScreenSetupStep| return ...` is a closure, the same as a TS arrow
@@ -222,16 +223,20 @@ pub fn perform_setup_steps(
         let after_empty = wfwc_windows_access::firewall_policy_state().map_err(|error| {
             return SetupRunFailure::Message(format!("cannot read Windows Firewall: {error}"));
         })?;
-        let mut firewall_still_off: bool = false;
-        for (active, enabled) in [
-            (after_empty.active_domain, after_empty.domain_enabled),
-            (after_empty.active_private, after_empty.private_enabled),
-            (after_empty.active_public, after_empty.public_enabled),
-        ] {
-            if active && !enabled {
-                firewall_still_off = true;
-            }
-        }
+        let empty_policy_off: bool = after_empty.local_rules_overruled;
+        let (
+            firewall_on,
+            firewall_on_networks,
+            firewall_kept_off_by_policy,
+            firewall_kept_off_networks,
+        ) = crate::firewall_network_text::firewall_holds_fields(
+            after_empty.domain_enabled,
+            after_empty.private_enabled,
+            after_empty.public_enabled,
+            empty_policy_off && !after_empty.domain_enabled,
+            empty_policy_off && !after_empty.private_enabled,
+            empty_policy_off && !after_empty.public_enabled,
+        );
         // What:     `Ok(ScreenSetupHolds { ... })` wraps the success value in `Result::Ok`.
         //           `.unwrap_or(false)` takes the inner boolean or falls back to `false`
         //           when a read failed, dropping the error.
@@ -242,17 +247,21 @@ pub fn perform_setup_steps(
         // ```ts
         // return { ok: true, value: { folder: installFolder(), ..., recording: refusedConnectionsRecorded() ?? false, ... } };
         // ```
+        let recording: bool = refused_connections_recorded().unwrap_or(false);
+        crate::win::uninstall_recording::remember_current_recording_state(recording);
         return Ok(SetupRunResult::Holds(ScreenSetupHolds {
             folder: install_folder(),
             programs_present: programs_present(),
             service_installed: probe_before.installed,
             service_running: probe_before.running,
-            recording: refused_connections_recorded().unwrap_or(false),
+            recording,
             on_path: setup_registry::read_machine_path()
                 .map(|(value, _)| return path_has_folder(value.as_str()))
                 .unwrap_or(false),
-            firewall_on: !firewall_still_off,
-            firewall_kept_off_by_policy: after_empty.local_rules_overruled,
+            firewall_on,
+            firewall_kept_off_by_policy,
+            firewall_on_networks,
+            firewall_kept_off_networks,
             adopted_decisions: 0,
         }));
     }
@@ -306,8 +315,13 @@ pub fn perform_setup_steps(
             });
         }
         let result: Result<(), String> = match step {
-            ScreenSetupStep::SwitchOnFirewall => wfwc_windows_access::switch_firewall_on()
-                .map_err(|error| return format!("cannot switch on Windows Firewall: {error}")),
+            ScreenSetupStep::SwitchOnFirewall => (|| -> Result<(), String> {
+                let outcome = wfwc_windows_access::switch_firewall_on().map_err(|error| {
+                    return format!("cannot switch on Windows Firewall: {error}");
+                })?;
+                firewall_switch = Some(outcome);
+                return Ok(());
+            })(),
             // Both program-copy steps share one arm; the immediately invoked closure
             // `(|| -> Result<(), String> { ... })()` lets `?` return from the step
             // without leaving the whole loop.
@@ -371,7 +385,10 @@ pub fn perform_setup_steps(
                 match answer {
                     crate::environment::ChangeAnswer::Changed {
                         ..
-                    } => Ok(()),
+                    } => {
+                        crate::win::uninstall_recording::remember_current_recording_state(true);
+                        Ok(())
+                    }
                     crate::environment::ChangeAnswer::Refused {
                         reason,
                     } => Err(format!("cannot switch on recording: {reason}")),
@@ -442,30 +459,46 @@ pub fn perform_setup_steps(
     let probe_after = setup_system::service_probe();
     let after_firewall = wfwc_windows_access::firewall_policy_state()
         .map_err(|error| return SetupRunFailure::Message(error.to_string()))?;
-    let mut firewall_still_off: bool = false;
-    for (active, enabled) in [
-        (after_firewall.active_domain, after_firewall.domain_enabled),
-        (
-            after_firewall.active_private,
-            after_firewall.private_enabled,
-        ),
-        (after_firewall.active_public, after_firewall.public_enabled),
-    ] {
-        if active && !enabled {
-            firewall_still_off = true;
-        }
-    }
+    let policy_kept_domain: bool = match firewall_switch {
+        Some(outcome) => outcome.domain_kept_off_by_policy,
+        None => after_firewall.local_rules_overruled && !after_firewall.domain_enabled,
+    };
+    let policy_kept_private: bool = match firewall_switch {
+        Some(outcome) => outcome.private_kept_off_by_policy,
+        None => after_firewall.local_rules_overruled && !after_firewall.private_enabled,
+    };
+    let policy_kept_public: bool = match firewall_switch {
+        Some(outcome) => outcome.public_kept_off_by_policy,
+        None => after_firewall.local_rules_overruled && !after_firewall.public_enabled,
+    };
+    let (
+        firewall_on,
+        firewall_on_networks,
+        firewall_kept_off_by_policy,
+        firewall_kept_off_networks,
+    ) = crate::firewall_network_text::firewall_holds_fields(
+        after_firewall.domain_enabled,
+        after_firewall.private_enabled,
+        after_firewall.public_enabled,
+        policy_kept_domain,
+        policy_kept_private,
+        policy_kept_public,
+    );
+    let recording: bool = refused_connections_recorded().unwrap_or(false);
+    crate::win::uninstall_recording::remember_current_recording_state(recording);
     let holds: ScreenSetupHolds = ScreenSetupHolds {
         folder: install_folder(),
         programs_present: programs_present(),
         service_installed: probe_after.installed,
         service_running: probe_after.running,
-        recording: refused_connections_recorded().unwrap_or(false),
+        recording,
         on_path: setup_registry::read_machine_path()
             .map(|(value, _)| return path_has_folder(value.as_str()))
             .unwrap_or(false),
-        firewall_on: !firewall_still_off,
-        firewall_kept_off_by_policy: after_firewall.local_rules_overruled,
+        firewall_on,
+        firewall_kept_off_by_policy,
+        firewall_on_networks,
+        firewall_kept_off_networks,
         adopted_decisions: adopted,
     };
     return Ok(SetupRunResult::Holds(holds));

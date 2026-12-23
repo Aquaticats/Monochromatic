@@ -19,6 +19,8 @@
 //!   the trait every command uses to reach the machine.
 //! - `other_rules.rs`:
 //!   searching and blocking detection over other programs' rules.
+//! - `path_case.rs`:
+//!   spelling a path as Windows writes it on disk when Windows is present.
 //! - `deletion_facts.rs`:
 //!   facts from other rules and stored answers for change confirmations.
 //! - `confirmed_check.rs`:
@@ -214,6 +216,11 @@ pub mod deletion_facts;
 ///     The fake and the Windows host both implement this one trait.
 pub mod environment;
 /// What:
+///     `mod firewall_network_text` names firewall-off network profiles in plain phrases.
+/// Why:
+///     Every warning names all off profiles instead of only the active one.
+pub mod firewall_network_text;
+/// What:
 ///     `mod iso_time` declares Windows event time parsing.
 /// Why:
 ///     The stopped list speaks elapsed time from Windows' ISO text.
@@ -243,6 +250,11 @@ pub mod output;
 /// export * as own_window from './own_window.ts';
 /// ```
 pub mod own_window;
+/// What:
+///     `mod path_case` declares the command path-case wrapper.
+/// Why:
+///     Every command screen calls one path-case function that is plain on Linux.
+mod path_case;
 /// What:
 ///     `mod rule_shapes` declares plain rule choice and changed-rule values.
 /// Why:
