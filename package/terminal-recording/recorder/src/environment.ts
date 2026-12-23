@@ -261,14 +261,6 @@ export function createPodmanRecordingEnvironment({
        */
       const { container: scenarioContainer, } = request.scenario;
       /**
-       System files and writable folders requested by the scenario.
-       */
-      const { systemPaths: declaredSystemPaths, } = request.scenario;
-      /**
-       Checked system paths, or an empty list when the scenario declared none.
-       */
-      const scenarioSystemPaths = declaredSystemPaths ?? [];
-      /**
        Complete podman run argument list for this recording.
        */
       const args = buildPodmanRunArguments({
@@ -280,7 +272,6 @@ export function createPodmanRecordingEnvironment({
         ...scenarioContainer === undefined
           ? {}
           : { container: scenarioContainer, },
-        systemPaths: scenarioSystemPaths,
       },);
       /**
        Podman container name for this recording, derived from its unique staging folder.

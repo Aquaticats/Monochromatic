@@ -58,9 +58,6 @@ import {
 import {
   stagedCommandNames,
 } from './staged-command-names.ts';
-import {
-  stageSystemPaths,
-} from './system-paths.ts';
 
 /**
  Time a podman child gets to exit after SIGTERM before SIGKILL follows.
@@ -388,14 +385,6 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
   await writeSampleFilesManifest({
     inputDirectory,
     files: sampleFiles,
-  },);
-  /**
-   System paths the scenario declared, when any.
-   */
-  const { systemPaths: declaredSystemPaths, } = request.scenario;
-  await stageSystemPaths({
-    inputDirectory,
-    entries: declaredSystemPaths ?? [],
   },);
   return {
     inputDirectory,

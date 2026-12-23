@@ -15,11 +15,6 @@ import type {
   ScenarioKey,
 } from './scenario-keys.ts';
 import {
-  NO_SYSTEM_PATHS,
-  validateSystemPaths,
-  type ScenarioSystemPath,
-} from './scenario-system-paths.ts';
-import {
   ABSENT,
   optionalNonNegativeInteger,
   optionalPositiveInteger,
@@ -201,7 +196,6 @@ export type Scenario = {
   readonly readingPauseMs?: number;
   readonly endPauseMs?: number;
   readonly sampleFiles?: readonly ScenarioSampleFile[];
-  readonly systemPaths?: readonly ScenarioSystemPath[];
   readonly container?: ContainerRequirements;
   readonly unorderedLines?: readonly string[];
   readonly knownDefectLines?: readonly ScenarioDefectLine[];
@@ -298,10 +292,6 @@ export function validateScenario(value: unknown,): Scenario {
    */
   const sampleFiles = validateSampleFiles(value.sampleFiles,);
   /**
-   Checked system paths, or the absence sentinel.
-   */
-  const systemPaths = validateSystemPaths(value.systemPaths,);
-  /**
    Raw steps field from the scenario object.
    */
   const { steps: stepsValue, } = value;
@@ -340,7 +330,6 @@ export function validateScenario(value: unknown,): Scenario {
     ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },
     ...endPauseMs === ABSENT ? {} : { endPauseMs, },
     ...sampleFiles === NO_SAMPLE_FILES ? {} : { sampleFiles, },
-    ...systemPaths === NO_SYSTEM_PATHS ? {} : { systemPaths, },
     ...containerFieldOf(value.container,),
     ...declaredSessionLineFieldsOf({
       unorderedLines: value.unorderedLines,
