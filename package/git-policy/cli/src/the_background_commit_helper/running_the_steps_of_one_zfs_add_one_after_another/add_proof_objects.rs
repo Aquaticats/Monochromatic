@@ -30,6 +30,7 @@ use super::add_proof_unmounted_clone::{
     the_clone_is_mounted as the_clone_mount_stands,
     the_clone_stands,
 };
+use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     FillTreeProof,
     read_fill_tree_proof,
@@ -101,18 +102,19 @@ fn check_the_tree_against_digest(
 /// Run the tree proof that matches the record's format.
 /// A fresh marker carries the mount record and needs one comparison.
 /// An older wrapper made a separate digest at refusal.
-/// Keep both requirements when resuming one of those markers.
+/// Keep both requirements when resuming one of those markers,
+/// and return the write watch for the check after the unmount.
 fn prove_the_recorded_tree(
     steps: &Steps<'_>,
     record: &BindingRecord,
     baseline: Option<&str>,
     fills: &TheFillsProof,
-) -> Result<(), String> {
+) -> Result<Option<WritesAfterTheComparison>, String> {
     let slot: &str = steps.route.slot.as_str();
     let path: &Path = steps.route.destination.as_path();
     proof_names_the_adds_origin(&fills.proof, record)?;
     return match &fills.proof {
-        FillTreeProof::OriginSnapshot(_) => the_clone_holds_only_the_adds_changes(
+        FillTreeProof::OriginSnapshot(_) => Ok(Some(the_clone_holds_only_the_adds_changes(
             steps.route.common_dir.as_path(),
             steps.home_path,
             slot,
@@ -120,13 +122,15 @@ fn prove_the_recorded_tree(
             path,
             steps.device,
             fills.compare_always,
-        ),
+        )?)),
         FillTreeProof::Legacy(mount) => {
+            let writes: WritesAfterTheComparison =
+                WritesAfterTheComparison::watch_every_folder(path)?;
             check_the_tree_against_digest(path, Some(mount.as_str()))?;
             if baseline != Some(mount.as_str()) {
                 check_the_tree_against_digest(path, baseline)?;
             }
-            Ok(())
+            Ok(Some(writes))
         }
     };
 }
@@ -137,6 +141,7 @@ struct UnmountedTreeProof<'a, 'route> {
     record: &'a BindingRecord,
     baseline: Option<&'a str>,
     fills: &'a TheFillsProof,
+    writes: Option<WritesAfterTheComparison>,
 }
 
 impl UnmountedCloneSteps for UnmountedTreeProof<'_, '_> {
@@ -150,26 +155,23 @@ impl UnmountedCloneSteps for UnmountedTreeProof<'_, '_> {
     }
 
     fn prove_the_mounted_clone(&mut self) -> Result<(), String> {
-        return prove_the_recorded_tree(
-            self.steps,
-            self.record,
-            self.baseline,
-            self.fills,
-        );
+        self.writes = prove_the_recorded_tree(self.steps, self.record, self.baseline, self.fills)?;
+        return Ok(());
     }
 }
 
 /// Keep a tree the add did not write,
-/// whether the clone is mounted at its slot or unmounted in its dataset.
+/// whether the clone is mounted at its slot or unmounted in its dataset,
+/// and return the write watch for the check after the unmount.
 pub(crate) fn keep_a_tree_the_add_did_not_write(
     steps: &Steps<'_>,
     record: &BindingRecord,
     baseline: Option<&str>,
-) -> Result<(), StepRefusal> {
+) -> Result<Option<WritesAfterTheComparison>, StepRefusal> {
     let slot: &str = steps.route.slot.as_str();
     let path: &Path = steps.route.destination.as_path();
     if !the_clone_stands(steps.device, record).map_err(StepRefusal::refused)? {
-        return Ok(());
+        return Ok(None);
     }
     let fills: TheFillsProof = match fill_proof_for_settle(steps.home_path, slot, record) {
         Ok(fills) => fills,
@@ -183,7 +185,7 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
             )));
         }
     };
-    let proved: Result<(), String> =
+    let proved: Result<Option<WritesAfterTheComparison>, String> =
         if the_clone_mount_stands(path, record).map_err(StepRefusal::refused)? {
             prove_the_recorded_tree(steps, record, baseline, &fills)
         } else {
@@ -192,11 +194,15 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
                 record,
                 baseline,
                 fills: &fills,
+                writes: None,
             };
-            prove_an_unmounted_clone(&mut unmounted)
+            match prove_an_unmounted_clone(&mut unmounted) {
+                Ok(()) => Ok(unmounted.writes.take()),
+                Err(reason) => Err(reason),
+            }
         };
     return match proved {
-        Ok(()) => Ok(()),
+        Ok(writes) => Ok(writes),
         Err(reason) => Err(StepRefusal::refused(the_tree_is_kept_line(
             slot,
             path,

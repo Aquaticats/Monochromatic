@@ -6252,6 +6252,7 @@ whose blocks written space does not count and a destroy would discard,
 and a mount the handler cannot make keeps the tree and says how to go on.
 Before retrying an unfinished fill or rolling back a mounted clone it syncs the clone's file system and then the pool,
 and reads the space written since the origin snapshot.
+Before either proof it arms an inotify write watch on every folder of the clone and keeps it through the unmount.
 Zero written space proves nobody wrote,
 so the clone may go.
 Any other result makes a second clone of the same origin snapshot,
@@ -6280,7 +6281,9 @@ a handler-served unmount ends the slot's identity record before the recovery rem
 only when it holds nothing but the pointer written for it;
 a recovery killed at any point between the compare-clone record and the handler's answer leaves `<slot>.compare-clone`,
 the plan or the claim for the next recovery of the same slot to remove the clone first,
-and that recovery clears the plan, the claim, the slot folder and the record itself.
+and that recovery clears the plan,
+the claim,
+the slot folder and the record itself.
 A comparison that refuses records the one path and its facts in `<slot>.kept-tree`.
 That record never removes anything:
 when the recorded path still holds the recorded facts the next recovery keeps the tree without a sync,
@@ -6289,6 +6292,15 @@ and when the path changed or is gone the full proof decides again.
 Every command that meets a kept add leaves it in its phase and so meets it again.
 A failed sync or a failed space read goes on to the comparison with the fresh copy,
 because the shortcut only saves work and the comparison is the proof.
+After the unmount and before the clone is destroyed it reads the watch:
+a write,
+creation,
+deletion,
+move or metadata change after the watch was armed keeps the tree,
+mounts the clone again at its slot,
+and names the changed path or the reason;
+reads and access-time updates are not changes,
+and the unmount's own watch-removal events and a queue overflow alone do not keep the tree.
 A failed fresh clone,
 a comparison that cannot be made,
 a changed clone and an unexplained difference keep the tree,

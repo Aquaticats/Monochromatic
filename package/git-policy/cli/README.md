@@ -1002,8 +1002,17 @@ run the real Git unchanged.
   and a mount the handler cannot make keeps the tree and says how to go on.
   Before rolling back a mounted clone the wrapper syncs the clone's file system and then the pool,
   and reads the space written since the origin snapshot.
+  Before either proof it arms a write watch on every folder of the clone and keeps it through the unmount.
   Zero written space proves nobody wrote,
   and any other result compares the clone with a fresh clone of the same origin snapshot.
+  After the unmount and before the clone is destroyed it reads the watch:
+  a write,
+  creation,
+  deletion,
+  move or metadata change after the watch was armed keeps the tree,
+  mounts the clone again at its slot,
+  and names the changed path or the reason,
+  while reads and access-time updates are not changes and the unmount's own events are ignored.
   When this add has no mount record at `<slot>.fill-tree` (missing or another add's nonce),
   the proof uses `record.origin_snapshot` from the binding and makes that comparison directly,
   even when written space would answer zero;
@@ -1035,7 +1044,9 @@ run the real Git unchanged.
   only when it holds nothing but the pointer written for it;
   a recovery killed at any point between the compare-clone record and the handler's answer leaves its `<slot>.compare-clone` record,
   the plan or the claim for the next recovery of that slot to remove its clone first,
-  and that recovery clears the plan, the claim, the slot folder and the record itself.
+  and that recovery clears the plan,
+  the claim,
+  the slot folder and the record itself.
   A comparison that refuses records the one path and its facts in `<slot>.kept-tree`:
   while that path still holds those facts the next command keeps the tree without a sync,
   a clone or a walk,

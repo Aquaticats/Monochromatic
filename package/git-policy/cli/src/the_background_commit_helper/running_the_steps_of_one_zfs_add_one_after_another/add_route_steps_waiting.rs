@@ -86,7 +86,7 @@ pub(super) fn resume_the_mount(
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
     if !fill_is_ready_to_exchange(record) {
-        keep_the_adds_tree(
+        let _writes = keep_the_adds_tree(
             steps.route.common_dir.as_path(),
             steps.home_path,
             steps.route.slot.as_str(),

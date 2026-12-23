@@ -38,6 +38,7 @@ use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_the_added_clone,
 };
+use super::add_proof_keep_tree_after_a_late_write::keep_the_tree_if_written_after_the_comparison_at_slot;
 use super::add_route_report::end_step_with;
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
@@ -313,7 +314,7 @@ pub(crate) fn finish_with_gits_own_checkout(
             )?;
             return Ok(FallbackEnd::Filled(trash));
         }
-        keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+        let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
         if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
             let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                 steps,
@@ -324,6 +325,8 @@ pub(crate) fn finish_with_gits_own_checkout(
             )?;
             return Ok(FallbackEnd::Filled(trash));
         }
+        keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
+            .map_err(StepRefusal::refused)?;
         destroy_the_added_objects(steps, record)?;
         let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
         remove_the_adds_records(steps)?;

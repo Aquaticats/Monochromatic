@@ -59,6 +59,18 @@
     "file": "add_proof_unmount",
     "why": "It unmounts a recorded clone through the handler and verifies the receipt and mount view, which the proof settle and unfinished-add rollback both use."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_writes_after_the_comparison.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_writes_after_the_comparison",
+    "why": "It watches every folder of a clone for a change after the comparison and before its unmount."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_keep_tree_after_a_late_write.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_keep_tree_after_a_late_write",
+    "why": "It keeps a clone changed after the comparison mounted again with the kept-tree sentence and records the changed path for the next command."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/clearing_the_registration_and_underlay_an_unfinished_add_leaves.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
