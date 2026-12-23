@@ -21,17 +21,16 @@ the unit tests in
 and
 `package/mvm/cli/src/backend/gcloud/gcloud-stored-image.unit.test.ts`,
 the package's build and `lint.types`,
-and the Google Cloud pages cited under "What Google's pages say", read on
-2026-12-26 through the web fetch tool.
-What is open:
-no live Google Cloud bake or create from a stored image has run yet;
-the live commands are in the run's report,
-the live run is the owner's.
-The guest-side clearing script is still this backend's own
-(`stored-image-guest-steps.ts`),
-to be replaced by the recipe's `machineTracesRemovalScript()` plus the
-Google-only extras once the recipe branch holds it,
-because that branch at 2a73f78738e did not hold the function yet.
+and the Google Cloud pages cited under "What Google's pages say",
+read on 2026-12-23 through the web fetch tool.
+What a real bake and real creates did is under "The live run".
+What changed after the page's first draft:
+the guest-side clearing runs the recipe's `machineTracesRemovalScript()`
+(merged at 87b24836296),
+then adds what Google Cloud alone leaves:
+the guest agent's state,
+cloud-init's seed cleanup,
+and the login account's authorized keys.
 
 ## The rules, and where they live
 
@@ -39,14 +38,17 @@ because that branch at 2a73f78738e did not hold the function yet.
 holds `STORED_IMAGE_LIFETIME_MS` (24 hours,
 the owner's decision of 2026-12-23 in
 `doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`,
-section "In a cloud, an image lives for 24 hours"),
+section "In a cloud,
+an image lives for 24 hours"),
 `storedImagesAt({ images, nowMs })` and
 `storedImageAgeWords({ image, nowMs })`.
 An image made by mvm is usable while it is under 24 hours old;
 at exactly 24 hours it counts as expired and no create uses it.
 Of two fresh images the newest is chosen.
-Every rule takes `nowMs` as an argument, so a test moves time.
-An image without mvm's label is never chosen, aged or removed.
+Every rule takes `nowMs` as an argument,
+so a test moves time.
+An image without mvm's label is never chosen,
+aged or removed.
 
 `stored-image-bake-lock.ts` holds `claimStoredImageBake`:
 one lock file per backend under the backend's data directory,
@@ -65,23 +67,28 @@ The Beam writer uses the same three modules from
 
 A Google Cloud dev-tools image carries:
 
-- `mvm=true`, the label every mvm cloud resource carries;
+- `mvm=true`,
+  the label every mvm cloud resource carries;
 - `mvm-image-made-at=<milliseconds since the Unix epoch>`;
 - `mvm-image-digest=<the recipe digest>`.
 
 Its name is `mvm-devtools-<YYYYMMDD>T<hhmmss>Z` in compact lowercase form plus
 the first 12 hexadecimal characters of the digest,
 for example `mvm-devtools-20261223t120000z-0123456789ab`.
-Compute Engine label values allow lowercase letters, digits, underscores and
-hyphens only
-(`gcloud compute images create --help`, read 2026-12-26),
+Compute Engine label values allow lowercase letters,
+digits,
+underscores and hyphens only
+(`gcloud compute images create --help`,
+read 2026-12-23),
 which is why the made-at time in the label is milliseconds and not an ISO
 timestamp.
 
 ## The life of an image, step by step
 
 1. A create finds no usable stored image
-   (none stored, every one 24 hours old or older, or the listing unreadable),
+   (none stored,
+   every one 24 hours old or older,
+   or the listing unreadable),
    boots the plain `ubuntu-2404-lts-amd64` family,
    prints one line saying why,
    and starts a bake beside itself.
@@ -101,8 +108,10 @@ timestamp.
 4. The bake reads the recipe from the repository root
    (`devToolsRecipeOf({ root })`) and computes its digest.
 5. It makes one small spot machine `mvm-bake-<digest8>-<nowMs>`
-   (`e2-medium`, 2 vCPUs, 4 GiB, spot with
-   `--instance-termination-action=DELETE`,
+   (`e2-medium`,
+   2 vCPUs,
+   4 GiB,
+   spot with `--instance-termination-action=DELETE`,
    a 50 GiB boot disk,
    the plain `ubuntu-2404-lts-amd64` family,
    `--no-service-account --no-scopes`,
@@ -110,20 +119,25 @@ timestamp.
 6. It waits until the machine answers SSH through IAP
    (`waitForGcloudRunCommitSsh`).
 7. It runs the recipe as root inside the guest through
-   `gcloud compute ssh`, under the same `sudo -- systemd-run --scope
+   `gcloud compute ssh`,
+   under the same `sudo -- systemd-run --scope
    --slice=workload.slice --property=IOWeight=10 -- sh -c <script>` wrapper
    `run-commit` uses (`gcloudGuestCommandWords` in `run-commit-disk-weight.ts`).
 8. It clears what belongs to one machine:
-   cloud-init state and logs (`cloud-init clean --logs --seed` and
-   `/var/lib/cloud/instances`),
-   SSH host keys (`/etc/ssh/ssh_host_*`),
-   the machine identity (`/etc/machine-id`, `/var/lib/dbus/machine-id`,
-   `/var/lib/systemd/random-seed`),
-   the login account's keys (`/home/ubuntu/.ssh/authorized_keys`,
-   `authorized_keys2`, `/root/.ssh/authorized_keys`),
-   Google guest agent state (`/var/lib/google-guest-agent`,
+   it runs the recipe's `machineTracesRemovalScript()`
+   (machine identity,
+   SSH host keys,
+   snakeoil key,
+   shell histories,
+   account SSH folders,
+   cloud-init instance state and logs),
+   then adds what Google Cloud alone leaves:
+   the guest agent's state (`/var/lib/google-guest-agent`,
    `/var/lib/google/guest-agent-state`),
-   and log contents under `/var/log`,
+   the login account's keys (`/home/ubuntu/.ssh/authorized_keys`,
+   `authorized_keys2`,
+   `/root/.ssh/authorized_keys`),
+   and `cloud-init clean --logs --seed` when `cloud-init` is present,
    then runs `sync`.
 9. It stops the machine
    (`gcloud compute instances stop <name> --zone=<zone> --quiet`),
@@ -133,8 +147,11 @@ timestamp.
     --source-disk=<machine name> --source-disk-zone=<zone>
     --labels=mvm=true,mvm-image-made-at=<ms>,mvm-image-digest=<digest>`.
 11. It deletes the temporary machine and confirms both machine and boot disk
-    left the listings, then releases the lock.
-12. A failure at any step, or an interrupt signal, removes what the bake made:
+    left the listings,
+    then releases the lock.
+12. A failure at any step,
+    or an interrupt signal,
+    removes what the bake made:
     the image if the image step was reached,
     then the machine and its boot disk,
     and releases the lock.
@@ -160,7 +177,8 @@ timestamp.
   a refused stored image is cleaned up and the same priced option is retried on
   the plain family.
 - `--image ubuntu-plain` boots the plain family and starts no bake.
-  A named `--image` other than `ubuntu-plain`, an arm64 create,
+  A named `--image` other than `ubuntu-plain`,
+  an arm64 create,
   and a create whose boot disk is smaller than the stored image's disk keep
   today's behaviour and start no bake.
 - An expired mvm-labelled image met while reading that listing is deleted
@@ -175,30 +193,35 @@ timestamp.
 - The image is an extra stored resource in the project;
   the plan's price reading of 2026-12-23 gave 0.055 USD per GiB and month in
   Montreal and 0.06 in Delhi (`Storage Image` rows of the Cloud Billing
-  catalogue, recorded in the planning page),
+  catalogue,
+  recorded in the planning page),
   and Google's published current row is
   US$0.000068493 per gibibyte hour for image storage
-  (read 2026-12-26).
+  (read 2026-12-23).
   A 50 GiB image kept for its one day costs roughly a thirtieth of a month,
   and the bake's `e2-medium` spot machine runs only for the minutes of the
   recipe.
 - Compute Engine allows one image creation per 10 minutes and at most six per
   60 minutes per project
   (`https://cloud.google.com/compute/docs/images/create-custom`,
-  section "Create an image", read 2026-12-26);
+  section "Create an image",
+  read 2026-12-23);
   at most one bake a day per host stays well inside that.
 
 ## What Google's pages say
 
-Read on 2026-12-26 through the web fetch tool;
+Read on 2026-12-23 through the web fetch tool;
 page text is quoted in translation where the tool answered in another
 language.
 
 ### Making an image from a disk
 
 `https://cloud.google.com/compute/docs/images/create-custom`
-(section "Create an image", last updated 2026-03-10 UTC).
-A custom image can be made from a source disk, snapshot, another image or a
+(section "Create an image",
+last updated 2026-03-10 UTC).
+A custom image can be made from a source disk,
+snapshot,
+another image or a
 Cloud Storage tarball,
 with:
 
@@ -217,8 +240,10 @@ The bake stops its machine before making the image and passes no `--force`.
 
 ### Where an image is stored, and using it from another region
 
-The same create-custom page, section "Select an image storage location":
-without `--storage-location`, Compute Engine stores the image in the
+The same create-custom page,
+section "Select an image storage location":
+without `--storage-location`,
+Compute Engine stores the image in the
 multi-region closest to the source,
 for example `us` for a disk in `us-central1`;
 and "if the image is not available in a region where you create a VM,
@@ -236,7 +261,9 @@ and the first start in a new region caches it there.
 ### What image storage costs
 
 `https://cloud.google.com/compute/docs/images` (last updated 2026-11-10 UTC)
-says: "For custom OS images, you also incur an image storage charge while you
+says:
+"For custom OS images,
+you also incur an image storage charge while you
 keep your custom OS image in your project."
 `https://cloud.google.com/compute/disks-image-pricing`
 (section "Disk pricing" / "Custom image storage pricing";
@@ -244,7 +271,7 @@ the general-purpose pricing page
 `https://cloud.google.com/products/compute/pricing/general-purpose` carries
 the same row)
 gives US$0.000068493 per 1 gibibyte hour for image storage
-(read 2026-12-26),
+(read 2026-12-23),
 and that network transfer for creating an image or a disk from an image is
 free.
 The planning page records the price list's 2026-12-23 answer of 0.055 USD per
@@ -255,18 +282,27 @@ GiB and month for Montreal and 0.06 for Delhi.
 `https://cloud.google.com/sdk/gcloud/reference/compute/images/deprecate`
 (last updated 2026-05-27 UTC)
 describes `gcloud compute images deprecate IMAGE --state=STATE`,
-with states `ACTIVE`, `DEPRECATED`, `OBSOLETE` and `DELETED`.
-It says for `DELETED`: "New uses result in an error. Setting this state will
-not automatically delete the image. You must still make a request to delete the
+with states `ACTIVE`,
+`DEPRECATED`,
+`OBSOLETE` and `DELETED`.
+It says for `DELETED`:
+"New uses result in an error.
+Setting this state will
+not automatically delete the image.
+You must still make a request to delete the
 image to remove it from the image list."
 For `--delete-in` and `--delete-on` it says:
-"Note: This is only informational and the image will not be deleted unless you
+"Note:
+This is only informational and the image will not be deleted unless you
 manually delete it."
-And for `--obsolete-in`: "Note: This is only informational and the image will
+And for `--obsolete-in`:
+"Note:
+This is only informational and the image will
 not be obsoleted unless you manually obsolete it."
 So deprecation does not delete an image and does not by itself stop a create
 from using it at a given time;
-the 24-hour rule is mvm's own, and mvm deletes expired images with
+the 24-hour rule is mvm's own,
+and mvm deletes expired images with
 `gcloud compute images delete`.
 
 ## Using the image
@@ -281,10 +317,25 @@ family by name and starts no bake.
 
 ## The live run
 
-No live run has been made by this branch:
-per the brief, no machine was rented and nothing was made in the cloud.
-The commands the owner runs are in the run's report:
-a first create with no stored image (plain family and a bake started),
-the bake result in the images listing,
-a create from the stored image,
-and an image made expired whose removal the next listing command does.
+Run on 2026-12-23 in `northamerica-northeast1-a`,
+with the recipe digest `83ff62a7a6a3…`:
+
+- The first create found no stored image,
+  started the plain family and a bake beside it,
+  and was ready after 36 seconds.
+- The bake took 9 minutes and 51 seconds on its `e2-medium` machine
+  and left no machine and no disk.
+- The image holds 2,488,848,256 bytes and is stored in the `us` multi-region.
+- Two creates from the image were ready after 14 and 15 seconds.
+  Both answered with the locked Node,
+  Cargo,
+  Git and Podman,
+  and each had a machine ID and an SSH host key of its own.
+- With its time label set to the past,
+  the image was deleted when the next command swept expired images.
+  That command was `leftovers`,
+  which must delete nothing:
+  the sweep is taken out of it,
+  and a create and `update` are what removes an expired image.
+  Both use the sweep that ran here;
+  `update` itself met no expired image in this run.

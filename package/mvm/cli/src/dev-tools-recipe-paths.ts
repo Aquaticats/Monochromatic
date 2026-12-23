@@ -38,6 +38,12 @@ export const DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH =
  */
 export const DEV_TOOLS_DOWNLOAD_PATH = '/root/mvm-dev-tools-download';
 
+/**
+ Download path of the rustup installer, whose file name rustup reads as its
+ proxy name so it must stay `rustup-init`.
+ */
+export const DEV_TOOLS_RUSTUP_INIT_PATH = '/root/rustup-init';
+
 //endregion Root and marker
 
 //region Tool folders

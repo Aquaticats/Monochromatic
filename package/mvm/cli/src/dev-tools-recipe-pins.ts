@@ -128,7 +128,9 @@ export const NEXTEST_TARBALL_SHA256 = '4168dffaa1d41dd9490c7027e4f59fe654d0a139c
  Ubuntu packages the recipe installs: the union of the rented machine's
  `RENTED_MACHINE_PACKAGES`, the ZFS guest's `UBUNTU_GUEST_PACKAGES`, the C
  compiler packages `run-commit` needs, and `ca-certificates`, `curl` and
- `uidmap` for the downloads, TLS and rootless Podman.
+ `uidmap` for the downloads, TLS and rootless Podman. The apt `git-lfs` package
+ stays out because the recipe installs its pinned release and that package's
+ post-install `git config --system` fails inside a rootless Podman build.
  */
 export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'acl',
@@ -149,7 +151,6 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'gawk',
   'gcc',
   'git',
-  'git-lfs',
   'git-man',
   'kmod',
   'ksh',

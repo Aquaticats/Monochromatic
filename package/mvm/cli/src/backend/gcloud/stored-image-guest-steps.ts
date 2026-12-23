@@ -7,7 +7,10 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
-import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
+import {
+  type DevToolsRecipe,
+  machineTracesRemovalScript,
+} from '../../dev-tools-recipe.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { streamGcloudCommand, } from './run-commit-stream.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
@@ -17,21 +20,25 @@ import type { GcloudTarget, } from './target.ts';
 
 /**
  Shell script run as root inside the bake machine to clear what belongs to one
- machine, so the next start makes its own: cloud-init state and logs, SSH host
- keys, the machine identity, the login account's authorized keys, log contents,
- and pending writes flushed to disk.
+ machine, so the next start makes its own. It runs the recipe's own machine
+ trace removal first (machine identity, SSH host keys, histories, account SSH
+ folders, cloud-init instance state and logs), then adds what Google Cloud's
+ guest environment alone leaves: the guest agent's state, cloud-init's seed
+ cleanup, and the login account's authorized keys.
  */
 export const MACHINE_CLEARING_SCRIPT: string = [
-  'set -eu',
+  ...machineTracesRemovalScript()
+    .split('\n',)
+    .filter(function withoutShebang(line,) {
+      return !line.startsWith('#!',);
+    },),
   '# mvm machine reset before taking the image',
+  '# Google Cloud guest agent state',
+  'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
+  '# Google Cloud login account keys the guest agent can rewrite',
+  'rm --force /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys2 /root/.ssh/authorized_keys',
+  '# cloud-init logs and seed the generic script leaves',
   'if command -v cloud-init >/dev/null 2>&1; then cloud-init clean --logs --seed || true; fi',
-  'rm -rf /var/lib/cloud/instances /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
-  'rm -f /etc/ssh/ssh_host_*',
-  'rm -f /etc/machine-id /var/lib/dbus/machine-id',
-  ': > /etc/machine-id',
-  'rm -f /var/lib/systemd/random-seed',
-  'rm -f /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys2 /root/.ssh/authorized_keys',
-  'find /var/log -type f -exec truncate -s 0 {} +',
   'sync',
   '',
 ].join('\n',);
