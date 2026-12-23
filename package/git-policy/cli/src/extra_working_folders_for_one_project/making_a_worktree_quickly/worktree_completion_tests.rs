@@ -2138,7 +2138,7 @@ fn an_edit_saved_at_the_seam_between_the_last_look_and_the_exchange_survives() {
         ),
     ];
     let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
-    super::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| {
+    super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move |destination: &Path| {
             if destination.ends_with("in-place.txt") {
                 std::fs::write(destination, b"an edit at the seam").expect("edit in place");
@@ -2151,7 +2151,7 @@ fn an_edit_saved_at_the_seam_between_the_last_look_and_the_exchange_survives() {
     });
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
-    super::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| *hook.borrow_mut() = None);
+    super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| *hook.borrow_mut() = None);
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
@@ -2209,10 +2209,10 @@ fn a_filesystem_without_exchange_keeps_the_copy_and_says_it_was_kept() {
         "100644",
     )];
     let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
-    super::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(true));
+    super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(true));
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
-    super::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(false));
+    super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(false));
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
@@ -2270,10 +2270,10 @@ fn an_attribute_this_account_may_not_set_keeps_the_copy_and_says_it_was_kept() {
         "100644",
     )];
     let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
-    super::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(true));
+    super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(true));
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
-    super::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(false));
+    super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(false));
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,

@@ -78,15 +78,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import { replaceWorktreeFileWithOriginal } from './worktree_completion_replacement';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_replacement::replace_worktree_file_with_original;
-/// What:
-///  The control seams of the replacement's exchange,
-///  which the controls in this module's sidecar arm.
-#[cfg(test)]
-pub(crate) use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_replacement_state::{
-    BETWEEN_LAST_LOOK_AND_EXCHANGE,
-    THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE,
-    THE_FILESYSTEM_REFUSES_EXCHANGE,
-};
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
