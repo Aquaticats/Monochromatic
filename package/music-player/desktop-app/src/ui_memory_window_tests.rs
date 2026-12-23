@@ -907,7 +907,7 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     assert_eq!(read_state(|state| return state.route), Route::TextSize);
     assert!(has_type(&app, "TextSizePage"), "the Text size page is shown");
     assert!(!has_type(&app, "MemoryPage"), "the Memory page is gone");
-    assert_eq!(limit(), None, "leaving the Memory page dropped the open draft");
+    assert_eq!(limit(), Some(200), "leaving the Memory page applied the typed limit");
     assert!(!app.get_number_editing(), "leaving the Memory page cleared number editing");
     assert!(labelled(&app, "Text size").accessible_checked().unwrap_or(false), "the Text size row is selected");
     assert_eq!(focus_label(&app), "settings-list", "the keyboard is on the list");

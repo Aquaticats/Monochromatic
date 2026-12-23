@@ -718,8 +718,9 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
         assert!(!app.get_number_editing(), "leaving the page closed the open field");
         if source_row == "SettingsPage::size-touch" {
             assert_eq!(
-                read_state(|state| return state.text_sizes.pane_title_px),
-                29,
+                read_state(|state| return state.text_sizes),
+                music_player::text_size::TextSizes::default()
+                    .with(music_player::text_size::TextElement::PaneTitle, 29),
                 "leaving the field applied the typed size"
             );
         } else {
@@ -732,6 +733,37 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
         assert!(escape(&app), "Escape closes wide Settings after the switch");
         assert_eq!(app.get_route(), Route::Player.to_int());
     }
+}
+
+/// A template row pressed while a number is typed applies the number and shows the template.
+/// Why:
+/// a press on a row does not take the keyboard from the field,
+/// so the page is told to apply what was typed before it goes.
+#[test]
+fn a_template_row_pressed_while_typing_applies_the_number() {
+    let app = open_settings_at(850.0);
+    only(&app, "SettingsPage::memory-touch").invoke_accessible_default_action();
+    settle();
+    advance(160);
+    tap(&app, "Enter");
+    assert_eq!(focus_label(&app), "memory-field");
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: slint::SharedString::from("29"),
+    });
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: slint::SharedString::from("29"),
+    });
+    settle();
+    click_center(&app, &elements(&app, "SettingsPage::row-touch")[1]);
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::Settings.to_int(), "the template sits beside the list again");
+    assert!(!app.get_number_editing());
+    assert_eq!(read_state(|state| return state.memory_limit_mb), Some(29));
+    assert!(
+        elements(&app, "SettingsPage::row-touch")[1].accessible_checked().unwrap_or(false),
+        "the pressed template row is selected"
+    );
 }
 
 //endregion
