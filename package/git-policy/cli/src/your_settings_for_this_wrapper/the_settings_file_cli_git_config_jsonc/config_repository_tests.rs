@@ -129,14 +129,18 @@ fn the_repository_configuration_sets_rules_file() {
     );
 }
 
-/// The Markdown policy keeps the rule and the exclusion the incumbent configuration states.
+/// The Markdown policy sets image links and missing line breaks in a commit,
+/// and leaves the pages of the site out.
 #[test]
-fn the_repository_configuration_keeps_the_markdown_options() {
+fn the_repository_configuration_sets_links_and_line_breaks_in_markdown() {
     let loaded: LoadedConfig = load_shipped();
     assert_eq!(
         loaded.config.policies.markdown_autofix,
         MarkdownAutofixOptions {
-            rules: vec![MarkdownRule::LfsImageUrl],
+            rules: vec![
+                MarkdownRule::LfsImageUrl,
+                MarkdownRule::SemanticLineBreaks,
+            ],
             exclude: vec![String::from("package/ssg/")],
         }
     );

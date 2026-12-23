@@ -88,7 +88,7 @@ export function wrapperTestsBuild({
 //endregion Compile the same target with the same features the tests use
 
 /**
- Refuse a run that names another repository for the wrapper's add or batch steps.
+ Refuse a run that names another repository for the wrapper's add, batch or sweep steps.
 
  Their build always pushes the checkout this recipe lives in, so another folder would be ignored and the guest would
  pass or fail the wrong source.
@@ -111,7 +111,7 @@ export function refuseAnotherRepositoryForTheWrapperTests({
   readonly step: string;
   readonly wrapperRepository: string;
 },): void {
-  if ((!step.startsWith('zfs-add',)) && (!step.startsWith('zfs-batch',)))
+  if ((!step.startsWith('zfs-add',)) && (!step.startsWith('zfs-batch',)) && (!step.startsWith('zfs-sweep',)))
     return;
   if (resolve(wrapperRepository,) === REPOSITORY_ROOT)
     return;

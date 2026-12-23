@@ -118,6 +118,22 @@ and `stat`s it before a start goes on.
 So a start whose session file is gone ends in one sentence naming the run and the path it looked for,
 with exit status 1 and no request.
 
+A session whose worktree is gone can go on in another folder:
+make a copy of the session file in which the `cwd` of the first line names the folder that is there,
+and pass the copy with `--session`.
+The commit service removes the worktree of a merged branch,
+so this is the usual state when a round is sent back to its author after the merge.
+Done on 2026-12-23 with a session of 858 lines:
+
+```sh
+# run from anywhere; the first line of the file is the only one that is changed
+sed '1s#<the folder that is gone>#<the folder that is there>#' <session file> > <copy>
+```
+
+What it gives up:
+older messages in the session still speak of the old folder,
+so the new prompt has to name the new one.
+
 A path that exists and holds a file Pi cannot read is refused later by Pi's own exit.
 This check proves only that an ordinary file is there.
 A session file removed between this check and Pi's start is still opened as a new session,

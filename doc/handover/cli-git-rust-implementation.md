@@ -80,36 +80,11 @@ Still open:
 - **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
   rule `LN0`,
   [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  The lint step of GitHub's check of `main` passes.
-  The linter `0.5.2-alpha.36` with both repairs named under the next point is installed since 2026-12-23.
-  Left:
-  what its run over the whole tree reports.
-- **A commit sets missing line breaks.**
-  An independent review (Claude Sonnet,
-  2026-12-23) found that the rule itself could change what a document says:
-  it split `::: warning` and `!!! note` markers,
-  joined short lines such as `$$` or `{% endif %}` with their neighbours,
-  and put spaces into Chinese text.
-  The rule stays off for commits until the wrapper's side is released too.
-  - The repaired and faster rule is in the released linter `0.5.2-alpha.36`.
-    Over 4,579 foreign files it changed 4,054 and none of them renders differently.
-  - `feat/git-policy-cli-the-commit-sets-missing-line-breaks` is the wrapper's side.
-    Open there:
-    the replacement of the file in the worktree must keep attributes and newer edits
-    (measured on that branch in
-    `package/git-policy/cli/doc/what-the-line-break-fix-adds-to-a-commit-2026-12-23.md`).
-  - After both:
-    the release,
-    the rule in `monochromatic-git-policy-cli.config.jsonc`,
-    and one sentence in `README.md` that a commit with `-p`,
-    `-i` or `--include` can be refused when a rule has the severity `error`.
-- **The root handler's own sweep still mounts over files in a slot.**
-  `fix/git-policy-cli-a-mount-never-covers-files-in-the-slot` repairs it (1,448 tests,
-  both Clippy variants and the linter pass on 2026-12-23);
-  its guest test gets a step in the recipe and a run on a real pool,
-  and then it needs a release and a new root handler.
-  Left over from [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138),
-  which loses nothing:
+  A run over the whole tree on 2026-12-23 found three errors,
+  all of the closure rule in `package/music-player/desktop-app`,
+  and they are repaired.
+  The issue stays open until GitHub checks that rule too.
+- **Two small leftovers of [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)** lose nothing:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
 - **[Issue 7183](https://github.com/Aquaticats/Monochromatic/issues/7183)** is in release `0.6.1-alpha.137`,
@@ -148,10 +123,17 @@ Still open:
 - **GitHub's check skips the closure rule** `rust/avoidable-closure`,
   because its runner has no `cargo-dylint`,
   and the step stays green.
-  Three errors stood on `main` for two days that way.
-  The cost on a machine of that size is being measured;
-  whether packages without their system libraries may be skipped there is the owner's decision
-  ([needs of a runner](../planning/closure-lint-everywhere.md)).
+  The owner chose on 2026-12-23 that a job of its own checks the changed Rust packages
+  and installs the libraries they need first
+  ([answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
+  [measured times](../planning/closure-lint-everywhere.md)).
+  The job is on `feat/monorepo-task-core-exec-github-checks-the-closure-rule`,
+  and a trial of it alone runs from `chore/push-checks-try-the-closure-job-alone`,
+  which is never merged and goes when the job is on `main`.
+  Left:
+  the preparation of the IDE,
+  the terminal and the Windows firewall packages,
+  which no Ubuntu package covers.
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,
@@ -269,11 +251,6 @@ which records `package/git-policy/cli` only after that.
   The ZFS guest checks need `kernel-modules`,
   and a whole gate needs `nested-podman`.
   `native.rented.check` and `native.rented.clippy` run in containers.
-- **Three network gateways are left from rented guest runs.**
-  mvm made a Cloud Router with NAT on Google Cloud in `us-west3`,
-  `us-south1` and `northamerica-northeast2`.
-  Remove each with `mvm --backend gcloud remove-network` once no session has a machine in that region.
-  Leave `asia-south2`.
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,

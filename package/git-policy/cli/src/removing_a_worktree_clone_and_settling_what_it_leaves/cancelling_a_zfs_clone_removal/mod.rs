@@ -53,10 +53,15 @@
 //! - `the_proof_inputs.rs`:
 //!   what the proof reads and everything one proof establishes.
 //!
+//! - `the_proof_live_clone.rs`:
+//!   the clone's live identity,
+//!   its absence proof's arms,
+//!   and the dataset GUID the pool reported.
+//!
 //! - `the_proof_reads.rs`:
 //!   the records,
 //!   the plan,
-//!   the request and the clone's identity,
+//!   and the request,
 //!   each read and refused.
 //!
 //! - `the_proof.rs`:

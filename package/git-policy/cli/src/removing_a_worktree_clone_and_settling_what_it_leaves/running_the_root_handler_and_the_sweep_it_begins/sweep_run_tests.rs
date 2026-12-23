@@ -648,3 +648,75 @@ fn a_listed_identity_answers_the_first_decision() {
         "the listing's own observation answered the first decision, so the pool was not read for `{QUIET}`"
     );
 }
+
+/// What:
+///  A clone whose slot holds a person's file is refused,
+///  and a later clone in the same run still attaches.
+/// Why:
+///  One slot's entries belong to one clone's turn and must not stop the sweep for the other clones.
+#[test]
+fn a_slot_holding_foreign_entries_does_not_stop_the_run() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_run::tests::a_slot_holding_foreign_entries_does_not_stop_the_run",
+    ) {
+        return;
+    }
+    const AFTER: &str = "zpcachyos/nosnap/clones/after";
+    let fixture: Fixture = Fixture::build("foreign-then-good");
+    let parent: PathBuf = fixture.checkout.join(".claude").join("worktrees");
+    let after_slot: PathBuf = parent.join("after");
+    std::fs::create_dir_all(after_slot.as_path()).expect("the later slot folder");
+    std::fs::write(
+        after_slot.join(".git"),
+        format!(
+            "gitdir: {}\n",
+            fixture.checkout.join(".git").join("worktrees").join("after").display()
+        ),
+    )
+    .expect("the later slot's Git pointer");
+    std::fs::write(parent.join("mounting").join("notes.txt"), b"my notes\n")
+        .expect("the person's file in the first slot");
+    let intent: String = format!("v1:{NONCE}:{MOUNT_WORD}");
+    let pool: ScriptedPool = ScriptedPool {
+        children: vec![String::from(MOUNTING), String::from(AFTER)],
+        replies: vec![
+            (
+                String::from(MOUNTING),
+                stats(3),
+                reply(MOUNTING, Some(intent.as_str())),
+            ),
+            (
+                String::from(AFTER),
+                stats(6),
+                reply(AFTER, Some(intent.as_str())),
+            ),
+        ],
+        observations: Vec::new(),
+        fail_at: None,
+        identity_asks: RefCell::new(Vec::new()),
+    };
+    let attach: MountingAttach = MountingAttach {
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = ReceiptsFolder::at(fixture.receipts.clone(), 0);
+    let claims: SlotClaimDirectory = SlotClaimDirectory::at(fixture.claims.clone(), 0);
+    let run: SweepRun = sweep(&fixture.context(&pool, &attach, &receipts, &claims));
+    assert!(run.completed(), "the listing reached the end");
+    assert_eq!(run.children, 2);
+    assert_eq!(run.attached(), 1, "the later clone attached: {}", run.report());
+    assert_eq!(run.refused(), 1, "the dirty slot refused: {}", run.report());
+    assert_eq!(attach.asked.get(), 1, "only the later clone reached the mount call");
+    let report: String = run.report();
+    assert!(
+        report.contains("refused zpcachyos/nosnap/clones/mounting slot=mounting step=slot-entries"),
+        "{report}"
+    );
+    assert!(report.contains("slot=mounting"), "the refusal names the slot: {report}");
+    assert!(report.contains("notes.txt"), "the refusal names the person's entry: {report}");
+    assert!(report.contains("Ways forward"), "the report names the way forward: {report}");
+    assert!(
+        report.contains("attached zpcachyos/nosnap/clones/after slot=after"),
+        "the later clone's line is in the report: {report}"
+    );
+}

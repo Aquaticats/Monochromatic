@@ -1,0 +1,102 @@
+//! Controls for Windows path text,
+//! its case-insensitive comparison and its folder containment.
+
+/// What:
+///     `HashSet` is a set that stores each distinct value once.
+///     Its sibling `Vec` keeps order and duplicates,
+///     which would not show equal keys colliding.
+/// Why:
+///     Equal paths in either letter case must land in the same set entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `new Set()`.
+/// ```
+use std::collections::HashSet;
+
+/// What:
+///     `super::*` is the `windows_path` module under test:
+///     `WindowsPath` and its comparison,
+///     display and hashing operations.
+/// Why:
+///     The controls compare paths and read their file name and text through the module's own names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as windowsPath from './windows_path.ts';
+/// ```
+use super::*;
+
+/// Paths compare equal without regard to letter case,
+/// including non-ASCII letters,
+/// and either separator spelling counts.
+#[test]
+fn paths_compare_without_letter_case() {
+    let upper: WindowsPath = WindowsPath::new(r"C:\Users\Élodie\Café.exe");
+    let lower: WindowsPath = WindowsPath::new(r"c:\users\élodie\café.exe");
+    assert_eq!(upper, lower);
+    let slashes: WindowsPath = WindowsPath::new("c:/Program Files (x86)/Lenovo/VantageService.exe");
+    let backslashes: WindowsPath =
+        WindowsPath::new(r"C:\Program Files (x86)\Lenovo\VantageService.exe");
+    assert_eq!(slashes, backslashes);
+}
+
+/// A trailing separator names the same folder as the path without it.
+#[test]
+fn trailing_separator_does_not_change_a_folder_path() {
+    let with_end: WindowsPath = WindowsPath::new(r"C:\Games\");
+    let without_end: WindowsPath = WindowsPath::new(r"c:\games");
+    assert_eq!(with_end, without_end);
+}
+
+/// Folder containment uses whole path parts,
+/// so a folder whose name starts the same way does not contain the other folder's files.
+#[test]
+fn folder_containment_respects_whole_parts() {
+    let folder: WindowsPath = WindowsPath::new(r"C:\Games");
+    let inside: WindowsPath = WindowsPath::new(r"c:\games\a.exe");
+    let nested: WindowsPath = WindowsPath::new(r"C:\GAMES\Sub\a.exe");
+    let similar_name: WindowsPath = WindowsPath::new(r"C:\Games2\a.exe");
+    let itself: WindowsPath = WindowsPath::new(r"C:\Games");
+    assert!(inside.is_in_folder(&folder));
+    assert!(nested.is_in_folder(&folder));
+    assert!(!similar_name.is_in_folder(&folder));
+    assert!(!itself.is_in_folder(&folder));
+}
+
+/// The file name is the last non-empty part,
+/// and an empty path has none.
+#[test]
+fn file_name_reads_last_part() {
+    let spaced: WindowsPath = WindowsPath::new(r"C:\Program Files (x86)\Lenovo\VantageService.exe");
+    assert_eq!(spaced.file_name(), Some("VantageService.exe"));
+    let trailing: WindowsPath = WindowsPath::new(r"C:\Games\");
+    assert_eq!(trailing.file_name(), Some("Games"));
+    let empty: WindowsPath = WindowsPath::new("");
+    assert_eq!(empty.file_name(), None);
+}
+
+/// A path prints the spelling the caller gave,
+/// while its stored text stays unchanged.
+#[test]
+fn display_and_text_keep_original_spelling() {
+    let original: &str = r"C:\Program Files (x86)\Übung.exe";
+    let path: WindowsPath = WindowsPath::new(original);
+    assert_eq!(path.as_str(), original);
+    assert_eq!(path.to_string(), original);
+}
+
+/// Equal paths without regard to case hash to one set entry,
+/// and ordering follows the lowercase key.
+#[test]
+fn hash_and_order_follow_case_insensitive_key() {
+    // `HashSet::new()` starts an empty set.
+    let mut paths: HashSet<WindowsPath> = HashSet::new();
+    paths.insert(WindowsPath::new(r"C:\Games"));
+    paths.insert(WindowsPath::new(r"c:\games"));
+    assert_eq!(paths.len(), 1);
+    let first: WindowsPath = WindowsPath::new(r"c:\games");
+    let second: WindowsPath = WindowsPath::new(r"C:\Zoo");
+    assert!(first < second);
+    assert_eq!(first.part_count(), 2);
+}

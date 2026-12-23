@@ -49,6 +49,10 @@
 //!   a bounded,
 //!   regular,
 //!   no-follow file.
+//! - `clone_slot_folder_contents.rs`:
+//!   The one check of what a slot folder holds before an attach:
+//!   an empty folder or the expected `.git` pointer,
+//!   with the entries listed through the held descriptor.
 //! - `clone_slot_walk.rs`:
 //!   The walk from the pinned checkout to one clone slot,
 //!   holding a descriptor for the checkout,
@@ -210,6 +214,10 @@ pub mod clone_slot_walk_after_the_attach;
 /// read as one bounded regular file and resolved nowhere.
 pub mod clone_slot_git_pointer;
 
+/// What a slot folder may hold before an attach:
+/// an empty folder or the expected `.git` pointer.
+pub mod clone_slot_folder_contents;
+
 /// The check that the attach landed on the slot it holds.
 pub mod attach_post_check;
 
@@ -274,6 +282,12 @@ pub use clone_slot_git_pointer::{
     GitPointerRefusal,
     read_the_slot_git_pointer,
     the_registration_of,
+};
+/// What a slot folder may hold before an attach.
+pub(crate) use clone_slot_folder_contents::{
+    SlotFolderRefusal,
+    check_the_slot_folder,
+    listed_slot_entries_text,
 };
 /// The shapes one walk takes and hands back.
 pub use clone_slot_walk::{

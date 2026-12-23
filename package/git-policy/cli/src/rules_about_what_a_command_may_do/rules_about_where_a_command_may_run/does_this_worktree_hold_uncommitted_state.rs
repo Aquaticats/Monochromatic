@@ -130,14 +130,6 @@ pub const TOP_LITERAL_PATHSPEC: &[u8] = b":(top,literal)";
 pub const IGNORED_PATHS_QUERY_BYTES: usize = 128 * 1024;
 
 /// What:
-///  How many shared paths a rejection text names before it says how many more there are.
-/// Why:
-///   The text has to name the affected paths plainly (a person acts on them),
-///  and a worktree that ignores thousands of entries would turn it into a list nobody reads;
-///  five keeps the sentence within one screen.
-pub const SHARED_PATHS_NAMED: usize = 5;
-
-/// What:
 ///  Every path of `paths` with each directory on the way to it,
 /// each named once.
 ///  `&[Vec<u8>]` borrows the paths as their tree holds them.
