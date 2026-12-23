@@ -196,8 +196,9 @@ pub(crate) enum LookEvent {
         observed: Vec<ObservedFile>,
         /// Whether the first folder holding audio was listed.
         first_album_listed: bool,
-        /// Whether every folder below the opened one was listed without an error.
-        ended_without_error: bool,
+        /// The paths that gave no answer,
+        /// below which nothing is known.
+        unanswered: Vec<PathBuf>,
     },
 }
 

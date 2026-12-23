@@ -1,0 +1,200 @@
+//! Whether a failure from a drive says that nothing is there,
+//! or says nothing at all.
+//! Only an answer takes a track off the list,
+//! stops it or marks it gone:
+//! a drive that was pulled out,
+//! a cloud mount that lost its connection or a phone that stopped talking has answered
+//! nothing,
+//! so what the list holds stays.
+//! Every walk of the app and every look at a changed path decides it here.
+
+/// Imports the error that a question to the file system fails with,
+/// and its kinds.
+/// What:
+///     `std::io` is Rust's standard library module for input and output.
+///     `Error` is what a failed question gives back and `ErrorKind` is the list of what it can be about
+///     (`NotFound`,
+/// `PermissionDenied` and so on).
+/// Why:
+///     The kind of the failure is what tells an answer from silence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a failed `fs` call throws an error whose `code` is 'ENOENT', 'EACCES' and so on.
+/// ```
+use std::io::{
+    Error,
+    ErrorKind,
+};
+
+/// Imports the standard library's borrowed and owned file path types.
+/// What:
+///     `Path` is a borrowed view of a file path;
+/// its sibling `PathBuf` is the owned one.
+/// Why:
+///     The functions here only read paths lent to them,
+/// and the merge keeps owned ones in a list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a string.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Whether the opened folder answers:
+/// it can be listed and holds at least one entry.
+///
+/// An opened folder with nothing at all in it counts as silent.
+/// That is what a mount point looks like after its drive went,
+/// and it lists without any error.
+/// The price is that a folder somebody emptied to the last entry,
+/// hidden folder included,
+/// keeps its list
+/// until something is in it again or another folder is opened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openedFolderAnswers(opened: string): boolean {
+///   try { return readdirSync(opened).length > 0; } catch { return false; }
+/// }
+/// ```
+pub(crate) fn opened_folder_answers(opened: &Path) -> bool {
+    // What:     `match std::fs::read_dir(opened) { Ok(mut entries) => ..., Err(error) => ... }` asks for the folder's
+    //           entries; `Ok` carries an iterator over them (`mut` because taking the next one advances it) and `Err`
+    //           the failure. `matches!(x, Some(Ok(_)))` is true when the next item exists and is not itself a failure.
+    // Why:      One entry is enough to know the folder is there and talking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return openDir.readSync() !== null; } catch (error) { log(error); return false; }
+    // ```
+    return match std::fs::read_dir(opened) {
+        Ok(mut entries) => matches!(entries.next(), Some(Ok(_))),
+        Err(error) => {
+            tracing::warn!(dir = %opened.display(), error = %error, "the opened folder does not answer");
+            false
+        }
+    };
+}
+
+/// Whether this failure at `path` is an answer:
+/// nothing is there for the player.
+///
+/// - A failure at the opened folder itself is never one.
+/// - "You may not read this" and "not found" below it are one:
+///   nothing is there for the player.
+///   Both only while the opened folder itself still answers,
+///   so a drive that vanished between two questions,
+///   or was locked away whole,
+///   takes nothing off.
+/// - Everything else (an input or output error,
+///   a connection that is gone,
+///   a timeout,
+///   a stale handle) is none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function failureMeansNothingThere(error: NodeJS.ErrnoException, path: string, opened: string): boolean
+/// ```
+pub(crate) fn failure_means_nothing_there(
+    error: &Error,
+    path: &Path,
+    opened: &Path,
+) -> bool {
+    if path == opened {
+        return false;
+    }
+    // What:     `matches!(value, A | B | C)` is true when the value is one of the listed kinds; `|` means "or".
+    //           `NotADirectory` is "something on the way is a file now". `&&` asks the opened folder only then.
+    // Why:      These are the only failures that say something about what is there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ['EACCES', 'ENOENT', 'ENOTDIR'].includes(error.code) && openedFolderAnswers(opened);
+    // ```
+    return matches!(
+        error.kind(),
+        ErrorKind::PermissionDenied | ErrorKind::NotFound | ErrorKind::NotADirectory
+    ) && opened_folder_answers(opened);
+}
+
+/// Whether `path` is,
+/// or lies below,
+/// a path that gave no answer,
+/// so that nothing is known about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutAnswer = (path: string, unanswered: string[]) => unanswered.some((above) => isAtOrBelow(path, above));
+/// ```
+pub(crate) fn without_answer(
+    path: &Path,
+    unanswered: &[PathBuf],
+) -> bool {
+    // What:     `for above in unanswered` visits each silent path; `path.starts_with(above)` compares whole
+    //           folder names, not letters, and is true for the path itself too.
+    // Why:      A silent folder covers everything below it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const above of unanswered) if (isAtOrBelow(path, above)) return true;
+    // ```
+    for above in unanswered {
+        if path.starts_with(above) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Puts back into a walk's result every listed track that the walk could not ask about,
+/// and keeps the result in the order a walk gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepWhatGaveNoAnswer(root: string, listed: string[], found: string[], unanswered: string[]): void
+/// ```
+pub(crate) fn keep_what_gave_no_answer(
+    root: &Path,
+    listed: &[PathBuf],
+    found: &mut Vec<PathBuf>,
+    unanswered: &[PathBuf],
+) {
+    // A walk that was answered everywhere is taken as it is, with no work.
+    if unanswered.is_empty() {
+        return;
+    }
+    // What:     `let present: std::collections::HashSet<&Path> = found.iter().map(PathBuf::as_path).collect();` builds
+    //           a set of borrowed views of the found paths. `.iter()` lends each, `.map(PathBuf::as_path)` turns
+    //           each owned path into its borrowed view and `.collect()` gathers them into the set named by the type.
+    //           `HashSet` over `Vec` because it is asked "is this one in it" once per listed track.
+    // Why:      A track the walk did find must not be added twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const present = new Set(found);
+    // ```
+    let present: std::collections::HashSet<&Path> = found.iter().map(PathBuf::as_path).collect();
+    let mut kept: Vec<PathBuf> = Vec::new();
+    for path in listed {
+        if !present.contains(path.as_path()) && without_answer(path, unanswered) {
+            // `.clone()` copies the listed path, because the result owns its paths.
+            kept.push(path.clone());
+        }
+    }
+    // `.extend(kept)` moves every kept path to the end of the result.
+    found.extend(kept);
+    crate::walk_order::sort_in_walk_order(root, found);
+}
+
+// The tests of the decision, against real folders and made-up failures.
+#[cfg(test)]
+#[path = "drive_answer_tests.rs"]
+pub(crate) mod tests;
+// The same from the controller's side.
+#[cfg(test)]
+#[path = "drive_answer_controller_tests.rs"]
+mod controller_tests;

@@ -261,8 +261,8 @@ impl Controller {
                 id,
                 tracks,
                 observed,
-                ended_without_error,
-            } => self.on_restore_walk_done(id, tracks, observed, ended_without_error),
+                unanswered,
+            } => self.on_restore_walk_done(id, tracks, observed, unanswered),
         }
     }
 

@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! interface Disk { kind(path: string): EntryKind; entries(folder: string): [string, EntryKind][]; walk(folder: string): string[]; }
+//! interface Disk { kind(path: string): EntryKind; entries(folder: string): Entries; walk(folder: string): Walked; }
 //! ```
 
 /// What:
@@ -55,8 +55,20 @@ use std::collections::HashMap;
 /// ```
 use crate::playback::is_audio_file;
 
+/// Imports the one decision of what a failure from a drive means.
 /// What:
-/// `pub(crate) enum EntryKind { Missing, Folder, Track, Other }` is a fixed set of four named cases,
+///     `failure_means_nothing_there` is this crate's own function (`src/drive_answer.rs`).
+/// Why:
+///     The planner's three questions must read a failure the way the walk does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { failureMeansNothingThere } from './drive_answer';
+/// ```
+use crate::drive_answer::failure_means_nothing_there;
+
+/// What:
+/// `pub(crate) enum EntryKind { Missing, Folder, Track, Other, Unanswered }` is a fixed set of five named cases,
 /// a tagged union
 /// whose cases carry no data.
 /// `pub(crate)` makes it visible inside this crate only (siblings:
@@ -82,7 +94,7 @@ use crate::playback::is_audio_file;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type EntryKind = "Missing" | "Folder" | "Track" | "Other";
+/// type EntryKind = "Missing" | "Folder" | "Track" | "Other" | "Unanswered";
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EntryKind {
@@ -130,6 +142,51 @@ pub(crate) enum EntryKind {
     /// "Other"
     /// ```
     Other,
+    /// What:
+    ///     `Unanswered,` is the case of a path the drive gave no answer about.
+    /// Why:
+    ///     it is neither there nor gone,
+    ///     so what the list holds there stays.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// "Unanswered"
+    /// ```
+    Unanswered,
+}
+
+/// What one folder held when a changed folder was read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Entries = { found: [string, EntryKind][]; unanswered: string[]; heldSomething: boolean };
+/// ```
+#[derive(Debug, Default)]
+pub(crate) struct Entries {
+    /// The tracks and folders,
+    /// each with its kind.
+    pub(crate) found: Vec<(PathBuf, EntryKind)>,
+    /// The paths nothing is known below.
+    pub(crate) unanswered: Vec<PathBuf>,
+    /// Whether the listing held anything at all,
+    /// a file that is no track included.
+    pub(crate) held_something: bool,
+}
+
+/// Every track below a folder,
+/// and the paths that gave no answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Walked = { tracks: string[]; unanswered: string[] };
+/// ```
+#[derive(Debug, Default)]
+pub(crate) struct Walked {
+    /// The tracks found,
+    /// in queue order.
+    pub(crate) tracks: Vec<PathBuf>,
+    /// The paths nothing is known below.
+    pub(crate) unanswered: Vec<PathBuf>,
 }
 
 /// What:
@@ -144,7 +201,7 @@ pub(crate) enum EntryKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface Disk { kind(path: string): EntryKind; entries(folder: string): [string, EntryKind][]; walk(folder: string): string[]; }
+/// interface Disk { kind(path: string): EntryKind; entries(folder: string): Entries; walk(folder: string): Walked; }
 /// ```
 pub(crate) trait Disk {
     /// What:
@@ -181,12 +238,12 @@ pub(crate) trait Disk {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// entries(folder: string): [string, EntryKind][];
+    /// entries(folder: string): Entries;
     /// ```
     fn entries(
         &self,
         folder: &Path,
-    ) -> Vec<(PathBuf, EntryKind)>;
+    ) -> Entries;
     /// What:
     /// `fn walk(&self, folder: &Path) -> Vec<PathBuf>;` is a signature that answers an owned list of paths.
     /// Why:
@@ -196,51 +253,45 @@ pub(crate) trait Disk {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// walk(folder: string): string[];
+    /// walk(folder: string): Walked;
     /// ```
     fn walk(
         &self,
         folder: &Path,
-    ) -> Vec<PathBuf>;
+    ) -> Walked;
 }
 
 /// What:
-/// `fn collect_entries(listing, folder, disk) -> Vec<(PathBuf, EntryKind)>`
-/// visits the entries of one folder listing and keeps its tracks and folders.
-/// An entry the iterator reports as an error,
-/// or whose type cannot be read,
-/// is logged at warn and skipped.
+///     `fn collect_entries(listing, folder, opened, disk) -> Entries`
+///     visits the entries of one folder listing and keeps its tracks and folders.
+///     An entry the iterator reports as an error is logged,
+///     skipped and makes the whole folder unanswered.
+///     An entry that gives no answer is remembered as unanswered itself.
 /// Why:
-/// the planner compares a folder's readable entries with the queue,
-/// and a dropped entry with no log line would make a refresh look correct while it silently lost a row.
+///     the planner compares a folder's entries with the queue,
+///     and a listing that breaks off must not pass for a whole one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectEntries(listing, folder, disk) {
-///   const found = [];
-///   for (const result of listing) {
-///     if (result.error) { logger.warn({ dir: folder, error: result.error }, "cannot read an entry of a changed folder"); continue; }
-///     const path = result.value.path();
-///     const kind = entryKindFor(disk, path, result.value.fileType);
-///     if (kind === "Track" || kind === "Folder") found.push([path, kind]);
-///   }
-///   return found;
-/// }
+/// function collectEntries(listing, folder, opened, disk): Entries
 /// ```
 fn collect_entries(
     listing: impl Iterator<Item = std::io::Result<std::fs::DirEntry>>,
     folder: &Path,
+    opened: &Path,
     disk: &dyn Disk,
-) -> Vec<(PathBuf, EntryKind)> {
-    let mut found: Vec<(PathBuf, EntryKind)> = Vec::new();
+) -> Entries {
+    // `Entries::default()` is the struct with empty lists and `false`.
+    let mut read: Entries = Entries::default();
+    let mut broke_off: bool = false;
     for result in listing {
         // What:     `let entry = match result { Ok(entry) => entry, Err(error) => { ...; continue; } };`.
         //           A listing entry that failed is logged with the folder and error, then skipped.
-        // Why:      a refresh must not lose an entry without a warning.
+        // Why:      a refresh must not lose an entry without a warning, nor call the folder whole.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (result.error) { logger.warn({ dir: folder, error: result.error }, "cannot read an entry of a changed folder"); continue; }
+        // if (result.error) { logger.warn({ dir: folder, error: result.error }, "cannot read an entry of a changed folder"); brokeOff = true; continue; }
         // ```
         let entry = match result {
             Ok(entry) => entry,
@@ -250,37 +301,45 @@ fn collect_entries(
                     error = %error,
                     "cannot read an entry of a changed folder"
                 );
+                broke_off = true;
                 continue;
             }
         };
+        read.held_something = true;
         let path: PathBuf = entry.path();
-        let kind: EntryKind = entry_kind_for(disk, &path, entry.file_type());
-        // What:     `if matches!(kind, EntryKind::Track | EntryKind::Folder) { found.push((path, kind)); }`.
-        //           Keep only tracks and folders; other entries are not part of the queue.
-        // Why:      the planner compares only those two kinds.
+        let kind: EntryKind = entry_kind_for(disk, &path, opened, entry.file_type());
+        // What:     `match kind { A | B => ..., EntryKind::Unanswered => ..., _ => {} }` branches on the kind; `|` means
+        //           either, `_` every other, and `{}` does nothing.
+        // Why:      the planner compares tracks and folders, and keeps what gave no answer.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (kind === "Track" || kind === "Folder") found.push([path, kind]);
+        // if (kind === "Track" || kind === "Folder") found.push([path, kind]); else if (kind === "Unanswered") unanswered.push(path);
         // ```
-        if matches!(kind, EntryKind::Track | EntryKind::Folder) {
-            found.push((path, kind));
+        match kind {
+            EntryKind::Track | EntryKind::Folder => read.found.push((path, kind)),
+            EntryKind::Unanswered => read.unanswered.push(path),
+            _ => {}
         }
     }
-    return found;
+    if broke_off {
+        // `.to_path_buf()` copies the lent folder path into the list.
+        read.unanswered.push(folder.to_path_buf());
+    }
+    return read;
 }
 
 /// What:
-/// `fn entry_kind_for(disk, path, file_type) -> EntryKind` classifies one entry,
-/// logging a failed type read and asking `disk.kind(path)` instead.
+///     `fn entry_kind_for(disk, path, opened, file_type) -> EntryKind` classifies one entry,
+///     logging a failed type read and asking `disk.kind(path)` instead.
 /// Why:
-/// a transient type-read failure must not silently drop a listed track from a refresh;
-/// the direct lookup still classifies the path when its metadata is readable.
+///     a transient type-read failure must not silently drop a listed track from a refresh;
+///     the direct lookup still classifies the path when its metadata is readable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function entryKindFor(disk, path, fileType) {
-///   if (fileType.ok) return kindOf(path, fileType.value);
+/// function entryKindFor(disk, path, opened, fileType) {
+///   if (fileType.ok) return kindOf(path, opened, fileType.value);
 ///   logger.warn({ path, error: fileType.error }, "cannot read the type of an entry in a changed folder; checking the path directly");
 ///   return disk.kind(path);
 /// }
@@ -288,10 +347,11 @@ fn collect_entries(
 fn entry_kind_for(
     disk: &dyn Disk,
     path: &Path,
+    opened: &Path,
     file_type: std::io::Result<std::fs::FileType>,
 ) -> EntryKind {
     return match file_type {
-        Ok(kind) => kind_of(path, kind),
+        Ok(kind) => kind_of(path, opened, kind),
         Err(error) => {
             tracing::warn!(
                 path = %path.display(),
@@ -311,9 +371,12 @@ fn entry_kind_for(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class RealDisk { observed = new Map<string, [bigint, bigint]>(); }
+/// class RealDisk { observed = new Map<string, [bigint, bigint]>(); constructor(opened: string) {} }
 /// ```
 pub(crate) struct RealDisk {
+    /// The folder the person opened,
+    /// which decides what a failure below it means.
+    opened: PathBuf,
     /// Each audio file's size and modification time as this disk read them.
     observed: RefCell<HashMap<PathBuf, (u64, i128)>>,
 }
@@ -323,8 +386,10 @@ impl RealDisk {
     /// Build a real disk with an empty observed-file record.
     /// Why:
     /// one look fills the record and the controller reads it after planning.
-    pub(crate) fn new() -> RealDisk {
+    pub(crate) fn new(opened: &Path) -> RealDisk {
         return RealDisk {
+            // `.to_path_buf()` copies the lent path, because the disk keeps it.
+            opened: opened.to_path_buf(),
             observed: RefCell::new(HashMap::new()),
         };
     }
@@ -350,7 +415,7 @@ impl RealDisk {
 }
 
 /// What:
-/// `fn kind_of(path: &Path, file_type: std::fs::FileType) -> EntryKind` classifies one entry by its type,
+/// `fn kind_of(path: &Path, opened: &Path, file_type: std::fs::FileType) -> EntryKind` classifies one entry by its type,
 /// the way the folder walk does.
 /// `std::fs::FileType` is the standard library's answer to "folder,
 /// file or symlink",
@@ -369,6 +434,7 @@ impl RealDisk {
 /// ```
 fn kind_of(
     path: &Path,
+    opened: &Path,
     file_type: std::fs::FileType,
 ) -> EntryKind {
     // What:     `if file_type.is_dir() { return EntryKind::Folder; }` checks the type and leaves early. `EntryKind::Folder`
@@ -391,17 +457,34 @@ fn kind_of(
     // ```ts
     // if (isAudioFile(path) && (type.isFile() || (type.isSymbolicLink() && statSync(path).isFile()))) return "Track";
     // ```
-    if is_audio_file(path) && (file_type.is_file() || (file_type.is_symlink() && path.is_file())) {
+    if !is_audio_file(path) {
+        return EntryKind::Other;
+    }
+    if file_type.is_file() {
         return EntryKind::Track;
     }
-    // What:     `return EntryKind::Other;` ends the function with the case for entries the queue does not list.
-    // Why:      Everything that is not a folder and not a playable file falls here.
+    if !file_type.is_symlink() {
+        return EntryKind::Other;
+    }
+    // What:     `match std::fs::metadata(path) { Ok(target) if target.is_file() => ..., ... }` follows the link: `Ok`
+    //           carries what it leads to and `Err` the failure. The `if` after a pattern is one more condition on it.
+    //           `&error` and `path` are only lent to the decision.
+    // Why:      A link that leads nowhere is no track; a link whose target gives no answer is neither there nor gone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return "Other";
+    // try { return statSync(path).isFile() ? "Track" : "Other"; }
+    // catch (error) { return failureMeansNothingThere(error, path, opened) ? "Other" : "Unanswered"; }
     // ```
-    return EntryKind::Other;
+    return match std::fs::metadata(path) {
+        Ok(target) if target.is_file() => EntryKind::Track,
+        Ok(_) => EntryKind::Other,
+        Err(error) if failure_means_nothing_there(&error, path, opened) => EntryKind::Other,
+        Err(error) => {
+            tracing::warn!(path = %path.display(), error = %error, "a link's target does not answer");
+            EntryKind::Unanswered
+        }
+    };
 }
 
 /// What:
@@ -425,7 +508,7 @@ impl Disk for RealDisk {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// kind(path: string): EntryKind { try { return kindOf(path, lstatSync(path)); } catch (e) { return "Missing"; } }
+    /// kind(path: string): EntryKind { try { return kindOf(path, lstatSync(path)); } catch (e) { return answerOrSilence(e); } }
     /// ```
     fn kind(
         &self,
@@ -454,7 +537,7 @@ impl Disk for RealDisk {
             // return kindOf(path, metadata.fileType());
             // ```
             Ok(metadata) => {
-                let kind = kind_of(path, metadata.file_type());
+                let kind = kind_of(path, &self.opened, metadata.file_type());
                 if kind == EntryKind::Track {
                     match std::fs::metadata(path) {
                         Ok(target) => self.record(path, &target),
@@ -463,52 +546,24 @@ impl Disk for RealDisk {
                 }
                 kind
             }
-            // What:     `Err(error) if error.kind() == std::io::ErrorKind::NotFound => EntryKind::Missing,` is a failure arm
-            //           with a guard: it matches only when the `if` condition also holds. `error.kind()` is the category of
-            //           the failure and `std::io::ErrorKind::NotFound` is the category "no such file".
-            // Why:      A path that is gone is an ordinary answer ("Missing"), not an error worth a warning.
+            // What:     The first failure arm asks the shared decision whether this failure says nothing is there; every
+            //           other failure falls to the second.
+            // Why:      Only an answer may take a track off the list.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (error.code === "ENOENT") return "Missing";
+            // catch (error) { return failureMeansNothingThere(error, path, opened) ? "Missing" : "Unanswered"; }
             // ```
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => EntryKind::Missing,
-            // What:     `Err(error) => { ... }` is the remaining failure arm: any other error (for example a permission
-            //           problem). Its block logs a warning and its last expression, `EntryKind::Missing`, has no `;`, so it
-            //           is the value of the arm.
-            // Why:      The planner needs some answer, and a path that cannot be looked at is safest to treat as gone.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // logger.warn({ path, error }, "cannot look at a changed path; treated as missing"); return "Missing";
-            // ```
+            Err(error) if failure_means_nothing_there(&error, path, &self.opened) => EntryKind::Missing,
             Err(error) => {
-                // What:     `tracing::warn!(path = %path.display(), error = %error, "...");` writes a warning log line.
-                //           `tracing::warn!` is a macro (the `!` marks code that expands at compile time). A field written
-                //           `name = %value` adds a named field using the human-readable (`Display`) form; `.display()`
-                //           gives a path such a form.
-                // Why:      The repo logs every error path.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // logger.warn({ path, error }, "cannot look at a changed path; treated as missing");
-                // ```
-                tracing::warn!(path = %path.display(), error = %error, "cannot look at a changed path; treated as missing");
-                // What:     `EntryKind::Missing` with no `;` is the arm's value: a block's last expression is what the
-                //           block produces.
-                // Why:      Answer "missing" for a path that cannot be looked at.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return "Missing";
-                // ```
-                EntryKind::Missing
+                tracing::warn!(path = %path.display(), error = %error, "a changed path does not answer");
+                EntryKind::Unanswered
             }
         };
     }
 
     /// What:
-    /// `fn entries(&self, folder: &Path) -> Vec<(PathBuf, EntryKind)>` makes one read of the folder and answers its
+    /// `fn entries(&self, folder: &Path) -> Entries` makes one read of the folder and answers its
     /// direct folders and tracks as owned pairs.
     /// Why:
     /// a folder event is answered by the folder's own entries,
@@ -516,63 +571,45 @@ impl Disk for RealDisk {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// entries(folder: string): [string, EntryKind][] { return readdirSync(folder).map(...).filter(...); }
+    /// entries(folder: string): Entries { return collectEntries(readdirSync(folder)); }
     /// ```
     fn entries(
         &self,
         folder: &Path,
-    ) -> Vec<(PathBuf, EntryKind)> {
-        // What:     `let listing = match std::fs::read_dir(folder) { Ok(listing) => listing, Err(error) => { ...; return Vec::new(); } };`
-        //           opens the folder for reading. `read_dir` answers a `Result`; the success arm hands the listing out (it
-        //           becomes the value of the `match` and so of `listing`), and the failure arm logs and leaves the method
-        //           with an empty list.
-        // Why:      A folder that cannot be read has no entries to compare, and the refresh must go on without it.
+    ) -> Entries {
+        // What:     `match std::fs::read_dir(folder) { Ok(listing) => listing, Err(error) => { ...; return read; } }`
+        //           takes the listing out of a successful read; a failed one ends the method early.
+        // Why:      A folder that refused is empty; a folder that gave no answer is remembered as such.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let listing; try { listing = opendirSync(folder); } catch (error) { logger.warn(...); return []; }
+        // let listing; try { listing = readdirSync(folder); }
+        // catch (error) { return { found: [], unanswered: failureMeansNothingThere(error, folder, opened) ? [] : [folder] }; }
         // ```
         let listing = match std::fs::read_dir(folder) {
             Ok(listing) => listing,
             Err(error) => {
-                // What:     `tracing::warn!(dir = %folder.display(), error = %error, "...");` is the same kind of warning
-                //           log line as in `kind`, with the folder as the `dir` field.
-                // Why:      The failure is logged, never swallowed.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // logger.warn({ dir: folder, error }, "cannot read a changed folder");
-                // ```
                 tracing::warn!(dir = %folder.display(), error = %error, "cannot read a changed folder");
-                // What:     `return Vec::new();` leaves with a new empty `Vec`. `Vec::new()` is a constructor that makes an
-                //           empty growable list and allocates nothing until the first push.
-                // Why:      An unreadable folder reports no entries.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return [];
-                // ```
-                return Vec::new();
+                let mut read: Entries = Entries::default();
+                if !failure_means_nothing_there(&error, folder, &self.opened) {
+                    read.unanswered.push(folder.to_path_buf());
+                }
+                return read;
             }
         };
-        // What:     `return collect_entries(listing, folder, self);`. Hand the listing to the collector that logs
-        //           each unreadable entry and keeps the tracks and folders.
-        // Why:      One pass over the folder produces exactly the pairs the planner needs, and no failure is
-        //           dropped without a warning.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return collectEntries(listing, folder, this);
-        // ```
-        let found = collect_entries(listing, folder, self);
-        for (path, kind) in &found {
+        let mut read: Entries = collect_entries(listing, folder, &self.opened, self);
+        // An opened folder with nothing at all in it is what a mount point looks like after its drive went.
+        if folder == self.opened && !read.held_something {
+            read.unanswered.push(folder.to_path_buf());
+        }
+        for (path, kind) in &read.found {
             if *kind == EntryKind::Track
                 && let Ok(metadata) = std::fs::metadata(path)
             {
                 self.record(path, &metadata);
             }
         }
-        return found;
+        return read;
     }
 
     /// What:
@@ -583,12 +620,12 @@ impl Disk for RealDisk {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// walk(folder: string): string[] { return scanStreaming(folder, Infinity, () => {}); }
+    /// walk(folder: string): Walked { return scanStreamingBelow(opened, folder, Infinity, recorder); }
     /// ```
     fn walk(
         &self,
         folder: &Path,
-    ) -> Vec<PathBuf> {
+    ) -> Walked {
         // What:     `return crate::scan_stream::scan_streaming(folder, usize::MAX, &mut
         //           crate::scan_stream::ignore_batch);` runs the same walk the first scan uses. `usize::MAX` is a
         //           batch size so large that no batch is ever reported, and `ignore_batch` is the named function
@@ -604,11 +641,18 @@ impl Disk for RealDisk {
         struct WalkRecorder<'a> {
             /// Observed file metadata by path.
             observed: &'a RefCell<HashMap<PathBuf, (u64, i128)>>,
+            /// The paths that gave no answer during the walk.
+            unanswered: Vec<PathBuf>,
         }
         /// Batch listener recording every complete folder's entry metadata.
         impl crate::scan_stream::BatchListener for WalkRecorder<'_> {
             /// Accept one batch without recording files it only names.
             fn on_batch(&mut self, _batch: &[PathBuf]) {}
+            /// Remember a path that gave no answer.
+            fn on_unanswered(&mut self, path: &Path) {
+                // `.to_path_buf()` copies the lent path, because the recorder keeps it.
+                self.unanswered.push(path.to_path_buf());
+            }
             /// Record each entry's size and time once its folder is complete.
             fn on_folder_complete(
                 &mut self,
@@ -624,8 +668,14 @@ impl Disk for RealDisk {
         }
         let mut recorder = WalkRecorder {
             observed: &self.observed,
+            unanswered: Vec::new(),
         };
-        return crate::scan_stream::scan_streaming(folder, usize::MAX, &mut recorder);
+        let tracks: Vec<PathBuf> =
+            crate::scan_stream::scan_streaming_below(&self.opened, folder, usize::MAX, &mut recorder);
+        return Walked {
+            tracks,
+            unanswered: recorder.unanswered,
+        };
     }
 }
 

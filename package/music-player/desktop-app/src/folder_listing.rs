@@ -63,6 +63,19 @@ pub(crate) fn listed_metadata() -> usize {
 /// Imports the test that tells an audio file from any other file.
 use crate::playback::is_audio_file;
 
+/// Imports the one decision of what a failure from a drive means.
+/// What:
+///     `failure_means_nothing_there` is this crate's own function (`src/drive_answer.rs`).
+/// Why:
+///     A refusal empties a folder;
+/// silence keeps what the list holds below it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { failureMeansNothingThere } from './drive_answer';
+/// ```
+use crate::drive_answer::failure_means_nothing_there;
+
 /// What:
 ///     `pub(crate) struct FolderEntry` is one audio file found while listing one folder:
 ///     its path,
@@ -169,32 +182,65 @@ pub(crate) fn sort_paths_naturally(paths: &mut Vec<PathBuf>) {
     }
 }
 
-/// What:
-///     `pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder>` reads one folder's entries,
-///     audio files,
-///     listing metadata and subfolders.
-/// Why:
-///     Both walks need the same directory rules and natural sort,
-///     and `None` tells the caller an unreadable folder was skipped after logging the warning.
+/// What one folder told when it was asked for its entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readFolderListing(dir: string): ScannedFolder | null {
+/// type FolderRead = { folder: ScannedFolder | null; unanswered: string[] };
+/// ```
+pub(crate) struct FolderRead {
+    /// What the folder holds,
+    /// or `None` when it could not be opened at all.
+    /// `None` with nothing in `unanswered` is a refusal,
+    /// which counts as an empty folder.
+    pub(crate) folder: Option<ScannedFolder>,
+    /// The paths nothing is known below:
+    /// the folder itself when it gave no answer or broke off in the middle,
+    /// or single entries of it that could not be asked.
+    /// What the list holds below them stays.
+    pub(crate) unanswered: Vec<PathBuf>,
+}
+
+/// What:
+///     `pub(crate) fn read_folder_listing(dir: &Path, opened: &Path) -> FolderRead` reads one folder's entries,
+///     audio files,
+///     listing metadata and subfolders.
+///     `opened` is the folder the person opened,
+///     which decides what a failure below it means.
+/// Why:
+///     Every walk needs the same directory rules,
+///     natural sort and reading of failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFolderListing(dir: string, opened: string): FolderRead {
 ///   const entries = readdirSync(dir, { withFileTypes: true });
 ///   const paths = []; const entriesWithMeta = []; const subdirs = [];
 ///   for (const entry of entries) { ... }
 ///   paths.sort(natural); subdirs.sort(natural);
-///   return { paths, entries: entriesWithMeta, subdirs };
+///   return { folder: { paths, entries: entriesWithMeta, subdirs }, unanswered };
 /// }
 /// ```
-pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
+pub(crate) fn read_folder_listing(
+    dir: &Path,
+    opened: &Path,
+) -> FolderRead {
     #[cfg(test)]
     LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) => {
             tracing::warn!(dir = %dir.display(), error = %error, "cannot read dir");
-            return None;
+            // A refusal below the opened folder names nothing silent; any other failure names this folder.
+            let unanswered: Vec<PathBuf> = if failure_means_nothing_there(&error, dir, opened) {
+                Vec::new()
+            } else {
+                vec![dir.to_path_buf()]
+            };
+            return FolderRead {
+                folder: None,
+                unanswered,
+            };
         }
     };
     let mut files: Vec<PathBuf> = Vec::new();
@@ -207,12 +253,40 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
     // const metadataByPath = new Map<string, [number, bigint, bigint | null]>();
     // ```
     let mut metadata_by_path: HashMap<PathBuf, (u64, i128, Option<i128>)> = HashMap::new();
-    for entry in entries.flatten() {
+    // Set once the reading of the entries failed: the listing is then not the whole folder.
+    let mut broke_off: bool = false;
+    // Whether the folder held anything at all, audio or not.
+    let mut held_something: bool = false;
+    let mut unanswered: Vec<PathBuf> = Vec::new();
+    for result in entries {
+        // What:     `match result { Ok(entry) => entry, Err(error) => { ...; continue; } }` takes the entry out of a
+        //           successful read; a failed one is logged, remembered and skipped with `continue`.
+        // Why:      A listing that fails in the middle must not pass for a whole one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let entry; try { entry = result(); } catch (error) { log(error); brokeOff = true; continue; }
+        // ```
+        let entry = match result {
+            Ok(entry) => entry,
+            Err(error) => {
+                tracing::warn!(dir = %dir.display(), error = %error, "the listing of a folder broke off");
+                broke_off = true;
+                continue;
+            }
+        };
+        held_something = true;
+        let path: PathBuf = entry.path();
         let file_type = match entry.file_type() {
             Ok(file_type) => file_type,
-            Err(_) => continue,
+            Err(error) => {
+                tracing::warn!(path = %path.display(), error = %error, "cannot read the type of an entry");
+                if !failure_means_nothing_there(&error, &path, opened) {
+                    unanswered.push(path);
+                }
+                continue;
+            }
         };
-        let path: PathBuf = entry.path();
         // A directory entry already says whether it is a regular file, so only a symlink needs the extra `stat`
         // that `Path::is_file` makes; on a cold disk cache that call cost about a hundred microseconds per file.
         if file_type.is_dir() {
@@ -222,24 +296,40 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
                 continue;
             }
             subdirs.push(path);
-        } else if is_audio_file(&path)
-            && (file_type.is_file() || (file_type.is_symlink() && path.is_file()))
-        {
+        } else if is_audio_file(&path) && (file_type.is_file() || file_type.is_symlink()) {
             // What:     Read the file's metadata once; a symlink follows its target while a regular file uses the
             //           directory entry's own metadata.
-            // Why:      The cache listing needs size and times and the walk already accepted this audio file.
+            // Why:      The cache listing needs size and times, and a link counts only while it leads to a file.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const meta = fileType.isSymlink ? statSync(path) : entry.metadata();
             // ```
-            #[cfg(test)]
-            LISTED_METADATA.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let metadata = if file_type.is_symlink() {
                 std::fs::metadata(&path)
             } else {
                 entry.metadata()
             };
+            // What:     `if let Err(error) = &metadata` runs the block only for a failed read and lends the failure;
+            //           `&` keeps `metadata` usable afterwards.
+            // Why:      A file that did not answer must be told apart from one that is not there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!meta.ok && !failureMeansNothingThere(meta.error, path, opened)) unanswered.push(path);
+            // ```
+            if let Err(error) = &metadata
+                && !failure_means_nothing_there(error, &path, opened)
+            {
+                tracing::warn!(path = %path.display(), error = %error, "a listed file does not answer");
+                unanswered.push(path.clone());
+            }
+            // A link that leads nowhere, to a folder or to silence is no file of this walk.
+            if file_type.is_symlink() && !matches!(&metadata, Ok(target) if target.is_file()) {
+                continue;
+            }
+            #[cfg(test)]
+            LISTED_METADATA.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             // What:     Keep the metadata when both the stat and its modified time succeeded.
             // Why:      A path with no modified time still stays in the queue; the cache later falls back to its own stat.
             //
@@ -281,9 +371,23 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
             });
         }
     }
-    return Some(ScannedFolder {
-        paths: files,
-        entries: folder_entries,
-        subdirs,
-    });
+    // An opened folder with nothing at all in it is what a mount point looks like after its drive went.
+    if broke_off || (dir == opened && !held_something) {
+        unanswered.push(dir.to_path_buf());
+    }
+    // What:     `Some(ScannedFolder { ... })` wraps the value in the "there is one" case of `Option`.
+    // Why:      The folder was opened and read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { folder: { paths, entries, subdirs }, unanswered };
+    // ```
+    return FolderRead {
+        folder: Some(ScannedFolder {
+            paths: files,
+            entries: folder_entries,
+            subdirs,
+        }),
+        unanswered,
+    };
 }

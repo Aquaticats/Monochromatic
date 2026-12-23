@@ -288,6 +288,17 @@ struct Planner<'a> {
     /// walkedUntil: string | null;
     /// ```
     walked_until: Option<PathBuf>,
+    /// What:
+    ///     `unanswered: Vec<PathBuf>,` collects the paths the disk gave no answer about.
+    /// Why:
+    ///     nothing listed below them may leave the list,
+    ///     whichever named path planned the removal.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// unanswered: string[];
+    /// ```
+    unanswered: Vec<PathBuf>,
 }
 
 /// What:
@@ -428,7 +439,10 @@ impl Planner<'_> {
         // ```ts
         // const fresh: string[] = this.disk.walk(folder);
         // ```
-        let fresh: Vec<PathBuf> = self.disk.walk(folder);
+        let walked = self.disk.walk(folder);
+        // `.extend(...)` moves the silent paths into the planner's list.
+        self.unanswered.extend(walked.unanswered);
+        let fresh: Vec<PathBuf> = walked.tracks;
         // What:     `let old: &[PathBuf] = &self.tracks[run.clone()];` borrows the old run as a view. `&` lends a slice of the queue
         //           and `[range]` picks the stretch; no track is copied. `run.clone()` copies the two numbers of the range, because
         //           indexing takes the range by value and `run` is used again.
@@ -549,7 +563,10 @@ impl Planner<'_> {
         // ```ts
         // const entries: [string, EntryKind][] = this.disk.entries(folder);
         // ```
-        let entries: Vec<(PathBuf, EntryKind)> = self.disk.entries(folder);
+        let read = self.disk.entries(folder);
+        // `.extend(...)` moves the silent paths into the planner's list.
+        self.unanswered.extend(read.unanswered);
+        let entries: Vec<(PathBuf, EntryKind)> = read.found;
         // What:     `let mut on_disk_files: HashSet<&Path> = HashSet::new();` and the loop below it build the set of
         //           file paths: each entry whose kind is `Track` is inserted as a borrowed `&Path`
         //           (`path.as_path()`), and `*kind` reads the kind through its reference.
@@ -801,6 +818,8 @@ impl Planner<'_> {
         // switch (this.disk.kind(path)) { case "Missing": case "Other": this.removePath(path); break; case "Track": this.visitTrack(path); break; case "Folder": ... }
         // ```
         match self.disk.kind(path) {
+            // `.to_path_buf()` copies the lent path: a silent path is only remembered.
+            EntryKind::Unanswered => self.unanswered.push(path.to_path_buf()),
             EntryKind::Missing | EntryKind::Other => self.remove_path(path),
             EntryKind::Track => self.visit_track(path),
             EntryKind::Folder => {
@@ -926,6 +945,53 @@ fn merge_runs(mut runs: Vec<Range<usize>>) -> Vec<Range<usize>> {
 }
 
 /// What:
+///     `fn only_answered(tracks, removed, unanswered) -> Vec<Range<usize>>` takes the planned removals apart and
+///     keeps,
+///     as runs of positions again,
+///     only the tracks the drive answered about.
+///     `Range<usize>` is "from this position up to,
+///     not including,
+///     that one".
+/// Why:
+///     Only an answer takes a track off the list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function onlyAnswered(tracks: string[], removed: [number, number][], unanswered: string[]): [number, number][]
+/// ```
+fn only_answered(
+    tracks: &[PathBuf],
+    removed: Vec<Range<usize>>,
+    unanswered: &[PathBuf],
+) -> Vec<Range<usize>> {
+    if unanswered.is_empty() {
+        return removed;
+    }
+    let mut kept: Vec<Range<usize>> = Vec::new();
+    for run in removed {
+        for index in run {
+            // `&` lends the track to the question.
+            if crate::drive_answer::without_answer(&tracks[index], unanswered) {
+                continue;
+            }
+            // What:     `match kept.last_mut() { Some(last) if last.end == index => ..., _ => ... }` looks at the last
+            //           run, borrowed for changing; `index..index + 1` is a run of one position.
+            // Why:      Neighbouring positions stay one run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const last = kept.at(-1); if (last?.[1] === index) last[1] = index + 1; else kept.push([index, index + 1]);
+            // ```
+            match kept.last_mut() {
+                Some(last) if last.end == index => last.end = index + 1,
+                _ => kept.push(index..index + 1),
+            }
+        }
+    }
+    return kept;
+}
+
+/// What:
 /// `pub(crate) fn plan_changes(tracks, root, dirty, disk) -> Plan` plans the queue edits for the named paths.
 /// Its full signature is `(tracks: &[PathBuf], root: &Path, dirty: &DirtyPaths, disk: &dyn Disk) -> Plan`;
 /// every parameter is a borrow,
@@ -959,6 +1025,7 @@ pub(crate) fn plan_changes(
         disk,
         plan: Plan::default(),
         walked_until: None,
+        unanswered: Vec::new(),
     };
     // What:     `for (path, structural) in dirty.sorted() { planner.visit(&path, structural); }` visits each named path. The loop
     //           variable is a tuple taken apart into two names, and `&path` lends the owned path to `visit`.
@@ -978,6 +1045,7 @@ pub(crate) fn plan_changes(
     // ```ts
     // const plan: Plan = planner.plan;
     // ```
+    let unanswered: Vec<PathBuf> = planner.unanswered;
     let mut plan: Plan = planner.plan;
     // What:     `plan.removed = merge_runs(plan.removed);` replaces the removed runs by the joined runs. The old value moves into
     //           the function and the answer is stored back.
@@ -988,6 +1056,8 @@ pub(crate) fn plan_changes(
     // plan.removed = mergeRuns(plan.removed);
     // ```
     plan.removed = merge_runs(plan.removed);
+    // A track below a path that gave no answer stays listed. `&` lends the lists.
+    plan.removed = only_answered(tracks, plan.removed, &unanswered);
     // What:     `crate::walk_order::sort_in_walk_order(root, &mut plan.added);` sorts the new tracks in walk order
     //           below the root. The function carries the root with each path while the standard sort orders them.
     // Why:      The queue is rebuilt by placing the additions in order.

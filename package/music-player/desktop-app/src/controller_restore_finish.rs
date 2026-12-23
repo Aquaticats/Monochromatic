@@ -116,7 +116,7 @@ impl Controller {
         id: u64,
         tracks: Vec<PathBuf>,
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
-        ended_without_error: bool,
+        unanswered: Vec<PathBuf>,
     ) {
         if !self.restore_matches(id) {
             return;
@@ -124,8 +124,13 @@ impl Controller {
         let Some(run) = self.restore_run.take() else {
             return;
         };
+        let mut tracks: Vec<PathBuf> = tracks;
         if let Some(root) = self.source_root.clone() {
-            self.submit_plain_look(&root, observed, ended_without_error);
+            // The saved track stays in the list when the walk could not ask about it, so it is not stopped.
+            // `.as_slice()` lends the one-or-no-element list made from the saved path.
+            let saved: Vec<PathBuf> = run.selected_for_restore.iter().cloned().collect();
+            crate::drive_answer::keep_what_gave_no_answer(&root, saved.as_slice(), &mut tracks, &unanswered);
+            self.submit_plain_look(&root, observed, unanswered.is_empty());
         }
         // What:     Keep the run's event receiver when its first-album notice still waits for the keystore answer.
         // Why:      the walk's end may arrive first, and the notice must still follow the answer without delaying this finish.

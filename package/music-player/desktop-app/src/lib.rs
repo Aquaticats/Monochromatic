@@ -821,6 +821,14 @@ pub(crate) mod scan_stream;
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
 pub(crate) mod folder_listing;
 
+/// `pub(crate) mod drive_answer;` whether a failure from a drive says that nothing is there (`src/drive_answer.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as driveAnswer from './drive_answer';
+/// ```
+pub(crate) mod drive_answer;
+
 /// Synthetic libraries for the scale tests (`src/scale_library_tests.rs`),
 /// compiled for tests only.
 #[cfg(test)]
