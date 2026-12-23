@@ -215,9 +215,9 @@ impl Controller {
         &mut self,
         path: &std::path::Path,
     ) {
-        let previous = self.listening_loaded_path.replace(path.to_path_buf());
-        if let Some(previous) = previous
-            && previous != path
+        let last_loaded = self.listening_loaded_path.replace(path.to_path_buf());
+        if let Some(old_path) = last_loaded
+            && old_path != path
         {
             self.schedule_listening_state_write(true);
         }

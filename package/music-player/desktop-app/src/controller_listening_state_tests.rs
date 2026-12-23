@@ -281,7 +281,7 @@ fn two_libraries_opened_in_turn_each_come_back_to_its_own_track() {
         select: None,
         play: false,
     });
-    wait_until(&mut controller, |c| return c.queue.current_path() == None && c.queue.tracks().len() == 2 || c.queue.current_path() == Some(&lib_b.join("b1.flac")), "b list");
+    wait_until(&mut controller, |c| return (c.queue.current_path().is_none() && c.queue.tracks().len() == 2) || c.queue.current_path() == Some(&lib_b.join("b1.flac")), "b list");
     assert_eq!(controller.queue.current_path(), None, "b had no saved track yet");
     controller.handle_command(Command::Restore {
         root: lib_b.clone(),
@@ -509,12 +509,12 @@ fn a_newer_format_or_damaged_start_is_left_alone_and_the_session_fallback_counts
             // Find the writer number already present in the app folder's lock file names.
             let mut number = None;
             for entry in std::fs::read_dir(&app).expect("app folder") {
-                let entry = entry.expect("entry");
-                let name = entry.file_name().to_string_lossy().into_owned();
-                if let Some(rest) = name.strip_prefix("writer-number-").and_then(|r| return r.strip_suffix(".lock")) {
-                    if let Ok(value) = u64::from_str_radix(rest, 16) {
-                        number = Some(value);
-                    }
+                let item = entry.expect("entry");
+                let name = item.file_name().to_string_lossy().into_owned();
+                if let Some(rest) = name.strip_prefix("writer-number-").and_then(|r| return r.strip_suffix(".lock"))
+                    && let Ok(value) = u64::from_str_radix(rest, 16)
+                {
+                    number = Some(value);
                 }
             }
             number.expect("writer number lock")
@@ -585,12 +585,12 @@ fn a_clock_set_back_still_ranks_the_newer_write_later() {
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
     let mut times: Vec<i128> = Vec::new();
     for entry in std::fs::read_dir(&cache_folder).expect("cache") {
-        let entry = entry.expect("entry");
-        let name = entry.file_name();
+        let item = entry.expect("entry");
+        let name = item.file_name();
         if let Some(parsed) = parse_file_name(&name)
             && parsed.kind == FileKind::ListeningState
         {
-            let file = std::fs::File::open(entry.path()).expect("open");
+            let file = std::fs::File::open(item.path()).expect("open");
             let outcome = read_records(&file, |record| {
                 if let truepeak_core::appended_records::Record::ListeningState(state) = record {
                     times.push(state.written_at_nanos);
