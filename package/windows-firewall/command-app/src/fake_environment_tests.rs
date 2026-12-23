@@ -199,6 +199,7 @@ impl FakeEnvironment {
                 on_path: true,
                 firewall_on: true,
                 firewall_kept_off_by_policy: false,
+                adopted_decisions: 0,
             }),
             setup_steps_seen: Vec::new(),
             new_ids: 0,

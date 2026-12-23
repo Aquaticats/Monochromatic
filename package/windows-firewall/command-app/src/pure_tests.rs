@@ -270,6 +270,30 @@ fn simple_other(name: &str) -> OtherRule {
     };
 }
 
+/// What:
+///     `elevated_uninstall_refuses_a_path_to_delete` proves the raised removal takes no folder path.
+/// Why:
+///     A path from the unprivileged side could point at another person's profile and be deleted with raised rights.
+#[test]
+fn elevated_uninstall_refuses_a_path_to_delete() {
+    let folder = WindowsPath::new(r"C:\Program Files\wfwc");
+    let with_path = r#"{"kind":"uninstall","keep_decisions":true,"person_folder":"C:\\Users\\someone\\AppData\\Local\\wfwc"}"#;
+    assert!(
+        decode_elevated_action(with_path).is_none(),
+        "an elevated removal carrying a folder path must be refused"
+    );
+    let plain = r#"{"kind":"uninstall","keep_decisions":true}"#;
+    let decoded = decode_elevated_action(plain).expect("plain removal decodes");
+    assert!(matches!(
+        decoded,
+        ElevatedAction::Uninstall {
+            keep_decisions: true,
+            ..
+        }
+    ));
+    assert_eq!(validate_elevated_action(&decoded, &folder), None);
+}
+
 #[test]
 fn elevated_setup_checks_its_folder_and_step_count() {
     let folder = WindowsPath::new(r"C:\Program Files\wfwc");

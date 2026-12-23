@@ -217,13 +217,26 @@ pub(super) const ANCESTOR_REPLACE_MASK: u32 =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function dataFolder(): string { return path.join(process.env.ProgramData ?? "C:\\ProgramData", "wfwc"); }
+/// function dataFolder(): string { return path.join(knownFolder('ProgramData'), "wfwc"); }
 /// ```
 pub fn data_folder() -> PathBuf {
-    return std::env::var_os("ProgramData")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| return PathBuf::from(r"C:\ProgramData"))
+    return wfwc_windows_access::program_data_folder()
+        .unwrap_or_else(|_| return PathBuf::from(r"C:\ProgramData"))
         .join("wfwc");
+}
+
+/// What:
+///     `program_files_folder` returns the machine-wide Program Files folder from Windows itself.
+/// Why:
+///     The service and takeover choose the install folder from it and must not take a user-set variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programFilesFolder(): string { return knownFolder('Program Files'); }
+/// ```
+pub(crate) fn program_files_folder() -> PathBuf {
+    return wfwc_windows_access::program_files_folder()
+        .unwrap_or_else(|_| return PathBuf::from(r"C:\Program Files"));
 }
 
 /// What:

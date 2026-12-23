@@ -79,15 +79,19 @@ use crate::screen::rows::{
     numbered_prefix,
 };
 /// What:
-///     `crate::screen::text::display_width` measures the numbered prefix's columns.
+///     `crate::screen::text::{ display_width, format_plural }` measure columns and speak a count in the right number.
 /// Why:
-///     A wrapped step continues under its own text after the number.
+///     A wrapped step continues under its own number,
+///     and setup says how many kept decisions came back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { displayWidth } from './text.ts';
+/// import { displayWidth, formatPlural } from './text.ts';
 /// ```
-use crate::screen::text::display_width;
+use crate::screen::text::{
+    display_width,
+    format_plural,
+};
 
 /// What:
 ///     `setup_step_label` writes one setup step as the plan lists it.
@@ -263,6 +267,16 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
         lines.push(Line::plain("  The word wfwc works in every new terminal."));
     } else {
         lines.push(Line::plain("  The word wfwc does not work in terminals."));
+    }
+    if holds.adopted_decisions > 0 {
+        let back_word: String = format_plural(
+            holds.adopted_decisions,
+            "kept decision is back",
+            "kept decisions are back",
+        );
+        lines.push(Line::plain(&format!(
+            "  Your {back_word} in Windows Firewall."
+        )));
     }
     if holds.firewall_on {
         lines.push(Line::plain("  Windows Firewall is on."));

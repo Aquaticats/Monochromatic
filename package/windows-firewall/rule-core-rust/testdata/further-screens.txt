@@ -272,6 +272,15 @@
   The word wfwc works in every new terminal.
   Windows Firewall is on.
 
+=== wfwc setup, kept decisions came back
+  wfwc is set up.
+  The programs are in C:\Program Files\wfwc.
+  The background service is installed and running.
+  wfwc remembers what Windows stops.
+  The word wfwc works in every new terminal.
+  Your 2 kept decisions are back in Windows Firewall.
+  Windows Firewall is on.
+
 === Changing how long one of your own answers lasts
   Blocked: C:\Program Files\Adobe will now last 1 hour.
   Until now it lasted until you change it.

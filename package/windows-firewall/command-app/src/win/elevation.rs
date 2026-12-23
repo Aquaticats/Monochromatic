@@ -471,31 +471,10 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
 /// function launchUninstall(keepDecisions: boolean): Result<ElevatedResult, string>
 /// ```
 pub fn launch_uninstall(keep_decisions: bool) -> Result<ElevatedResult, String> {
-    let person_folder: Option<String> = person_wfwc_folder();
     let action: ElevatedAction = ElevatedAction::Uninstall {
         keep_decisions,
-        person_folder,
     };
     return launch_elevated(&action);
-}
-
-/// What:
-///     `person_wfwc_folder` returns this person's own wfwc folder under LocalAppData.
-/// Why:
-///     An elevated copy runs as another account and needs the path to delete the invoking person's folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function personWfwcFolder(): string | undefined
-/// ```
-fn person_wfwc_folder() -> Option<String> {
-    let base: std::ffi::OsString = std::env::var_os("LOCALAPPDATA")?;
-    return Some(
-        std::path::PathBuf::from(base)
-            .join("wfwc")
-            .to_string_lossy()
-            .into_owned(),
-    );
 }
 
 /// What:
