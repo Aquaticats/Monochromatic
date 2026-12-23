@@ -80,6 +80,12 @@ git log --format=%s
   exit 0,
   the typed message in `git log`,
   and no refusal of `git` or its editor in the audit log in the minute after.
+- At 2026-12-23T15:54:04-05:00,
+  through the same kind of terminal and in one repository in each of the two places:
+  `git config --edit` saved a new key,
+  `git rebase --interactive HEAD~1` dropped the commit whose line was changed to `drop`,
+  and the edit step of `git add --patch` staged the edited line while the file kept its own.
+  The audit log gained no refusal of `git` or its editor.
 
 ## Verified workarounds
 
@@ -127,9 +133,9 @@ so opening another file from inside that Helix and saving it is refused.
 An editor started by a program that sets `GIT_EDITOR`,
 as Claude Code does with `true`,
 ignores `core.editor`.
-Only a commit message was tried;
-an interactive rebase,
-`git config --edit` and the edit step of `git add --patch` have rules and no run.
+Saving `~/.gitconfig` from `git config --global --edit` was left untried,
+because the only file that rule matches is the account's real one;
+opening it works.
 
 ## What does not work
 
