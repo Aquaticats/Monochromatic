@@ -1435,8 +1435,14 @@ because pages need every name.
 A restore lists the saved track's page first.
 
 The walk uses the file type of each directory entry and calls `is_file` only for symlinks.
-A `stat` per file made the walk of 1,000,000 files take 10.6 seconds instead of 1.4 on a warm cache,
+For each audio file it also reads size and times (`folder_listing.rs`),
+which the peak cache's locks and lookups need.
+That is one `stat` per file:
+it once made the walk of 1,000,000 files take 10.6 seconds instead of 1.4 on a warm cache,
 and 55 seconds on the one cold run measured.
+Once the cache lies in the music folder,
+[the list comes from its file](../../../doc/planning/music-player-cache-in-the-music-folder.md)
+and nothing waits for the walk.
 The file watcher registers its recursive watch on its own thread (28 to 45 seconds at 1,000,000 files,
 where it used to run before the walk on the engine thread) and ignores open and close events,
 which the walk itself raises.
