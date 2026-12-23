@@ -35,6 +35,7 @@ use crate::campaign_record_json::{
     JsObject,
     JsValue,
 };
+/// Import the evidence writer that appends one final newline.
 use crate::campaign_record_json_write::evidence_json;
 /// What:
 ///  `read_json_value` reads the plan list and treats any failure as an unknown plan.

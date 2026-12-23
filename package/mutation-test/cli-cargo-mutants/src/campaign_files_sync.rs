@@ -129,6 +129,15 @@ pub enum SyncRunFailure {
     },
 }
 
+/// What:
+///  `impl SyncRunFailure` renders a runner failure as JavaScript `String(error)`.
+/// Why:
+///  The wrapper diagnostic embeds the cause with its JavaScript class name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error);
+/// ```
 impl SyncRunFailure {
     /// What:
     ///  `js_string(&self) -> String` renders the failure as JavaScript `String(error)`.

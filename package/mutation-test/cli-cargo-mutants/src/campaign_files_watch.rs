@@ -84,6 +84,15 @@ pub struct DirectoryWatch {
     state: Arc<WatchState>,
 }
 
+/// What:
+///  `impl DirectoryWatch` waits for the first directory change and closes the watch.
+/// Why:
+///  A caller races the change against its own bounded re-check timer and stops the watch when done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await watch.changed; watch.close();
+/// ```
 impl DirectoryWatch {
     /// What:
     ///  `changed(&self)` returns a future that settles on the first change and stays pending otherwise.
@@ -164,6 +173,15 @@ impl DirectoryWatch {
     }
 }
 
+/// What:
+///  Closes the directory watch when its value leaves scope.
+/// Why:
+///  A scope guard behaves like TypeScript `using`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [Symbol.dispose](): void { close(); }
+/// ```
 impl Drop for DirectoryWatch {
     /// What:
     ///  Closes the directory watch when its value leaves scope.

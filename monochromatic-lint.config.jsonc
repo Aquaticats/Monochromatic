@@ -373,6 +373,24 @@
       },
     },
   },
+  // The captured reference crates are inputs to the mutation package's module scanner, not source of ours:
+  // their text is the frozen oracle recorded at the TypeScript commit, so it keeps no rustdoc of its own,
+  // and `glob-import-crate/src/consumer.rs` carries its test inline on purpose for the test-scope fixtures.
+  // Every other Rust rule still judges these crates.
+  {
+    "name": "quoted-rust-captured-scanner-fixtures",
+    "files": [
+      "package/mutation-test/cli-cargo-mutants/fixtures/rust-module-scanner/crates/**/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+      "rust/tests-in-sidecars": {
+        "severity": "off",
+      },
+    },
+  },
   // Scope of the incumbent Rust gate, not a rule judgement. `package/git-policy/cli/src/native` was
   // checked only by the manual `native:lint:rust` task, which the gate never ran (see
   // doc/handover/cli-git-native-policy-engine.md, section "The repository's Rust linter is not part of

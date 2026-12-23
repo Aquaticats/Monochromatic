@@ -87,6 +87,15 @@ fn is_directory(path: &str) -> bool {
     };
 }
 
+/// What:
+///  `impl CampaignLock` releases the claim and legacy kernel lock of one campaign.
+/// Why:
+///  Callers give the campaign directory back exactly once through this method or drop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await hold.lock[Symbol.asyncDispose]();
+/// ```
 impl CampaignLock {
     /// What:
     ///  `release(&mut self)` drops the kernel lock and rewrites the claim as released.
@@ -146,6 +155,15 @@ impl CampaignLock {
     }
 }
 
+/// What:
+///  Releases a still-held campaign lock when the value leaves scope.
+/// Why:
+///  Every early return gives the claim back like TypeScript `await using`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async [Symbol.asyncDispose]() { await release(); }
+/// ```
 impl Drop for CampaignLock {
     /// What:
     ///  Releases a still-held campaign lock when the value leaves scope.

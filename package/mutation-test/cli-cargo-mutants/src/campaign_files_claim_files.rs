@@ -36,6 +36,7 @@ use crate::claim_identity_record::{
 };
 /// Import filesystem calls and explicit open flags.
 use std::fs;
+/// Import explicit open options for private claim creation.
 use std::fs::OpenOptions;
 /// Import the bounded read and write traits.
 use std::io::{
