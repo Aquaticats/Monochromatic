@@ -119,6 +119,40 @@ pants --no-pantsd export-codegen //package/music-player/android-app:run.release
   installs it on every attached device,
   and launches `MainActivity` on each device.
 
+## Cold start
+
+The launcher theme `Theme.MusicPlayer` paints the system starting window and,
+on API 31 and later,
+the splash screen
+with the player's own canvas:
+`@color/player_canvas` is white in light and pure black in dark,
+matching the
+`PlayerTheme` canvas (D34,
+D41).
+The splash icon is `@mipmap/ic_launcher`.
+
+Until `PlaybackService` binds,
+`MainActivity` draws `startingPlayerContent`
+([`StartingPlayer.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/StartingPlayer.kt)),
+the real player layout
+over an empty `PlayerContentModel`,
+so the first frame has the player's shape instead of a starting gate.
+While the
+library loads the empty-library notice stays off the player's frame.
+`deleteLegacyAnalysisChannel` runs on the IO
+dispatcher after `onCreate` instead of before the first frame.
+
+The manifest marks the application `<profileable android:shell="true" />`,
+and
+[`app/src/main/baseline-prof.txt`](app/src/main/baseline-prof.txt) and [`app/src/main/startup-prof.txt`](app/src/main/startup-prof.txt)
+carry the methods one cold start of the release app executed,
+recorded with `am start-activity --start-profiler` and
+mapped back through the R8 mapping.
+AGP packs them with the library profiles through
+`androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
+so an APK installed outside a store is compiled
+as well.
+
 ## Test
 
 ```bash

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player's own canvas color in the dark scheme. -->
+<resources>
+    <color name="player_canvas">#FF000000</color>
+</resources>

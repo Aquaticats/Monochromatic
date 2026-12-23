@@ -33,8 +33,8 @@
 //     Each playback pair shares one line when it fits and wraps as a complete group when
 //     the window narrows.
 //     Tap a track to play; tap the playing track to pause/resume.
-//   - `startingGate`/`loadingNotice`: small placeholder/notice
-//     screens. `seekRow`/`volumeRow`/`sourceActionRow`/
+//   - `startingPlayerContent`: the player's own frame while the playback service binds, and
+//     the empty-library notice. `seekRow`/`volumeRow`/`sourceActionRow`/
 //     `settingsPage`/`trackPager`/`trackRow`: pieces of the player screen.
 //   - `formatTime`: format a seconds value as `m:ss`.
 // ============================================================================
@@ -277,16 +277,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 // ```
 import androidx.compose.foundation.layout.padding
 
-// What:     `import androidx.compose.foundation.layout.size` pulls in the `size` MODIFIER
-//           (fix a composable's width and height).
-// Why:      The loading spinner uses `Modifier.size(20.dp)`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { size } from "androidx/compose/foundation/layout";
-// ```
-import androidx.compose.foundation.layout.size
-
 // What:     `import androidx.compose.foundation.layout.WindowInsets` describes the insets the screen pads for.
 // Why:      The Scaffold passes no insets to the production content, which pads its own status and navigation bars.
 //
@@ -363,16 +353,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-
-// What:     `import androidx.compose.material3.CircularProgressIndicator` pulls in the
-//           spinner composable.
-// Why:      `loadingNotice` shows a `CircularProgressIndicator`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { CircularProgressIndicator } from "androidx/compose/material3";
-// ```
-import androidx.compose.material3.CircularProgressIndicator
 
 // What:     `import androidx.compose.material3.Scaffold` pulls in `Scaffold`, a Material
 //           layout shell that supplies system-bar inset padding to its content lambda.
@@ -1107,8 +1087,13 @@ class MainActivity : ComponentActivity() {
         // ```
         Log.i(LOG_TAG, "MainActivity.onCreate")
         // Drop the notification channel of builds before D107 on every launch, because an upgrade after the first
-        // analysis finished never starts the sweep service that would otherwise do it.
-        deleteLegacyAnalysisChannel(this)
+        // analysis finished never starts the sweep service that would otherwise do it. The channel deletion is a
+        // binder call to the notification service, so it follows the first frame off the main thread.
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                deleteLegacyAnalysisChannel(this@MainActivity)
+            }
+        }
         // The one-time parallel true-peak index starts from the `onAudioGranted` callback that `appRoot` receives,
         // once a music source is readable, because a start here on a first launch finds no library before access.
         // Ask for the notification permission once, when the analysis that just started reports its first total.
@@ -1228,15 +1213,15 @@ class MainActivity : ComponentActivity() {
                     // );
                     // ```
                     if (controller == null) {
-                        // What:     `startingGate()` calls the placeholder composable shown
-                        //           while binding.
-                        // Why:      Show "Starting..." until the service binds.
+                        // What:     `startingPlayerContent(libraryName = libraryDisplayName(heldFolderName))` draws
+                        //           the real player chrome with an empty model while the service binds.
+                        // Why:      The first frame already shows the player's shape instead of an empty gate.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // <startingGate/>
+                        // <StartingPlayerContent libraryName={libraryDisplayName(heldFolderName)}/>
                         // ```
-                        startingGate()
+                        startingPlayerContent(libraryName = libraryDisplayName(heldFolderName))
                     } else {
                         // What:     `appRoot(controller = controller, onAudioGranted = { binder?.ensureLibraryLoaded()
                         //           }, onChooseFolder = { folderPicker.launch(null) },)`
@@ -1800,64 +1785,6 @@ private fun appRoot(
     )
 }
 
-// What:     `@Composable` marks the next function as a Compose component.
-// Why:      `startingGate` is a UI component.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // (component function)
-// ```
-@Composable
-// What:     `private fun startingGate() { ... }` declares a private no-arg composable.
-// Why:      Brief placeholder shown while the activity binds to `PlaybackService`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function startingGate() { ... }
-// ```
-/**
- * Defines starting gate behavior for this music-player component; the TypeScript-oriented notes above explain
- * its call shape and effects.
- */
-private fun startingGate() {
-    // What:     `Column( modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement =
-    //           Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment =
-    //           Alignment.CenterHorizontally, ) { ... }`
-    //           calls the `Column` layout composable with named args and a trailing-lambda
-    //           child. `Modifier.fillMaxSize().padding(24.dp)` is a chained modifier (fill the
-    //           screen, then 24dp padding; `24.dp` is the `dp` extension on the literal).
-    //           `Arrangement.spacedBy(12.dp, Alignment.CenterVertically)` spaces children 12dp
-    //           apart, centered vertically; `Alignment.CenterHorizontally` centers them across.
-    // Why:      Center the "Starting..." text on screen.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // <Column
-    //   modifier={Modifier.fillMaxSize().padding(dp(24))}
-    //   verticalArrangement={Arrangement.spacedBy(dp(12), Alignment.CenterVertically)}
-    //   horizontalAlignment={Alignment.CenterHorizontally}
-    // >
-    //   <Text>Starting Music Player...</Text>
-    // </Column>
-    // ```
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // What:     `Text("Starting Music Player...")` renders the placeholder text.
-        // Why:      Tell the user the app is starting.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <Text>Starting Music Player...</Text>
-        // ```
-        Text("Starting Music Player...")
-    }
-}
-
 /** Holds live seek position and duration sampled from current controller. */
 internal data class PlaybackProgress(
     /** Stores elapsed playback seconds. */
@@ -1918,9 +1845,9 @@ fun playerScreen(
                 emptyNotice = { state ->
                     if (state.queueSize == 0) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (state.loading) {
-                                loadingNotice()
-                            } else {
+                            // While the library loads the player's own frame stays visible, because a normal launch
+                            // must not show a loading screen over it.
+                            if (!state.loading) {
                                 Text("No music found in your audio library.")
                             }
                         }
@@ -1928,65 +1855,5 @@ fun playerScreen(
                 },
             )
         }
-    }
-}
-
-// What:     `@Composable` marks the next function as a Compose component.
-// Why:      `loadingNotice` is a UI component.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // (component function)
-// ```
-@Composable
-// What:     `private fun loadingNotice() { ... }` declares a private no-arg composable.
-// Why:      Shown while a library load or folder scan runs: a spinner and a short loading
-//           line.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function loadingNotice() { ... }
-// ```
-/**
- * Defines loading notice behavior for this music-player component; the TypeScript-oriented notes above explain
- * its call shape and effects.
- */
-private fun loadingNotice() {
-    // What:     `Row( verticalAlignment = Alignment.CenterVertically, horizontalArrangement =
-    //           Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp), ) { ... }`
-    //           lays the spinner and text on one centered line, 12dp apart, with vertical
-    //           padding.
-    // Why:      Put the spinner next to its label.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // <Row
-    //   verticalAlignment={Alignment.CenterVertically}
-    //   horizontalArrangement={Arrangement.spacedBy(dp(12))}
-    //   modifier={Modifier.padding({ vertical: dp(12) })}
-    // > ... </Row>
-    // ```
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.padding(vertical = 12.dp),
-    ) {
-        // What:     `CircularProgressIndicator(modifier = Modifier.size(20.dp))` renders a 20dp
-        //           spinner.
-        // Why:      Show indeterminate progress.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <CircularProgressIndicator modifier={Modifier.size(dp(20))}/>
-        // ```
-        CircularProgressIndicator(modifier = Modifier.size(20.dp))
-        // What:     `Text("Loading your library…")` shows the loading line.
-        // Why:      Tell the user the library is loading.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <Text>Loading your library…</Text>
-        // ```
-        Text("Loading your library…")
     }
 }

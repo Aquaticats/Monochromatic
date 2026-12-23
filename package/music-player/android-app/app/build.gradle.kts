@@ -315,6 +315,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.core:core-ktx:1.19.1")
+    // Installs the APK's baseline profile on first launch, so an installation outside a store is compiled too.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
     // Jetpack WindowManager reports the window's FoldingFeature (a vertical fold or hinge, its bounds and occlusion),
     // which D110 names as the crease source. The Compose BOM does not manage it. 1.5.1 is the newest stable release of
     // the 1.5.0 line Compose UI already resolves transitively (see `:app:dependencies --configuration
