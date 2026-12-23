@@ -13,15 +13,77 @@
 use crate::module_index_text_units::compare_utf16;
 /// Import the file reader and narrow records.
 use crate::source_move_index_files_and_paths::read_text_or_missing;
+/// What:
+///  `LIBRARY_SENTENCE_PREFIX` and `LIBRARY_SENTENCE_SUFFIX` are the words the crate root wraps a library folder's sentence in.
+///  Its sibling `SourceMoveIndexError` is the refusal this reader returns.
+/// Why:
+///  the shelf index text is written with the same library sentence the crate root carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = LIBRARY_SENTENCE_PREFIX + name + LIBRARY_SENTENCE_SUFFIX;
+/// ```
 use crate::source_move_index_types::{
     LIBRARY_SENTENCE_PREFIX,
     LIBRARY_SENTENCE_SUFFIX,
     SourceMoveIndexError,
 };
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder,
+///  module and shelf.
+///  Its sibling `PlacementAnswer` holds every placement of one read.
+/// Why:
+///  the shelf index is written from the placements that land on that shelf.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: FilePlacement = answer.placements[0];
+/// ```
 use crate::source_placement::FilePlacement;
+/// What:
+///  `TheGroupOfEachTargetFolder` is the recorded group of every target folder a move writes to.
+///  Its sibling `FilePlacement` carries one file's shelf rather than each folder's group.
+/// Why:
+///  each shelf index sentence is chosen from the group record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group: TheGroupOfEachTargetFolder = { ... };
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// What:
+///  `BTreeMap` is a sorted map from one shelf name to its index text.
+///  Its sibling `HashMap` would give those shelves no stable order.
+/// Why:
+///  the shelf indexes are collected keyed by shelf name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const texts = new Map<string, string>();
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of child names a shelf index lists.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  each child is listed once in the shelf index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const children = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root as a borrowed path for the one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The child declaration one shelf index line writes,
