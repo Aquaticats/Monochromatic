@@ -15,9 +15,16 @@ use super::*;
 /// import { Expiry, PortProtocol } from 'wfwc_rule_core';
 /// ```
 use crate::data::ServiceData;
+use crate::other_rule::firewall_rule_from_other;
+use crate::reconcile::FirewallPlan;
 use wfwc_rule_core::{
+    Action,
     Expiry,
     PortProtocol,
+    PresentFile,
+    Rule,
+    Target,
+    WindowsPath,
 };
 /// What:
 ///     `wfwc_service_messages::{ OtherRule, RefusalProtocol, SeenTarget }` build request values.
@@ -29,10 +36,14 @@ use wfwc_rule_core::{
 /// import { OtherRule, RefusalProtocol, SeenTarget } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
+    AnswersView,
     OtherRule,
     RefusalProtocol,
+    Reply,
+    Request,
     SeenTarget,
 };
+use wfwc_windows_access::FirewallRule;
 
 /// Builds one program answer for the test file.
 fn program_answer(id: &str) -> Rule {
@@ -161,7 +172,7 @@ fn empty_id_or_wrong_target_is_refused() {
         },
         Expiry::Forever,
     );
-    let outcome: ChangeOutcome = core.apply_change(
+    let wrong_outcome: ChangeOutcome = core.apply_change(
         &Request::PutAnswer {
             seen: seen_program(None),
             answer: wrong,
@@ -172,7 +183,7 @@ fn empty_id_or_wrong_target_is_refused() {
         100,
         1,
     );
-    assert!(matches!(outcome.reply, Reply::Refused { .. }));
+    assert!(matches!(wrong_outcome.reply, Reply::Refused { .. }));
 }
 
 /// Putting a folder answer scans its programs once and reports how many it holds.
@@ -305,14 +316,8 @@ fn delete_answer_and_undo_restores_exact_list() {
     );
     assert!(matches!(ok.reply, Reply::Changed { .. }));
     assert!(core.data.rules.is_empty());
-    let undo: ChangeOutcome = core.apply_change(
-        &Request::Undo,
-        &ObservedTarget::Missing,
-        None,
-        &[],
-        130,
-        1,
-    );
+    let undo: ChangeOutcome =
+        core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 130, 1);
     assert!(matches!(undo.reply, Reply::Undone));
     assert_eq!(core.data.rules, vec![answer]);
 }
@@ -354,14 +359,8 @@ fn change_answer_keeps_id_and_replaces() {
 #[test]
 fn undo_missing_and_late_cases() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    let none: ChangeOutcome = core.apply_change(
-        &Request::Undo,
-        &ObservedTarget::Missing,
-        None,
-        &[],
-        100,
-        1,
-    );
+    let none: ChangeOutcome =
+        core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 100, 1);
     assert!(matches!(none.reply, Reply::NothingToUndo));
     let mut data: ServiceData = ServiceData::new();
     data.rules.push(program_answer("answer-1"));
@@ -372,14 +371,8 @@ fn undo_missing_and_late_cases() {
         },
     });
     let mut late_core: ServiceCore = ServiceCore::new(data);
-    let late: ChangeOutcome = late_core.apply_change(
-        &Request::Undo,
-        &ObservedTarget::Missing,
-        None,
-        &[],
-        161,
-        1,
-    );
+    let late: ChangeOutcome =
+        late_core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 161, 1);
     assert!(matches!(late.reply, Reply::UndoTooLate));
     assert!(late_core.data.undo.is_none());
 }
@@ -447,14 +440,8 @@ fn delete_other_rule_and_undo() {
     let plan: FirewallPlan = ok.plan.expect("a plan exists");
     assert_eq!(plan.removals, vec![plain]);
     assert!(plan.additions.is_empty());
-    let undo: ChangeOutcome = core.apply_change(
-        &Request::Undo,
-        &ObservedTarget::Missing,
-        None,
-        &[],
-        110,
-        1,
-    );
+    let undo: ChangeOutcome =
+        core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 110, 1);
     assert!(matches!(undo.reply, Reply::Undone));
     let undo_plan: FirewallPlan = undo.plan.expect("a plan exists");
     assert_eq!(undo_plan.additions.len(), 1);
@@ -471,8 +458,8 @@ fn change_other_rule_and_refuse_owned() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
     let ok: ChangeOutcome = core.apply_change(
         &Request::ChangeOtherRule {
-            seen: seen.clone(),
-            replacement: replacement.clone(),
+            seen: Box::new(seen.clone()),
+            replacement: Box::new(replacement.clone()),
         },
         &ObservedTarget::Missing,
         None,
@@ -488,7 +475,7 @@ fn change_other_rule_and_refuse_owned() {
     owned.grouping = wfwc_windows_access::WFWC_GROUP.to_string();
     let refused: ChangeOutcome = core.apply_change(
         &Request::DeleteOtherRule {
-            seen: owned.clone(),
+            seen: Box::new(owned.clone()),
         },
         &ObservedTarget::Missing,
         None,
@@ -498,4 +485,33 @@ fn change_other_rule_and_refuse_owned() {
     );
     assert!(matches!(refused.reply, Reply::Refused { .. }));
     let _protocol: RefusalProtocol = RefusalProtocol::Tcp;
+}
+
+/// A folder whose first search failed is refused instead of stored.
+#[test]
+fn folder_answer_without_scan_is_refused() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let answer: Rule = Rule::new(
+        "folder-fail",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Apps"),
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: SeenTarget::Folder {
+                path: WindowsPath::new(r"C:\Apps"),
+            },
+            answer,
+        },
+        &ObservedTarget::Folder,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Refused { .. }));
+    assert!(core.data.rules.is_empty());
 }

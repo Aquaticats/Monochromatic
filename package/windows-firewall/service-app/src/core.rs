@@ -165,15 +165,16 @@ fn present_file_still_needed(
 /// ```ts
 /// class ServiceCore {
 ///   data: ServiceData;
-///   undecided: UndecidedEvent[];
+///   open_question: UndecidedEvent | null;
 ///   noticeChecks: WindowsPath[];
 /// }
 /// ```
+#[derive(Clone)]
 pub struct ServiceCore {
     /// The persistent service state.
     pub data: ServiceData,
-    /// Undecided refusals waiting for a pop-up reader.
-    pub undecided: Vec<UndecidedEvent>,
+    /// The one undecided refusal that may become the open pop-up question.
+    pub open_question: Option<UndecidedEvent>,
     /// Watch roots queued by recent Windows folder notices,
     /// waiting for one scan each.
     pub notice_checks: Vec<WindowsPath>,
@@ -194,7 +195,7 @@ impl ServiceCore {
         // `Self { ... }` builds the core with the loaded data and empty queues.
         return Self {
             data,
-            undecided: Vec::new(),
+            open_question: None,
             notice_checks: Vec::new(),
         };
     }
@@ -343,6 +344,7 @@ impl ServiceCore {
     /// ```
     pub fn stopped_view(&self) -> StoppedView {
         return StoppedView {
+            left_out_count: self.data.stopped.left_out_count,
             recording: self.data.recording,
             today: self.data.stopped.day.clone(),
             entries: self.data.stopped.entries.clone(),

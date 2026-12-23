@@ -70,7 +70,7 @@ fn hammering_program_is_one_entry_and_one_question() {
     }
     assert_eq!(core.data.stopped.entries.len(), 1);
     assert_eq!(core.data.stopped.entries[0].refused_count, 5);
-    assert_eq!(core.undecided.len(), 1);
+    assert!(core.open_question.is_some());
     assert_eq!(
         core.record_refusal(
             &refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:01Z"),
@@ -124,7 +124,7 @@ fn stored_program_answer_hides_refusal() {
     );
     assert_eq!(outcome, RefusalOutcome::Explained);
     assert!(core.data.stopped.entries.is_empty());
-    assert!(core.undecided.is_empty());
+    assert!(core.open_question.is_none());
 }
 
 /// An incoming refusal on a port answer with the same protocol is hidden,
@@ -134,7 +134,7 @@ fn port_answer_hides_matching_protocol_only() {
     let mut data: ServiceData = ServiceData::new();
     data.rules.push(Rule::new(
         "p1",
-        Action::Allow,
+        Action::Block,
         Target::Port {
             port: 25565,
             protocol: PortProtocol::Udp,
@@ -183,8 +183,8 @@ fn adding_answer_prunes_listed_refusal() {
     ));
     core.prune_explained(100, 1);
     assert!(core.data.stopped.entries.is_empty());
-    assert!(core.undecided.is_empty());
-    assert!(core.take_undecided().is_none());
+    assert!(core.open_question.is_none());
+    assert!(core.close_question().is_none());
 }
 
 /// A new date clears the stopped list and keeps only the new day's rows.
@@ -208,9 +208,9 @@ fn date_change_clears_stopped_list() {
     assert_eq!(core.data.stopped.entries[0].refused_count, 1);
 }
 
-/// Taking an undecided event removes it from the queue.
+/// Closing the open question clears it and lets the next one arise.
 #[test]
-fn take_undecided_returns_and_removes() {
+fn close_question_clears_open_question() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
     core.record_refusal(
         &refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:00Z"),
@@ -218,9 +218,9 @@ fn take_undecided_returns_and_removes() {
         100,
         1,
     );
-    let event: UndecidedEvent = core.take_undecided().expect("one event was queued");
+    let event: UndecidedEvent = core.close_question().expect("one event was open");
     assert_eq!(event.port, 443);
-    assert!(core.take_undecided().is_none());
+    assert!(core.close_question().is_none());
 }
 
 /// Ended answers are removed while lasting ones stay.
@@ -262,4 +262,168 @@ fn ended_answers_are_removed() {
     assert!(remove_ended_rules(&mut core, 100, 2));
     assert_eq!(core.data.rules.len(), 1);
     assert_eq!(core.data.rules[0].id, "forever");
+}
+
+/// An older log entry does not overwrite the newest time and address of a stopped row.
+#[test]
+fn older_refusal_does_not_overwrite_newer_time() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    core.record_refusal(
+        &refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:30Z"),
+        "2026-12-22",
+        100,
+        1,
+    );
+    let mut older: RefusedConnection =
+        refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:00Z");
+    older.remote_address = "198.51.100.1".to_string();
+    core.record_refusal(&older, "2026-12-22", 100, 1);
+    let row = &core.data.stopped.entries[0];
+    assert_eq!(row.last_time, "2026-12-22T10:00:30Z");
+    assert_eq!(row.remote_address, "203.0.113.5");
+    assert_eq!(row.refused_count, 2);
+}
+
+/// An ALLOW answer does not explain a refusal;
+/// only one of our BLOCK answers does.
+#[test]
+fn allowed_program_does_not_hide_refusal() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "a1",
+        Action::Allow,
+        Target::Program {
+            path: wfwc_rule_core::WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let outcome: RefusalOutcome = core.record_refusal(
+        &refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:00Z"),
+        "2026-12-22",
+        100,
+        1,
+    );
+    assert_ne!(outcome, RefusalOutcome::Explained);
+    assert_eq!(core.data.stopped.entries.len(), 1);
+}
+
+/// A block limited to another port does not explain a refusal on this port.
+#[test]
+fn block_on_other_port_does_not_hide_refusal() {
+    use wfwc_rule_core::{
+        Limit,
+        PortLimit,
+    };
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "a1",
+        Action::Block,
+        Target::Program {
+            path: wfwc_rule_core::WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: Some(Limit::Port {
+                port: PortLimit {
+                    port: 443,
+                    protocol: PortProtocol::Tcp,
+                },
+            }),
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    assert_ne!(
+        core.record_refusal(
+            &refused_outgoing(r"C:\Apps\ace.exe", 80, "2026-12-22T10:00:00Z"),
+            "2026-12-22",
+            100,
+            1,
+        ),
+        RefusalOutcome::Explained
+    );
+    assert_eq!(
+        core.record_refusal(
+            &refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:01Z"),
+            "2026-12-22",
+            101,
+            1,
+        ),
+        RefusalOutcome::Explained
+    );
+}
+
+/// Many incoming ports knocked by one visitor are one entry with a number of ports.
+#[test]
+fn many_incoming_ports_of_one_program_are_one_entry() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    for port in 1..=3000u16 {
+        let mut connection = refused_incoming(r"C:\Apps\server.exe", port);
+        connection.protocol = ConnectionProtocol::Tcp;
+        core.record_refusal(&connection, "2026-12-22", 100, 1);
+    }
+    assert_eq!(core.data.stopped.entries.len(), 1);
+    assert_eq!(core.data.stopped.entries[0].port_count, 3000);
+}
+
+/// The stopped list stops adding entries at its limit and reports how many were left out.
+#[test]
+fn stopped_list_limit_reports_left_out() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let limit: usize = crate::refusals::MAX_STOPPED_ENTRIES;
+    for index in 0..(limit + 25) {
+        let port: u16 = 10000u16.saturating_add(index as u16);
+        core.record_refusal(
+            &refused_outgoing(r"C:\Apps\many.exe", port, "2026-12-22T10:00:00Z"),
+            "2026-12-22",
+            100,
+            1,
+        );
+    }
+    assert_eq!(core.data.stopped.entries.len(), limit);
+    let view: wfwc_service_messages::StoppedView = core.stopped_view();
+    assert_eq!(view.left_out_count, 25);
+}
+
+/// svchost.exe is never asked about in a pop-up question.
+#[test]
+fn svchost_is_not_asked() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let outcome: RefusalOutcome = core.record_refusal(
+        &refused_outgoing(
+            r"C:\Windows\System32\svchost.exe",
+            443,
+            "2026-12-22T10:00:00Z",
+        ),
+        "2026-12-22",
+        100,
+        1,
+    );
+    assert_ne!(outcome, RefusalOutcome::Queued);
+    assert!(core.open_question.is_none());
+}
+
+/// While one question is open,
+/// another program is not asked.
+#[test]
+fn one_open_question_at_a_time() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    assert_eq!(
+        core.record_refusal(
+            &refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:00Z"),
+            "2026-12-22",
+            100,
+            1,
+        ),
+        RefusalOutcome::Queued
+    );
+    let second: RefusalOutcome = core.record_refusal(
+        &refused_outgoing(r"C:\Apps\beta.exe", 80, "2026-12-22T10:00:01Z"),
+        "2026-12-22",
+        101,
+        1,
+    );
+    assert_eq!(second, RefusalOutcome::Known);
+    assert!(core.open_question.is_some());
 }

@@ -15,13 +15,30 @@
 /// Why:
 ///     A flood of silent clients must not consume unbounded service threads.
 ///
+/// What:
+///     `std::collections::HashMap` counts active connection places per user.
+/// Why:
+///     One user's connection places are capped beside the global cap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: new Map().
+/// ```
+use std::collections::HashMap;
+/// What:
+///     `std::sync::{ Arc, Mutex, atomic, mpsc::Sender }` share counters and the runtime queue.
+/// Why:
+///     Listener and worker threads share connection limits and send events to the runtime.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Shared counters and event sender.
 /// ```
 use std::sync::{
     Arc,
+    Mutex,
     atomic::{
+        AtomicBool,
         AtomicUsize,
         Ordering,
     },
@@ -62,6 +79,26 @@ use std::time::{
 /// ```ts
 /// import { TimedPipe, clientHasRaisedRights, createPipeInstance, refusedMessage, requestAllowedOnChannel, sendReply } from './pipe_connection';
 /// ```
+/// What:
+///     `crate::win::eventlog::error` writes a plain failure when the first pipe instance is refused.
+/// Why:
+///     Another program that made the pipe first must be named in the event log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { error } from './eventlog';
+/// ```
+use crate::win::eventlog;
+/// What:
+///     `crate::win::pipe_connection::{ TimedPipe, client_has_raised_rights, create_pipe_instance, refused_message, request_allowed_on_channel, send_reply }`
+///     are the connected-pipe operations used by the listener and worker.
+/// Why:
+///     The server loop stays in this file and the per-connection code lives in its sibling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TimedPipe, clientHasRaisedRights, createPipeInstance, refusedMessage, requestAllowedOnChannel, sendReply } from './pipe_connection';
+/// ```
 use crate::win::pipe_connection::{
     TimedPipe,
     client_has_raised_rights,
@@ -69,6 +106,21 @@ use crate::win::pipe_connection::{
     refused_message,
     request_allowed_on_channel,
     send_reply,
+};
+/// What:
+///     `crate::win::pipe_io::{ client_user_key, connect_overlapped, drain_before_close }`
+///     connect and identify clients under time limits.
+/// Why:
+///     The listener uses bounded connect and per-user identification.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clientUserKey, connectOverlapped, drainBeforeClose } from './pipe_io';
+/// ```
+use crate::win::pipe_io::{
+    client_user_key,
+    connect_overlapped,
+    drain_before_close,
 };
 /// What:
 ///     `wfwc_service_messages::{ ClientMessage, FrameError, MESSAGE_TIME_LIMIT_SECONDS, PROTOCOL_VERSION, Reply, Request, ServerMessage, decode_client_message, read_frame }`
@@ -105,26 +157,15 @@ use windows::Win32::Foundation::{
     HANDLE,
 };
 /// What:
-///     `windows::Win32::Storage::FileSystem::FlushFileBuffers` drains written reply bytes before close.
+///     `windows::Win32::System::Threading::CreateEventW` creates the listener connect wait event.
 /// Why:
-///     A client must be able to read its complete reply before the pipe instance closes.
+///     Connect waits overlapped with a time limit.
 ///
-/// In TS you'd write (pseudocode):
+/// In TS you’d write (pseudocode):
 /// ```ts
-/// // Native Win32 pipe flush call.
+/// // Native Win32 event creation.
 /// ```
-use windows::Win32::Storage::FileSystem::FlushFileBuffers;
-/// What:
-///     `windows::Win32::System::Pipes::ConnectNamedPipe` waits for the next client on one pipe instance.
-/// Why:
-///     Each listener instance serves one connected client and then hands it to a worker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 named-pipe connect call.
-/// ```
-use windows::Win32::System::Pipes::ConnectNamedPipe;
-
+use windows::Win32::System::Threading::CreateEventW;
 /// What:
 ///     `ChannelKind` names which pipe received a request.
 /// Why:
@@ -155,13 +196,49 @@ pub enum ChannelKind {
 /// ```ts
 /// type PipeJob = { kind: 'pipe'; channel: ChannelKind; request: Request; reply: Sender<Reply> };
 /// ```
+/// What:
+///     `JobReply` is one progress or final reply for a pipe client.
+/// Why:
+///     A long folder search tells the client progress before the final answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type JobReply = { kind: 'progress'; reply: Reply } | { kind: 'final'; reply: Reply };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum JobReply {
+    /// A still-searching progress reply.
+    Progress {
+        /// The progress reply value carrying the found count.
+        reply: Reply,
+    },
+    /// The one final reply that ends the exchange.
+    Final {
+        /// The final reply value for the client.
+        reply: Reply,
+    },
+}
+
+/// What:
+///     `PipeJob` is one decoded client request sent to the runtime loop with a reply sender.
+/// Why:
+///     Only the runtime thread owns the COM apartment and the service state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PipeJob = { kind: 'pipe'; channel: ChannelKind; request: Request; reply: Sender<JobReply>; cancelled: AtomicBool };
+/// ```
 pub struct PipeJob {
     /// The channel that received the request.
     pub channel: ChannelKind,
     /// The decoded request value.
     pub request: Request,
-    /// The one-shot sender the runtime uses to answer this client.
-    pub reply: Sender<Reply>,
+    /// The sender the runtime uses for progress and the final reply.
+    pub reply: Sender<JobReply>,
+    /// Whether the client left before the change began.
+    pub cancelled: Arc<AtomicBool>,
+    /// The raw connected handle so the runtime can check the client is still there.
+    pub client_handle: Arc<AtomicUsize>,
 }
 
 /// What:
@@ -196,16 +273,15 @@ const CHANGE_CHANNEL_SDDL: &str = "D:(A;;GA;;;SY)(A;;GA;;;BA)";
 /// ```
 const MAX_ACTIVE_CLIENTS: usize = 32;
 /// What:
-///     `HRESULT_PIPE_CONNECTED` is the success status meaning a client connected before the wait began.
+///     `MAX_ACTIVE_CLIENTS_PER_USER` caps one user's connection places.
 /// Why:
-///     ConnectNamedPipe reports that status as an error value and it must be treated as success.
+///     One user must not be able to take every place and lock others out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const HRESULT_PIPE_CONNECTED = 0x80070217;
+/// const MAX_ACTIVE_CLIENTS_PER_USER = 8;
 /// ```
-const HRESULT_PIPE_CONNECTED: i32 = 0x8007_0217u32 as i32;
-
+const MAX_ACTIVE_CLIENTS_PER_USER: usize = 8;
 /// What:
 ///     `start_pipe_server` starts the accept loop for one channel on its own thread.
 /// Why:
@@ -221,6 +297,7 @@ pub fn start_pipe_server(
     sender: Sender<crate::win::runtime::RuntimeEvent>,
 ) {
     let active: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let per_user: Arc<Mutex<HashMap<String, usize>>> = Arc::new(Mutex::new(HashMap::new()));
     let _spawned = thread::spawn(move || {
         let channel: ChannelKind = if change_channel {
             ChannelKind::Change
@@ -232,28 +309,65 @@ pub fn start_pipe_server(
         } else {
             READ_CHANNEL_SDDL
         };
+        let mut first: bool = true;
         loop {
-            let handle: HANDLE = match create_pipe_instance(pipe_name, sddl) {
+            let handle: HANDLE = match create_pipe_instance(pipe_name, sddl, first) {
                 Ok(handle) => handle,
-                Err(_) => {
+                Err(error) => {
+                    if first {
+                        eventlog::error(&format!(
+                            "refusing to serve pipe {pipe_name}: {error}; another program made a pipe of that name first"
+                        ));
+                        return;
+                    }
                     thread::sleep(Duration::from_millis(200));
                     continue;
                 }
             };
-            // SAFETY: the handle is a fresh pipe instance with no client yet.
-            let connected = unsafe { ConnectNamedPipe(handle, None) };
-            if let Err(error) = connected
-                && error.code().0 != HRESULT_PIPE_CONNECTED
-            {
-                // SAFETY: the unconnected instance is owned here and is released once.
+            first = false;
+            // SAFETY: creates one auto-reset event for this connect wait.
+            let event: HANDLE = match unsafe { CreateEventW(None, false, false, None) } {
+                Ok(event) => event,
+                Err(_) => {
+                    // SAFETY: the unconnected instance is owned here and closed once.
+                    unsafe {
+                        let _ = CloseHandle(handle);
+                    }
+                    continue;
+                }
+            };
+            let limit: Duration = Duration::from_secs(MESSAGE_TIME_LIMIT_SECONDS);
+            let connected: Result<(), String> =
+                connect_overlapped(handle, event, Instant::now() + limit);
+            // SAFETY: the connect event is owned here and closed once.
+            unsafe {
+                let _ = CloseHandle(event);
+            }
+            if connected.is_err() {
+                // SAFETY: the unconnected instance is owned here and released once.
                 unsafe {
                     let _ = CloseHandle(handle);
                 }
                 continue;
             }
+            let user_key: String =
+                client_user_key(handle).unwrap_or_else(|| return "unknown".to_string());
             let count: usize = active.fetch_add(1, Ordering::SeqCst);
-            if count >= MAX_ACTIVE_CLIENTS {
+            let mut user_overflow: bool = false;
+            if let Ok(mut map) = per_user.lock() {
+                let user_count: &mut usize = map.entry(user_key.clone()).or_insert(0);
+                if *user_count >= MAX_ACTIVE_CLIENTS_PER_USER {
+                    user_overflow = true;
+                } else {
+                    *user_count += 1;
+                }
+            }
+            if count >= MAX_ACTIVE_CLIENTS || user_overflow {
                 active.fetch_sub(1, Ordering::SeqCst);
+                if user_overflow && let Ok(mut map) = per_user.lock() {
+                    let user_count: &mut usize = map.entry(user_key.clone()).or_insert(0);
+                    *user_count = user_count.saturating_sub(1);
+                }
                 // SAFETY: the connection is refused by closing its fresh handle.
                 unsafe {
                     let _ = CloseHandle(handle);
@@ -262,18 +376,25 @@ pub fn start_pipe_server(
             }
             let worker_sender = sender.clone();
             let worker_active = active.clone();
+            let worker_per_user = per_user.clone();
+            let worker_user = user_key.clone();
             let moved_handle: SendHandle = SendHandle {
                 handle,
             };
             let _worker = thread::spawn(move || {
                 let worker_handle: HANDLE = moved_handle.take();
                 serve_client(worker_handle, channel, worker_sender);
-                // SAFETY: this worker owns the connected pipe handle; flushing lets the client read all bytes before close.
+                // SAFETY: this worker owns the connected pipe handle; drain briefly then close once.
+                drain_before_close(worker_handle, Instant::now() + Duration::from_secs(1));
+                // SAFETY: this worker owns the connected pipe handle and closes it once.
                 unsafe {
-                    let _ = FlushFileBuffers(worker_handle);
                     let _ = CloseHandle(worker_handle);
                 }
                 worker_active.fetch_sub(1, Ordering::SeqCst);
+                if let Ok(mut map) = worker_per_user.lock() {
+                    let user_count: &mut usize = map.entry(worker_user.clone()).or_insert(0);
+                    *user_count = user_count.saturating_sub(1);
+                }
             });
         }
     });
@@ -344,9 +465,9 @@ fn serve_client(
     sender: Sender<crate::win::runtime::RuntimeEvent>,
 ) {
     let limit: Duration = Duration::from_secs(MESSAGE_TIME_LIMIT_SECONDS);
-    let mut pipe = TimedPipe {
-        handle,
-        deadline: Instant::now() + limit,
+    let mut pipe: TimedPipe = match TimedPipe::new(handle, Instant::now() + limit) {
+        Ok(pipe) => pipe,
+        Err(_) => return,
     };
     let body: Vec<u8> = match read_frame(&mut pipe) {
         Ok(body) => body,
@@ -382,20 +503,15 @@ fn serve_client(
         );
         return;
     }
-    let wait_millis: u64 = match &message.request {
-        Request::WaitUndecided {
-            timeout_millis,
-        } => {
-            let limit_millis: u64 = MESSAGE_TIME_LIMIT_SECONDS * 1000;
-            std::cmp::min(*timeout_millis, limit_millis)
-        }
-        _ => 0,
-    };
-    let (reply_sender, reply_receiver) = std::sync::mpsc::channel::<Reply>();
+    let cancelled: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let client_handle: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(handle.0 as usize));
+    let (reply_sender, reply_receiver) = std::sync::mpsc::channel::<JobReply>();
     let job = PipeJob {
         channel,
         request: message.request,
         reply: reply_sender,
+        cancelled: cancelled.clone(),
+        client_handle,
     };
     if sender
         .send(crate::win::runtime::RuntimeEvent::Pipe {
@@ -405,19 +521,78 @@ fn serve_client(
     {
         return;
     }
-    let reply_wait: Duration = Duration::from_millis(wait_millis + 1000).max(limit);
-    let reply: Reply = match reply_receiver.recv_timeout(reply_wait) {
-        Ok(reply) => reply,
-        Err(_) => Reply::Refused {
-            reason: "the service could not answer in time".to_string(),
-        },
-    };
-    pipe.deadline = Instant::now() + limit;
-    send_reply(
-        &mut pipe,
-        ServerMessage {
-            version: PROTOCOL_VERSION,
-            reply,
-        },
-    );
+    loop {
+        match reply_receiver.recv_timeout(Duration::from_millis(50)) {
+            Ok(JobReply::Progress {
+                reply,
+            }) => {
+                pipe.deadline = Instant::now() + limit;
+                send_reply(
+                    &mut pipe,
+                    ServerMessage {
+                        version: PROTOCOL_VERSION,
+                        reply,
+                    },
+                );
+            }
+            Ok(JobReply::Final {
+                reply,
+            }) => {
+                pipe.deadline = Instant::now() + limit;
+                send_reply(
+                    &mut pipe,
+                    ServerMessage {
+                        version: PROTOCOL_VERSION,
+                        reply,
+                    },
+                );
+                return;
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                if !client_still_connected(handle) {
+                    cancelled.store(true, Ordering::SeqCst);
+                    return;
+                }
+            }
+        }
+    }
 }
+
+/// What:
+///     `client_still_connected` checks whether the client end of the pipe is still open.
+/// Why:
+///     A client that left before the change begins must leave nothing changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clientStillConnected(handle: HANDLE): boolean
+/// ```
+fn client_still_connected(handle: HANDLE) -> bool {
+    let mut available: u32 = 0;
+    // SAFETY: the handle is connected and the out parameter receives the byte count.
+    let peek = unsafe {
+        windows::Win32::System::Pipes::PeekNamedPipe(
+            handle,
+            None,
+            0,
+            None,
+            Some(&mut available),
+            None,
+        )
+    };
+    return peek.is_ok();
+}
+
+/// What:
+///     `mod tests` declares the sidecar Windows pipe tests.
+/// Why:
+///     The first-instance and silent-client limits are checked on a real Windows.
+///
+/// In TS you’d write (pseudocode):
+/// ```ts
+/// // `pipe_tests.rs` beside `pipe.rs`.
+/// ```
+#[cfg(all(test, windows))]
+#[path = "pipe_tests.rs"]
+mod tests;

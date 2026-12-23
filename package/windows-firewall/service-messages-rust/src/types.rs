@@ -119,12 +119,6 @@ pub enum Request {
         /// so a typed number picks the line they saw.
         last_shown: Vec<wfwc_rule_core::RefusedProgram>,
     },
-    /// Wait for a refusal that no stored answer covers.
-    WaitUndecided {
-        /// How long the reader will wait;
-        /// the service caps it at its protocol time limit.
-        timeout_millis: u64,
-    },
     /// Put a program,
     /// folder or port answer after rechecking what the person saw.
     PutAnswer {
@@ -261,6 +255,8 @@ pub struct StoppedEntry {
     pub port: u16,
     /// The transport protocol of the refusal.
     pub protocol: RefusalProtocol,
+    /// How many distinct ports this one entry covers.
+    pub port_count: u32,
     /// How many refusals this program had for this direction and port.
     pub refused_count: u32,
     /// When the newest refusal happened,
@@ -289,6 +285,8 @@ pub struct StoppedView {
     /// one entry per program,
     /// direction and port.
     pub entries: Vec<StoppedEntry>,
+    /// How many refused programs were left out because the list is full.
+    pub left_out_count: u32,
 }
 
 /// What:
@@ -554,11 +552,10 @@ pub enum Reply {
         /// The resolved word value.
         resolved: ResolvedWord,
     },
-    /// One undecided refusal,
-    /// or `None` when the wait timed out.
-    Undecided {
-        /// The undecided event or `None` on timeout.
-        event: Option<UndecidedEvent>,
+    /// A change is still searching a folder so the client knows work goes on.
+    StillSearching {
+        /// How many programs were found so far.
+        found: u32,
     },
     /// A person's change was made.
     Changed {

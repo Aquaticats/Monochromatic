@@ -2,9 +2,10 @@
 //!     The versioned messages wfwc programs exchange with the Windows Firewall service:
 //!     read and changing requests,
 //!     replies holding plain values,
-//!     the frame format and its size and time limits.
+//!     the frame format and its size and time limits,
+//!     and the Windows client side that connects safely.
 //! Why:
-//!     Every program that talks to the service shares these shapes and limits without any Windows call inside.
+//!     Every program that talks to the service shares these shapes and limits.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -15,13 +16,53 @@
 //! - `frame.rs`:
 //!   the versioned JSON framing,
 //!   size limit and time limit.
+//! - `client_pipe.rs`:
+//!   the timed overlapped client stream and frame reader.
+//! - `client_connect.rs`:
+//!   connecting and checking the pipe owner.
+//! - `client.rs`:
+//!   the client calls that send requests and read replies.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export * from './types.ts';
 //! export * from './frame.ts';
+//! export * as client from './client.ts';
 //! ```
 
+/// What:
+///     `pub mod client` declares the Windows client side of the service pipes.
+/// Why:
+///     Every program that talks to the service uses the same safe connection and limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as client from './client.ts';
+/// ```
+#[cfg(windows)]
+pub mod client;
+/// What:
+///     `mod client_connect` declares the pipe connection and owner check helpers.
+/// Why:
+///     The client connection code stays under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./client_connect`
+/// ```
+#[cfg(windows)]
+mod client_connect;
+/// What:
+///     `mod client_pipe` declares the timed client stream beside the connection code.
+/// Why:
+///     The client code stays under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./client_pipe`
+/// ```
+#[cfg(windows)]
+mod client_pipe;
 /// What:
 ///     `mod frame` declares the file `src/frame.rs` with the wire format and limits.
 /// Why:
@@ -44,6 +85,26 @@ pub mod frame;
 /// ```
 pub mod types;
 
+/// What:
+///     `pub use client::{ ... }` passes the Windows client calls at the crate root.
+/// Why:
+///     Commands connect,
+///     send and read replies through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ClientError, PipeConnection, callChange, callChangeWithProgress, callRead, connectChange, connectRead } from './client.ts';
+/// ```
+#[cfg(windows)]
+pub use client::{
+    ClientError,
+    PipeConnection,
+    call_change,
+    call_change_with_progress,
+    call_read,
+    connect_change,
+    connect_read,
+};
 /// What:
 ///     `pub use frame::{ ... }` passes the framing functions and limits at the crate root.
 /// Why:

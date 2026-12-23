@@ -5,7 +5,7 @@ the read channel for whoever is signed in,
 the changing channel for an administrator with raised rights,
 their version,
 size limit and framing,
-with no Windows call inside.
+and the Windows client side that connects safely.
 
 This crate belongs to piece 5 of the design G build:
 [the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
@@ -24,15 +24,16 @@ The read channel answers:
   and the count of older `wfwc` rules left alone for piece 7.
 - `ReadStopped`:
   today's refused programs counted per program,
-  direction and port.
+  direction,
+  protocol and port,
+  with `left_out_count` saying how many rows the limit left out
+  and `port_count` saying how many ports one incoming row covers.
 - `ReadAnswers`:
   the stored answers with how long they still last and how many programs a folder holds.
 - `ResolveWord`:
   turns a typed word into programs,
   folders or a reason,
   using the lists the caller last saw.
-- `WaitUndecided`:
-  waits for a refusal that no stored answer covers.
 
 The changing channel accepts:
 
@@ -56,6 +57,12 @@ or a full `OtherRule`).
 When that is no longer so,
 nothing changes and the reply is `NotAsSeen`.
 
+A slow folder search sends `StillSearching { found }` replies before the final reply.
+The client keeps reading until a reply is not `StillSearching`.
+There is no `WaitUndecided` request:
+the service itself will start the pop-up window,
+and the question arises inside the service.
+
 ## Framing and limits
 
 One message is a four-byte big-endian length followed by UTF-8 JSON.
@@ -66,6 +73,18 @@ Zero length,
 an oversized length,
 broken JSON and another version are refusals,
 so one bad client neither stops the service nor another client.
+
+## Windows client
+
+On Windows the crate exports `connect_read`,
+`connect_change`,
+`PipeConnection`,
+`call_read`,
+`call_change` and `call_change_with_progress`.
+Connecting uses identification-only security so a false server cannot act as the caller.
+The client refuses a pipe whose owner is not the system account or administrators,
+and connects,
+sends and reads with overlapped calls bounded by the time limit.
 
 ## Checks
 

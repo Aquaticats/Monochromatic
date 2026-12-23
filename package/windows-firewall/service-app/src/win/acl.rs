@@ -31,6 +31,24 @@ use std::path::{
 };
 
 /// What:
+///     `crate::win::acl_data_folder::{ check_data_folder, check_state_file, ensure_data_folder, is_reparse_point, repair_data_folder }`
+///     are the data folder creation,
+///     repair and check functions.
+/// Why:
+///     Callers and the program folder check use the data folder checks through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { checkDataFolder, checkStateFile, ensureDataFolder, isReparsePoint, repairDataFolder } from './acl_data_folder';
+/// ```
+pub(crate) use crate::win::acl_data_folder::{
+    check_data_folder,
+    check_state_file,
+    ensure_data_folder,
+    is_reparse_point,
+    repair_data_folder,
+};
+/// What:
 ///     `crate::win::acl_inspect::{ DaclReport, inspect_dacl }` read and compare one path's DACL.
 /// Why:
 ///     The folder and file checks inspect one descriptor through the shared reader.
@@ -144,7 +162,7 @@ use windows::core::{
 /// ```ts
 /// const DATA_FOLDER_SDDL = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
 /// ```
-const DATA_FOLDER_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
+pub(crate) const DATA_FOLDER_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
 /// What:
 ///     `WRITE_MASK` is every access right that lets an account change a file or folder.
 /// Why:
@@ -164,6 +182,18 @@ pub(super) const WRITE_MASK: u32 = 0x0000_0002
     | 0x0008_0000
     | 0x1000_0000
     | 0x4000_0000;
+/// What:
+///     `REPLACE_MASK` is every right that lets an account rename,
+///     delete or re-permission a folder.
+/// Why:
+///     An ancestor folder that someone can rename or re-permission lets them replace everything below it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REPLACE_MASK = 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
+/// ```
+pub(super) const REPLACE_MASK: u32 =
+    0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x1000_0000 | 0x4000_0000;
 
 /// What:
 ///     `data_folder` returns `%ProgramData%\wfwc`.
@@ -194,29 +224,6 @@ pub fn data_folder() -> PathBuf {
 /// ```
 pub fn state_file_path() -> PathBuf {
     return data_folder().join("service-state.json");
-}
-
-/// What:
-///     `ensure_data_folder` creates the data folder when absent and applies the protected system-and-admin DACL.
-/// Why:
-///     A first start creates the folder with permissions ordinary users cannot use.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ensureDataFolder(): void
-/// ```
-pub fn ensure_data_folder() -> Result<(), String> {
-    let folder: PathBuf = data_folder();
-    if folder.exists() {
-        return Ok(());
-    }
-    if let Err(error) = std::fs::create_dir_all(&folder) {
-        return Err(format!(
-            "cannot create the data folder {}: {error}",
-            folder.display()
-        ));
-    }
-    return apply_system_admin_dacl(folder.as_path());
 }
 
 /// What:
@@ -283,60 +290,11 @@ pub fn apply_system_admin_dacl(path: &Path) -> Result<(), String> {
 }
 
 /// What:
-///     `check_data_folder` verifies the data folder is protected and allows only SYSTEM and Administrators.
+///     `check_program_folder_safe` refuses a program,
+///     folder or ancestor owned or writable by an ordinary account.
 /// Why:
-///     The folder is checked at every start before the service trusts the stored answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkDataFolder(): void
-/// ```
-pub fn check_data_folder() -> Result<(), String> {
-    let folder: PathBuf = data_folder();
-    let report: DaclReport = inspect_dacl(folder.as_path())?;
-    if !report.protected {
-        return Err(format!(
-            "the data folder {} does not block inherited permissions",
-            folder.display()
-        ));
-    }
-    if report.foreign_allow || report.allowed_count == 0 {
-        return Err(format!(
-            "the data folder {} must be readable and writable only by the system account and administrators",
-            folder.display()
-        ));
-    }
-    return Ok(());
-}
-
-/// What:
-///     `check_state_file` verifies the state file allows only SYSTEM and Administrators.
-/// Why:
-///     The state file is checked at every start beside its folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkStateFile(path: string): void
-/// ```
-pub fn check_state_file(path: &Path) -> Result<(), String> {
-    if !path.exists() {
-        return Ok(());
-    }
-    let report: DaclReport = inspect_dacl(path)?;
-    if report.foreign_allow || report.allowed_count == 0 {
-        return Err(format!(
-            "the state file {} must be readable and writable only by the system account and administrators",
-            path.display()
-        ));
-    }
-    return Ok(());
-}
-
-/// What:
-///     `check_program_folder_safe` refuses a program folder that grants write access outside SYSTEM and Administrators.
-/// Why:
-///     The service fixes its program's location,
-///     so ordinary users must not be able to replace the executable.
+///     The service fixes its program's location and runs as the system account,
+///     so nobody else may replace the executable or rename a parent folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,19 +305,47 @@ pub fn check_program_folder_safe(exe: &Path) -> Result<(), String> {
         Some(parent) => parent,
         None => return Err("the program has no folder".to_string()),
     };
-    let folder_report: DaclReport = inspect_dacl(folder)?;
-    if folder_report.foreign_writer || folder_report.allowed_count == 0 {
-        return Err(format!(
-            "refusing to run from {}: ordinary accounts can write files there; move wfwc-svc.exe to a folder only administrators can write",
-            folder.display()
-        ));
+    let mut ancestors: Vec<PathBuf> = Vec::new();
+    let mut current: Option<&Path> = folder.parent();
+    while let Some(path) = current {
+        ancestors.push(path.to_path_buf());
+        current = path.parent();
     }
-    let file_report: DaclReport = inspect_dacl(exe)?;
-    if file_report.foreign_writer || file_report.allowed_count == 0 {
-        return Err(format!(
-            "refusing to run {}: ordinary accounts can change the program file",
-            exe.display()
-        ));
+    for path in ancestors {
+        if is_reparse_point(path.as_path())? {
+            return Err(format!(
+                "refusing to run from {}: it is a link or junction",
+                path.display()
+            ));
+        }
+        let report: DaclReport = inspect_dacl(path.as_path())?;
+        if !report.owner_trusted || report.foreign_allow || report.foreign_replacer {
+            return Err(format!(
+                "refusing to run from {}: an ordinary account can replace or re-permission a folder above it",
+                path.display()
+            ));
+        }
+    }
+    for path in [folder.to_path_buf(), exe.to_path_buf()] {
+        if is_reparse_point(path.as_path())? {
+            return Err(format!(
+                "refusing to run from {}: it is a link or junction",
+                path.display()
+            ));
+        }
+        let report: DaclReport = inspect_dacl(path.as_path())?;
+        if !report.owner_trusted {
+            return Err(format!(
+                "refusing to run from {}: its owner can change its rights; move wfwc-svc.exe to a folder only administrators own",
+                path.display()
+            ));
+        }
+        if report.foreign_writer || report.foreign_allow || report.allowed_count == 0 {
+            return Err(format!(
+                "refusing to run from {}: ordinary accounts can write or change it; move wfwc-svc.exe to a folder only administrators can write",
+                path.display()
+            ));
+        }
     }
     return Ok(());
 }
@@ -398,3 +384,17 @@ pub fn is_elevated() -> bool {
     let _ = unsafe { CloseHandle(token) };
     return ok && elevation.TokenIsElevated != 0;
 }
+
+/// What:
+///     `mod tests` declares the sidecar Windows ACL tests.
+/// Why:
+///     The owner,
+///     ACE kind and writer rules are checked on a real Windows.
+///
+/// In TS you’d write (pseudocode):
+/// ```ts
+/// // `acl_tests.rs` beside `acl.rs`.
+/// ```
+#[cfg(all(test, windows))]
+#[path = "acl_tests.rs"]
+mod tests;

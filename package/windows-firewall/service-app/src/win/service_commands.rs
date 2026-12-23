@@ -97,6 +97,7 @@ use windows::core::{
 use crate::win::acl::{
     check_program_folder_safe,
     is_elevated,
+    repair_data_folder,
 };
 /// What:
 ///     `crate::win::eventlog::{ register_source, unregister_source }` manage the event source on install and remove.
@@ -149,7 +150,11 @@ pub(crate) fn install_service() -> Result<(), String> {
     let exe: std::path::PathBuf = std::env::current_exe()
         .map_err(|error| return format!("cannot find the program path: {error}"))?;
     check_program_folder_safe(exe.as_path())?;
+    if repair_data_folder()? {
+        println!("repaired the data folder permissions and dropped its old state");
+    }
     let binary: HSTRING = HSTRING::from(quoted_binary_path()?);
+    let dependencies: Vec<u16> = "BFE\0EventLog\0\0".encode_utf16().collect();
     let name: HSTRING = HSTRING::from(SERVICE_NAME);
     let display: HSTRING = HSTRING::from(DISPLAY_NAME);
     let manager: SC_HANDLE = open_manager(SC_MANAGER_ALL_ACCESS)?;
@@ -166,7 +171,7 @@ pub(crate) fn install_service() -> Result<(), String> {
             PCWSTR(binary.as_ptr()),
             PCWSTR::null(),
             None,
-            PCWSTR::null(),
+            PCWSTR(dependencies.as_ptr()),
             PCWSTR::null(),
             PCWSTR::null(),
         )
@@ -186,7 +191,7 @@ pub(crate) fn install_service() -> Result<(), String> {
                     PCWSTR(binary.as_ptr()),
                     PCWSTR::null(),
                     None,
-                    PCWSTR::null(),
+                    PCWSTR(dependencies.as_ptr()),
                     PCWSTR::null(),
                     PCWSTR::null(),
                     PCWSTR(display.as_ptr()),

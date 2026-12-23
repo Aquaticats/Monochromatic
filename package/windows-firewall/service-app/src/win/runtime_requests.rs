@@ -1,50 +1,54 @@
 //! What:
 //!     Turning decoded pipe requests into read replies or applied changes on the runtime thread.
 //! Why:
-//!     Every request checks what is true now,
-//!     saves wanted state before Windows changes,
-//!     and rolls stored state back when Windows refuses the change.
+//!     Slow folder searches and signature reads run on worker threads with progress,
+//!     while every state change still happens on the one runtime thread with rollback.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function handlePipeJob(runtime: Runtime, job: PipeJob): void
+//! export function applyReadyChange(runtime: Runtime, change: PendingChange): void
 //! ```
 
 /// What:
-///     `std::time::{ Duration, Instant }` schedule pop-up wait deadlines.
+///     `std::sync::atomic::{ AtomicBool, Ordering }` reads the client-left cancellation flag.
 /// Why:
-///     A waiting reader gets a `None` reply after at most ten seconds.
+///     A client that leaves before the change begins leaves nothing changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Wall-clock deadlines for waiting readers.
+/// // Shared cancellation flag.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+    mpsc::Sender,
 };
+/// What:
+///     `std::thread` runs slow observations off the state thread.
+/// Why:
+///     The runtime keeps answering other clients while a folder or signature is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Worker threads for slow observations.
+/// ```
+use std::thread;
 
 /// What:
-///     `wfwc_rule_core::LookupInput` is the lookup source bundle passed to the read request.
+///     `wfwc_service_messages::{ Reply, Request }` are the request and reply values.
 /// Why:
-///     Non-word read requests pass empty sources without reading Windows sources.
+///     Each request maps to one final plain reply value,
+///     with progress replies for slow work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LookupInput } from 'wfwc-rule-core';
-/// ```
-use wfwc_rule_core::LookupInput;
-/// What:
-///     `wfwc_service_messages::{ MESSAGE_TIME_LIMIT_SECONDS, Reply, Request }` are the request and reply values and wait cap.
-/// Why:
-///     Each request maps to exactly one plain reply value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MESSAGE_TIME_LIMIT_SECONDS, Reply, Request } from 'wfwc-service-messages';
+/// import { Reply, Request } from 'wfwc-service-messages';
 /// ```
 use wfwc_service_messages::{
-    MESSAGE_TIME_LIMIT_SECONDS,
     Reply,
     Request,
 };
@@ -67,13 +71,13 @@ use wfwc_windows_access::{
 };
 
 /// What:
-///     `crate::changes::ObservedTarget` is what the runtime saw for a change target.
+///     `crate::changes_types::ObservedTarget` is what the runtime saw for a change target.
 /// Why:
 ///     Changing answers and ports compare the seen fact with this observation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ObservedTarget } from '../changes';
+/// import { ObservedTarget } from '../changes_types';
 /// ```
 use crate::changes_types::ObservedTarget;
 /// What:
@@ -87,81 +91,59 @@ use crate::changes_types::ObservedTarget;
 /// ```
 use crate::win::eventlog;
 /// What:
-///     `crate::win::pipe::{ ChannelKind, PipeJob }` is one decoded request and its channel.
+///     `crate::win::pipe::{ ChannelKind, JobReply, PipeJob }` is one decoded request,
+///     its channel and reply kind.
 /// Why:
-///     Read and changing channels serve different request sets and replies.
+///     Read and changing channels serve different request sets with progress and final replies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ChannelKind, PipeJob } from './pipe';
+/// import { ChannelKind, JobReply, PipeJob } from './pipe';
 /// ```
 use crate::win::pipe::{
     ChannelKind,
+    JobReply,
     PipeJob,
 };
 /// What:
-///     `crate::win::runtime::{ Runtime, Waiter }` is the service runtime and one waiting pop-up reader.
+///     `crate::win::runtime::{ PendingChange, Runtime, RuntimeEvent }` is the runtime and its change completion event.
 /// Why:
-///     Request handling mutates the runtime's core,
-///     state and waiter list.
+///     A worker sends its completed observation back to the runtime thread as one event.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Runtime, Waiter } from './runtime';
+/// import { PendingChange, Runtime, RuntimeEvent } from './runtime';
 /// ```
 use crate::win::runtime::{
+    PendingChange,
     Runtime,
-    Waiter,
+    RuntimeEvent,
 };
 /// What:
-///     `crate::win::runtime_files::observe_target` reads the target a change names before changing it.
+///     `crate::win::runtime_files::observe_target_with_progress` observes a change target with progress.
 /// Why:
-///     A change acts only when the target still matches what the person saw.
+///     The worker reads folders and signatures outside the state thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { observeTarget } from './runtime_files';
+/// import { observeTargetWithProgress } from './runtime_files';
 /// ```
-use crate::win::runtime_files::observe_target;
+use crate::win::runtime_files::observe_target_with_progress;
 /// What:
-///     `crate::win::runtime_lookup::{ build_lookup_input, enrich_resolved_word }` fill the word lookup sources.
+///     `crate::win::runtime_reads::{ empty_lookup_input, handle_read_request }` answer read requests.
 /// Why:
-///     Word resolution reads Windows sources and adds signers only to the matches.
+///     Read handling lives in a sibling file under the repository line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildLookupInput, enrichResolvedWord } from './runtime_lookup';
+/// import { emptyLookupInput, handleReadRequest } from './runtime_reads';
 /// ```
-use crate::win::runtime_lookup::{
-    build_lookup_input,
-    enrich_resolved_word,
-};
+use crate::win::runtime_reads::handle_read_request;
 
 /// What:
-///     `empty_lookup_input` builds lookup sources with every list empty.
+///     `handle_pipe_job` answers one pipe request immediately or starts a slow observation.
 /// Why:
-///     Non-word read requests never touch Windows program lists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function emptyLookupInput(): LookupInput
-/// ```
-fn empty_lookup_input() -> LookupInput {
-    return LookupInput {
-        refused: Vec::new(),
-        running: Vec::new(),
-        app_paths: Vec::new(),
-        start_menu: Vec::new(),
-        last_shown: Vec::new(),
-        existing_paths: Vec::new(),
-    };
-}
-
-/// What:
-///     `handle_pipe_job` answers one pipe request,
-///     keeping pop-up waits asynchronous.
-/// Why:
-///     A waiting reader does not block the runtime loop or other clients.
+///     Slow observations do not block the runtime loop or other clients.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,114 +153,143 @@ pub fn handle_pipe_job(
     runtime: &mut Runtime,
     job: PipeJob,
 ) {
-    if job.channel == ChannelKind::Read
-        && let Request::WaitUndecided {
-            timeout_millis,
-        } = job.request
+    if job.channel == ChannelKind::Change
+        && matches!(
+            job.request,
+            Request::PutAnswer { .. } | Request::OpenPort { .. }
+        )
     {
-        handle_wait_undecided(runtime, timeout_millis, job.reply);
+        spawn_change_observation(runtime, job);
         return;
     }
     let reply: Reply = match job.channel {
         ChannelKind::Read => handle_read_request(runtime, &job.request),
         ChannelKind::Change => handle_change_request(runtime, &job.request),
     };
-    let _ = job.reply.send(reply);
-}
-
-/// What:
-///     `handle_wait_undecided` answers at once with a queued event or adds a waiter with a deadline.
-/// Why:
-///     The pop-up reader waits for an undecided refusal without holding a runtime thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function handleWaitUndecided(runtime: Runtime, timeoutMillis: number, reply: Sender<Reply>): void
-/// ```
-fn handle_wait_undecided(
-    runtime: &mut Runtime,
-    timeout_millis: u64,
-    reply: std::sync::mpsc::Sender<Reply>,
-) {
-    if let Some(event) = runtime.core.take_undecided() {
-        let _ = reply.send(Reply::Undecided {
-            event: Some(event),
-        });
-        return;
-    }
-    if timeout_millis == 0 {
-        let _ = reply.send(Reply::Undecided {
-            event: None,
-        });
-        return;
-    }
-    let cap_millis: u64 = MESSAGE_TIME_LIMIT_SECONDS * 1000;
-    let wait_millis: u64 = std::cmp::min(timeout_millis, cap_millis);
-    runtime.waiters.push(Waiter {
-        deadline: Instant::now() + Duration::from_millis(wait_millis),
+    let _ = job.reply.send(JobReply::Final {
         reply,
     });
 }
 
 /// What:
-///     `handle_read_request` answers state,
-///     stopped,
-///     answers and word-resolution requests.
+///     `spawn_change_observation` observes a change target on a worker thread and reports progress.
 /// Why:
-///     Reads never change Windows rules and return plain reply values.
+///     A slow folder search or signature read keeps the runtime answering and the client informed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handleReadRequest(runtime: Runtime, request: Request): Reply
+/// function spawnChangeObservation(runtime: Runtime, job: PipeJob): void
 /// ```
-fn handle_read_request(
-    runtime: &mut Runtime,
-    request: &Request,
-) -> Reply {
-    let now: i64 = match now_unix_seconds() {
-        Ok(now) => now,
-        Err(error) => {
-            return Reply::Refused {
-                reason: format!("cannot read the clock: {error}"),
-            };
+fn spawn_change_observation(
+    runtime: &Runtime,
+    job: PipeJob,
+) {
+    let seen = match &job.request {
+        Request::PutAnswer {
+            seen,
+            ..
         }
+        | Request::OpenPort {
+            seen,
+            ..
+        } => seen.clone(),
+        _ => return,
     };
-    if let Request::ResolveWord {
-        word,
-        ..
-    } = request
-    {
-        let input: LookupInput = build_lookup_input(&mut runtime.core, word.as_str());
-        let reply: Reply = runtime
-            .core
-            .read_request(request, input, now, runtime.boot_id);
-        if let Reply::Resolved {
-            resolved,
-        } = reply
-        {
-            let enriched = enrich_resolved_word(&mut runtime.core, resolved);
-            runtime.dirty = true;
-            return Reply::Resolved {
-                resolved: enriched,
-            };
+    let mut worker_core = runtime.core.clone();
+    let sender: Sender<RuntimeEvent> = runtime.sender.clone();
+    let reply_sender: Sender<JobReply> = job.reply.clone();
+    let cancelled: Arc<AtomicBool> = job.cancelled.clone();
+    let client_handle: Arc<std::sync::atomic::AtomicUsize> = job.client_handle.clone();
+    let request: Request = job.request;
+    let _worker = thread::spawn(move || {
+        let progress_sender = reply_sender.clone();
+        let result = observe_target_with_progress(
+            &mut worker_core,
+            &seen,
+            |found| {
+                let _ = progress_sender.send(JobReply::Progress {
+                    reply: Reply::StillSearching {
+                        found,
+                    },
+                });
+            },
+            &cancelled,
+        );
+        if cancelled.load(Ordering::SeqCst) {
+            return;
         }
-        return reply;
-    }
-    let stopped_before: usize = runtime.core.data.stopped.entries.len();
-    let reply: Reply =
-        runtime
-            .core
-            .read_request(request, empty_lookup_input(), now, runtime.boot_id);
-    if runtime.core.data.stopped.entries.len() != stopped_before {
-        runtime.dirty = true;
-    }
-    return reply;
+        match result {
+            Ok((observed, folder_scan)) => {
+                let change = PendingChange {
+                    request,
+                    observed,
+                    folder_scan,
+                    signature_cache: worker_core.data.signature_cache,
+                    reply: reply_sender,
+                    cancelled,
+                    client_handle,
+                };
+                let _ = sender.send(RuntimeEvent::ChangeReady {
+                    change: Box::new(change),
+                });
+            }
+            Err(reason) => {
+                let _ = reply_sender.send(JobReply::Final {
+                    reply: Reply::Refused {
+                        reason: format!("cannot check what you saw: {reason}"),
+                    },
+                });
+            }
+        }
+    });
 }
 
 /// What:
-///     `handle_change_request` checks recording switches and applies every other change with rollback.
+///     `apply_ready_change` applies one observed change on the runtime thread and answers its client.
 /// Why:
-///     A failed or stale change leaves stored state and Windows rules exactly as they were.
+///     The state change and Windows calls stay on the one owning thread after the slow read finished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyReadyChange(runtime: Runtime, change: PendingChange): void
+/// ```
+pub fn apply_ready_change(
+    runtime: &mut Runtime,
+    change: PendingChange,
+) {
+    if change.cancelled.load(Ordering::SeqCst)
+        || !crate::win::pipe_io::raw_handle_connected(change.client_handle.load(Ordering::SeqCst))
+    {
+        change.cancelled.store(true, Ordering::SeqCst);
+        return;
+    }
+    for entry in change.signature_cache {
+        let known: bool = runtime.core.data.signature_cache.iter().any(|existing| {
+            return existing.path == entry.path
+                && existing.size == entry.size
+                && existing.modified_seconds == entry.modified_seconds;
+        });
+        if !known {
+            runtime.core.data.signature_cache.push(entry);
+        }
+    }
+    let reply: Reply = apply_change_with_observed(
+        runtime,
+        &change.request,
+        &change.observed,
+        change.folder_scan,
+    );
+    let _ = change.reply.send(JobReply::Final {
+        reply,
+    });
+}
+
+/// What:
+///     `handle_change_request` answers immediate changing requests with no slow observation.
+/// Why:
+///     Delete,
+///     change,
+///     undo and recording switch need no folder walk or signature read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -291,6 +302,24 @@ fn handle_change_request(
     if matches!(request, Request::SwitchRecordingOn) {
         return switch_recording_on(runtime);
     }
+    return apply_change_with_observed(runtime, request, &ObservedTarget::Missing, None);
+}
+
+/// What:
+///     `apply_change_with_observed` applies one change with rollback of both state and Windows rules.
+/// Why:
+///     A failed save after Windows changed is taken back so the next start cannot return or lose it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyChangeWithObserved(runtime: Runtime, request: Request, observed: ObservedTarget, folderScan: PresentFile[] | null): Reply
+/// ```
+fn apply_change_with_observed(
+    runtime: &mut Runtime,
+    request: &Request,
+    observed: &ObservedTarget,
+    folder_scan: Option<Vec<wfwc_rule_core::PresentFile>>,
+) -> Reply {
     let now: i64 = match now_unix_seconds() {
         Ok(now) => now,
         Err(error) => {
@@ -298,24 +327,6 @@ fn handle_change_request(
                 reason: format!("cannot read the clock: {error}"),
             };
         }
-    };
-    let (observed, folder_scan) = match request {
-        Request::PutAnswer {
-            seen,
-            ..
-        }
-        | Request::OpenPort {
-            seen,
-            ..
-        } => match observe_target(&mut runtime.core, seen) {
-            Ok(observed) => observed,
-            Err(error) => {
-                return Reply::Refused {
-                    reason: format!("cannot check what you saw: {error}"),
-                };
-            }
-        },
-        _ => (ObservedTarget::Missing, None),
     };
     let existing = match firewall_rules() {
         Ok(existing) => existing,
@@ -330,7 +341,7 @@ fn handle_change_request(
     let snapshot = runtime.core.data.clone();
     let outcome = runtime.core.apply_change(
         request,
-        &observed,
+        observed,
         folder_scan,
         existing.as_slice(),
         now,
@@ -380,11 +391,18 @@ fn handle_change_request(
     runtime.core.finish_plan(&plan);
     runtime.dirty = true;
     if let Err(error) = runtime.save_state_now() {
-        eventlog::error(&error);
+        runtime.core.data = snapshot;
+        runtime.dirty = true;
+        if let Err(rollback_error) = apply_firewall_changes(&plan.removals, &plan.additions) {
+            eventlog::error(&format!(
+                "taking the change back after a state save failure failed: {rollback_error}"
+            ));
+        }
+        if let Err(restore_error) = runtime.save_state_now() {
+            eventlog::error(&restore_error);
+        }
         return Reply::Refused {
-            reason: format!(
-                "the change was made but the service state could not be saved: {error}"
-            ),
+            reason: format!("nothing was changed: cannot save the service state: {error}"),
         };
     }
     runtime.ensure_watcher();
@@ -412,11 +430,10 @@ fn switch_recording_on(runtime: &mut Runtime) -> Reply {
     runtime.core.set_recording(true);
     runtime.dirty = true;
     if let Err(error) = runtime.save_state_now() {
+        runtime.core.set_recording(false);
         eventlog::error(&error);
         return Reply::Refused {
-            reason: format!(
-                "recording was turned on but the service state could not be saved: {error}"
-            ),
+            reason: format!("recording could not be saved: {error}"),
         };
     }
     let now: i64 = now_unix_seconds().unwrap_or(0);
