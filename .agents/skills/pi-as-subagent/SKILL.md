@@ -108,12 +108,11 @@ clearing lint errors and writing a record are five tasks for five agents,
 also when they serve one feature.
 
 1HR:
-One agent gets one hour.
-Project it from finished runs of the same kind,
-split until each piece fits,
-and start with `--wall-seconds=3600` or less.
-Tell the agent its task,
-never the hour.
+One agent gets one hour,
+projected from finished runs of the same kind.
+A longer start is refused:
+`--no-enforce-task-time-limit` is only for a task nobody can split.
+Never tell the agent the hour.
 
 H1R:
 A run that reaches its hour,
@@ -369,6 +368,8 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     so the report survives its answer to a notice.
 4.  Start it as its own capped unit,
     in the background.
+    `--pipe` shows what the start says to you,
+    such as the refusal of a time limit no single task needs.
     `--wait` makes this one command end when the unit ends,
     print the unit's result,
     and exit with its status.
@@ -384,7 +385,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
 
     ```sh
     # run from ~/Monochromatic
-    systemd-run --user --wait --unit=pi-<task> --collect --slice=agent-work.slice \
+    systemd-run --user --wait --pipe --unit=pi-<task> --collect --slice=agent-work.slice \
       --property=RuntimeMaxSec=2500 --property=MemoryMax=3G --property=CPUQuota=200% --property=TasksMax=300 --property=IOWeight=1 \
       --setenv=PATH="$(./node_modules/.bin/launcher exec -- printenv PATH)" --setenv=HOME="$HOME" \
       "$(./node_modules/.bin/launcher exec -- bash --noprofile --norc -c 'command -v node')" \

@@ -1234,6 +1234,41 @@ now with trials on real machines and lint errors.
 The first line of the skill's description carries the rule as well,
 because that is what always loads.
 
+Asked whether the start program should refuse a time limit above an hour,
+refuse it without a reason,
+warn or do nothing,
+the owner chose "Warn" on the same day,
+and a few minutes later:
+"Sorry,
+I changed my mind.
+Use a flag instead.
+--no-enforce-... ,
+otherwise refuse."
+So the start commands refuse such a limit and name the flag,
+as the Git wrapper's policies do.
+The refusal found that the driver's own defaults broke the rule:
+a batch entry without a limit got two hours,
+a review four,
+and a fix or a send-back six.
+They are the hour now.
+
+About warnings in general the owner had said:
+"JIT warnings get agents to follow very well.
+We don't need to question their sufficiency."
+That stands for other rules:
+a warning at the moment of the act is taken as enough where the owner asks for one.
+
+#### Before declaring work complete: why a flag's name holds no number (MGN)
+
+The owner,
+2026-12-23T02:47-05:00,
+about a first name of that flag that had the hour in it:
+"cli flags shouldn't contain magic numbers."
+A name with the value in it is false as soon as the value changes,
+and every script that uses it has to change with it.
+So the flag is `--no-enforce-task-time-limit`,
+and the hour stands in one constant that the messages read.
+
 #### Pre-response checklist: why code may change under its reviewers (MWR)
 
 The owner,
