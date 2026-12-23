@@ -1,0 +1,301 @@
+/**
+ The plan's decision for the closure rule check: whether a run checks Rust packages, and which ones.
+
+ The selection itself is `ci-push-checks-closure-package-selection.ts` beside this file; this module turns one record and
+ one range into the check's decision, so the package selection and the decision each stay under the file's budget.
+
+ @module
+ */
+
+import {
+  CLOSURE_RUST_CHECK_ID,
+  decodeClosureRecordState,
+} from './ci-push-checks-closure-record-state.ts';
+import {
+  allClosurePackages,
+  selectClosurePackages,
+} from './ci-push-checks-closure-package-selection.ts';
+import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type ChangedPaths,
+  type RecordState,
+} from './ci-push-checks-types.ts';
+
+//region The plan's decision for this check
+
+/**
+ How many characters of a commit a reason line names.
+ */
+const SHORT_COMMIT_LENGTH = 7;
+
+/**
+ The answer one decision writes for the closure rule check.
+ */
+export type ClosureDecision = {
+  /**
+   The check this answer is for.
+   */
+  readonly id: string;
+  /**
+   Whether the workflow must run the check at this head.
+   */
+  readonly run: boolean;
+  /**
+   The commit the check's range starts at, or `whole-tree`.
+   */
+  readonly start: string;
+  /**
+   One line saying why.
+   */
+  readonly reason: string;
+  /**
+   What the record step must do at this head.
+   */
+  readonly record: 'never' | 'on-success' | 'always';
+  /**
+   The selected Rust package folders, space-separated.
+   */
+  readonly packages: string;
+  /**
+   The closure rule check never fails without running.
+   */
+  readonly fail: false;
+};
+
+/**
+ The every-package decision for a run that checks the whole tree.
+
+ @param reason - why this run checks every Rust package
+
+ @param runRecord - what its record step must do
+
+ @param everyPackage - every Rust package folder, ordered
+
+ @returns the decision
+
+ @example
+ ```ts
+ wholeTreeDecision({ reason: 'a manual dispatch runs every check over the whole tree', runRecord: 'never', everyPackage });
+ ```
+ */
+function wholeTreeDecision({
+  reason,
+  runRecord,
+  everyPackage,
+}: {
+  readonly reason: string;
+  readonly runRecord: 'never' | 'on-success' | 'always';
+  readonly everyPackage: readonly string[];
+},): ClosureDecision {
+  return {
+    id: CLOSURE_RUST_CHECK_ID,
+    run: true,
+    start: 'whole-tree',
+    reason,
+    record: runRecord,
+    packages: everyPackage
+      .join(' ',),
+    fail: false,
+  };
+}
+
+/**
+ The plan's decision for the closure rule check on one run.
+
+ The check runs when it has packages to check or every Rust package is selected. A push to main reads the state its own
+ record carries; a run with no usable record, or one whose read failed, checks every Rust package, which is the
+ coverage-safe answer.
+
+ @param record - what the record store answered for this check
+
+ @param kind - the kind of run being decided
+
+ @param requestChanged - the request's cumulative range, or no range when it has none
+
+ @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
+
+ @param graph - the dependency graph of the commit under test
+
+ @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
+
+ @returns the check's decision, with its package list when it runs
+
+ @example
+ ```ts
+ await decideClosureRustCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph, cargoFolders });
+ ```
+ */
+export async function decideClosureRustCheck({
+  record,
+  kind,
+  requestChanged,
+  changedPathsFrom,
+  graph,
+  cargoFolders,
+}: {
+  readonly record: RecordState;
+  readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
+  readonly requestChanged: ChangedPaths;
+  readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
+  readonly graph: DependencyGraph;
+  readonly cargoFolders: ReadonlySet<string>;
+},): Promise<ClosureDecision> {
+  /**
+   The record instruction a run that writes records gives a check it starts, or `never` on a run that writes none.
+   */
+  const whenRunning = kind === 'push-main' ? 'on-success' : 'never';
+  /**
+   Every Rust package folder the tree holds, ordered.
+   */
+  const everyPackage = allClosurePackages({ cargoFolders, },);
+  if (kind === 'dispatch') {
+    return wholeTreeDecision({
+      reason: 'a manual dispatch runs every check over the whole tree',
+      runRecord: 'never',
+      everyPackage,
+    },);
+  }
+  if (kind === 'schedule') {
+    return wholeTreeDecision({
+      reason: 'the daily run starts the whole Linux profile over the whole tree',
+      runRecord: 'never',
+      everyPackage,
+    },);
+  }
+  if (kind === 'request') {
+    /**
+     The packages the request's cumulative range selects.
+     */
+    const selection = selectClosurePackages({
+      changed: requestChanged,
+      graph,
+      cargoFolders,
+      redPackages: [],
+    },);
+    /**
+     The selected folders, space-separated.
+     */
+    const packageList = selection.packages
+      .join(' ',);
+    /**
+     How many packages the request selected.
+     */
+    const packageCount = selection.packages
+      .length;
+    if (packageCount === 0) {
+      return {
+        id: CLOSURE_RUST_CHECK_ID,
+        run: false,
+        start: requestChanged.start,
+        reason: 'nothing the Rust packages\' closure check reads changed in the request',
+        record: 'never',
+        packages: '',
+        fail: false,
+      };
+    }
+    return {
+      id: CLOSURE_RUST_CHECK_ID,
+      run: true,
+      start: requestChanged.start,
+      reason: `checks ${String(packageCount,)} Rust package(s) the request changed`,
+      record: 'never',
+      packages: packageList,
+      fail: false,
+    };
+  }
+  if (kind === 'push-other') {
+    return wholeTreeDecision({
+      reason: 'a push to another branch reads the whole tree',
+      runRecord: 'never',
+      everyPackage,
+    },);
+  }
+  if (record.kind !== 'found') {
+    return wholeTreeDecision({
+      reason: record.kind === 'unreadable'
+        ? `its record could not be read, so it checks every Rust package: ${record.message}`
+        : 'no record of a passed run, so it checks every Rust package',
+      runRecord: whenRunning,
+      everyPackage,
+    },);
+  }
+  /**
+   The state token the record step carried, or nothing when it carried none.
+   */
+  const recordState = record.state === undefined ? NOTHING_FOUND : present(record.state,);
+  /**
+   The red packages the record's state token holds, or why it cannot be read.
+   */
+  const decoded = decodeClosureRecordState(recordState,);
+  if (!decoded.present) {
+    return wholeTreeDecision({
+      reason: `${decoded.reason}, so it checks every Rust package`,
+      runRecord: whenRunning,
+      everyPackage,
+    },);
+  }
+  /**
+   What changed since the commit the record names.
+   */
+  const changed = await changedPathsFrom(record.commit,);
+  /**
+   The packages this push checks.
+   */
+  const selection = selectClosurePackages({
+    changed,
+    graph,
+    cargoFolders,
+    redPackages: decoded.value,
+  },);
+  /**
+   The commit in the short form a reason line names.
+   */
+  const shortCommit = record.commit
+    .slice(
+    0,
+    SHORT_COMMIT_LENGTH,
+    );
+  /**
+   How many packages this push selected.
+   */
+  const packageCount = selection.packages
+    .length;
+  if (packageCount === 0) {
+    return {
+      id: CLOSURE_RUST_CHECK_ID,
+      run: false,
+      start: record.commit,
+      reason: `nothing the Rust packages' closure check reads changed since ${shortCommit} and no package is red`,
+      record: 'always',
+      packages: '',
+      fail: false,
+    };
+  }
+  /**
+   The selected folders, space-separated.
+   */
+  const packageList = selection.packages
+    .join(' ',);
+  /**
+   How many packages the record still carries as red.
+   */
+  const redCount = decoded.value
+    .length;
+  return {
+    id: CLOSURE_RUST_CHECK_ID,
+    run: true,
+    start: record.commit,
+    reason: selection.all
+      ? 'a shared input changed, so it checks every Rust package'
+      : redCount > 0
+        ? `checks ${String(packageCount,)} Rust package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
+        : `checks ${String(packageCount,)} changed Rust package(s) since ${shortCommit}`,
+    record: whenRunning,
+    packages: packageList,
+    fail: false,
+  };
+}
+
+//endregion The plan's decision for this check

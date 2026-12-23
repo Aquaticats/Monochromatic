@@ -945,6 +945,106 @@ await describe({
             },),).not.toContain('oxlint-packages',);
           },
         },),
+        it({
+          name: 'runs the closure rule check in its own job with the Rust toolchain, the Dylint tools and the system libraries, and feeds the library list through an environment variable',
+          fn: async () => {
+            /**
+             The closure rule job.
+             */
+            const job = jobOf({ id: 'closure-rust', },);
+            expect(job.id,).not.toBe(QUICK_JOB,);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'needs',
+            },),).toContain('quick',);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'runs-on',
+            },),).toBe('ubuntu-latest',);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'if',
+            },),).toContain(`needs.quick.outputs.check-closure-rust-runs == 'true'`,);
+            /**
+             The closure rule job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job, },);
+            /**
+             The whole job text, which holds its matrix and gates.
+             */
+            const jobText = job.lines.join('\n',);
+            expect(jobText,).toContain('strategy:');
+            expect(jobText,).toContain('fail-fast: false');
+            expect(jobText,).toContain(`include: \${{ fromJSON(needs.quick.outputs.check-closure-rust-matrix) }}`,);
+            expect(jobText,).toContain(`if: \${{ !cancelled() && steps.closure-rust.outcome == 'failure' }}`,);
+            expect(jobText,).toContain('run: exit 1',);
+            /**
+             The step that installs the Rust toolchain and the component the closure rule reads.
+             */
+            const rust = steps.find(function isRust(step: WorkflowStep,): boolean {
+              return (step.fields.get('uses',) ?? '').endsWith('rust-toolchain-setup');
+            },);
+            expect((rust?.lines ?? []).join('\n',),).toContain('components: rustc-dev',);
+            /**
+             The step that installs the Dylint tools and the linter.
+             */
+            const tools = steps.find(function isTools(step: WorkflowStep,): boolean {
+              return (step.fields.get('uses',) ?? '').endsWith('repo-tools-setup');
+            },);
+            expect((tools?.lines ?? []).join('\n',),).toContain('tools: cargo-dylint dylint-link monochromatic-lint zig',);
+            /**
+             The step that resolves the Ubuntu packages the selected Rust packages need.
+             */
+            const librariesAt = steps.findIndex(function isLibraries(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'closure-libraries';
+            },);
+            expect(librariesAt,).toBeGreaterThanOrEqual(0,);
+            expect((steps[librariesAt]?.lines ?? []).join('\n',),).toContain('ci-push-checks-closure-libraries.ts',);
+            // Without the leg, every leg would install the libraries of all packages.
+            expect((steps[librariesAt]?.lines ?? []).join('\n',),).toContain(
+              `SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,
+            );
+            /**
+             The step that installs the Ubuntu packages, which must read them through an environment variable.
+             */
+            const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
+              return step.lines.some(function namesInstall(line: string,): boolean {
+                return line.includes('ci-push-checks-closure-install.ts',);
+              },);
+            },);
+            expect(install,).toBeDefined();
+            const installText = (install?.lines ?? []).join('\n',);
+            expect(installText,).toContain(`LIBRARIES: \${{ steps.closure-libraries.outputs.libraries }}`,);
+            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts',);
+            // The command holds no expression; the value reaches the step only through the environment.
+            expect(install?.fields.get('run',) ?? '',).not.toContain('${{');
+            /**
+             The step that runs the closure rule check.
+             */
+            const lintAt = steps.findIndex(function isLint(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'closure-rust';
+            },);
+            expect(lintAt,).toBeGreaterThan(librariesAt,);
+            /**
+             The step that prepares what Ubuntu packages alone do not cover; it reads its folders as the check does.
+             */
+            const prepareAt = steps.findIndex(function isPrepare(step: WorkflowStep,): boolean {
+              return (step.fields.get('run',) ?? '').includes('ci-push-checks-closure-prepare.ts',);
+            },);
+            expect(prepareAt,).toBeGreaterThan(librariesAt,);
+            expect(lintAt,).toBeGreaterThan(prepareAt,);
+            const prepareText = (steps[prepareAt]?.lines ?? []).join('\n',);
+            expect(prepareText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-closure-rust-packages }}`,);
+            expect(prepareText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
+            const lintStep = steps[lintAt];
+            expect(lintStep?.fields.get('continue-on-error',),).toBe('true',);
+            expect(lintStep?.fields.get('run',),).toContain('ci-push-checks-closure-changed.ts',);
+            const lintText = (lintStep?.lines ?? []).join('\n',);
+            expect(lintText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-closure-rust-packages }}`,);
+            expect(lintText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
+            expect(lintStep?.fields.get('run',) ?? '',).not.toContain('${{');
+          },
+        },),
       ],
     },),
     //endregion The quick job's setup
@@ -1011,12 +1111,12 @@ await describe({
                  */
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
-                if (check.id === 'oxlint-packages') {
-                  // The Oxlint record step records the packages that passed even when another package is red, so it runs
-                  // whenever the lint step wrote its state rather than only on a green outcome.
+                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust')) {
+                  // The Oxlint and closure record steps record the packages that passed even when another package is
+                  // red, so they run whenever the lint step wrote its state rather than only on a green outcome.
                   expect(guard,).toContain(`check-${check.id}-record != 'never'`,);
-                  expect(guard,).toContain('steps.oxlint-packages.outputs.record-state != \'\'',);
-                  expect(guard,).not.toContain('steps.oxlint-packages.outcome == \'success\'',);
+                  expect(guard,).toContain(`steps.${check.id}.outputs.record-state != ''`,);
+                  expect(guard,).not.toContain(`steps.${check.id}.outcome == 'success'`,);
                 }
                 else {
                   expect(guard,).toContain(`check-${check.id}-record == 'on-success'`,);
@@ -1816,6 +1916,8 @@ await describe({
               }
             }
             expect(outputs,).toContain(`      check-oxlint-packages-matrix: \${{ steps.plan.outputs.check-oxlint-packages-matrix }}`,);
+            expect(outputs,).toContain(`      check-closure-rust-packages: \${{ steps.plan.outputs.check-closure-rust-packages }}`,);
+            expect(outputs,).toContain(`      check-closure-rust-matrix: \${{ steps.plan.outputs.check-closure-rust-matrix }}`,);
           },
         },),
       ],

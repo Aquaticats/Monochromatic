@@ -1,0 +1,367 @@
+/**
+ Exercises `ci-push-checks-closure-install.ts` through subprocesses with a stand-in `sudo` and `apt-get` and a
+ disposable mirror list.
+
+ The mirror list's text is built the way the runner image's `configure-apt-sources.sh` builds it
+ (`actions/runner-images/images/ubuntu/scripts/build/configure-apt-sources.sh:19`, `:24` and `:25`, read 2026-12-23),
+ with the cloud mirror first, `archive.ubuntu.com` second and `security.ubuntu.com` third.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  FAKE_RECORD_DIRECTORY_VARIABLE,
+} from './github-actions-step-fixture-fake-tools.ts';
+import { readIfPresent, } from './github-actions-step-fixture-process.ts';
+import { createStepFixture, type StepRun, } from './github-actions-step-fixture.ts';
+
+/**
+ The step program under test, which the workflow runs from source.
+ */
+const PROGRAM = join(
+  import.meta.dirname,
+  'ci-push-checks-closure-install.ts',
+);
+
+/**
+ The mirror list the Ubuntu runner image writes, from `configure-apt-sources.sh:19`, `:24` and `:25`.
+ */
+const RUNNER_MIRRORS_TEXT = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n'
+  + 'https://archive.ubuntu.com/ubuntu/\tpriority:2\n'
+  + 'https://security.ubuntu.com/ubuntu/\tpriority:3\n';
+
+/**
+ The mirror list after the second mirror is moved first, which is what the step writes when the first reaches its bound.
+ */
+const SWITCHED_MIRRORS_TEXT = 'https://archive.ubuntu.com/ubuntu/\tpriority:1\n'
+  + 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2\n'
+  + 'https://security.ubuntu.com/ubuntu/\tpriority:3\n';
+
+/**
+ The bound the stand-ins run under; the production bound is 300 seconds.
+
+ Every stand-in has to start and record its call within it, also on a busy computer: with a quarter of a second all three
+ cases of a hanging mirror failed there.
+ */
+const BOUND_MILLISECONDS = 5_000;
+
+/**
+ The bound as the error sentence prints it, in seconds.
+ */
+const BOUND_SECONDS_TEXT = String(BOUND_MILLISECONDS / 1_000,);
+
+/**
+ The Ubuntu package names the tests pass in `LIBRARIES`.
+ */
+const LIBRARIES = 'cmake libqt6-dev';
+
+/**
+ Source of the stand-in `sudo`: it records its arguments and runs the program it was given with the same standard
+ streams, so `sudo apt-get` reaches the stand-in `apt-get` and `sudo tee` writes the disposable mirror list.
+ */
+const FAKE_SUDO_SOURCE = `
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+fs.appendFileSync(
+  path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'sudo-calls.jsonl'),
+  JSON.stringify(args) + '\\n',
+);
+const result = spawnSync(args[0], args.slice(1), { stdio: 'inherit' });
+process.exit(result.status ?? 1);
+`;
+
+/**
+ Source of the stand-in `apt-get`.
+
+ It records its arguments and chooses its answer from `FAKE_APT_MODE`:
+ `succeed` ends 0 at once,
+ `never` never ends,
+ `download-never` never ends for a command holding `--download-only`,
+ and `download-hangs-first` never ends for the first `--download-only` command and ends 0 afterwards.
+ */
+const FAKE_APT_GET_SOURCE = `
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+const records = process.env.${FAKE_RECORD_DIRECTORY_VARIABLE};
+fs.appendFileSync(path.join(records, 'apt-get-calls.jsonl'), JSON.stringify(args) + '\\n');
+const mode = process.env.FAKE_APT_MODE ?? 'succeed';
+const downloadOnly = args.includes('--download-only');
+function hang() {
+  setInterval(function stayAwake() {}, 1000);
+}
+if (mode === 'never') {
+  hang();
+} else if ((mode === 'download-never') && downloadOnly) {
+  hang();
+} else if ((mode === 'download-hangs-first') && downloadOnly) {
+  const marker = path.join(records, 'download-hung-once');
+  if (!fs.existsSync(marker)) {
+    fs.writeFileSync(marker, '1');
+    hang();
+  } else {
+    process.exit(0);
+  }
+} else {
+  process.exit(0);
+}
+`;
+
+/**
+ One test's disposable runner with the stand-in programs written.
+
+ @returns the fixture
+
+ @example
+ ```ts
+ await using fixture = await prepareFixture();
+ ```
+ */
+async function prepareFixture(): Promise<Awaited<ReturnType<typeof createStepFixture>>> {
+  /**
+   The disposable runner.
+   */
+  const fixture = await createStepFixture();
+  await fixture.writeProgram({
+    name: 'sudo',
+    source: FAKE_SUDO_SOURCE,
+  },);
+  await fixture.writeProgram({
+    name: 'apt-get',
+    source: FAKE_APT_GET_SOURCE,
+  },);
+  return fixture;
+}
+
+/**
+ Reads the JSON lines a stand-in recorded.
+
+ @param fixture - the disposable runner
+
+ @param name - record basename
+
+ @returns one parsed value per recorded call
+
+ @throws When a recorded line is not JSON
+ */
+async function recordedCallsOf(
+  fixture: Awaited<ReturnType<typeof createStepFixture>>,
+  name: string,
+): Promise<readonly unknown[]> {
+  /**
+   The record text, empty when the program was never called.
+   */
+  const text = await readIfPresent(join(
+    fixture.records,
+    `${name}.jsonl`,
+  ),);
+  return text.split('\n',)
+    .filter(function isLine(line: string,): boolean {
+      return line !== '';
+    },)
+    .map(function parse(line: string,): unknown {
+      return JSON.parse(line,) as unknown;
+    },);
+}
+
+/**
+ Runs the install step with one stand-in mode.
+
+ @param request - the fixture, the `FAKE_APT_MODE` value, the mirror list text and the bound, which is omitted for the step's own bound
+
+ @returns what the step left, and the mirror list path
+
+ @example
+ ```ts
+ const run = await runInstall({ fixture, mode: 'succeed', mirrorsText: RUNNER_MIRRORS_TEXT });
+ ```
+ */
+async function runInstall({
+  fixture,
+  mode,
+  mirrorsText,
+  boundMilliseconds,
+}: {
+  readonly fixture: Awaited<ReturnType<typeof createStepFixture>>;
+  readonly mode: string;
+  readonly mirrorsText?: string;
+  readonly boundMilliseconds?: number;
+}): Promise<{ readonly run: StepRun; readonly mirrorsFile: string }> {
+  /**
+   The disposable mirror-list path.
+   */
+  const mirrorsFile = join(
+    fixture.root,
+    'apt-mirrors.txt',
+  );
+  if (mirrorsText !== undefined) await writeFile(
+    mirrorsFile,
+    mirrorsText,
+  );
+  /**
+   The environment variables the step reads, beyond the fixture's own.
+   */
+  const environment: Record<string, string> = {
+    LIBRARIES,
+    FAKE_APT_MODE: mode,
+    CLOSURE_APT_MIRRORS_FILE: mirrorsFile,
+  };
+  if (boundMilliseconds !== undefined) environment.CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS = String(boundMilliseconds,);
+  /**
+   What the step printed and its status.
+   */
+  const run = await fixture.run({
+    command: [process.execPath, PROGRAM,],
+    env: environment,
+  },);
+  return {
+    run,
+    mirrorsFile,
+  };
+}
+
+await describe({
+  name: 'the closure job Ubuntu library install step',
+  children: [
+    describe({
+      name: 'a working mirror',
+      children: [
+        it({
+          name: 'updates, downloads with --download-only under the default bound, then installs the same archives',
+          fn: async function installsFromWorkingMirror() {
+            await using fixture = await prepareFixture();
+            const { run, mirrorsFile, } = await runInstall({
+              fixture,
+              mode: 'succeed',
+              mirrorsText: RUNNER_MIRRORS_TEXT,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stderr,).toBe('',);
+            expect(run.stdout,).toContain(`Installed the Ubuntu packages pkg-config ${LIBRARIES}`,);
+            expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toStrictEqual([
+              ['update',],
+              ['install', '-y', '--no-install-recommends', '--download-only', 'pkg-config', ...LIBRARIES.split(' ',),],
+              ['install', '-y', '--no-install-recommends', 'pkg-config', ...LIBRARIES.split(' ',),],
+            ],);
+            expect(await readFile(mirrorsFile, 'utf8',),).toBe(RUNNER_MIRRORS_TEXT,);
+          },
+        },),
+        it({
+          name: 'installs when the runner has no mirror list to read',
+          fn: async function installsWithoutMirrorList() {
+            await using fixture = await prepareFixture();
+            /**
+             The install run, whose mirror-list path does not exist.
+             */
+            const { run, } = await runInstall({ fixture, mode: 'succeed', },);
+            expect(run.status,).toBe(0,);
+            expect(run.stderr,).toBe('',);
+            expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toHaveLength(3,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'a mirror that reaches the bound',
+      children: [
+        it({
+          name: 'stops a download that never ends at the bound, rewrites the mirror list to the second mirror, keeps the download step separate, and ends red with a clear sentence when the second hangs too',
+          fn: async function downloadNeverEnds() {
+            await using fixture = await prepareFixture();
+            /**
+             What the step left.
+             */
+            const { run, mirrorsFile, } = await runInstall({
+              fixture,
+              mode: 'download-never',
+              mirrorsText: RUNNER_MIRRORS_TEXT,
+              boundMilliseconds: BOUND_MILLISECONDS,
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain(
+              `::error::Downloading the Ubuntu packages pkg-config ${LIBRARIES} did not finish within ${BOUND_SECONDS_TEXT} seconds from http://azure.archive.ubuntu.com/ubuntu/ nor from https://archive.ubuntu.com/ubuntu/, both listed in ${mirrorsFile}.`,
+            );
+            expect(run.stderr,).toContain('The archives already downloaded stay in /var/cache/apt/archives.',);
+            expect(await readFile(mirrorsFile, 'utf8',),).toBe(SWITCHED_MIRRORS_TEXT,);
+            /**
+             Calls to the stand-in apt-get: update, then the two bounded downloads, and no final install.
+             */
+            const calls = await recordedCallsOf(fixture, 'apt-get-calls',);
+            expect(calls,).toHaveLength(3,);
+            expect(calls[0],).toStrictEqual(['update',],);
+            expect(calls[1],).toStrictEqual([
+              'install',
+              '-y',
+              '--no-install-recommends',
+              '--download-only',
+              'pkg-config',
+              ...LIBRARIES.split(' ',),
+            ],);
+            expect(calls[2],).toStrictEqual(calls[1],);
+          },
+          timeout: 60_000,
+        },),
+        it({
+          name: 'stops an update that never ends at the bound, switches to the second mirror, and ends red with a clear sentence when that one hangs too',
+          fn: async function updateNeverEnds() {
+            await using fixture = await prepareFixture();
+            /**
+             What the step left.
+             */
+            const { run, mirrorsFile, } = await runInstall({
+              fixture,
+              mode: 'never',
+              mirrorsText: RUNNER_MIRRORS_TEXT,
+              boundMilliseconds: BOUND_MILLISECONDS,
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain(
+              `::error::Updating the Ubuntu package lists for pkg-config ${LIBRARIES} did not finish within ${BOUND_SECONDS_TEXT} seconds from http://azure.archive.ubuntu.com/ubuntu/ nor from https://archive.ubuntu.com/ubuntu/, both listed in ${mirrorsFile}.`,
+            );
+            expect(run.stdout,).toContain('puts https://archive.ubuntu.com/ubuntu/ first',);
+            expect(await readFile(mirrorsFile, 'utf8',),).toBe(SWITCHED_MIRRORS_TEXT,);
+            expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toStrictEqual([
+              ['update',],
+              ['update',],
+            ],);
+          },
+          timeout: 60_000,
+        },),
+        it({
+          name: 'finishes green when the second mirror carries the download after the first reached the bound',
+          fn: async function secondMirrorCarriesDownload() {
+            await using fixture = await prepareFixture();
+            /**
+             What the step left.
+             */
+            const { run, mirrorsFile, } = await runInstall({
+              fixture,
+              mode: 'download-hangs-first',
+              mirrorsText: RUNNER_MIRRORS_TEXT,
+              boundMilliseconds: BOUND_MILLISECONDS,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stderr,).toBe('',);
+            expect(run.stdout,).toContain('puts https://archive.ubuntu.com/ubuntu/ first',);
+            expect(await readFile(mirrorsFile, 'utf8',),).toBe(SWITCHED_MIRRORS_TEXT,);
+            expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toHaveLength(4,);
+          },
+          timeout: 60_000,
+        },),
+      ],
+    },),
+  ],
+},);

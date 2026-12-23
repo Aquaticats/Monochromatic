@@ -5112,3 +5112,40 @@ the human chose "Opens its own page (Recommended)" over always showing the sizes
   the selected row and the way back included.
 - The down arrow goes.
 - This replaces "Desktop Text size starts collapsed and opens in place" in the record of the Settings icon colors.
+
+### D147. The message on a folder the player cannot write to is a system notification (2026-12-23)
+
+The owner was shown the message built inside both apps,
+at the top of the list and over the list's end,
+and answered:
+"System notification instead."
+This continues D107,
+D122 and D123.
+
+The details are the session's,
+taken from those decisions and open to the owner's veto:
+
+- Both apps post one system notification with the texts of
+  `doc/planning/music-player-cache-in-the-music-folder.md`:
+  the bold line is the title,
+  the paragraph the text,
+  shown whole.
+- It has one action,
+  **Learn more**,
+  which opens the help page.
+  D122 and D123 have none;
+  here the owner asked for the link
+  ("In the warning,
+  link to our gh's appropriate doc page or something.").
+- It is posted once for a folder and a situation,
+  as D122 warns once for an unchanged file,
+  and again when the situation of that folder has changed.
+- It makes no sound,
+  except that the three messages on a change
+  (a drive that has just become read-only,
+  a folder that could be written before,
+  a full drive) are posted with the system's normal weight.
+- When it cannot be posted there is no message in the app.
+  The line in Settings stands for as long as the folder cannot be written,
+  with the same link.
+- The two placements inside the apps are taken out again.
