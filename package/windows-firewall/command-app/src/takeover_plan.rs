@@ -105,6 +105,7 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
         older: plan.older,
         half_done: plan.unfinished,
         rolling_back: plan.rolling_back,
+        plan_unknown: false,
         problems: plan.problems.clone(),
         unreadable: plan.unreadable.clone(),
         folders: plan.folders,
@@ -114,6 +115,36 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
         programs: plan.programs,
         old_rules: plan.old_rules,
         rules_kept: plan.rules_kept,
+    };
+}
+
+/// What:
+///     `takeover_plan_without_numbers` is the half-done plan used when the plan cannot be read.
+/// Why:
+///     The take-over marker alone tells that a take-over is unfinished without its counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPlanWithoutNumbers(): OlderTakeover {
+///   return { trusted: true, older: true, half_done: true, rolling_back: false, plan_unknown: true, ...zeros };
+/// }
+/// ```
+pub fn takeover_plan_without_numbers() -> OlderTakeover {
+    return OlderTakeover {
+        trusted: true,
+        older: true,
+        half_done: true,
+        rolling_back: false,
+        plan_unknown: true,
+        problems: Vec::new(),
+        unreadable: Vec::new(),
+        folders: 0,
+        folder_answers: 0,
+        folders_kept: 0,
+        single_programs: 0,
+        programs: 0,
+        old_rules: 0,
+        rules_kept: 0,
     };
 }
 
@@ -174,4 +205,40 @@ pub fn parse_takeover_plan(text: &str) -> Result<TakeoverPlan, String> {
         Ok(plan) => Ok(plan),
         Err(error) => Err(format!("cannot read the takeover plan: {error}")),
     };
+}
+
+/// What:
+///     `done_plan_from_journal_text` reads the take-over numbers from a finished journal record.
+/// Why:
+///     `takeover-plan` can describe an empty PC once the take-over finished,
+///     while the journal still holds the plan the take-over actually ran with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function donePlanFromJournalText(text: string): OlderTakeover | undefined
+/// ```
+pub fn done_plan_from_journal_text(text: &str) -> Option<OlderTakeover> {
+    // `record` is the finished journal record with its confirmed plan.
+    let record: JournalDonePlan = match serde_json::from_str(text) {
+        Ok(value) => value,
+        Err(_) => return None,
+    };
+    if record.phase != "done" || !record.plan.older {
+        // `None` refuses an unfinished record or a plan that describes no older version.
+        return None;
+    }
+    // `Some(...)` hands back the true older-version numbers the take-over ran with.
+    return Some(to_older_takeover(&record.plan));
+}
+
+/// What:
+///     `JournalDonePlan` is the two journal fields the finished screen needs.
+/// Why:
+///     Unknown journal fields are ignored while the phase and confirmed plan are read.
+#[derive(Deserialize)]
+struct JournalDonePlan {
+    /// The journal phase word.
+    phase: String,
+    /// The plan the take-over ran with.
+    plan: TakeoverPlan,
 }

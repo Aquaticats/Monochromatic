@@ -23,9 +23,10 @@
 use crate::word_lookup_types::ProgramMatch;
 
 /// What:
-///     `BlockingRule` names a rule that turns visitors on a port away.
+///     `BlockingRule` names one blocking rule and whether it came with Windows.
 /// Why:
-///     Opening a port deletes that rule and says which rule would otherwise block it.
+///     Opening a port and allowing a program name each rule they delete,
+///     and say which came with Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,7 +37,7 @@ pub struct BlockingRule {
     /// The rule's name as Windows shows it.
     pub name: String,
     /// Whether Windows made the rule,
-    /// so the sentence says it was made when its pop-up was closed.
+    /// so the screen says Windows may bring it back in an update.
     pub came_with_windows: bool,
 }
 

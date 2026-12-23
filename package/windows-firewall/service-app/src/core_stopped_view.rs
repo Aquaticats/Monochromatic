@@ -19,15 +19,30 @@
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `wfwc_service_messages::StoppedView` is the plain stopped list reply shape.
+///     `crate::refusals_questions::what_blocks` says who blocked a stopped program.
+/// Why:
+///     The list says under a program when nobody did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { whatBlocks } from './refusals_questions.ts';
+/// ```
+use crate::refusals_questions::what_blocks;
+/// What:
+///     `wfwc_service_messages::{ DecidedBy, StoppedEntry, StoppedView }` are who made an answer,
+///     one stopped program and the reply with all of them.
 /// Why:
 ///     The service sends this view to the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StoppedView } from 'wfwc_service_messages';
+/// import { DecidedBy, StoppedEntry, StoppedView } from 'wfwc_service_messages';
 /// ```
-use wfwc_service_messages::StoppedView;
+use wfwc_service_messages::{
+    DecidedBy,
+    StoppedEntry,
+    StoppedView,
+};
 
 /// What:
 ///     `impl ServiceCore` for the stopped list reply.
@@ -35,20 +50,32 @@ use wfwc_service_messages::StoppedView;
 ///     Keeping the stopped view method beside the core keeps one owner of the data.
 impl ServiceCore {
     /// What:
-    ///     `stopped_view` builds today's stopped list and recording state reply value.
+    ///     `stopped_view` builds today's stopped list and recording state reply value,
+    ///     and marks the programs whose question nobody answered.
     /// Why:
     ///     A reader shows today's refusals without touching Windows.
+    ///     Such a block ends with a restart or with a decision,
+    ///     so whether it holds is worked out each time and not stored.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// stoppedView(): StoppedView
+    /// stoppedView(now: number, boot: number): StoppedView
     /// ```
-    pub fn stopped_view(&self) -> StoppedView {
+    pub fn stopped_view(
+        &self,
+        now_unix_seconds: i64,
+        current_boot_id: u32,
+    ) -> StoppedView {
+        let mut entries: Vec<StoppedEntry> = self.data.stopped.entries.clone();
+        for entry in &mut entries {
+            entry.nobody_answered = what_blocks(self, entry, now_unix_seconds, current_boot_id)
+                == Some(DecidedBy::Countdown);
+        }
         return StoppedView {
             left_out_count: self.data.stopped.left_out_count,
             recording: self.data.recording,
             today: self.data.stopped.day.clone(),
-            entries: self.data.stopped.entries.clone(),
+            entries,
         };
     }
 }

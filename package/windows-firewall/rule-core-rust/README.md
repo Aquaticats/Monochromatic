@@ -2,11 +2,12 @@
 
 The rule decisions of `wfwc`,
 with no Windows dependency,
-so they are tested on Linux before the Windows piece uses them.
-
-This crate holds pieces one,
-two and three of the design G build:
-[the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
+so they are tested on Linux.
+It holds one kind of rule for programs,
+folders and ports,
+finds what a typed word means,
+and writes every sentence a person reads.
+[The commands](../command-app/README.md) and [the service](../service-app/README.md) use it.
 
 ## One kind of rule
 
@@ -46,7 +47,8 @@ The boot id grows by one on each restart and does not move with clock correction
 
 ## Which answers apply
 
-[`answers_for_file`](src/precedence.rs) returns every active answer for one present file.
+[`answers_for_program`](src/precedence.rs) returns every active answer for one program,
+with all places it is found in.
 Every program answer that matches its path,
 or follows its signed update,
 applies.
@@ -113,9 +115,12 @@ In that case the block is kept,
 the allow is not emitted,
 and the result names both rules in a `RuleConflict` for a screen to explain.
 The same real file found twice gives one rule.
-Two answers that reach one real file through different folders also decide together:
+All paths that lead to one real file are decided together.
+An answer about the program or about an inner folder then holds for all of them.
+Where two unrelated folders lead to it,
 a block wins over an allow,
-and the clash is returned as a `RuleConflict`.
+and the clash is returned as a `RuleConflict`
+([why](doc/decision/an-inner-folder-wins.md)).
 
 A program's unlimited allow inside a blocked folder replaces that file's folder block,
 so the program's own rule survives any number of later checks.
@@ -181,6 +186,15 @@ When nothing has the typed name,
 `Suggestions` offers the programs whose file or product name contains the word as choices only,
 and `NoMatch` says there are none.
 `svchost.exe` carries `runs_many_services` because allowing it allows every service it hosts.
+[`windows_program_role`](src/windows_programs.rs) is the one classifier for the two programs that are Windows itself:
+`svchost.exe`,
+which runs many services,
+and `System`,
+the core of Windows reported without a file path.
+`System` matches the typed word `System`,
+while a real file called `System` or `system.exe` in a folder stays an ordinary program.
+A folder answer never covers `System`,
+and no pop-up question is asked about it.
 `WaitingProgram` keeps nothing waiting,
 an unnamed waiting program and a named one apart;
 `waiting_program_display_name` names the Windows service or services after `svchost.exe` when Windows tells them,
@@ -331,6 +345,8 @@ The answer and emphasis helpers are `Question::interpret`,
   grouped under the true headings for programs nothing allows yet and programs a rule blocks.
   A rule-blocked row names the blocking rule and says `wfwc rules <rule>`,
   or names whoever manages the PC when a policy rule blocks it.
+  When a blocking rule is not policy-managed,
+  the list offers `wfwc allow` for the first program.
   signers,
   last times and folders,
   or the empty-list line and notices.
@@ -363,12 +379,20 @@ The answer and emphasis helpers are `Question::interpret`,
 - `program_change_confirmation_screen(change)`:
   allowing or blocking one program,
   including the blocked-folder,
-  signer and `svchost.exe` cases.
+  signer and `svchost.exe` cases,
+  and every whole-program blocking rule an allow deletes,
+  naming each rule,
+  saying that a Windows update may bring a Windows rule back,
+  and saying yes deletes those rules and lets the program use the internet.
 - `folder_block_confirmation_screen(request)` and `folder_allow_confirmation_screen(request)`:
   blocking or allowing a whole folder,
   with its full path and an empty-folder variant;
   each says that none or all of its programs follow the folder decision,
   or how many keep what the person decided about them.
+  A folder allow also reports how many programs are kept blocked by other rules,
+  names up to three rules,
+  says that allowing the folder deletes none,
+  and shows `wfwc allow` for one blocked program.
 - `delete_own_answer_confirmation_screen(deletion)`:
   forgetting one of the person's own program,
   folder or port decisions,
@@ -390,6 +414,7 @@ The answer and emphasis helpers are `Question::interpret`,
   whether nobody has decided and what Windows does with such a program on this PC after removing an allow or a block,
   or that a rule of Windows or another program still decides about the program or its folder's programs,
   whether another rule still lets visitors in on an undone port,
+  the blocking rules an undone allow puts back with their names,
   a changed or deleted decision or rule of Windows saying what its program or visitors can do again and for how long,
   or a rule of Windows still blocking a restored allow,
   a folder saying what its programs do,
@@ -403,8 +428,9 @@ The answer and emphasis helpers are `Question::interpret`,
   where a protocol without a port offers no `change the port` choice.
 - `rule_change_confirmation_screen(change)`:
   the question before changing an existing rule.
-- `managed_rule_screen(rule_name)`:
-  the refusal for a rule set by whoever manages this PC.
+- `managed_rule_screen(rule_name)` and `program_blocked_by_policy_screen(program, rule_names)`:
+  the refusal for a rule set by whoever manages this PC,
+  and the refusal when such a rule keeps a program off the internet.
 - `takeover_offer_screen(plan, elevated)`:
   what taking an older `wfwc`'s place keeps,
   leaves alone and costs,
@@ -434,6 +460,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `setup_step_progress_screen(step, position, total)`,
   `service_start_text(rolling_back, seconds, limit)`,
   `takeover_failure_phrase(what)`,
+  `takeover_failure_phrase_with_direction(what, putting_back)`,
   `takeover_safely_phrase()`,
   `takeover_done_screen(plan)`,
   `setup_still_working_screen()`,
@@ -454,8 +481,10 @@ The answer and emphasis helpers are `Question::interpret`,
 - `program_invocation(program, arguments_text)`:
   one started program as a typable command,
   quoted when its path contains spaces.
-- `TakeoverFailureReason` and `TakeoverFailureReport.reason`:
-  the structured why below `What failed`,
+- `TakeoverFailureReason`,
+  `TakeoverFailureReport.reason` and
+  `TakeoverFailureReport.going_back_reason`:
+  the structured why below `What failed` and a differing reason why putting back failed,
   naming an open file and its holders,
   a service start failure,
   a Windows shutdown,
@@ -470,8 +499,6 @@ The answer and emphasis helpers are `Question::interpret`,
 - `TakeoverEnding`,
   `TAKEOVER_ENDING_WHAT`,
   `format_takeover_ending_line`,
-  `format_takeover_ending_line_with_state`,
-  `format_takeover_ending_line_with_details`,
   `TakeoverEndingDetails`,
   `parse_takeover_ending_details` and
   `parse_takeover_ending_line`:

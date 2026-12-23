@@ -19,6 +19,11 @@ export type ScenarioStep
     | {
       readonly kind: 'wait';
       readonly ms: number
+    }
+    | {
+      readonly kind: 'click';
+      readonly x: number;
+      readonly y: number
     };
 
 /**
@@ -36,6 +41,7 @@ export type Scenario = {
   readonly name: string;
   readonly sentences: readonly string[];
   readonly sourceFolder: string;
+  readonly posterAtMs: number;
   readonly pushFiles?: readonly ScenarioPushFile[];
   readonly commands?: readonly string[];
   readonly steps: readonly ScenarioStep[];
@@ -62,7 +68,7 @@ export async function loadScenarioFile(scenarioPath: string,): Promise<Scenario>
     throw new ScenarioError(`${scenarioPath}: scenario module has no default object`,);
   }
   if (!isScenarioShape(loaded.default,)) {
-    throw new ScenarioError(`${scenarioPath}: scenario needs an object with at least one sentence`,);
+    throw new ScenarioError(`${scenarioPath}: scenario needs a name, at least one sentence, a sourceFolder, steps and a posterAtMs`,);
   }
   return loaded.default;
 }
@@ -90,6 +96,8 @@ function isScenarioShape(value: unknown,): value is Scenario {
       },)
     && ('sourceFolder' in value)
     && ((typeof value.sourceFolder) === 'string')
+    && ('posterAtMs' in value)
+    && ((typeof value.posterAtMs) === 'number')
     && ('steps' in value)
     && Array.isArray(value.steps,);
 }

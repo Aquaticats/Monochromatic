@@ -354,6 +354,7 @@ fn a_question_prompt_does_not_end_with_a_newline_in_a_terminal() {
         action: wfwc_rule_core::Action::Allow,
         program: FakeEnvironment::program(r"C:\Games\a.exe", None, None, 0),
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     let question_screen = wfwc_rule_core::screen::program_change_confirmation_screen(&change);
     crate::output::show_screen(&mut env, &question_screen);

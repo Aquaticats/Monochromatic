@@ -43,7 +43,7 @@ const resolverImageName = 'linter-monochromatic-lint-test';
 
 /**
  Build argument a Containerfile of this package reads its base from, spelled as
- `CACHYOS_IMAGE_BUILD_ARGUMENT_NAME` in `package/test-harness/core-matrix/src/cachyos-image.ts`.
+ `CACHYOS_IMAGE_BUILD_ARGUMENT_NAME` in `package/cachyos-image/core/src/cachyos-image.ts`.
  */
 const baseArgumentName = 'CACHYOS_IMAGE';
 

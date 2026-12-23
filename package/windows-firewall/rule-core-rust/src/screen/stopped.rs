@@ -372,11 +372,12 @@ pub fn stopped_list_screen(
         )));
     }
     lines.push(Line::empty());
-    // Allowing does not help a program that a rule blocks, so 1 is no example then.
-    let allowing_helps: bool = list
-        .entries
-        .first()
-        .is_some_and(|entry| return entry.blocked_by_rule.is_none());
+    // What: `allowing_helps` is true when the first row is not kept blocked only by a policy rule.
+    // Why: Allowing now deletes a blocking rule of Windows or another program,
+    // and a policy rule cannot be changed here.
+    let allowing_helps: bool = list.entries.first().is_some_and(|entry| {
+        return entry.blocked_by_rule.is_none() || !entry.blocked_by_managed_rule;
+    });
     if allowing_helps {
         lines.push(command_line(
             "  Let one use the internet:   ",
@@ -488,9 +489,11 @@ pub fn number_not_in_list_screen(
     let mut lines: Vec<Line> = Vec::new();
     let number_text: String = sanitize_external(typed);
     if list_length == 0 {
-        let first: String =
-            format!("  You have not seen a list yet, so there is no {number_text}.");
-        lines.push(Line::plain(&first));
+        // Nothing tells apart who never saw a list and whose last list was empty,
+        // so the sentence holds for both.
+        lines.push(Line::plain(&format!(
+            "  There is no {number_text}. You have not seen a list yet, or the last one was empty."
+        )));
         lines.push(command_line("  See what was stopped:  ", "wfwc", ""));
         return Screen::new(lines, None);
     }

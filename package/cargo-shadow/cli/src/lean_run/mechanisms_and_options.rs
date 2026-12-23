@@ -59,23 +59,28 @@ pub struct RunOptions {
 }
 
 /// The mechanisms in the order a run takes them:
-/// cheapest first,
-/// the units pass last.
-/// Why the order is this and not the plan's:
-/// one deadline covers the whole run,
-/// and the measured cost of the first run (2026-11-07,
+/// the short mechanisms first,
+/// Podman first of them,
+/// and the two long passes last.
+/// Why:
+/// one deadline covers the whole run (issue 7254),
+/// and Podman is the mechanism that frees the drive space the other steps need,
+/// so it must not wait behind a long pass or behind the pin read the toolchain and tree passes share.
+/// The measured cost of the first run (2026-11-07,
 /// `doc/handover/cargo-shadow-lean-build-folders.md`,
 /// section "First run") is 2.5 minutes for records and toolchains together,
 /// 20.5 minutes for Podman,
 /// 29 minutes for the idle trees,
 /// and hours for the units pass,
 /// which reached about 700 of several thousand profile directories in 40 minutes.
+/// In the plan's order the units pass came second and starved the Podman pass of the deadline.
 /// A pass that a deadline cuts off waits for the next run;
-/// a pass put last therefore starves only itself.
+/// a pass put last therefore starves only itself,
+/// and all three short mechanisms stand before both long passes here.
 pub const RUN_ORDER: [Mechanism; 5] = [
+    Mechanism::Podman,
     Mechanism::Records,
     Mechanism::Toolchains,
-    Mechanism::Podman,
     Mechanism::Trees,
     Mechanism::Units,
 ];

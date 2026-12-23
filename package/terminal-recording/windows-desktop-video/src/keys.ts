@@ -10,7 +10,9 @@ import { ScenarioError, } from '@monochromatic-dev/terminal-recording-recorder/t
 const SPECIAL_KEYS: Readonly<Record<string, string>> = {
   ' ': 'spc',
   '-': 'minus',
+  '.': 'dot',
   '/': 'slash',
+  '\\': 'backslash',
   '|': 'shift-backslash',
 };
 
@@ -20,6 +22,7 @@ const SPECIAL_KEYS: Readonly<Record<string, string>> = {
 const NAMED_KEYS: Readonly<Record<string, string>> = {
   enter: 'ret',
   left: 'left',
+  newtab: 'ctrl-shift-t',
 };
 
 /**

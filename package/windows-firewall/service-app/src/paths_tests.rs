@@ -118,6 +118,23 @@ fn folder_and_port_rules_watch_only_folders() {
     assert!(watch_roots_for_rule(&port).is_empty());
 }
 
+/// A rule for System watches no folder,
+/// because Windows itself has no file path.
+#[test]
+fn system_rule_watches_no_folder() {
+    let rule: Rule = Rule::new(
+        "S1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new("System"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    assert!(watch_roots_for_rule(&rule).is_empty());
+}
+
 /// A notice under a nested root picks the deepest covering root.
 #[test]
 fn deepest_covering_root_is_picked() {

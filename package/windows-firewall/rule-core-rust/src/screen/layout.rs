@@ -344,6 +344,20 @@ impl Line {
     }
 
     /// What:
+    ///     `Line::indented` makes a plain line that starts two columns in.
+    /// Why:
+    ///     Every sentence of a screen stands under the same margin,
+    ///     apart from what the person types.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static indented(text: string): Line { return Line.plain(`  ${text}`); }
+    /// ```
+    pub fn indented(text: &str) -> Self {
+        return Self::plain(&format!("  {text}"));
+    }
+
+    /// What:
     ///     `Line::empty` makes a line with no spans,
     ///     which renders as a blank line.
     /// Why:

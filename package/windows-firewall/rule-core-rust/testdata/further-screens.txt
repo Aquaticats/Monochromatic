@@ -166,7 +166,7 @@
   C:\Program Files\ShareX\ShareX.exe
 
 === A number, but no list was shown yet
-  You have not seen a list yet, so there is no 3.
+  There is no 3. You have not seen a list yet, or the last one was empty.
   See what was stopped:  wfwc
 
 === Change one of your own rules, after c
@@ -302,6 +302,15 @@
   The programs are in C:\Program Files\wfwc.
   The background service is installed and running.
   wfwc does not remember what Windows stops.
+  The word wfwc works in every new terminal.
+  Windows Firewall is on.
+
+=== wfwc setup, the programs there are of another build
+  wfwc setup finished, but not everything holds.
+  The programs of this build are not in C:\Program Files\wfwc.
+  Start this wfwc again to put them there.
+  The background service is installed and running.
+  wfwc remembers what Windows stops.
   The word wfwc works in every new terminal.
   Windows Firewall is on.
 
@@ -600,14 +609,24 @@
 
   Type y to go on now, or press Enter for no: 
 
+=== An older wfwc is half done and its plan could not be read
+  An older version of wfwc is on this PC. Taking its place was begun and is half done.
+
+  Going on finishes what was started.
+
+  wfwc will also:
+    1  remember what Windows stops, so wfwc can list it and ask about it
+
+  Type y to go on now, or press Enter for no: 
+
 === A take-over was cut off, asking to finish putting the older version back
-  A take-over was cut off and the older version is still being put back.
+  Putting the older version back did not finish.
   Finishing puts it back as it was.
 
   Type y to finish putting the older version back, or press Enter for no: 
 
 === A take-over was cut off, asking an ordinary person to finish putting the older version back
-  A take-over was cut off and the older version is still being put back.
+  Putting the older version back did not finish.
   Finishing puts it back as it was.
 
   An administrator is needed to put it back. Windows asks for permission next.
@@ -713,7 +732,7 @@
   not checked   What Windows stops: comes after the older wfwc
   not checked   The word wfwc: comes after the older wfwc
   not checked   Windows rules: comes after the older wfwc
-  not checked   Folders you decided on: comes after the older wfwc
+  not checked   What you decided on: comes after the older wfwc
   not checked   Allowed programs still blocked: comes after the older wfwc
   not checked   Installed apps: comes after the older wfwc
 
@@ -729,7 +748,7 @@
   not checked   What Windows stops: comes after the older wfwc
   not checked   The word wfwc: comes after the older wfwc
   not checked   Windows rules: comes after the older wfwc
-  not checked   Folders you decided on: comes after the older wfwc
+  not checked   What you decided on: comes after the older wfwc
   not checked   Allowed programs still blocked: comes after the older wfwc
   not checked   Installed apps: comes after the older wfwc
 
@@ -746,7 +765,7 @@
   not checked   What Windows stops: comes after the older wfwc
   not checked   The word wfwc: comes after the older wfwc
   not checked   Windows rules: comes after the older wfwc
-  not checked   Folders you decided on: comes after the older wfwc
+  not checked   What you decided on: comes after the older wfwc
   not checked   Allowed programs still blocked: comes after the older wfwc
   not checked   Installed apps: comes after the older wfwc
 
@@ -782,7 +801,13 @@
   Step 6 of 8: Setting up the new service
 
 === Taking the older version's place, files kept
-  Step 7 of 8: Keeping the older files
+  Step 7 of 8: Setting the older wfwc's files aside
+
+=== An older wfwc taken over without numbers
+  The older wfwc has been taken over.
+
+  Type wfwc to see what was stopped today.
+  Type wfwc doctor to check everything works.
 
 === Taking the older version's place, done phase
   Step 8 of 8: Finishing the take-over
@@ -838,7 +863,7 @@
 
 === Taking the older version's place, put back failed and older not running
   Putting the older version back failed.
-  The older version is not running again.
+  The older version is not running.
   Type C:\wfwc-new\wfwc.exe again to check what is left and go on.
 
 === Taking the older version's place, put back failed and older was stopped
@@ -880,15 +905,33 @@
 
 === Taking the older version's place, failed and older not running
   Taking over the older wfwc failed.
-  What failed: starting the new background service
-  The older version is not running again.
+  What failed: setting the older wfwc's files aside
+  The older version is not running.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed and going back failed too
   Taking over the older wfwc failed.
   What failed: moving your rules
   Putting the older version back failed too.
-  The older version is not running again.
+  The older version is not running.
+  Type C:\wfwc-new\wfwc.exe again to finish putting it back.
+
+=== Taking the older version's place, failed because another build began it
+  Taking over the older wfwc failed.
+  What failed: finishing the take-over
+  Why: another build of wfwc began this
+  The older version is running again.
+  Type C:\wfwc-new\wfwc.exe to try again.
+
+=== Taking the older version's place, failed and going back failed with its own reason
+  Taking over the older wfwc failed.
+  What failed: setting the older wfwc's files aside
+  Why: both C:\ProgramData\wfwc\watches.json and kept
+  C:\ProgramData\wfwc\watches.json.older-wfwc exist; refusing to guess which to keep
+  Putting the older version back failed too.
+  Why putting it back failed: both C:\ProgramData\wfwc\watches.json and kept
+  C:\ProgramData\wfwc\watches.json.older-wfwc exist; refusing to overwrite
+  The older version is not running.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed and another program runs
@@ -1089,6 +1132,7 @@
        blocked by "trial-win-block"
        To change that rule:  wfwc rules trial-win-block
 
+  Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules
 
 === The stopped list with a program a policy of whoever manages this PC blocks
@@ -1204,3 +1248,141 @@
   Done. wfwc is removed.
   Your 1 decision was deleted from Windows Firewall.
   The port you opened is closed.
+
+# Added for System, the core of Windows
+
+=== The stopped list with a program whose question nobody answered
+  Stopped today, because nothing allows them yet:
+
+    1  photo-backup.exe  once, 5 minutes ago
+       C:\Tools\photo-backup.exe
+       blocked for now, because nobody answered the question
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules
+
+=== The stopped list with System, the core of Windows
+  Stopped today, because nothing allows them yet:
+
+    1  System  17 times
+       Windows itself, which opens shared folders and looks for other PCs
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules
+
+=== System (wfwc allow 1)
+  System is the core of Windows.
+  It opens shared folders and looks for other PCs on the network.
+  Allowing it lets Windows reach them.
+
+  Type y to do it anyway, or press Enter to leave it: 
+
+=== Block System
+  System is the core of Windows.
+  It opens shared folders and looks for other PCs on the network.
+  Blocking it keeps Windows from reaching them, so shared folders may stop opening.
+
+  Type y to do it anyway, or press Enter to leave it: 
+
+=== A System rule in wfwc rules
+    allowed   System
+              Windows itself, which opens shared folders and looks for other PCs
+
+# Screens for allowing over a rule that blocks
+
+=== Allow a program a rule keeps off the internet
+  chrome.exe will be able to use the internet.
+  C:\Program Files\Google\Chrome\Application\chrome.exe
+  A rule named "Block Chrome" keeps it off the internet.
+  This deletes that rule.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a program a rule of Windows keeps off the internet
+  chrome.exe will be able to use the internet.
+  C:\Program Files\Google\Chrome\Application\chrome.exe
+  A rule named "File sharing" keeps it off the internet.
+  This rule came with Windows. An update of Windows may bring it back.
+  This deletes that rule.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a program a policy rule keeps off the internet
+  A rule named "policy-block-gpo" keeps chrome.exe off the internet.
+  Whoever manages this PC set it, so allowing changes nothing.
+  Nothing was changed.
+
+=== Allow a folder with its only program kept blocked by a rule
+  Looking for programs in C:\Games ... 1 found.
+
+  It stays blocked, because a rule keeps it off the internet:
+    "Block One"
+  Allowing the folder does not delete that rule.
+  To let it use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with one program kept blocked by a rule of Windows
+  Looking for programs in C:\Games ... 3 found.
+
+  1 of them stays blocked, because a rule of Windows keeps it off the internet:
+    "File sharing"
+  The others will be able to use the internet.
+  Allowing the folder does not delete that rule.
+  To let it use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with several programs kept blocked by rules
+  Looking for programs in C:\Games ... 3 found.
+
+  2 of them stay blocked, because rules keep them off the internet:
+    "Block One"
+    "Block Two"
+  The others will be able to use the internet.
+  Allowing the folder does not delete those rules.
+  To let one of them use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with every program kept blocked by a rule
+  Looking for programs in C:\Games ... 2 found.
+
+  All of them stay blocked, because a rule keeps them off the internet:
+    "Block One"
+  Allowing the folder does not delete that rule.
+  To let one of them use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with more blocking rules than it names
+  Looking for programs in C:\Games ... 5 found.
+
+  4 of them stay blocked, because rules keep them off the internet:
+    "Block One"
+    "Block Two"
+    "Block Three"
+  1 more rule keeps a program in this folder blocked.
+  The others will be able to use the internet.
+  Allowing the folder does not delete those rules.
+  To let one of them use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a program that was allowed over blocking rules
+  20 seconds ago you allowed chrome.exe. It will be blocked again.
+  C:\Program Files\Google\Chrome\Application\chrome.exe
+  The rules "Block Chrome" and "Windows block" come back.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== A program was allowed and a rule still blocks some of its connections
+  Done. Try again in chrome.
+  Changed your mind?  wfwc undo  works for one minute.
+  A rule named "No mail from here" still blocks some connections of chrome.exe.
+  To find that rule:  wfwc rules No mail from here

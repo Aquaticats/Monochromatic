@@ -3,7 +3,6 @@
  */
 
 import {
-  copyFile,
   mkdir,
   mkdtemp,
   rm,
@@ -33,12 +32,53 @@ import {
   namedKeyOf,
   typeKeyOf,
 } from './keys.ts';
+import {
+  type ScreenPoint,
+  pointerEventsAt,
+  pointerPath,
+} from './pointer.ts';
 import type {
   Scenario,
 } from './scenario.ts';
+import {
+  TERMINAL_IS_READY,
+  WRITE_TERMINAL_SETTINGS,
+} from './terminal-settings.ts';
 
 /**
- Records one scenario into an H.264 video and an optional still PNG.
+ Picks the picture a viewer sees at one moment of the recording.
+
+ @param atMs - moment counted from the first picture
+
+ @param frames - pictures in the order they were taken
+
+ @returns picture on screen at that moment
+
+ @throws RecordingEnvironmentError when the recording has no picture
+
+ @internal
+ */
+export function frameShownAt<const Frame extends { readonly timeMs: number },>({
+  atMs,
+  frames,
+}: {
+  readonly atMs: number;
+  readonly frames: readonly Frame[];
+},): Frame {
+  /**
+   First picture, whose time is the start of the recording.
+   */
+  const [first,] = frames;
+  if (first === undefined) {
+    throw new RecordingEnvironmentError('no screen picture was captured',);
+  }
+  return frames.findLast(function atOrBefore(frame,): boolean {
+    return (frame.timeMs - first.timeMs) <= atMs;
+  },) ?? first;
+}
+
+/**
+ Records one scenario into an H.264 video.
 
  @param options - scenario, output, repository root, environment and signal
 
@@ -53,13 +93,11 @@ export async function recordScenarioToVideo(options: {
   readonly scenarioPath: string;
   readonly outputPath: string;
   readonly repositoryRoot: string;
-  readonly stillAtMs?: number;
   readonly environment: RecordingEnvironment;
   readonly signal?: AbortSignal;
 },): Promise<{
   readonly guestName: string;
   readonly outputPath: string;
-  readonly stillPath?: string;
   readonly frames: number;
 }> {
   /**
@@ -72,7 +110,6 @@ export async function recordScenarioToVideo(options: {
     scenario,
     scenarioPath,
     signal,
-    stillAtMs,
   } = options;
   if (!outputPath.endsWith('.mp4',)) {
     throw new RecordingPathError(`output path ${outputPath} must end in .mp4`,);
@@ -161,7 +198,11 @@ export async function recordScenarioToVideo(options: {
    @param command - PowerShell command
    */
   async function waitFor(command: string,): Promise<void> {
-    for (let waited = 0; waited < LIMITS.setupTimeoutMs; waited += LIMITS.pollPauseMs) {
+    /**
+     Moment after which the guest counts as not answering.
+     */
+    const deadline = Date.now() + LIMITS.setupTimeoutMs;
+    while (Date.now() < deadline) {
       // oxlint-disable-next-line no-await-in-loop -- polling waits for the command answer.
       if ((await environment.exec(command,)).exitCode === 0) {
         return;
@@ -190,7 +231,10 @@ export async function recordScenarioToVideo(options: {
       ),
     },);
   }
-  for (const command of scenario.commands ?? []) {
+  for (const command of [
+    WRITE_TERMINAL_SETTINGS,
+    ...scenario.commands ?? [],
+  ]) {
     /**
      Result of one preparation command.
      */
@@ -205,24 +249,8 @@ export async function recordScenarioToVideo(options: {
   await environment.sendKey('w',);
   await environment.sendKey('t',);
   await environment.sendKey('ret',);
-  await waitFor('if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',);
+  await waitFor(TERMINAL_IS_READY,);
   await pause(LIMITS.settlePauseMs,);
-  await environment.sendKey('meta_l-up',);
-  await pause(LIMITS.windowActionPauseMs,);
-  for (let zoom = 0; zoom < LIMITS.terminalZoomPresses; zoom += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each zoom key press changes the font once.
-    await environment.sendKey('ctrl-equal',);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each zoom key press gets time to repaint.
-    await pause(LIMITS.zoomPauseMs,);
-  }
-  for (const character of 'cls') {
-    // oxlint-disable-next-line no-await-in-loop -- characters are typed in order.
-    await environment.sendKey(typeKeyOf(character,),);
-    // oxlint-disable-next-line no-await-in-loop -- characters keep a viewing pace.
-    await pause(LIMITS.typeIntervalMs,);
-  }
-  await environment.sendKey('ret',);
-  await pause(LIMITS.windowActionPauseMs,);
   /**
    Takes repeated screenshots until stopped.
    */
@@ -248,6 +276,48 @@ export async function recordScenarioToVideo(options: {
         failure.error = Error.isError(error,) ? error : new RecordingEnvironmentError(caughtValueText(error,),);
         return;
       }
+    }
+  }
+  /**
+   Place of the pointer, which starts in the middle of the screen.
+   */
+  const pointer: { at: ScreenPoint } = {
+    at: {
+      x: LIMITS.screenWidth / 2,
+      y: LIMITS.screenHeight / 2,
+    },
+  };
+  /**
+   Moves the pointer to a point at a viewing pace, rests there and clicks.
+
+   @param target - screen point to click
+   */
+  async function clickAt(target: ScreenPoint,): Promise<void> {
+    for (const point of pointerPath({
+      from: pointer.at,
+      to: target,
+    },)) {
+      // oxlint-disable-next-line no-await-in-loop -- the pointer passes its points in order.
+      await environment.sendPointerEvents(pointerEventsAt(point,),);
+      // oxlint-disable-next-line no-await-in-loop -- the movement keeps a viewing pace.
+      await pause(LIMITS.pointerMovePauseMs,);
+    }
+    pointer.at = target;
+    await pause(LIMITS.pointerRestMs,);
+    for (const down of [
+      true,
+      false,
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop -- the button goes down before it comes up.
+      await environment.sendPointerEvents([{
+        type: 'btn',
+        data: {
+          button: 'left',
+          down,
+        },
+      },],);
+      // oxlint-disable-next-line no-await-in-loop -- a press lasts long enough for Windows to see it.
+      await pause(LIMITS.keyHoldMs,);
     }
   }
   frames.push({
@@ -289,6 +359,10 @@ export async function recordScenarioToVideo(options: {
         // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
         await environment.sendKey(namedKeyOf(step.key,),);
       }
+      else if (step.kind === 'click') {
+        // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
+        await clickAt(step,);
+      }
       else {
         // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
         await pause(step.ms,);
@@ -300,37 +374,18 @@ export async function recordScenarioToVideo(options: {
   }
   await encodeVideo({
     frames,
+    poster: frameShownAt({
+      atMs: scenario.posterAtMs,
+      frames,
+    },),
     endMs: Date.now(),
     outputPath: output,
     workFolder: work,
     ...signal === undefined ? {} : { signal, },
   },);
-  /**
-   Still output path when requested.
-   */
-  const still = stillAtMs === undefined ? undefined : `${output.slice(
-    0,
-    -'.mp4'.length,
-  )}.png`;
-  if (still !== undefined) {
-    /**
-     Frame at or before the requested still time, or the first frame.
-     */
-    const target = frames.findLast(function atOrBefore(frame,): boolean {
-      return frame.timeMs <= (stillAtMs ?? 0);
-    },) ?? frames[0];
-    if (target === undefined) {
-      throw new RecordingEnvironmentError('no frame is available for the still picture',);
-    }
-    await copyFile(
-      target.path,
-      still,
-    );
-  }
   return {
     guestName: LIMITS.guestName,
     outputPath: output,
     frames: frames.length,
-    ...still === undefined ? {} : { stillPath: still, },
   };
 }

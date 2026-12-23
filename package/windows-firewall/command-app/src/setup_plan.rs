@@ -90,6 +90,9 @@ pub struct SetupState {
     /// Whether wfwc is listed in Installed apps in Windows settings.
     #[serde(default = "entry_present_by_default")]
     pub install_entry_present: bool,
+    /// Whether the install marker still says a take-over is in progress.
+    #[serde(default)]
+    pub marker_taking_over: bool,
 }
 
 /// What:
@@ -125,6 +128,7 @@ impl Default for SetupState {
             firewall_off: false,
             firewall_kept_off_by_policy: false,
             install_entry_present: true,
+            marker_taking_over: false,
         };
     }
 }
@@ -148,14 +152,32 @@ pub fn older_version_from_marker(
     marker: InstallMarker,
     any_file: bool,
     service_installed: bool,
-    plan_unfinished: impl FnOnce() -> bool,
 ) -> bool {
-    // `match` reads the marker state without calling the plan look for a healthy or other marker.
+    // `match` reads the marker state: the take-over marker alone names an unfinished take-over.
     return match marker {
         InstallMarker::Final => false,
-        InstallMarker::TakingOver => plan_unfinished(),
+        InstallMarker::TakingOver => true,
         InstallMarker::Missing | InstallMarker::Other => any_file || service_installed,
     };
+}
+
+/// What:
+///     `setup_marker_text` says what ordinary setup writes into the install marker.
+/// Why:
+///     Setup must never write the final marker while the record still says a take-over is unfinished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupMarkerText(existing: InstallMarker): string | undefined {
+///   return existing === 'taking_over' ? undefined : 'design-g';
+/// }
+/// ```
+pub fn setup_marker_text(existing: InstallMarker) -> Option<&'static str> {
+    if existing == InstallMarker::TakingOver {
+        // `None` leaves the take-over marker so the next run still finishes the take-over.
+        return None;
+    }
+    return Some(wfwc_rule_core::INSTALL_LAYOUT_MARKER_TEXT);
 }
 
 /// What:

@@ -156,6 +156,9 @@ pub(crate) fn handle_forward_failure(
         Err(rollback_error) => TakeoverFailure::rollback_failed(format!(
             "takeover failed: {error_text}; rollback also failed: {rollback_error}"
         ))
-        .with_reason(reason),
+        .with_reason(reason)
+        .with_going_back_reason(TakeoverFailureReason::Other {
+            message: rollback_error,
+        }),
     };
 }

@@ -39,7 +39,7 @@ use wfwc_service_messages::{
 };
 
 /// What:
-///     `crate::environment::{ FolderPresence, ReadAnswer }` are the three folder answers and the
+///     `crate::environment::{ PlacePresence, ReadAnswer }` are the three folder answers and the
 ///     service's three-way read reply.
 /// Why:
 ///     The controls script missing,
@@ -47,10 +47,10 @@ use wfwc_service_messages::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FolderPresence, ReadAnswer } from './environment.ts';
+/// import { PlacePresence, ReadAnswer } from './environment.ts';
 /// ```
 use crate::environment::{
-    FolderPresence,
+    PlacePresence,
     ReadAnswer,
 };
 /// What:
@@ -198,6 +198,7 @@ fn doctor_service_fine_trouble_and_unknown() {
     let mut not_installed = healthy();
     not_installed.setup_state = Ok(crate::setup_plan::SetupState {
         service_installed: false,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut not_installed, &["doctor"]);
@@ -216,6 +217,7 @@ fn doctor_service_fine_trouble_and_unknown() {
         service_running: false,
         recording: true,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code2, output2) = run_words(&mut stopped, &["doctor"]);
@@ -270,6 +272,7 @@ fn doctor_programs_folder_fine_trouble_and_unknown() {
         programs_present: false,
         recording: true,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code2, output2) = run_words(&mut missing, &["doctor"]);
@@ -293,6 +296,7 @@ fn doctor_recording_fine_trouble_and_unknown() {
         service_running: true,
         recording: false,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut off, &["doctor"]);
@@ -320,6 +324,7 @@ fn doctor_recording_trusts_service_when_audit_read_fails() {
         service_running: true,
         recording: false,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut env, &["doctor"]);
@@ -336,6 +341,7 @@ fn doctor_recording_not_checked_when_service_is_stopped_and_audit_unreadable() {
         service_running: false,
         recording: false,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     env.service_state_answer = ReadAnswer::NoAnswer;
@@ -357,6 +363,7 @@ fn doctor_path_fine_trouble_and_unknown() {
         service_running: true,
         recording: true,
         on_path: false,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut off, &["doctor"]);
@@ -429,17 +436,17 @@ fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
         folder_answer(r"C:\Games\two"),
     ]));
     missing
-        .folder_presences
-        .insert(r"C:\Games\one".to_string(), FolderPresence::Missing);
+        .place_presences
+        .insert(r"C:\Games\one".to_string(), PlacePresence::Missing);
     missing
-        .folder_presences
-        .insert(r"C:\Games\two".to_string(), FolderPresence::Missing);
+        .place_presences
+        .insert(r"C:\Games\two".to_string(), PlacePresence::Missing);
     let (code, output) = run_words(&mut missing, &["doctor"]);
     assert_eq!(code, 1);
     assert!(has(
         &output,
         "trouble",
-        "Folders you decided on",
+        "What you decided on",
         "2 folders are not there now"
     ));
     assert!(output.contains("is not there"), "output: {output}");
@@ -449,14 +456,60 @@ fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
     let mut unplugged = healthy();
     unplugged.service_answers_answer = ReadAnswer::Value(answers(vec![folder_answer(r"F:\Games")]));
     unplugged
-        .folder_presences
-        .insert(r"F:\Games".to_string(), FolderPresence::DriveNotThere);
+        .place_presences
+        .insert(r"F:\Games".to_string(), PlacePresence::DriveNotThere);
     let mut folder_rule = FakeEnvironment::other_rule("wfwc f1 block", Action::Block, "");
     folder_rule.application_name = r"F:\Games".to_string();
     unplugged.all_other_rules = Ok(vec![folder_rule]);
     let (code2, output2) = run_words(&mut unplugged, &["doctor"]);
     assert_eq!(code2, 0, "output: {output2}");
-    assert!(has(&output2, "fine", "Folders you decided on", ""));
+    assert!(has(&output2, "fine", "What you decided on", ""));
+}
+
+/// An answer about an uninstalled program has no rule and none is missing.
+/// It is named with the folders that are gone,
+/// and one that Windows has a rule for under a new path is not.
+#[test]
+fn doctor_names_uninstalled_programs_and_misses_no_rule_for_them() {
+    let mut env = healthy();
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![
+        folder_answer(r"C:\Games\one"),
+        program_answer("gone-1", Action::Allow, r"C:\Tools\SSDToolBox.exe"),
+        program_answer("moved-1", Action::Allow, r"C:\Tools\1.0\app.exe"),
+        program_answer("system-1", Action::Allow, "System"),
+    ]));
+    for place in [
+        r"C:\Games\one",
+        r"C:\Tools\SSDToolBox.exe",
+        r"C:\Tools\1.0\app.exe",
+        "System",
+    ] {
+        env.place_presences
+            .insert(place.to_string(), PlacePresence::Missing);
+    }
+    let mut rules: Vec<OtherRule> = Vec::new();
+    for name in [
+        "wfwc f1 block one",
+        "wfwc moved-1 allow app.exe",
+        "wfwc system-1 allow System",
+    ] {
+        rules.push(FakeEnvironment::other_rule(name, Action::Allow, ""));
+    }
+    env.all_other_rules = Ok(rules);
+    let (code, output) = run_words(&mut env, &["doctor"]);
+    assert_eq!(code, 1, "output: {output}");
+    assert!(
+        has(
+            &output,
+            "trouble",
+            "What you decided on",
+            "1 folder and 1 program are not there now"
+        ),
+        "output: {output}"
+    );
+    assert!(output.contains("SSDToolBox.exe"), "output: {output}");
+    assert!(!output.contains("app.exe"), "output: {output}");
+    assert!(!output.contains("no Windows rule"), "output: {output}");
 }
 
 #[test]
@@ -478,9 +531,36 @@ fn doctor_allowed_but_blocked_fine_trouble_and_unknown() {
     ));
     assert!(output.contains("Test block"), "output: {output}");
     assert!(
-        output.contains("Type: wfwc rules Test block"),
+        output.contains(r"Type: wfwc allow C:\Games\refused.exe"),
         "output: {output}"
     );
+
+    // A rule for one port and one about visitors leave the program working.
+    let mut port_rule = block_rule("Only port 25", r"C:\Games\refused.exe");
+    port_rule.remote_ports = "25".to_string();
+    let mut visitor_rule = block_rule("No visitors", r"C:\Games\refused.exe");
+    visitor_rule.direction = wfwc_rule_core::Direction::Incoming;
+    blocked.all_other_rules = Ok(vec![port_rule, visitor_rule]);
+    blocked.output.clear();
+    let (_, output_of_limited) = run_words(&mut blocked, &["doctor"]);
+    assert!(has(
+        &output_of_limited,
+        "fine",
+        "Allowed programs still blocked",
+        ""
+    ));
+
+    // The program is started through a link and the rule names its real place.
+    let real = r"C:\Real place\refused.exe";
+    blocked.real_paths.insert(
+        r"C:\Games\refused.exe".to_string(),
+        wfwc_rule_core::WindowsPath::new(real),
+    );
+    blocked.all_other_rules = Ok(vec![block_rule("Test block", real)]);
+    blocked.output.clear();
+    let (code_of_link, output_of_link) = run_words(&mut blocked, &["doctor"]);
+    assert_eq!(code_of_link, 1, "output: {output_of_link}");
+    assert!(output_of_link.contains("Test block"));
 
     let mut unknown = healthy();
     unknown.service_answers_answer = ReadAnswer::Value(answers(vec![program_answer(
@@ -535,6 +615,8 @@ fn setup_to_doctor_finds_none_of_the_missing_items() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, _output) = run_words(&mut env, &["doctor"]);
     assert_eq!(code, 1);
@@ -549,6 +631,7 @@ fn doctor_says_once_when_checks_need_the_service() {
         service_running: false,
         recording: true,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     env.service_state_answer = ReadAnswer::NoAnswer;

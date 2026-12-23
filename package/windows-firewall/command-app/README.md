@@ -39,15 +39,33 @@ Type `wfwc allow 1` to let the first one out:
   Changed your mind?  wfwc undo  works for one minute.
 ```
 
+This video shows both commands,
+then `wfwc rules` with the decision,
+and `wfwc undo`,
+which takes it back:
+
+<https://github.com/user-attachments/assets/124b8e40-ac1d-4c7c-8457-83cc8a76a8d8>
+
+The program in the videos,
+`photo-backup`,
+is a stand-in:
+a renamed copy of the `curl` that comes with Windows,
+trying to reach an address nobody uses.
+The videos were recorded in a throwaway Windows Server 2025,
+and nothing in them is sped up or cut.
+They are also [files of this repository](asset/readme/videos).
+
 ## The first start
 
 Put `wfwc.exe`,
 `wfwc-svc.exe` and `wfwc-popup.exe` into one folder,
-open a terminal there and type `wfwc`,
+open a terminal there and type `.\wfwc`,
 or double-click `wfwc.exe`.
 It says what it needs to set up and asks once.
 After that the word `wfwc` works in every new terminal,
 and the three files you started from can go.
+
+<https://github.com/user-attachments/assets/5f2cb00c-08a2-4e13-b7a5-fdd11bb4de55>
 
 Windows asks for an administrator's permission,
 on a yellow band with `Publisher: Unknown`.
@@ -85,8 +103,29 @@ and what it cannot take over stays in Windows as it was.
 a name like `chrome`,
 a full path,
 or a folder.
+`System`,
+the core of Windows that shares files and looks for other PCs,
+is listed by that name and can be allowed or blocked like a program.
+A folder decision never covers it,
+and the window never asks about it.
 A decision about a folder also covers programs that appear in it later,
 and a decision about one program in the folder comes before it.
+
+Allowing a program names every rule of Windows or another program
+that keeps that program off the internet as a whole.
+Saying `y` deletes those rules and stores the allow as one change,
+and one question answers for both.
+A rule that came with Windows says that an update of Windows may bring it back.
+A rule limited to a port,
+an address or a service stays and is named after the change.
+A rule set by whoever manages this PC is never changed;
+`wfwc allow` names it and says that allowing changes nothing.
+Allowing a folder deletes no rules:
+it reports how many programs inside are kept blocked by such rules,
+names up to three rules,
+and shows `wfwc allow` for one of them.
+Within one minute `wfwc undo` brings every deleted rule back with all its properties
+and restores the decision from before.
 
 ## The window that asks
 
@@ -94,7 +133,14 @@ When Windows stops a program that nobody decided on,
 a small window in the corner of the screen asks about it.
 You choose what your answer is about and how long it lasts.
 When nobody answers,
-the program stays blocked until the PC restarts.
+the program stays blocked until the PC restarts,
+and `wfwc` goes on listing it with a number to allow it.
+
+In this video a program is stopped,
+gets one hour,
+and `wfwc rules` shows the decision:
+
+<https://github.com/user-attachments/assets/22b2d457-ead2-48fa-9cda-00d02dbd26bd>
 
 It asks only where your answer decides something.
 A program that a rule of Windows or of another program blocks is listed by `wfwc` instead,
@@ -121,6 +167,7 @@ and then there is nothing to ask about.
 
 Without a terminal there are no colours and no questions.
 A change needs `--yes`,
+and `wfwc allow --yes` reports every rule it deleted,
 and the exit code is 0 when it was done,
 1 when nothing was changed or something failed,
 and 2 when the command was not understood.
@@ -134,6 +181,9 @@ unless the script runs as an administrator already.
 - Change a rule that whoever manages the PC has set.
 - Let in visitors from outside your home network;
   your router decides about those.
+- Let in a ping from another PC.
+  It has no port to open,
+  so `wfwc` does not list it either.
 - Handle rules for encrypted connections between PCs (IPsec).
 
 ## For developers

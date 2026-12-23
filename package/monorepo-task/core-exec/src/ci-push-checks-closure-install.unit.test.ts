@@ -69,9 +69,12 @@ const LIBRARIES = 'cmake libqt6-dev';
 /**
  Source of the stand-in `sudo`: it records its arguments and runs the program it was given with the same standard
  streams, so `sudo apt-get` reaches the stand-in `apt-get` and `sudo tee` writes the disposable mirror list.
+
+ The program gets a process group of its own, so a signal to the group of this stand-in does not end it. The real one
+ behaves so for another reason: the program belongs to root, and the step may not signal it.
  */
 const FAKE_SUDO_SOURCE = `
-const { spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
@@ -79,8 +82,10 @@ fs.appendFileSync(
   path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'sudo-calls.jsonl'),
   JSON.stringify(args) + '\\n',
 );
-const result = spawnSync(args[0], args.slice(1), { stdio: 'inherit' });
-process.exit(result.status ?? 1);
+const child = spawn(args[0], args.slice(1), { stdio: 'inherit', detached: true });
+child.on('close', function endLikeIt(status) {
+  process.exit(status ?? 1);
+});
 `;
 
 /**
@@ -91,6 +96,8 @@ process.exit(result.status ?? 1);
  `never` never ends,
  `download-never` never ends for a command holding `--download-only`,
  and `download-hangs-first` never ends for the first `--download-only` command and ends 0 afterwards.
+
+ A call that never ends holds a lock, and any call made while that process lives fails with apt's own words and status.
  */
 const FAKE_APT_GET_SOURCE = `
 const fs = require('node:fs');
@@ -100,7 +107,24 @@ const records = process.env.${FAKE_RECORD_DIRECTORY_VARIABLE};
 fs.appendFileSync(path.join(records, 'apt-get-calls.jsonl'), JSON.stringify(args) + '\\n');
 const mode = process.env.FAKE_APT_MODE ?? 'succeed';
 const downloadOnly = args.includes('--download-only');
+const lock = path.join(records, 'apt-get-lock');
+function lives(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+if (fs.existsSync(lock)) {
+  const holder = Number(fs.readFileSync(lock, 'utf8'));
+  if (lives(holder)) {
+    console.error('E: Could not get lock /var/cache/apt/archives/lock. It is held by process ' + String(holder) + ' (apt-get)');
+    process.exit(100);
+  }
+}
 function hang() {
+  fs.writeFileSync(lock, String(process.pid));
   setInterval(function stayAwake() {}, 1000);
 }
 if (mode === 'never') {

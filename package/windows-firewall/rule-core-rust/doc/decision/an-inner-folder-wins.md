@@ -22,9 +22,27 @@ the block of `C:\Games` would win over everything inside.
 Every program gets the rules of the decisions that apply to it and no others.
 Of several folders around a program the innermost decides,
 and a decision about the program itself comes before all folders
-(`answers_for_file` in `src/precedence.rs`).
+(`answers_for_program` in `src/precedence.rs`).
 Paths are compared by whole folder names and without regard to the size of letters,
 so `C:\Games` does not cover `C:\Games2`.
+
+## One program in several places
+
+`scoop` and `mise` put every program behind a link,
+so one program is found under the path through the link and under its real one.
+Windows knows only the real one,
+and there a single block stops the program.
+
+All places of a program are therefore decided together.
+A decision about the program itself counts under whichever path it was made,
+and an inner folder wins also for the places outside it.
+Shown on Windows Server 2025 on 2026-12-23,
+after an allowed program in a blocked folder had stayed blocked because of its second path.
+
+Two folders that have nothing to do with each other can lead to one program too,
+and then neither is the closer decision.
+The block holds,
+and `wfwc allow` names the decision that keeps the program blocked.
 
 ## What follows
 

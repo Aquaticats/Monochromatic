@@ -11,12 +11,20 @@
 //! each after the grace period,
 //! as the user and never as root.
 //! A container in any state uses its image,
-//! so an image a container holds is kept (a person decides about containers).
+//! so an image a container holds is kept (a person decides about containers),
+//! except for a Buildah working container of a build that ended:
+//! one past the grace period that no running build of this account holds is removed with `podman rm --force`,
+//! because a leftover can stay mounted after its build ended,
+//! and it then stops counting as a user of its image.
 //! A Buildah working container holds its image too and is invisible to `podman ps --all`,
 //! which needs `--external` to list it (measured 2026-11-08,
 //! `lean_podman_real.rs`).
+//! A working container stays when it is young,
+//! when a build of this account is running,
+//! or when that cannot be told,
+//! and a container Podman itself made is never touched whatever its state.
 //! The newest image of each repository is kept as the repository's current one.
-//! Podman is asked to remove plainly (never with `--force`),
+//! Images and volumes are still asked for plainly (never with `--force`),
 //! so Podman itself refuses an image a container started in the meantime.
 //! The removal loop stops at the run's deadline before it starts another removal,
 //! so the mechanism is bounded by the run like every other one.
@@ -54,6 +62,10 @@ mod judgement;
 mod podman_api;
 /// Podman's refusals and the words it reads them by.
 mod refusals;
+/// Whether a build of this account is running.
+mod running_builds;
+/// Which working containers to remove and which to keep.
+mod working_containers;
 
 /// Re-exports the two judgements.
 pub use self::judgement::{
@@ -62,6 +74,7 @@ pub use self::judgement::{
 };
 /// Re-exports what the cleanup asks of Podman and what it did.
 pub use self::podman_api::{
+    Container,
     Image,
     PodmanApi,
     PodmanOutcome,
@@ -74,6 +87,10 @@ pub use self::refusals::{
     Refusal,
     refusal_of,
 };
+/// Re-exports the question whether a build of this account is running.
+pub use self::running_builds::builds_running;
+/// Re-exports the working-container removal.
+pub use self::working_containers::remove_working_containers;
 
 /// What:
 /// `pub fn image_references(rows: &[&Image], id: &str) -> Vec<String>` is what Podman is asked to remove for one image:
@@ -137,13 +154,34 @@ pub fn clean_podman(
     log: &mut Vec<String>,
 ) -> PodmanOutcome {
     let mut outcome: PodmanOutcome = PodmanOutcome::default();
-    match (api.images(), api.container_image_ids()) {
+    match (api.images(), api.containers()) {
         (Ok(images), Ok(containers)) => {
             outcome.images_listed = true;
-            let (remove, keep) = judge_images(&images, &containers, references, grace_seconds, now);
+            let containers_outcome = remove_working_containers(
+                api,
+                &containers,
+                grace_seconds,
+                now,
+                dry_run,
+                deadline,
+                log,
+            );
+            outcome.containers = containers_outcome.removed;
+            outcome.kept_containers = containers_outcome.kept;
+            outcome.failures.extend(containers_outcome.failures);
+            outcome.cut = containers_outcome.cut;
+            let mut container_images: Vec<String> = Vec::new();
+            for container in &containers {
+                if outcome.containers.contains(&container.id) {
+                    continue;
+                }
+                container_images.push(container.image_id.clone());
+            }
+            let (remove, keep) =
+                judge_images(&images, &container_images, references, grace_seconds, now);
             outcome.kept_images = keep;
             let proof: String = format!(
-                "podman listed {} image rows and {} containers (any state); none of the containers uses it, no current source names a tag of it, it is not the newest of its repository, and it is older than {grace_seconds} s",
+                "podman listed {} image rows and {} containers (any state); none of the containers that remain uses it, no current source names a tag of it, it is not the newest of its repository, and it is older than {grace_seconds} s",
                 images.len(),
                 containers.len()
             );
@@ -231,14 +269,13 @@ pub fn clean_podman(
                     // ```ts
                     // emit(`image ${id} was gone when this run asked again: ${gone}`); outcome.goneWithAnother.push(id); continue;
                     // ```
+                    let gone_text: String = match gone {
+                        Some(text) => text,
+                        None => String::from("no reference names it"),
+                    };
                     emit(
                         log,
-                        format!(
-                            "image {id} was gone when this run asked again: {}",
-                            gone.unwrap_or_else(|| {
-                                return String::from("no reference names it");
-                            })
-                        ),
+                        format!("image {id} was gone when this run asked again: {gone_text}"),
                     );
                     outcome.gone_with_another.push(id);
                     continue;

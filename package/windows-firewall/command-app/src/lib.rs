@@ -19,6 +19,8 @@
 //!   the trait every command uses to reach the machine.
 //! - `other_rules.rs`:
 //!   searching and blocking detection over other programs' rules.
+//! - `whole_program_blocks.rs`:
+//!   splitting blocking rules of an allow into policy names and removable rules.
 //! - `path_case.rs`:
 //!   spelling a path as Windows writes it on disk when Windows is present.
 //! - `deletion_facts.rs`:
@@ -116,6 +118,12 @@ pub mod cmd_doctor;
 /// Why:
 ///     `cmd_doctor.rs` stays under the line limit.
 pub mod cmd_doctor_checks;
+/// What:
+///     `mod cmd_doctor_places` declares the doctor check of decided programs and folders that are gone.
+/// Why:
+///     The check of the rules asks it too,
+///     because an uninstalled program needs none.
+mod cmd_doctor_places;
 /// What:
 ///     `mod cmd_doctor_rules` declares doctor checks over stored answers and rules.
 /// Why:
@@ -253,6 +261,18 @@ pub mod other_rules;
 ///     No command repeats the non-terminal `--yes` rule.
 pub mod output;
 /// What:
+///     `mod own_block_after_an_allow` declares the file `src/own_block_after_an_allow.rs`,
+///     which finds out whether an earlier block still holds after an allow.
+/// Why:
+///     The outcome of a change is shown in one place,
+///     and this question has enough of its own to stand beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./own_block_after_an_allow`
+/// ```
+mod own_block_after_an_allow;
+/// What:
 ///     `own_window` decides whether `wfwc` waits for Enter before a window of its own closes.
 /// Why:
 ///     Somebody who starts it by a double click has to be able to read the end.
@@ -267,6 +287,17 @@ pub mod own_window;
 /// Why:
 ///     Every command screen calls one path-case function that is plain on Linux.
 mod path_case;
+/// What:
+///     `mod rule_left_after_an_allow` declares the file `src/rule_left_after_an_allow.rs`,
+///     which finds a rule of Windows or another program that still blocks an allowed program.
+/// Why:
+///     Whether everything or only some connections stay blocked decides what is said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./rule_left_after_an_allow`
+/// ```
+mod rule_left_after_an_allow;
 /// What:
 ///     `mod rule_shapes` declares plain rule choice and changed-rule values.
 /// Why:
@@ -292,6 +323,16 @@ pub mod setup_run;
 /// Why:
 ///     The service counts per port and `wfwc` shows one line per program.
 pub mod stopped_build;
+/// What:
+///     `pub mod takeover_direction` declares the started-direction choice for unknown plans.
+/// Why:
+///     A failed forward try that restored the old version must not read as a finished put-back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_direction from './takeover_direction.ts';
+/// ```
+pub mod takeover_direction;
 /// What:
 ///     `pub mod takeover_plan` declares the takeover plan report read from the service program.
 /// Why:
@@ -334,6 +375,11 @@ pub mod uninstall_types;
 /// export * as waiting_program from './waiting_program.ts';
 /// ```
 pub mod waiting_program;
+/// What:
+///     `mod whole_program_blocks` declares splitting blocking rules of an allow.
+/// Why:
+///     Policy names and removable rules come from one place beside the other rule helpers.
+pub mod whole_program_blocks;
 
 /// What:
 ///     `mod allow_block_tests` declares the controls for `wfwc allow` and `wfwc block`,
@@ -392,6 +438,13 @@ mod left_alone_tests;
 #[cfg(test)]
 #[path = "open_undo_tests.rs"]
 mod open_undo_tests;
+/// What:
+///     `mod output_tests` declares the tests of asking a question.
+/// Why:
+///     Nothing may be asked where the output goes to a file or to another program.
+#[cfg(test)]
+#[path = "output_tests.rs"]
+mod output_tests;
 /// What:
 ///     `mod pure_tests` declares the isolated pure-decision controls:
 ///     saved state,

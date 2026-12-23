@@ -121,6 +121,14 @@ use wfwc_windows_access::{
 /// Why:
 ///     The stopped list and confirmations show a program's product name and signer.
 pub(super) fn describe_program(path: &WindowsPath) -> ProgramDescription {
+    // What: `wfwc_rule_core::is_windows_itself(path)` checks the one classifier for `System`.
+    // Why: Windows itself has no file to read a product name or signature from.
+    if wfwc_rule_core::is_windows_itself(path) {
+        return ProgramDescription {
+            product_name: None,
+            signer: None,
+        };
+    }
     let file: &Path = Path::new(path.as_str());
     let product: Option<String> = product_name(file).ok().flatten();
     let signer: Option<String> = signature_company(file).ok().flatten();
@@ -131,18 +139,44 @@ pub(super) fn describe_program(path: &WindowsPath) -> ProgramDescription {
 }
 
 /// What:
-///     `folder_program_count` counts `.exe` programs under a folder and prints still searching when slow.
+///     `program_real_path` resolves links in one program path to the real path Windows firewall rules name.
 /// Why:
-///     A large folder takes seconds and the person needs to know where it looks.
-pub(super) fn folder_program_count(
+///     `mise` and `scoop` run programs through links,
+///     so a rule of Windows names the target path while the person typed the link path.
+pub(super) fn program_real_path(path: &WindowsPath) -> WindowsPath {
+    // A path that cannot be followed,
+    // like that of a deleted program,
+    // is taken as it stands.
+    return match wfwc_windows_access::real_path_text(path.as_str()) {
+        Ok(real) => WindowsPath::new(real.as_str()),
+        Err(_) => path.clone(),
+    };
+}
+
+/// What:
+///     `folder_programs` lists `.exe` programs under a folder with their found and real paths
+///     and prints still searching when the walk is slow.
+/// Why:
+///     Rules name a program by its real path while screens and folder decisions use the found path.
+pub(super) fn folder_programs(
     _env: &mut dyn Environment,
     path: &WindowsPath,
-) -> Result<usize, String> {
+) -> Result<Vec<crate::environment::FolderProgram>, String> {
     let folder: std::path::PathBuf = std::path::PathBuf::from(path.as_str());
-    let (sender, receiver) = std::sync::mpsc::channel::<Result<usize, String>>();
+    let (sender, receiver) =
+        std::sync::mpsc::channel::<Result<Vec<crate::environment::FolderProgram>, String>>();
     let _thread = std::thread::spawn(move || {
         let result = program_files_in_folder(folder.as_path())
-            .map(|files| return files.len())
+            .map(|files| {
+                let mut programs: Vec<crate::environment::FolderProgram> = Vec::new();
+                for file in files {
+                    programs.push(crate::environment::FolderProgram {
+                        path: WindowsPath::new(file.found_path.to_string_lossy().as_ref()),
+                        real_path: WindowsPath::new(file.real_path.to_string_lossy().as_ref()),
+                    });
+                }
+                return programs;
+            })
             .map_err(|error| return error.to_string());
         let _ = sender.send(result);
     });
@@ -168,6 +202,21 @@ pub(super) fn folder_program_count(
             });
         }
     }
+}
+
+/// What:
+///     `what_a_folder_is` asks Windows where a folder really is and where Windows itself lies.
+/// Why:
+///     The question about a folder says when it leads somewhere else or has Windows in it.
+///     What Windows does not tell is left out of the question.
+pub(super) fn what_a_folder_is(path: &WindowsPath) -> wfwc_rule_core::screen::WhatAFolderIs {
+    // `.ok()` turns an error into `None`, and then nothing is said about a link.
+    let real: Option<WindowsPath> = wfwc_windows_access::real_path_text(path.as_str())
+        .ok()
+        .map(|text| return WindowsPath::new(text.as_str()));
+    let windows_folder: Option<WindowsPath> = wfwc_windows_access::windows_folder()
+        .map(|folder| return WindowsPath::new(&folder.to_string_lossy()));
+    return wfwc_rule_core::screen::what_a_folder_is(path, real, windows_folder.as_ref());
 }
 
 /// What:
@@ -317,13 +366,16 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
                 wfwc_windows_access::disk_case_path(candidate.to_string_lossy().as_ref());
             let path: WindowsPath = WindowsPath::new(disk_text.as_str());
             let details = crate::win::host_programs::describe_program(&path);
+            // What: `is_shared_service_host(&path)` checks the one classifier for `svchost.exe`.
+            // Why: The flag is read before the owned path moves into the program match.
+            let runs_many_services: bool = wfwc_rule_core::is_shared_service_host(&path);
             return Some(ProgramMatch {
                 path,
                 product_name: details.product_name,
                 signer: details.signer,
                 source: wfwc_rule_core::ProgramSource::GivenPath,
                 refused_count: 0,
-                runs_many_services: false,
+                runs_many_services,
             });
         }
         if !word.contains('.') {
@@ -335,13 +387,16 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
                     wfwc_windows_access::disk_case_path(with_exe.to_string_lossy().as_ref());
                 let path: WindowsPath = WindowsPath::new(disk_text.as_str());
                 let details = crate::win::host_programs::describe_program(&path);
+                // What: `is_shared_service_host(&path)` checks the one classifier for `svchost.exe`.
+                // Why: The flag is read before the owned path moves into the program match.
+                let runs_many_services: bool = wfwc_rule_core::is_shared_service_host(&path);
                 return Some(ProgramMatch {
                     path,
                     product_name: details.product_name,
                     signer: details.signer,
                     source: wfwc_rule_core::ProgramSource::GivenPath,
                     refused_count: 0,
-                    runs_many_services: false,
+                    runs_many_services,
                 });
             }
         }
@@ -350,15 +405,15 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
 }
 
 /// What:
-///     `folder_presence` says whether a decided folder is present,
+///     `place_presence` says whether a decided program or folder is present,
 ///     missing or on an unplugged drive.
 /// Why:
-///     Doctor tells a missing folder from a drive that is not plugged in.
-pub(super) fn folder_presence(
+///     Doctor tells what is gone from a drive that is not plugged in.
+pub(super) fn place_presence(
     path: &wfwc_rule_core::WindowsPath
-) -> crate::environment::FolderPresence {
-    if std::path::Path::new(path.as_str()).is_dir() {
-        return crate::environment::FolderPresence::Present;
+) -> crate::environment::PlacePresence {
+    if std::path::Path::new(path.as_str()).exists() {
+        return crate::environment::PlacePresence::Present;
     }
     let text: &str = path.as_str();
     let drive_root: String = if text.len() >= 2 && text.as_bytes()[1] == b':' {
@@ -367,9 +422,9 @@ pub(super) fn folder_presence(
         "C:\\".to_string()
     };
     if std::path::Path::new(drive_root.as_str()).exists() {
-        return crate::environment::FolderPresence::Missing;
+        return crate::environment::PlacePresence::Missing;
     }
-    return crate::environment::FolderPresence::DriveNotThere;
+    return crate::environment::PlacePresence::DriveNotThere;
 }
 
 /// What:
