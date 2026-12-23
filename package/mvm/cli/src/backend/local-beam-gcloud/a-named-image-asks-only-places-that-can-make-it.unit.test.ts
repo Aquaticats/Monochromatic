@@ -539,6 +539,20 @@ await describe({
       },
     },),
 
+    it({
+      name: 'lists no Cloud Run job and no Beam container in the sizes of a cachyos container',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        /**
+         What the listing answered.
+         */
+        const listed = (await world.backend.sizes({ image: 'cachyos', },)).lines.join('\n',);
+        expect(listed,).not.toContain('Cloud Run job',);
+        expect(listed,).not.toContain('Beam container sandbox for',);
+        expect(listed,).toContain('Google Cloud (gcloud-run) was left out',);
+      },
+    },),
+
     //endregion Virtual machines
 
     //region A place's own declaration

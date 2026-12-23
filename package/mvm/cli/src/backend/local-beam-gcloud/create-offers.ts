@@ -289,7 +289,8 @@ function orderCloudOffers(offers: readonly CloudOffer[],): readonly CloudOffer[]
 
  @param cloudRunOffers - Cloud Run offers, built from the price list when omitted
 
- @param exclusions - places that cannot make the request's image, offered nothing
+ @param exclusions - places that cannot make the request's image: Beam and the container places are offered
+ nothing, and the caller lists no Google Cloud offer for one
 
  @returns ordered offers and fallback notes
 
@@ -368,7 +369,7 @@ export function planCloudOffers({
         },);
       }
     }
-    for (const offer of (exclusions.has('gcloud',) ? [] : gcloudOffers)) {
+    for (const offer of gcloudOffers) {
       offers.push({
         args: gcloudOfferArgs({
           args,
