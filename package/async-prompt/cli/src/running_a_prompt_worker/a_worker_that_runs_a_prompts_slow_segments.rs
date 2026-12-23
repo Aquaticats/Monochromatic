@@ -732,6 +732,32 @@ pub fn run_the_worker(
     (liveness_file, shell_process)
     };
     // What:
+    // `liveness_probe_file` duplicates the liveness descriptor for the painter so it can notice the prompt ending
+    // while it waits for the prompt to be drawn.
+    // `try_clone` returns a second owned handle to the same pipe, and close-on-exec keeps it out of children.
+    // Why:
+    // A painter waiting for its prompt must stop when the shell has already ended the prompt.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const livenessProbeFile = painting === undefined ? undefined : tryCloneFile(livenessFile, /* cloexec */ true);
+    // ```
+    let liveness_probe_file: Option<File> = if painting.is_some() {
+        match liveness_file.try_clone() {
+            // `Ok(probe_file)` owns the duplicated descriptor; it is marked close-on-exec before use.
+            Ok(probe_file) => {
+                let _probe_close_on_exec: Result<(), rustix::io::Errno> =
+                    fcntl_setfd(&probe_file, FdFlags::CLOEXEC);
+                // `Some(probe_file)` wraps the duplicated handle as present.
+                Some(probe_file)
+            }
+            // `Err(_)` keeps no probe; the worker still ends on its liveness pipe.
+            Err(_) => None,
+        }
+    } else {
+        // `None` means no painter wait needs a probe handle.
+        None
+    };
     // On Unix `liveness_ended` is a shared true/false flag the liveness reader thread sets when it reads a stop byte or the pipe closes.
     // Why:
     // The main loop checks that mark before sending fish `SIGUSR1`, without mistaking an acknowledgement newline for an ending.
@@ -863,8 +889,16 @@ pub fn run_the_worker(
     // ```ts
     // const painter = painting === undefined ? undefined : new ReservedRowsPainter(painting);
     // ```
-    let mut reserved_rows_painter: Option<ReservedRowsPainter> =
-        painting.map(ReservedRowsPainter::for_settings);
+    let mut reserved_rows_painter: Option<ReservedRowsPainter> = painting.map(|settings| {
+        // What:
+        // `liveness_probe_file.as_ref().and_then(|probe| probe.try_clone().ok())` gives the painter its own duplicate of the liveness probe.
+        // Why:
+        // The painter stops waiting when the prompt ends while the main loop keeps its own probe for fish.
+        let painter_liveness_probe: Option<File> = liveness_probe_file
+            .as_ref()
+            .and_then(|probe_file| return probe_file.try_clone().ok());
+        return ReservedRowsPainter::for_settings(settings, painter_liveness_probe);
+    });
     // What:
     // `mpsc::channel::<WorkerEvent>()` makes a queue and its two ends.
     // Why:

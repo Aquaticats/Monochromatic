@@ -547,6 +547,47 @@ if ($IsLinux) {
     } catch {
     }
   }
+  # PowerShell prints the prompt returned by `prompt` before calling
+  # `PSConsoleHostReadLine`, and PSReadLine sets the terminal to typing mode
+  # earlier than that.  Writing a marker here tells this prompt's worker that
+  # the prompt row is on the terminal, so an early result cannot paint over
+  # the previous command's output before the new prompt appears.
+  # The marker sits inside the results folder and has no `.result` suffix,
+  # so reading results skips it and the results folder's removal cleans it up.
+  if (-not $global:__async_prompt_console_host_readline_installed) {
+    try {
+      $existing_readline = Get-Command -Name PSConsoleHostReadLine -ErrorAction SilentlyContinue
+      if ($null -ne $existing_readline) {
+        function global:PSConsoleHostReadLine {
+          # Save the status before writing the marker, because any successful
+          # command would otherwise replace `$?` for PSReadLine.
+          $lastRunStatus = $?
+          $marker_folder = $null
+          try {
+            $marker_folder = [string]$global:__async_prompt_results_folder
+          } catch {
+          }
+          if (-not [string]::IsNullOrEmpty($marker_folder) -and [System.IO.Directory]::Exists($marker_folder)) {
+            try {
+              [System.IO.File]::WriteAllText(
+                [System.IO.Path]::Combine($marker_folder, 'prompt-drawn'),
+                ''
+              )
+            } catch {
+            }
+          }
+          Microsoft.PowerShell.Core\Set-StrictMode -Off
+          [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine(
+            $host.Runspace,
+            $ExecutionContext,
+            $lastRunStatus
+          )
+        }
+        $global:__async_prompt_console_host_readline_installed = $true
+      }
+    } catch {
+    }
+  }
 } else {
   # PowerShell on Windows keeps one worker Process for each prompt.  The
   # shell's end of its standard-input pipe stays open in the Process object;

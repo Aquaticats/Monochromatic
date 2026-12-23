@@ -808,6 +808,55 @@ fn spawn_the_worker(
             command.arg("--command-started-at").arg(started_at);
         }
         // What:
+        // `parent_pid` is this `start` process's parent number, and on Linux the match walks its ancestors for the named shell.
+        // Why:
+        // A wrapper script around `start` can sit between the shell and this process,
+        // and the painter needs the real bash or PowerShell process number.
+        let parent_pid: i32 = std::os::unix::process::parent_id() as i32;
+        // `prompt_owner_pid` is the shell process number the worker is told to watch.
+        let prompt_owner_pid: i32 = {
+            // What:
+            // On Linux find the nearest ancestor whose command name is this painting shell's name.
+            // Why:
+            // That ancestor is the interactive shell whose prompt the painter waits for.
+            #[cfg(target_os = "linux")]
+            {
+                // `expected_name` is the shell command name to look for, or `None` for shells that do not paint.
+                let expected_name: Option<&str> = match settings.shell {
+                    // `PromptShell::Bash` waits for bash's line-editor wait.
+                    crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell::Bash => {
+                        Some("bash")
+                    }
+                    // `PromptShell::PowerShell` waits for PowerShell's prompt-drawn marker.
+                    crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell::PowerShell => {
+                        Some("pwsh")
+                    }
+                    // Other shells are not painted by the worker.
+                    _ => None,
+                };
+                // `expected_name.and_then(...).unwrap_or(parent_pid)` walks up the process tree and falls back to the direct parent.
+                expected_name
+                    .and_then(|name| {
+                        return crate::running_a_prompt_worker::painting_the_reserved_rows::find_ancestor_with_command_name(
+                            parent_pid,
+                            name,
+                        );
+                    })
+                    .unwrap_or(parent_pid)
+            }
+            // What:
+            // Outside Linux the direct parent is passed unchanged.
+            // Why:
+            // The painter only waits on Linux, and the argument still names a valid process.
+            #[cfg(not(target_os = "linux"))]
+            {
+                parent_pid
+            }
+        };
+        // `command.arg("--prompt-owner-pid")...` passes that shell process number to the worker.
+        command
+            .arg("--prompt-owner-pid")
+            .arg(prompt_owner_pid.to_string());
         // `if let Some(appeared_at) = &settings.prompt_appeared_at` adds the optional prompt appearance time.
         // Why:
         // The worker's late paint draws the same clock and duration as the prompt's first draw.

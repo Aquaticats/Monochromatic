@@ -10,7 +10,8 @@
 //! `[main origin/main ahead 0 behind 0 stash 3 untracked 1]` where Starship draws `[$?]`.
 //! Every expected symbol below is Starship 1.28.0's default value from
 //! `src/configs/git_status.rs:43-56` and the order is `ALL_STATUS_FORMAT` in
-//! `src/modules/git_status.rs:14-15`, both read at tag `v1.28.0`.
+//! `src/modules/git_status.rs:14-15`,
+//! both read at tag `v1.28.0`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,7 +22,8 @@
 /// What:
 /// `fs` is the standard library part that writes files and removes a working-tree file.
 /// Why:
-/// The state fixtures create modified, untracked and deleted files.
+/// The state fixtures create modified,
+/// untracked and deleted files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,7 +71,8 @@ use async_prompt::running_a_prompt_worker::a_segment_result_after_its_rewrites::
 
 /// Import the Git status fixtures.
 /// What:
-/// `GitStatusScratch` builds a disposable folder, environment and throwaway repositories.
+/// `GitStatusScratch` builds a disposable folder,
+/// environment and throwaway repositories.
 /// Why:
 /// Every state must be made with real `git` in a repository that touches no home or system temporary folder.
 ///
@@ -204,7 +207,9 @@ const STARSHIP_DIVERGED_SYMBOL: &str = "⇕";
 /// Points branch `main`'s upstream at one commit of the same repository.
 /// `commit` is borrowed text naming the commit or ref Git should resolve.
 /// Why:
-/// Ahead, behind, diverged and level states all need a local upstream at a chosen commit.
+/// Ahead,
+/// behind,
+/// diverged and level states all need a local upstream at a chosen commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,7 +234,8 @@ fn point_main_upstream_at(
     );
 }
 
-/// The owner's repository state draws the stash and untracked marks Starship draws, and nothing else.
+/// The owner's repository state draws the stash and untracked marks Starship draws,
+/// and nothing else.
 #[test]
 fn owner_state_draws_stashed_and_untracked_marks() {
     // `scratch` owns this test's disposable home, runtime folder and repository.
@@ -256,7 +262,8 @@ fn owner_state_draws_stashed_and_untracked_marks() {
     assert_eq!(git_status_text(&status), expected);
 }
 
-/// A clean tree level with its upstream draws nothing, as Starship's empty default brackets do.
+/// A clean tree level with its upstream draws nothing,
+/// as Starship's empty default brackets do.
 #[test]
 fn clean_tree_level_with_upstream_draws_nothing() {
     // `scratch` owns this test's disposable folders and environment.
@@ -331,7 +338,8 @@ fn worktree_deletion_draws_deleted_symbol() {
     assert_eq!(git_status_text(&status), STARSHIP_DELETED_SYMBOL);
 }
 
-/// A staged deletion draws only Starship's deleted mark, not also its staged mark.
+/// A staged deletion draws only Starship's deleted mark,
+/// not also its staged mark.
 #[test]
 fn staged_deletion_draws_only_deleted_symbol() {
     // `scratch` owns this test's disposable folders and environment.
@@ -344,7 +352,8 @@ fn staged_deletion_draws_only_deleted_symbol() {
     assert_eq!(git_status_text(&status), STARSHIP_DELETED_SYMBOL);
 }
 
-/// A staged rename draws only Starship's renamed mark, not also its staged mark.
+/// A staged rename draws only Starship's renamed mark,
+/// not also its staged mark.
 #[test]
 fn staged_rename_draws_only_renamed_symbol() {
     // `scratch` owns this test's disposable folders and environment.
@@ -370,7 +379,8 @@ fn worktree_modification_draws_modified_symbol() {
     assert_eq!(git_status_text(&status), STARSHIP_MODIFIED_SYMBOL);
 }
 
-/// A working-tree type change draws nothing, because Starship's default typechanged symbol is empty.
+/// A working-tree type change draws nothing,
+/// because Starship's default typechanged symbol is empty.
 #[test]
 fn worktree_type_change_draws_nothing() {
     // `scratch` owns this test's disposable folders and environment.

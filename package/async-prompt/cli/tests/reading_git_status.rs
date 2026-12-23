@@ -334,7 +334,8 @@ fn worktree_type_change_counts_as_type_changed() {
     assert_entry_counts(&status, 0, 0, 0, 0, 0, 0, 1);
 }
 
-/// A staged type change counts as staged, as Starship counts an index-side type change.
+/// A staged type change counts as staged,
+/// as Starship counts an index-side type change.
 #[test]
 fn staged_type_change_counts_as_staged() {
     let scratch = GitStatusScratch::new("typechanged-index");

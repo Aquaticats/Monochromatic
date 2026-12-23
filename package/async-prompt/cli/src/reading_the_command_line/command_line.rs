@@ -314,6 +314,21 @@ pub struct PaintingOptions {
         help = "Number of background jobs the shell holds"
     )]
     pub background_jobs: usize,
+    /// What:
+    /// The process number of the shell whose prompt the worker waits to see drawn before painting,
+    /// or `None` when no shell process number was passed.
+    /// `Option<i32>` is the process number or absence (siblings:
+    /// `Option<u32>`,
+    /// `Option<pid_t>`).
+    /// Why:
+    /// `start` gives the worker its parent shell's number so bash and PowerShell on Linux paint only after that shell has drawn the new prompt.
+    #[arg(
+        long = "prompt-owner-pid",
+        value_name = "process",
+        hide = true,
+        help = "Process number of the shell whose prompt the worker waits to see drawn"
+    )]
+    pub prompt_owner_pid: Option<i32>,
 }
 
 /// What:

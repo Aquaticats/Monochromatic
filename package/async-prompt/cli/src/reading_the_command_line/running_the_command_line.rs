@@ -225,6 +225,7 @@ fn painting_settings(options: &PaintingOptions) -> Result<Option<PaintingSetting
         // `.clone()` copies the optional owned prompt appearance time text so the options stay usable.
         prompt_appeared_at: options.prompt_appeared_at.clone(),
         background_jobs: options.background_jobs,
+        prompt_owner_pid: options.prompt_owner_pid,
     }));
 }
 
