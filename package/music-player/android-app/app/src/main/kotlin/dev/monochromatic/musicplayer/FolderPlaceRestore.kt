@@ -282,6 +282,8 @@ internal class FolderPlaceRestore(
             graceMillis = graceMillis,
         )
         keeper.awaiting = false
+        // A later save is stamped after the app's own stored time, also with a clock set back.
+        keeper.seen(question.read.session.placeWrittenAtNanos)
         /** What to restore. */
         val session: Session = outcome.session ?: return outcome
         /** Address of the track to restore. */

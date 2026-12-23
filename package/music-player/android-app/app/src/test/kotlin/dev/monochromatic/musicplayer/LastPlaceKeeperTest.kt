@@ -122,6 +122,14 @@ class LastPlaceKeeperTest {
     }
 
     @Test
+    fun aClockSetBackStillStampsTheLaterPlaceAsNewer() {
+        keeper.seen(500L)
+        now = 10L
+        assertEquals(501L, save(FIRST, position = 1.0, playing = false))
+        assertEquals(502L, save(SECOND, position = 1.0, playing = false))
+    }
+
+    @Test
     fun theMediaLibraryIsStampedAndWritesNoFolder() {
         val saved: Session = keeper.stamp(Session(selected = "content://media/external/audio/media/7"), false, true)
         assertEquals(libraryMark("content://media/external/audio/media/7"), saved.placeLibrary)

@@ -60,6 +60,9 @@ class LastPlaceKeeper(
     /** The last place written or restored from the folder. */
     private var written: Written? = null
 
+    /** The latest time of writing this keeper has stamped or been told of. */
+    private var latestNanos: Long = 0L
+
     /** The track of the previous save. */
     private var previousTrack: String? = null
 
@@ -130,9 +133,10 @@ class LastPlaceKeeper(
         /** Whether that place is the present one. */
         val unchanged: Boolean = last != null && last.trackUri == trackUri && last.second == second
         /** Time this save carries. */
-        val atNanos: Long = if (unchanged && last != null) last.atNanos else nowNanos()
+        val atNanos: Long = if (unchanged && last != null) last.atNanos else maxOf(nowNanos(), latestNanos + 1)
         /** Whether this moment is one that writes the folder. */
         val writes: Boolean = stopped || changedTrack || leavingFront
+        seen(atNanos)
         if (writes && !unchanged && library != MEDIA_LIBRARY) {
             written = Written(trackUri, second, atNanos)
             // What:     `toDouble` widens the whole second back to a float.
@@ -147,6 +151,19 @@ class LastPlaceKeeper(
         return session.copy(placeLibrary = libraryMark(trackUri), placeWrittenAtNanos = atNanos)
     }
 
+    // What:     `Long?` may be null; `maxOf` is `Math.max`.
+    // Why:      A clock set back must not make a newer place look older than one already stored, which the
+    //           music folder's library guards against for its own file in the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // seen(atNanos: bigint | null): void { this.latest = max(this.latest, atNanos ?? 0n); }
+    // ```
+    /** Takes note of the time of a place that is stored somewhere. */
+    fun seen(atNanos: Long?) {
+        latestNanos = maxOf(latestNanos, atNanos ?: 0L)
+    }
+
     // What:     Plain assignments.
     // Why:      A restored place is already in the folder: loading it is no track change to write, and the next
     //           save must carry the folder's time, not a newer one.
@@ -158,6 +175,7 @@ class LastPlaceKeeper(
     /** Records that [trackUri] was restored from the folder's place. */
     fun restored(trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
         written = Written(trackUri, wholeSeconds(positionSecs), writtenAtNanos)
+        seen(writtenAtNanos)
         previousTrack = trackUri
     }
 }
