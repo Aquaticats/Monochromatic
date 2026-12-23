@@ -1,17 +1,15 @@
 //! Controls for plain `wfwc` and every service state around the stopped list.
 
 /// What:
-///     `wfwc_rule_core::{ Action, Direction, WindowsPath }` are an allow or block action,
-///     a traffic direction and Windows path text.
+///     `wfwc_rule_core::{ Direction, WindowsPath }` are a traffic direction and Windows path text.
 /// Why:
-///     The stopped-list controls build rules and paths for refusal rows.
+///     The stopped-list controls build paths for refusal rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, WindowsPath } from 'wfwc_rule_core';
+/// import { Direction, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
-    Action,
     Direction,
     WindowsPath,
 };
@@ -169,7 +167,6 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
         blocked_by_rule: None,
-        blocked_by_managed_rule: false,
     };
     let second = StoppedEntry {
         program: WindowsPath::new(r"C:\Windows\System32\svchost.exe"),
@@ -182,7 +179,6 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         last_time: "2026-12-22T18:16:00Z".to_string(),
         remote_address: "203.0.113.8".to_string(),
         blocked_by_rule: None,
-        blocked_by_managed_rule: false,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
@@ -231,7 +227,6 @@ fn stopped_list_shows_port_count_and_how_many_were_left_out() {
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
         blocked_by_rule: None,
-        blocked_by_managed_rule: false,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
@@ -272,7 +267,7 @@ fn stopped_list_names_the_rule_that_blocked_it_when_windows_allows_by_default() 
         4,
         "2026-12-22T18:15:00Z",
     );
-    entry.blocked_by_rule = Some("Test block refused.exe".to_string());
+    entry.blocked_by_rule = Some(("Test block refused.exe".to_string(), false));
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
         today: "2026-12-22".to_string(),

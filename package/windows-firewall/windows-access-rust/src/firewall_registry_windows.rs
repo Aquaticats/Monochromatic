@@ -59,16 +59,6 @@ use crate::firewall_registry_rule::{
     display_name_from_registry_data,
 };
 /// What:
-///     `crate::version_value::string_from_wide_units` decodes UTF-16 units of a registry value name.
-/// Why:
-///     `RegEnumValueW` writes UTF-16 units that become owned rule id text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { stringFromWideUnits } from './version_value.ts';
-/// ```
-use crate::version_value::string_from_wide_units;
-/// What:
 ///     `crate::registry_bytes::wide_text_from_bytes` decodes a UTF-16 registry string value.
 /// Why:
 ///     Both firewall rule keys store each rule as a `REG_SZ` text value.
@@ -78,6 +68,16 @@ use crate::version_value::string_from_wide_units;
 /// import { wideTextFromBytes } from './registry_bytes.ts';
 /// ```
 use crate::registry_bytes::wide_text_from_bytes;
+/// What:
+///     `crate::version_value::string_from_wide_units` decodes UTF-16 units of a registry value name.
+/// Why:
+///     `RegEnumValueW` writes UTF-16 units that become owned rule id text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stringFromWideUnits } from './version_value.ts';
+/// ```
+use crate::version_value::string_from_wide_units;
 /// What:
 ///     `windows::Win32::Foundation::{ ERROR_FILE_NOT_FOUND, ERROR_NO_MORE_ITEMS, ERROR_SUCCESS, WIN32_ERROR }`
 ///     are the registry status codes this file compares.
@@ -97,7 +97,9 @@ use windows::Win32::Foundation::{
 };
 /// What:
 ///     `windows::Win32::System::Registry::{ HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY, REG_VALUE_TYPE, RegCloseKey, RegEnumValueW, RegOpenKeyExW, RegQueryValueExW }`
-///     are the registry handle, root, flags and calls this file wraps.
+///     are the registry handle,
+///     root,
+///     flags and calls this file wraps.
 /// Why:
 ///     Firewall rule keys live in the 64-bit machine view and are enumerated by value name.
 ///
@@ -155,7 +157,8 @@ const POLICY_RULES_KEY: &str = r"SOFTWARE\Policies\Microsoft\WindowsFirewall\Fir
 /// What:
 ///     `MAX_VALUE_NAME_UNITS` bounds one registry value name read by `RegEnumValueW`.
 /// Why:
-///     Rule ids are short GUIDs or names, so a short name buffer avoids heap work per value.
+///     Rule ids are short GUIDs or names,
+///     so a short name buffer avoids heap work per value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

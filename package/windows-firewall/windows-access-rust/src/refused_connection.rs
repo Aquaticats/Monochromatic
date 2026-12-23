@@ -159,7 +159,8 @@ pub struct RefusedConnection {
     /// Whether the refused traffic was leaving or arriving at this PC.
     pub direction: Direction,
     /// This PC's address on the refused connection.
-    /// `String` keeps the event text; its sibling `IpAddr` cannot hold an unreadable event value.
+    /// `String` keeps the event text;
+    /// its sibling `IpAddr` cannot hold an unreadable event value.
     pub local_address: String,
     /// This PC's port of the refused connection.
     pub local_port: u16,

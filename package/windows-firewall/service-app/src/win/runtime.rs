@@ -400,7 +400,9 @@ impl Runtime {
             return format!("cannot read the Windows firewall rules: {error}");
         })?;
         // `refresh_known_rules` rebuilds the matcher cache from these local rules and the policy store.
-        if let Err(error) = runtime_refusal_rules::refresh_known_rules(&mut self.core, existing.as_slice()) {
+        if let Err(error) =
+            runtime_refusal_rules::refresh_known_rules(&mut self.core, existing.as_slice())
+        {
             eventlog::error(&format!("cannot read the policy firewall rules: {error}"));
         }
         let plan: FirewallPlan = self.core.reconcile_plan(&existing, now, self.boot_id);

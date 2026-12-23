@@ -202,7 +202,6 @@ pub fn stopped_entry_from_connection(connection: &RefusedConnection) -> StoppedE
         last_time: connection.time.clone(),
         remote_address: connection.remote_address.clone(),
         blocked_by_rule: None,
-        blocked_by_managed_rule: false,
     };
 }
 
@@ -333,9 +332,9 @@ impl ServiceCore {
         // `classify_connection` names a Windows, other-program or policy rule that stopped this refusal.
         let cause: BlockCause = classify_connection(
             connection,
-            &self.refusal_context,
-            self.known_blocking_rules.as_slice(),
-            self.known_rule_names.as_slice(),
+            &self.refusal.context,
+            self.refusal.rules.as_slice(),
+            self.refusal.names.as_slice(),
         );
         // `match` stores the blocking rule name and policy flag on the stopped row.
         match &cause {
@@ -343,8 +342,7 @@ impl ServiceCore {
                 name,
                 managed,
             } => {
-                entry.blocked_by_rule = Some(name.clone());
-                entry.blocked_by_managed_rule = *managed;
+                entry.blocked_by_rule = Some((name.clone(), *managed));
             }
             BlockCause::NothingAllows => {}
         }
@@ -361,7 +359,6 @@ impl ServiceCore {
                     existing.last_time = entry.last_time.clone();
                     existing.remote_address = entry.remote_address.clone();
                     existing.blocked_by_rule = entry.blocked_by_rule.clone();
-                    existing.blocked_by_managed_rule = entry.blocked_by_managed_rule;
                 }
                 if entry.direction == wfwc_rule_core::Direction::Incoming
                     && !existing.ports.contains(&entry.port)
@@ -399,8 +396,7 @@ impl ServiceCore {
             port: entry.port,
             protocol: entry.protocol,
             remote_address: entry.remote_address.clone(),
-            local_address: connection.local_address.clone(),
-            local_port: connection.local_port,
+            local: (connection.local_address.clone(), connection.local_port),
             time: entry.last_time.clone(),
         };
         if question_is_quiet(self, &undecided, now_unix_seconds) {
@@ -503,7 +499,6 @@ impl ServiceCore {
                     last_time: event.time.clone(),
                     remote_address: event.remote_address.clone(),
                     blocked_by_rule: None,
-                    blocked_by_managed_rule: false,
                 };
                 entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
             }

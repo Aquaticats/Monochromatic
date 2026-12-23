@@ -16,16 +16,6 @@
 //! ```
 
 /// What:
-///     `crate::refusal_cause::classify_event` decides whether a Windows rule now blocks the asked connection.
-/// Why:
-///     A rule added while the window stood means the countdown or person stores no decision.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { classifyEvent } from './refusal_cause.ts';
-/// ```
-use crate::refusal_cause::classify_event;
-/// What:
 ///     `crate::changes_types::{ ChangeOutcome, ObservedTarget }` are the observed change target and outcome.
 /// Why:
 ///     Person answers apply through the same checked change path as commands.
@@ -91,6 +81,16 @@ use crate::popup_types::{
     PopupApplyOutcome,
     PopupFileStamp,
 };
+/// What:
+///     `crate::refusal_cause::classify_event` decides whether a Windows rule now blocks the asked connection.
+/// Why:
+///     A rule added while the window stood means the countdown or person stores no decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyEvent } from './refusal_cause.ts';
+/// ```
+use crate::refusal_cause::classify_event;
 /// What:
 ///     `wfwc_service_messages::{ Reply, Request }` are the change request and reply values.
 /// Why:
@@ -306,16 +306,17 @@ impl ServiceCore {
         // `classify_event` checks the cached rules and event origin for a rule blocking this connection.
         let cause: BlockCause = classify_event(
             event,
-            &self.refusal_context,
-            self.known_blocking_rules.as_slice(),
-            self.known_rule_names.as_slice(),
+            &self.refusal.context,
+            self.refusal.rules.as_slice(),
+            self.refusal.names.as_slice(),
         );
         if matches!(cause, BlockCause::Rule { .. }) {
             self.close_question();
             return PopupApplyOutcome {
                 change: ChangeOutcome {
                     reply: Reply::Refused {
-                        reason: "a rule of Windows or another program blocks this program".to_string(),
+                        reason: "a rule of Windows or another program blocks this program"
+                            .to_string(),
                     },
                     plan: None,
                 },

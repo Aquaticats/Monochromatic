@@ -297,8 +297,7 @@ fn own_duration_confirmation_matches_the_file() {
 /// A stopped program that a rule blocks is listed under the rule heading with the rule and what to type.
 #[test]
 fn stopped_list_with_a_blocking_rule_names_it_and_says_what_to_type() {
-    let denied: ProgramMatch =
-        program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
     let mut entry: StoppedEntry = stopped_entry(denied, None);
     entry.blocked_by_rule = Some("trial-win-block".to_string());
     let list: StoppedList = StoppedList {
@@ -333,8 +332,7 @@ fn stopped_list_with_a_blocking_rule_names_it_and_says_what_to_type() {
 /// A stopped program blocked by a policy rule names it and says it cannot be changed here.
 #[test]
 fn stopped_list_with_a_managed_blocking_rule_names_it_and_explains() {
-    let denied: ProgramMatch =
-        program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
     let mut entry: StoppedEntry = stopped_entry(denied, None);
     entry.blocked_by_rule = Some("policy-block-gpo".to_string());
     entry.blocked_by_managed_rule = true;
@@ -360,8 +358,7 @@ fn stopped_list_with_both_causes_match_the_file() {
         12,
         false,
     );
-    let denied: ProgramMatch =
-        program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
     let mut rule_entry: StoppedEntry = stopped_entry(denied, None);
     rule_entry.blocked_by_rule = Some("trial-win-block".to_string());
     let list: StoppedList = StoppedList {

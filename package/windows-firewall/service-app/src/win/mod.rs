@@ -228,16 +228,6 @@ pub mod runtime;
 /// ```
 mod runtime_activity;
 /// What:
-///     `mod runtime_refusal_rules` declares the cached Windows rules and network state refresh.
-/// Why:
-///     Refusal handling reads the cache instead of enumerating rules on every refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as runtime_refusal_rules from './runtime_refusal_rules';
-/// ```
-mod runtime_refusal_rules;
-/// What:
 ///     `mod runtime_confirm` declares the permission confirmation observation worker.
 /// Why:
 ///     The worker lives in a sibling file under the code-line limit.
@@ -319,6 +309,16 @@ mod runtime_popup_check;
 /// import * as runtime_reads from './runtime_reads';
 /// ```
 mod runtime_reads;
+/// What:
+///     `mod runtime_refusal_rules` declares the cached Windows rules and network state refresh.
+/// Why:
+///     Refusal handling reads the cache instead of enumerating rules on every refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_refusal_rules from './runtime_refusal_rules';
+/// ```
+mod runtime_refusal_rules;
 /// What:
 ///     `pub mod runtime_requests` declares request handling on the runtime thread.
 /// Why:

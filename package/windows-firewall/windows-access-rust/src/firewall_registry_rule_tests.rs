@@ -32,11 +32,17 @@ fn policy_rule_value_parses_name_program_and_policy_flag() {
     let rule: crate::blocking_rule_for_refusal::BlockingRule =
         blocking_rule_from_registry_data("policy-block-gpo", data, true);
     assert_eq!(rule.firewall_rule.name, "policy-block-gpo");
-    assert_eq!(rule.managed, true);
+    assert!(rule.managed);
     assert_eq!(rule.firewall_rule.action, wfwc_rule_core::Action::Block);
-    assert_eq!(rule.firewall_rule.direction, wfwc_rule_core::Direction::Outgoing);
-    assert_eq!(rule.firewall_rule.application_name, r"C:\trial-allow\win2.exe");
-    assert_eq!(rule.unknown_restriction, false);
+    assert_eq!(
+        rule.firewall_rule.direction,
+        wfwc_rule_core::Direction::Outgoing
+    );
+    assert_eq!(
+        rule.firewall_rule.application_name,
+        r"C:\trial-allow\win2.exe"
+    );
+    assert!(!rule.unknown_restriction);
     let traffic: crate::blocking_rule_for_refusal::RefusedTraffic =
         crate::blocking_rule_for_refusal::RefusedTraffic {
             program: r"C:\trial-allow\win2.exe".to_string(),
@@ -67,8 +73,14 @@ fn policy_rule_value_parses_name_program_and_policy_flag() {
 #[test]
 fn registry_value_name_maps_to_its_display_name() {
     let data: &str = "v2.33|Action=Block|Active=TRUE|Dir=Out|Name=Policy block|";
-    assert_eq!(display_name_from_registry_data("policy", data), "Policy block");
-    assert_eq!(display_name_from_registry_data("policy", "v2.33|Action=Block"), "policy");
+    assert_eq!(
+        display_name_from_registry_data("policy", data),
+        "Policy block"
+    );
+    assert_eq!(
+        display_name_from_registry_data("policy", "v2.33|Action=Block"),
+        "policy"
+    );
 }
 
 /// A rule value with an unknown restriction asks instead of matching.
@@ -77,7 +89,7 @@ fn unknown_restriction_field_marks_the_rule_uncertain() {
     let data: &str = "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\win2.exe|Name=odd|Mystery=1|";
     let rule: crate::blocking_rule_for_refusal::BlockingRule =
         blocking_rule_from_registry_data("odd", data, false);
-    assert_eq!(rule.unknown_restriction, true);
+    assert!(rule.unknown_restriction);
 }
 
 /// A port and profile in the value are read into the matcher fields.
@@ -88,8 +100,8 @@ fn ports_and_profiles_parse_from_the_value() {
         blocking_rule_from_registry_data("limited", data, true);
     assert_eq!(rule.firewall_rule.protocol, 6);
     assert_eq!(rule.firewall_rule.remote_ports, "80");
-    assert_eq!(rule.firewall_rule.networks.domain, true);
-    assert_eq!(rule.firewall_rule.networks.private, true);
-    assert_eq!(rule.firewall_rule.networks.public, false);
-    assert_eq!(rule.unknown_restriction, false);
+    assert!(rule.firewall_rule.networks.domain);
+    assert!(rule.firewall_rule.networks.private);
+    assert!(!rule.firewall_rule.networks.public);
+    assert!(!rule.unknown_restriction);
 }

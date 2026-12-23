@@ -323,25 +323,27 @@ pub fn stopped_list_screen(
     }
     let heading_spans: Vec<Span> = Vec::from([
         Span::plain("  "),
-        Span::styled("Stopped today, because nothing allows them yet:", Emphasis::Heading),
+        Span::styled(
+            "Stopped today, because nothing allows them yet:",
+            Emphasis::Heading,
+        ),
     ]);
     let rule_heading_spans: Vec<Span> = Vec::from([
         Span::plain("  "),
-        Span::styled("Stopped today, because a rule blocks them:", Emphasis::Heading),
+        Span::styled(
+            "Stopped today, because a rule blocks them:",
+            Emphasis::Heading,
+        ),
     ]);
     // What: `total` and `max_digits` keep numbering continuous across both groups.
     // Why: Typed numbers refer to the whole shown list, not one group.
     let max_digits: usize = max_index_digits(list.entries.len());
-    // `Vec::new()` starts the empty owned lists the two headings group entries into.
-    let mut nothing_entries: Vec<StoppedEntry> = Vec::new();
-    let mut rule_entries: Vec<StoppedEntry> = Vec::new();
-    for entry in &list.entries {
-        if entry.blocked_by_rule.is_some() {
-            rule_entries.push(entry.clone());
-        } else {
-            nothing_entries.push(entry.clone());
-        }
-    }
+    // `partition` splits entries into the not-yet-allowed group first and the rule-blocked group second.
+    let (nothing_entries, rule_entries): (Vec<StoppedEntry>, Vec<StoppedEntry>) = list
+        .entries
+        .iter()
+        .cloned()
+        .partition(|entry| return entry.blocked_by_rule.is_none());
     // `usize` carries the one-based row number the next group starts at.
     let mut next_row_number: usize = 1;
     if !nothing_entries.is_empty() {

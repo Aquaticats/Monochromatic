@@ -11,6 +11,9 @@ with their decisions kept apart from everything that touches Windows.
 - `wfwc` shows what was stopped today,
   most refused first,
   and is most often the first command.
+  It groups programs nothing allows yet apart from programs a rule blocks,
+  names the blocking rule with `wfwc rules <rule>`,
+  and says when a policy of whoever manages the PC set that rule.
 - `wfwc allow <what>` lets a program,
   a folder or a numbered line of the last shown list use the internet.
 - `wfwc block <what>` keeps a program,

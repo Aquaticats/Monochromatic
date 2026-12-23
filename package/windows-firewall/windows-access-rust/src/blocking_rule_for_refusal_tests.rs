@@ -31,7 +31,8 @@ use crate::blocking_rule_matches::stops_traffic;
 /// ```
 use crate::firewall_rule::FirewallRule;
 /// What:
-///     `crate::refused_connection::ConnectionProtocol` is TCP, UDP or another protocol number.
+///     `crate::refused_connection::ConnectionProtocol` is TCP,
+///     UDP or another protocol number.
 /// Why:
 ///     A refusal and a rule's protocol number compare through it.
 ///
@@ -41,7 +42,8 @@ use crate::firewall_rule::FirewallRule;
 /// ```
 use crate::refused_connection::ConnectionProtocol;
 /// What:
-///     `wfwc_rule_core::{ Action, Direction, Networks }` are the rule action, direction and profile set.
+///     `wfwc_rule_core::{ Action, Direction, Networks }` are the rule action,
+///     direction and profile set.
 /// Why:
 ///     The controls build block rules that apply on chosen networks and directions.
 ///
@@ -148,7 +150,8 @@ fn rule_limited_to_the_refused_port_matches() {
     );
 }
 
-/// A rule limited to another remote address does not match, while a network and a range do.
+/// A rule limited to another remote address does not match,
+/// while a network and a range do.
 #[test]
 fn rule_limited_to_another_address_does_not_match() {
     let mut rule: BlockingRule = basic_rule(r"C:\trial-allow\win2.exe");

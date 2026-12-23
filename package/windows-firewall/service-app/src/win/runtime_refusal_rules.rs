@@ -12,17 +12,6 @@
 //! ```
 
 /// What:
-///     `std::sync::Arc` shares the rebuilt cached rule lists with worker clones of the core.
-///     Its sibling `Rc` is single-threaded and cannot cross to worker threads.
-/// Why:
-///     Assigning a new cache must be cheap to clone for folder workers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Shared immutable reference across threads.
-/// ```
-use std::sync::Arc;
-/// What:
 ///     `crate::core::ServiceCore` owns the transient cached rule lists and refusal context.
 /// Why:
 ///     The refresh writes those cache fields on the one runtime thread.
@@ -42,6 +31,17 @@ use crate::core::ServiceCore;
 /// import { RefusalContext } from '../refusal_cause';
 /// ```
 use crate::refusal_cause::RefusalContext;
+/// What:
+///     `std::sync::Arc` shares the rebuilt cached rule lists with worker clones of the core.
+///     Its sibling `Rc` is single-threaded and cannot cross to worker threads.
+/// Why:
+///     Assigning a new cache must be cheap to clone for folder workers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared immutable reference across threads.
+/// ```
+use std::sync::Arc;
 /// What:
 ///     `wfwc_rule_core::Networks` is the set of network kinds Windows has.
 /// Why:
@@ -109,16 +109,103 @@ pub(crate) fn refresh_known_rules(
             rules.push(policy.clone());
         }
     }
-    core.known_blocking_rules = Arc::new(rules);
-    core.known_rule_names = Arc::new(registry.names);
+    core.refusal.rules = Arc::new(rules);
+    core.refusal.names = Arc::new(registry.names);
     return Ok(());
+}
+
+/// What:
+///     `Runtime::refresh_before_refusals` refreshes the runtime's cache for a refusal batch.
+/// Why:
+///     The activity code calls one short method and gets the trouble text to report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// refreshBeforeRefusals(connections: RefusedConnection[]): string | undefined
+/// ```
+impl crate::win::runtime_types::Runtime {
+    /// What:
+    ///     `refresh_before_refusals` refreshes caches for this batch and returns trouble text.
+    /// Why:
+    ///     The runtime activity keeps one call instead of inlined refresh steps.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refreshBeforeRefusals(connections: RefusedConnection[]): string | undefined
+    /// ```
+    pub(crate) fn refresh_before_refusals(
+        &mut self,
+        connections: &[RefusedConnection],
+    ) -> Option<String> {
+        return refresh_before_refusals(
+            &mut self.core,
+            connections,
+            &mut self.checked_unknown_origins,
+        );
+    }
+
+    /// What:
+    ///     `refresh_refusal_context` updates the current outbound and network state.
+    /// Why:
+    ///     Recent-log seeding records rows using the same Windows state as live refusals.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refreshRefusalContext(): void
+    /// ```
+    pub(crate) fn refresh_refusal_context(&mut self) {
+        if let Ok(context) = current_refusal_context() {
+            self.core.refusal.context = context;
+        }
+    }
+}
+
+/// What:
+///     `refresh_before_refusals` refreshes cached rules for unseen origins and reads the firewall state.
+/// Why:
+///     A refusal batch sees fresh rules for a newly added origin and the current outbound default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refreshBeforeRefusals(core: ServiceCore, connections: RefusedConnection[], checked: string[]): string | undefined
+/// ```
+pub(crate) fn refresh_before_refusals(
+    core: &mut ServiceCore,
+    connections: &[RefusedConnection],
+    checked_unknown_origins: &mut Vec<String>,
+) -> Option<String> {
+    let unknown_origins: Vec<String> = unknown_rule_origins(core, connections);
+    let unseen: Vec<String> = unknown_origins
+        .into_iter()
+        .filter(|origin| {
+            return !checked_unknown_origins
+                .iter()
+                .any(|seen| return seen.eq_ignore_ascii_case(origin));
+        })
+        .collect();
+    for origin in unseen {
+        checked_unknown_origins.push(origin);
+        if let Ok(existing) = wfwc_windows_access::firewall_rules() {
+            // What: `refresh_known_rules` reloads the cache once for this newly seen rule origin.
+            // Why: The event named a rule that was absent from the cache built earlier.
+            let _ = refresh_known_rules(core, existing.as_slice());
+        }
+    }
+    return match current_refusal_context() {
+        Ok(context) => {
+            core.refusal.context = context;
+            None
+        }
+        Err(error) => Some(format!("cannot read the Windows firewall state: {error}")),
+    };
 }
 
 /// What:
 ///     `same_policy_rule` says whether a COM rule is the same policy rule a registry value describes.
 /// Why:
 ///     Windows did not list policy rules in COM on the probed build,
-///     and if a later build does, the duplicate must not be added twice.
+///     and if a later build lists them too,
+///     the duplicate must not be added twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,7 +216,9 @@ fn same_policy_rule(
     com: &FirewallRule,
 ) -> bool {
     return registry.name == com.name
-        && registry.application_name.eq_ignore_ascii_case(com.application_name.as_str())
+        && registry
+            .application_name
+            .eq_ignore_ascii_case(com.application_name.as_str())
         && registry.direction == com.direction
         && registry.action == com.action
         && registry.protocol == com.protocol
@@ -188,14 +277,14 @@ pub(crate) fn unknown_rule_origins(
         if trimmed.is_empty() || is_default_block_filter_origin(trimmed) {
             continue;
         }
-        let named: bool = core.known_rule_names.iter().any(|entry| {
+        let named: bool = core.refusal.names.iter().any(|entry| {
             return entry.unique_name.eq_ignore_ascii_case(trimmed)
                 || entry.display_name.eq_ignore_ascii_case(trimmed);
         });
         if named {
             continue;
         }
-        let in_rules: bool = core.known_blocking_rules.iter().any(|rule| {
+        let in_rules: bool = core.refusal.rules.iter().any(|rule| {
             return rule.firewall_rule.name.eq_ignore_ascii_case(trimmed)
                 || rule
                     .unique_name

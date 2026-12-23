@@ -38,7 +38,8 @@ use crate::firewall_rule::{
 ///     `wfwc_rule_core::{ Action, Direction, Networks }` are the rule action,
 ///     direction and profile set.
 /// Why:
-///     The registry fields Action, Dir and Profile become these rule-core values.
+///     The registry fields Action,
+///     Dir and Profile become these rule-core values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -279,7 +280,9 @@ pub fn blocking_rule_from_registry_data(
             continue;
         }
         if trimmed_key.eq_ignore_ascii_case("IFType") {
-            if !trimmed_value.eq_ignore_ascii_case("Any") && !trimmed_value.eq_ignore_ascii_case("All") {
+            if !trimmed_value.eq_ignore_ascii_case("Any")
+                && !trimmed_value.eq_ignore_ascii_case("All")
+            {
                 interface_types = trimmed_value.to_string();
             }
             continue;

@@ -1124,4 +1124,3 @@
   Done. wfwc is removed.
   Your 1 decision was deleted from Windows Firewall.
   The port you opened is closed.
-  See what you have decided:  wfwc rules

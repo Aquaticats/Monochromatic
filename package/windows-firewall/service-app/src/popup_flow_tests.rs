@@ -580,8 +580,7 @@ fn seen_target_names_the_asked_file() {
         port: 443,
         protocol: wfwc_service_messages::RefusalProtocol::Tcp,
         remote_address: "203.0.113.5".to_string(),
-        local_address: "10.0.2.15".to_string(),
-        local_port: 50000,
+        local: ("10.0.2.15".to_string(), 50000),
         time: "2026-12-22T10:00:00Z".to_string(),
     };
     assert_eq!(
@@ -878,7 +877,7 @@ fn countdown_stores_nothing_when_a_rule_was_added_while_the_window_was_open() {
         data,
         false,
     );
-    core.known_blocking_rules = std::sync::Arc::new(vec![rule]);
+    core.refusal.rules = std::sync::Arc::new(vec![rule]);
     let parsed: crate::popup_answer::PopupAnswer = answer(
         r#"{"decision":"block","duration":"30-seconds","scope":{"kind":"program"},"answered_by":"countdown"}"#,
     );
@@ -911,7 +910,7 @@ fn countdown_stores_its_block_when_the_new_rule_is_for_another_port() {
         data,
         false,
     );
-    core.known_blocking_rules = std::sync::Arc::new(vec![rule]);
+    core.refusal.rules = std::sync::Arc::new(vec![rule]);
     let parsed: crate::popup_answer::PopupAnswer = answer(
         r#"{"decision":"block","duration":"30-seconds","scope":{"kind":"program"},"answered_by":"countdown"}"#,
     );

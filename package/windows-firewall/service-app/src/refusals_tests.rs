@@ -594,7 +594,8 @@ fn registry_block_rule(
 
 /// Builds one outgoing refusal of `ace.exe` to port 80 with an optional event origin.
 fn refused_with_origin(origin: Option<&str>) -> RefusedConnection {
-    let mut connection: RefusedConnection = refused_outgoing(r"C:\Apps\ace.exe", 80, "2026-12-22T10:00:00Z");
+    let mut connection: RefusedConnection =
+        refused_outgoing(r"C:\Apps\ace.exe", 80, "2026-12-22T10:00:00Z");
     connection.filter_origin = origin.map(|text| return text.to_string());
     return connection;
 }
@@ -602,12 +603,13 @@ fn refused_with_origin(origin: Option<&str>) -> RefusedConnection {
 /// A Windows rule that blocks the connection opens no question and is stored on the row.
 #[test]
 fn windows_rule_blocks_without_question_in_both_outbound_settings() {
-    let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Name=trial-win-block|";
+    let data: &str =
+        r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Name=trial-win-block|";
     let rule = registry_block_rule("trial-win-block", data, false);
     for outbound_allows in [false, true] {
         let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-        core.known_blocking_rules = std::sync::Arc::new(vec![rule.clone()]);
-        core.refusal_context.outbound_allows_without_rule = outbound_allows;
+        core.refusal.rules = std::sync::Arc::new(vec![rule.clone()]);
+        core.refusal.context.outbound_allows_without_rule = outbound_allows;
         let outcome: RefusalOutcome = core.record_refusal(
             &refused_with_origin(Some("trial-win-block")),
             "2026-12-22",
@@ -619,7 +621,7 @@ fn windows_rule_blocks_without_question_in_both_outbound_settings() {
         assert_eq!(core.data.stopped.entries.len(), 1);
         assert_eq!(
             core.data.stopped.entries[0].blocked_by_rule,
-            Some("trial-win-block".to_string())
+            Some(("trial-win-block".to_string(), false))
         );
     }
 }
@@ -630,13 +632,9 @@ fn rule_limited_to_another_port_keeps_the_question() {
     let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Protocol=6|RPort=443|Name=only-443|";
     let rule = registry_block_rule("only-443", data, false);
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    core.known_blocking_rules = std::sync::Arc::new(vec![rule]);
-    let outcome: RefusalOutcome = core.record_refusal(
-        &refused_with_origin(Some("only-443")),
-        "2026-12-22",
-        100,
-        1,
-    );
+    core.refusal.rules = std::sync::Arc::new(vec![rule]);
+    let outcome: RefusalOutcome =
+        core.record_refusal(&refused_with_origin(Some("only-443")), "2026-12-22", 100, 1);
     assert_eq!(outcome, RefusalOutcome::Queued);
     assert!(core.question().is_some());
     assert_eq!(core.data.stopped.entries[0].blocked_by_rule, None);
@@ -645,13 +643,11 @@ fn rule_limited_to_another_port_keeps_the_question() {
 /// A policy rule names its rule and marks the row as policy-owned.
 #[test]
 fn policy_rule_blocks_without_question_and_marks_the_row_managed() {
-    let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Name=Policy block|";
+    let data: &str =
+        r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Name=Policy block|";
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    core.known_blocking_rules = std::sync::Arc::new(vec![registry_block_rule(
-        "policy-block-gpo",
-        data,
-        true,
-    )]);
+    core.refusal.rules =
+        std::sync::Arc::new(vec![registry_block_rule("policy-block-gpo", data, true)]);
     let outcome: RefusalOutcome = core.record_refusal(
         &refused_with_origin(Some("policy-block-gpo")),
         "2026-12-22",
@@ -662,28 +658,24 @@ fn policy_rule_blocks_without_question_and_marks_the_row_managed() {
     assert!(core.question().is_none());
     assert_eq!(
         core.data.stopped.entries[0].blocked_by_rule,
-        Some("Policy block".to_string())
+        Some(("Policy block".to_string(), true))
     );
-    assert!(core.data.stopped.entries[0].blocked_by_managed_rule);
 }
 
 /// A log refusal gets the blocking rule name too without opening a question.
 #[test]
 fn log_refusal_keeps_the_rule_name_without_a_question() {
-    let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Name=trial-win-block|";
+    let data: &str =
+        r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Name=trial-win-block|";
     let rule = registry_block_rule("trial-win-block", data, false);
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    core.known_blocking_rules = std::sync::Arc::new(vec![rule]);
-    let outcome: RefusalOutcome = core.record_log_refusal(
-        &refused_with_origin(None),
-        "2026-12-22",
-        100,
-        1,
-    );
+    core.refusal.rules = std::sync::Arc::new(vec![rule]);
+    let outcome: RefusalOutcome =
+        core.record_log_refusal(&refused_with_origin(None), "2026-12-22", 100, 1);
     assert_eq!(outcome, RefusalOutcome::Known);
     assert!(core.question().is_none());
     assert_eq!(
         core.data.stopped.entries[0].blocked_by_rule,
-        Some("trial-win-block".to_string())
+        Some(("trial-win-block".to_string(), false))
     );
 }

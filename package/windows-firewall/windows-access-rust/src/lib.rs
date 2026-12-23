@@ -122,6 +122,31 @@
 /// ```
 pub mod app_path_value;
 /// What:
+///     `mod blocking_rule_for_refusal` declares the file `src/blocking_rule_for_refusal.rs`,
+///     which decides from the Windows rules and the event whether a rule stopped a refusal.
+/// Why:
+///     The decision has no Windows call,
+///     so the service uses it on every refusal and the tests run on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as blocking_rule_for_refusal from './blocking_rule_for_refusal.ts';
+/// ```
+pub mod blocking_rule_for_refusal;
+/// What:
+///     `mod blocking_rule_matches` declares the file `src/blocking_rule_matches.rs`,
+///     which compares one firewall rule's limits with one refused connection.
+/// Why:
+///     The comparison is pure,
+///     so its port,
+///     address and network branches are tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as blocking_rule_matches from './blocking_rule_matches.ts';
+/// ```
+pub mod blocking_rule_matches;
+/// What:
 ///     `mod catalog_tag` declares the file `src/catalog_tag.rs`,
 ///     which forms the uppercase hex member tag of a catalog signature lookup.
 /// Why:
@@ -177,31 +202,6 @@ pub mod error;
 /// export * as event_xml from './event_xml.ts';
 /// ```
 pub mod event_xml;
-/// What:
-///     `mod blocking_rule_for_refusal` declares the file `src/blocking_rule_for_refusal.rs`,
-///     which decides from the Windows rules and the event whether a rule stopped a refusal.
-/// Why:
-///     The decision has no Windows call,
-///     so the service uses it on every refusal and the tests run on Linux.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as blocking_rule_for_refusal from './blocking_rule_for_refusal.ts';
-/// ```
-pub mod blocking_rule_for_refusal;
-/// What:
-///     `mod blocking_rule_matches` declares the file `src/blocking_rule_matches.rs`,
-///     which compares one firewall rule's limits with one refused connection.
-/// Why:
-///     The comparison is pure,
-///     so its port,
-///     address and network branches are tested on Linux.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as blocking_rule_matches from './blocking_rule_matches.ts';
-/// ```
-pub mod blocking_rule_matches;
 /// What:
 ///     `mod firewall_registry_rule` declares the file `src/firewall_registry_rule.rs`,
 ///     which parses one firewall rule value from the registry's pipe-separated text.
@@ -363,6 +363,34 @@ pub mod version_value;
 /// ```
 pub use app_path_value::app_path_program;
 /// What:
+///     `pub use blocking_rule_for_refusal::{ ... }` passes the refusal rule-cause types and functions.
+/// Why:
+///     The service records and asks about refusals through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { BlockCause, BlockingRule, BlockingRuleName, RefusedTraffic, blockCauseForRefusal, blockCauseForRefusalWithNames, stopsTraffic } from './blocking_rule_for_refusal.ts';
+/// ```
+pub use blocking_rule_for_refusal::{
+    BlockCause,
+    BlockingRule,
+    BlockingRuleName,
+    RefusedTraffic,
+    block_cause_for_refusal,
+    block_cause_for_refusal_with_names,
+    is_default_block_filter_origin,
+};
+/// What:
+///     `pub use blocking_rule_matches::stops_traffic` passes the rule-versus-connection comparison.
+/// Why:
+///     The decision code checks one rule's limits through this export.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { stopsTraffic } from './blocking_rule_matches.ts';
+/// ```
+pub use blocking_rule_matches::stops_traffic;
+/// What:
 ///     `pub use catalog_tag::catalog_member_tag` passes the catalog member tag builder.
 /// Why:
 ///     Tests and callers reach it through the crate root.
@@ -421,34 +449,6 @@ pub use event_xml::{
     WindowsEvent,
     parse_event_xml,
 };
-/// What:
-/// It passes the refusal rule-cause types and functions.
-/// Why:
-///     The service records and asks about refusals through these names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { BlockCause, BlockingRule, BlockingRuleName, RefusedTraffic, blockCauseForRefusal, blockCauseForRefusalWithNames, stopsTraffic } from './blocking_rule_for_refusal.ts';
-/// ```
-pub use blocking_rule_for_refusal::{
-    BlockCause,
-    BlockingRule,
-    BlockingRuleName,
-    RefusedTraffic,
-    block_cause_for_refusal,
-    block_cause_for_refusal_with_names,
-    is_default_block_filter_origin,
-};
-/// What:
-///     `pub use blocking_rule_matches::stops_traffic` passes the rule-versus-connection comparison.
-/// Why:
-///     The decision code checks one rule's limits through this export.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { stopsTraffic } from './blocking_rule_matches.ts';
-/// ```
-pub use blocking_rule_matches::stops_traffic;
 /// What:
 ///     `pub use firewall_rule::{ ... }` passes the firewall rule type,
 ///     its refusal and translation functions to callers at the crate root.
@@ -735,18 +735,6 @@ mod firewall_interfaces_com;
 #[cfg(windows)]
 mod firewall_netsh_windows;
 /// What:
-///     `mod firewall_registry_windows` declares the file `src/firewall_registry_windows.rs`,
-///     which reads local and policy firewall rule values from the registry.
-/// Why:
-///     The event's origin and the policy rules come from those two registry keys.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // internal module `./firewall_registry_windows`
-/// ```
-#[cfg(windows)]
-mod firewall_registry_windows;
-/// What:
 ///     `mod firewall_policy_windows` declares the file `src/firewall_policy_windows.rs`,
 ///     which reads firewall profile state and switches the firewall on.
 /// Why:
@@ -776,6 +764,18 @@ mod firewall_properties_com;
 /// // internal module `./firewall_protocol`
 /// ```
 mod firewall_protocol;
+/// What:
+///     `mod firewall_registry_windows` declares the file `src/firewall_registry_windows.rs`,
+///     which reads local and policy firewall rule values from the registry.
+/// Why:
+///     The event's origin and the policy rules come from those two registry keys.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_registry_windows`
+/// ```
+#[cfg(windows)]
+mod firewall_registry_windows;
 /// What:
 ///     `mod firewall_removal_criteria` declares the internal file `src/firewall_removal_criteria.rs`,
 ///     which builds the exact netsh criteria text of one rule and decides when that text is safe.

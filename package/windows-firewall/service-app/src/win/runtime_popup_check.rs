@@ -469,9 +469,10 @@ impl Runtime {
             }
         };
         // `refresh_known_rules` rechecks the fresh rules against a question that stood while a rule was added.
-        if let Err(error) =
-            crate::win::runtime_refusal_rules::refresh_known_rules(&mut self.core, existing.as_slice())
-        {
+        if let Err(error) = crate::win::runtime_refusal_rules::refresh_known_rules(
+            &mut self.core,
+            existing.as_slice(),
+        ) {
             eventlog::error(&format!("cannot read the policy firewall rules: {error}"));
         }
         let before: ServiceCore = self.core.clone();

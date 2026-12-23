@@ -41,7 +41,8 @@ use crate::firewall_rule::{
     PROTOCOL_UDP,
 };
 /// What:
-///     `crate::refused_connection::ConnectionProtocol` is the refused connection's TCP, UDP or other number.
+///     `crate::refused_connection::ConnectionProtocol` is the refused connection's TCP,
+///     UDP or other number.
 /// Why:
 ///     A UDP rule must not explain a TCP refusal even when program and port agree.
 ///
@@ -50,6 +51,20 @@ use crate::firewall_rule::{
 /// import { ConnectionProtocol } from './refused_connection.ts';
 /// ```
 use crate::refused_connection::ConnectionProtocol;
+/// What:
+///     `std::net::{ IpAddr, Ipv4Addr }` parse and compare IPv4 and IPv6 addresses.
+/// Why:
+///     Address limits in a rule may be single hosts,
+///     networks or ranges in either address family.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isIP } from 'node:net';
+/// ```
+use std::net::{
+    IpAddr,
+    Ipv4Addr,
+};
 /// What:
 ///     `wfwc_rule_core::{ Action, Networks, WindowsPath }` are the rule's action,
 ///     network profiles and case-insensitive path.
@@ -64,20 +79,6 @@ use wfwc_rule_core::{
     Action,
     Networks,
     WindowsPath,
-};
-/// What:
-///     `std::net::{ IpAddr, Ipv4Addr }` parse and compare IPv4 and IPv6 addresses.
-/// Why:
-///     Address limits in a rule may be single hosts,
-///     networks or ranges in either address family.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { isIP } from 'node:net';
-/// ```
-use std::net::{
-    IpAddr,
-    Ipv4Addr,
 };
 
 /// What:
@@ -174,10 +175,12 @@ fn protocol_matches(
 }
 
 /// What:
-///     `port_token_matches` checks one port, a port range or `*`.
+///     `port_token_matches` checks one port,
+///     a port range or `*`.
 ///     `bool` treats an unreadable token as no match.
 /// Why:
-///     Windows writes comma-separated ports and ranges, and a strange token must ask.
+///     Windows writes comma-separated ports and ranges,
+///     and a strange token must ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,9 +267,7 @@ fn ipv4_mask_prefix(mask: Ipv4Addr) -> Option<u8> {
     while prefix < 32 && (bits & (0x8000_0000u32 >> prefix)) != 0 {
         prefix += 1;
     }
-    let remaining: u32 = 0xFFFF_FFFFu32
-        .checked_shr(u32::from(prefix))
-        .unwrap_or(0);
+    let remaining: u32 = 0xFFFF_FFFFu32.checked_shr(u32::from(prefix)).unwrap_or(0);
     if bits & remaining != 0 {
         return None;
     }
@@ -335,7 +336,7 @@ fn cidr_match(
     let Some(base) = base_text.trim().parse::<IpAddr>().ok() else {
         return false;
     };
-    let prefix: Option<u8> = if let Some(number) = mask_text.trim().parse::<u8>().ok() {
+    let prefix: Option<u8> = if let Ok(number) = mask_text.trim().parse::<u8>() {
         Some(number)
     } else {
         let Some(netmask) = mask_text.trim().parse::<Ipv4Addr>().ok() else {
@@ -511,7 +512,8 @@ fn networks_match(
 ///     account,
 ///     ICMP type or connection security.
 /// Why:
-///     When it cannot be told whether such a rule fits, a question is safer than silence.
+///     When it cannot be told whether such a rule fits,
+///     a question is safer than silence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

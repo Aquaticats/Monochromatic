@@ -261,7 +261,9 @@ fn rule_origin_matches(
     }
     for entry in names {
         if entry.unique_name.eq_ignore_ascii_case(origin)
-            && entry.display_name.eq_ignore_ascii_case(rule.firewall_rule.name.as_str())
+            && entry
+                .display_name
+                .eq_ignore_ascii_case(rule.firewall_rule.name.as_str())
         {
             return true;
         }

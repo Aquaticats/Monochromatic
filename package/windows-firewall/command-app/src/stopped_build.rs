@@ -251,8 +251,14 @@ pub fn build_stopped_list(
         let disk_path: WindowsPath = WindowsPath::new(disk_text.as_str());
         // What: `block_rule` copies only the rule the service matched against this refusal.
         // Why: Another rule naming the program but limited to another port must not be shown as blocking it.
-        let block_rule: Option<String> = entry.blocked_by_rule.clone();
-        let blocked_by_managed_rule: bool = entry.blocked_by_managed_rule;
+        let block_rule: Option<String> = entry
+            .blocked_by_rule
+            .as_ref()
+            .map(|pair| return pair.0.clone());
+        let blocked_by_managed_rule: bool = entry
+            .blocked_by_rule
+            .as_ref()
+            .is_some_and(|pair| return pair.1);
         let (ports, ports_truncated): (&[u16], bool) =
             if entry.direction == wfwc_rule_core::Direction::Incoming {
                 (entry.ports.as_slice(), entry.ports_truncated)

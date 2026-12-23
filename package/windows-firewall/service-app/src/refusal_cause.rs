@@ -13,6 +13,17 @@
 //! ```
 
 /// What:
+///     `std::sync::Arc` shares the cached rule lists between the core and its worker clones.
+/// Why:
+///     Cloning the core for a folder worker must not copy thousands of rule strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared immutable reference across threads.
+/// ```
+use std::sync::Arc;
+
+/// What:
 ///     `wfwc_rule_core::Networks` is the set of network kinds Windows has.
 /// Why:
 ///     The refusal context and every rule carry which network kinds are active or covered.
@@ -37,7 +48,8 @@ use wfwc_service_messages::{
 };
 /// What:
 ///     `wfwc_windows_access::{ BlockCause, BlockingRule, BlockingRuleName, ConnectionProtocol, RefusedConnection, RefusedTraffic, block_cause_for_refusal_with_names }`
-///     are the refusal row, matcher rule and cause decision.
+///     are the refusal row,
+///     matcher rule and cause decision.
 /// Why:
 ///     This module converts service values into the matcher's input and calls that one decision.
 ///
@@ -109,6 +121,54 @@ impl Default for RefusalContext {
 }
 
 /// What:
+///     `RefusalCache` holds the cached Windows rules,
+///     the registry name map and the current outbound and network state.
+/// Why:
+///     The core carries these values together for every refusal decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RefusalCache = { rules: Arc<BlockingRule[]>; names: Arc<BlockingRuleName[]>; context: RefusalContext };
+/// ```
+#[derive(Clone, Debug)]
+pub struct RefusalCache {
+    /// The cached rules converted for refusal matching.
+    pub rules: Arc<Vec<BlockingRule>>,
+    /// The registry rule-id to display-name map for the event's filter origin.
+    pub names: Arc<Vec<BlockingRuleName>>,
+    /// Windows' outbound default and active network kinds for refusal decisions.
+    pub context: RefusalContext,
+}
+
+/// What:
+///     `Default` starts with empty caches and the block-default all-networks context.
+/// Why:
+///     Every new core has no rules cached until the runtime refreshes them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// default(): RefusalCache
+/// ```
+impl Default for RefusalCache {
+    /// What:
+    ///     `default` builds the empty caches and default context.
+    /// Why:
+    ///     Existing Linux tests start from this same state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// default(): RefusalCache
+    /// ```
+    fn default() -> Self {
+        return Self {
+            rules: Arc::new(Vec::new()),
+            names: Arc::new(Vec::new()),
+            context: RefusalContext::default(),
+        };
+    }
+}
+
+/// What:
 ///     `connection_protocol` maps a message protocol to the event parser's protocol value.
 ///     `ConnectionProtocol` is the matcher's protocol type;
 ///     its sibling `RefusalProtocol` belongs to the wire messages.
@@ -173,8 +233,8 @@ pub fn event_traffic(
     return RefusedTraffic {
         program: event.program.as_str().to_string(),
         direction: event.direction,
-        local_address: event.local_address.clone(),
-        local_port: event.local_port,
+        local_address: event.local.0.clone(),
+        local_port: event.local.1,
         remote_address: event.remote_address.clone(),
         remote_port: event.port,
         protocol: connection_protocol(event.protocol),
