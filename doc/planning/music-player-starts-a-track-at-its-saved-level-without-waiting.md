@@ -2,7 +2,7 @@
 
 Status:
 proposal,
-not yet confirmed by the owner.
+waiting for the owner's confirmation.
 It covers problem 3 of the music player review of 2026-12-18
 (`Music player review.html`,
 rechecked on 2026-12-22):
@@ -19,9 +19,12 @@ rechecked on 2026-12-22):
   where the measurement says the level may rise:
   "Raise it at once".
 - On which apps take their gains from memory:
-  "Both apps".
-- On holding the whole cache in memory:
-  "that might have been an error."
+  "Both apps",
+  from a table built once in the shared `truepeak-core` crate.
+- On which gains stay in memory:
+  "Every track,
+  preferring what can start next,
+  evicting at memory bonds."
 
 An older decision stands:
 on a cache miss the measured gain is applied mid-song when it lands
@@ -53,149 +56,171 @@ Desktop:
   which holds one second of sound.
 - An unmeasured track already starts at -1 dB.
 
-How long the desktop waits get has not been measured.
+How long these waits get has not been measured.
 
 ## The rule
 
-A start reads its gain from memory and never asks the cache.
+A start reads its gain from memory and never waits for the cache.
 When the gain is not there,
 the track starts at -1 dB with no delay,
 and the gain is applied once when it arrives.
 No path plays a track at full level unless its measurement says so.
 
-## Which gains are in memory
+## The table of gains
 
-Only those of tracks that can be started next:
+One table in `truepeak-core`,
+used by both apps.
+It holds the gain of each measured track and nothing else of the cache:
+an 8-byte key made from the track's path or address,
+and the 4-byte gain.
+The key is there so that a changed track list can never give a track another track's gain.
+4,500 tracks take about 54 KB,
+and a million about 12 MB.
 
-- the open page:
-  the page read that fills the rows' true peaks already brings them,
-  so nothing more is read.
-  A page too wide for one read holds the screen,
-  the read-ahead around it,
-  and nothing else;
-- the Search results on screen,
-  looked up as one batch when the results or the scroll position change;
-- the tracks before and after the one playing,
-  and the first track of the folder being played;
-- in shuffle,
-  the next pick,
-  drawn when the current track starts instead of when it ends.
-  A change of mode,
-  folder or library discards it and draws again;
-- the saved track,
-  looked up first when the cache unlocks at launch.
+- Written by the cache actor alone,
+  read by anyone without a lock and without a message to the actor.
+  Snapshots are swapped with `arc-swap`,
+  which `search-core` already uses for the Search index.
+- Filled as soon as the cache unlocks,
+  in this order:
+  the saved track,
+  the folder being played,
+  the open page,
+  Search results on screen,
+  then the rest of the library in slices,
+  so that other requests to the actor are answered in between.
+- Kept current:
+  every new measurement replaces its entry,
+  and a file that was replaced or removed drops it.
+- Bounded by the owner's cap for this part,
+  `min(100 MB, total memory / 128)`,
+  as a share set in `cache_budget.rs`.
+  At the bound the entries that cannot start next leave first.
+- A locked cache leaves the table empty.
+  It never records "unmeasured" for a track it could not look up.
 
-Entries leave when their page,
-results or neighbours are no longer current.
-The size follows what is open and not the library,
-so there is no limit to set and no large-library case.
-
-The entry keeps the decision's own gain.
-It is not worked out again from the peak shown in the row,
-because a sampled measurement's gain includes a safety margin.
-
-## Why the whole cache is not held
-
-`doc/planning/music-player-peak-cache-repo-plan.md` says to call `Cache::preload` at idle (line 588)
-and to "Hold the whole cache in memory when it fits" (line 744).
-
-- No owner quotation in `doc/planning/music-player-peak-cache-privacy-design.md` asks for it,
-  and that design is marked unapproved.
-  The nearest one is about memory in general:
-  "If we have mem in the 1% of situations we encounter,
-  use mem."
-- That design's own record says why it once paid:
-  a first screen cost up to 0.9 s on a hard drive.
-  With page reads it costs about 17 ms.
-- Neither app calls `preload`.
-- Held in the actor,
-  it would still leave a start waiting for the actor's reply.
-
-On confirmation,
-both plan lines and the design's matching text go,
-with `preload` and its tests in `truepeak-core`.
+The desktop sweep already reads every page's decisions after a folder loads
+(`package/music-player/desktop-app/src/measure/page_peek.rs`),
+so filling the table there reads nothing more.
+Android reads the library's records once in the background after each launch.
+The cache design measured one read of 4,500 tracks at 13 ms on a hard drive and 22 ms on an SD card
+(`doc/planning/music-player-peak-cache-privacy-design.md:497`).
+It has not been measured on a phone.
 
 ## How a start works on Android
 
-1.  `load` reads the entry for the track on the main thread,
-    which owns the entries,
-    so no lock is needed.
+1.  `load` reads the table.
     It does not touch the gain of the track still playing.
-2.  The descriptor opens as today.
-    Just before the native load the entry is read once more,
-    so a gain that arrived meanwhile is used.
+2.  On a miss it asks the cache for the saved gain while the file opens,
+    without measuring and without delaying anything.
+    An answer that is there by the native load is used.
 3.  The starting gain travels with the load:
     `nativeEngineLoad`,
     `Engine::load` and `Command::Load` each take it.
     The worker stores it after it closes the old output and before it starts the new one.
-4.  A gain that arrives later goes through the same command queue as the load.
+4.  When the start had no saved gain,
+    today's measuring call runs,
+    and its result goes through the same command queue as the load.
     Written directly,
     as today,
     it could land before the worker handles the load,
     and the load's starting gain would then overwrite it.
+5.  A start that had its gain asks nothing more,
+    so its level does not change during the song.
+6.  When the new file cannot be opened,
+    the track that stays loaded gets its own gain from the table.
+
+The table is filled and read in the native service,
+so starts from the notification,
+a headset or a car work without the app's window.
 
 ## How a start works on desktop
 
-1.  `prepare_peak_for_path` reads the entry on the controller's thread.
+1.  `prepare_peak_for_path` reads the table on the controller's thread.
 2.  A miss starts the measuring thread as today,
     and that thread asks the cache before it measures.
-3.  Page lookups for visible rows answer by message,
-    so the controller's thread does not wait for them either.
+3.  Lookups for visible rows answer by message,
+    so scrolling does not make the controller's thread wait either.
 
-## Tracks that were never measured
-
-Both apps already measure new files by themselves.
-The next track moves to the front of that work when the current one starts.
-It is work that would be done anyway,
-only earlier.
-While the owner has paused the analysis on Android,
-nothing is moved forward.
+The other waits on the actor stay as they are:
+opening a folder,
+restoring the saved session and quitting.
+None of them is a start of a track.
 
 ## What can still start at -1 dB and change once
 
-- A tap before the cache unlocks at launch.
-- A tap on a file that has not been measured yet.
-- A tap on a row whose page read has not returned.
+- A start before the table has its entry after launch.
+  On Android the lookup during the file open covers part of this.
+- A track that has not been measured yet.
+  This is the large case:
+  the first analysis of a new library,
+  or of a cache that had to start again.
+- A track whose entry was evicted at the memory bound.
 
 None of them delays the start.
+On desktop the change is heard up to a second after the gain arrives,
+because samples already in the ring are not changed.
 
-## What does not change
+## What this change leaves out
 
-- The level still changes in one step when a late gain arrives.
-  The ramp is problem 4.
-- An unmeasured track that peaks over full scale still passes the ceiling until it is measured.
-  A lower start is problem 5.
-- No new dependency,
-  and no release for this change alone.
+- The ramp for a late gain (problem 4).
+- A lower start for unmeasured tracks (problem 5).
+  Until then,
+  an unmeasured track that peaks over full scale still passes the ceiling until it is measured.
+- Measuring the next track ahead of the others.
+- Drawing the shuffle pick early,
+  which a table of every track makes unnecessary.
+- `Cache::preload` and the plan lines about it.
+  The table does not use them.
+- A release.
 
 ## Checks
 
+- The table:
+  a read while the actor is held busy returns at once,
+  a new measurement replaces an entry,
+  a replaced file misses,
+  and at the bound the tracks that can start next are the ones kept.
 - Android worker:
   a load's starting gain is in force before the first new sample,
   the old track's gain is unchanged until then,
   and a later gain sent after the load wins.
 - Android Kotlin:
-  a known gain,
-  an unknown gain,
+  a gain in the table,
   a gain that arrives while the file opens,
+  no gain,
   a failed lookup,
+  a failed open,
   and a second tap while the first is still opening.
 - Desktop:
   a start and a scroll both finish while the cache actor is held busy.
-- Both queues:
-  the shuffle pick drawn early is the one played,
-  and it is drawn again after a change of mode,
-  folder or library.
 - Each guard is removed once to show that its test fails.
 - On an emulator,
   and on the owner's phone when it is attached:
   the gain in force at each start,
-  and the time from launch until the first page's gains are in memory,
-  beside the time until its first row can be tapped.
+  the time from launch until the table is filled,
+  and the time until the first row can be tapped.
 
 ## Records to correct with the change
 
 - `doc/decision/music-player-android-port.md:210` says a first play is measured before it starts.
+  The June decision replaced that;
+  the line's December date is a formatting pass (`8d49befd870`).
 - The player's READMEs where they describe the start of a track.
-- `doc/planning/music-player-peak-cache-repo-plan.md` and `doc/planning/music-player-peak-cache-privacy-design.md`,
-  as the section on the whole cache says.
+
+## Reviews of this design
+
+Both read the version of 2026-12-22 that held only the tracks that can start next (`f292c6a740e`).
+
+- Claude Sonnet read it against the code.
+  It found the starts that version missed,
+  that Android's page reply carries no gain,
+  and that a gain per track is simpler.
+- The advisor tool,
+  answered by `claude-fable-5-2`,
+  asked for the lookup during the file open,
+  for dropped entries when a file changes,
+  and for the early shuffle pick and the measuring ahead to go.
+
+Both are from the vendor of the model that wrote the design.
+No reader from another vendor has seen it.
