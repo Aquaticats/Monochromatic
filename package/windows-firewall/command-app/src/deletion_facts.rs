@@ -259,35 +259,64 @@ pub(crate) fn other_incoming_allow_on_port(
 }
 
 /// What:
-///     `programs_with_own_decision` counts distinct programs in a folder that have their own stored decision.
+///     `programs_with_own_decision` counts the programs in a folder that do not follow a decision about that folder:
+///     those decided on by themselves,
+///     and those in a folder inside it that has a decision of its own.
 /// Why:
-///     Folder confirmations and deletion say how many programs keep what the person decided about them.
+///     The closer decision counts,
+///     so "None of them will be able to use the internet" would be untrue for exactly these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function programsWithOwnDecision(answers: AnswerView[], folder: WindowsPath): number
+/// function programsWithOwnDecision(answers: AnswerView[], folder: WindowsPath): number {
+///   const inner = folderAnswersInside(folder);
+///   const topmost = inner.filter(a => !inner.some(b => isInFolder(a.path, b.path)));
+///   const single = programAnswersInside(folder).filter(p => !inner.some(b => isInFolder(p, b.path)));
+///   return sum(topmost.map(a => a.programCount)) + single.length;
+/// }
 /// ```
 pub(crate) fn programs_with_own_decision(
     answers: &[AnswerView],
     folder: &WindowsPath,
 ) -> usize {
-    let mut paths: Vec<WindowsPath> = Vec::new();
+    // Each entry is a decided folder inside this one with the number of programs the service found in it.
+    let mut inner_folders: Vec<(&WindowsPath, usize)> = Vec::new();
     for view in answers {
-        let Target::Program {
+        if let Target::Folder {
+            path,
+        } = &view.rule.target
+            && path.is_in_folder(folder)
+        {
+            let count: usize = usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0);
+            inner_folders.push((path, count));
+        }
+    }
+    let in_an_inner_folder = |path: &WindowsPath| -> bool {
+        return inner_folders
+            .iter()
+            .any(|(inner, _)| return path.is_in_folder(inner));
+    };
+    let mut total: usize = 0;
+    for (path, count) in &inner_folders {
+        // A decided folder inside another decided one is part of that one's number already.
+        if !in_an_inner_folder(path) {
+            total = total.saturating_add(*count);
+        }
+    }
+    let mut programs: Vec<&WindowsPath> = Vec::new();
+    for view in answers {
+        if let Target::Program {
             path,
             ..
         } = &view.rule.target
-        else {
-            continue;
-        };
-        if !path.is_in_folder(folder) {
-            continue;
-        }
-        if !paths.contains(path) {
-            paths.push(path.clone());
+            && path.is_in_folder(folder)
+            && !in_an_inner_folder(path)
+            && !programs.contains(&path)
+        {
+            programs.push(path);
         }
     }
-    return paths.len();
+    return total.saturating_add(programs.len());
 }
 
 /// What:
