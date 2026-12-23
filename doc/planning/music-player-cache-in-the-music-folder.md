@@ -32,6 +32,11 @@ which stays for libraries that cannot be written.
 - On the private cache that stays for libraries that cannot be written:
   "That doesn't mean we shouldn't take low hanging fruits for the read-only lib path."
 
+- On a folder that cannot be written:
+  "Warn when user opens a dir that's read-only and its implications.
+  In the warning,
+  link to our gh's appropriate doc page or something."
+
 Earlier words that still hold:
 "nothing ever should block showing the tracks.",
 "On a normal launch it should not even have to show the "loading your library" screen.",
@@ -111,6 +116,58 @@ each open to the owner's veto:
   the private cache stays.
 - Levels in today's encrypted cache are carried over the first time a library can be written.
   The encrypted cache is not deleted.
+
+## The warning for a folder that cannot be written
+
+Both apps show it when a folder is opened and the first write there fails.
+The library opens and plays all the same;
+the warning stands beside it and holds nothing up.
+
+It names the folder,
+the cause as far as the system tells it,
+what follows,
+and the way out,
+each in plain words:
+
+- What follows:
+  the app keeps levels,
+  the track list and the last position in its own folder on this device,
+  encrypted;
+  other devices do not get them;
+  and when the system's keystore does not answer,
+  the levels come only after the folder has been listed.
+- The way out,
+  by the cause:
+  on Android,
+  choose the folder again and allow changes,
+  when only reading was allowed;
+  a disk or share that is mounted read-only,
+  or a folder that belongs to someone else,
+  has to be changed outside the app;
+  a full disk needs room.
+
+**Learn more** opens a page of this repository on GitHub,
+written for people who use the player and not for its developers.
+It says what is kept where,
+who can read it,
+what is lost when the folder cannot be written,
+and how to change that on each system.
+The page has to stand on `main` before a build that links to it is given to anyone.
+
+Taken by the session,
+open to the owner's veto:
+
+- It appears when somebody opens such a folder,
+  not at each later launch with the same folder;
+  if the folder was writable before and no longer is,
+  it appears again.
+- Settings keeps one line about it for as long as it is true,
+  with the same link.
+- Android without a chosen folder gets no warning,
+  because nobody opened a folder there;
+  Settings and the page say what choosing one brings.
+
+How it looks is shown to the owner in pictures from the running apps before it is settled.
 
 ## What has to be tried before it is built
 
