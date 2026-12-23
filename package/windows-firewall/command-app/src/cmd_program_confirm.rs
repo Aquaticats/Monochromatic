@@ -89,6 +89,7 @@ use wfwc_rule_core::screen::{
     FolderBlockRequest,
     ProgramChange,
     Screen,
+    WhatAFolderIs,
     already_holds_screen,
     change_failed_screen,
     folder_allow_confirmation_screen,
@@ -397,7 +398,16 @@ pub(crate) fn confirm_folder_change(
             return 1;
         }
     };
-    let own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
+    let folder: WhatAFolderIs = env.what_a_folder_is(&path);
+    // Windows names programs by their real path,
+    // so a decision about one behind a link lies in the folder the link leads to.
+    let mut own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
+    if let Some(real_folder) = &folder.leads_to {
+        own = own.saturating_add(programs_with_own_decision(
+            answers.answers.as_slice(),
+            real_folder,
+        ));
+    }
     // The allow and block confirmations take different request shapes,
     // so the screen is built in the branch matching the action.
     let screen: Screen = if action == Action::Allow {
@@ -415,7 +425,7 @@ pub(crate) fn confirm_folder_change(
         };
         folder_block_confirmation_screen(&request)
     };
-    let question: Screen = with_what_the_folder_is(screen, action, &env.what_a_folder_is(&path));
+    let question: Screen = with_what_the_folder_is(screen, action, &folder);
     if !confirm_screen(env, &question, yes) {
         return 1;
     }

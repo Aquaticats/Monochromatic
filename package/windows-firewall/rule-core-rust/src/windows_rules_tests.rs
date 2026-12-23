@@ -923,6 +923,56 @@ fn same_real_file_found_twice_gives_one_rule() {
     assert_eq!(desired.rules, exact_block_pair(&folder, r"C:\Games\a.exe"));
 }
 
+/// The programs of `scoop` lie in a folder for their version,
+/// and a link named `current` leads there,
+/// so each is found twice in the same decided folder.
+fn found_twice() -> Vec<PresentFile> {
+    let real: &str = r"C:\scoop\apps\tool\1.2\tool.exe";
+    return vec![
+        present(real, None),
+        present_real(r"C:\scoop\apps\tool\current\tool.exe", real, None),
+    ];
+}
+
+/// Allowing a program in a blocked folder lets it out,
+/// under whichever of its paths it was allowed.
+#[test]
+fn an_allowed_program_behind_a_link_is_not_blocked_by_its_folder() {
+    let real: &str = r"C:\scoop\apps\tool\1.2\tool.exe";
+    let through_link: &str = r"C:\scoop\apps\tool\current\tool.exe";
+    for named in [real, through_link] {
+        let folder: Rule = folder_rule(r"C:\scoop", Action::Block);
+        let program: Rule = program_rule(named, Action::Allow, None, None);
+        let rules: Vec<Rule> = vec![folder, program.clone()];
+        let desired: DesiredRules = compute_windows_rules(&rules, &found_twice(), 0, 50);
+        assert_eq!(
+            desired.rules,
+            vec![exact_program_for(&program, real)],
+            "{named}"
+        );
+        assert!(desired.conflicts.is_empty(), "{named}");
+    }
+}
+
+/// A decision about the folder of one version beats the one about everything around it,
+/// also for the path through the link,
+/// which does not lie in the inner folder.
+#[test]
+fn an_inner_folder_wins_for_a_program_behind_a_link_too() {
+    let outer: Rule = folder_rule(r"C:\scoop", Action::Block);
+    let inner: Rule = folder_rule(r"C:\scoop\apps\tool\1.2", Action::Allow);
+    let rules: Vec<Rule> = vec![outer, inner.clone()];
+    let desired: DesiredRules = compute_windows_rules(&rules, &found_twice(), 0, 50);
+    assert_eq!(
+        desired.rules,
+        vec![exact_program_for(
+            &inner,
+            r"C:\scoop\apps\tool\1.2\tool.exe"
+        )]
+    );
+    assert!(desired.conflicts.is_empty());
+}
+
 /// Two folders reaching one real file through different links make a block win and report a conflict.
 #[test]
 fn two_folders_reaching_one_real_file_report_block_conflict() {

@@ -231,6 +231,13 @@ pub fn show_change_answer(
                 show_screen(env, &screen);
                 return 1;
             }
+            if may_have_allowed
+                && let Some(screen) =
+                    crate::own_block_after_an_allow::own_block_after_an_allow(rule, conflicts)
+            {
+                show_screen(env, &screen);
+                return 1;
+            }
             let screen: Screen = match kind {
                 ChangeKind::Program {
                     action,

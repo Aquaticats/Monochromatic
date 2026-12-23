@@ -547,6 +547,62 @@ fn choices_suggestions_and_lookup_problems_change_nothing() {
     assert!(output7.contains("is not a program"));
 }
 
+/// The service knows that a link leads from a blocked folder to a program that was just allowed.
+/// Then the person does not read "Done.",
+/// but what stays blocked and which decision keeps it so.
+#[test]
+fn an_earlier_block_that_still_holds_is_named_after_an_allow() {
+    let block: Rule = Rule::new(
+        "earlier",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Games"),
+        },
+        Expiry::Forever,
+    );
+    for (programs, sentence) in [
+        (
+            Vec::from([r"D:\Library\chess.exe"]),
+            "This is stored, but chess.exe stays blocked.",
+        ),
+        (
+            Vec::from([r"D:\Library\chess.exe", r"D:\Library\go.exe"]),
+            "This is stored, but 2 programs stay blocked.",
+        ),
+    ] {
+        let mut env = FakeEnvironment::new().with_input("y");
+        let mut allow: Rule = block.clone();
+        // The next id is the one the decision made in this test gets.
+        allow.id = crate::environment::Environment::new_rule_id(&mut FakeEnvironment::new());
+        allow.action = Action::Allow;
+        let mut conflicts: Vec<wfwc_service_messages::RuleConflictNotice> = Vec::new();
+        for program in programs {
+            conflicts.push(wfwc_service_messages::RuleConflictNotice {
+                program: WindowsPath::new(program),
+                block: block.clone(),
+                allow: allow.clone(),
+            });
+        }
+        env = env.with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts,
+        });
+        env.folder_count = Ok(2);
+        env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+            path: WindowsPath::new(r"D:\Library"),
+        });
+        let (code, output) = run_words(&mut env, &["allow", r"D:\Library"]);
+        assert_eq!(code, 1, "{output}");
+        assert!(output.contains(sentence), "{output}");
+        assert!(
+            output.contains(r"You blocked C:\Games, which leads to"),
+            "{output}"
+        );
+        assert!(output.contains(r"wfwc rules C:\Games"), "{output}");
+        assert!(!output.contains("Done."), "{output}");
+    }
+}
+
 /// A link to the folder of Windows looks like any other folder.
 /// Before it is blocked the person reads where it leads and what that would do,
 /// and the question says "anyway".
@@ -560,6 +616,14 @@ fn a_folder_with_windows_in_it_is_named_before_the_question() {
         let mut env = FakeEnvironment::new().with_input("");
         env.folder_count = Ok(664);
         env.folder_leads_to = Some(WindowsPath::new(r"C:\Windows\System32"));
+        // One program in the real folder has a decision of its own.
+        env.service_answers_answer = ReadAnswer::Value(answers_view(vec![AnswerView {
+            rule: program_rule(r"C:\Windows\System32\curl.exe", Action::Allow),
+            remaining: Remaining::Forever,
+            folder_program_count: None,
+            folder_new_today: 0,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
+        }]));
         env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
             path: folder.clone(),
         });
@@ -569,6 +633,10 @@ fn a_folder_with_windows_in_it_is_named_before_the_question() {
             "{output}"
         );
         assert!(output.contains(warning), "{output}");
+        assert!(
+            output.contains("1 of them keeps what you decided about it."),
+            "{output}"
+        );
         assert!(output.contains("Type y to do it anyway"), "{output}");
         assert_eq!(env.change_calls, 0);
     }

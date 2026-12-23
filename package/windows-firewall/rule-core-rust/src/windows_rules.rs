@@ -39,16 +39,20 @@ use crate::answer_name::windows_rule_name;
 /// ```
 use crate::answer_replacement::is_hidden_by_ending;
 /// What:
-///     `crate::precedence::answers_for_file` returns every stored rule that applies to one file.
+///     `crate::precedence::{ ProgramPlace, answers_for_program }` are a place where a program is found
+///     and the function that returns every stored rule that applies to a program with all its places.
 /// Why:
 ///     Every answer that applies has to count,
 ///     not only one winner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answersForFile } from './precedence.ts';
+/// import { ProgramPlace, answersForProgram } from './precedence.ts';
 /// ```
-use crate::precedence::answers_for_file;
+use crate::precedence::{
+    ProgramPlace,
+    answers_for_program,
+};
 /// What:
 ///     `crate::rule::{ Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target }`
 ///     are the stored answer values the desired rules are built from.
@@ -315,28 +319,27 @@ pub fn compute_windows_rules(
     // An owned list starts empty; `Vec::new()` makes one.
     let mut desired: Vec<WindowsRule> = Vec::new();
     let mut conflicts: Vec<RuleConflict> = Vec::new();
-    // Answers are grouped by the real file path, so two paths reaching one real file decide together.
-    let mut answers_by_real: BTreeMap<&WindowsPath, Vec<&Rule>> = BTreeMap::new();
+    // Windows knows one program by its real path, so all places that lead there are decided together.
+    let mut places_by_real: BTreeMap<&WindowsPath, Vec<ProgramPlace<'_>>> = BTreeMap::new();
     for file in present {
-        // `.as_deref()` lends the signer text instead of copying the owned String.
-        let answers: Vec<&Rule> = answers_for_file(
-            rules,
-            &file.path,
-            file.signer.company(),
-            now_unix_seconds,
-            current_boot_id,
-        );
-        let entry = answers_by_real.entry(&file.real_path).or_default();
-        entry.extend(answers);
+        places_by_real
+            .entry(&file.real_path)
+            .or_default()
+            .push(ProgramPlace {
+                path: &file.path,
+                signer: file.signer.company(),
+            });
     }
-    for (real_path, answers) in &answers_by_real {
+    for (real_path, places) in &places_by_real {
+        let answers: Vec<&Rule> =
+            answers_for_program(rules, places.as_slice(), now_unix_seconds, current_boot_id);
         // Collect the allows that a wider block covers, including across two folders reaching one real file.
         let mut hidden_allows: Vec<&Rule> = Vec::new();
-        for candidate in answers {
+        for candidate in &answers {
             if candidate.action != Action::Allow {
                 continue;
             }
-            for blocker in answers {
+            for blocker in &answers {
                 if blocker.action != Action::Block {
                     continue;
                 }
@@ -356,7 +359,7 @@ pub fn compute_windows_rules(
                 }
             }
         }
-        for candidate in answers {
+        for candidate in &answers {
             if hidden_allows.contains(candidate) {
                 continue;
             }

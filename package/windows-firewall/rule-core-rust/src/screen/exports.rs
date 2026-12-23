@@ -187,6 +187,16 @@ pub use super::outcomes::{
     undo_too_late_screen,
 };
 /// What:
+///     `super::own_block_wins` with what is said when an earlier block still holds after an allow.
+/// Why:
+///     The command shows it in place of "Done."
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ownBlockWinsScreen } from './own_block_wins.ts';
+/// ```
+pub use super::own_block_wins::own_block_wins_screen;
+/// What:
 ///     `super::takeover_run_screens` builders for progress lines,
 ///     the start and end screens and failure phrases re-exported here.
 /// Why:

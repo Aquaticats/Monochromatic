@@ -469,9 +469,13 @@ pub use install_layout::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { answersForFile } from './precedence.ts';
+/// export { ProgramPlace, answersForFile, answersForProgram } from './precedence.ts';
 /// ```
-pub use precedence::answers_for_file;
+pub use precedence::{
+    ProgramPlace,
+    answers_for_file,
+    answers_for_program,
+};
 /// What:
 ///     The stored rule,
 ///     its action,
@@ -605,13 +609,14 @@ pub use windows_path::WindowsPath;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { WindowsProgramRole, windowsProgramRole, isSharedServiceHost, isWindowsItself, isNeverAskedAbout } from './windows_programs.ts';
+/// export { WindowsProgramRole, windowsProgramRole, isSharedServiceHost, isWindowsItself, isNeverAskedAbout, windowsItself } from './windows_programs.ts';
 /// ```
 pub use windows_programs::{
     WindowsProgramRole,
     is_never_asked_about,
     is_shared_service_host,
     is_windows_itself,
+    windows_itself,
     windows_program_role,
 };
 /// What:
