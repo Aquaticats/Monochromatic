@@ -194,7 +194,9 @@ impl CacheHandle {
 
     /// What:
     ///     `pub(crate) fn set_startable_tracks(&self, saved, folder, page, search)` tells the actor which tracks can
-    ///     start next, in fill order, without waiting for an answer.
+    ///     start next,
+    ///     in fill order,
+    ///     without waiting for an answer.
     /// Why:
     ///     The actor keeps those entries at the table's bound and fills them before the rest of the library;
     ///     the controller's thread must not wait for the actor to handle the message.

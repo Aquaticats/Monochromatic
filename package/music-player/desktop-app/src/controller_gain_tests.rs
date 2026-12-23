@@ -1,9 +1,11 @@
 //! Controller tests for the in-memory gain table and the one-dB-per-second late gain.
 //!
 //! What:
-//! These tests drive the controller's start path, the late-gain movement,
+//! These tests drive the controller's start path,
+//! the late-gain movement,
 //! the staged next track,
-//! pause, seek and volume during a movement,
+//! pause,
+//! seek and volume during a movement,
 //! and the audio pump's gain stage.
 //! Why:
 //! A start must never wait for the cache actor,

@@ -22,7 +22,9 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the shared gain-table writer, key types, and key derivation.
+/// Import the shared gain-table writer,
+/// key types,
+/// and key derivation.
 use truepeak_core::{
     PreloadOutcome,
     TrackGainKey,
@@ -46,7 +48,9 @@ use super::actor::ActorState;
 const GAIN_FILL_SLICE: usize = 64;
 
 /// What:
-///     `pub(super) struct GainFillState` holds the ordering, cursors, and idle flags of the table fill.
+///     `pub(super) struct GainFillState` holds the ordering,
+///     cursors,
+///     and idle flags of the table fill.
 /// Why:
 ///     The actor thread owns this state beside the page catalog and gain table,
 ///     so fill decisions need no lock.
@@ -629,7 +633,8 @@ impl ActorState {
     ///     rest-of-library fill once the preload ends.
     /// Why:
     ///     `Library::preload` reads at most one slice of the library's read size per call and says whether more
-    ///     is left; deciding from its outcome ends the preload on `AllHeld` or `BudgetFull`,
+    ///     is left;
+    ///     deciding from its outcome ends the preload on `AllHeld` or `BudgetFull`,
     ///     keeps asking one slice at a time on `MoreLeft`,
     ///     and stops on a locked cache.
     ///
@@ -756,7 +761,8 @@ impl ActorState {
     ///     `pub(super) fn reset_library_fill_for_new_listing(&mut self)` restarts the rest-of-library cursor when a
     ///     new folder listing clears the page catalog.
     /// Why:
-    ///     Catalog page slots and rows belong to one listing, so an old cursor cannot walk the new rows.
+    ///     Catalog page slots and rows belong to one listing,
+    ///     so an old cursor cannot walk the new rows.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

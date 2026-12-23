@@ -5,7 +5,11 @@
 //! seed a real encrypted cache with measured tracks,
 //! and drive the fill with the startable order the player sends.
 //! Why:
-//! The design fixes the fill order (saved track, folder, open page, search results, then the library)
+//! The design fixes the fill order (saved track,
+//! folder,
+//! open page,
+//! search results,
+//! then the library)
 //! and stops reading the rest of the library once the table is full.
 
 // What:     `use super::*;`. Import the parent service module's items.

@@ -120,7 +120,8 @@ impl CacheHandle {
 
     /// What:
     ///     `pub(crate) fn seed_gain_for_test(&self, path, gain)` stores one gain in the actor's in-memory table
-    ///     and waits for that write, so a test can start a track that already has its table entry.
+    ///     and waits for that write,
+    ///     so a test can start a track that already has its table entry.
     /// Why:
     ///     Controller tests of a measured start need a table gain without running the whole fill path.
     ///
