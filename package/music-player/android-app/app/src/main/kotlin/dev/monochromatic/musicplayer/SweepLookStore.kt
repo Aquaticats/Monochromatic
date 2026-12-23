@@ -82,11 +82,18 @@ internal fun readSweepLook(context: Context): SweepLook? {
 /**
  * Records one complete look of [folderKey] at [mark], replacing the earlier record.
  *
+ * A listing without tracks is no look: a folder scan that failed answers with an empty list too, and recorded as
+ * complete it would keep the background check from ever looking there again.
+ *
  * @param context any context of this app
  * @param folderKey text of the granted folder tree URI
  * @param mark media index version and generation the complete look started with
+ * @param trackCount number of tracks the look listed
  */
-internal fun writeSweepLook(context: Context, folderKey: String, mark: MediaStoreMark) {
+internal fun writeSweepLook(context: Context, folderKey: String, mark: MediaStoreMark, trackCount: Int) {
+    if (trackCount == 0) {
+        return
+    }
     context.getSharedPreferences(SWEEP_LOOK_PREFS, Context.MODE_PRIVATE).edit {
         putString(KEY_FOLDER, folderKey)
         putString(KEY_VERSION, mark.version)

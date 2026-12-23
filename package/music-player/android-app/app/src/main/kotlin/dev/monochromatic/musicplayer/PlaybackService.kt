@@ -623,7 +623,6 @@ class PlaybackService : MediaSessionService() {
                         mark = markAtStart,
                         folderChanges = folderChangesAtStart,
                     )
-                    writeSweepLook(this@PlaybackService, folderKey = treeUri.toString(), mark = markAtStart)
                 }
                 TruePeakGain.registerViews(this@PlaybackService, walked)
                 analyzeNewTracks()

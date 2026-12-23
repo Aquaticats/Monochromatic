@@ -147,8 +147,8 @@ class BackgroundSweepRunTest {
     /** File names the run reported as new failures. */
     private val failureReports: MutableList<String> = mutableListOf()
 
-    /** Cache needs the run announced: true for work, false for nothing to do. */
-    private val cacheNeeds: MutableList<Boolean> = mutableListOf()
+    /** How often the run said that it needs the cache. */
+    private var cacheNeeds: Int = 0
 
     /** Whether the worker reports itself stopped when the sweep ends. */
     private var stopped: Boolean = false
@@ -180,7 +180,7 @@ class BackgroundSweepRunTest {
         measured.clear()
         failingUris = mutableSetOf()
         failureReports.clear()
-        cacheNeeds.clear()
+        cacheNeeds = 0
         stopped = false
         maxTracks = Int.MAX_VALUE
     }
@@ -253,7 +253,7 @@ class BackgroundSweepRunTest {
             },
             viewLookupsDone = { _, _ -> },
             reportFailures = { _, names -> failureReports.addAll(names) },
-            announceCacheNeed = { needed -> cacheNeeds.add(needed) },
+            needCache = { cacheNeeds += 1 },
         )
         run.run()
     }
@@ -270,7 +270,7 @@ class BackgroundSweepRunTest {
         exactWanted.clear()
         measured.clear()
         failureReports.clear()
-        cacheNeeds.clear()
+        cacheNeeds = 0
     }
 
     /** The track URI the media index produces for [name] under [tree]. */
@@ -294,7 +294,7 @@ class BackgroundSweepRunTest {
         assertEquals("no cache exact-peak lookup", 0, exactWanted.size)
         assertEquals("no ledger read", 0, ledgerReads)
         assertEquals("no ledger write", 0, ledgerWrites)
-        assertEquals("the run announced it needs no cache", listOf(false), cacheNeeds)
+        assertEquals("the run needs no cache", 0, cacheNeeds)
     }
 
     /** One new track lists the media index once, measures only that track and records the new mark. */
@@ -424,7 +424,7 @@ class BackgroundSweepRunTest {
         assertEquals("no music file opened", 0, measured.size)
         assertEquals("no cache registerViews", 0, registered.size)
         assertEquals("no ledger read", 0, ledgerReads)
-        assertEquals("the run announced it needs no cache", listOf(false), cacheNeeds)
+        assertEquals("the run needs no cache", 0, cacheNeeds)
         assertNull("no mark is stored without one to store", storedLookRaw())
     }
 
@@ -441,7 +441,18 @@ class BackgroundSweepRunTest {
         assertEquals(0, documents.queries)
         assertEquals(0, measured.size)
         assertEquals(0, ledgerReads)
-        assertEquals(listOf(false), cacheNeeds)
+        assertEquals(0, cacheNeeds)
+    }
+
+    /** A listing without tracks, as a failed scan gives, is not recorded, so the next run looks again. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aListingWithoutTracksIsNoLook() {
+        /** Mark the listing started with. */
+        val mark: MediaStoreMark = MediaStoreMark(version = INDEX_VERSION, generation = FIRST_GENERATION)
+        writeSweepLook(context, folderKey = "content://invented/tree", mark = mark, trackCount = 0)
+        assertNull("an empty listing leaves no record", storedLookRaw())
+        writeSweepLook(context, folderKey = "content://invented/tree", mark = mark, trackCount = 1)
+        assertEquals(SweepLook("content://invented/tree", INDEX_VERSION, FIRST_GENERATION), storedLookRaw())
     }
 
     /** A folder chosen anew is looked at again even when its mark equals the old folder's mark. */
@@ -461,7 +472,7 @@ class BackgroundSweepRunTest {
         assertEquals("one media index query", 1, media.askedUris.size)
         assertEquals("no folder walk query", 0, documents.queries)
         assertEquals(listOf(uriOf(secondTree, "Talk.opus", folder = "Podcasts")), measured)
-        assertFalse("the old folder's look is not taken for the new folder", cacheNeeds.isEmpty())
+        assertTrue("the old folder's look is not taken for the new folder", cacheNeeds > 0)
         assertEquals(SweepLook(secondTree.toString(), INDEX_VERSION, FIRST_GENERATION), storedLook(secondTree))
     }
 

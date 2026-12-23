@@ -258,7 +258,7 @@ class PeakSweepService : Service() {
         if (tracks.isEmpty()) {
             TruePeakGain.viewLookupsDone(library)
             if (chosenKey != null && chosenMark != null) {
-                writeSweepLook(applicationContext, folderKey = chosenKey, mark = chosenMark)
+                writeSweepLook(applicationContext, chosenKey, chosenMark, trackCount = library.size)
             }
             Log.i(TAG, "PeakSweepService found no new tracks to index library=${library.size}")
             return false
@@ -327,7 +327,7 @@ class PeakSweepService : Service() {
         val record: SweepRecord = ledger.record(done = done.toList(), failures = failures.toList())
         writeSweepLedger(applicationContext, record.ledger)
         if (chosenKey != null && chosenMark != null) {
-            writeSweepLook(applicationContext, folderKey = chosenKey, mark = chosenMark)
+            writeSweepLook(applicationContext, chosenKey, chosenMark, trackCount = library.size)
         }
         if (record.newFailures.isNotEmpty()) {
             Log.w(TAG, "PeakSweepService could not decode ${record.newFailures.size} files")

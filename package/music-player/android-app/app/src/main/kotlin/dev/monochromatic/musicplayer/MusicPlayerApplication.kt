@@ -118,31 +118,22 @@ open class MusicPlayerApplication : Application() {
         if (!preferencesFailed) {
             Log.i(WARM_UP_TAG, "preferences read ms=${(System.nanoTime() - prefsStart) / NANOS_PER_MILLI}")
         }
-        // What:     `if (nativeLoaded) { val needed = ProcessStartCacheGate.awaitDecision(); ... }` starts the cache on
-        //           this worker only after a foreground component claims it or a sweep run finds work.
-        // Why:      a background run whose library is unchanged returns before the cache starts, while an app launch
-        //           claims the cache at once in its activity or service and keeps its start early.
+        // What:     `if (nativeLoaded) { ProcessStartCacheGate.awaitNeed(); ... }` starts the cache on this worker once
+        //           something in the process needs it.
+        // Why:      a background check of an unchanged library ends without the cache, while an app launch asks for it
+        //           at once in its activity or service, also when it comes later in the same process.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (nativeLoaded) {
-        //   const needed = ProcessStartCacheGate.awaitDecision();
-        //   if (needed) { try { startCacheService(); } catch (e) { Log.e(...); } }
-        //   else Log.i(WARM_UP_TAG, "cache service start skipped: no foreground use or sweep work");
-        // }
+        // if (nativeLoaded) { await needed; try { startCacheService(); } catch (e) { Log.e(...); } }
         // ```
         if (nativeLoaded) {
-            /** Whether a foreground component or a sweep run with work asked for the peak cache. */
-            val cacheNeeded: Boolean = ProcessStartCacheGate.awaitDecision()
-            if (cacheNeeded) {
-                try {
-                    startCacheService()
-                    Log.i(WARM_UP_TAG, "cache service start requested")
-                } catch (expectedFailure: Throwable) {
-                    Log.e(WARM_UP_TAG, "cache service start failed", expectedFailure)
-                }
-            } else {
-                Log.i(WARM_UP_TAG, "cache service start skipped: no foreground use or sweep work")
+            ProcessStartCacheGate.awaitNeed()
+            try {
+                startCacheService()
+                Log.i(WARM_UP_TAG, "cache service start requested")
+            } catch (expectedFailure: Throwable) {
+                Log.e(WARM_UP_TAG, "cache service start failed", expectedFailure)
             }
         }
     }

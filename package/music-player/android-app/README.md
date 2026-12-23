@@ -1660,10 +1660,13 @@ The periodic charging sweep of `PeakSweepWorker` compares the media index's vers
 (`FolderIndexSource.mediaStoreMarkOf`,
 Android 11 and later) with the mark stored on disk in the plain
 `sweep_look` preferences for the chosen folder (`SweepLookStore.kt`).
-The worker,
-`PeakSweepService` and the unseen folder walk after a launch record the mark only after a complete look;
+The worker and `PeakSweepService` record the mark only after a complete look whose new tracks are measured;
 a partial,
-stopped or cancelled look leaves the old record so the next run looks again.
+stopped or cancelled look leaves the old record so the next run looks again,
+and so does a listing without tracks,
+because a failed scan gives one too.
+The unseen folder walk after a launch records nothing:
+what it finds is measured after it.
 A background run whose mark still matches ends without listing the folder,
 without opening the peak cache,
 and without opening a music file (`BackgroundSweepRun.kt`).
@@ -1685,7 +1688,8 @@ The application's warm-up starts the peak cache only after a foreground componen
 (`MainActivity`,
 `PlaybackService` or `PeakSweepService`) or a sweep run finds work,
 so a worker-only process whose library is unchanged never opens the cache
-(`ProcessStartCacheGate.kt`) while an app launch claims it at once.
+(`ProcessStartCacheGate.kt`) while an app launch claims it at once,
+also when it comes later in that same process.
 The fifteen-minute periodic work stays:
 an unchanged run now costs one mark comparison and no listing.
 The report is a system notification (D123),

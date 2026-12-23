@@ -49,7 +49,6 @@ class MusicPlayerApplicationWarmUpTest {
     @Before
     fun clearLogs() {
         ProcessStartCacheGate.resetForTests()
-        ProcessStartCacheGate.cacheNotNeeded()
         ShadowLog.clear()
     }
 

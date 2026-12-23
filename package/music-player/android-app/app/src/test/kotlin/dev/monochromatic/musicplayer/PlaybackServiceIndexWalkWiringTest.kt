@@ -173,18 +173,16 @@ class PlaybackServiceIndexWalkWiringTest {
         )
     }
 
-    /** Every complete look records the media index mark on disk: the launch walk, the analysis service and the worker. */
+    /** Only the analysis records the mark on disk, after it measured; the launch walk before it does not. */
     @Test(timeout = 10_000L)
     fun theCompleteLooksRecordTheirMediaIndexMark() {
         /** PlaybackService code text without comments. */
         val service: String = codeOnly(source("PlaybackService.kt"))
         /** The walk's own function, up to the next member. */
         val walk: String = service.substringAfter("private fun startBackgroundWalk(").substringBefore("private val localBinder")
-        assertTrue(
-            "the finished launch walk stores its mark",
-            walk.substringAfter("if (walked != null) {").contains(
-                "writeSweepLook(this@PlaybackService, folderKey = treeUri.toString(), mark = markAtStart)",
-            ),
+        assertFalse(
+            "the launch walk stores no mark: its new tracks are not measured yet, and the app can end before they are",
+            walk.contains("writeSweepLook("),
         )
         /** PeakSweepService code text without comments. */
         val analysis: String = codeOnly(source("PeakSweepService.kt"))
@@ -195,7 +193,7 @@ class PlaybackServiceIndexWalkWiringTest {
         )
         assertTrue(
             "both complete branches of the analysis service store the mark",
-            Regex("""writeSweepLook\(applicationContext, folderKey = chosenKey, mark = chosenMark\)""")
+            Regex("""writeSweepLook\(applicationContext, chosenKey, chosenMark, trackCount = library.size\)""")
                 .findAll(analysis).count() >= COMPLETE_LOOK_SITES,
         )
     }

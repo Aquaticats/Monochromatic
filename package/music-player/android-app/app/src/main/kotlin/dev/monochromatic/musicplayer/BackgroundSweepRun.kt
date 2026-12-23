@@ -166,7 +166,7 @@ internal enum class BackgroundSweepResult {
  * @param measure measures one planned track, or reports it already cached
  * @param viewLookupsDone tells the peak cache the run's view lookups finished
  * @param reportFailures posts the analysis failure notification for new failures
- * @param announceCacheNeed tells the process-start warm-up whether this run needed the peak cache
+ * @param needCache tells the process-start warm-up that this run needs the peak cache
  */
 internal class BackgroundSweepRun(
     private val context: Context,
@@ -190,9 +190,7 @@ internal class BackgroundSweepRun(
     private val reportFailures: (Context, List<String>) -> Unit = { appContext, names ->
         AnalysisFailures.report(appContext, names)
     },
-    private val announceCacheNeed: (Boolean) -> Unit = { needed ->
-        if (needed) ProcessStartCacheGate.needCache() else ProcessStartCacheGate.cacheNotNeeded()
-    },
+    private val needCache: () -> Unit = ProcessStartCacheGate::needCache,
 ) {
     /** Runs the decision, index listing, ledger planning and the sweep of the planned tracks. */
     suspend fun run(): BackgroundSweepResult {
@@ -206,19 +204,16 @@ internal class BackgroundSweepRun(
         /** Chosen folder tree URI, or null when none is held. */
         val root: Uri? = folderOf(context)
         if (root == null) {
-            announceCacheNeed(false)
             Log.i(BACKGROUND_TAG, "PeakSweepWorker skipped: no chosen folder mark")
             return BackgroundSweepResult.SKIPPED_NO_FOLDER
         }
         if (!hasAudioPermission(context)) {
-            announceCacheNeed(false)
             Log.i(BACKGROUND_TAG, "PeakSweepWorker skipped: audio permission not held")
             return BackgroundSweepResult.SKIPPED_NO_PERMISSION
         }
         /** Media index mark of the chosen folder's volume, or null when the index has no mark to give. */
         val mark: MediaStoreMark? = markOf(context, root)
         if (mark == null) {
-            announceCacheNeed(false)
             Log.i(BACKGROUND_TAG, "PeakSweepWorker skipped: no media index mark")
             return BackgroundSweepResult.SKIPPED_NO_MARK
         }
@@ -227,18 +222,16 @@ internal class BackgroundSweepRun(
         /** Stored look of the last complete library look, or null when none was recorded. */
         val last: SweepLook? = readSweepLook(context)
         if (lookIsCurrent(last, folderKey, mark)) {
-            announceCacheNeed(false)
             Log.i(BACKGROUND_TAG, "PeakSweepWorker skipped: the folder's media index mark is unchanged")
             return BackgroundSweepResult.SKIPPED_UNCHANGED
         }
         /** Tracks the media index lists for the chosen folder, or null when the index could not list it. */
         val indexed: List<Track>? = listIndex(context, root)
         if (indexed == null) {
-            announceCacheNeed(false)
             Log.w(BACKGROUND_TAG, "PeakSweepWorker skipped: the media index did not list the chosen folder")
             return BackgroundSweepResult.INDEX_UNAVAILABLE
         }
-        announceCacheNeed(true)
+        needCache()
         /** Stored ledger, or null when the cache stayed locked. */
         val storedLedger: SweepLedger = readLedger(context).ledgerOrNull() ?: run {
             Log.i(BACKGROUND_TAG, "PeakSweepWorker kept the stored ledger because the cache stayed locked")
@@ -252,7 +245,7 @@ internal class BackgroundSweepRun(
             exactSignatureOf = TrackSignatures::exactOf,
         )
         if (plan.todo.isEmpty()) {
-            writeSweepLook(context, folderKey, mark)
+            writeSweepLook(context, folderKey, mark, trackCount = indexed.size)
             Log.i(BACKGROUND_TAG, "PeakSweepWorker found no new or changed tracks in the media index")
             return BackgroundSweepResult.NOTHING_NEW
         }
@@ -312,7 +305,7 @@ internal class BackgroundSweepRun(
             )
             return BackgroundSweepResult.SWEPT_PARTIAL
         }
-        writeSweepLook(context, folderKey, mark)
+        writeSweepLook(context, folderKey, mark, trackCount = indexed.size)
         Log.i(
             BACKGROUND_TAG,
             "PeakSweepWorker swept ${tally.processed}/${tally.total} tracks " +

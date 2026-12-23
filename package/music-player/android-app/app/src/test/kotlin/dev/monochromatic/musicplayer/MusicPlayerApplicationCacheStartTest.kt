@@ -98,25 +98,23 @@ class MusicPlayerApplicationCacheStartTest {
         }
     }
 
-    /** A background run with nothing to do leaves the cache closed and logs the skipped start. */
+    /** A process started for a check with nothing to do keeps the cache closed, and opens it once the app is opened. */
     @Test(timeout = 10_000L)
-    fun aBackgroundRunWithNothingToDoLeavesTheCacheClosed() {
+    fun aProcessThatOnlyCheckedOpensTheCacheOnceTheAppIsOpened() {
         ProcessStartCacheGate.resetForTests()
-        ShadowLog.clear()
-        /** Application under test with a recording cache start. */
+        /** Application whose cache start is recorded instead of run. */
         val app = RecordingApplication()
         try {
             app.attach(context)
             app.onCreate()
-            Thread.sleep(GATE_SETTLE_MS)
-            ProcessStartCacheGate.cacheNotNeeded()
             assertFalse(
-                "a run with nothing to do starts no cache service",
-                app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS),
+                "nothing needed the cache, so none was started",
+                app.started.await(GATE_SETTLE_MS, TimeUnit.MILLISECONDS),
             )
+            ProcessStartCacheGate.needCache()
             assertTrue(
-                "the skipped start is logged without names",
-                ShadowLog.getLogs().any { line -> line.tag == "AppWarmUp" && line.msg.contains("cache service start skipped") },
+                "the app opened later in the same process starts the cache",
+                app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS),
             )
         } finally {
             ProcessStartCacheGate.resetForTests()
