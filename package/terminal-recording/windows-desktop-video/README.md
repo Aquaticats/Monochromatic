@@ -1,109 +1,51 @@
 # Windows desktop videos
 
-Status:
-unapproved and non-final.
-Written by Pi writer run `build-the-windows-desktop-video-maker` on 2026-12-22,
-with no independent review and no owner approval yet.
-Open:
-no GitHub workflow runs the sentence check yet,
-and no Windows tool README embeds a video yet.
-
-## What it does
-
-`windows-desktop-video` records a committed TypeScript scenario of a Windows tool
-in a throwaway `mvm` guest of the `windows-desktop` image without network,
-drives the guest through QEMU monitor keys,
-captures its screen repeatedly,
-and joins the pictures into an H.264 `.mp4` video with ffmpeg at 30 frames per second.
-It also saves an optional PNG still at a chosen second.
-
-Its `check` command verifies on Linux,
-without starting Windows or any guest,
-that every fixed sentence a viewer reads in a video still stands in the tool source that prints it.
+`windows-desktop-video` records a Windows tool scenario in a throwaway `mvm`
+guest of the `windows-desktop` image without network.
+It sends QEMU monitor keys,
+captures the screen repeatedly and joins the pictures into an H.264 `.mp4` video with ffmpeg,
+plus an optional PNG still.
 
 ## What a run needs
 
-The sentence check needs no guest,
-no libvirt and no ffmpeg.
-
-Recording needs the `windows-desktop` image in `mvm`,
-`ffmpeg` with H.264 output,
-and a Linux host with libvirt and KVM.
-The guest gets 4 vCPUs and 6 GiB of memory,
+Needs `mvm` with the `windows-desktop` image,
+`ffmpeg`,
+libvirt and KVM.
+The guest gets 4 vCPUs and 6 GiB,
 has no network,
 is named `readme-win-rec-1`,
-and is destroyed when the run ends or receives SIGINT.
+and is destroyed at the end or on SIGINT.
+Its time zone becomes UTC and its clock host UTC time before the first picture.
+
+If a killed run left `readme-win-rec-1` behind,
+the next run refuses to start.
+Destroy it and record again:
+`mvm --backend libvirt destroy readme-win-rec-1`.
 
 ## Scenarios
 
-A video scenario is a committed TypeScript module under
-`package/<category>/<package>/asset/readme/videos/<name>.scenario.ts`.
-Its default export is a `Scenario` object:
-
-- `name`:
-  short scenario name.
-- `sentences`:
-  non-empty list of fixed sentences a viewer reads in the video.
-  A scenario that lists no sentence is refused.
-- `sourceFolder`:
-  repository-relative folder of the tool that prints those sentences.
-  Tests,
-  fixtures and build output are left out of the check.
-- `steps`:
-  what to type and wait for,
-  with the kinds `type`,
-  `key`,
-  `wait`,
-  `waitUntilCommand` and `waitUntilScreenStable`.
-- `pushFiles`,
-  `commands` and `typeIntervalMs`:
-  optional preparation files and commands,
-  and the typing pace in milliseconds.
-
-The scenario lists sentences as they appear in source,
-so rewording a printed sentence makes its video outdated until the sentence or the scenario is updated.
-The `check` command prints one line per video,
-`match: <video path>` or `outdated: <video path> (missing: "<sentence>")`,
-and exits 1 when any video is outdated.
-Recording runs the same check before creating a guest,
-so a video never starts while a listed sentence is missing from source.
+A scenario is a committed module under `package/<category>/<package>/asset/readme/videos/<name>.scenario.ts`.
+Its default export is a `Scenario` with `name`,
+`sentences`,
+`sourceFolder` and `steps` (`type`,
+`key` or `wait`).
+An empty `sentences` list is refused.
+`sourceFolder` is the tool folder that prints the sentences;
+tests,
+fixtures and build output are left out of the check.
+Recording runs the recorder sentence check before creating a guest.
+`terminal-recorder replay` also checks video scenarios and reports `match` or `outdated` with the missing sentences.
 
 ## Use
-
-Check every committed video scenario of this package,
-or name scenario files to check:
-
-```sh
-# Repository root
-pants --no-pantsd run //:node -- \
-  package/terminal-recording/windows-desktop-video/bin/windows-desktop-video.ts \
-  check
-pants --no-pantsd run //:node -- \
-  package/terminal-recording/windows-desktop-video/bin/windows-desktop-video.ts \
-  check package/example/cli/asset/readme/videos/demo.scenario.ts
-```
-
-Record one scenario into a video and an optional still PNG:
 
 ```sh
 # Repository root
 pants --no-pantsd run //:node -- \
   package/terminal-recording/windows-desktop-video/bin/windows-desktop-video.ts \
   record package/example/cli/asset/readme/videos/demo.scenario.ts \
-  --out package/example/cli/asset/readme/videos/demo.mp4 \
-  --still 12
+  --out package/example/cli/asset/readme/videos/demo.mp4 --still 12
 ```
 
-`--still` is optional and names a second in the recording.
+`--still` names a second in the recording.
 The command prints the written video path and picture count to standard error.
-SIGINT stops the run,
-cleans up the guest and leaves no recording guest behind.
-
-## Checks
-
-```sh
-# Repository root
-pants --no-pantsd export-codegen //package/terminal-recording/windows-desktop-video:lint
-pants --no-pantsd export-codegen //package/terminal-recording/windows-desktop-video:lint.types
-pants --no-pantsd export-codegen //package/terminal-recording/windows-desktop-video:test.unit
-```
+SIGINT stops the run and cleans up the guest.

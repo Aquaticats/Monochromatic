@@ -1,76 +1,85 @@
 /**
- The committed TypeScript scenario shape.
+ Types and loading for a Windows desktop video scenario.
  */
+
+import { ScenarioError, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Default pause between typed characters in milliseconds.
+ Step the recorder performs on the guest.
  */
-export const DEFAULT_TYPE_INTERVAL_MS = 40;
-
-/**
- Default pause before a type step presses Enter in milliseconds.
- */
-export const DEFAULT_ENTER_PAUSE_MS = 180;
-
-/**
- Default wait deadline for a guest command or a stable screen in milliseconds.
- */
-export const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
-
-/**
- Default time a screen must stay unchanged before it counts as stable.
- */
-export const DEFAULT_STABLE_SCREEN_MS = 700;
-
-/**
- A file copied into the guest before recording starts.
-
- `hostPath` is relative to the scenario file's folder, or absolute.
- */
-export type ScenarioPushFile = {
-  readonly hostPath: string;
-  readonly guestPath: string;
-};
-
-/**
- One step of a Windows desktop video scenario.
- */
-export type ScenarioStep =
-  | {
+export type ScenarioStep
+  = | {
     readonly kind: 'type';
-    readonly text: string;
-    readonly enter?: boolean;
+    readonly text: string
   }
     | {
       readonly kind: 'key';
-      readonly key: string;
-      readonly repeat?: number;
+      readonly key: string
     }
     | {
       readonly kind: 'wait';
-      readonly ms: number;
-    }
-    | {
-      readonly kind: 'waitUntilCommand';
-      readonly command: string;
-      readonly contains?: string;
-      readonly timeoutMs?: number;
-    }
-    | {
-      readonly kind: 'waitUntilScreenStable';
-      readonly stableMs?: number;
-      readonly timeoutMs?: number;
+      readonly ms: number
     };
 
 /**
- A committed scenario for one Windows desktop video.
+ Default export of a committed video scenario module.
  */
 export type Scenario = {
   readonly name: string;
   readonly sentences: readonly string[];
   readonly sourceFolder: string;
-  readonly pushFiles?: readonly ScenarioPushFile[];
-  readonly commands?: readonly string[];
-  readonly typeIntervalMs?: number;
   readonly steps: readonly ScenarioStep[];
 };
+
+/**
+ Loads a scenario module and checks its sentence list.
+
+ @param scenarioPath - absolute scenario file path
+
+ @returns loaded scenario
+
+ @throws ScenarioError when the module has no scenario or no sentences
+
+ @internal
+ */
+export async function loadScenarioFile(scenarioPath: string,): Promise<Scenario> {
+  /**
+   Loaded scenario module namespace.
+   */
+  const loaded: unknown = await import(`file://${scenarioPath}`,);
+  if (((typeof loaded) !== 'object') || (loaded === null)
+    || (!('default' in loaded))) {
+    throw new ScenarioError(`${scenarioPath}: scenario module has no default object`,);
+  }
+  if (!isScenarioShape(loaded.default,)) {
+    throw new ScenarioError(`${scenarioPath}: scenario needs an object with at least one sentence`,);
+  }
+  return loaded.default;
+}
+
+/**
+ Whether a value has scenario fields.
+
+ @param value - default export value
+
+ @returns whether the value is a scenario
+ */
+function isScenarioShape(value: unknown,): value is Scenario {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('name' in value)
+    && ((typeof value.name) === 'string')
+    && ('sentences' in value)
+    && Array.isArray(value.sentences,)
+    && (value.sentences
+      .length
+      > 0)
+    && value.sentences
+      .every(function sentenceText(sentence,): boolean {
+        return ((typeof sentence) === 'string') && (sentence.length > 0);
+      },)
+    && ('sourceFolder' in value)
+    && ((typeof value.sourceFolder) === 'string')
+    && ('steps' in value)
+    && Array.isArray(value.steps,);
+}

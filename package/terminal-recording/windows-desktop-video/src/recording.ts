@@ -1,5 +1,5 @@
 /**
- Recording a scenario into an H.264 video and an optional still picture.
+ Recording one scenario through QEMU keys and screenshots into a video.
  */
 
 import {
@@ -10,99 +10,60 @@ import {
 } from 'node:fs/promises';
 import {
   dirname,
-  isAbsolute,
-  join,
-  relative,
   resolve,
-  sep,
 } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  RecordingEnvironmentError,
+  RecordingInterruptedError,
+  RecordingPathError,
+  checkVideoScenarioSentences,
+  describeReplayResult,
+  isAbortSignalAborted,
+} from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 import {
-  WindowsDesktopVideoError,
-} from './errors.ts';
-import {
-  captureFrames,
-} from './frames.ts';
-import {
-  GUEST_NAME_PREFIX,
-  type CapturedFrame,
-  type RecordedVideo,
-  type RecordScenarioOptions,
   type RecordingEnvironment,
-} from './recording-types.ts';
+  LIMITS,
+  encodeVideo,
+} from './host.ts';
 import {
-  DEFAULT_WAIT_TIMEOUT_MS,
+  namedKeyOf,
+  typeKeyOf,
+} from './keys.ts';
+import type {
+  Scenario,
 } from './scenario.ts';
-import {
-  checkScenarioSentences,
-  describeSentenceCheck,
-  scenarioFolderOf,
-} from './source-check.ts';
-import {
-  isAborted,
-  pause,
-  runStep,
-  waitForCommandAnswer,
-} from './steps.ts';
-import {
-  prepareTerminal,
-} from './prepare-terminal.ts';
 
 /**
- Milliseconds between polls while waiting for the first captured frame.
- */
-const FIRST_FRAME_PAUSE_MS = 10;
-
-/**
- Builds the path printed for a scenario in a check result.
-
- @param repositoryRoot - absolute repository root
-
- @param scenarioPath - scenario path from the caller
-
- @returns repository-relative path when inside, else the given or absolute path
- */
-function printedScenarioPath({
-  repositoryRoot,
-  scenarioPath,
-}: {
-  readonly repositoryRoot: string;
-  readonly scenarioPath: string;
-},): string {
-  if (!isAbsolute(scenarioPath,))
-    return scenarioPath;
-  /**
-   Scenario path relative to the repository root.
-   */
-  const fromRoot = relative(
-    repositoryRoot,
-    resolve(scenarioPath,),
-  );
-  return ((fromRoot === '..') || fromRoot.startsWith(`..${sep}`,))
-    ? scenarioPath
-    : fromRoot;
-}
-
-/**
- Records one scenario into an H.264 video, checking its sentences first.
+ Records one scenario into an H.264 video and an optional still PNG.
 
  @param options - scenario, output, repository root, environment and signal
 
- @returns recorded paths and frame count
+ @returns recorded paths and picture count
 
- @throws WindowsDesktopVideoError when source sentences are outdated, a guest exists, or recording fails
+ @throws RecordingEnvironmentError when the check fails, a guest exists or recording fails
 
-
- @example
- ```ts
- await recordScenarioToVideo(options);
- ```
-  */
-export async function recordScenarioToVideo(
-  options: RecordScenarioOptions,
-): Promise<RecordedVideo> {
+ @internal
+ */
+export async function recordScenarioToVideo(options: {
+  readonly scenario: Scenario;
+  readonly scenarioPath: string;
+  readonly outputPath: string;
+  readonly repositoryRoot: string;
+  readonly stillAtMs?: number;
+  readonly environment: RecordingEnvironment;
+  readonly signal?: AbortSignal;
+},): Promise<{
+  readonly guestName: string;
+  readonly outputPath: string;
+  readonly stillPath?: string;
+  readonly frames: number;
+}> {
   /**
-   Options unpacked for the recording.
+   Options unpacked for this recording.
    */
   const {
     environment,
@@ -114,73 +75,63 @@ export async function recordScenarioToVideo(
     stillAtMs,
   } = options;
   if (!outputPath.endsWith('.mp4',)) {
-    throw new WindowsDesktopVideoError({
-      detail: `output path ${outputPath} must end in .mp4`,
-    },);
+    throw new RecordingPathError(`output path ${outputPath} must end in .mp4`,);
   }
   /**
-   Source sentence check for this scenario.
+   Recorder sentence check result for this scenario.
    */
-  const check = await checkScenarioSentences({
+  const check = await checkVideoScenarioSentences({
     repositoryRoot,
-    scenario,
-    scenarioPath: printedScenarioPath({
-      repositoryRoot,
-      scenarioPath,
-    },),
+    scenarioPath,
   },);
-  if (check.kind === 'outdated') {
-    throw new WindowsDesktopVideoError({
-      detail: describeSentenceCheck(check,),
-    },);
+  if (check.kind !== 'match') {
+    throw new RecordingEnvironmentError(describeReplayResult(check,),);
   }
-  /**
-   Guests mvm lists before starting a recording.
-   */
-  const existing = await environment.listGuestNames();
-  /**
-   Existing recording guest that blocks a new one.
-   */
-  const taken = existing.find(function prefix(name,): boolean {
-    return name.startsWith(GUEST_NAME_PREFIX,);
-  },);
-  if (taken !== undefined) {
-    throw new WindowsDesktopVideoError({
-      detail: `a recording guest already exists (${taken}); destroy it before recording another video`,
-    },);
+  for (const name of await environment.listGuestNames()) {
+    if (name.startsWith(LIMITS.guestPrefix,)) {
+      throw new RecordingEnvironmentError(`guest ${name} is left over; destroy it with: mvm --backend libvirt destroy ${name}`,);
+    }
   }
-  /**
-   Guest name this recording creates and destroys.
-   */
-  const guestName = `${GUEST_NAME_PREFIX}1`;
   /**
    Absolute output video path.
    */
-  const absoluteOutput = resolve(outputPath,);
+  const output = resolve(outputPath,);
   await mkdir(
-    dirname(absoluteOutput,),
+    dirname(output,),
     { recursive: true, },
   );
   /**
-   Work folder holding pictures and the temporary video.
+   Work folder holding screenshots and encoding files.
    */
-  const workFolder = await mkdtemp(join(
-    dirname(absoluteOutput,),
-    '.windows-desktop-video-'
-  ),);
+  const work = await mkdtemp(`${dirname(output,)}/.windows-desktop-video-`,);
   /**
-   Whether the guest was created and must be destroyed on cleanup.
+   Run state shared by cleanup and capture.
    */
-  const guestState = { created: false, };
+  const state = {
+    created: false,
+    running: true,
+  };
   /**
-   Cleanup that removes the guest and the work folder when the scope ends.
+   Capture failure recorded by the background loop.
    */
-  const cleanup = {
+  const failure: { error?: Error } = {};
+  /**
+   Captured frames in order.
+   */
+  const frames: {
+    readonly path: string;
+    readonly timeMs: number
+  }[] = [];
+  /**
+   Cleanup removing the guest and work folder after the run.
+   */
+  await using _cleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
-      if (guestState.created)
-        await environment.destroyGuest(guestName,);
+      if (state.created) {
+        await environment.destroyGuest();
+      }
       await rm(
-        workFolder,
+        work,
         {
           force: true,
           recursive: true,
@@ -189,171 +140,167 @@ export async function recordScenarioToVideo(
     },
   };
   /**
-   Scope resource that cleans up the guest and work folder.
+   Waits a duration with the recording abort signal.
+
+   @param ms - milliseconds to wait
    */
-  await using _cleanup = cleanup;
-  await environment.createGuest(guestName,);
-  guestState.created = true;
-  await environment.exec({
-    command: "tzutil /s UTC; Set-TimeZone -Id 'UTC'",
-    name: guestName,
-  },);
-  await waitForCommandAnswer({
-    command: 'if (Get-Process explorer -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',
-    environment,
-    guestName,
-    timeoutMs: 60_000,
-    ...signal === undefined ? {} : { signal, },
-  },);
-  for (const pushed of scenario.pushFiles ?? []) {
-    /**
-     Absolute host path of one pushed file.
-     */
-    const hostPath = resolve(
-      scenarioFolderOf(scenarioPath,),
-      pushed.hostPath,
+  async function pause(ms: number,): Promise<void> {
+    await delay(
+      ms,
+      undefined,
+      signal === undefined ? undefined : { signal, },
     );
-    // oxlint-disable-next-line no-await-in-loop -- pushed files are copied in order.
-    await environment.pushFile({
-      guestPath: pushed.guestPath,
-      hostPath,
-      name: guestName,
-    },);
   }
-  for (const command of scenario.commands ?? []) {
-    /**
-     Result of one preparation command.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- preparation commands run in order.
-    const result = await environment.exec({
-      command,
-      name: guestName,
-    },);
-    if (result.exitCode !== 0) {
-      throw new WindowsDesktopVideoError({
-        detail: `preparation command failed with exit code ${String(result.exitCode,)}: ${command}\n${result.stderr}`,
-      },);
+  /**
+   Waits until a guest command exits zero.
+
+   @param command - PowerShell command
+   */
+  async function waitFor(command: string,): Promise<void> {
+    for (let waited = 0; waited < LIMITS.setupTimeoutMs; waited += LIMITS.pollPauseMs) {
+      // oxlint-disable-next-line no-await-in-loop -- polling waits for the command answer.
+      if ((await environment.exec(command,)).exitCode === 0) {
+        return;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- polling waits between attempts.
+      await pause(LIMITS.pollPauseMs,);
+    }
+    throw new RecordingEnvironmentError(`guest command did not answer: ${command}`,);
+  }
+  await environment.createGuest();
+  state.created = true;
+  /**
+   Host UTC time in epoch seconds written into the guest.
+   */
+  const epoch = Math.floor(Date.now() / LIMITS.millisecondsPerSecond,);
+  await environment.exec(`Set-TimeZone -Id 'UTC'; Set-Date -Date ([DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).LocalDateTime)`,);
+  await waitFor(`if ((Get-Process explorer -ErrorAction SilentlyContinue) -and ((Get-TimeZone).Id -eq 'UTC') -and ([Math]::Abs(((Get-Date).ToUniversalTime() - [DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).UtcDateTime).TotalSeconds) -lt ${String(LIMITS.clockToleranceSeconds,)})) { exit 0 } else { exit 1 }`,);
+  await pause(LIMITS.settlePauseMs,);
+  await environment.sendKey('meta_l-r',);
+  await pause(LIMITS.settlePauseMs,);
+  await environment.sendKey('w',);
+  await environment.sendKey('t',);
+  await environment.sendKey('ret',);
+  await waitFor('if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',);
+  await pause(LIMITS.settlePauseMs,);
+  await environment.sendKey('meta_l-up',);
+  await pause(LIMITS.windowActionPauseMs,);
+  for (const character of 'cls') {
+    // oxlint-disable-next-line no-await-in-loop -- characters are typed in order.
+    await environment.sendKey(typeKeyOf(character,),);
+    // oxlint-disable-next-line no-await-in-loop -- characters keep a viewing pace.
+    await pause(LIMITS.typeIntervalMs,);
+  }
+  await environment.sendKey('ret',);
+  await pause(LIMITS.windowActionPauseMs,);
+  /**
+   Takes repeated screenshots until stopped.
+   */
+  async function captureFrames(): Promise<void> {
+    for (let index = 1; state.running && (!isAbortSignalAborted(signal,)); index += 1) {
+      /**
+       Picture file written by this capture.
+       */
+      const file = `${work}/frame-${String(index,)}.png`;
+      /**
+       Time the picture was requested.
+       */
+      const timeMs = Date.now();
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- pictures are taken one after another.
+        await environment.screenshot(file,);
+        frames.push({
+          path: file,
+          timeMs,
+        },);
+      }
+      catch (error) {
+        failure.error = Error.isError(error,) ? error : new RecordingEnvironmentError(caughtValueText(error,),);
+        return;
+      }
     }
   }
-  await prepareTerminal({
-    environment,
-    guestName,
-    ...signal === undefined ? {} : { signal, },
+  frames.push({
+    path: `${work}/frame-0.png`,
+    timeMs: Date.now(),
   },);
+  await environment.screenshot(`${work}/frame-0.png`,);
   /**
-   Frames captured so far, newest last.
+   Running background capture loop.
    */
-  const frames: CapturedFrame[] = [];
-  /**
-   Capture state and failure holder shared with the background loop.
-   */
-  const captureState = { running: true, };
-  /**
-   Capture failure recorded by the background loop.
-   */
-  const captureFailure: { error?: Error; } = {};
-  /**
-   Background capture loop that stops when its scope ends.
-   */
-  const capture = captureFrames({
-    environment,
-    failure: captureFailure,
-    frames,
-    guestName,
-    root: workFolder,
-    state: captureState,
-    ...signal === undefined ? {} : { signal, },
-  },);
+  const capture = captureFrames();
   {
     /**
-     Scope whose end stops and awaits the capture loop.
+     Stops and awaits the capture loop when its scope ends.
      */
-    const stopper = {
+    await using _stopper = {
       async [Symbol.asyncDispose](): Promise<void> {
-        captureState.running = false;
+        state.running = false;
         await capture;
       },
     };
-    /**
-     Scope resource that stops and awaits the capture loop.
-     */
-    await using _stopper = stopper;
-    /**
-     Clock time after which the first frame is considered lost.
-     */
-    const firstFrameDeadline = environment.now() + DEFAULT_WAIT_TIMEOUT_MS;
-    while (frames.length === 0) {
-      if (captureFailure.error !== undefined)
-        throw captureFailure.error;
-      if (environment.now() >= firstFrameDeadline) {
-        throw new WindowsDesktopVideoError({ detail: 'the first screen picture did not arrive in time', },);
-      }
-      // oxlint-disable-next-line no-await-in-loop -- the first picture is awaited before typing starts.
-      await pause({
-        environment,
-        ms: FIRST_FRAME_PAUSE_MS,
-        ...signal === undefined ? {} : { signal, },
-      },);
-    }
     for (const step of scenario.steps) {
-      if (captureFailure.error !== undefined)
-        throw captureFailure.error;
-      // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
-      await runStep({
-        environment,
-        frames,
-        guestName,
-        scenario,
-        step,
-        ...signal === undefined ? {} : { signal, },
-      },);
+      if (failure.error !== undefined) {
+        throw failure.error;
+      }
+      if (step.kind === 'type') {
+        for (const character of step.text) {
+          // oxlint-disable-next-line no-await-in-loop -- characters are typed in order.
+          await environment.sendKey(typeKeyOf(character,),);
+          // oxlint-disable-next-line no-await-in-loop -- characters keep a viewing pace.
+          await pause(LIMITS.typeIntervalMs,);
+        }
+        // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
+        await pause(LIMITS.enterPauseMs,);
+        // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
+        await environment.sendKey('ret',);
+      }
+      else if (step.kind === 'key') {
+        // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
+        await environment.sendKey(namedKeyOf(step.key,),);
+      }
+      else {
+        // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
+        await pause(step.ms,);
+      }
     }
-    if (captureFailure.error !== undefined)
-      throw captureFailure.error;
+    if (failure.error !== undefined) {
+      throw failure.error;
+    }
   }
-  /**
-   Time the recording ended, after all steps.
-   */
-  const endMs = environment.now();
-  if (frames.length === 0) {
-    throw new WindowsDesktopVideoError({ detail: 'no screen picture was captured', },);
-  }
-  if (isAborted(signal)) {
-    throw new WindowsDesktopVideoError({ detail: 'recording was interrupted', },);
-  }
-  await environment.encodeVideo({
+  await encodeVideo({
     frames,
-    endMs,
-    outputPath: absoluteOutput,
-    workFolder,
+    endMs: Date.now(),
+    outputPath: output,
+    workFolder: work,
     ...signal === undefined ? {} : { signal, },
   },);
   /**
-   Optional outputs written beside the video.
+   Still output path when requested.
    */
-  const outputs: { stillPath?: string; } = {};
-  if (stillAtMs !== undefined) {
+  const still = stillAtMs === undefined ? undefined : `${output.slice(
+    0,
+    -'.mp4'.length,
+  )}.png`;
+  if (still !== undefined) {
     /**
      Frame at or before the requested still time, or the first frame.
      */
     const target = frames.findLast(function atOrBefore(frame,): boolean {
-      return frame.timeMs <= stillAtMs;
+      return frame.timeMs <= (stillAtMs ?? 0);
     },) ?? frames[0];
-    if (target === undefined)
-      throw new WindowsDesktopVideoError({ detail: 'no frame is available for the still picture', },);
-    outputs.stillPath = `${absoluteOutput.slice(
-      0,
-      -'.mp4'.length,
-    )}.png`;
+    if (target === undefined) {
+      throw new RecordingEnvironmentError('no frame is available for the still picture',);
+    }
     await copyFile(
       target.path,
-      outputs.stillPath,
+      still,
     );
   }
   return {
-    guestName,
-    outputPath: absoluteOutput,
+    guestName: LIMITS.guestName,
+    outputPath: output,
     frames: frames.length,
-    ...outputs,
+    ...still === undefined ? {} : { stillPath: still, },
   };
 }

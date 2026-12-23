@@ -1,0 +1,230 @@
+/**
+ Guest operations, recording limits and ffmpeg video encoding on the host.
+ */
+
+import { execFile, } from 'node:child_process';
+import {
+  rename,
+  writeFile,
+} from 'node:fs/promises';
+import { promisify, } from 'node:util';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  type ExecResult,
+  create,
+  destroy,
+  exec as runGuest,
+  list,
+  virsh,
+} from '@monochromatic-dev/mvm-cli/ts';
+import { VM_PREFIX, } from '@monochromatic-dev/mvm-cli/ts/config.ts';
+import {
+  RecordingEnvironmentError,
+  RecordingInterruptedError,
+  isAbortSignalAborted,
+} from '@monochromatic-dev/terminal-recording-recorder/ts';
+
+/**
+ Recording limits and encoder settings.
+ */
+export const LIMITS = {
+  guestName: 'readme-win-rec-1',
+  guestPrefix: 'readme-win-rec-',
+  image: 'windows-desktop',
+  vcpus: 4,
+  memoryGiB: 6,
+  keyHoldMs: 25,
+  typeIntervalMs: 40,
+  enterPauseMs: 180,
+  settlePauseMs: 1_500,
+  windowActionPauseMs: 400,
+  pollPauseMs: 250,
+  setupTimeoutMs: 60_000,
+  clockToleranceSeconds: 120,
+  minimumFrameMs: 1,
+  millisecondsPerSecond: 1_000,
+  decimalPlaces: 3,
+} as const;
+
+/**
+ Host guest operations a recording needs.
+ */
+export type RecordingEnvironment = {
+  readonly listGuestNames: () => Promise<readonly string[]>;
+  readonly createGuest: () => Promise<void>;
+  readonly destroyGuest: () => Promise<void>;
+  readonly exec: (command: string,) => Promise<ExecResult>;
+  readonly sendKey: (qemuKey: string,) => Promise<void>;
+  readonly screenshot: (file: string,) => Promise<void>;
+};
+
+/**
+ Promisified execFile typed through Node's adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Promise-returning ffmpeg runner.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Creates the real host environment backed by mvm.
+
+ @returns guest operations for the recording
+
+ @internal
+ */
+export function createRealEnvironment(): RecordingEnvironment {
+  return {
+    async listGuestNames(): Promise<readonly string[]> {
+      return (await list()).map(function machineName(machine,): string {
+        return machine.name;
+      },);
+    },
+    async createGuest(): Promise<void> {
+      await create({
+        image: LIMITS.image,
+        memoryGiB: LIMITS.memoryGiB,
+        name: LIMITS.guestName,
+        network: 'none',
+        vcpus: LIMITS.vcpus,
+      },);
+    },
+    async destroyGuest(): Promise<void> {
+      await destroy({
+        by: 'name',
+        word: LIMITS.guestName,
+      },);
+    },
+    async exec(command: string,): Promise<ExecResult> {
+      return await runGuest({
+        name: LIMITS.guestName,
+        words: [command,],
+      },);
+    },
+    async sendKey(qemuKey: string,): Promise<void> {
+      await virsh({
+        args: [
+          'qemu-monitor-command',
+          `${VM_PREFIX}${LIMITS.guestName}`,
+          '--hmp',
+          `sendkey ${qemuKey} ${String(LIMITS.keyHoldMs,)}`,
+        ],
+      },);
+    },
+    async screenshot(file: string,): Promise<void> {
+      await virsh({
+        args: [
+          'screenshot',
+          `${VM_PREFIX}${LIMITS.guestName}`,
+          '--file',
+          file,
+        ],
+      },);
+    },
+  };
+}
+
+/**
+ Encodes captured frames into an H.264 video.
+
+ @param options - frames, end time, output and work folder
+
+ @internal
+ */
+export async function encodeVideo(options: {
+  readonly frames: readonly {
+    readonly path: string;
+    readonly timeMs: number
+  }[];
+  readonly endMs: number;
+  readonly outputPath: string;
+  readonly workFolder: string;
+  readonly signal?: AbortSignal;
+},): Promise<void> {
+  /**
+   Encode options unpacked for this call.
+   */
+  const {
+    endMs,
+    frames,
+    outputPath,
+    signal,
+    workFolder,
+  } = options;
+  /**
+   Last frame, repeated so ffmpeg holds it.
+   */
+  const last = frames.at(-1,);
+  if (last === undefined) {
+    throw new RecordingEnvironmentError('no screen picture was captured',);
+  }
+  /**
+   Concat list file ffmpeg reads.
+   */
+  const listPath = `${workFolder}/frames.ffconcat`;
+  /**
+   Temporary video file renamed into place.
+   */
+  const temporary = `${workFolder}/video.mp4`;
+  await writeFile(
+    listPath,
+    [
+      'ffconcat version 1.0',
+      ...frames.map(function entry(
+        frame,
+        index,
+      ): string {
+        /**
+         Following frame ending this picture's time.
+         */
+        const next = frames[index + 1];
+        /**
+         Picture end time in milliseconds.
+         */
+        const frameEnd = next === undefined ? endMs : next.timeMs;
+        /**
+         Duration of this picture in milliseconds.
+         */
+        const duration = Math.max(
+          LIMITS.minimumFrameMs,
+          frameEnd - frame.timeMs,
+        );
+        return `file '${frame.path}'\nduration ${(duration / LIMITS.millisecondsPerSecond).toFixed(LIMITS.decimalPlaces,)}`;
+      },),
+      `file '${last.path}'`,
+      '',
+    ].join('\n',),
+    'utf8',
+  );
+  /**
+   ffmpeg arguments for this encode.
+   */
+  const args = '-hide_banner -loglevel error -y -f concat -safe 0 -i'.split(' ',);
+  args.push(
+    listPath,
+    ...'-vf fps=30,format=yuv420p -c:v libx264 -crf 24 -movflags +faststart'.split(' ',),
+    temporary,
+  );
+  try {
+    await execFileAsync(
+      'ffmpeg',
+      args,
+      signal === undefined ? {} : { signal, },
+    );
+  }
+  catch (error) {
+    throw isAbortSignalAborted(signal,)
+      ? new RecordingInterruptedError(
+        'ffmpeg was interrupted',
+        { cause: error, },
+      )
+      : new RecordingEnvironmentError(`ffmpeg failed: ${caughtValueText(error,)}`,);
+  }
+  await rename(
+    temporary,
+    outputPath,
+  );
+}

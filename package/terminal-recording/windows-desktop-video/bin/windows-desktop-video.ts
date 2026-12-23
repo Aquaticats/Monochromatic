@@ -1,87 +1,99 @@
 #!/usr/bin/env node
 /**
- Windows desktop video command: record a scenario into an H.264 video and check
- scenario sentences against source.
+ Windows desktop video command: record a scenario into an H.264 video.
  */
+import { resolve, } from 'node:path';
+
 import {
-  main,
-} from '../src/cli.ts';
+  interruptedExitStatus,
+  replaySignalAbort,
+} from '@monochromatic-dev/terminal-recording-recorder/ts/replay-signal-abort.ts';
+
+import {
+  LIMITS,
+  createRealEnvironment,
+} from '../src/host.ts';
+import { recordScenarioToVideo, } from '../src/recording.ts';
+import { loadScenarioFile, } from '../src/scenario.ts';
 
 /**
- Exit status of SIGINT interruption.
+ Usage text printed for `--help` and usage mistakes.
  */
-const SIGINT_EXIT = 130;
+const USAGE = 'Usage: windows-desktop-video record <scenario.ts> --out <file.mp4> [--still <seconds>]\nRecord checks scenario sentences, boots a windows-desktop guest and muxes an H.264 video.';
 
 /**
- Exit status of SIGTERM interruption.
- */
-const SIGTERM_EXIT = 143;
+ Runs the record command.
 
-/**
- Writes one piece to standard output.
+ @param signal - abort signal stopping the recording
 
- @param text - text to print
+ @returns process exit status
  */
-function writeStdout(text: string,): void {
-  process.stdout
-    .write(text,);
+async function run(signal: AbortSignal,): Promise<number> {
+  /**
+   Standard error writer.
+   */
+  const err = process.stderr;
+  /**
+   Process argv list.
+   */
+  const { argv, } = process;
+  /**
+   Positional scenario and option arguments in order.
+   */
+  const [command, scenarioArg, outFlag, outArg, stillFlag, stillArg, ...extra] = argv.slice(2,);
+  if ((command !== 'record')
+    || (scenarioArg === undefined)
+    || (outFlag !== '--out')
+    || (outArg === undefined)
+    || (extra.length > 0)
+    || ((stillFlag !== undefined) && ((stillFlag !== '--still') || (stillArg === undefined)))) {
+    err.write(`${USAGE}\n`,);
+    return 1;
+  }
+  /**
+   Still time in milliseconds when `--still` was given.
+   */
+  const stillAtMs = stillArg === undefined
+    ? undefined
+    : Math.round(Number(stillArg,) * LIMITS.millisecondsPerSecond,);
+  if ((stillAtMs !== undefined) && ((!Number.isFinite(stillAtMs,)) || (stillAtMs < 0))) {
+    err.write(`--still must be a non-negative number of seconds, not "${stillArg}"\n`,);
+    return 1;
+  }
+  try {
+    /**
+     Finished recording.
+     */
+    const result = await recordScenarioToVideo({
+      scenario: await loadScenarioFile(resolve(scenarioArg,),),
+      scenarioPath: resolve(scenarioArg,),
+      outputPath: resolve(outArg,),
+      repositoryRoot: process.cwd(),
+      ...stillAtMs === undefined ? {} : { stillAtMs, },
+      environment: createRealEnvironment(),
+      signal,
+    },);
+    err.write(`wrote ${result.outputPath} (${String(result.frames,)} pictures)\n`,);
+    return 0;
+  }
+  catch (error) {
+    if ((!signal.aborted) && Error.isError(error,)) {
+      err.write(`${error.message}\n`,);
+    }
+    return 1;
+  }
 }
 
 /**
- Writes one piece to standard error.
-
- @param text - text to print
+ Abort signal and interruption reader for this process.
  */
-function writeStderr(text: string,): void {
-  process.stderr
-    .write(text,);
-}
-
+using abort = replaySignalAbort();
 /**
- Aborts the running command when the process is interrupted.
+ Process exit status of the record command.
  */
-const controller = new AbortController();
-
+const status = await run(abort.signal,);
 /**
- Signal exit status chosen by the first interruption.
+ Signal that interrupted the command, when one did.
  */
-const signalState = { status: 0, };
-
-/**
- Stops the process after its guest cleanup when SIGINT arrives.
- */
-function onSigint(): void {
-  if (signalState.status === 0)
-    signalState.status = SIGINT_EXIT;
-  controller.abort();
-}
-
-/**
- Stops the process after its guest cleanup when SIGTERM arrives.
- */
-function onSigterm(): void {
-  if (signalState.status === 0)
-    signalState.status = SIGTERM_EXIT;
-  controller.abort();
-}
-
-process.on(
-  'SIGINT',
-  onSigint,
-);
-process.on(
-  'SIGTERM',
-  onSigterm,
-);
-
-/**
- Exit status main returned for the command.
- */
-const status = await main({
-  argv: process.argv
-    .slice(2,),
-  stdout: writeStdout,
-  stderr: writeStderr,
-  signal: controller.signal,
-},);
-process.exitCode = signalState.status !== 0 ? signalState.status : status;
+const { signalName, } = abort.interruption();
+process.exitCode = signalName === undefined ? status : interruptedExitStatus(signalName,);

@@ -5782,6 +5782,9 @@ importers:
       '@monochromatic-dev/mvm-cli':
         specifier: workspace:*
         version: link:../../mvm/cli
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../recorder
     devDependencies:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*

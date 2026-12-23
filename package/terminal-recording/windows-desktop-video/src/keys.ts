@@ -1,189 +1,73 @@
 /**
- Turning scenario type text and named keys into QEMU sendkey names.
+ QEMU monitor key names for typed characters and named keys.
  */
 
-import {
-  WindowsDesktopVideoError,
-} from './errors.ts';
+import { ScenarioError, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Hold time QEMU uses for every `sendkey` call, in milliseconds.
+ Punctuation that differs from its QEMU key name.
  */
-export const SENDKEY_HOLD_MS = 25;
-
-/**
- First code point of ASCII lowercase letters.
- */
-const LOWERCASE_A_CODE = 0x61;
-
-/**
- Last code point of ASCII lowercase letters.
- */
-const LOWERCASE_Z_CODE = 0x7A;
-
-/**
- First code point of ASCII uppercase letters.
- */
-const UPPERCASE_A_CODE = 0x41;
-
-/**
- Last code point of ASCII uppercase letters.
- */
-const UPPERCASE_Z_CODE = 0x5A;
-
-/**
- First code point of ASCII digits.
- */
-const DIGIT_ZERO_CODE = 0x30;
-
-/**
- Last code point of ASCII digits.
- */
-const DIGIT_NINE_CODE = 0x39;
-
-/**
- Named keys a scenario can press, mapped to QEMU monitor key names.
- */
-export const NAMED_KEYS: Readonly<Record<string, string>> = {
-  Backspace: 'backspace',
-  Delete: 'delete',
-  Down: 'down',
-  Enter: 'ret',
-  Escape: 'esc',
-  Left: 'left',
-  Right: 'right',
-  Space: 'spc',
-  Tab: 'tab',
-  Up: 'up',
+const SPECIAL_KEYS: Readonly<Record<string, string>> = {
+  ' ': 'spc',
+  '-': 'minus',
+  '/': 'slash',
+  '|': 'shift-backslash',
 };
 
 /**
- QEMU key names for printable ASCII characters without Shift.
+ Named keys a scenario can press.
  */
-const PLAIN_CHARACTERS: Readonly<Record<string, string>> = {
-  ' ': 'spc',
-  '!': 'shift-1',
-  '"': 'shift-apostrophe',
-  '#': 'shift-3',
-  '$': 'shift-4',
-  '%': 'shift-5',
-  '&': 'shift-7',
-  "'": 'apostrophe',
-  '(': 'shift-9',
-  ')': 'shift-0',
-  '*': 'shift-8',
-  '+': 'shift-equal',
-  ',': 'comma',
-  '-': 'minus',
-  '.': 'dot',
-  '/': 'slash',
-  ':': 'shift-semicolon',
-  ';': 'semicolon',
-  '<': 'shift-comma',
-  '=': 'equal',
-  '>': 'shift-dot',
-  '?': 'shift-slash',
-  '@': 'shift-2',
-  '[': 'bracket_left',
-  '\\': 'backslash',
-  ']': 'bracket_right',
-  '^': 'shift-6',
-  '_': 'shift-minus',
-  '`': 'grave_accent',
-  '{': 'shift-bracket_left',
-  '|': 'shift-backslash',
-  '}': 'shift-bracket_right',
-  '~': 'shift-grave_accent',
+const NAMED_KEYS: Readonly<Record<string, string>> = {
+  enter: 'ret',
+  left: 'left',
 };
 
 /**
  QEMU key name for one typed character.
 
- @param character - one-character string to type
+ @param character - one character typed
 
- @returns QEMU sendkey name
+ @returns QEMU monitor key name
 
- @throws WindowsDesktopVideoError when the character cannot be typed
+ @throws ScenarioError when the character has no key mapping
 
- @example
- ```ts
- typeKeyOf('a'); // 'a'
- typeKeyOf('A'); // 'shift-a'
- ```
+ @internal
  */
 export function typeKeyOf(character: string,): string {
-  if (character.length !== 1) {
-    throw new WindowsDesktopVideoError({
-      detail: `cannot type "${character}": type text sends one character at a time`,
-    },);
+  if ('abcdefghijklmnopqrstuvwxyz0123456789'.includes(character,)) {
+    return character;
+  }
+  if ('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.includes(character,)) {
+    return `shift-${character.toLowerCase()}`;
   }
   /**
-   Key name for a character that needs no Shift.
+   Mapped QEMU key name, or undefined when unmapped.
    */
-  const plain = PLAIN_CHARACTERS[character];
-  if (plain !== undefined)
-    return plain;
-  /**
-   Unicode code point of the character, used to pick letters and digits.
-   */
-  const code = character.codePointAt(0,) ?? 0;
-  if ((code >= LOWERCASE_A_CODE) && (code <= LOWERCASE_Z_CODE))
-    return character;
-  if ((code >= UPPERCASE_A_CODE) && (code <= UPPERCASE_Z_CODE))
-    return `shift-${character.toLowerCase()}`;
-  if ((code >= DIGIT_ZERO_CODE) && (code <= DIGIT_NINE_CODE))
-    return character;
-  throw new WindowsDesktopVideoError({
-    detail: `cannot type "${character}": only printable ASCII characters have QEMU key names`,
-  },);
+  const special = SPECIAL_KEYS[character];
+  if (special === undefined) {
+    throw new ScenarioError(`no key mapping for character ${JSON.stringify(character,)}`,);
+  }
+  return special;
 }
 
 /**
- QEMU sendkey name for a scenario's named key.
+ QEMU key name for a named scenario key.
 
- @param key - named key from {@link NAMED_KEYS}
+ @param key - named key from a scenario step
 
- @returns QEMU sendkey name
+ @returns QEMU monitor key name
 
- @throws WindowsDesktopVideoError when the key has no mapping
+ @throws ScenarioError when the key is not a named key
 
-
- @example
- ```ts
- namedKeyOf('enter');
- ```
-  */
+ @internal
+ */
 export function namedKeyOf(key: string,): string {
   /**
-   QEMU key name registered for the named key.
+   Mapped QEMU key name, or undefined for an unknown key.
    */
-  const qemuKey = NAMED_KEYS[key];
-  if (qemuKey === undefined) {
-    throw new WindowsDesktopVideoError({
-      detail: `unknown key "${key}"; use one of ${Object.keys(NAMED_KEYS,)
-        .join(', ',)}`,
-    },);
+  const mapped = NAMED_KEYS[key.toLowerCase()];
+  if (mapped === undefined) {
+    throw new ScenarioError(`unknown named key ${JSON.stringify(key,)}`,);
   }
-  return qemuKey;
-}
-
-/**
- Whether a value names a key a scenario can press.
-
- @param value - unknown key value
-
- @returns whether the value is in {@link NAMED_KEYS}
-
-
- @example
- ```ts
- isNamedKey('enter');
- ```
-  */
-export function isNamedKey(value: unknown,): value is string {
-  return ((typeof value) === 'string')
-    && (Object.hasOwn(
-      NAMED_KEYS,
-      value,
-    ));
+  return mapped;
 }
