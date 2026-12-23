@@ -123,6 +123,24 @@ Taking over an older `wfwc` with 49 folders and 2013 rules:
 - A program the older version blocked never got out meanwhile,
   in 1933 tries during three take-overs and three ways back.
 
+## On a Windows 11 PC in use
+
+The finished `wfwc` took the place of the first one on such a PC on 2026-12-23,
+with 49 folders,
+6 single programs and 1970 rules.
+All of them were kept,
+except three rules that are tied to services of Windows and stayed as they were.
+It took less than three minutes.
+No alarm of Microsoft Defender named `wfwc`.
+
+Three things were there that no test machine had:
+
+- A VPN pings the PC every few seconds,
+  and Windows refuses each ping in the name of `System`.
+- Under `WindowsApps` lie empty files such as `winget.exe` that stand for apps from the Store.
+  They cannot be opened.
+- Decisions about programs and folders that were uninstalled or moved long ago.
+
 ## What Windows does
 
 - `BootId` under
