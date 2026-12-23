@@ -44,6 +44,10 @@ import {
 } from '../../fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
 import {
+  WAIT_CASE_TIMEOUT_MS,
+  waitForSystemdRunCalls,
+} from '../../fixture.wait-for-systemd-run-calls.ts';
+import {
   beamCalls,
   beamEnv,
   prepareBeamWorld,
@@ -172,48 +176,6 @@ async function installQuickSystemdRun({ sandbox, }: { readonly sandbox: Sandbox;
     outcomes: ['accepted',],
     sandbox,
   },);
-}
-
-/**
- The arguments of the one recorded bake-unit start, or empty when none arrived.
-
- @param sandbox - sandbox whose fake `systemd-run` recorded calls
-
- @returns the recorded unit-start arguments
-
- @example
- ```ts
- const args = await bakeUnitArgs({ sandbox });
- ```
- */
-async function bakeUnitArgs({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<readonly string[]> {
-  /**
-   When the poll for the detached start gives up.
-   */
-  const deadline = Date.now() + 5_000;
-  while (Date.now() < deadline) {
-    /**
-     Recorded fake `systemd-run` calls so far.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one short poll until the detached start arrives
-    const calls = await systemdRunCalls(sandbox,);
-    /**
-     Start naming the Beam bake unit, when recorded.
-     */
-    const found = calls.find(function isBakeUnit(call,) {
-      return call.args.includes(`--unit=${BEAM_BAKE_UNIT}`,);
-    },);
-    if (found !== undefined)
-      return found.args;
-    // oxlint-disable-next-line no-await-in-loop -- one short poll until the detached fake records its start
-    await new Promise(function waitTick(resolve,) {
-      setTimeout(
-        resolve,
-        20,
-      );
-    },);
-  }
-  return [];
 }
 
 function withEnvironment({
@@ -447,7 +409,10 @@ await describe({
         /**
          Arguments of the detached bake-unit start.
          */
-        const unitArgs = await bakeUnitArgs({ sandbox, },);
+        const unitArgs = await waitForSystemdRunCalls({
+          sandbox,
+          unitName: BEAM_BAKE_UNIT,
+        },);
         expect(unitArgs,).toContain(`--unit=${BEAM_BAKE_UNIT}`,);
         expect(unitArgs,).toContain('--user',);
         expect(unitArgs,).toContain('--collect',);
@@ -457,7 +422,7 @@ await describe({
           return argument.startsWith('--setenv=MVM_BEAM_BAKE_ROOT=',);
         },),).toBe(true,);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes an expired dev-tools template met while listing, leaves a worktree template, and bakes',
@@ -516,9 +481,12 @@ await describe({
          */
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},),).toEqual([worktreeName,],);
-        expect(await bakeUnitArgs({ sandbox, },),).toContain('bake-stored-image',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: BEAM_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'treats a template made exactly one lifetime before now as expired',
@@ -585,9 +553,12 @@ await describe({
         expect(result.stdout,).toContain('the Beam template listing could not be read',);
         expect(result.stdout,).toContain('PERMISSION_DENIED',);
         expect(result.stdout,).toContain("boots Beam's plain Ubuntu image",);
-        expect(await bakeUnitArgs({ sandbox, },),).toContain('bake-stored-image',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: BEAM_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'retries on the plain image and starts a bake when the stored template is refused',
@@ -641,9 +612,12 @@ await describe({
         expect(creates[0],).toContain('--template',);
         expect(creates[1],).not.toContain('--template',);
         expect((await readBeamWorld({ state, },)).machines['mvm-dev'],).toBeDefined();
-        expect(await bakeUnitArgs({ sandbox, },),).toContain('bake-stored-image',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: BEAM_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain image with no listing read and no bake for --image ubuntu-plain',

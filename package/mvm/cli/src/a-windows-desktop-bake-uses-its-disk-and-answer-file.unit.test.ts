@@ -28,6 +28,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home and stand-in host tools
 
 /**
@@ -63,6 +65,11 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   ),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   ensureTemplate,
   SESSION_DAEMON_ANSWER_DEADLINE_ENV,
@@ -71,7 +78,7 @@ const {
   VIRTIO_WIN_FILENAME,
   WINFSP_FILENAME,
   WINDOWS_PLAIN_IMAGES,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 // One late answer from a stand-in `virsh` is given the same two minutes every
 // other `virsh` call gets, so the test waits for it instead of ending at the

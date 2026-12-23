@@ -54,6 +54,7 @@ import {
   type RunCommitPort,
 } from '../dist/final/node/index.mjs';
 import {
+  checkedSandboxEnvironment,
   createSandbox,
   runCli,
   type Sandbox,
@@ -509,12 +510,14 @@ async function startRunCommitChild({
     ],
     {
       cwd: work,
-      env: {
-        HOME: sandbox.home,
-        MVM_QEMU_IMG_COMMAND: '',
-        MVM_VIRSH_COMMAND: '',
-        ...cliEnv({ sandbox, state, }),
-      },
+      env: checkedSandboxEnvironment({
+        env: {
+          MVM_QEMU_IMG_COMMAND: '',
+          MVM_VIRSH_COMMAND: '',
+          ...cliEnv({ sandbox, state, }),
+        },
+        home: sandbox.home,
+      },),
       stdio: [
         'ignore',
         'pipe',
@@ -811,12 +814,14 @@ async function startGcloudRunCommitChild({
     ],
     {
       cwd: work,
-      env: {
-        HOME: sandbox.home,
-        MVM_QEMU_IMG_COMMAND: '',
-        MVM_VIRSH_COMMAND: '',
-        ...await gcloudCliEnv({ sandbox, state, }),
-      },
+      env: checkedSandboxEnvironment({
+        env: {
+          MVM_QEMU_IMG_COMMAND: '',
+          MVM_VIRSH_COMMAND: '',
+          ...await gcloudCliEnv({ sandbox, state, }),
+        },
+        home: sandbox.home,
+      },),
       stdio: ['ignore', 'pipe', 'pipe',],
     },
   );

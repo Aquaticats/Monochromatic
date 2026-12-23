@@ -29,7 +29,29 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { writeWithProgress, } from '../dist/final/node/index.mjs';
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
+//region Disposable home
+
+/**
+ Home directory for this test process and its child; the package is loaded
+ after it is set, so every folder it computed lives inside this directory.
+ */
+const home = await mkdtemp(join(
+  scratchRoot(),
+  'mvm-download-progress-home-',
+),);
+process.env.HOME = home;
+process.env.XDG_CACHE_HOME = join(home, 'cache',);
+
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
+const { writeWithProgress, } = mvm;
+
+//endregion Disposable home
 
 //region Fixtures
 

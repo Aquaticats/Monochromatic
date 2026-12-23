@@ -35,6 +35,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home and stand-in host tools
 
 /**
@@ -73,7 +75,12 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   FAKE_VIRSH_PATH,
 ],);
 
-const { ensureLinuxTemplate, } = await import('../dist/final/node/index.mjs');
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
+const { ensureLinuxTemplate, } = mvm;
 
 /**
  Folder mvm caches downloaded images and baked templates in.

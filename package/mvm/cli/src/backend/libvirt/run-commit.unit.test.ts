@@ -28,7 +28,33 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import {
+import type {
+  Backend,
+  CreatedMachine,
+  ExecResult,
+  LibvirtRunCommitOperations,
+} from '../../../dist/final/node/index.mjs';
+import { assertMvmFoldersInsideHome, } from '../../fixture.mvm-folders-inside-home.ts';
+
+//region Disposable home
+
+/**
+ Home directory for this test process; the package is loaded after it is set,
+ so every folder it computed lives inside this directory.
+ */
+const home = await mkdtempDisposable(join(
+  scratchRoot(),
+  'mvm-libvirt-run-commit-home-',
+),);
+process.env.HOME = home.path;
+process.env.XDG_CACHE_HOME = join(home.path, 'cache',);
+
+const mvm = await import('../../../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home: home.path,
+  mvmFolders: mvm,
+},);
+const {
   createContext,
   createLibvirtRunCommitPort,
   linkRunCommitTemplate,
@@ -39,11 +65,9 @@ import {
   removeLocalRunCommitBackingLinks,
   removeLocalRunCommitTemplate,
   streamLocalRunCommitCommand,
-  type Backend,
-  type CreatedMachine,
-  type ExecResult,
-  type LibvirtRunCommitOperations,
-} from '../../../dist/final/node/index.mjs';
+} = mvm;
+
+//endregion Disposable home
 
 //region Stand-ins
 
