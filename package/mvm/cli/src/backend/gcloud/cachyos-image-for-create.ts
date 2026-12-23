@@ -8,11 +8,9 @@
  */
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 
-import {
-  storedImageAgeWords,
-  type StoredCloudImage,
-} from '../stored-cloud-images/index.ts';
+import { storedImageAgeWords, } from '../stored-cloud-images/index.ts';
 import { bakeGcloudCachyosImage, } from './cachyos-image-bake.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import type { GcloudProject, } from './runner.ts';
@@ -60,16 +58,14 @@ function imageWaitPollMs(): number {
 }
 
 /**
- The fresh plain CachyOS image among the stored ones, newest first.
+ Whole seconds since a time.
 
- @param images - fresh stored images
+ @param startedMs - the time, in milliseconds since the Unix epoch
 
- @returns the newest CachyOS one, or nothing
+ @returns the seconds, as text
  */
-function cachyosImageAmong(images: readonly StoredCloudImage[],): StoredCloudImage | undefined {
-  return images.find(function isCachyos(image,) {
-    return image.guestSystem === 'cachyos-plain';
-  },);
+function secondsSince(startedMs: number,): string {
+  return String(Math.round((Date.now() - startedMs) / MS_PER_SECOND,),);
 }
 
 /**
@@ -166,7 +162,10 @@ export async function gcloudCachyosImageForCreate({
     /**
      Fresh CachyOS image, when one stands.
      */
-    const found = cachyosImageAmong(stored.fresh,);
+    const found = stored.fresh
+      .find(function isCachyos(image,) {
+        return image.guestSystem === 'cachyos-plain';
+      },);
     if (found !== undefined) {
       rl.info(`booting the stored plain CachyOS image ${found.name} (${
         storedImageAgeWords({
@@ -194,10 +193,10 @@ export async function gcloudCachyosImageForCreate({
       zones,
     },);
     if (outcome.state === 'baked') {
-      rl.info(`made the plain CachyOS image ${outcome.imageName} in ${String(Math.round((Date.now() - startedMs) / 1000,),)} seconds; it is kept for 24 hours`,);
+      rl.info(`made the plain CachyOS image ${outcome.imageName} in ${secondsSince(startedMs,)} seconds; it is kept for 24 hours`,);
       return outcome.imageName;
     }
-    rl.info(`another mvm command on this computer is making the CachyOS image; waiting for it (${String(Math.round((Date.now() - startedMs) / 1000,),)} seconds so far)`,);
+    rl.info(`another mvm command on this computer is making the CachyOS image; waiting for it (${secondsSince(startedMs,)} seconds so far)`,);
     // oxlint-disable-next-line no-await-in-loop -- one pause between two looks
     await wait(imageWaitPollMs(),);
   }

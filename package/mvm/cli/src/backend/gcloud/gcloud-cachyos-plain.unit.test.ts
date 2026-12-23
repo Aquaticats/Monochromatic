@@ -382,6 +382,33 @@ async function waitForCall({
 }
 
 /**
+ What stands for the disk's content when there is no file at all.
+ */
+const NO_DISK_FILE = 'there is no disk file';
+
+/**
+ What the file standing for the disk holds.
+
+ @param disk - its path
+
+ @returns the text, or {@link NO_DISK_FILE}
+ */
+async function diskText(disk: string,): Promise<string> {
+  try {
+    await access(disk,);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return NO_DISK_FILE;
+  }
+  return await readFile(
+    disk,
+    'utf8',
+  );
+}
+
+/**
  Runs the guest's write script here against a release folder made for the case.
 
  @param sandbox - sandbox of the case
@@ -403,7 +430,7 @@ async function runWriteScript({
 },): Promise<{
   readonly status: unknown;
   readonly stderr: string;
-  readonly disk: string | undefined;
+  readonly disk: string;
 }> {
   /**
    Folder standing for the release's download address.
@@ -478,10 +505,10 @@ async function runWriteScript({
   child.stderr
     .setEncoding('utf8',)
     .on(
-      'data',
-      function keep(piece: string,): void {
-        pieces.push(piece,);
-      },
+    'data',
+    function keep(piece: string,): void {
+      pieces.push(piece,);
+    },
     );
   /**
    What the script ended with.
@@ -490,24 +517,8 @@ async function runWriteScript({
     child,
     'close',
   );
-  /**
-   What the disk holds, or nothing when there is no disk.
-   */
-  let written: string | undefined;
-  try {
-    await access(disk,);
-    written = await readFile(
-      disk,
-      'utf8',
-    );
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-    written = undefined;
-  }
   return {
-    disk: written,
+    disk: await diskText(disk,),
     status: ended[0],
     stderr: pieces.join('',),
   };
@@ -594,7 +605,7 @@ await describe({
         },);
         expect(result.status,).toBe(1,);
         expect(result.stderr,).toContain('is not there',);
-        expect(result.disk,).toBeUndefined();
+        expect(result.disk,).toBe(NO_DISK_FILE,);
       },
     },),
   ],

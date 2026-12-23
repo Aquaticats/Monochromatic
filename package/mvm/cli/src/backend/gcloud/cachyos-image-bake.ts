@@ -335,8 +335,8 @@ export async function bakeGcloudCachyosImage({
   const rawFileName = CACHYOS_PLAIN_IMAGES.plain
     .fileName
     .replace(
-      '.qcow2',
-      '.raw.zst',
+    '.qcow2',
+    '.raw.zst',
     );
   rl.info(`CachyOS image: downloading ${rawFileName}, checking its SHA-256 and writing it onto the second disk`,);
   /**
@@ -356,8 +356,8 @@ export async function bakeGcloudCachyosImage({
         imageUrl,
       ).href
         .slice(
-          0,
-          -1,
+        0,
+        -1,
         ),
       rawFileName,
       `/dev/disk/by-id/google-${TARGET_DEVICE_NAME}`,
