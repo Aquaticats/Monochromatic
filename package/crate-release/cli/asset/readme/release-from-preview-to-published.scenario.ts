@@ -1,7 +1,7 @@
 /**
- Records `crate-release-dispatch` previewing a release with `--dry-run` and
- then starting the release for real, inside an invented repository whose
- origin is a local bare remote and whose `gh` is a labelled stand-in.
+ Records `crate-release-dispatch` previewing a release with `--dry-run`,
+ starting it for real, and `crate-release-await` following the release run and
+ the publish run it started until the release is published.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -12,7 +12,7 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the sample repository.
+ Prompt of the recorded shell.
  */
 const PROMPT = 'recorder@recording:~$ ';
 
@@ -62,10 +62,10 @@ function sampleBashrc(): string {
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
-  name: 'preview-and-start-release',
-  title: 'crate-release-dispatch previews a release and starts the release workflow',
+  name: 'release-from-preview-to-published',
+  title: 'crate-release previews a release, starts it, and follows it to PUBLISHED',
   columns: 100,
-  rows: 18,
+  rows: 20,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -116,7 +116,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat node_modules/@monochromatic-dev/crate-release-cli/releasable-crates.json`,
+      text: `cat ${INSTALLED_PACKAGE}/releasable-crates.json`,
     },
     {
       kind: 'waitFor',
@@ -174,12 +174,38 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: 'RELEASE STARTED https://github.com/invented/example/actions/runs/50000000002',
       label: 'started release',
-      readingPauseMs: 2_500,
+      readingPauseMs: 1_200,
     },
     {
       kind: 'waitFor',
       text: PROMPT,
       label: 'prompt after the release',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'crate-release-await --crate example-tool --root Projects/example \\',
+    },
+    {
+      kind: 'waitFor',
+      text: '> ',
+      label: 'continuation prompt of the await command',
+      readingPauseMs: 200,
+    },
+    {
+      kind: 'type',
+      text: '  --repo invented/example 50000000002 0.2.1',
+    },
+    {
+      kind: 'waitFor',
+      text: 'PUBLISHED example-tool-v0.2.1',
+      label: 'published release',
+      readingPauseMs: 2_500,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the publish check',
       readingPauseMs: 300,
     },
     {

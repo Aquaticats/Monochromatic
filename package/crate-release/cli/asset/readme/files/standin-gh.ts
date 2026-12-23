@@ -46,11 +46,17 @@ const PUBLISH_COMMIT = '7d1e4b0c9a2f4c1e8b3d5a6f0e9c2b4d6a8f0c1e';
 const BUMPED_MANIFEST = '[package]\nname = "example-tool"\nversion = "0.2.1"\nedition = "2021"\n';
 
 /**
- Prefix of the contents endpoint that reads the crate's manifest at the
- publish commit, after `--repo invented/example`.
+ Endpoint of the contents read at the publish commit, as `buildManifestContentsArguments`
+ writes it with `--repo invented/example`.
  */
-const MANIFEST_ENDPOINT_PREFIX =
-  'repos/invented/example/contents/package/example-tool/cli/Cargo.toml?';
+const MANIFEST_ENDPOINT =
+  `repos/invented/example/contents/package/example-tool/cli/Cargo.toml?ref=${PUBLISH_COMMIT}`;
+
+/**
+ Endpoint of the release read, as `buildReleaseAssetsArguments` writes it with
+ `--repo invented/example`.
+ */
+const RELEASE_ENDPOINT = 'repos/invented/example/releases/tags/example-tool-v0.2.1';
 
 /**
  Writes the stand-in notice to standard error and one answer to standard output.
@@ -135,35 +141,36 @@ const isPublishRunView = (args[0] === 'run')
   && (args[1] === 'view')
   && (args[2] === PUBLISH_RUN_ID);
 /**
- Whether the request lists the recent runs of a workflow.
+ Whether the request lists the manually started runs of the publish workflow.
  */
 const isRunList = (args[0] === 'run')
-  && (args[1] === 'list');
+  && (args[1] === 'list')
+  && args.includes('--workflow=cargo-publish.yml',)
+  && args.includes('--event=workflow_dispatch',);
 /**
- Second argument of the call, which names an endpoint of an `api` call.
+ Endpoint named by an `api` call.
  */
 const endpoint = args[1] ?? '';
 /**
  Whether the request reads the crate's manifest at the publish commit.
  */
 const isManifestRead = (args[0] === 'api')
-  && endpoint
-    .startsWith(MANIFEST_ENDPOINT_PREFIX);
+  && (endpoint === MANIFEST_ENDPOINT);
 /**
  Whether the request reads the assets of the released tag.
  */
 const isReleaseRead = (args[0] === 'api')
-  && (endpoint === 'repos/invented/example/releases/tags/example-tool-v0.2.1');
+  && (endpoint === RELEASE_ENDPOINT);
 
 if (isWorkflowRun) {
   answer({
-    label: 'workflow run crate-release.yml',
+    label: 'the workflow_dispatch request of crate-release.yml',
     body: runAddress(args.includes('--raw-field=dry-run=true',) ? DRY_RUN_RUN_ID : RELEASE_RUN_ID),
   },);
 }
 else if (isReleaseRunView) {
   answer({
-    label: 'run view 50000000002',
+    label: 'gh run view 50000000002',
     body: JSON.stringify({
       workflowName: 'crate-release',
       createdAt: '2026-11-11T00:55:54Z',
@@ -178,7 +185,7 @@ else if (isReleaseRunView) {
 }
 else if (isPublishRunView) {
   answer({
-    label: 'run view 50000000003',
+    label: 'gh run view 50000000003',
     body: JSON.stringify({
       workflowName: 'cargo-publish',
       createdAt: '2026-11-11T01:00:30Z',
@@ -193,7 +200,7 @@ else if (isPublishRunView) {
 }
 else if (isRunList) {
   answer({
-    label: 'run list cargo-publish.yml',
+    label: 'gh run list cargo-publish.yml',
     body: JSON.stringify([{
       databaseId: Number(PUBLISH_RUN_ID,),
       headSha: PUBLISH_COMMIT,

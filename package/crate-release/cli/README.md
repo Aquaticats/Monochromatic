@@ -28,46 +28,43 @@ and a labelled stand-in `curl` answers the crates.io request,
 both with sample data;
 a line that starts with `gh (stand-in):` is the `gh` stand-in saying it answered.
 Before the first prompt,
-each scenario's shell start-up commits the sample crate and pushes it to the bare remote.
+each scenario's shell start-up commits the sample crate and pushes it to the bare remote;
+the refusal recording then commits one more change that stays unpushed.
 
 Preview a release with `--dry-run`,
-then start it for real:
+start it for real,
+and follow it with `crate-release-await` until it is published:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/preview-and-start-release.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-and-start-release-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-and-start-release-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-and-start-release-still-light.svg">
-<img src="asset/readme/preview-and-start-release-animated-light.svg" width="1024" height="420" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, then starts the release for real and prints RELEASE STARTED with the run address.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-still-light.svg">
+<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
-Both commands print each `git` and `gh` call before running it,
-and the closing line names the address of the run it started.
+Each dispatch command prints every `git` and `gh` call before running it,
+and its closing line names the address of the run it started,
+which is what `crate-release-await` takes as `<run>`.
 The dry run passes the workflow's `dry-run` input,
 so that run bumps,
 checks and dry-runs the publish and commits locally,
-pushing nothing and starting no publish.
+pushing nothing and starting no publish;
+the second dispatch starts the real release,
+whose workflow pushes the bump and starts the publish run.
+`crate-release-await` follows that publish run to its end and prints what the release produced:
+the commit the publish run was built from,
+the time crates.io created the version,
+the assets of the release tag `example-tool-v0.2.1`,
+and `PUBLISHED example-tool-v0.2.1` when every check passed.
+It exits 0 only when both runs concluded with success,
+crates.io holds the version and the release holds the expected archives.
+The run outcomes,
+the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
-
-After the release run ends with success,
-follow it and the publish run it started,
-then check crates.io and the GitHub release:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/follow-release.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-release-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-release-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-release-still-light.svg">
-<img src="asset/readme/follow-release-animated-light.svg" width="1024" height="376" alt="Terminal recording: crate-release-await follows the crate-release.yml run 50000000002 and the cargo-publish.yml run 50000000003 it started, prints the crates.io time and the release assets of example-tool-v0.2.1, and ends with PUBLISHED.">
-</picture>
-</a>
-
-The command exits 0 only when both runs concluded with success,
-crates.io holds the version and the release holds the expected archives.
-The crates.io time and the archive names on screen are the stand-ins' sample answers.
 
 While the local default branch holds a commit that `origin` lacks,
 the dispatch refuses before it calls `gh`:
