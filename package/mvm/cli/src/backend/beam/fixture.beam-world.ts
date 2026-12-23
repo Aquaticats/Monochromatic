@@ -108,6 +108,7 @@ export type BeamWorld = {
    */
   readonly imageBuilds?: readonly {
     readonly dockerfile: string;
+    readonly handler: string;
     readonly text: string;
     readonly mode: number;
     readonly contextNames: readonly string[];

@@ -48,6 +48,8 @@ const CASE_TIMEOUT_MS = 120_000;
 
  @param standingContainerfile - text already standing where mvm writes its Containerfile
 
+ @param standingHandler - text already standing where mvm writes its handler
+
  @returns each command's result, every `beam` call and the world afterwards
 
  @example
@@ -59,9 +61,11 @@ async function runAtBeam({
   commands,
   scenario = {},
   standingContainerfile,
+  standingHandler,
 }: {
   readonly commands: readonly (readonly string[])[];
   readonly standingContainerfile?: string;
+  readonly standingHandler?: string;
   readonly scenario?: Omit<BeamWorld, 'machines'>;
 },) {
   await using sandbox = await createSandbox({},);
@@ -73,26 +77,33 @@ async function runAtBeam({
     sandbox,
     scenario,
   },);
-  if (standingContainerfile !== undefined) {
+  for (const [folderName, fileName, standing,] of [
+    ['beam-container-image-cachyos-plain', 'Containerfile', standingContainerfile,],
+    ['beam-container-image-cachyos-plain-handler', 'mvm_beam_cachyos_plain_image.py', standingHandler,],
+  ] as const) {
+    if (standing === undefined)
+      continue;
     /**
-     Context folder as an earlier mvm would have left it.
+     Folder as an earlier mvm would have left it.
      */
     const folder = join(
       sandbox.home,
       '.cache',
       'mvm',
-      'beam-container-image-cachyos-plain',
+      folderName,
     );
+    // oxlint-disable-next-line no-await-in-loop -- at most two small files, before any command runs
     await mkdir(
       folder,
       { recursive: true, },
     );
+    // oxlint-disable-next-line no-await-in-loop -- as the folder is made first
     await writeFile(
       join(
         folder,
-        'Containerfile',
+        fileName,
       ),
-      standingContainerfile,
+      standing,
     );
   }
   /**
@@ -194,7 +205,7 @@ await describe({
       },
     },),
     it({
-      name: 'gives a second build the same Containerfile, alone in its folder, at the same path and mode',
+      name: 'gives a second build the same handler and Containerfile, alone in its folder, at the same path and mode',
       timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
@@ -211,6 +222,9 @@ await describe({
         expect(second,).toEqual(first,);
         expect(first?.contextNames,).toEqual(['Containerfile',],);
         expect(first?.mode,).toBe(0o644,);
+        expect(first?.handler,).not.toBe('',);
+        expect(first?.handler,).not.toContain('dev-01',);
+        expect(first?.handler,).not.toContain('mvm-cli-test-',);
       },
     },),
     it({
@@ -246,6 +260,24 @@ await describe({
         },);
         expect(ran.world
           .imageBuilds?.[0]?.text,).toContain(`FROM ${CACHYOS_IMAGE_BY_LEVEL.plain}\n`,);
+      },
+    },),
+    it({
+      name: 'builds with Beam\'s Python step switched off, through a handler and never --dockerfile',
+      timeout: CASE_TIMEOUT_MS,
+      fn: async () => {
+        const ran = await runAtBeam({
+          commands: [createWords({
+            image: 'cachyos-plain',
+            name: 'dev-01',
+          },),],
+          standingHandler: 'image = None\n',
+        },);
+        expect(ran.results[0]?.exitCode,).toBe(0,);
+        expect(ran.world
+          .imageBuilds?.[0]?.handler
+          .split('\n',),).toContain('image.ignore_python = True',);
+        expect(ran.calls[0],).not.toContain('--dockerfile',);
       },
     },),
     it({

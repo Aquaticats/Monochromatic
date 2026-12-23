@@ -268,7 +268,7 @@ Each host that offers containers has its route:
    a plain container sandbox and never `use_vm=True`;
    the sandbox's identifier is the provider name stored in its route record;
    `--image cachyos-plain` makes the container from CachyOS:
-   `mvm` has `beam image build --dockerfile` build it from
+   `mvm` has `beam image build` build it from
    `docker.io/cachyos/cachyos:latest`,
    the image for every x86-64 processor,
    because Beam runs the sandbox on a processor nobody chose,
@@ -278,6 +278,11 @@ Each host that offers containers has its route:
    `flock`,
    `curl` and `tar`,
    and passes the built image's ID to `beam container create --image-id`.
+   `mvm` hands the build a Python handler of its own with `ignore_python = True`,
+   not `--dockerfile`:
+   without that switch Beam's builder installs a Python with `apt-get`
+   into an image that has none,
+   which a CachyOS build does not survive.
    Each such create asks for that build again,
    and the installed client answers the ID of the image Beam already holds without building.
    Beam keeps built images and its CLI has no command to remove one.

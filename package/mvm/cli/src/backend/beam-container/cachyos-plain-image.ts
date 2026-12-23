@@ -2,14 +2,25 @@
  The CachyOS image `cachyos-plain` starts from on a Beam container sandbox.
 
  `beam container create` takes no registry reference, only `--image-id` of an
- image `beam image build --dockerfile` made, so mvm writes one Containerfile and
- asks Beam to build it before the sandbox is made.
+ image `beam image build` made, so mvm writes one Containerfile and asks Beam to
+ build it before the sandbox is made.
+
+ The build is asked for through a Python handler mvm writes, never
+ `--dockerfile`. `--dockerfile` leaves the client's default
+ `python_version="python3"` with `ignore_python` false
+ (`beta9/abstractions/image.py:156,381` of the installed `beam-client` 0.2.245),
+ and Beam's builder then adds a step of its own that installs a Python with
+ `apt-get` into an image that has none (`image.py:177-178`), which ends a
+ CachyOS build with `apt-get: command not found` (a real build on 2026-12-23).
+ The command has no flag for `ignore_python`; a handler sets it on the image, as
+ the client does for images of any system (`beta9/abstractions/pod.py:249`,
+ `beta9/cli/extraclick.py:392`, `beta9/cli/vm.py:96`).
 
  mvm keeps no image ID. A build of the same Containerfile is how the ID is found
  again: `Image.build()` in the installed `beam-client` 0.2.245
  (`beta9/abstractions/image.py:741-751`) asks Beam `verify_image_build` first and
  answers the ID of the image that exists, building nothing. What Beam is asked
- holds the Containerfile's text and the ID of the synced context folder
+ holds `ignore_python`, the Containerfile's text and the ID of the synced context folder
  (`image.py:695-710`), and that ID follows from each file's relative name,
  content and mode (`beta9/sync.py:631-636`). So the folder holds the
  Containerfile alone, always at one mode.
@@ -85,54 +96,91 @@ const CONTAINERFILE: string = [
 /**
  Folder Beam syncs as the build context, holding the Containerfile alone.
  */
-const CONTEXT_FOLDER: string = join(
+const CONTEXT_FOLDER_NAME = 'beam-container-image-cachyos-plain';
+
+/**
+ Folder the handler stands in and `beam` is run from. It is not the context
+ folder, because Python leaves its compiled copy of the handler beside it.
+ */
+const HANDLER_FOLDER: string = join(
   CACHE_DIR,
-  'beam-container-image-cachyos-plain',
+  `${CONTEXT_FOLDER_NAME}-handler`,
 );
 
 /**
- Mode of the Containerfile, part of what Beam tells images apart by.
+ File name of the handler, which Python imports by the name before `.py`.
  */
-const CONTAINERFILE_MODE = 0o644;
+const HANDLER_NAME = 'mvm_beam_cachyos_plain_image.py';
+
+/**
+ Python handler `beam image build` imports. It is fixed text: nothing a person
+ typed, and no path of this computer, is written into it. Its relative path is
+ read from the folder `beam` is run from.
+ */
+const HANDLER: string = [
+  'from beam import Image',
+  '',
+  `image = Image.from_dockerfile("../${CONTEXT_FOLDER_NAME}/Containerfile")`,
+  'image.ignore_python = True',
+  '',
+].join('\n',);
+
+/**
+ Mode of both written files; the Containerfile's is part of what Beam tells
+ images apart by.
+ */
+const FILE_MODE = 0o644;
 
 //endregion Constants
 
-//region Containerfile
+//region Files
 
 /**
- Writes the Containerfile into its context folder unless it already stands
- there. The new file is staged beside the folder, never inside it, so a build
- syncing the folder meanwhile sees only a whole Containerfile.
+ Writes one of mvm's files into its folder unless it already stands there. The
+ new file is staged beside the folder, never inside it, so a build syncing the
+ folder meanwhile sees only a whole file.
 
- @returns path of the Containerfile
+ @param folder - folder holding the file
+
+ @param name - file name inside it
+
+ @param text - whole content
 
  @example
  ```ts
- const path = await writeContainerfile();
+ await writeOwnFile({ folder, name: 'Containerfile', text: CONTAINERFILE });
  ```
  */
-async function writeContainerfile(): Promise<string> {
+async function writeOwnFile({
+  folder,
+  name,
+  text,
+}: {
+  readonly folder: string;
+  readonly name: string;
+  readonly text: string;
+},): Promise<void> {
   /**
-   Path Beam is given.
+   Path the file is read under.
    */
   const path = join(
-    CONTEXT_FOLDER,
-    'Containerfile',
+    folder,
+    name,
   );
   await mkdir(
-    CONTEXT_FOLDER,
+    folder,
     { recursive: true, },
   );
   try {
     if (await readFile(
       path,
       'utf8',
-    ) === CONTAINERFILE) {
+    ) === text) {
       await chmod(
         path,
-        CONTAINERFILE_MODE,
+        FILE_MODE,
       );
-      return path;
+      return;
     }
   }
   catch (error) {
@@ -142,31 +190,30 @@ async function writeContainerfile(): Promise<string> {
     },))
       throw error;
     tagged({
-      tag: writeContainerfile.name,
+      tag: writeOwnFile.name,
       l,
     },)
-      .debug(`no Containerfile stands yet: ${caughtValueText(error,)}`,);
+      .debug(`no ${name} stands yet: ${caughtValueText(error,)}`,);
   }
   /**
    Name the whole file is written under before it moves into the folder.
    */
-  const staged = `${CONTEXT_FOLDER}.part-${randomUUID()}`;
+  const staged = `${folder}.part-${randomUUID()}`;
   await writeFile(
     staged,
-    CONTAINERFILE,
+    text,
   );
   await chmod(
     staged,
-    CONTAINERFILE_MODE,
+    FILE_MODE,
   );
   await rename(
     staged,
     path,
   );
-  return path;
 }
 
-//endregion Containerfile
+//endregion Files
 
 //region Build
 
@@ -223,10 +270,19 @@ function imageIdOfBuildAnswer(stdout: string,): string {
  ```
  */
 export async function beamCachyosPlainImageId(): Promise<string> {
-  /**
-   Containerfile Beam builds.
-   */
-  const path = await writeContainerfile();
+  await writeOwnFile({
+    folder: join(
+      CACHE_DIR,
+      CONTEXT_FOLDER_NAME,
+    ),
+    name: 'Containerfile',
+    text: CONTAINERFILE,
+  },);
+  await writeOwnFile({
+    folder: HANDLER_FOLDER,
+    name: HANDLER_NAME,
+    text: HANDLER,
+  },);
   tagged({
     tag: beamCachyosPlainImageId.name,
     l,
@@ -241,11 +297,11 @@ export async function beamCachyosPlainImageId(): Promise<string> {
     args: [
       'image',
       'build',
-      '--dockerfile',
-      path,
+      `${HANDLER_NAME}:image`,
       '--format',
       'json',
     ],
+    cwd: HANDLER_FOLDER,
   },);
   if (answer.status !== 0) {
     throw new BeamCreateFailureError({
