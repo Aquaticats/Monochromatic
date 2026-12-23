@@ -199,8 +199,7 @@ use crate::concurrent_worker_worktree::write_worktree;
 ///     `disjoint_plans` builds one plan per worker with disjoint paths,
 ///     `finish_all` settles every started attempt and records them in the ledger,
 ///     `rewrite_paths` rewrites each plan's paths with seeded text,
-///     `start_workers` starts every plan's worker,
-///     and `WorkerPlan` holds one worker's label and paths;
+///     and `start_workers` starts every plan's worker;
 ///     their sibling starting workers here would repeat the shared plan rules.
 /// Why:
 ///     the scenario builds,
@@ -210,11 +209,10 @@ use crate::concurrent_worker_worktree::write_worktree;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import {
-///   WorkerPlan, disjointPlans, finishAll, rewritePaths, startWorkers,
+///   disjointPlans, finishAll, rewritePaths, startWorkers,
 /// } from './scenario-worker-plans-workers.ts';
 /// ```
 use crate::scenario_worker_plans_workers::{
-    WorkerPlan,
     disjoint_plans,
     finish_all,
     rewrite_paths,

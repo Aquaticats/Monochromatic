@@ -94,7 +94,6 @@ pub const RECORD_PATH_VARIABLE: &str = "WORKFLOW_STANDIN_RECORD_PATH";
 // ```ts
 // process.on('SIGTERM', () => {});
 // ```
-/// Wraps the C library's `signal` so a stand-in can ignore `SIGTERM`.
 unsafe extern "C" {
     /// Set one signal's disposition and answer the previous one.
     fn signal(
