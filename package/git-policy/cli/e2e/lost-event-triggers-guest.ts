@@ -13,7 +13,7 @@
  alone: it reads the request this driver wrote on disk rather than the clone's intent property, because the sweep
  that reads that property is plan step 8's and is not this round's.
 
- Usage: pants --no-pantsd export-codegen //package/git-policy/cli:e2e.lost-event-triggers -- <check|create|prepare|arms|judge|destroy|all>
+ Usage: pants --no-pantsd run //package/git-policy/cli:e2e.lost-event-triggers -- <check|create|prepare|arms|judge|destroy|all>
           [--test-archive <trusted tar file>] [--name <guest>] [--log-dir <dir>] [--keep-guest]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
