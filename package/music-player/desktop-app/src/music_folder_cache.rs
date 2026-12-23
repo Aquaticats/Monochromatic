@@ -526,30 +526,15 @@ where
     // if (opened === home || isAncestorPath(opened, home)) return [opened];
     // ```
     if opened == home || home.starts_with(opened) {
-        // What:     `let mut single: Vec<PathBuf> = Vec::new();` makes an empty owned list, then pushes the opened folder.
-        // Why:      the answer type is the same list as the walking branch.
+        // What:     `return vec![opened.to_path_buf()];` builds a one-element owned list `vec![...]` holding an owned copy of the opened folder
+        //           (`to_path_buf` copies the borrowed path into a `PathBuf`) and returns it.
+        // Why:      the opened folder is the only candidate in this case, and the returned list must outlive the borrowed input paths.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const single: string[] = [opened];
+        // return [opened];
         // ```
-        let mut single: Vec<PathBuf> = Vec::new();
-        // What:     `single.push(opened.to_path_buf());` copies the borrowed path into an owned path in the list.
-        // Why:      the returned list must outlive the borrowed input paths.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // single.push(opened);
-        // ```
-        single.push(opened.to_path_buf());
-        // What:     `return single;` hands the one-folder list back as the function's value.
-        // Why:      the opened folder is the only candidate in this case.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return single;
-        // ```
-        return single;
+        return vec![opened.to_path_buf()];
     }
     // What:     `let stop_before_home = opened.starts_with(home);` is true when the opened folder lies strictly inside home.
     // Why:      the home folder itself must never be asked, so the upward walk stops when its next parent would be home.
@@ -843,15 +828,15 @@ fn list_recorded_writer_numbers(app_folder: &Path) -> io::Result<Vec<u64>> {
     // ```ts
     // for (const entry of readdirSync(appFolder, { withFileTypes: true })) { ... }
     // ```
-    for entry in fs::read_dir(app_folder)? {
-        // What:     `let entry = entry?;` unwraps one directory entry or returns its read error.
+    for directory_entry in fs::read_dir(app_folder)? {
+        // What:     `let entry = directory_entry?;` unwraps one directory entry or returns its read error.
         // Why:      an unreadable entry cannot be judged as a lock file.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // // entry is already read
         // ```
-        let entry = entry?;
+        let entry = directory_entry?;
         // What:     `let file_type = entry.file_type()?;` reads the entry kind without a separate path lookup.
         // Why:      a directory that happens to carry a lock-like name is not a lock file.
         //

@@ -52,9 +52,9 @@ fn make_cache(at: &Path) -> PathBuf {
 /// one test opens a folder by a relative path without changing the shared process folder.
 fn relative_to_current_dir(target: &Path) -> PathBuf {
     let current = std::env::current_dir().expect("the test process has a current folder");
-    let target = std::fs::canonicalize(target).expect("the target folder resolves");
+    let canonical_target = std::fs::canonicalize(target).expect("the target folder resolves");
     let current_parts: Vec<_> = current.components().collect();
-    let target_parts: Vec<_> = target.components().collect();
+    let target_parts: Vec<_> = canonical_target.components().collect();
     let mut common = 0;
     while common < current_parts.len()
         && common < target_parts.len()
@@ -99,10 +99,10 @@ fn start_writer_child(app_folder: &Path, result_path: &Path) -> Child {
 fn wait_for_child_number(result_path: &Path, child: &mut Child) -> u64 {
     let deadline = Instant::now() + Duration::from_secs(15);
     loop {
-        if let Ok(text) = std::fs::read_to_string(result_path) {
-            if let Ok(number) = text.trim().parse::<u64>() {
-                return number;
-            }
+        if let Ok(text) = std::fs::read_to_string(result_path)
+            && let Ok(number) = text.trim().parse::<u64>()
+        {
+            return number;
         }
         if let Ok(Some(status)) = child.try_wait() {
             panic!("the helper process ended before reporting its number: {status}");
@@ -328,7 +328,8 @@ fn the_search_stops_at_the_edge_of_the_drive() {
     let home = tree.path("home");
     let opened = tree.path("mount").join("a").join("b");
     let boundary = tree.path("mount");
-    let candidates = candidate_folders(&opened, &home, |parent| parent != boundary.as_path());
+    let candidates =
+        candidate_folders(&opened, &home, |parent| return parent != boundary.as_path());
     assert_eq!(
         candidates,
         vec![opened.parent().expect("opened has a parent").to_path_buf(), opened]
@@ -380,6 +381,27 @@ fn a_conflicted_copy_of_a_lock_file_is_ignored() {
     assert_ne!(held.lock_path(), wrong_width);
     assert!(conflict.exists(), "an ignored file is left alone");
     assert!(wrong_width.exists(), "an ignored file is left alone");
+}
+
+#[test]
+fn only_exact_writer_lock_names_parse() {
+    let exact = writer_lock_path(Path::new("app"), 7);
+    let exact_name = exact.file_name().expect("the lock path has a name");
+    assert_eq!(parse_writer_lock_number(exact_name), Some(7));
+    assert_eq!(
+        parse_writer_lock_number(std::ffi::OsStr::new("writer-number-7.lock")),
+        None
+    );
+    assert_eq!(
+        parse_writer_lock_number(std::ffi::OsStr::new(
+            "writer-number-0000000000000007.lock (conflicted copy)"
+        )),
+        None
+    );
+    assert_eq!(
+        parse_writer_lock_number(std::ffi::OsStr::new("writer-number-000000000000000A.lock")),
+        None
+    );
 }
 
 #[test]
