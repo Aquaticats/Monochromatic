@@ -791,7 +791,9 @@ fn shipped_default_has_lines_the_account_mask_and_tool_entries() {
 }
 
 /// What:
-/// Checks the account mask on texts of one, two, three and many characters,
+/// Checks the account mask on texts of one,
+/// two,
+/// three and many characters,
 /// including non-ASCII characters.
 /// Why:
 /// The owner chose the shape `b*(x20)m` for three or more characters,
@@ -839,7 +841,8 @@ fn the_account_mask_works_on_texts_of_one_two_three_and_many_characters() {
 }
 
 /// What:
-/// Checks a rewrite replaces every match and expands `$1`, `${name}` and `$$`.
+/// Checks a rewrite replaces every match and expands `$1`,
+/// `${name}` and `$$`.
 /// Why:
 /// The mask and a declared segment's rewrite depend on the same expansion rules.
 #[test]
@@ -1735,7 +1738,8 @@ fn notices_name_the_file_and_rule_when_there_is_one() {
 /// What:
 /// A configuration that still names `cut` gets a notice and is otherwise read.
 /// Why:
-/// The setting was removed because segments wrap, while old files keep working with one notice.
+/// The setting was removed because segments wrap,
+/// while old files keep working with one notice.
 #[test]
 fn a_configuration_naming_cut_gets_a_notice_and_is_otherwise_read() {
     let config = r#"{

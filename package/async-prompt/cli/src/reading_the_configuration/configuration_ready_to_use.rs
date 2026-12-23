@@ -319,7 +319,9 @@ impl OutputPattern {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SwitchEntry {
-    /// The file name, extension, folder name or variable name.
+    /// The file name,
+    /// extension,
+    /// folder name or variable name.
     pub name: String,
     /// True when the name's presence turns the segment off.
     pub turns_off: bool,
