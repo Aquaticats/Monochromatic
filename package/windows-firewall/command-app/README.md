@@ -47,6 +47,12 @@ with their decisions kept apart from everything that touches Windows.
   it changes nothing and needs no raised rights.
 - `wfwc uninstall` removes wfwc and asks once whether your decisions stay in Windows Firewall or go too.
 
+Started by a double click or from the Run box,
+`wfwc` has a window of its own and waits for Enter before it closes,
+so that its last sentence can be read.
+With `--yes` it does not wait,
+because a script has nobody to press a key.
+
 `<what>` is a number from the list last shown,
 a file name,
 a full path or a folder.

@@ -222,6 +222,16 @@ pub mod other_rules;
 ///     No command repeats the non-terminal `--yes` rule.
 pub mod output;
 /// What:
+///     `own_window` decides whether `wfwc` waits for Enter before a window of its own closes.
+/// Why:
+///     Somebody who starts it by a double click has to be able to read the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as own_window from './own_window.ts';
+/// ```
+pub mod own_window;
+/// What:
 ///     `mod rule_shapes` declares plain rule choice and changed-rule values.
 /// Why:
 ///     Screens and service changes share these conversions.
