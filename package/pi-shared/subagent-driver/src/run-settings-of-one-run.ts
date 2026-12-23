@@ -557,3 +557,40 @@ export function optionWordsOf({
   }
   return words;
 }
+
+/**
+ Writes the words of one retrying start: its own deadline and period, the separator, and the launcher's words for the run.
+
+ @param request - the retrying start's deadline and period, and the launcher values the run names
+
+ @returns the retrying start's words, each kept whole
+
+ @example
+ ```ts
+ const words = retryStartWordsOf({ deadlineSeconds: 7_200, periodSeconds: 30, launcher: { runsFolder: '/runs', name: 'a', branch: 'feat/a', }, },);
+ ```
+ */
+export function retryStartWordsOf({
+  deadlineSeconds,
+  periodSeconds,
+  launcher,
+}: {
+  readonly deadlineSeconds: number;
+  readonly periodSeconds: number;
+  readonly launcher: OptionWordValues;
+}): readonly string[] {
+  return [
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        deadlineSeconds,
+        periodSeconds,
+      },
+    },),
+    '--',
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: launcher,
+    },),
+  ];
+}
