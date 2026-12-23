@@ -292,9 +292,17 @@ export type ContainerServiceUnitRequest = ContainerServicePropertiesRequest & {
  */
 export function containerServiceUnitWordsOf(request: ContainerServiceUnitRequest,): readonly string[] {
   /**
+   The variables of the run's own environment the service is given.
+   */
+  const { environment, } = request;
+  /**
+   The program's words after the account podman.
+   */
+  const { programWords, } = request;
+  /**
    The program's first word, when the program takes one.
    */
-  const firstProgramWord = request.programWords[0];
+  const [firstProgramWord,] = programWords;
   return unitWordsOf({
     unitName: request.unitName,
     optionOrder: [
@@ -311,14 +319,17 @@ export function containerServiceUnitWordsOf(request: ContainerServiceUnitRequest
     },
     extraProperties: containerServiceExtraPropertiesOf(request,),
     optionsAfterProperties: [
-      ...(request.waits ? ['--wait', '--pipe',] : []),
+      ...(request.waits ? [
+        '--wait',
+        '--pipe',
+      ] : []),
       `--working-directory=${request.workingFolder}`,
     ],
-    setenvWords: setenvWordsOf({ environment: request.environment, },),
-    pathOfSession: request.environment.PATH ?? '',
-    home: request.environment.HOME ?? '',
+    setenvWords: setenvWordsOf({ environment, },),
+    pathOfSession: environment.PATH ?? '',
+    home: environment.HOME ?? '',
     node: request.podman,
     ...((firstProgramWord === undefined) ? {} : { entry: firstProgramWord, }),
-    arguments: request.programWords.slice(1,),
+    arguments: programWords.slice(1,),
   },);
 }

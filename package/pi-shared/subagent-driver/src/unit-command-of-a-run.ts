@@ -234,14 +234,14 @@ export type UnitWordsRequest = {
 export type UnitPropertyRequest = Pick<
   UnitWordsRequest,
   | 'runtimeMaxSeconds'
-  | 'limits'
-  | 'extraProperties'
-  | 'oomPolicy'
-  | 'workingDirectory'
-  | 'fileSystem'
-  | 'standardOutput'
-  | 'standardError'
->;
+    | 'limits'
+    | 'extraProperties'
+    | 'oomPolicy'
+    | 'workingDirectory'
+    | 'fileSystem'
+    | 'standardOutput'
+    | 'standardError'
+  >;
 
 /**
  Writes the property words of one systemd user unit: its bound, its caps and the properties its caller adds.
@@ -285,7 +285,7 @@ export function unitPropertyWordsOf(request: UnitPropertyRequest,): readonly str
     `--property=CPUQuota=${String(limits.cpuPercent,)}%`,
     `--property=TasksMax=${String(limits.taskCount,)}`,
     ...((limits.ioWeight === undefined) ? [] : [`--property=IOWeight=${String(limits.ioWeight,)}`,]),
-    ...((request.extraProperties === undefined) ? [] : request.extraProperties),
+    ...request.extraProperties ?? [],
     ...((request.oomPolicy === undefined) ? [] : [`--property=OOMPolicy=${request.oomPolicy}`,]),
     ...((workingDirectory?.style === 'property') ? [`--property=WorkingDirectory=${workingDirectory.path}`,] : []),
     ...((request.fileSystem === undefined) ? [] : fileSystemPropertiesOf(request.fileSystem,)),
@@ -360,7 +360,7 @@ export function unitWordsOf(request: UnitWordsRequest,): readonly string[] {
       return ['--expand-environment=no',];
     },),
     ...unitPropertyWordsOf(request,),
-    ...((request.optionsAfterProperties === undefined) ? [] : request.optionsAfterProperties),
+    ...request.optionsAfterProperties ?? [],
     ...setenvWords,
     ...((workingDirectory?.style === 'option') ? [`--working-directory=${workingDirectory.path}`,] : []),
     request.node,
