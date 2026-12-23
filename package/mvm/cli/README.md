@@ -14,6 +14,7 @@ The recordings use the Beam provider and an invented machine named `dev-01`.
 No account,
 key or real machine is behind them:
 a stand-in for Beam's `beam` command gives sample answers,
+a stand-in for `systemd-run` takes the template bake that a first create starts,
 and a sample price list lies where `mvm` keeps its copy of Beam's list,
 which it otherwise reads from the network.
 
