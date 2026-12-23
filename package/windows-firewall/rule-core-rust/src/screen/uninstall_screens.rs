@@ -474,12 +474,12 @@ pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
     }
     if summary.ending_removed > 0 {
         let ending_effects: Vec<String> =
-            removed_effect_lines(&summary.ending_kinds, summary.outbound_blocked);
+            removed_effect_lines(&summary.ending_kinds, summary.outbound_blocked, true);
         push_effect_lines(&mut lines, &ending_effects);
     }
     if summary.deleted > 0 {
         let removed_effects: Vec<String> =
-            removed_effect_lines(&summary.deleted_kinds, summary.outbound_blocked);
+            removed_effect_lines(&summary.deleted_kinds, summary.outbound_blocked, false);
         push_effect_lines(&mut lines, &removed_effects);
     }
     for leftover in &summary.leftovers {

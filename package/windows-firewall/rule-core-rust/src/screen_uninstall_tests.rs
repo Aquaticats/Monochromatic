@@ -343,7 +343,7 @@ fn uninstall_with_only_ending_decisions_offers_no_keeping() {
     let question_words: String = question.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(question_words.contains(sentence), "text: {question}");
     assert!(
-        question_words.contains("the programs you allowed are cut off"),
+        question_words.contains("the programs you allowed for a while are cut off"),
         "text: {question}"
     );
     assert!(!question_words.contains("to keep"), "text: {question}");

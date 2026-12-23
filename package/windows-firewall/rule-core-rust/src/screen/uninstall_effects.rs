@@ -200,7 +200,7 @@ pub(crate) fn ending_effect_lines(
         "When they go, "
     };
     if kinds.allowed_programs > 0 && outbound_blocked {
-        let subject: String = programs_phrase(kinds.allowed_programs, "allowed");
+        let subject: String = programs_phrase(kinds.allowed_programs, "allowed for a while");
         let verb: &str = if kinds.allowed_programs == 1 {
             "is"
         } else {
@@ -211,18 +211,18 @@ pub(crate) fn ending_effect_lines(
         ));
     }
     if kinds.opened_ports > 0 {
-        let subject: String = ports_phrase(kinds.opened_ports, "opened");
+        let subject: String = ports_phrase(kinds.opened_ports, "opened for a while");
         let verb: &str = if kinds.opened_ports == 1 { "is" } else { "are" };
         lines.push(format!("{opening}{subject} {verb} closed."));
     }
     if kinds.blocked_programs > 0 && !outbound_blocked {
-        let subject: String = programs_phrase(kinds.blocked_programs, "blocked");
+        let subject: String = programs_phrase(kinds.blocked_programs, "blocked for a while");
         lines.push(format!(
             "{opening}{subject} can use the internet again, because Windows lets every program here go out unless something blocks it."
         ));
     }
     if kinds.blocked_ports > 0 {
-        let subject: String = ports_phrase(kinds.blocked_ports, "blocked");
+        let subject: String = ports_phrase(kinds.blocked_ports, "blocked for a while");
         let rule_word: &str = if kinds.blocked_ports == 1 {
             "the rule that kept visitors out on"
         } else {
@@ -240,22 +240,27 @@ pub(crate) fn ending_effect_lines(
 
 /// What:
 ///     `removed_effect_lines` states what removing each present kind has done.
+///     `ended_by_itself` says that these decisions had an end of their own.
 /// Why:
 ///     The end screen reports the outcome after removal,
-///     without the word "deleting" when the person kept other decisions.
+///     without the word "deleting" when the person kept other decisions,
+///     and tells a program allowed for a while from one that stays allowed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removedEffectLines(kinds: DecisionKinds, outboundBlocked: boolean): string[]
+/// function removedEffectLines(kinds: DecisionKinds, outboundBlocked: boolean, endedByItself: boolean): string[]
 /// ```
 pub(crate) fn removed_effect_lines(
     kinds: &DecisionKinds,
     outbound_blocked: bool,
+    ended_by_itself: bool,
 ) -> Vec<String> {
+    let for_a_while: &str = if ended_by_itself { " for a while" } else { "" };
     // `Vec::new()` starts the list of outcome sentences empty.
     let mut lines: Vec<String> = Vec::new();
     if kinds.allowed_programs > 0 && outbound_blocked {
-        let subject: String = programs_phrase(kinds.allowed_programs, "allowed");
+        let subject: String =
+            programs_phrase(kinds.allowed_programs, &format!("allowed{for_a_while}"));
         let verb: &str = if kinds.allowed_programs == 1 {
             "is"
         } else {
@@ -267,7 +272,7 @@ pub(crate) fn removed_effect_lines(
         ));
     }
     if kinds.opened_ports > 0 {
-        let subject: String = ports_phrase(kinds.opened_ports, "opened");
+        let subject: String = ports_phrase(kinds.opened_ports, &format!("opened{for_a_while}"));
         let verb: &str = if kinds.opened_ports == 1 { "is" } else { "are" };
         lines.push(format!(
             "{} {verb} closed.",
@@ -275,14 +280,15 @@ pub(crate) fn removed_effect_lines(
         ));
     }
     if kinds.blocked_programs > 0 && !outbound_blocked {
-        let subject: String = programs_phrase(kinds.blocked_programs, "blocked");
+        let subject: String =
+            programs_phrase(kinds.blocked_programs, &format!("blocked{for_a_while}"));
         lines.push(format!(
             "{} can use the internet again, because Windows lets every program here go out unless something blocks it.",
             capitalize_first(subject.as_str())
         ));
     }
     if kinds.blocked_ports > 0 {
-        let subject: String = ports_phrase(kinds.blocked_ports, "blocked");
+        let subject: String = ports_phrase(kinds.blocked_ports, &format!("blocked{for_a_while}"));
         let rule_word: &str = if kinds.blocked_ports == 1 {
             "The rule that kept visitors out on"
         } else {

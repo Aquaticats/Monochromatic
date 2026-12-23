@@ -1134,7 +1134,7 @@
 === wfwc uninstall question, one ending opened port and one lasting allowed program
   You have 2 decisions in Windows Firewall.
   1 of them ends by itself. It goes in any case, because without wfwc nothing ends it.
-  When it goes, the port you opened is closed.
+  When it goes, the port you opened for a while is closed.
   Windows stops every program here that nobody allowed, so deleting cuts off the program you allowed.
 
   Type k to keep them, d to delete them too, or press Enter to leave wfwc installed: 
@@ -1158,14 +1158,14 @@
 === wfwc uninstall ending-only question, one opened port
   wfwc and everything it set up will be removed from this PC.
   Your 1 decision in Windows Firewall ends by itself and goes together with wfwc, because without wfwc nothing ends it.
-  When it goes, the port you opened is closed.
+  When it goes, the port you opened for a while is closed.
 
   Type y to do it, or press Enter to leave it: 
 
 === wfwc uninstall ending-only question, one allowed program while Windows blocks outgoing
   wfwc and everything it set up will be removed from this PC.
   Your 1 decision in Windows Firewall ends by itself and goes together with wfwc, because without wfwc nothing ends it.
-  When it goes, the program you allowed is cut off, because Windows stops every program here that nobody allowed.
+  When it goes, the program you allowed for a while is cut off, because Windows stops every program here that nobody allowed.
 
   Type y to do it, or press Enter to leave it: 
 
@@ -1181,7 +1181,7 @@
   wfwc and everything it set up will be removed from this PC.
   Your 1 decision stays in Windows Firewall.
   1 more ends by itself and goes in any case, because without wfwc nothing ends it.
-  When it goes, the port you opened is closed.
+  When it goes, the port you opened for a while is closed.
 
   Type y to do it, or press Enter to leave it: 
 
@@ -1196,7 +1196,7 @@
   Your 1 decision stays in Windows Firewall and works on without wfwc.
   Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\SOFTWARE\wfwc.
   Your 1 decision that would have ended by itself was removed too, because without wfwc nothing ends it.
-  The program you allowed is cut off, because Windows stops every program here that nobody allowed.
+  The program you allowed for a while is cut off, because Windows stops every program here that nobody allowed.
   A copy of the wfwc program stays until the PC next starts, then Windows deletes it:
   C:\ProgramData\wfwc-uninstall-123-456.exe
 

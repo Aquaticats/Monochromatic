@@ -218,6 +218,25 @@ fn uninstall_question_names_ending_and_lasting_effects_apart() {
 }
 
 /// What:
+///     A program allowed for a while and one allowed for good are told apart in the question.
+/// Why:
+///     "The program you allowed" twice in one question means two programs,
+///     and the person has to know which one goes in any case.
+#[test]
+fn uninstall_question_tells_two_allowed_programs_apart() {
+    let one_program: DecisionKinds = DecisionKinds {
+        allowed_programs: 1,
+        ..DecisionKinds::default()
+    };
+    let ending: Vec<String> = ending_effect_lines(&one_program, true);
+    let lasting: Vec<String> = deleting_effect_lines(&one_program, true);
+    let removed: Vec<String> = removed_effect_lines(&one_program, true, true);
+    assert!(ending[0].contains("the program you allowed for a while is cut off"));
+    assert!(lasting[0].ends_with("the program you allowed."));
+    assert!(removed[0].starts_with("The program you allowed for a while is cut off"));
+}
+
+/// What:
 ///     An ending opened port says in the ending-only question that closing it happens when it goes.
 /// Why:
 ///     Every decision on that PC ends by itself,
@@ -304,7 +323,7 @@ fn ending_effects_word_blocked_ports_in_singular_and_plural() {
     assert_eq!(
         one_lines,
         Vec::from([
-            "When it goes, the rule that kept visitors out on the port you blocked is gone."
+            "When it goes, the rule that kept visitors out on the port you blocked for a while is gone."
                 .to_string(),
         ])
     );
@@ -316,7 +335,7 @@ fn ending_effects_word_blocked_ports_in_singular_and_plural() {
     assert_eq!(
         many_lines,
         Vec::from([
-            "When they go, the rules that kept visitors out on the ports you blocked are gone."
+            "When they go, the rules that kept visitors out on the ports you blocked for a while are gone."
                 .to_string(),
         ])
     );
@@ -480,7 +499,7 @@ fn removed_effects_word_one_opened_port_in_singular() {
         opened_ports: 1,
         ..DecisionKinds::default()
     };
-    let lines: Vec<String> = removed_effect_lines(&kinds, true);
+    let lines: Vec<String> = removed_effect_lines(&kinds, true, false);
     assert_eq!(
         lines,
         Vec::from(["The port you opened is closed.".to_string()])
