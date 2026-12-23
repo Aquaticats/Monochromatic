@@ -84,6 +84,17 @@ struct DeviceMemory {
 static DEVICE_MEMORY: OnceLock<DeviceMemory> = OnceLock::new();
 
 /// What:
+/// `new_device_memory` converts the cache budget's automatic and largest caps into whole megabytes.
+/// Why:
+/// `DEVICE_MEMORY` fills its one slot with these two sizes on the first call.
+fn new_device_memory() -> DeviceMemory {
+    return DeviceMemory {
+        automatic_megabytes: automatic_megabytes_from(cache_budget::automatic_cap()),
+        largest_megabytes: largest_megabytes_from(cache_budget::largest_chosen_cap()),
+    };
+}
+
+/// What:
 /// `device_memory` reads the device memory once and returns the cached sizes.
 /// Why:
 /// the projection,
@@ -101,12 +112,7 @@ fn device_memory() -> &'static DeviceMemory {
     //   };
     // });
     // ```
-    return DEVICE_MEMORY.get_or_init(|| {
-        return DeviceMemory {
-            automatic_megabytes: automatic_megabytes_from(cache_budget::automatic_cap()),
-            largest_megabytes: largest_megabytes_from(cache_budget::largest_chosen_cap()),
-        };
-    });
+    return DEVICE_MEMORY.get_or_init(new_device_memory);
 }
 
 /// What:

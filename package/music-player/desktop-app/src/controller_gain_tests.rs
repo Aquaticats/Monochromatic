@@ -1022,7 +1022,8 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A gain that arrives while a restored track waits paused is its starting level; after the first sound it is not.
+/// A gain that arrives while a restored track waits paused is its starting level;
+/// after the first sound it is not.
 /// What:
 ///     `a_gain_that_arrives_before_any_sound_is_the_starting_level` lets one measurement arrive before a block is
 ///     processed and one after.
@@ -1063,7 +1064,8 @@ fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A seek back over a staged track finds the old track's gain, whether it came in meanwhile or is still missing.
+/// A seek back over a staged track finds the old track's gain,
+/// whether it came in meanwhile or is still missing.
 /// What:
 ///     `a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again` plays an unmeasured track until the next one
 ///     is staged,
