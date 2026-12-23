@@ -33,6 +33,7 @@ import { runDeletedHiddenFolderStep, } from './music-folder-cache-step-seven.ts'
 import { runFirstOpenStep, } from './music-folder-cache-steps-one-to-three.ts';
 import { runUnchangedRestartStep, } from './music-folder-cache-step-two.ts';
 import { runChangedWhileClosedStep, } from './music-folder-cache-step-three.ts';
+import { runPrivateCacheRemearStep, } from './music-folder-cache-step-private-cache.ts';
 import { runSecondDeviceStep, } from './music-folder-cache-steps-second-device-and-read-only.ts';
 import { runReadOnlyFolderStep, } from './music-folder-cache-step-read-only.ts';
 
@@ -97,6 +98,17 @@ export async function runMusicFolderCacheSession(context: RunContext,): Promise<
     context,
     library,
     device: deviceA,
+  },);
+  /**
+   No-carry-over device's scratch HOME and XDG folders.
+   */
+  const deviceD = deviceFolders({
+    base: context.base,
+    name: 'd',
+  },);
+  await runPrivateCacheRemearStep({
+    context,
+    deviceD,
   },);
   await runUnchangedRestartStep({
     context,

@@ -90,6 +90,7 @@ const SCENARIO_FILES: readonly ScenarioSource[] = [
   { file: 'music-folder-cache-step-read-only.ts', session: 'music-folder-cache', },
   { file: 'music-folder-cache-steps-kill-and-deleted-cache.ts', session: 'music-folder-cache', },
   { file: 'music-folder-cache-step-seven.ts', session: 'music-folder-cache', },
+  { file: 'music-folder-cache-step-private-cache.ts', session: 'music-folder-cache', },
 ];
 
 /**
@@ -201,10 +202,10 @@ await describe({
       },
     },),
     it({
-      name: 'declares 138 checks that run and 1 that is skipped as not injectable',
+      name: 'declares 140 checks that run and 1 that is skipped as not injectable',
       fn: async ({ expect, }) => {
         const declared = await allDeclared();
-        expect(declared.filter((entry,) => !entry.skipped,),).toHaveLength(138,);
+        expect(declared.filter((entry,) => !entry.skipped,),).toHaveLength(140,);
         expect(declared.filter((entry,) => entry.skipped,).map((entry,) => entry.id,).toSorted(),).toEqual([
           'double-shift/repeat',
         ],);

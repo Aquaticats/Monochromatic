@@ -347,6 +347,9 @@ and the run goes on with the next session instead of ending without a report.
   Step 7 deletes the hidden folder while the app runs
    and checks the list,
    playing and the window go on.
+  A no-carry-over step opens a fresh library on a device whose config folder holds an earlier version's private-cache files:
+   it checks every track is measured anew and the list comes from the music folder,
+   and its levels check fails clearly until re-measured levels land there.
   Each session gets its own scratch HOME,
    XDG folders and its own device folders,
    and the nested compositor's private bus with its recording notification service;
