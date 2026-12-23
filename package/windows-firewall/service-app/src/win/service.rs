@@ -499,7 +499,7 @@ fn service_main() {
         *guard = Some(event_sender.clone());
     }
     let (ready_sender, ready_receiver) = mpsc::channel::<()>();
-    let (done_sender, done_receiver) = mpsc::channel::<Result<(), String>>();
+    let (done_sender, mut done_receiver) = mpsc::channel::<Result<(), String>>();
     let _thread = std::thread::spawn(move || {
         let result: Result<(), String> =
             run_runtime(event_sender, event_receiver, Some(ready_sender));
@@ -535,10 +535,10 @@ fn service_main() {
                 }
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                error("the service runtime ended before it was ready");
-                crate::win::registry_start_failure::record_start_failure(
-                    "the service runtime ended before it was ready",
-                );
+                let message: String =
+                    crate::win::service_wait::runtime_end_message(&mut done_receiver);
+                error(&message);
+                crate::win::registry_start_failure::record_start_failure(&message);
                 report_failed_start(status_handle);
                 return;
             }
