@@ -55,6 +55,24 @@ mod command_line;
 /// Imports the command-line read and its path match.
 use self::command_line::note_command_line;
 
+/// The walk over every process by several threads.
+mod every_process;
+/// What:
+///     `read_every_process` reads every listed process and adds the answers up;
+///     `Listed` is one entry of its list,
+///     a process number and its folder.
+/// Why:
+///     The scan lists the table itself and leaves the reading to the threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readEveryProcess, type Listed } from './lean-proc-scan/every-process';
+/// ```
+use self::every_process::{
+    Listed,
+    read_every_process,
+};
+
 /// The suffix `/proc` appends to the link of a file that was unlinked while open.
 const DELETED_SUFFIX: &str = " (deleted)";
 
@@ -492,7 +510,7 @@ pub fn scan_processes(
             compared.push(resolved);
         }
     }
-    // What: the deadline is asked once before the reading starts, and once per process after it.
+    // What: the deadline is asked once before the reading starts, and before each process after it.
     // Why: a procfs holding no process would otherwise answer a proof it never made, and the state a pass reaches at the end of its
     // bound is the one every caller must read as "nothing is proven".
     //
@@ -514,18 +532,15 @@ pub fn scan_processes(
         report.table_not_read = true;
         return Some(report);
     };
+    // What: the loop lists the numbered entries of the table into `processes`, without reading any of them yet.
+    // Why: the threads that read them share one list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processes = entries.flatMap((e) => (isNumber(e.name) && +e.name !== skipPid ? [[+e.name, e.path]] : []))
+    // ```
+    let mut processes: Vec<Listed> = Vec::new();
     for entry in entries.flatten() {
-        // What: `deadline.passed()` answers nothing at all, which every caller reads as "nothing is proven about this path".
-        // Why: the processes this scan never reached are the uncertain part of the proof, and a scan that reported the ones it read
-        // would count a use it did not see as no use.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (deadline.passed()) return undefined;
-        // ```
-        if deadline.passed() {
-            return None;
-        }
         let name: String = entry.file_name().to_string_lossy().to_string();
         let Ok(pid) = name.parse::<i32>() else {
             continue;
@@ -533,43 +548,55 @@ pub fn scan_processes(
         if pid == skip_pid {
             continue;
         }
-        let path: PathBuf = entry.path();
+        processes.push((pid, entry.path()));
+    }
+    // What: the closure `|report, listed|` reads one process into `report`; `read_every_process` calls it from several threads.
+    // `&listed.1` borrows the second element of the pair, the process's folder.
+    // Why: the processes this scan never reached are the uncertain part of the proof, so the answer is nothing at all when the
+    // deadline passed before the last one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return readEveryProcess(processes, deadline, (report, [pid, path]) => { ... })
+    // ```
+    return read_every_process(&processes, deadline, |report, listed| {
+        let pid: i32 = listed.0;
+        let path: &Path = &listed.1;
         // A process that cannot show its working directory is classified: it either cannot hold a file or it is
         // the uncertainty the removal's proof line names.
         if fs::read_link(path.join("cwd")).is_err() {
-            note_without_entries(&mut report, proc_root, pid, &compared);
-            continue;
+            note_without_entries(report, proc_root, pid, &compared);
+            return;
         }
         report.scanned += 1;
         let namespace: Option<PathBuf> = fs::read_link(path.join("ns/mnt")).ok();
         if own_namespace.is_some() && namespace.is_some() && namespace != own_namespace {
             report.foreign_namespace += 1;
-            scan_foreign(&mut report, pid, &path, identities, &compared);
-            continue;
+            scan_foreign(report, pid, path, identities, &compared);
+            return;
         }
         if let Ok(target) = fs::read_link(path.join("cwd")) {
-            note_if_under(&mut report, pid, "cwd", target, &compared);
+            note_if_under(report, pid, "cwd", target, &compared);
         }
         if let Ok(target) = fs::read_link(path.join("exe")) {
-            note_if_under(&mut report, pid, "exe", target, &compared);
+            note_if_under(report, pid, "exe", target, &compared);
         }
         if let Ok(descriptors) = fs::read_dir(path.join("fd")) {
             for descriptor in descriptors.flatten() {
                 if let Ok(target) = fs::read_link(descriptor.path()) {
-                    note_if_under(&mut report, pid, "fd", target, &compared);
+                    note_if_under(report, pid, "fd", target, &compared);
                 }
             }
         }
         if let Ok(maps) = fs::read_to_string(path.join("maps")) {
             for line in maps.lines() {
                 if let Some(mapped) = map_path(line) {
-                    note_if_under(&mut report, pid, "map", mapped, &compared);
+                    note_if_under(report, pid, "map", mapped, &compared);
                 }
             }
         }
-        note_command_line(&mut report, pid, &path, &compared);
-    }
-    return Some(report);
+        note_command_line(report, pid, path, &compared);
+    });
 }
 
 /// What:
