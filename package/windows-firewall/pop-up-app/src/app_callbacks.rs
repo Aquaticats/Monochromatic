@@ -54,28 +54,34 @@ use std::time::Instant;
 
 /// Import the action button names and pointer guard.
 /// What:
-///     `crate::click_guard::ActionButton` names Allow and Block.
+///     `crate::click_guard` holds `ActionButton` and `ClickVerdict`.
 /// Why:
-///     Both action buttons share the prompt state but keep separate readiness.
+///     Both action buttons share the prompt state but keep separate readiness and verdicts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ActionButton } from './click_guard';
+/// import { ActionButton, ClickVerdict } from './click_guard';
 /// ```
-use crate::click_guard::ActionButton;
+use crate::click_guard::{
+    ActionButton,
+    ClickVerdict,
+};
 
-/// Import the click-source check.
+/// Import the click-source check and source value.
 /// What:
-///     `crate::input_source` reports the current message's origin,
-/// HARDWARE or other.
+///     `crate::input_source` reports the current message's device and origin,
+///     and `ClickSource` carries them into the verdict.
 /// Why:
-///     Every button and choice callback reads it first and marks non-hardware clicks accordingly.
+///     Every button and choice callback reads it first and applies the device and origin rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { current_click_source } from './input_source';
+/// import { ClickSource, current_click_source } from './input_source';
 /// ```
-use crate::input_source::current_click_source;
+use crate::input_source::{
+    ClickSource,
+    current_click_source,
+};
 
 /// Import the answer type stored by the finishing paths.
 /// What:
@@ -334,6 +340,156 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
         // ```
         handle_pointer(&block_pointer_shared, ActionButton::Block, inside, moving);
     });
+    // What: Share the record with Allow's pointer-down callback.
+    // Why: Touch and pen decide from the down-time and down-source.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const allowDownShared = shared;
+    // ```
+    let allow_down_shared = Rc::clone(shared);
+    // What: Register the Allow pointer-down callback.
+    // Why: Slint passes whether the press came as a touch event.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onAllowPointerDown((fromTouch) => handlePointerDown(allowDownShared, 'allow', fromTouch));
+    // ```
+    ui.on_allow_pointer_down(move |from_touch| {
+        // What: Record Allow's press with its device and origin.
+        // Why: The click verdict reads the down-time at release.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointerDown(allowDownShared, 'allow', fromTouch);
+        // ```
+        handle_pointer_down(&allow_down_shared, ActionButton::Allow, from_touch);
+    });
+    // What: Share the record with Allow's pointer-up callback.
+    // Why: A release ends the recorded press.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const allowUpShared = shared;
+    // ```
+    let allow_up_shared = Rc::clone(shared);
+    // What: Register the Allow pointer-up callback.
+    // Why: Slint reports the release after clicked has read the press.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onAllowPointerUp(() => handlePointerEnd(allowUpShared, 'allow'));
+    // ```
+    ui.on_allow_pointer_up(move || {
+        // What: Clear Allow's recorded press.
+        // Why: The contact ended.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointerEnd(allowUpShared, 'allow');
+        // ```
+        handle_pointer_end(&allow_up_shared, ActionButton::Allow);
+    });
+    // What: Share the record with Allow's pointer-cancel callback.
+    // Why: A cancelled contact must not leave a press behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const allowCancelShared = shared;
+    // ```
+    let allow_cancel_shared = Rc::clone(shared);
+    // What: Register the Allow pointer-cancel callback.
+    // Why: Slint reports a cancelled touch or mouse grab.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onAllowPointerCancel(() => handlePointerEnd(allowCancelShared, 'allow'));
+    // ```
+    ui.on_allow_pointer_cancel(move || {
+        // What: Clear Allow's recorded press.
+        // Why: The contact ended without a click.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointerEnd(allowCancelShared, 'allow');
+        // ```
+        handle_pointer_end(&allow_cancel_shared, ActionButton::Allow);
+    });
+    // What: Share the record with Block's pointer-down callback.
+    // Why: Touch and pen decide from the down-time and down-source.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const blockDownShared = shared;
+    // ```
+    let block_down_shared = Rc::clone(shared);
+    // What: Register the Block pointer-down callback.
+    // Why: Slint passes whether the press came as a touch event.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onBlockPointerDown((fromTouch) => handlePointerDown(blockDownShared, 'block', fromTouch));
+    // ```
+    ui.on_block_pointer_down(move |from_touch| {
+        // What: Record Block's press with its device and origin.
+        // Why: The click verdict reads the down-time at release.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointerDown(blockDownShared, 'block', fromTouch);
+        // ```
+        handle_pointer_down(&block_down_shared, ActionButton::Block, from_touch);
+    });
+    // What: Share the record with Block's pointer-up callback.
+    // Why: A release ends the recorded press.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const blockUpShared = shared;
+    // ```
+    let block_up_shared = Rc::clone(shared);
+    // What: Register the Block pointer-up callback.
+    // Why: Slint reports the release after clicked has read the press.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onBlockPointerUp(() => handlePointerEnd(blockUpShared, 'block'));
+    // ```
+    ui.on_block_pointer_up(move || {
+        // What: Clear Block's recorded press.
+        // Why: The contact ended.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointerEnd(blockUpShared, 'block');
+        // ```
+        handle_pointer_end(&block_up_shared, ActionButton::Block);
+    });
+    // What: Share the record with Block's pointer-cancel callback.
+    // Why: A cancelled contact must not leave a press behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const blockCancelShared = shared;
+    // ```
+    let block_cancel_shared = Rc::clone(shared);
+    // What: Register the Block pointer-cancel callback.
+    // Why: Slint reports a cancelled touch or mouse grab.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onBlockPointerCancel(() => handlePointerEnd(blockCancelShared, 'block'));
+    // ```
+    ui.on_block_pointer_cancel(move || {
+        // What: Clear Block's recorded press.
+        // Why: The contact ended without a click.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointerEnd(blockCancelShared, 'block');
+        // ```
+        handle_pointer_end(&block_cancel_shared, ActionButton::Block);
+    });
     // What: Share the record with the window close request handler.
     // Why: Closing the window becomes the countdown's Block answer.
     //
@@ -411,6 +567,77 @@ fn handle_pointer(
 }
 
 /// What:
+///     `fn handle_pointer_down(shared, button, from_touch_event)` records one button's press.
+/// Why:
+///     Touch and pen verdicts need the moment and origin of the contact down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handlePointerDown(shared: Shared, button: ActionButton, fromTouch: boolean): void
+/// ```
+fn handle_pointer_down(
+    shared: &Shared,
+    button: ActionButton,
+    from_touch_event: bool,
+) {
+    // What: Read Windows' source for the press message.
+    // Why: The press origin and device decide direct contact and permission.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = currentClickSource();
+    // ```
+    let source = current_click_source();
+    // What: Store the press entry for this button.
+    // Why: The click callback later reads its down-time and origin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // shared.recordPress(button, source, fromTouch);
+    // ```
+    shared.record_press(button, source, from_touch_event);
+    // What: Repaint the quiet readiness look.
+    // Why: Touch and pen do not create a hover rest, so the look stays settled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
+}
+
+/// What:
+///     `fn handle_pointer_end(shared, button)` clears one button's recorded press.
+/// Why:
+///     A release or cancel ends the contact and leaves no stale down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handlePointerEnd(shared: Shared, button: ActionButton): void
+/// ```
+fn handle_pointer_end(
+    shared: &Shared,
+    button: ActionButton,
+) {
+    // What: Clear the stored press.
+    // Why: The next click must record its own down-time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // shared.clearPress(button);
+    // ```
+    shared.clear_press(button);
+    // What: Repaint the quiet readiness look.
+    // Why: The look follows the current pointer and window state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
+}
+
+/// What:
 ///     `fn handle_allow(shared: &Shared)` turns a ready Allow click into an answer.
 /// Why:
 ///     A HARDWARE click is a person's answer;
@@ -430,29 +657,58 @@ fn handle_allow(shared: &Shared) {
     // const source = currentClickSource();
     // ```
     let source = current_click_source();
-    // What: Refuse the click until Allow has settled and the pointer rested on it by hardware movement.
-    // Why: A click meant for another window or a pointer placed by a program must not answer.
+    // What: Ask the guard whether Allow takes this click and for whom.
+    // Why: Touch and pen need only the settle while mouse and touchpad need the pointer rest.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!shared.buttonReady('allow', Instant.now())) return;
+    // const verdict = shared.buttonVerdict('allow', Instant.now(), source);
     // ```
-    if !shared.button_ready(ActionButton::Allow, Instant::now()) {
+    let verdict = shared.button_verdict(ActionButton::Allow, Instant::now(), source);
+    // What: Read the author origin from the verdict or ignore the click.
+    // Why: An ignored click leaves the window open and an answer carries the right author.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hardware = matchVerdict(verdict); if (hardware === undefined) return;
+    // ```
+    let hardware = match verdict {
         // What: Ignore the click while Allow is not ready.
         // Why: The window stays open for a real, deliberate click.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return;
+        // ClickVerdict.Ignore => return
         // ```
-        return;
-    }
+        ClickVerdict::Ignore => return,
+        // What: Use the verdict's hardware origin for the author.
+        // Why: Hardware becomes a person and other origins need permission.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ClickVerdict.Answer { hardware } => hardware
+        // ```
+        ClickVerdict::Answer {
+            hardware,
+        } => hardware,
+    };
+    // What: Pair the click's device with the verdict's author origin.
+    // Why: PromptState turns the hardware flag into person or needs-permission.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answerSource = { device: source.device, hardware };
+    // ```
+    let answer_source = ClickSource {
+        device: source.device,
+        hardware,
+    };
     // What: Build the answer from the current scope and duration.
     // Why: The click applies what the buttons show.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = shared.prompt.allow(source);
+    // const answer = shared.prompt.allow(answerSource);
     // ```
     let answer = {
         // What: Borrow the prompt state for the answer build.
@@ -468,9 +724,9 @@ fn handle_allow(shared: &Shared) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return state.allow(source);
+        // return state.allow(answerSource);
         // ```
-        state.allow(source)
+        state.allow(answer_source)
     };
     // What: Record the answer and stop the event loop.
     // Why: The question is finished.
@@ -500,29 +756,58 @@ fn handle_block(shared: &Shared) {
     // const source = currentClickSource();
     // ```
     let source = current_click_source();
-    // What: Refuse the click until Block has settled and the pointer rested on it by hardware movement.
-    // Why: A click meant for another window or a pointer placed by a program must not answer.
+    // What: Ask the guard whether Block takes this click and for whom.
+    // Why: Touch and pen need only the settle while mouse and touchpad need the pointer rest.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!shared.buttonReady('block', Instant.now())) return;
+    // const verdict = shared.buttonVerdict('block', Instant.now(), source);
     // ```
-    if !shared.button_ready(ActionButton::Block, Instant::now()) {
+    let verdict = shared.button_verdict(ActionButton::Block, Instant::now(), source);
+    // What: Read the author origin from the verdict or ignore the click.
+    // Why: An ignored click leaves the window open and an answer carries the right author.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hardware = matchVerdict(verdict); if (hardware === undefined) return;
+    // ```
+    let hardware = match verdict {
         // What: Ignore the click while Block is not ready.
         // Why: The window stays open for a real, deliberate click.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return;
+        // ClickVerdict.Ignore => return
         // ```
-        return;
-    }
+        ClickVerdict::Ignore => return,
+        // What: Use the verdict's hardware origin for the author.
+        // Why: Hardware becomes a person and other origins need permission.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ClickVerdict.Answer { hardware } => hardware
+        // ```
+        ClickVerdict::Answer {
+            hardware,
+        } => hardware,
+    };
+    // What: Pair the click's device with the verdict's author origin.
+    // Why: PromptState turns the hardware flag into person or needs-permission.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answerSource = { device: source.device, hardware };
+    // ```
+    let answer_source = ClickSource {
+        device: source.device,
+        hardware,
+    };
     // What: Build the Block answer from the current scope and duration.
     // Why: The click applies what the buttons show.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = shared.prompt.block(source);
+    // const answer = shared.prompt.block(answerSource);
     // ```
     let answer = {
         // What: Borrow the prompt state for the answer build.
@@ -538,9 +823,9 @@ fn handle_block(shared: &Shared) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return state.block(source);
+        // return state.block(answerSource);
         // ```
-        state.block(source)
+        state.block(answer_source)
     };
     // What: Record the answer and stop the event loop.
     // Why: The question is finished.
@@ -579,7 +864,7 @@ fn handle_scope_choice(shared: &Rc<Shared>) {
     // ```ts
     // if (source !== 'hardware') return;
     // ```
-    if source != crate::input_source::ClickSource::Hardware {
+    if !crate::click_guard::list_choice_accepts(source) {
         // What: Leave the choices closed for any other source.
         // Why: The owner permits only HARDWARE clicks for the choices.
         //
@@ -658,7 +943,7 @@ fn handle_time_choice(shared: &Rc<Shared>) {
     // ```ts
     // if (source !== 'hardware') return;
     // ```
-    if source != crate::input_source::ClickSource::Hardware {
+    if !crate::click_guard::list_choice_accepts(source) {
         // What: Leave the time list closed for any other source.
         // Why: The owner permits only HARDWARE clicks for the choices.
         //

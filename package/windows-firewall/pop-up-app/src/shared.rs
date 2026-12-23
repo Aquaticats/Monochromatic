@@ -95,9 +95,12 @@ use std::time::Instant;
 use crate::click_guard::{
     ActionButton,
     Arrival,
+    ClickVerdict,
     HoverState,
+    PressState,
     button_looks_ready,
-    button_ready,
+    click_verdict,
+    pointer_hover_applies,
 };
 
 /// Import the click source classification.
@@ -245,6 +248,26 @@ pub(crate) struct Shared {
     /// ```
     pub(crate) block_hover: Cell<Option<PointerEntry>>,
     /// What:
+    ///     `allow_press: Cell<Option<PressEntry>>` records Allow's last pointer-down.
+    /// Why:
+    ///     Touch and pen decide from the moment the contact came down.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // allowPress: PressEntry | null
+    /// ```
+    pub(crate) allow_press: Cell<Option<PressEntry>>,
+    /// What:
+    ///     `block_press: Cell<Option<PressEntry>>` records Block's last pointer-down.
+    /// Why:
+    ///     Touch and pen decide from the moment the contact came down.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // blockPress: PressEntry | null
+    /// ```
+    pub(crate) block_press: Cell<Option<PressEntry>>,
+    /// What:
     ///     `startup_failure: RefCell<Option<String>>` stores a failure to show the window.
     /// Why:
     ///     A window that was never seen must return an error instead of a countdown answer.
@@ -287,6 +310,49 @@ pub(crate) struct PointerEntry {
     /// // arrival: Arrival
     /// ```
     pub(crate) arrival: Arrival,
+}
+
+/// What:
+///     `struct PressEntry` stores one recorded pointer-down on an action button.
+/// Why:
+///     The click guard compares the down-time against the settle and reads the contact origin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PressEntry = { source: ClickSource; from_touch_event: boolean; down_at: Instant };
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PressEntry {
+    /// What:
+    ///     `source: ClickSource` is the device and origin reported at down.
+    /// Why:
+    ///     It tells touch from mouse and hardware from injected.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // source: ClickSource
+    /// ```
+    pub(crate) source: ClickSource,
+    /// What:
+    ///     `from_touch_event: bool` says whether Slint reported a non-zero touch finger id.
+    /// Why:
+    ///     Winit sends touch and pen through Touch events.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // from_touch_event: boolean
+    /// ```
+    pub(crate) from_touch_event: bool,
+    /// What:
+    ///     `down_at: Instant` is when the button press arrived.
+    /// Why:
+    ///     The window age at down decides the settle rule.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // down_at: Instant
+    /// ```
+    pub(crate) down_at: Instant,
 }
 
 /// What:
@@ -376,6 +442,8 @@ impl Shared {
         let shown_at = Cell::new(None);
         let allow_hover = Cell::new(None);
         let block_hover = Cell::new(None);
+        let allow_press = Cell::new(None);
+        let block_press = Cell::new(None);
         let startup_failure = RefCell::new(None);
         // What: Return the completed shared record.
         // Why: Callers capture this one value in every callback.
@@ -396,6 +464,8 @@ impl Shared {
             shown_at,
             allow_hover,
             block_hover,
+            allow_press,
+            block_press,
             startup_failure,
         };
     }
@@ -436,6 +506,23 @@ impl Shared {
         moving: bool,
         source: ClickSource,
     ) {
+        // What: Ignore pointer movement from touch and pen devices.
+        // Why: A finger or pen has no hover rest and must not leave a dimmed look behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!pointerHoverApplies(source)) return;
+        // ```
+        if !pointer_hover_applies(source) {
+            // What: Leave the hover cell untouched.
+            // Why: Only mouse and touchpad movement owns hover rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return;
+        }
         // What: Choose the hover cell belonging to the button.
         // Why: Allow and Block rest independently.
         //
@@ -588,21 +675,119 @@ impl Shared {
     }
 
     /// What:
-    ///     `fn button_ready(&self, button: ActionButton, now: Instant) -> bool` says whether a click may count.
+    ///     `fn record_press(&self, button, source, from_touch_event)` stores one button's pointer-down.
     /// Why:
-    ///     The click callbacks ask this before building any Allow or Block answer.
+    ///     Touch and pen decide from the down-time and down-source.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function buttonReady(button: ActionButton, now: Instant): boolean
+    /// function recordPress(button: ActionButton, source: ClickSource, fromTouch: boolean): void
     /// ```
-    pub(crate) fn button_ready(
+    pub(crate) fn record_press(
+        &self,
+        button: ActionButton,
+        source: ClickSource,
+        from_touch_event: bool,
+    ) {
+        // What: Choose the button's press cell.
+        // Why: Allow and Block track presses separately.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cell = button === 'allow' ? this.allowPress : this.blockPress;
+        // ```
+        let cell = match button {
+            // What: Use the Allow press cell.
+            // Why: Allow counts its own contacts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Allow => &self.allow_press,
+            // What: Use the Block press cell.
+            // Why: Block counts its own contacts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Block => &self.block_press,
+        };
+        // What: Store the new press entry.
+        // Why: The click callback later checks its down-time and origin.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // cell = { source, from_touch_event, down_at: Instant.now() };
+        // ```
+        cell.set(Some(PressEntry {
+            source,
+            from_touch_event,
+            down_at: Instant::now(),
+        }));
+    }
+
+    /// What:
+    ///     `fn clear_press(&self, button)` removes one button's recorded pointer-down.
+    /// Why:
+    ///     A release or cancel ends the contact,
+    ///     so no stale down remains.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function clearPress(button: ActionButton): void
+    /// ```
+    pub(crate) fn clear_press(
+        &self,
+        button: ActionButton,
+    ) {
+        // What: Clear the button's press cell.
+        // Why: A later click must record its own down.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // (button === 'allow' ? this.allowPress : this.blockPress) = null;
+        // ```
+        match button {
+            // What: Clear Allow's press.
+            // Why: The contact ended.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Allow => self.allow_press.set(None),
+            // What: Clear Block's press.
+            // Why: The contact ended.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Block => self.block_press.set(None),
+        }
+    }
+
+    /// What:
+    ///     `fn button_verdict(&self, button, now, source) -> ClickVerdict` asks the pure guard about one action click.
+    /// Why:
+    ///     The callbacks need one decision covering touch,
+    ///     pen,
+    ///     touchpad and mouse.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function buttonVerdict(button: ActionButton, now: Instant, source: ClickSource): ClickVerdict
+    /// ```
+    pub(crate) fn button_verdict(
         &self,
         button: ActionButton,
         now: Instant,
-    ) -> bool {
-        // What: Read the window age or fail when the window was never marked shown.
-        // Why: An unseen window's buttons must not count clicks.
+        source: ClickSource,
+    ) -> ClickVerdict {
+        // What: Read the window-visible moment or ignore when never shown.
+        // Why: Every device needs the window on screen.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -617,32 +802,32 @@ impl Shared {
             // Some(value) => value
             // ```
             Some(value) => value,
-            // What: Refuse readiness when the window was never shown.
-            // Why: No click can count before the window is on screen.
+            // What: Ignore the click when the window was never shown.
+            // Why: No action may count before the window is on screen.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // None => return false
+            // None => return ClickVerdict.Ignore
             // ```
-            None => return false,
+            None => return ClickVerdict::Ignore,
         };
         // What: Measure how long the window has been shown.
-        // Why: The settle rule compares this with one second.
+        // Why: The settle rule compares this age with one second.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const windowAge = now.durationSince(shown);
         // ```
         let window_age = now.saturating_duration_since(shown);
-        // What: Choose the button's stored hover entry.
-        // Why: Each button has its own pointer rest.
+        // What: Read the button's hover rest entry.
+        // Why: Mouse and touchpad need the rest.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const entry = button === 'allow' ? this.allowHover : this.blockHover;
+        // const hoverEntry = button === 'allow' ? this.allowHover : this.blockHover;
         // ```
-        let entry = match button {
-            // What: Read Allow's hover entry.
+        let hover_entry = match button {
+            // What: Read Allow's hover.
             // Why: Allow has its own pointer rest.
             //
             // In TS you'd write (pseudocode):
@@ -650,7 +835,7 @@ impl Shared {
             // Some(value) => value
             // ```
             ActionButton::Allow => self.allow_hover.get(),
-            // What: Read Block's hover entry.
+            // What: Read Block's hover.
             // Why: Block has its own pointer rest.
             //
             // In TS you'd write (pseudocode):
@@ -660,26 +845,66 @@ impl Shared {
             ActionButton::Block => self.block_hover.get(),
         };
         // What: Build the measured hover state for the guard.
-        // Why: The guard works on plain values without sharing cells.
+        // Why: The guard takes plain values.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const hover = entry ? { rested: now.durationSince(entry.started), arrival: entry.arrival } : undefined;
+        // const hover = hoverEntry ? { rested: now.durationSince(hoverEntry.started), arrival: hoverEntry.arrival } : undefined;
         // ```
-        let hover = entry.map(|value| {
+        let hover = hover_entry.map(|value| {
             return HoverState {
                 rested: now.saturating_duration_since(value.started),
                 arrival: value.arrival,
             };
         });
-        // What: Ask the guard whether both rules hold.
-        // Why: One pure function owns the thresholds and arrival check.
+        // What: Read the button's recorded pointer-down.
+        // Why: Touch and pen decide from the down-time and origin.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return buttonReady(windowAge, hover);
+        // const pressEntry = button === 'allow' ? this.allowPress : this.blockPress;
         // ```
-        return button_ready(window_age, hover);
+        let press_entry = match button {
+            // What: Read Allow's press.
+            // Why: Allow counts its own contacts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Allow => self.allow_press.get(),
+            // What: Read Block's press.
+            // Why: Block counts its own contacts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Block => self.block_press.get(),
+        };
+        // What: Build the press state with its window age at down.
+        // Why: The guard checks that the contact came down after the settle.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const press = pressEntry ? { device: pressEntry.source.device, hardware: pressEntry.source.hardware, from_touch_event: pressEntry.from_touch_event, down_window_age: pressEntry.down_at.durationSince(shown) } : undefined;
+        // ```
+        let press = press_entry.map(|value| {
+            return PressState {
+                device: value.source.device,
+                hardware: value.source.hardware,
+                from_touch_event: value.from_touch_event,
+                down_window_age: value.down_at.saturating_duration_since(shown),
+            };
+        });
+        // What: Ask the guard for the verdict.
+        // Why: One pure function owns the touch, pen, touchpad and mouse rules.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return clickVerdict(windowAge, source, hover, press);
+        // ```
+        return click_verdict(window_age, source, hover, press);
     }
 
     /// What:

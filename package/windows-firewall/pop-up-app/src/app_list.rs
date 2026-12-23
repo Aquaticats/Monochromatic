@@ -75,18 +75,15 @@ use crate::answer::DurationOption;
 
 /// Import the click-source check.
 /// What:
-///     `crate::input_source` gives the current click source and its hardware variant.
+///     `crate::input_source` gives the current click source.
 /// Why:
-///     A non-hardware click on a list row must not change the selection.
+///     A non-hardware click on a list row must not change the selection while a hardware touch tap does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { current_click_source, ClickSource } from './input_source';
+/// import { current_click_source } from './input_source';
 /// ```
-use crate::input_source::{
-    ClickSource,
-    current_click_source,
-};
+use crate::input_source::current_click_source;
 
 /// Import the shared logical geometry.
 /// What:
@@ -1162,7 +1159,7 @@ fn handle_item_clicked(
     // ```ts
     // if (source !== 'hardware') return;
     // ```
-    if source != ClickSource::Hardware {
+    if !crate::click_guard::list_choice_accepts(source) {
         // What: Leave the selection unchanged for a synthetic click.
         // Why: Injected input must not alter the answer's scope or time.
         //

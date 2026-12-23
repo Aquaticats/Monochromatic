@@ -81,7 +81,10 @@ use crate::answer::{
 /// ```ts
 /// import { ClickSource } from './input_source';
 /// ```
-use crate::input_source::ClickSource;
+use crate::input_source::{
+    ClickSource,
+    InputDevice,
+};
 
 /// What:
 ///     `fn outgoing_question` builds a fixed outgoing TCP question.
@@ -434,7 +437,7 @@ fn picking_rows_selects_scope_and_duration() {
     // ```ts
     // const answer = state.allow('hardware');
     // ```
-    let answer = state.allow(ClickSource::Hardware);
+    let answer = state.allow(ClickSource::hardware(InputDevice::Mouse));
     assert_eq!(
         answer,
         Answer {
@@ -486,14 +489,23 @@ fn hardware_clicks_are_people_and_other_clicks_need_permission() {
     // expect(state.allow('hardware').answeredBy).toBe('person');
     // ```
     assert_eq!(
-        state.allow(ClickSource::Hardware).answered_by,
+        state
+            .allow(ClickSource::hardware(InputDevice::Mouse))
+            .answered_by,
         AnsweredBy::Person
     );
     assert_eq!(
-        state.allow(ClickSource::Other).answered_by,
+        state
+            .allow(ClickSource::not_hardware(InputDevice::Mouse))
+            .answered_by,
         AnsweredBy::NeedsPermission
     );
-    assert_eq!(state.allow(ClickSource::Hardware).decision, Decision::Allow);
+    assert_eq!(
+        state
+            .allow(ClickSource::hardware(InputDevice::Mouse))
+            .decision,
+        Decision::Allow
+    );
     // What: Check Block from hardware and from another source.
     // Why: Block follows the same hardware-only rule as Allow.
     //
@@ -502,14 +514,23 @@ fn hardware_clicks_are_people_and_other_clicks_need_permission() {
     // expect(state.block('hardware').answeredBy).toBe('person');
     // ```
     assert_eq!(
-        state.block(ClickSource::Hardware).answered_by,
+        state
+            .block(ClickSource::hardware(InputDevice::Mouse))
+            .answered_by,
         AnsweredBy::Person
     );
     assert_eq!(
-        state.block(ClickSource::Other).answered_by,
+        state
+            .block(ClickSource::not_hardware(InputDevice::Mouse))
+            .answered_by,
         AnsweredBy::NeedsPermission
     );
-    assert_eq!(state.block(ClickSource::Hardware).decision, Decision::Block);
+    assert_eq!(
+        state
+            .block(ClickSource::hardware(InputDevice::Mouse))
+            .decision,
+        Decision::Block
+    );
 }
 
 /// What:
@@ -699,7 +720,7 @@ fn udp_port_scope_keeps_udp_protocol() {
     let udp = parse_line(udp_line).expect("udp question parses");
     let mut state = PromptState::new(udp);
     state.pick_scope(1);
-    let answer = state.allow(ClickSource::Hardware);
+    let answer = state.allow(ClickSource::hardware(InputDevice::Mouse));
     assert_eq!(
         crate::answer::to_json(&answer),
         r#"{"decision":"allow","duration":"until-restart","scope":{"kind":"program-port","port":5353,"protocol":"udp"},"answered_by":"person"}"#

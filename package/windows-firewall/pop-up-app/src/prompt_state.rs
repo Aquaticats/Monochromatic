@@ -981,7 +981,7 @@ fn author_for(source: ClickSource) -> AnsweredBy {
     // ```ts
     // if (source === 'hardware') return 'person';
     // ```
-    if source == ClickSource::Hardware {
+    if source.hardware {
         // What: Return the person author mark for a hardware click.
         // Why: The service may apply this answer without asking Windows again.
         //

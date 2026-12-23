@@ -14,6 +14,9 @@ component ActionFace inherits Rectangle {
     in property <bool> ready;
     callback activated;
     callback pointer-activity(bool, bool);
+    callback pointer-down(bool);
+    callback pointer-up();
+    callback pointer-cancel();
 
     height: 48px;
     opacity: root.ready ? 1.0 : 0.55;
@@ -62,7 +65,13 @@ component ActionFace inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: root.ready ? MouseCursor.pointer : MouseCursor.default;
         pointer-event(event) => {
-            if event.kind == PointerEventKind.move {
+            if event.kind == PointerEventKind.down {
+                root.pointer-down(event.touch-finger-id != 0);
+            } else if event.kind == PointerEventKind.up {
+                root.pointer-up();
+            } else if event.kind == PointerEventKind.cancel {
+                root.pointer-cancel();
+            } else if event.kind == PointerEventKind.move {
                 root.pointer-activity(true, true);
             }
         }
@@ -144,6 +153,12 @@ export component PopUp inherits Window {
     callback time-clicked();
     callback allow-pointer(bool, bool);
     callback block-pointer(bool, bool);
+    callback allow-pointer-down(bool);
+    callback block-pointer-down(bool);
+    callback allow-pointer-up();
+    callback block-pointer-up();
+    callback allow-pointer-cancel();
+    callback block-pointer-cancel();
 
     title: root.window-title;
     width: 440px;
@@ -241,6 +256,9 @@ export component PopUp inherits Window {
         dark: root.dark;
         ready: root.allow-ready;
         pointer-activity(inside, moving) => { root.allow-pointer(inside, moving); }
+        pointer-down(from-touch) => { root.allow-pointer-down(from-touch); }
+        pointer-up => { root.allow-pointer-up(); }
+        pointer-cancel => { root.allow-pointer-cancel(); }
         activated => { root.allow-clicked(); }
     }
 
@@ -253,6 +271,9 @@ export component PopUp inherits Window {
         dark: root.dark;
         ready: root.block-ready;
         pointer-activity(inside, moving) => { root.block-pointer(inside, moving); }
+        pointer-down(from-touch) => { root.block-pointer-down(from-touch); }
+        pointer-up => { root.block-pointer-up(); }
+        pointer-cancel => { root.block-pointer-cancel(); }
         activated => { root.block-clicked(); }
     }
 }

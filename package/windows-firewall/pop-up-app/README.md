@@ -94,17 +94,33 @@ the reason is on standard error and no answer is written.
   not a frozen number.
   Closing the window answers Block as the countdown's end.
   At zero the window answers Block with the chosen time and scope.
-- Allow and Block take a click only when the window has been on screen for one second
+- Allow and Block take a mouse or touchpad click only when the window has been on screen for one second
   and the pointer has rested on that button for 400 ms.
   Until then both buttons look quiet and dimmed,
   and a hovered button stays dim until a click would count.
-- Only clicks whose Windows input source is `HARDWARE` count.
+- Touch and pen from a hardware device are direct contact:
+  the pointer rest and arrival rules do not apply,
+  but the window must have been on screen for one second,
+  and for touch the finger must come down on the button after that second,
+  not before.
+  A pen tip counts the same way.
+  A touchpad moves the pointer and stays under the mouse rule.
+  Windows can turn touch into mouse messages;
+  those messages are still treated as touch from their device kind and HARDWARE origin,
+  not as injected.
+  Touch and pen never leave a hover rest,
+  so a button does not stay dimmed after a finger leaves.
+- Only input whose Windows input origin is `HARDWARE` counts.
   A click on `Allow` or `Block` from another source returns the same answer
   marked `needs_permission` instead of `person`.
   A non-hardware click on a choice button or a list row is ignored.
   The pointer must also have reached the button by movement Windows calls `HARDWARE`;
   a program that calls `SetCursorPos` onto `Allow` before a click elsewhere does not make the button ready.
-  What stays possible:
+- Touch and pen work on the choice buttons and on both list rows like a mouse click,
+  and a list that does not fit scrolls when dragged by finger.
+  An injected touch from `InjectTouchInput` is reported by Windows as `INJECTED`,
+  so on `Allow` or `Block` it answers `needs_permission` and on the choices it is ignored.
+- What stays possible:
   a program that draws over the window can put a look-alike control or an overlay over it and capture a real click;
   the click-source and pointer-arrival checks only see the window's own input and cannot tell that another program drew on top.
 - The window follows Windows' light or dark app setting.
@@ -161,6 +177,12 @@ On Windows Server 2025 Standard Evaluation in a four-vCPU virtual machine:
 
 ## Limits
 
+- Real touch hardware was not shown in the throwaway Windows Server 2025 virtual machine:
+  `virtio-multitouch` attached but its Windows driver failed to start with `CM_PROB_FAILED_START`,
+  and a USB Wacom tablet appeared as a HID digitizer but the host pointer events did not produce a contact.
+  Windows `InjectTouchInput` was tested instead:
+  it is reported as `INJECTED` and needs permission on `Allow` or `Block`.
+  A real finger tap is not verified.
 - The service that starts the window and applies the answer is a separate piece.
 - The choice list window is created when a list is first opened.
 - On a short screen the time list is capped to the work area and scrolls with the mouse wheel or a drag.
