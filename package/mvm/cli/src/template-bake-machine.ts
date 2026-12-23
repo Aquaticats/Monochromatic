@@ -67,7 +67,7 @@ const BAKE_NAME_TRAILING_PARTS = 2;
 /**
  Returned for a name no template bake gave its machine.
  */
-const NOT_A_BAKE_MACHINE: unique symbol = Symbol('not the name of a template bake machine',);
+const NOT_A_BAKE_MACHINE: unique symbol = Symbol('name lacking the image, baking process and random suffix of a template bake',);
 
 /**
  Process number a bake machine's name carries.

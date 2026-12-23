@@ -426,6 +426,25 @@ async function definedDomains(state: string,): Promise<readonly string[]> {
 }
 
 /**
+ Marks a bake as ended, however it ends; its own failure reaches the case where
+ the case awaits it.
+
+ @param bake - the bake watched
+
+ @param settled - marked once the bake ended
+ */
+async function markWhenEnded({
+  bake,
+  settled,
+}: {
+  readonly bake: Promise<string>;
+  readonly settled: { done: boolean; };
+},): Promise<void> {
+  await Promise.allSettled([bake,],);
+  settled.done = true;
+}
+
+/**
  Waits until a bake's conversion is held, and fails at once when the bake ended first.
 
  @param held - file the held conversion makes
@@ -440,17 +459,16 @@ async function untilHeld({
   readonly held: string;
 },): Promise<void> {
   /**
-   Whether the bake settled, which it must not before its conversion is released.
+   Whether the bake ended, which it must not before its conversion is released.
    */
   const settled = { done: false, };
   /**
-   Marks the bake settled; its own failure reaches the case where the case awaits it.
+   Ends with the bake.
    */
-  const watch = async function watchBake(): Promise<void> {
-    await Promise.allSettled([bake,],);
-    settled.done = true;
-  };
-  const watching = watch();
+  const watching = markWhenEnded({
+    bake,
+    settled,
+  },);
   /**
    Latest moment the conversion may be reached.
    */
@@ -553,6 +571,48 @@ async function endedProcessId(): Promise<number> {
   if (child.pid === undefined)
     throw new Error('the process that was to end never started',);
   return child.pid;
+}
+
+/**
+ A process that runs until its scope ends, standing for a bake that is running.
+
+ @returns its number, and its end when disposed
+ */
+function runningProcess(): AsyncDisposable & { readonly pid: number; } {
+  /**
+   A process that waits for its input to close.
+   */
+  const child = spawn(
+    process.execPath,
+    [
+      '--eval',
+      'process.stdin.resume()',
+    ],
+    {
+      stdio: [
+        'pipe',
+        'ignore',
+        'ignore',
+      ],
+    },
+  );
+  if (child.pid === undefined)
+    throw new Error('the process that was to keep running never started',);
+  return {
+    pid: child.pid,
+    async [Symbol.asyncDispose](): Promise<void> {
+      /**
+       Settles when the process ended.
+       */
+      const exited = once(
+        child,
+        'exit',
+      );
+      child.stdin
+        .end();
+      await exited;
+    },
+  };
 }
 
 /**
@@ -674,22 +734,9 @@ await describe({
              */
             const gone = await endedProcessId();
             /**
-             A process that runs until its input closes, standing for a running bake.
+             Stands for a bake that is running.
              */
-            const running = spawn(
-              process.execPath,
-              [
-                '--eval',
-                'process.stdin.resume()',
-              ],
-              {
-                stdio: [
-                  'pipe',
-                  'ignore',
-                  'ignore',
-                ],
-              },
-            );
+            await using running = runningProcess();
             /**
              A killed bake's machine, one that died before defining its machine,
              a running bake's machine, and guests a person made.
@@ -733,17 +780,7 @@ await describe({
               prepared.held,
               '',
             );
-            try {
-              await ensureLinuxTemplate(SECOND_LINUX,);
-            }
-            finally {
-              running.stdin
-                .end();
-              await once(
-                running,
-                'exit',
-              );
-            }
+            await ensureLinuxTemplate(SECOND_LINUX,);
             expect((await readdir(VMS_DIR,)).toSorted(),).toStrictEqual([
               inUse,
               guest,
