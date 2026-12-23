@@ -28,16 +28,19 @@
 /// ```
 use std::collections::HashSet;
 /// What:
-/// `use std::path::{Path, PathBuf};` imports two path types:
-/// `Path`,
-/// a borrowed read-only view of a path,
-/// and `PathBuf`,
-/// an owned and growable path.
-/// Siblings:
-/// `&str` and `String` are the text-only counterparts,
-/// which cannot hold file names that are not valid UTF-8.
+/// `use std::collections::HashMap;` imports the key-to-value table (TypeScript's `Map`).
 /// Why:
-/// the methods look at a root they are lent (`&Path`) and keep paths they own (`PathBuf`).
+/// the asking thread hands over the size and time it read for each file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Map is global in TypeScript; nothing to import.
+/// ```
+use std::collections::HashMap;
+/// What:
+/// `use std::path::{Path, PathBuf};` imports a borrowed path view and an owned path.
+/// Why:
+/// the methods look at a root they are lent and keep paths they own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,21 +67,31 @@ use std::path::{
 use std::sync::Arc;
 
 /// What:
-/// `use crate::change_plan::{Plan, apply_plan, plan_changes};` imports one type and two functions from
+/// `use crate::folder_question::DriveNow;` imports what the asking thread found about single files.
+/// Why:
+/// both ways of applying an answer take it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type DriveNow } from "./folder_question";
+/// ```
+use crate::folder_question::DriveNow;
+
+/// What:
+/// `use crate::change_plan::{Plan, apply_plan};` imports one type and one function from
 /// `src/change_plan.rs`.
 /// `crate::` means "from the root of this crate",
 /// and the braces import several names in one line.
 /// Why:
-/// the refresh plans the queue edits from named paths and applies them.
+/// the refresh applies the queue edits planned from named paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Plan, applyPlan, planChanges } from "./change_plan";
+/// import { type Plan, applyPlan } from "./change_plan";
 /// ```
 use crate::change_plan::{
     Plan,
     apply_plan,
-    plan_changes,
 };
 /// What:
 /// `use crate::change_set::Change;` imports the "paths or everything" enum.
@@ -111,16 +124,6 @@ use crate::command::Update;
 /// ```
 use crate::controller::Controller;
 /// What:
-/// `use crate::disk_view::RealDisk;` imports the file-system implementation of the `Disk` trait.
-/// Why:
-/// the planner asks the real disk about each named path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RealDisk } from "./disk_view";
-/// ```
-use crate::disk_view::RealDisk;
-/// What:
 /// `use crate::measure::spawn_queue_measurement;` imports the function that starts a background measurement sweep.
 /// Why:
 /// a refresh ends by measuring the files that changed.
@@ -130,22 +133,6 @@ use crate::disk_view::RealDisk;
 /// import { spawnQueueMeasurement } from "./measure";
 /// ```
 use crate::measure::spawn_queue_measurement;
-/// What:
-/// `use crate::scan_stream::{BatchListener, FolderEntry, scan_streaming};` imports the folder walk that reports each
-/// folder's own listing metadata while it walks.
-/// Why:
-/// a full rescan reuses the size and time the walk already read for every track,
-/// so the cache actor compares them with its catalog instead of statting each track again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type BatchListener, type FolderEntry, scanStreaming } from "./scan_stream";
-/// ```
-use crate::scan_stream::{
-    BatchListener,
-    FolderEntry,
-    scan_streaming,
-};
 /// What:
 /// `use crate::refresh_coalescer::{Files, Launch, Work};` imports three types from `src/refresh_coalescer.rs`:
 /// the files a sweep looks at,
@@ -195,76 +182,6 @@ use crate::sweep_report::SweepJob;
 use crate::walk_order::locate;
 
 /// What:
-/// `struct RescanListingReporter` receives each folder's listing during a full rescan walk and queues its page rows
-/// to the cache actor.
-/// Why:
-/// the rescan walk already read every file's size and time;
-/// forwarding them lets the actor compare its catalog without a stat per track.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class RescanListingReporter implements BatchListener {
-///   constructor(private root: string, private cache: CacheHandle) {}
-///   onBatch(_batch: string[]): void {}
-///   onFolderComplete(folder: string, entries: FolderEntry[]): void {
-///     const chunks = pageListingChunksForFolder(this.root, folder, entries);
-///     if (chunks.length > 0) this.cache.addRescanListing(chunks);
-///   }
-/// }
-/// ```
-struct RescanListingReporter<'a> {
-    /// Root the listing rows' folder components are relative to.
-    root: &'a Path,
-    /// Cache handle that receives the rescan listing chunks.
-    cache: &'a crate::peakcache::CacheHandle,
-    /// Every audio file the walk saw,
-    /// for the library facts.
-    changed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
-    /// Whether every folder was listed without an error.
-    ended_without_error: bool,
-}
-
-/// `RescanListingReporter` receives the rescan walk's folder completions.
-impl BatchListener for RescanListingReporter<'_> {
-    /// Report one batch of found paths;
-    /// a rescan reports no batches.
-    fn on_batch(
-        &mut self,
-        _batch: &[PathBuf],
-    ) {}
-
-    /// Queue one completed folder's page listing rows for the cache actor.
-    fn on_folder_complete(
-        &mut self,
-        folder: &Path,
-        entries: &[FolderEntry],
-    ) {
-        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(self.root, folder, entries);
-        if !chunks.is_empty() {
-            self.cache.add_rescan_listing(chunks);
-        }
-        for entry in entries {
-            let Some(relative) = crate::music_folder_library_service::path_below_root(self.root, &entry.path) else {
-                continue;
-            };
-            self.changed.push(truepeak_core::facts_of_a_library::ObservedFile {
-                path: relative,
-                size: entry.size,
-                time_nanos: entry.mtime_ns,
-            });
-        }
-    }
-
-    /// Record that a folder below the opened one could not be listed.
-    fn on_folder_unreadable(
-        &mut self,
-        _folder: &Path,
-    ) {
-        self.ended_without_error = false;
-    }
-}
-
-/// What:
 /// `impl Controller { ... }` opens a block of methods for the `Controller` struct.
 /// A struct holds data,
 /// and one type may have several `impl` blocks,
@@ -306,127 +223,36 @@ impl Controller {
     ) {
         self.music_folder_start.rescan_generation =
             self.music_folder_start.rescan_generation.wrapping_add(1);
-        // What:     `let Change::Paths(dirty) = change else { ...; return; };` is a `let ... else`. It matches `change` against
-        //           the `Paths` case of the enum and, when it fits, names the set inside it `dirty`; when `change` is
-        //           `Everything` the `else` block runs and must leave the function.
-        // Why:      "Everything" has no paths to plan, so it goes to the full rescan, and the rest of the method can rely
-        //           on `dirty`.
-        // Gotcha:   `change` is moved into the pattern here; after the line it cannot be used by name.
+        // What:     `self.ask_what_changed(change);` hands the change to the question asked on a thread of its own
+        //           (`src/controller_folder_questions.rs`).
+        // Why:      finding out what the named paths hold now asks the drive, which can take minutes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (change.kind !== "paths") { logger.info(...); this.rescanEverything(); return; }
-        // const dirty = change.paths;
+        // this.askWhatChanged(change);
         // ```
-        let Change::Paths(dirty) = change else {
-            // What:     `tracing::info!("...");` writes an info-level log line with no fields. `tracing::info!` is a macro
-            //           (the `!` marks code that expands at compile time).
-            // Why:      The repo logs every branch decision; this one explains the full rescan.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // logger.info("the watcher lost events; every track is looked at");
-            // ```
-            tracing::info!("the watcher lost events; every track is looked at");
-            // What:     `self.rescan_everything();` calls the method defined later in this block; `self` carries the
-            //           exclusive borrow along.
-            // Why:      Lost events cannot be turned into paths.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.rescanEverything();
-            // ```
-            self.rescan_everything();
-            // What:     `return;` leaves the method with no value (its return type is `()`, Rust's empty value, close to `void`).
-            // Why:      The full rescan did all the work.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return;
-            // ```
-            return;
-        };
-        // What:     `let Some(root) = self.source_root.clone() else { ...; return; };` is a `let ... else` over an `Option`.
-        //           `self.source_root` is an `Option<PathBuf>` (Rust's `PathBuf | null`: `Some(path)` or `None`); `.clone()`
-        //           copies the path out so that `root` does not keep the controller borrowed; `Some(root)` binds the path
-        //           when there is one, and the `else` block runs when there is none.
-        // Why:      Without an opened folder there is nothing to refresh. The copy lets the method change other controller
-        //           fields while it holds `root`.
-        // Gotcha:   `.clone()` here is a real copy of the path text, not a second reference to the same string.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const root = this.sourceRoot; if (root == null) { logger.debug(...); return; }
-        // ```
+        self.ask_what_changed(change);
+    }
+
+    /// Edit the queue by a plan made against the list as it stands now.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// applyPlannedChanges(plan: Plan, observed: Map<string, Stamp>, drive: DriveNow): void
+    /// ```
+    pub(crate) fn apply_planned_changes(
+        &mut self,
+        plan: Plan,
+        observed: &HashMap<PathBuf, (u64, i128)>,
+        drive: DriveNow,
+    ) {
         let Some(root) = self.source_root.clone() else {
-            // What:     `tracing::debug!("...");` writes a debug-level log line with no fields.
-            // Why:      A change with no open folder is unexpected but harmless, so the line explains the early exit.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // logger.debug("a change was reported with no folder open; ignored");
-            // ```
-            tracing::debug!("a change was reported with no folder open; ignored");
             return;
         };
-        // What:     `tracing::debug!(named = dirty.len(), "...");` writes a debug line with one named field. `dirty.len()` is
-        //           the count of distinct named paths, a `usize` (the unsigned integer wide enough to index memory;
-        //           siblings: `u32`, `u64`).
-        // Why:      The size of the burst explains the cost of what follows.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // logger.debug({ named: dirty.size }, "the watcher named changed paths");
-        // ```
-        tracing::debug!(named = dirty.len(), "the watcher named changed paths");
-        // What:     `if !root.is_dir() { self.rescan_everything(); return; }` asks the file system whether the root is still a
-        //           folder. The leading `!` is "not", as in TypeScript.
-        // Why:      A root that is gone or replaced by a file cannot be planned against, so the full rescan decides what
-        //           the library holds now.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!isDirectory(root)) { this.rescanEverything(); return; }
-        // ```
-        if !root.is_dir() {
-            self.rescan_everything();
-            return;
-        }
-        // What:     `let started: std::time::Instant = std::time::Instant::now();` reads the monotonic clock. `Instant` is a
-        //           point on a clock that only moves forward (siblings: `SystemTime` is wall-clock time and can jump). The
-        //           path `std::time::Instant` is spelled in full because no `use` imported it.
-        // Why:      The log below reports how long planning, editing and settling took.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const started: number = performance.now();
-        // ```
+        // The time the edit and the selection take, for the log line.
         let started: std::time::Instant = std::time::Instant::now();
-        // What:     `let plan: Plan = plan_changes(self.queue.tracks(), &root, &dirty, &RealDisk);` asks the planner what to do.
-        //           Every argument is lent with `&` (a read-only borrow, "I only look"): `self.queue.tracks()` already answers
-        //           a borrowed slice, `&root` and `&dirty` borrow the local values, and `&RealDisk` borrows a fresh value of
-        //           the unit struct that carries the real file-system answers.
-        // Why:      The planner needs only to read the queue, the root and the set, and must not take them, because they are
-        //           used again below.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const plan: Plan = planChanges(this.queue.tracks(), root, dirty, new RealDisk());
-        // ```
-        let disk = RealDisk::new();
-        let plan: Plan = plan_changes(self.queue.tracks(), &root, &dirty, &disk);
-        // What:     `let planned: std::time::Duration = started.elapsed();` measures the time since `started`. `Duration` is a
-        //           span of time (siblings: `Instant` is a point, not a span).
-        // Why:      It is the planning time for the log line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const planned: number = performance.now() - started;
-        // ```
-        let planned: std::time::Duration = started.elapsed();
-        // What:     Build the facts changes from the same refresh plan and observed metadata.
-        // Why:      one look serves both the queue edit and the facts, off the disk and only for audio files.
-        self.submit_plan_facts(&root, &plan, &disk);
+        // `&plan` and `observed` are lent: the facts read them and keep nothing.
+        self.submit_plan_facts(&root, &plan, observed);
         // What:     `let selected_path: Option<PathBuf> = self.queue.current_path().cloned();` reads the selected track's path as
         //           an owned copy. `current_path()` answers `Option<&PathBuf>` (an optional borrow), and `.cloned()` turns it
         //           into `Option<PathBuf>` by copying the path when there is one.
@@ -479,15 +305,14 @@ impl Controller {
             // ```
             self.settle_selection(&root, selected_path.clone());
             // What:     `tracing::debug!(planned_us = planned.as_micros(), edited_us = ..., settled_us = ..., "...");` writes a
-            //           debug line with three named fields. `.as_micros()` turns a `Duration` into whole microseconds.
-            // Why:      The three timings show where a refresh spent its time.
+            //           debug line with two named fields. `.as_micros()` turns a `Duration` into whole microseconds.
+            // Why:      The two timings show where applying a refresh spent its time.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // logger.debug({ plannedUs, editedUs, settledUs }, "the list was edited");
+            // logger.debug({ editedUs, settledUs }, "the list was edited");
             // ```
             tracing::debug!(
-                planned_us = planned.as_micros(),
                 edited_us = edited.as_micros(),
                 settled_us = started.elapsed().as_micros(),
                 "the list was edited"
@@ -503,14 +328,15 @@ impl Controller {
         // if (selectedPath != null && plan.touched.includes(selectedPath)) {
         // ```
         if matches!(selected_path.as_ref(), Some(selected) if plan.touched.contains(selected)) {
-            // What:     `self.reload_current_when_its_file_changed();` calls the method of `controller_reload.rs`.
+            // What:     `self.reload_if_replaced(drive.loaded);` calls the method of `controller_reload.rs` with the version
+            //           the asking thread read.
             // Why:      It swaps in the new file at the same position.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.reloadCurrentWhenItsFileChanged();
+            // this.reloadIfReplaced(drive.loaded);
             // ```
-            self.reload_current_when_its_file_changed();
+            self.reload_if_replaced(drive.loaded);
         }
         // What:     `let announce: HashSet<PathBuf> = plan.added.into_iter().collect();` turns the plan's added list into a set.
         //           `.into_iter()` walks the list by value (consuming `plan.added`, so the paths are moved, not copied), and
@@ -542,15 +368,15 @@ impl Controller {
             .into_iter()
             .chain(announce.iter().cloned())
             .collect();
-        // What:     `check.extend(self.recorded_failures());` adds the paths that failed to decode in a previous pass. `.extend(list)` takes
+        // What:     `check.extend(self.failures_still_there(&drive.vanished));` adds the paths that failed to decode in a previous pass. `.extend(list)` takes
         //           any sequence by value and inserts each item.
         // Why:      D113: a failed decode is retried at the next library change, whichever file changed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const p of this.recordedFailures()) check.add(p);
+        // for (const p of this.failuresStillThere(drive.vanished)) check.add(p);
         // ```
-        check.extend(self.recorded_failures());
+        check.extend(self.failures_still_there(&drive.vanished));
         // What:     `self.request_refresh(Work::Files(Files { check, announce }));` asks for a refresh sweep of these files.
         //           `Files { check, announce }` builds a record, and a field written as a bare name (`check`, `announce`) is
         //           shorthand for `check: check`. `Work::Files(...)` wraps it in the `Files` case of the `Work` enum, a tagged
@@ -568,8 +394,8 @@ impl Controller {
     }
 
     /// What:
-    /// `pub(crate) fn rescan_everything(&mut self)` walks the Source Root again,
-    /// replaces the queue when the list differs,
+    /// `pub(crate) fn rescan_everything(&mut self)` asks for a walk of the Source Root on a thread of its own;
+    /// `apply_walk` then replaces the queue when the list differs,
     /// and refreshes every track.
     /// Why:
     /// the fallback when the watcher lost events or a registration just ended:
@@ -581,52 +407,52 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// rescanEverything(): void { const fresh = expandPaths([root]); if (equal(fresh, tracks)) { refreshAll(); return; } setTracks(fresh); settle(); sweepAll(); }
+    /// rescanEverything(): void { this.askWhatChanged({ kind: "everything" }); }  // applyWalk() takes the answer
     /// ```
     pub(crate) fn rescan_everything(&mut self) {
         self.music_folder_start.rescan_generation =
             self.music_folder_start.rescan_generation.wrapping_add(1);
-        // What:     `let Some(root) = self.source_root.clone() else { ...; return; };` is the same `let ... else` as in
-        //           `handle_source_changed`: it copies the optional root and leaves when there is none.
+        // What:     `.is_none()` asks whether the optional root is empty, like `=== undefined`.
         // Why:      Without an opened folder there is nothing to walk.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const root = this.sourceRoot; if (root == null) return;
+        // if (this.sourceRoot == null) return;
         // ```
-        let Some(root) = self.source_root.clone() else {
-            // What:     The same debug log call as in `handle_source_changed`, with the message of this method.
-            // Why:      The exit is explained in the log.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // logger.debug("a rescan was requested with no folder open; ignored");
-            // ```
+        if self.source_root.is_none() {
             tracing::debug!("a rescan was requested with no folder open; ignored");
             return;
+        }
+        // What:     `Change::Everything` is the change that names no path; asking it walks the whole folder on a thread.
+        // Why:      A walk of a network drive can take minutes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.askWhatChanged({ kind: "everything" });
+        // ```
+        self.ask_what_changed(Change::Everything);
+    }
+
+    /// Take a finished walk of the whole folder into the queue as it stands now.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// applyWalk(fresh: string[], observed: ObservedFile[], chunks: PageListingChunk[], drive: DriveNow): void
+    /// ```
+    pub(crate) fn apply_walk(
+        &mut self,
+        fresh: Vec<PathBuf>,
+        observed_files: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
+        chunks: Vec<crate::peakcache::pages::PageListingChunk>,
+        drive: DriveNow,
+    ) {
+        let Some(root) = self.source_root.clone() else {
+            return;
         };
-        // What:     `tracing::info!(root = %root.display(), "...");` writes an info line with one named field. `%` asks for the
-        //           human-readable (`Display`) text, and `.display()` gives a path such a text, because a path has no built-in one.
-        // Why:      A full walk is expensive enough to deserve an info line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // logger.info({ root }, "the folder is walked again and every track is refreshed");
-        // ```
-        tracing::info!(root = %root.display(), "the folder is walked again and every track is refreshed");
-        // What:     Walk the root with `scan_streaming` and a `RescanListingReporter` that forwards each folder's
-        //           listing metadata to the cache actor, then returns every audio path in queue order.
-        // Why:      The walk is the source of truth for what the folder holds now, and its listing metadata lets the
-        //           actor compare catalog rows without statting each track again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const reporter = new RescanListingReporter(root, this.peaks);
-        // const fresh = scanStreaming(root, Number.MAX_SAFE_INTEGER, reporter);
-        // ```
-        let mut reporter = RescanListingReporter { root: &root, cache: &self.peaks, changed: Vec::new(), ended_without_error: true };
-        let fresh: Vec<PathBuf> = scan_streaming(&root, usize::MAX, &mut reporter);
-        let observed_files: Vec<truepeak_core::facts_of_a_library::ObservedFile> = std::mem::take(&mut reporter.changed);
+        // The walk's page rows reach the cache here, so a walk of a closed folder adds none.
+        if !chunks.is_empty() {
+            self.peaks.add_rescan_listing(chunks);
+        }
         // What:     `if fresh.as_slice() == self.queue.tracks() { ... }` compares the two lists. `.as_slice()` views the `Vec` as
         //           a borrowed slice `&[PathBuf]`, the type `tracks()` answers, and `==` compares the slices element by
         //           element, as `JSON.stringify` equality would, not by identity.
@@ -638,14 +464,14 @@ impl Controller {
         // if (equalArrays(fresh, this.queue.tracks())) {
         // ```
         if fresh.as_slice() == self.queue.tracks() {
-            // What:     `self.reload_current_when_its_file_changed();` swaps in the selected file if it was replaced.
+            // What:     `self.reload_if_replaced(drive.loaded);` swaps in the selected file if it was replaced.
             // Why:      Even with an unchanged list the selected file's bytes may have changed.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.reloadCurrentWhenItsFileChanged();
+            // this.reloadIfReplaced(drive.loaded);
             // ```
-            self.reload_current_when_its_file_changed();
+            self.reload_if_replaced(drive.loaded);
             self.submit_rescan_facts(&root, observed_files, Vec::new());
             self.request_facts_flush();
             // What:     `self.request_refresh(Work::Walked(Files::default()));` asks for a refresh sweep over the whole
@@ -720,66 +546,26 @@ impl Controller {
     }
 
     /// What:
-    /// `fn recorded_failures(&self) -> Vec<PathBuf>` lists the files that failed to decode and have not decoded since,
-    /// minus the ones that no longer exist.
-    /// `&self` is a read-only borrow of the controller.
-    /// There is no `pub`,
-    /// so the method is private to this file.
+    /// `fn failures_still_there(&self, vanished: &[PathBuf])` lists the files that failed to decode and have not decoded
+    /// since,
+    /// after forgetting the ones the asking thread found gone.
     /// Why:
     /// D113:
     /// a failed decode is retried at the next library change,
-    /// whichever file changed.
-    /// The set is the files already reported as unplayable,
-    /// which is small,
-    /// so adding it to every refresh keeps the cost bounded.
-    /// A removed file is forgotten here so the set cannot grow with deleted files.
-    /// A file that decodes again leaves the set when its peak is measured,
-    /// so it is not retried after that.
+    /// whichever file changed,
+    /// and a deleted file must not stay in the set.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// private recordedFailures(): string[] { reported.retain((p) => exists(p)); return [...reported]; }
+    /// private failuresStillThere(vanished: string[]): string[] { vanished.forEach((p) => reported.delete(p)); return [...reported]; }
     /// ```
-    fn recorded_failures(&self) -> Vec<PathBuf> {
-        // What:     `let mut reported = lock_recovering_from_poison(&self.reported_unplayable);` takes the lock that
-        //           guards the set, recovering and logging it if another thread panicked while holding it.
-        // Why:      The sweep threads add to the set, so the controller must lock it to read and prune it; the guarded
-        //           paths stay usable after a panic so failed files are still retried.
-        // Gotcha:   The lock is released when `reported` goes out of scope, at the end of the method, not by an explicit unlock.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const reported = this.reportedUnplayable; // JS has one thread, so no lock is needed
-        // ```
+    fn failures_still_there(&self, vanished: &[PathBuf]) -> Vec<PathBuf> {
+        // The sweep threads add to the set, so it is locked while it is pruned and copied.
         let mut reported =
             crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-        // What:     The first loop below collects into `gone` every reported path whose file no longer exists
-        //           (`symlink_metadata` answers a not-found error), and the second loop removes them from
-        //           `reported`.
-        // Why:      A removed file is forgotten here so the set cannot grow with deleted files.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const path of [...reported]) if (!existsLstat(path)) reported.delete(path);
-        // ```
-        let mut gone: Vec<PathBuf> = Vec::new();
-        for path in reported.keys() {
-            if matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
-            {
-                gone.push(path.clone());
-            }
-        }
-        for path in &gone {
+        for path in vanished {
             reported.remove(path);
         }
-        // What:     `return reported.keys().cloned().collect();` copies the set into a list. `.iter()` walks by borrow, `.cloned()`
-        //           copies each path, and `.collect()` gathers them into the return type `Vec<PathBuf>`.
-        // Why:      The caller wants an owned list, and the lock must be released when the method returns.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return [...reported];
-        // ```
         return reported.keys().cloned().collect();
     }
 

@@ -2,8 +2,6 @@
 
 /// Import the parent controller types and helpers.
 use super::*;
-/// Import the disk reader that observed the refresh plan.
-use crate::disk_view::RealDisk;
 /// Import the look report shape.
 use truepeak_core::facts_of_a_library::LookReport;
 
@@ -68,8 +66,7 @@ impl Controller {
     /// Why:
     /// one look serves both the queue edit and the facts,
     /// off the disk.
-    pub(crate) fn submit_plan_facts(&mut self, root: &Path, plan: &crate::change_plan::Plan, disk: &RealDisk) {
-        let observed_metadata = disk.observed();
+    pub(crate) fn submit_plan_facts(&mut self, root: &Path, plan: &crate::change_plan::Plan, observed_metadata: &std::collections::HashMap<PathBuf, (u64, i128)>) {
         let mut removed_paths: Vec<PathBuf> = Vec::new();
         {
             let tracks = self.queue.tracks();
@@ -83,7 +80,7 @@ impl Controller {
         for path in plan.added.iter().chain(plan.touched.iter()) {
             changed_paths.push(path.clone());
         }
-        self.submit_watcher_changes(root, &changed_paths, &removed_paths, &observed_metadata);
+        self.submit_watcher_changes(root, &changed_paths, &removed_paths, observed_metadata);
     }
 
     /// Apply one look report's changed and removed paths to the known facts map.
