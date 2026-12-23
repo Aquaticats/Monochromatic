@@ -1108,3 +1108,53 @@ fn allow_folder_ignores_rule_for_program_that_is_gone() {
     );
     assert!(!output.contains("Block Gone"), "output: {output}");
 }
+
+// A folder with more than three blocking rules says how many more exist beyond the three named.
+#[test]
+fn allow_folder_says_how_many_more_rules_exist() {
+    let folder = r"C:\Games";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.folder_count = Ok(5);
+    env.programs_in_folder = Some(Ok(vec![
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p1.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p1.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p2.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p2.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p3.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p3.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p4.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p4.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p5.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p5.exe"),
+        },
+    ]));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut rules = Vec::new();
+    for index in 1..=5 {
+        let name = format!("Block {index}");
+        let mut rule = FakeEnvironment::other_rule(name.as_str(), Action::Block, "");
+        rule.direction = wfwc_rule_core::Direction::Outgoing;
+        rule.application_name = format!(r"C:\Games\p{index}.exe");
+        rule.grouping = "Other program".to_string();
+        rules.push(rule);
+    }
+    env.all_other_rules = Ok(rules);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 1);
+    assert!(output.contains("Block 3"), "output: {output}");
+    assert!(
+        output.contains("2 more rules keep programs in this folder blocked."),
+        "output: {output}"
+    );
+}

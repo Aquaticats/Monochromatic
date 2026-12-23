@@ -161,6 +161,17 @@ pub(super) fn folder_blocked_by_other_rules_lines(request: &FolderAllowRequest) 
         let safe_name: String = sanitize_external(&rule.name);
         lines.push(Line::plain(&format!("    \"{safe_name}\"")));
     }
+    if request.more_blocking_rules == 1 {
+        lines.push(indented_line(
+            "1 more rule keeps a program in this folder blocked.",
+        ));
+    } else if request.more_blocking_rules > 1 {
+        let more: String = format!(
+            "{} more rules keep programs in this folder blocked.",
+            request.more_blocking_rules
+        );
+        lines.push(indented_line(&more));
+    }
     if blocked >= request.program_count {
         lines.push(indented_line(
             "None of them will be able to use the internet.",

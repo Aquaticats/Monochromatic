@@ -484,6 +484,7 @@ pub(crate) fn confirm_folder_change(
             programs_with_own_decision: own,
             programs_blocked_by_other_rules: summary.programs,
             blocking_rules: summary.rules,
+            more_blocking_rules: summary.more_rules,
             all_blocking_rules_came_with_windows: summary.all_came_with_windows,
             blocked_program_path: summary.example_program,
         };

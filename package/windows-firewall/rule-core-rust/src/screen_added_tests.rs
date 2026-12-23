@@ -112,6 +112,7 @@ fn added_folder_screens_match_the_file() {
         programs_blocked_by_other_rules: 0,
         blocking_rules: Vec::new(),
         all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
         blocked_program_path: None,
     };
     assert_screen_matches_section(
@@ -339,6 +340,7 @@ fn folder_confirmations_count_programs_with_own_decisions() {
         programs_blocked_by_other_rules: 0,
         blocking_rules: Vec::new(),
         all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
         blocked_program_path: None,
     };
     let allow_words: String = rendered_block(&folder_allow_confirmation_screen(&allow))
@@ -356,6 +358,7 @@ fn folder_confirmations_count_programs_with_own_decisions() {
         programs_blocked_by_other_rules: 0,
         blocking_rules: Vec::new(),
         all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
         blocked_program_path: None,
     };
     assert!(rendered_block(&folder_allow_confirmation_screen(&all_allow))

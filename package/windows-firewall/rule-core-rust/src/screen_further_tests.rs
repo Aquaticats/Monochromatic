@@ -733,6 +733,7 @@ fn further_allow_over_rules_screens_match_the_file() {
             came_with_windows: false,
         }],
         all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
         blocked_program_path: Some(path(r"C:\Games\one.exe")),
     };
     assert_screen_matches_section(
@@ -749,6 +750,7 @@ fn further_allow_over_rules_screens_match_the_file() {
             came_with_windows: true,
         }],
         all_blocking_rules_came_with_windows: true,
+        more_blocking_rules: 0,
         blocked_program_path: Some(path(r"C:\Games\one.exe")),
     };
     assert_screen_matches_section(
@@ -771,6 +773,7 @@ fn further_allow_over_rules_screens_match_the_file() {
             },
         ],
         all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
         blocked_program_path: Some(path(r"C:\Games\one.exe")),
     };
     assert_screen_matches_section(
@@ -787,11 +790,39 @@ fn further_allow_over_rules_screens_match_the_file() {
             came_with_windows: false,
         }],
         all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
         blocked_program_path: Some(path(r"C:\Games\one.exe")),
     };
     assert_screen_matches_section(
         &folder_allow_confirmation_screen(&all_blocked),
         "Allow a folder with every program kept blocked by a rule",
+    );
+    let more_rules: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 5,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 4,
+        blocking_rules: vec![
+            BlockingRule {
+                name: "Block One".to_string(),
+                came_with_windows: false,
+            },
+            BlockingRule {
+                name: "Block Two".to_string(),
+                came_with_windows: false,
+            },
+            BlockingRule {
+                name: "Block Three".to_string(),
+                came_with_windows: false,
+            },
+        ],
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 1,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&more_rules),
+        "Allow a folder with more blocking rules than it names",
     );
     let undo: UndoConfirmation = UndoConfirmation {
         changed_at_unix_seconds: NOW - 20,

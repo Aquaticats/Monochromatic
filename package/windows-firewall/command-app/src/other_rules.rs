@@ -325,6 +325,8 @@ pub struct FolderBlockingSummary {
     pub programs: usize,
     /// Up to three distinct blocking rules that keep programs in the folder off the internet.
     pub rules: Vec<BlockingRule>,
+    /// How many more distinct blocking rules match programs in the folder beyond the three named.
+    pub more_rules: usize,
     /// Whether every matching blocking rule came with Windows.
     pub all_came_with_windows: bool,
     /// One blocked program path in stable order for a follow-up command.
@@ -402,7 +404,7 @@ pub fn folder_blocking_summary(
             all_came_with_windows = false;
         }
         // What: `already_named` records whether an earlier matching rule already has this name.
-        // Why: The screen names at most three distinct rules and avoids repeating one.
+        // Why: The screen names distinct rules once and counts how many more exist.
         let mut already_named: bool = false;
         for named in &blocking_rules {
             if named.name.eq_ignore_ascii_case(rule.name.as_str()) {
@@ -410,19 +412,24 @@ pub fn folder_blocking_summary(
                 break;
             }
         }
-        if !already_named && blocking_rules.len() < 3 {
+        if !already_named {
             blocking_rules.push(BlockingRule {
                 name: rule.name.clone(),
                 came_with_windows,
             });
         }
     }
+    // What: `more_rules` counts distinct rules beyond the three the screen names.
+    // Why: The screen says how many more there are instead of ending silently at three.
+    let more_rules: usize = blocking_rules.len().saturating_sub(3);
+    blocking_rules.truncate(3);
     // `.sort_by_key` puts the example program in one stable path order.
     programs.sort_by_key(lowercase_path_key);
     let example: Option<WindowsPath> = programs.first().cloned();
     return FolderBlockingSummary {
         programs: programs.len(),
         rules: blocking_rules,
+        more_rules,
         all_came_with_windows,
         example_program: example,
     };

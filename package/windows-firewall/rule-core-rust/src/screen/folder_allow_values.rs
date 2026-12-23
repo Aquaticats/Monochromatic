@@ -41,7 +41,8 @@ use crate::windows_path::WindowsPath;
 /// type FolderAllowRequest = {
 ///   path: WindowsPath; program_count: number; programs_with_own_decision: number;
 ///   programs_blocked_by_other_rules: number; blocking_rules: BlockingRule[];
-///   all_blocking_rules_came_with_windows: boolean; blocked_program_path?: WindowsPath;
+///   more_blocking_rules: number; all_blocking_rules_came_with_windows: boolean;
+///   blocked_program_path?: WindowsPath;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -65,6 +66,11 @@ pub struct FolderAllowRequest {
     ///     The folder question names the rules the person must change or allow one program for,
     ///     and says whether each came with Windows.
     pub blocking_rules: Vec<BlockingRule>,
+    /// What:
+    ///     How many more blocking rules keep programs in this folder blocked beyond the named three.
+    /// Why:
+    ///     The screen says how many more exist instead of stopping silently at three names.
+    pub more_blocking_rules: usize,
     /// What:
     ///     Whether every whole-program blocking rule that matched a program in this folder came with Windows.
     /// Why:
