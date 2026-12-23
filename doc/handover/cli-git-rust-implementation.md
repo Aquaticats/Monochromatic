@@ -68,72 +68,80 @@ Still open:
 
 - **The push check of `main`.**
   Only its job "one status for this commit" names what failed.
-  Every failing part but `lint` is repaired on `main`;
-  a full check started by hand on `main` shows whether they pass together
-  (`gh workflow run push-checks.yml --ref main` has a queue of its own,
-  so no newer push replaces it).
-  The daily run and runs started by hand search the whole tree for forbidden strings since `d1076c8a88a`,
-  so the first of them can find something old.
+  A full check of `d1076c8a88a`,
+  started by hand (`gh workflow run push-checks.yml --ref main`,
+  which no newer push replaces),
+  passed every part but four.
+  `oxlint-packages` and `tsrs-filter` are repaired since.
+  `fs-id-macos` never got a machine from GitHub.
+  `lint` waits for the two branches named under the next point.
+  `tsrs-filter` failed once more on this workstation with empty output and passed eight uncached runs after that;
+  the test now prints why the program did not start.
+  Next:
+  another full check once `lint` can pass.
 - **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
   rule `LN0`,
   [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  Everything outside `package/git-policy` is on
-  `refactor/git-policy-cli-remove-the-typescript-that-rust-replaced`
-  and waits for its last writer,
-  a run of the linter over the whole tree and the tests of the changed packages.
-  The wrapper's test packages are on `docs/git-policy-describe-every-item-of-the-test-packages`:
-  595 descriptions are left,
-  then a handful of files over the line limit and tests outside sidecars,
-  then `monochromatic-lint` joins the lint tasks of these packages.
+  Everything outside `package/git-policy` is on `main` without an error,
+  except the three packages in `package/windows-firewall`:
+  `rust/avoidable-closure` cannot compile them on Linux,
+  because the linter has no prerequisite that names a Windows target
+  (`feat/monochromatic-lint-the-closure-check-compiles-windows-only-packages`).
+  The wrapper's packages have no error on `docs/git-policy-describe-every-item-of-the-test-packages`.
+  Left there:
+  the tests and Clippy of the three test packages after `main` was merged in,
+  and `monochromatic-lint` in their lint tasks.
 - **A commit sets missing line breaks** on `feat/git-policy-cli-the-commit-sets-missing-line-breaks`.
+  It is built.
   Left as tasks of their own:
+  a test that proves the working copy of a partly staged file is kept,
+  `SPEC.md` and `README.md`,
   the time of a commit with a large Rust file and with many files,
-  the wording of `SPEC.md` and `README.md`,
   the release,
   and then the rule in `monochromatic-git-policy-cli.config.jsonc`.
 - **[Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)**
   on `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy`
   ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
   A guest run of `361cf1064ee` passed 28 arms and failed 9.
-  Since then an unmounted clone is mounted before it is judged,
-  because written space does not count its intent log,
-  and an add without its first record is compared with its origin snapshot.
-  The nine failures had these causes,
-  read from the log and the code:
-  the root handler refuses to unmount the comparison clone,
-  because neither a staging claim nor a destruction plan stands for it
-  (`an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal`,
-  the one defect of the program still open);
-  the arm of a kill at each phase used a stand-in that mounts only the named slot,
-  and the folder it left failed two arms after it;
-  an add without its first record,
-  repaired since;
-  the arm of withheld permissions blamed the refused add for snapshots of earlier arms;
-  two arms expected older words than the kept tree now prints;
-  the arm that measures early saves waited for its hold without serving the handler.
-  The repairs of these arms are written and not yet committed,
-  because the branch has a writer on the handler's refusal.
-  Then a guest run from a detached worktree at the new commit,
+  The causes of all nine are repaired:
+  the comparison clone gets a destruction plan before the root handler is asked to unmount it
+  (the installed handler needs no update),
+  an unmounted clone is mounted before it is judged,
+  an add without its first record is compared with its origin snapshot,
+  and four arms had expected or served the wrong thing.
+  A guest run of `a601c151e08` is to confirm that.
+  Left:
+  the two steps `zfs-add-log-draft-before` and `-after` and the power steps on libvirt,
+  which alone can cut a guest's power;
+  Clippy and the linter over the new files;
   the review,
   the release and a new measurement of a worktree's creation.
 - **The default images of `mvm` carry the dev tools**
   ([plan](../planning/mvm-default-images-carry-the-repositorys-dev-tools.md)).
   They merge in this order:
-  `feat/mvm-cli-bake-the-dev-tools-into-the-default-images` (Oxlint errors,
-  its files in the list of `container-limit`,
-  a real run of each local image,
-  README),
+  `feat/mvm-cli-bake-the-dev-tools-into-the-default-images`
+  (both local images ran for real;
+  its last whole check is running),
   `feat/mvm-cli-bake-the-dev-tools-into-the-windows-images` (done but for the whole test run and its measurements),
-  `feat/mvm-cli-keep-a-days-dev-tools-image-in-google-cloud` (done and proven live),
-  `feat/mvm-cli-keep-a-days-dev-tools-template-on-beam` (done and proven live),
-  `feat/packages-use-the-dev-tools-an-mvm-image-brings` (done).
+  `feat/mvm-cli-keep-a-days-dev-tools-template-on-beam`
+  (holds the Google Cloud branch;
+  both proven live),
+  `feat/packages-use-the-dev-tools-an-mvm-image-brings` (done;
+  GitHub checks it).
   Then a rented check is timed with both images against the 565 seconds before its first check.
 - **One start path for Pi agents.**
   The owner,
   2026-12-23:
   "This is a good opportunity to de-dup start paths too."
-  A map with a proposal comes first,
-  then one agent for each step.
+  [The map and the plan](../planning/one-start-path-for-pi-runs.md).
+  On `main`:
+  the three start commands read one list of options.
+  Next,
+  one agent each:
+  one table of defaults (`refactor/pi-shared-subagent-driver-one-table-of-defaults`),
+  one check of values,
+  one serializer,
+  then the plan's tasks 2 to 4.
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,
