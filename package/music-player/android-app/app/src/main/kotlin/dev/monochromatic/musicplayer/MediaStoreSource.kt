@@ -389,6 +389,12 @@ object MediaStoreSource {
          * its source and use.
          */
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        /** Column the provider sorts by, so one folder's rows arrive together for its lock report. */
+        val sortOrder: String = if (hasRelativePath) {
+            MediaStore.Audio.Media.RELATIVE_PATH
+        } else {
+            MediaStore.Audio.Media.DATA
+        }
 
         // What:     `val tracks: MutableList<Track> = mutableListOf()` declares a growable,
         //           mutable list of `Track`. `MutableList<Track>` is the explicit type (the
@@ -423,10 +429,16 @@ object MediaStoreSource {
         // try { /* body below */ } finally { cursor.close(); }
         // ```
         /** The required cursor; a null answer means the provider failed rather than the library being empty. */
-        val cursor: android.database.Cursor = resolver.query(collection, projection, selection, null, null)
+        val cursor: android.database.Cursor = resolver.query(collection, projection, selection, null, sortOrder)
             ?: throw MediaStoreQueryException(
                 "MediaStore query returned no cursor for provider ${MediaStore.AUTHORITY}",
             )
+        /** Session that reports each finished folder's files for an early time-lock attempt. */
+        val folderLocks: FolderLockSession = FolderLockReporter.startSession()
+        /** Parent folder name of the rows being collected now, or null before the first row. */
+        var currentFolder: String? = null
+        /** Files read so far for [currentFolder]'s lock report. */
+        val currentFolderFiles: MutableList<FolderLockFile> = mutableListOf()
         cursor.use {
             // What:     `val idColumn: Int = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)`.
             //           `getColumnIndexOrThrow(name)` returns the integer position of that column in
@@ -616,6 +628,22 @@ object MediaStoreSource {
                     name = name,
                     isRelative = hasRelativePath,
                 )
+                if (!FolderLockReporter.isCacheOpen()) {
+                    /** Previously collected folder name, held non-null for the transition check. */
+                    val previousFolder: String? = currentFolder
+                    if (previousFolder != null && previousFolder != parentFolder) {
+                        folderLocks.recordFolder(previousFolder, currentFolderFiles.toList())
+                        currentFolderFiles.clear()
+                    }
+                    currentFolder = parentFolder
+                    currentFolderFiles.add(
+                        FolderLockFile(
+                            name = name,
+                            size = sizeBytes,
+                            mtimeNs = modifiedSeconds * NANOS_PER_SECOND,
+                        ),
+                    )
+                }
                 // What:     `tracks.add(Track(uri = uri, displayPath = displayPath))`. `Track(...)`
                 //           constructs a `Track` value (Kotlin calls the constructor WITHOUT a `new`
                 //           keyword); `uri = ...` / `displayPath = ...` are named constructor
@@ -668,6 +696,11 @@ object MediaStoreSource {
                 // ```
                 emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)
             }
+        }
+        /** Last collected folder name, held non-null for the final report. */
+        val lastFolder: String? = currentFolder
+        if (!FolderLockReporter.isCacheOpen() && lastFolder != null && currentFolderFiles.isNotEmpty()) {
+            folderLocks.recordFolder(lastFolder, currentFolderFiles.toList())
         }
         // What:     `Log.i(SOURCE_TAG, "queried ${tracks.size} music tracks from MediaStore")`.
         //           `Log.i(tag, message)` writes an info-level log line. The message is a string

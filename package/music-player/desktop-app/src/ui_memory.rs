@@ -69,12 +69,14 @@ type SaveMemoryLimit = fn(Option<usize>) -> std::io::Result<()>;
 /// Why:
 /// the window module sends through a closure the engine's handle,
 /// and its tests can plug in a recorder.
+/// An `Rc` and not a `Box`,
+/// so a call works on its own reference and the slot stays filled meanwhile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ApplyMemoryLimit = (chosen: number | null) => void;
 /// ```
-type ApplyMemoryLimit = Box<dyn Fn(Option<usize>)>;
+type ApplyMemoryLimit = std::rc::Rc<dyn Fn(Option<usize>)>;
 
 thread_local! {
     /// What:
@@ -107,7 +109,7 @@ pub(crate) fn replace_saver(saver: SaveMemoryLimit) {
 /// production passes the engine's handle through it,
 /// and a window test can record what would be sent.
 pub(crate) fn set_applier(applier: impl Fn(Option<usize>) + 'static) {
-    APPLIER.set(Some(Box::new(applier)));
+    APPLIER.set(Some(std::rc::Rc::new(applier)));
 }
 
 /// What:
@@ -269,12 +271,9 @@ pub(crate) fn apply_limit(
     // ```ts
     // if (cache) cache.setMemoryLimit(chosen);
     // ```
-    APPLIER.with(|applier| {
-        let borrowed = applier.borrow();
-        if let Some(apply) = borrowed.as_ref() {
-            apply(chosen);
-        }
-    });
+    if let Some(apply) = APPLIER.with_borrow(Option::clone) {
+        apply(chosen);
+    }
     if let Err(error) = SAVER.get()(chosen) {
         tracing::warn!(?error, ?chosen, "failed to save the memory limit setting");
     }

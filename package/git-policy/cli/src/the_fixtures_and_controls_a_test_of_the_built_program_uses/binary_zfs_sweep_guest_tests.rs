@@ -180,6 +180,34 @@ pub(super) const ORIGIN_PREFIX: &str = "git-worktree-clone-origin-";
 /// The nonce the first arm's request carries.
 pub(super) const NONCE: &str = "00112233445566778899aabbccddeeff";
 
+/// The slot whose folder holds a person's notes before any record exists for it.
+const SLOT_WITH_NOTES: &str = "notes";
+
+/// The slot whose record is published before a person's notes stand in its folder.
+const SLOT_RECORDED_NOTES: &str = "recorded-notes";
+
+/// The request nonce of the unrecorded slot's clone.
+const SLOT_NOTES_NONCE: &str = "00112233445566778899aabbccddee0a";
+
+/// The request nonce of the recorded slot's clone when its clean mount is made.
+const SLOT_RECORDED_NONCE: &str = "00112233445566778899aabbccddee0b";
+
+/// The request nonce of the second request on the recorded slot's clone,
+/// made while the notes stand in its folder.
+const SLOT_RECORDED_SECOND_NONCE: &str = "00112233445566778899aabbccddee0c";
+
+/// The file that stands in the unrecorded slot folder.
+const SLOT_NOTES_FILE: &str = "person-notes.txt";
+
+/// The file that stands in the recorded slot folder.
+const SLOT_RECORDED_FILE: &str = "framed-notes.txt";
+
+/// The bytes the unrecorded slot's file carries.
+const SLOT_NOTES_BYTES: &[u8] = b"notes that stand in the slot\n";
+
+/// The bytes the recorded slot's file carries.
+const SLOT_RECORDED_BYTES: &[u8] = b"framed notes that stand in the slot\n";
+
 /// The passphrase when the driver names none,
 /// which the guest's throwaway pool accepts and no other machine ever sees.
 pub(super) const DEFAULT_PASSPHRASE: &str = "zfs-step-8-sweep";
@@ -836,15 +864,34 @@ pub(super) fn make_the_designs_layout(
     checkout: &Path,
 ) -> (String, String) {
     let base: String = format!("{pool}/step8");
+    return make_a_layout_under(sbin, base.as_str(), checkout);
+}
+
+/// What:
+///  The design's checkout and container datasets below one base dataset the caller names.
+/// Why:
+///  The slot-contents case owns a base of its own,
+///  so its checkout and container never stand in the main arm's way whichever order the two tests run in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { checkoutDataset, container } = makeALayoutUnder(sbin, `${pool}/step8-slot-files`, checkout);
+/// ```
+fn make_a_layout_under(
+    sbin: &str,
+    base: &str,
+    checkout: &Path,
+) -> (String, String) {
+    // What: the checkout dataset's and container's full names below the base.
+    // Why:  both are created now and returned to the test that clones from them.
     let checkout_dataset: String = format!("{base}/{CHECKOUT_LEAF}");
     let container: String = format!("{base}/{CONTAINER_LEAF}");
-    zfs_ignored(sbin, &["destroy", "-r", "-f", base.as_str()]);
+    zfs_ignored(sbin, &["destroy", "-r", "-f", base]);
     // The parent is made without the mountpoint, because `zfs create -p -o` applies its options to every parent it makes
     // and a second mount at the same path would hide the checkout.
-    zfs_ok(
-        sbin,
-        &["create", "-p", "-o", "mountpoint=none", base.as_str()],
-    );
+    zfs_ok(sbin, &["create", "-p", "-o", "mountpoint=none", base]);
+    // What: the `mountpoint` property value naming the checkout path the test mounts at.
+    // Why:  the sweep's path checks open the checkout at this exact path, so the dataset mounts there.
     let mountpoint: String = format!("mountpoint={}", checkout.display());
     zfs_ok(
         sbin,
@@ -878,6 +925,8 @@ pub(super) fn make_the_designs_layout(
     );
     std::fs::create_dir_all(checkout.join(".claude").join("worktrees").as_path())
         .expect("the checkout chain is made");
+    // What: the two dataset names as one tuple, returned to the test that clones from them.
+    // Why:  the checkout is the clone origin and the container is the clone parent the sweep scans.
     return (checkout_dataset, container);
 }
 
@@ -2582,4 +2631,269 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     );
     println!("SNAPDIR-REPLY local-visible=1 inherited-disabled=2 default=absent");
     println!("SWEEP done pool={pool} layout=design slot={SLOT}");
+}
+
+/// What:
+///  A slot folder holding a person's file is refused on a real pool,
+///  with and without a slot record,
+///  and the sweep mounts neither the clone nor anything else over that file.
+/// Why:
+///  The branch accepts only an empty slot folder or the one expected `.git` pointer,
+///  so a clone is never mounted over what a person wrote there;
+///  a refused request files its receipt with the `slot-entries` step,
+///  and the file stays exactly as it was.
+///  The recorded slot first attaches on a clean folder as the positive control,
+///  so the refusal is the file and not a broken clone or request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(join(slot, 'person-notes.txt'), bytes);
+/// assert(sweep().refuses(clone, 'slot-entries'));
+/// assert(!mounted(clone) && readFile(join(slot, 'person-notes.txt')) === bytes);
+/// ```
+#[test]
+fn a_slot_folder_holding_files_is_refused_and_left_uncovered() {
+    if !guest() {
+        return;
+    }
+    let pool: String = required(POOL_VARIABLE);
+    let sbin: String = required(SBIN_VARIABLE);
+    // What: this case's checkout path, separate from the main arm's `/root/sweep-checkout`.
+    // Why:  both tests drive one guest's configuration and store, and separate paths let either run first.
+    let checkout: PathBuf = PathBuf::from("/root/sweep-slot-files-checkout");
+    let base: String = format!("{pool}/step8-slot-files");
+    let _stale_checkout_removed: std::io::Result<()> = std::fs::remove_dir_all(checkout.as_path());
+    let (checkout_dataset, container): (String, String) =
+        make_a_layout_under(sbin.as_str(), base.as_str(), checkout.as_path());
+    write_passing_probe_record();
+    prepare_the_store(checkout.as_path());
+    write_configuration(
+        checkout.as_path(),
+        Some(container.as_str()),
+        Some(checkout_dataset.as_str()),
+    );
+
+    // The unrecorded slot: the folder holds the expected pointer and a person's file, and the first observation
+    // must refuse before anything is recorded or mounted.
+    make_the_slot(checkout.as_path(), SLOT_WITH_NOTES);
+    // What: the folder and the file that stands in it.
+    // Why:  the walk lists this folder and the assertion reads the same two paths after the sweep.
+    let notes_folder: PathBuf = checkout
+        .join(".claude")
+        .join("worktrees")
+        .join(SLOT_WITH_NOTES);
+    let notes_entry: PathBuf = notes_folder.join(SLOT_NOTES_FILE);
+    std::fs::write(notes_entry.as_path(), SLOT_NOTES_BYTES)
+        .expect("the person's notes stand in the slot folder");
+    let notes_clone: String = clone_the_checkouts_snapshot(
+        sbin.as_str(),
+        checkout_dataset.as_str(),
+        container.as_str(),
+        SLOT_WITH_NOTES,
+        SLOT_NOTES_NONCE,
+        Some(mount_request(SLOT_NOTES_NONCE).as_str()),
+    );
+    let refused_notes: Run = sweep();
+    assert_eq!(
+        refused_notes.status,
+        Some(0),
+        "a sweep that refused one slot still reaches its end: {}",
+        refused_notes.said
+    );
+    let notes_line: &str = line_about(refused_notes.said.as_str(), notes_clone.as_str())
+        .unwrap_or_else(|| {
+            panic!(
+                "the sweep printed no line about {notes_clone}: {}",
+                refused_notes.said
+            )
+        });
+    assert!(
+        notes_line.starts_with("refused ")
+            && notes_line.contains(&format!("slot={SLOT_WITH_NOTES}")),
+        "the unrecorded slot's clone is refused under its own slot: {notes_line}"
+    );
+    assert!(
+        notes_line.contains("step=slot-entries"),
+        "the refusal names the slot-entries step: {notes_line}"
+    );
+    assert!(
+        notes_line.contains(SLOT_NOTES_FILE) && notes_line.contains("Ways forward"),
+        "the refusal names the person's entry and the way forward: {notes_line}"
+    );
+    assert!(
+        mount_row(notes_folder.as_path()).is_none(),
+        "no mount covers the unrecorded slot folder: {}",
+        refused_notes.said
+    );
+    assert!(
+        !mounted(notes_clone.as_str()),
+        "the unrecorded slot's clone is not mounted: {}",
+        refused_notes.said
+    );
+    assert_eq!(
+        std::fs::read(notes_entry.as_path()).expect("the person's notes read after the sweep"),
+        SLOT_NOTES_BYTES,
+        "the file in the unrecorded slot stays exactly as it was written"
+    );
+    let notes_guid: String = zfs(
+        sbin.as_str(),
+        "zfs",
+        &["get", "-H", "-o", "value", "guid", notes_clone.as_str()],
+        None,
+    )
+    .1
+    .trim()
+    .to_string();
+    let notes_receipt_path: String = format!("/run/git-worktree-clone-mount-results/{notes_guid}");
+    let notes_receipt: String = std::fs::read_to_string(notes_receipt_path.as_str())
+        .expect("the refused slot files its receipt");
+    assert!(
+        notes_receipt.contains("outcome refused")
+            && notes_receipt.contains(&format!("nonce {SLOT_NOTES_NONCE}"))
+            && notes_receipt.contains("failed-step slot-entries")
+            && notes_receipt.contains(SLOT_NOTES_FILE),
+        "the receipt answers the request as refused at slot-entries and names the entry: {notes_receipt}"
+    );
+    println!(
+        "SWEEP slot-files refused slot={SLOT_WITH_NOTES} recorded=false mounted=false entry={SLOT_NOTES_FILE}"
+    );
+
+    // The recorded slot: the same clone attaches on the clean folder, so the record exists and the feature is not
+    // cold; then its mount leaves, a person's file stands in the folder, and a fresh request is refused over it.
+    make_the_slot(checkout.as_path(), SLOT_RECORDED_NOTES);
+    let recorded_folder: PathBuf = checkout
+        .join(".claude")
+        .join("worktrees")
+        .join(SLOT_RECORDED_NOTES);
+    let recorded_clone: String = clone_the_checkouts_snapshot(
+        sbin.as_str(),
+        checkout_dataset.as_str(),
+        container.as_str(),
+        SLOT_RECORDED_NOTES,
+        SLOT_RECORDED_NONCE,
+        Some(mount_request(SLOT_RECORDED_NONCE).as_str()),
+    );
+    let first_attached: Run = sweep();
+    assert_eq!(
+        first_attached.status,
+        Some(0),
+        "the positive control's clean slot attaches and reaches the end: {}",
+        first_attached.said
+    );
+    let attached_line: &str = line_about(first_attached.said.as_str(), recorded_clone.as_str())
+        .unwrap_or_else(|| {
+            panic!(
+                "the sweep printed no line about {recorded_clone}: {}",
+                first_attached.said
+            )
+        });
+    assert!(
+        attached_line.starts_with("attached "),
+        "the clean recorded slot attaches its clone: {attached_line}"
+    );
+    assert!(
+        mount_row(recorded_folder.as_path()).is_some(),
+        "the clean recorded slot stands as a mount after the attach: {}",
+        first_attached.said
+    );
+    let store: SlotIdentityStore =
+        SlotIdentityStore::open_under_root_control(Path::new(STORE)).expect("the store opens");
+    store
+        .slot(SLOT_RECORDED_NOTES)
+        .expect("the clean attach published the slot's record");
+    unmount_at(recorded_folder.as_path());
+    assert!(
+        !mounted(recorded_clone.as_str()),
+        "the positive control's mount left before the notes stand"
+    );
+    // What: the file that stands in the recorded slot folder.
+    // Why:  the second request must be refused without this file being mounted over or changed.
+    let recorded_entry: PathBuf = recorded_folder.join(SLOT_RECORDED_FILE);
+    std::fs::write(recorded_entry.as_path(), SLOT_RECORDED_BYTES)
+        .expect("the person's notes stand in the recorded slot folder");
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!(
+                "{DESIRED_STATE}={}",
+                mount_request(SLOT_RECORDED_SECOND_NONCE)
+            )
+            .as_str(),
+            recorded_clone.as_str(),
+        ],
+    );
+    let refused_recorded: Run = sweep();
+    assert_eq!(
+        refused_recorded.status,
+        Some(0),
+        "the recorded slot's refusal still reaches the end of the sweep: {}",
+        refused_recorded.said
+    );
+    let recorded_line: &str = line_about(refused_recorded.said.as_str(), recorded_clone.as_str())
+        .unwrap_or_else(|| {
+            panic!(
+                "the sweep printed no line about {recorded_clone}: {}",
+                refused_recorded.said
+            )
+        });
+    assert!(
+        recorded_line.starts_with("refused ")
+            && recorded_line.contains(&format!("slot={SLOT_RECORDED_NOTES}")),
+        "the recorded slot's clone is refused under its own slot: {recorded_line}"
+    );
+    assert!(
+        recorded_line.contains("step=slot-entries"),
+        "the recorded slot's refusal names the slot-entries step: {recorded_line}"
+    );
+    assert!(
+        recorded_line.contains(SLOT_RECORDED_FILE) && recorded_line.contains("Ways forward"),
+        "the recorded slot's refusal names the person's entry and the way forward: {recorded_line}"
+    );
+    assert!(
+        mount_row(recorded_folder.as_path()).is_none(),
+        "no mount covers the recorded slot folder: {}",
+        refused_recorded.said
+    );
+    assert!(
+        !mounted(recorded_clone.as_str()),
+        "the recorded slot's clone is not mounted a second time: {}",
+        refused_recorded.said
+    );
+    assert_eq!(
+        std::fs::read(recorded_entry.as_path()).expect("the person's notes read after the sweep"),
+        SLOT_RECORDED_BYTES,
+        "the file in the recorded slot stays exactly as it was written"
+    );
+    let recorded_guid: String = zfs(
+        sbin.as_str(),
+        "zfs",
+        &["get", "-H", "-o", "value", "guid", recorded_clone.as_str()],
+        None,
+    )
+    .1
+    .trim()
+    .to_string();
+    let recorded_receipt_path: String =
+        format!("/run/git-worktree-clone-mount-results/{recorded_guid}");
+    let recorded_receipt: String = std::fs::read_to_string(recorded_receipt_path.as_str())
+        .expect("the refused recorded slot files its receipt");
+    assert!(
+        recorded_receipt.contains("outcome refused")
+            && recorded_receipt.contains(&format!("nonce {SLOT_RECORDED_SECOND_NONCE}"))
+            && recorded_receipt.contains("failed-step slot-entries")
+            && recorded_receipt.contains(SLOT_RECORDED_FILE),
+        "the receipt answers the second request as refused at slot-entries and names the entry: {recorded_receipt}"
+    );
+    println!(
+        "SWEEP slot-files refused slot={SLOT_RECORDED_NOTES} recorded=true mounted=false entry={SLOT_RECORDED_FILE}"
+    );
+
+    // The case's own layout and checkout path go, so a later run in the same guest starts from nothing.
+    unmount_if_it_stands(notes_folder.as_path());
+    unmount_if_it_stands(recorded_folder.as_path());
+    zfs_ignored(sbin.as_str(), &["unmount", checkout_dataset.as_str()]);
+    zfs_ignored(sbin.as_str(), &["destroy", "-r", "-f", base.as_str()]);
+    let _checkout_removed: std::io::Result<()> = std::fs::remove_dir_all(checkout.as_path());
+    remove_configuration();
 }

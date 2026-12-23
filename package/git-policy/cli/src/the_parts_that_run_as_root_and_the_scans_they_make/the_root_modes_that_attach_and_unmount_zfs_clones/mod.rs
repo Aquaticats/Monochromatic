@@ -329,12 +329,12 @@
 //!   this boot's `first-attach` record,
 //!   and the one receipt a request is answered with.
 //!
-//! - `sweep_attach_answer.rs`:
-//!   what one attach step's outcome files and answers.
-//!
 //! - `sweep_refused_clone_answers.rs`:
 //!   the answer to a clone the checks refused,
 //!   and the receipt an unavailable key alone files.
+//!
+//! - `sweep_attach_answer.rs`:
+//!   what one attach step's outcome files and answers.
 //!
 //! - `sweep_slot_first_observation.rs`:
 //!   the slot's first observation:
@@ -638,11 +638,11 @@ pub mod sweep_turn_context_and_outcome;
 /// What one clone's turn files.
 pub mod sweep_one_clone_answers;
 
-/// What one attach step's outcome files and answers.
-pub mod sweep_attach_answer;
-
 /// The answer to a clone the checks refused.
 pub mod sweep_refused_clone_answers;
+
+/// What one attach step's outcome files and answers.
+pub mod sweep_attach_answer;
 
 /// The clone's identity and intent read again under the slot's claim.
 pub mod sweep_intent_read_again;

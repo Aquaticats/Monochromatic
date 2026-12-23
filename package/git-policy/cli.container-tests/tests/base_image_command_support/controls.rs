@@ -209,6 +209,32 @@ pub fn command_start_failure_names_the_step() {
     );
 }
 
+/// How long a process that got the kill signal may take to be gone.
+/// The signal is sent before the call returns,
+/// and the kernel ends the process a moment later;
+/// one that ignores its deadline is still there after this.
+const TIME_TO_BE_GONE: Duration = Duration::from_secs(10);
+
+/// The processes whose command line holds `text`.
+fn processes_naming(text: &str) -> Vec<i32> {
+    let mut found: Vec<i32> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir("/proc") {
+        for entry in entries.flatten() {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            let pid: i32 = match name.parse::<i32>() {
+                Ok(value) => value,
+                Err(_error) => continue,
+            };
+            let cmdline: Vec<u8> =
+                std::fs::read(format!("/proc/{pid}/cmdline").as_str()).unwrap_or_default();
+            if String::from_utf8_lossy(cmdline.as_slice()).contains(text) {
+                found.push(pid);
+            }
+        }
+    }
+    return found;
+}
+
 pub fn deadline_stops_the_stand_in_and_its_child() {
     let config: Value = serde_json::from_str(
         r#"{"pull":{"stdout":"","stderr":"","status":0,"holds":true,"child":true}}"#,
@@ -235,21 +261,11 @@ pub fn deadline_stops_the_stand_in_and_its_child() {
         .log_path
         .to_string_lossy()
         .into_owned();
-    let mut survivors: Vec<i32> = Vec::new();
-    if let Ok(entries) = std::fs::read_dir("/proc") {
-        for entry in entries.flatten() {
-            let name: String = entry.file_name().to_string_lossy().into_owned();
-            let pid: i32 = match name.parse::<i32>() {
-                Ok(value) => value,
-                Err(_error) => continue,
-            };
-            let cmdline: Vec<u8> =
-                std::fs::read(format!("/proc/{pid}/cmdline").as_str()).unwrap_or_default();
-            let text: String = String::from_utf8_lossy(cmdline.as_slice()).into_owned();
-            if text.contains(log_text.as_str()) {
-                survivors.push(pid);
-            }
-        }
+    let begin: std::time::Instant = std::time::Instant::now();
+    let mut survivors: Vec<i32> = processes_naming(log_text.as_str());
+    while !survivors.is_empty() && begin.elapsed() < TIME_TO_BE_GONE {
+        std::thread::sleep(Duration::from_millis(10));
+        survivors = processes_naming(log_text.as_str());
     }
     if !survivors.is_empty() {
         for pid in &survivors {

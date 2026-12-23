@@ -43,11 +43,6 @@ use super::{
 /// Import the actor state whose private fields these writes update.
 use super::actor::ActorState;
 
-/// Return the content ID from a `content_id` result pair.
-fn content_id_from_pair(pair: (u128, u32)) -> u128 {
-    return pair.0;
-}
-
 /// Write-side actor operations over the shared cache state.
 impl ActorState {
     /// What:
@@ -255,13 +250,21 @@ impl ActorState {
         // ```
         let mut gain_updates: Vec<(PathBuf, Option<f32>)> = Vec::new();
         for item in batch {
-            match self.fresh_listing_and_update(&item.path) {
-                Some(meta) => {
+            match self.fresh_listing_and_update_changed(&item.path) {
+                Some((meta, changed)) => {
+                    if changed {
+                        self.refreshed_listings.insert(item.path.clone(), meta.clone());
+                        self.relock_changed.insert(item.path.clone());
+                    }
                     paths_vec.push(item.path);
                     listed.push(meta);
                     decisions.push(item.decision);
                 }
-                None => gain_updates.push((item.path, None)),
+                None => {
+                    self.refreshed_listings.remove(&item.path);
+                    self.relock_changed.insert(item.path.clone());
+                    gain_updates.push((item.path, None));
+                }
             }
         }
         if paths_vec.is_empty() {
@@ -327,6 +330,7 @@ impl ActorState {
                         gain_updates.push((kept_paths[idx].clone(), None));
                         continue;
                     };
+                    self.relock_changed.insert(kept_paths[idx].clone());
                     let _ = lib.resolve(&kept_listed, &clusters, idx, resolved_cid);
                     resolved_cid
                 }
@@ -398,53 +402,4 @@ impl ActorState {
         }
     }
 
-    /// Rebuild folder time and Opus locks across one complete scanned unit.
-    pub(super) fn relock_unit(
-        &mut self,
-        paths: &[PathBuf],
-    ) {
-        if paths.is_empty() {
-            return;
-        }
-        let mut valid_paths_vec: Vec<PathBuf> = Vec::with_capacity(paths.len());
-        let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(paths.len());
-        for path in paths {
-            match self.fresh_listing_and_update(path) {
-                Some(meta) => {
-                    valid_paths_vec.push(path.clone());
-                    listed.push(meta);
-                }
-                None => self.forget_gain(path),
-            }
-        }
-        if valid_paths_vec.is_empty() {
-            return;
-        }
-        let valid_paths: Arc<[PathBuf]> = Arc::from(valid_paths_vec);
-        if !self.ensure_unlocked(&valid_paths, &listed) {
-            return;
-        }
-        let Some(lib) = self.library.as_mut() else {
-            return;
-        };
-        let mut fresh: Vec<bool> = Vec::with_capacity(listed.len());
-        let mut contents: Vec<Option<u128>> = Vec::with_capacity(listed.len());
-        for (idx, path) in valid_paths.iter().enumerate() {
-            let format = ContentFormat::from_name(&listed[idx].name);
-            let cid = match FileReadAt::open(path) {
-                Ok(reader) => content_id(&reader, format).ok().map(content_id_from_pair),
-                Err(_) => None,
-            };
-            fresh.push(format == ContentFormat::Opus && cid.is_some());
-            contents.push(cid);
-        }
-        match lib.relock(&listed, &fresh, &contents) {
-            Ok(written) => {
-                tracing::debug!(tracks = listed.len(), written, "rebuilt unit locks");
-            }
-            Err(error) => {
-                tracing::warn!(%error, tracks = listed.len(), "failed to rebuild unit locks");
-            }
-        }
-    }
 }

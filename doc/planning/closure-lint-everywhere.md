@@ -754,10 +754,20 @@ not hold a shell command.
   font `pkg-config` files,
   a C++ toolchain,
   and the Android NDK with `cargo-ndk`.
-  The CI job that runs the linter today installs `pkg-config` only,
-  so those packages would fail on a runner
-  until the prerequisites are installed or the packages are skipped,
-  and a skip policy is an owner decision.
+  The owner chose on 2026-12-23 that GitHub installs them and skips no package
+  ([answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
+- Times on a rented machine with 4 processors and 16 GiB,
+  a plain Ubuntu and Rust from rustup,
+  each measured once on 2026-12-23:
+  Rust with `rustc-dev` 23 seconds,
+  `cargo-dylint` and `dylint-link` 4,
+  the driver and the library 43,
+  `package/browserslist/core-rust` 52 and again 1,
+  `package/catalog-specifier/core-rust` 33,
+  `package/git-policy/cli` 267 and again 6.
+  The driver took 17 MB and Cargo's registry 1.4 GB.
+  `package/music-player/desktop-app` ended with status 2 after 63 seconds,
+  because `cmake` was missing.
 - Cfg coverage:
   Dylint lints only the code that compiles for the host target and features.
   The Windows-only and macOS-only code in the desktop packages is not linted on Linux;

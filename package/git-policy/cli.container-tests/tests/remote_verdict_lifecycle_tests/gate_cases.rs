@@ -283,6 +283,113 @@ fn checks_call_with_a_missing_check_mark_ends_one_and_names_it() {
 }
 
 /// What:
+///  Runs a gate call whose log names two distinct btrfs controls as not run without acknowledgement.
+/// Why:
+///  the verdict must name the count of controls that did not run and end the gate not green.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(1);
+/// expect(stdout).toContain('btrfs controls: 2 did not run');
+/// expect(stdout.join('\n')).toContain('so this gate is not green');
+/// ```
+#[test]
+fn gate_call_with_unacknowledged_btrfs_not_run_controls_names_count_and_ends_one() {
+    // `scratch` keeps the host log folder and root inside a disposable folder.
+    let scratch = scratch_dir("gate-btrfs-not-run");
+    // `log_dir` is the host folder the call writes logs into.
+    let log_dir: PathBuf = scratch.path().join("logs");
+    // `gate_log` is a green-looking gate log whose suite named two btrfs controls as not run.
+    let gate_log: String = format!(
+        "{}{}{}{}{}{}",
+        stamped(1_796_091_001, "PID NAMESPACE CONTROLS RAN: 4 of 4"),
+        stamped(
+            1_796_091_002,
+            "    BTRFS CONTROL NOT RUN: a_control (fixture root /b is on Tmpfs; the host task native:test:host:btrfs covers it)"
+        ),
+        stamped(
+            1_796_091_002,
+            "    BTRFS CONTROL NOT RUN: a_control (fixture root /b is on Tmpfs; the host task native:test:host:btrfs covers it)"
+        ),
+        stamped(
+            1_796_091_002,
+            "    BTRFS CONTROL NOT RUN: b_control (fixture root /b is on Tmpfs; the host task native:test:host:btrfs covers it)"
+        ),
+        stamped(1_796_091_003, "stage clippy: 62 s, status 0"),
+        stamped(1_796_091_004, "GATE-END=0"),
+    );
+    // `machine` serves those gate logs and the two green checks back to the call.
+    let machine = machine_with_files(gate_log.as_str(), checks_log_of([0, 0]).as_str());
+    // `call` is a gate call against the fake provider.
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    // `console` captures every line the call prints.
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    // `status` is the final verdict of the call.
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 1);
+    assert!(console.stdout.iter().any(|line| {
+        return line.contains("not run: 2 controls this run's log names as not run, none of them counted as passed");
+    }));
+    assert!(console.stdout.iter().any(|line| {
+        return line.contains("btrfs controls: 2 did not run")
+            && line.contains("2 of them were not acknowledged")
+            && line.contains("so this gate is not green");
+    }));
+}
+
+/// What:
+///  Runs a gate call whose only btrfs skip is the control that needs a filesystem other than btrfs.
+/// Why:
+///  on a real btrfs fixture root that one skip is acknowledged and the gate stays green while naming it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(0);
+/// expect(stdout).toContain('btrfs controls: 1 did not run, and every one was acknowledged');
+/// ```
+#[test]
+fn gate_call_with_acknowledged_off_btrfs_control_stays_green_and_names_it() {
+    // `scratch` keeps the host log folder and root inside a disposable folder.
+    let scratch = scratch_dir("gate-btrfs-acknowledged");
+    // `log_dir` is the host folder the call writes logs into.
+    let log_dir: PathBuf = scratch.path().join("logs");
+    // `gate_log` is a green gate log whose suite skipped only the off-btrfs control.
+    let gate_log: String = format!(
+        "{}{}{}{}",
+        stamped(1_796_091_001, "PID NAMESPACE CONTROLS RAN: 4 of 4"),
+        stamped(
+            1_796_091_002,
+            "    BTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /b is on Btrfs; this control needs a filesystem that is not btrfs)"
+        ),
+        stamped(1_796_091_003, "stage clippy: 62 s, status 0"),
+        stamped(1_796_091_004, "GATE-END=0"),
+    );
+    // `machine` serves those gate logs and the two green checks back to the call.
+    let machine = machine_with_files(gate_log.as_str(), checks_log_of([0, 0]).as_str());
+    // `call` is a gate call against the fake provider.
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    // `console` captures every line the call prints.
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    // `status` is the final verdict of the call.
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 0);
+    assert!(console.stdout.iter().any(|line| {
+        return line.contains("btrfs controls: 1 did not run")
+            && line.contains("every one was acknowledged as needing another filesystem");
+    }));
+}
+
+/// What:
 ///  Runs a whole gate call whose gate log ended zero with four controls passed and one red check.
 /// Why:
 ///  a red check alone must end the call one while the report still names the green gate.

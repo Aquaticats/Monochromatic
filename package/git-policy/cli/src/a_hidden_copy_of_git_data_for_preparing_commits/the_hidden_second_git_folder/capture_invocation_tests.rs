@@ -541,6 +541,47 @@ fn the_layout_ref_format_matches_rev_parse_for_files_and_reftable() {
     remove(root.as_path());
 }
 
+/// A reftable store whose configuration moves its tables to a payload path is still read as reftable.
+/// Why:
+///  Git 2.98 prints `reftable://<payload>` from `rev-parse --show-ref-format`,
+///  where Git 2.56 printed only `reftable`,
+///  and a caller that compared the whole answer named the store as files.
+#[test]
+fn a_moved_reftable_store_named_with_a_payload_is_read_as_reftable() {
+    let root: PathBuf = fixture("capture-invocation-ref-format-moved");
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("directory");
+    git(
+        repo.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--ref-format=reftable",
+            "--initial-branch=main",
+        ],
+    );
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=initial"],
+    );
+    let store: PathBuf = root.join("store");
+    std::fs::create_dir(&store).expect("store");
+    std::fs::rename(repo.join(".git/reftable"), store.join("reftable")).expect("move tables");
+    git(
+        repo.as_path(),
+        &[
+            "config",
+            "--local",
+            "extensions.refstorage",
+            format!("reftable://{}", store.display()).as_str(),
+        ],
+    );
+    let layout: InvocationLayout =
+        capture_invocation_layout(&git_context(), repo.as_path(), false).expect("layout");
+    assert_eq!(layout.ref_format, RefFormat::Reftable);
+    remove(root.as_path());
+}
+
 /// What:
 ///  Create a repository whose directory name is `name`'s bytes,
 ///  with one empty commit on `main`.

@@ -36,7 +36,8 @@ pub(crate) fn probe(directory: &Path) -> Probe {
         directory,
         &["rev-parse", "--path-format=absolute", "--git-common-dir"],
     );
-    let reftable: bool = git_text(directory, &["rev-parse", "--show-ref-format"]) == "reftable";
+    let ref_format: String = git_text(directory, &["rev-parse", "--show-ref-format"]);
+    let reftable: bool = ref_format == "reftable" || ref_format.starts_with("reftable://");
     return Probe {
         git_dir: PathBuf::from(git_dir),
         common_dir: PathBuf::from(common),

@@ -305,6 +305,9 @@ impl ActorState {
     /// }
     /// ```
     pub(crate) fn answer_unlock_locked_final(&mut self) {
+        if self.unlock_wait_blocked() {
+            return;
+        }
         // What:     `for (const reply of this.pendingUnlockWaiters) reply.send(false); this.pendingUnlockWaiters = [];`
         //           sends false to each waiter.
         // Why:      A caller waiting for an unlock must stop when the keystore settled locked.
@@ -350,6 +353,9 @@ impl ActorState {
     /// }
     /// ```
     pub(crate) fn earliest_unlock_wait_deadline(&self) -> Option<Duration> {
+        if self.unlock_wait_blocked() {
+            return None;
+        }
         // What:     Hold the smallest deadline seen so far, starting with none.
         // Why:      Both waiting lists contribute to one wake instant for the actor loop.
         //
@@ -426,6 +432,9 @@ impl ActorState {
         &mut self,
         now: Duration,
     ) {
+        if self.unlock_wait_blocked() {
+            return;
+        }
         // What:     Take every pending selected-open request out of the state list.
         // Why:      The loop sends locked replies and rebuilds the list with only the unexpired requests.
         //
@@ -549,7 +558,10 @@ impl ActorState {
     ///   return true;
     /// }
     /// ```
-    fn keystore_settled_locked(&self) -> bool {
+    pub(super) fn keystore_settled_locked(&self) -> bool {
+        if self.unlock_wait_blocked() {
+            return false;
+        }
         // What:     An unlocked cache or an unknown or retrying keystore is not settled locked.
         // Why:      Those states can still end in an unlock, so waiters keep waiting.
         //

@@ -186,7 +186,18 @@ static SCRATCH_SEQ: AtomicU64 = AtomicU64::new(0);
 /// ```ts
 /// class ScratchDir { path: string; [Symbol.dispose]() { fs.rmSync(this.path, { recursive: true }); } }
 /// ```
-pub(crate) struct ScratchDir(PathBuf);
+pub(crate) struct ScratchDir(
+    /// What:
+    ///     `PathBuf` (sibling `&Path`) is the owned path of the disposable directory.
+    /// Why:
+    ///     The guard owns the path so it can remove the directory when dropped.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// path: string;
+    /// ```
+    PathBuf,
+);
 
 /// Methods of the disposable scratch directory.
 impl ScratchDir {

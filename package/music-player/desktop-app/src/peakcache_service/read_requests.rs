@@ -74,6 +74,17 @@ pub(crate) enum Read {
         /// Per-page row chunks from one completed folder.
         pages: Vec<crate::peakcache::pages::PageListingChunk>,
     },
+    /// Append listing chunks from a full rescan walk,
+    /// marking new rows as changed so their locks rebuild.
+    AddRescanListing {
+        /// Per-page row chunks from one completed folder of the rescan walk.
+        pages: Vec<crate::peakcache::pages::PageListingChunk>,
+    },
+    /// Drop catalog rows for paths a rescan no longer found on disk.
+    RemoveListings {
+        /// Paths that left the library.
+        paths: Vec<PathBuf>,
+    },
     /// Refresh the catalog's listing for paths that a watcher reported changed.
     RefreshListings {
         /// Paths whose current metadata should replace their catalog listing.
@@ -91,8 +102,7 @@ pub(crate) enum Read {
         visible: Vec<PathBuf>,
     },
     /// What:
-    ///     `SetMemoryCap` replaces the resident cap and transient sorting budget of the open cache and its
-    ///     gain table.
+    ///     `SetMemoryCap` replaces the resident cap and transient sorting budget of the open cache and its gain table.
     /// Why:
     ///     the Settings page applies a new memory limit in a message nobody waits for.
     ///

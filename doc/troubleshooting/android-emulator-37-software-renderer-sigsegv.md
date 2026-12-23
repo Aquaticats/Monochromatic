@@ -253,8 +253,8 @@ on the host GPU:
 systemd-run --user --unit=agent-fold-headful --collect --property=MemoryMax=12G \
   --setenv=DISPLAY=:0 --setenv=WAYLAND_DISPLAY=wayland-0 --setenv=XDG_RUNTIME_DIR=/run/user/1000 \
   --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus --setenv=ANDROID_HOME=~/Android/Sdk \
-  --setenv=ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL=90 \
-  ~/Android/Sdk/emulator/emulator -avd Pixel9ProFold_Fresh_5FXdOc -ports 5582,5583 \
+  --setenv=ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL=90 --setenv=ANDROID_ADB_SERVER_PORT=5052 \
+  ~/Android/Sdk/emulator/emulator -avd Pixel9ProFold_Fresh_5FXdOc -ports 5652,5653 \
   -no-snapshot -no-audio -no-boot-anim -gpu host -camera-back none -camera-front none -memory 4096 -cores 4 -no-metrics
 ```
 
@@ -275,6 +275,23 @@ as the GL and Vulkan device,
 at a load average above 60 on 16 cores.
 So the failures were launch flags and container limits,
 not host load.
+The first form of that command used ports 5582 and 5583 and named no adb server.
+On 2026-12-23 two agents' emulators stood on 5572 and 5582.
+Every adb server on a machine looks for emulators on 5554 through 5585 (`adb help`,
+`ADB_LOCAL_TRANSPORT_MAX_PORT`),
+and `--one-device` limits USB devices only.
+So one agent's server asked the other agent's emulator for access,
+and the "Allow USB debugging?"
+dialog stood on the owner's screen;
+its key fingerprint was that of the other agent.
+The emulator's own agent did not see it,
+because its own adb was allowed already,
+and the other agent rightly left an emulator alone that was not its own.
+A port above that range,
+with the emulator told its adb server by `ANDROID_ADB_SERVER_PORT`,
+worked for an emulator on 5652 the same day.
+Without that variable such an emulator is not found at all,
+which is why the two agents had moved into the range.
 Use this form for agent sessions:
 no `-no-window`,
 no `xvfb-run`,

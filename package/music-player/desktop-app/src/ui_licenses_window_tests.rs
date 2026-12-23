@@ -141,7 +141,8 @@ fn click_center(
 /// What:
 /// `focus_settings_list` moves the keyboard back to the Settings list with Shift+Tab.
 /// Why:
-/// the list stays beside a page in a wide window, and Enter or Space acts on its focused row.
+/// the list stays beside a page in a wide window,
+/// and Enter or Space acts on its focused row.
 fn focus_settings_list(app: &AppWindow) {
     for _ in 0..40 {
         if focus_label(app) == "settings-list" {
@@ -555,7 +556,8 @@ fn a_template_editor_visited_after_licenses_returns_to_the_first_row_not_to_lice
 
 //region Switching between pages
 
-/// Every page row opens its page from another page or a template by click, Enter and Space.
+/// Every page row opens its page from another page or a template by click,
+/// Enter and Space.
 /// Why:
 /// the three open functions used to return unless the route was Settings,
 /// so in a wide window the rows beside an open page did nothing.

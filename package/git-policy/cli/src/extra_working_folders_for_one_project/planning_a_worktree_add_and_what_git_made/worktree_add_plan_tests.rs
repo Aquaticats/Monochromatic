@@ -694,7 +694,7 @@ fn the_installed_git_is_no_newer_than_the_copied_global_option_table() {
         (major, minor) <= copied,
         "the Git installed here is {major}.{minor}.{patch}, newer than \
          COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE = {}.{}: compare the global option tables in \
-         `worktree_add_plan.rs` with that Git's `handle_options` in `git.c`, and update them, before the \
+         `worktree_add_arguments.rs` with that Git's `handle_options` in `git.c`, and update them, before the \
          constant moves",
         copied.0,
         copied.1,

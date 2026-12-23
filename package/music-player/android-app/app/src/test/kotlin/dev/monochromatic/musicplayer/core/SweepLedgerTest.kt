@@ -106,6 +106,22 @@ class SweepLedgerTest {
         assertEquals(listOf(bad), failed.record(emptyList(), listOf(bad to 6L)).newFailures)
     }
 
+    /** After the update from exact to whole-second times, a track that was analyzed or failed is known as before. */
+    @Test
+    fun aTrackAnEarlierVersionRecordedUnderItsExactTimeIsNotNewWork() {
+        /** Track that was analyzed, one that failed and one that changed since. */
+        val (done, failed, changed) = uris(3)
+        /** Ledger of the earlier version, with signature 7 over the exact time. */
+        val earlier = SweepLedger.EMPTY.record(listOf(done to 7L, changed to 7L), listOf(failed to 7L)).ledger
+        /** Exact signatures of the walk after the update; the changed track has another. */
+        val exact: Map<String, Long> = mapOf(done to 7L, failed to 7L, changed to 8L)
+        /** Plan of the first start after the update, whose usual signature 9 the ledger never saw. */
+        val plan = earlier.plan(uris(3), { 9L }, retryFailed = false, exactSignatureOf = { uri -> exact.getValue(uri) })
+        assertEquals("only the changed track is new", 1, plan.fresh)
+        assertEquals("the failure is retried beside new work, as before", listOf(changed, failed), plan.todo)
+        assertEquals("without exact times all three are new", 3, earlier.plan(uris(3), { 9L }, false).fresh)
+    }
+
     @Test
     fun theLedgerSurvivesTheRoundTripThroughItsBytes() {
         val ledger = SweepLedger.EMPTY.record(pairs(uris(1000), 9L), listOf("content://bad" to 1L)).ledger

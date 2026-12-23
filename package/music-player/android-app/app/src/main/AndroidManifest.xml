@@ -27,7 +27,8 @@
     android:icon='@mipmap/ic_launcher'
     android:label='Music Player'
     android:supportsRtl='true'
-    android:theme='@android:style/Theme.Material.NoActionBar'>
+    android:theme='@style/Theme.MusicPlayer'>
+    <profileable android:shell='true' />
     <activity
       android:name='.MainActivity'
       android:exported='true'>

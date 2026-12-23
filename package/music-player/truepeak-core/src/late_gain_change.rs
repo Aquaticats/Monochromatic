@@ -35,15 +35,12 @@ use crate::gain::CEILING;
 ///  The fastest a late gain may move,
 ///  in decibels per second of played sound,
 ///  in either direction.
-///  `f64` (siblings `f32` and an integer count) because decibel ratios and per-frame
-///  steps are fractional;
+///  `f64` (siblings `f32` and an integer count) because decibel ratios and per-frame steps are fractional;
 ///  `f32` would round a long ramp.
 /// Why:
-///       The owner's limit in
-///  `doc/planning/music-player-starts-a-track-at-its-saved-level-without-waiting.md`
+///       The owner's limit in `doc/planning/music-player-starts-a-track-at-its-saved-level-without-waiting.md`
 ///  says "smooth out the level change so it's max 1dB/s";
-///  one named constant lets tests derive their expectation from the design instead of
-///  repeating a number.
+///  one named constant lets tests derive their expectation from the design instead of repeating a number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,8 +54,7 @@ pub const MAX_LEVEL_CHANGE_DB_PER_SECOND: f64 = 1.0;
 ///  a ratio is `10 ** (decibels / 20)`.
 ///  `f64` (sibling `f32`) to match the running gain and keep the step precise.
 /// Why:
-///       The conversion from a per-frame decibel step to a linear multiplier needs this
-///  constant;
+///       The conversion from a per-frame decibel step to a linear multiplier needs this constant;
 ///  naming it keeps a bare `20` out of the gain arithmetic.
 ///
 /// In TS you'd write (pseudocode):
@@ -71,8 +67,7 @@ const DB_PER_LINEAR_FACTOR: f64 = 20.0;
 ///      `fn valid_gain(gain: f32) -> Option<f64>`.
 ///  Check whether a caller's linear gain can be used and return it widened to `f64`,
 ///  clamped to at most `1.0`.
-///  `Option<f64>` (siblings `f64` with a sentinel and `Result<f64, E>`) marks an
-///  unusable gain without throwing;
+///  `Option<f64>` (siblings `f64` with a sentinel and `Result<f64, E>`) marks an unusable gain without throwing;
 ///  `f64` (sibling `f32`) carries the running level with room for many frame multiplications.
 /// Why:
 ///       `normalization_gain` yields gains greater than zero and at most one,
@@ -119,15 +114,13 @@ fn valid_gain(gain: f32) -> Option<f64> {
 ///      `fn step_factor_for(sample_rate: u32, rising: bool) -> f64`.
 ///  The multiplier that moves the linear gain by one frame's allowed decibels:
 ///  above one when the level rises and below one when it falls.
-///  `f64` (sibling `f32`) because a per-frame step is tiny and repeated multiplication
-///  must stay precise.
+///  `f64` (sibling `f32`) because a per-frame step is tiny and repeated multiplication must stay precise.
 /// Why:
 ///       The realtime callback multiplies the running gain by this one factor per
 ///  frame instead of calling `powf` on every sample.
 /// Gotcha:
 ///    The caller must reject a zero `sample_rate` first:
-///      dividing by zero would make
-///  an infinite step.
+///      dividing by zero would make an infinite step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,11 +178,9 @@ fn step_factor_for(
 ///  so no lock or allocation stands between the audio callback and this state.
 ///  Siblings a reader might expect (`Arc<Mutex<...>>`,
 ///      a trait object,
-///      a boxed type)
-///  would add shared ownership or indirection the realtime path must not carry.
+///      a boxed type) would add shared ownership or indirection the realtime path must not carry.
 /// Why:
-///       The audio callback asks one value to apply a late gain without jumps and
-///  without allocating or locking.
+///       The audio callback asks one value to apply a late gain without jumps and without allocating or locking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,8 +201,7 @@ pub struct LateGainChange {
     ///  Frames per second per channel of the track being played.
     ///  `u32` (siblings `u16` too narrow at 192000,
     ///     `u64` overkill,
-    ///     `i32` never negative)
-    ///  matches `AudioSpec::rate`.
+    ///     `i32` never negative) matches `AudioSpec::rate`.
     /// Why:
     ///      The per-frame decibel step is the one-decibel limit spread over this many frames.
     ///
@@ -224,12 +214,10 @@ pub struct LateGainChange {
     ///     `channels: u16`.
     ///  Samples per frame in the interleaved buffer.
     ///  `u16` (sibling `usize` would invite width confusion;
-    ///     `u8` caps too low)
-    ///  matches `AudioSpec::channels`.
+    ///     `u8` caps too low) matches `AudioSpec::channels`.
     /// Why:
     ///      Every channel of one frame gets the same gain,
-    ///     so one advance belongs to one
-    ///  run of this many samples.
+    ///     so one advance belongs to one run of this many samples.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -254,11 +242,9 @@ pub struct LateGainChange {
     ///     `target_gain: f64`.
     ///  The linear gain the level moves toward,
     ///     or the starting gain when no change is due.
-    ///  `f64` (sibling `f32`) so a comparison against `current_gain` sees the exact same
-    ///  value the movement clamps to.
+    ///  `f64` (sibling `f32`) so a comparison against `current_gain` sees the exact same value the movement clamps to.
     /// Why:
-    ///      Reaching it exactly ends the movement and lets the callback multiply by one
-    ///  fixed factor.
+    ///      Reaching it exactly ends the movement and lets the callback multiply by one fixed factor.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -267,14 +253,12 @@ pub struct LateGainChange {
     target_gain: f64,
     /// What:
     ///     `step_factor: f64`.
-    ///  The multiplier applied to `current_gain` after each frame while moving toward
-    ///  `target_gain`,
+    ///  The multiplier applied to `current_gain` after each frame while moving toward `target_gain`,
     ///  and kept after arrival so going back into that change can recompute its earlier level;
     ///  `1.0` when the track has no such change.
     ///  `f64` (sibling `f32`) because a high sample rate's step is close to zero in `f32`.
     /// Why:
-    ///      Precomputing this factor once per target removes `powf` from the per-frame and
-    ///  per-sample path,
+    ///      Precomputing this factor once per target removes `powf` from the per-frame and per-sample path,
     ///  and keeping it after arrival lets a seek return along the change it made.
     ///
     /// In TS you'd write (pseudocode):
@@ -302,11 +286,9 @@ pub struct LateGainChange {
     ///  including frames played after the level reached its target.
     ///  `u64` (siblings `u32` too small for many hours at high rates,
     ///  `usize` not portability-stable across targets,
-    ///  `i64` never negative)
-    ///  counts sample frames rather than samples so stereo and mono move alike.
+    ///  `i64` never negative) counts sample frames rather than samples so stereo and mono move alike.
     /// Why:
-    ///      Going back subtracts the unheard frame count from this total without walking
-    ///  frame by frame,
+    ///      Going back subtracts the unheard frame count from this total without walking frame by frame,
     ///  and the settled frames after arrival keep a rewind inside the plateau until it is
     ///  deep enough to reach the ramp.
     ///
@@ -458,13 +440,11 @@ impl LateGainChange {
     ///  `&mut self` borrows the state so the movement starts in place;
     ///  `target_gain: f32` (sibling `f64`) matches `normalization_gain`'s return type.
     /// Why:
-    ///       A gain that arrives after a track started changes the target without jumping
-    ///  the level,
+    ///       A gain that arrives after a track started changes the target without jumping the level,
     ///      and a second answer during a movement redirects from where the level is now.
     /// Gotcha:
     ///    A target that is zero,
-    ///      negative or not finite is ignored and the previous target
-    ///  stays;
+    ///      negative or not finite is ignored and the previous target stays;
     ///      a target above one is clamped to `1.0`.
     ///    A zero sample rate has no time base,
     ///      so the target applies at once.
@@ -803,8 +783,7 @@ impl LateGainChange {
     ///  so the late gain changes smoothly and a paused output passes no frames and stays still.
     /// Gotcha:
     ///    Complete frames only:
-    ///      trailing samples shorter than one frame stay untouched and
-    ///  do not advance the gain.
+    ///      trailing samples shorter than one frame stay untouched and do not advance the gain.
     ///      A zero channel count leaves the buffer and level unchanged.
     ///
     /// In TS you'd write (pseudocode):
@@ -997,8 +976,7 @@ impl LateGainChange {
     ///      `f32` (sibling `f64`) matches the gain callers passed in.
     /// Why:
     ///       Tests and callers can confirm which target is active,
-    ///      including an ignored
-    ///  invalid target that left the old one in place.
+    ///      including an ignored invalid target that left the old one in place.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1022,10 +1000,8 @@ impl LateGainChange {
     ///  clamping exactly onto the target when the step reaches or passes it.
     ///  `&mut self` borrows the state for writing.
     /// Why:
-    ///       The movement stays even in decibels because each frame multiplies by one
-    ///  fixed factor,
-    ///  and the clamp makes arrival exact instead of stopping a tiny step short or running
-    ///  past the target.
+    ///       The movement stays even in decibels because each frame multiplies by one fixed factor,
+    ///  and the clamp makes arrival exact instead of stopping a tiny step short or running past the target.
     ///  The step factor is kept after arrival so a later rewind can recompute an earlier level.
     ///
     /// In TS you'd write (pseudocode):
