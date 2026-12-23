@@ -1036,7 +1036,7 @@ which is the opposite of favoring a file because it might be mine.
 
 - Microsoft devblog,
   "Introducing Sudo for Windows":
-  https://devblogs.microsoft.com/commandline/introducing-sudo-for-windows/
+  <https://devblogs.microsoft.com/commandline/introducing-sudo-for-windows/>
   "In a New Window ... will open a new elevated console window and run the command in that window.
   This is the default configuration option when sudo is enabled."
   "Inline ... stdin,
@@ -1045,13 +1045,13 @@ which is the opposite of favoring a file because it might be mine.
   "Input Closed ... spawned with its stdin closed ... will not work for processes that require further user input."
 - Microsoft Learn,
   "Audit Filtering Platform Packet Drop":
-  https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-filtering-platform-packet-drop
+  <https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-filtering-platform-packet-drop>
   Workstation default General Success and General Failure are both "No";
   events 5152(F) blocked packet and 5157(F) blocked connection;
   recording must be enabled.
 - Microsoft Learn,
   "Windows Firewall rules":
-  https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules
+  <https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules>
   "Explicitly defined allow rules take precedence over the default block setting."
   "Explicit block rules take precedence over any conflicting allow rules."
   "The use of wildcard patterns ... isn't supported in application rules."

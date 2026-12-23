@@ -458,7 +458,7 @@ and the ranking below does not reward source style on its own.
 
 ### A1
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `An App is a name plus how to find its programs again (publisher and product from the file's`
   `version information, plus the folder pattern), which is what keeps k) true.`
@@ -488,7 +488,7 @@ and the ranking below does not reward source style on its own.
   (`Whether a permission window from Windows sudo keeps output in the same terminal`),
   so the screen should not promise it.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - First run shows a refusal list and `Stopped in the last hour:` before any setup or audit
   recording;
@@ -517,7 +517,7 @@ and the ranking below does not reward source style on its own.
 - Screen c offers only network-wide or anyone for inbound;
   per-address scope is not shown.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - Screen a mixes numbered items,
   letters (`a`,
@@ -536,7 +536,7 @@ and the ranking below does not reward source style on its own.
   `wfwc allow firefox` and `wfwc allow 70000` spread the target over verb-first and object-first
   shapes.
 
-**Owner yes**
+#### Owner yes
 
 - A1 asks only about numbered choices being line prompts,
   not about the letter prompts in d/g/h
@@ -544,7 +544,7 @@ and the ranking below does not reward source style on its own.
 
 ### A2
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `the background service turns each refusal into one item per program, and a Windows`
   `notification says so as it happens.` and
@@ -565,7 +565,7 @@ and the ranking below does not reward source style on its own.
   The screen does not say what ACL protects the pipe through which any user can answer;
   the design calls this out as a risk but no screen shows the boundary.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - `Loses: diagnosis of inbound problems before anything was refused, ports, and fine control.`
   That drops the brief's friend-without-refusal case,
@@ -599,7 +599,7 @@ and the ranking below does not reward source style on its own.
   tests,
   `watches.json` or upgrade.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - Commands are `wfwc`,
   `stop`,
@@ -616,7 +616,7 @@ and the ranking below does not reward source style on its own.
   so the meaning of one key depends on unseen
   punctuation.
 
-**Owner yes**
+#### Owner yes
 
 - A2 asks the notification question explicitly;
   it does not ask for the Session 0 user-session
@@ -624,7 +624,7 @@ and the ranking below does not reward source style on its own.
 
 ### A3
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `names, not paths, so updates stay covered`.
   Windows rules store paths in `ApplicationName` ([INetFwRule][inetfwrule]).
@@ -641,7 +641,7 @@ and the ranking below does not reward source style on its own.
   the firewall change;
   A3 does not say who can edit it or how the save is elevated.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - The file has only `may use the internet:`,
   `may be reached from home:`,
@@ -683,7 +683,7 @@ and the ranking below does not reward source style on its own.
   undo of Windows rules and absence of a service are not
   in that estimate.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - The listed surface is `wfwc`,
   `edit`,
@@ -698,14 +698,14 @@ and the ranking below does not reward source style on its own.
   which is the same command as changing the list,
   so a question and a change share one verb with no separate read screen.
 
-**Owner yes**
+#### Owner yes
 
 - A3 needs a yes for editing a text file with an external editor,
   and never asks.
 
 ### B1
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
   `policy.rs` says "Default-deny outbound blocks `svchost.exe`,
@@ -737,7 +737,7 @@ and the ranking below does not reward source style on its own.
   and 49 folder rules cover hundreds of programs,
   not 55 rules.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - Scenario a is `> wfwc steam`,
   so bare `wfwc` is never shown even though the surface says it
@@ -772,7 +772,7 @@ and the ranking below does not reward source style on its own.
   and no screen shows how to
   change an ordinary Windows rule or undo that change.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - The surface says `wfwc <thing> allow` and `wfwc <thing> block`;
   screen d uses
@@ -786,14 +786,14 @@ and the ranking below does not reward source style on its own.
   no rule group named "schema" is established anywhere,
   so the suggestion is noise.
 
-**Owner yes**
+#### Owner yes
 
 - B1 asks about one-next-step versus a short menu,
   not about the interactive prompts themselves.
 
 ### B2
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Nothing else changes. Two open connections end immediately.`
   The Windows firewall "only blocks creating new sockets.
@@ -814,7 +814,7 @@ and the ranking below does not reward source style on its own.
   Only while the keeper service is running;
   no screen shows whether it is installed or running.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - Scenario a is `> wfwc steam`,
   so bare `wfwc` is not shown.
@@ -849,7 +849,7 @@ and the ranking below does not reward source style on its own.
   `41 Discord may not reach the internet`,
   a refused entry.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - `wfwc back 42` is described as "stage taking back a decision" in the surface and as
   "Take it back with" in d and e;
@@ -860,14 +860,14 @@ and the ranking below does not reward source style on its own.
 - `wfwc edit <thing> --set f=v ...` and `wfwc switch <thing> on | off` use internal field words
   and a separate verb where the rest of the surface uses plain outcomes.
 
-**Owner yes**
+#### Owner yes
 
 - B2 asks about the stage-and-apply step at the end (`The extra step is a real cost.`),
   but not about the interactive confirmations in general.
 
 ### B3
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
   Same `policy.rs` bootstrap gap:
@@ -904,7 +904,7 @@ and the ranking below does not reward source style on its own.
   that is false when sudo is disabled;
   `elevate.rs` refuses before any Windows prompt.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - Scenario a is `> wfwc steam`,
   so bare `wfwc` is not shown.
@@ -931,7 +931,7 @@ and the ranking below does not reward source style on its own.
   folder-follows-updates promise in k;
   the design never says which apps get which treatment.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - `wfwc <app> home` is a complete choice in c and e,
   while `wfwc "Minecraft server" home --from`
@@ -949,14 +949,14 @@ and the ranking below does not reward source style on its own.
   and `advanced [--set f=v`
   `...]` uses field=value syntax for the power path only.
 
-**Owner yes**
+#### Owner yes
 
 - B3 asks about vocabulary at the end,
   not about the console confirmation prompts.
 
 ### C1
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Done. Chrome can now connect out.`
   Adding an allow rule does not override a foreign block rule;
@@ -982,7 +982,7 @@ and the ranking below does not reward source style on its own.
   unlike C2's `allow a1` and C3's evidence type.
   A refreshed list can make row 1 a different program between reading and typing.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - No first-run screen for a PC whose outgoing default is allow;
   screen b assumes
@@ -1013,7 +1013,7 @@ and the ranking below does not reward source style on its own.
   secure or address fields,
   or undoing a Windows-owned rule.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - The surface says `wfwc set <setting> firewall, default, network type, lockdown, sync` but
   screen h uses both `wfwc set lockdown` and `wfwc set lockdown off`;
@@ -1031,13 +1031,13 @@ and the ranking below does not reward source style on its own.
   `allow` a top-level verb;
   the three C surfaces do not share their own grammar.
 
-**Owner yes**
+#### Owner yes
 
 - C1 uses `[y/N]` and `--yes` and does not ask whether prompts are acceptable under commands only.
 
 ### C2
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Done. Take it back: wfwc undo` and `Done. For one friend: wfwc allow 8080 --in --from`
   `192.0.2.50` follow the allow lines;
@@ -1068,7 +1068,7 @@ and the ranking below does not reward source style on its own.
   internet".
   That is a bigger effect than the command's plain meaning.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - No first-run screen for a default-allow PC;
   every diagnosis assumes default block.
@@ -1093,7 +1093,7 @@ and the ranking below does not reward source style on its own.
   solid plan,
   but screen e shows `a1` without saying what happens if the refusal window moved.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - The surface lists `wfwc set <thing> <state> firewall, default, network, lockdown, sync, a rule's`
   `on/off/edit/remove`,
@@ -1113,13 +1113,13 @@ and the ranking below does not reward source style on its own.
   the same shape hides whether `<thing>` is a setting or a rule,
   so a typo can resolve to the wrong kind.
 
-**Owner yes**
+#### Owner yes
 
 - C2 uses `[y/N]` and `--yes` and does not ask whether prompts are acceptable.
 
 ### C3
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Done. Your friend can now reach your server.` and `Done. chrome.exe can now connect out.`
   Block rules win over allow rules ([blockpriority][blockpriority]);
@@ -1144,7 +1144,7 @@ and the ranking below does not reward source style on its own.
   allow rule would be refused before this success line,
   and the screen has no such branch.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - `After setup, this screen fills with what was refused, grouped by program.` The first home
   screen has no proactive task,
@@ -1172,7 +1172,7 @@ and the ranking below does not reward source style on its own.
   the fault fixes show a ports screen taking the place of `wfwc ports` "dozens of closed rows";
   the shared fault-fix only shows `why 6739`.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - The surface says `wfwc allow <n|thing>`,
   screen i teaches `wfwc allow 1, or name a thing: wfwc`
@@ -1189,7 +1189,7 @@ and the ranking below does not reward source style on its own.
   so a person moving
   between screens or remembering the surface has two words for the same effect.
 
-**Owner yes**
+#### Owner yes
 
 - C3 uses `[y/N]` and `--yes` and does not ask whether prompts are acceptable.
 
