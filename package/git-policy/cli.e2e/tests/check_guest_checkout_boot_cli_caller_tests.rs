@@ -6,11 +6,9 @@
 //!  log-folder effects,
 //!  recipe failure lines and whole-run create refusal with inert natives.
 
+use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
 use std::fs;
-use std::os::unix::fs::{
-    PermissionsExt,
-    symlink,
-};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -20,8 +18,10 @@ use std::process::{
     Output,
 };
 
-const TRUE_PROGRAM: &str = "/usr/bin/true";
-const FALSE_PROGRAM: &str = "/usr/bin/false";
+/// The exit status of a stand-in whose work succeeds.
+const SUCCEEDS: u8 = 0;
+/// The exit status of a stand-in whose work fails.
+const FAILS: u8 = 1;
 
 fn fresh_case(prefix: &str) -> tempfile::TempDir {
     let parent: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
@@ -33,12 +33,11 @@ fn fresh_case(prefix: &str) -> tempfile::TempDir {
 fn install_stand_in(
     case_dir: &Path,
     program: &str,
-    target: &str,
+    status: u8,
 ) -> PathBuf {
     let bin: PathBuf = case_dir.join("bin");
     fs::create_dir_all(bin.as_path()).expect("bin folder");
-    let link: PathBuf = bin.join(program);
-    symlink(target, link.as_path()).expect("stand-in link");
+    write_a_program_that_only_exits(bin.join(program).as_path(), status);
     return bin;
 }
 
@@ -80,7 +79,7 @@ fn make_case() -> (tempfile::TempDir, PathBuf, String) {
 #[test]
 fn create_step_runs_inert_node_and_makes_owner_only_logs() {
     let (scratch, case_dir, logs) = make_case();
-    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", TRUE_PROGRAM);
+    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", SUCCEEDS);
     let output: Output = run_binary(
         case_dir.as_path(),
         &[
@@ -108,7 +107,7 @@ fn create_step_runs_inert_node_and_makes_owner_only_logs() {
 #[test]
 fn first_flag_wins_and_unknown_or_valueless_flags_keep_defaults() {
     let (scratch, case_dir, _logs) = make_case();
-    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", TRUE_PROGRAM);
+    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", SUCCEEDS);
     let first: String = case_dir.join("first-logs").to_string_lossy().into_owned();
     let second: String = case_dir.join("second-logs").to_string_lossy().into_owned();
     let duplicate: Output = run_binary(
@@ -172,7 +171,7 @@ fn first_flag_wins_and_unknown_or_valueless_flags_keep_defaults() {
 #[test]
 fn recipe_failure_prints_the_guest_driver_error() {
     let (scratch, case_dir, logs) = make_case();
-    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", FALSE_PROGRAM);
+    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", FAILS);
     let output: Output = run_binary(
         case_dir.as_path(),
         &[
@@ -259,7 +258,7 @@ fn unknown_step_refuses_before_making_logs() {
 #[test]
 fn all_create_failure_reports_no_guest_destroyed() {
     let (scratch, case_dir, logs) = make_case();
-    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", FALSE_PROGRAM);
+    let _bin: PathBuf = install_stand_in(case_dir.as_path(), "node", FAILS);
     let output: Output = run_binary(
         case_dir.as_path(),
         &[
