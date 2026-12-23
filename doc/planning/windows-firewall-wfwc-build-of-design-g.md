@@ -31,6 +31,14 @@ This page says in what order, and how each piece is shown to work.
 6.  **The pop-up**, in Slint.
     Shown by: the fake click test of design G, on Windows 11 too.
 7.  **Taking over.** Existing folder rules are read once and kept. Then the old code goes.
+    The old version has the same service name, program folder, file names and data folder,
+    so the new one takes its place and cannot stand beside it.
+    Its folders are in `%ProgramData%\wfwc\watches.json`, its Windows rules carry the group `wfwc`,
+    a name with an id of twelve hex digits, and JSON in the description that names the folder's id.
+    To be taken over: folders that let their programs go out, single programs, and folders that are not there right now.
+    Rules tied to a Windows service have no answer in the new version; they stay as they are and are named.
+    New rules are added before old ones go, so nothing loses its connection in between.
+    Until this is built, the new version refuses to install over the old one.
     Shown by: a copy of the owner's rules, before anything touches the PC.
 
 ## State
@@ -65,16 +73,30 @@ This page says in what order, and how each piece is shown to work.
   and today's refusals were counted again at each start.
   Those are mended. A second reading sent it back again: installing over an existing installation deleted all answers,
   a part of a folder that could not be read lost its rules, a counter could lock a person out,
-  and with 49 folders holding 2009 programs it used 1.7 percent of a core while idle. The goal is 0.3 percent or less.
+  and with 49 folders holding 2009 programs it used 1.7 percent of a core while idle.
+  Those are mended too: installing again keeps all answers, and idle it uses 0.25 percent of a core.
+  Five small points are left, one of them that an answer can outlast its time when the PC slept.
 - A visitor from outside getting through an opened port is not shown yet:
   the test machine's network lets nobody in from outside. The rule itself was right, for the home network only.
-- The commands are being written on branch `feat/windows-firewall-commands`.
+- The commands are written on branch `feat/windows-firewall-commands` and ran on Windows Server 2025 in a raised console.
+  They are being mended after looking at their pictures: they said "Done" while Windows Firewall was switched off,
+  the list hid the file name behind the maker's product name, and some sentences were untrue where Windows lets programs out by default.
+  Setting up may switch the firewall on, after asking.
+  There is no `wfwc setup` any more: `wfwc` offers to set itself up on the first run, and again when something is broken.
+  A second look at pictures: names, sentences and `doctor` are good, but setting up on the first run failed each time
+  and said "nothing was changed" although programs and service were in place. That is being mended first.
+  The permission window of Windows is not shown yet: the test machine is Server Core and has none.
+  A test machine with a desktop is being added to `mvm` for it.
+  `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
+  It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
   never took the keyboard, took real clicks and refused fake ones.
-  It was sent back: its choices did not say which port or address they mean,
-  a click meant for something else could answer, and it was not yet started the way the service will start it.
+  It was sent back once and mended: its choices name the port or address, a click counts only after a second on screen
+  and when the pointer really moved to the button, and it works when the system account starts it in the person's session.
+  Shown in 100 of 100 starts, 99 of them within a second. Answering by touch is being added.
   It asks only about programs going out; visitors stay in the list of `wfwc`.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
+- A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
   Measured on Windows Server 2025 on 2026-12-22:

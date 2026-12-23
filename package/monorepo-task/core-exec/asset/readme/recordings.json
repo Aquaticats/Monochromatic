@@ -1,0 +1,55 @@
+{
+  "command": "node",
+  "entry": "dist/readme-command.mjs",
+  "installInHome": true,
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/monorepo-task/core-exec/src/command.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/monorepo-task/core-exec/dist/readme-command.mjs"
+      ]
+    },
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/monorepo-task/core-exec/src/append.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/monorepo-task/core-exec/dist/readme-append.mjs"
+      ]
+    },
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/monorepo-task/core-exec/src/depends.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/monorepo-task/core-exec/dist/readme-depends.mjs"
+      ]
+    },
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/monorepo-task/core-exec/src/daily-update-status.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/monorepo-task/core-exec/dist/readme-daily-update-status.mjs"
+      ]
+    }
+  ]
+}
