@@ -47,6 +47,19 @@ use git_policy_cli_e2e::check_guest_removal_force::{
     package_root_above_crate,
     run_removal_force_command,
 };
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
+///     check's complete child environment and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the binary binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 /// Import the production program supervisor runner.

@@ -22,6 +22,18 @@
 /// import { appendFileSync } from 'node:fs';
 /// ```
 use std::fs::OpenOptions;
+/// Import the `Write` trait that gives a file handle its writing methods.
+///
+/// What:
+///     `Write` is the trait with a byte sink's writing methods;
+///     its sibling `BufWriter` would buffer the line instead of writing it at once.
+/// Why:
+///     each recorded call is written to the call log as one whole JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(callsPath, `${line}\n`);
+/// ```
 use std::io::Write;
 
 /// What:

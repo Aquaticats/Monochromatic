@@ -25,6 +25,21 @@
 /// // import { buildFresh } from './native-build-fresh-steps.ts';
 /// ```
 use git_policy_cli_container_tests::fresh_build_error::FreshBuildError;
+/// Import the build step and its request and result records.
+///
+/// What:
+///     `NativeBuildRequest` is one build request,
+///     `NativeBuildResult` what the step built,
+///     `Profile` chooses debug or release,
+///     and `build_fresh` runs the step.
+/// Why:
+///     the probe deserializes one request file,
+///     calls `build_fresh` and writes the result record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { buildFresh, type NativeBuildRequest, type NativeBuildResult, type Profile } from './native-build-fresh-steps.ts';
+/// ```
 use git_policy_cli_container_tests::fresh_build_steps::{
     NativeBuildRequest,
     NativeBuildResult,
@@ -46,6 +61,18 @@ use git_policy_cli_container_tests::fresh_build_steps::{
 /// // JSON.parse(readFileSync(requestPath, 'utf8'))
 /// ```
 use serde::Deserialize;
+/// Import the JSON value and ordered object types.
+///
+/// What:
+///     `Value` is one JSON value and `Map` a JSON object whose keys keep insertion order;
+///     their sibling `BTreeMap` sorts its keys and would change the document's field order.
+/// Why:
+///     `result_value` and `failure_value` build the result record by inserting its fields in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const record: Record<string, unknown> = { ok: true };
+/// ```
 use serde_json::{
     Map,
     Value,

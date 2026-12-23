@@ -23,20 +23,54 @@ use std::fmt;
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub enum OrderedJson {
-    // The JSON null value.
+    /// The JSON `null` value.
     Null,
-    // A JSON boolean.
-    Bool(bool),
-    // A JSON number.
-    Number(f64),
-    // A JSON string.
-    String(String),
-    // A JSON array in document order.
-    Array(Vec<OrderedJson>),
-    // A JSON object with its members in document order.
-    Object(Vec<(String, OrderedJson)>),
+    /// A JSON boolean,
+    /// true or false.
+    Bool(
+        /// The true or false value as read.
+        bool,
+    ),
+    /// A JSON number,
+    /// kept as the double JavaScript reads.
+    Number(
+        /// The number as a double;
+        /// an integer larger than 2^53 loses its low digits.
+        f64,
+    ),
+    /// A JSON string.
+    String(
+        /// The text as an owned string,
+        /// because the tree outlives the line it was read from.
+        String,
+    ),
+    /// A JSON array in document order.
+    Array(
+        /// The items in the order the document wrote them.
+        Vec<OrderedJson>,
+    ),
+    /// A JSON object with its members in document order,
+    /// which `serde_json`'s own map would sort.
+    Object(
+        /// The name and value pairs in the order the document wrote them.
+        Vec<(String, OrderedJson)>,
+    ),
 }
 
+/// What:
+///  `impl OrderedJson` reads the tree without losing member order:
+///  object members,
+///  `Object.entries`-style entries,
+///  one member by name,
+///  a string's text and array items.
+/// Why:
+///  the group-data and placement readers walk members in document order,
+///  and every lookup answers nothing for the value kinds it does not apply to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Object.entries(value); value[name]; typeof value === 'string' ? value : undefined;
+/// ```
 impl OrderedJson {
     /// The members of one object,
     /// and an empty list for a non-object.
@@ -116,48 +150,174 @@ impl OrderedJson {
     }
 }
 
-// The visitor that collects members in document order.
+/// What:
+///  `OrderedVisitor` is the serde visitor that builds an `OrderedJson` from any JSON value.
+/// Why:
+///  serde's deserializer calls its `visit_*` methods by value kind,
+///  and the visitor is the one place that keeps an object's members in the order read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reviver = (key, value) => value;
+/// ```
 struct OrderedVisitor;
 
+/// What:
+///  `impl Visitor for OrderedVisitor` turns each JSON kind into its `OrderedJson` variant,
+///  collecting arrays in order and objects in document order.
+/// Why:
+///  `OrderedJson::deserialize` hands off to this visitor,
+///  so the default key-sorting map is never built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(text);
+/// ```
 impl<'de> Visitor<'de> for OrderedVisitor {
+    /// What:
+    ///  `Value` is the type this visitor builds:
+    ///  one `OrderedJson`.
+    /// Why:
+    ///  serde's `Visitor` trait requires the associated type to name what `visit_*` answers.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Value = OrderedJson;
+    /// ```
     type Value = OrderedJson;
 
+    /// What:
+    ///  write the sentence serde prints when a value cannot be read as any JSON.
+    /// Why:
+    ///  every JSON value is accepted here,
+    ///  so this text is the whole expectation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// 'any JSON value';
+    /// ```
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         return formatter.write_str("any JSON value");
     }
 
+    /// What:
+    ///  turn the JSON `null` of a unit value (`null`) into `OrderedJson::Null`.
+    /// Why:
+    ///  serde routes a bare `null` through `visit_unit`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// null;
+    /// ```
     fn visit_unit<E>(self) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Null);
     }
 
+    /// What:
+    ///  turn the optional-none form (`null` in `Option`) into `OrderedJson::Null`.
+    /// Why:
+    ///  serde routes an optional `none` through `visit_none`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// undefined ?? null;
+    /// ```
     fn visit_none<E>(self) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Null);
     }
 
+    /// What:
+    ///  wrap one boolean into `OrderedJson::Bool`.
+    /// Why:
+    ///  booleans keep their own variant so a lookup never mistakes them for numbers.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// true;
+    /// ```
     fn visit_bool<E>(self, value: bool) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Bool(value));
     }
 
+    /// What:
+    ///  widen one signed 64-bit integer into `OrderedJson::Number`'s double.
+    /// Why:
+    ///  JavaScript reads every JSON number as a double,
+    ///  so the tree keeps only that precision.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// JSON.parse('-51');
+    /// ```
     fn visit_i64<E>(self, value: i64) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Number(value as f64));
     }
 
+    /// What:
+    ///  widen one unsigned 64-bit integer into `OrderedJson::Number`'s double.
+    /// Why:
+    ///  serde routes a non-negative integer through `visit_u64`,
+    ///  and a value above 2^53 rounds to the nearest double as JavaScript's `JSON.parse` does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// JSON.parse('51');
+    /// ```
     fn visit_u64<E>(self, value: u64) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Number(value as f64));
     }
 
+    /// What:
+    ///  keep one fractional number as `OrderedJson::Number` unchanged.
+    /// Why:
+    ///  a JSON number that writes a fraction reaches the visitor already as a double.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// 1.5;
+    /// ```
     fn visit_f64<E>(self, value: f64) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Number(value));
     }
 
+    /// What:
+    ///  copy one borrowed text into an owned `OrderedJson::String`.
+    /// Why:
+    ///  the tree outlives the line text serde borrowed from;
+    ///  `visit_string` avoids the copy when serde already owns it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// String(value);
+    /// ```
     fn visit_str<E>(self, value: &str) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::String(value.to_string()));
     }
 
+    /// What:
+    ///  keep one owned text as `OrderedJson::String` without copying.
+    /// Why:
+    ///  serde routes escaped or owned strings here,
+    ///  where the text is already a `String`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// value;
+    /// ```
     fn visit_string<E>(self, value: String) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::String(value));
     }
 
+    /// What:
+    ///  read each item of a JSON array in order and answer `OrderedJson::Array`.
+    /// Why:
+    ///  array order is document order,
+    ///  which the reading relies on.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const items = []; while (seq.hasNext()) items.push(seq.next()); return items;
+    /// ```
     fn visit_seq<A>(self, mut sequence: A) -> Result<OrderedJson, A::Error>
     where
         A: SeqAccess<'de>,
@@ -169,6 +329,15 @@ impl<'de> Visitor<'de> for OrderedVisitor {
         return Ok(OrderedJson::Array(items));
     }
 
+    /// What:
+    ///  read each member of a JSON object in document order and answer `OrderedJson::Object`.
+    /// Why:
+    ///  keeping the pairs in a `Vec` is what stops serde's default map from sorting the keys.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const members = []; while (map.hasNext()) { const [k, v] = map.next(); members.push([k, v]); } return Object.fromEntries(members);
+    /// ```
     fn visit_map<A>(self, mut map_access: A) -> Result<OrderedJson, A::Error>
     where
         A: MapAccess<'de>,
@@ -181,7 +350,26 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     }
 }
 
+/// What:
+///  `impl Deserialize for OrderedJson` reads one JSON value through `OrderedVisitor`.
+/// Why:
+///  `ordered_json_from_str` parses through serde's own deserializer,
+///  so no JSON parser is duplicated while member order is preserved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(text);
+/// ```
 impl<'de> Deserialize<'de> for OrderedJson {
+    /// What:
+    ///  ask the deserializer for any JSON value and hand it to `OrderedVisitor`.
+    /// Why:
+    ///  the default key-sorting map is never built when the visitor collects the members itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// JSON.parse(text);
+    /// ```
     fn deserialize<D>(deserializer: D) -> Result<OrderedJson, D::Error>
     where
         D: Deserializer<'de>,

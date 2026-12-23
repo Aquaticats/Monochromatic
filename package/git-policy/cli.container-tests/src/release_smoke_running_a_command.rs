@@ -82,6 +82,7 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Import the duration type the runner converts the caller's millisecond deadline into for the watch library.
 use std::time::Duration;
 
 /// What:

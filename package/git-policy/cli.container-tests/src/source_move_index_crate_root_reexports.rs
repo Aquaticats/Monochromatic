@@ -13,7 +13,29 @@
 
 /// Import the module index parser and re-export reader.
 use crate::module_index_old_index_reading::parse_old_index;
+/// What:
+///  `OldItem` is one item of an old index's parsed text:
+///  a `mod` declaration or a `use` block with its lines and module.
+///  Its sibling `OldIndex` holds every item of one index in file order.
+/// Why:
+///  the reader walks each `use` item to name the re-exports a leaving module needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item: OldItem = parsed.items[0];
+/// ```
 use crate::module_index_parts::OldItem;
+/// What:
+///  `reexported_names_of` lists every name one `use` item re-exports,
+///  an alias where the item renames the name.
+///  Its sibling `reexported_items_of` also gives the module each name came from.
+/// Why:
+///  a leaving module's re-exports are handed to its target folder's re-export line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = reexportedNamesOf({ lines });
+/// ```
 use crate::module_index_reexports::reexported_names_of;
 /// Import the UTF-16 length helper.
 use crate::module_index_text_units::utf16_len;
@@ -23,12 +45,46 @@ use crate::source_move_index_files_and_paths::{
     module_path_of,
     read_text_or_missing,
 };
+/// What:
+///  The index family's records:
+///  `LeavingFiles` is the folder a move leaves and its files,
+///  `PathRewrite` is one textual path rewrite,
+///  and `SourceMoveIndexError` is the index group's refusal.
+///  Their sibling the model records hold the same facts after conversion.
+/// Why:
+///  this reader returns its rewrites and its refusals in these types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rewrites: PathRewrite[] = [];
+/// ```
 use crate::source_move_index_types::{
     LeavingFiles,
     PathRewrite,
     SourceMoveIndexError,
 };
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder and module.
+///  Its sibling `PlacementAnswer` holds every placement of one read.
+/// Why:
+///  the leaving re-exports are rewritten towards each placement's target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: FilePlacement = answer.placements[0];
+/// ```
 use crate::source_placement::FilePlacement;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the reader joins the crate root and the source root without taking ownership of either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(crateRoot, 'src', folder, 'mod.rs');
+/// ```
 use std::path::Path;
 
 /// The rewrites a line naming an old index re-export needs when a module leaves the folder.

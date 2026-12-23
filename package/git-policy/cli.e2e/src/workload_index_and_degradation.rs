@@ -64,6 +64,11 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import type { ConcurrentWorkerProcess } from './worker-process';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+///     `repository_options` builds the complete option record from override fields plus the helper defaults,
+/// imported as `build_repository_options` because this module has a same-named public function.
+/// Why:
+///     this module's own `repository_options` calls it to fill the defaults the three scenarios share.
 use crate::scenario_worker_plans::repository_options as build_repository_options;
 /// Import worker file naming and seed file synthesis.
 /// What:

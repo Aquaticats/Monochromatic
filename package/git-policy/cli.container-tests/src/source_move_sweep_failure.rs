@@ -30,21 +30,33 @@ pub enum SweepFailure {
     /// ```ts
     /// new SourceFolderMoveRefusalError(message)
     /// ```
-    Refusal(String),
+    Refusal(
+        /// The refusal sentence the mover composed,
+        /// printed after the program name.
+        String,
+    ),
     /// A placement data refusal extending the caught refusal class.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// new PlacementDataError(message)
     /// ```
-    PlacementData(String),
+    PlacementData(
+        /// The placement-data refusal sentence,
+        /// printed after the program name like a move refusal.
+        String,
+    ),
     /// A group record refusal the TypeScript command rethrows.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// new TheGroupOfEachTargetFolderError(findings)
     /// ```
-    GroupRecord(String),
+    GroupRecord(
+        /// The group-record refusal sentence naming what the parsing check says,
+        /// rethrown whole rather than printed as a move refusal.
+        String,
+    ),
     /// Any other failure,
     /// which the command rethrows.
     ///
@@ -52,7 +64,11 @@ pub enum SweepFailure {
     /// ```ts
     /// new Error(message)
     /// ```
-    Other(String),
+    Other(
+        /// The failure sentence of the other error,
+        /// rethrown whole rather than printed as a move refusal.
+        String,
+    ),
 }
 
 /// Helpers on the boundary failure.

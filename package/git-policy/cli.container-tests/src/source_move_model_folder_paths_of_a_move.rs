@@ -18,11 +18,72 @@ use crate::source_placement::FilePlacement;
 /// Import the moved path,
 /// rewrite and module-prefix records and helper.
 use crate::source_move_model_boundaries::FolderModulePaths;
+/// What:
+///  `node_relative` spells one path relative to another by Node's rules.
+///  Its sibling `node_join` builds a path from its parts instead.
+/// Why:
+///  each rewritten path is spelled relative to the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const relative = nodeRelative({ from, to });
+/// ```
 use crate::source_move_model_node_paths::node_relative;
+/// What:
+///  `module_prefix_of` names the module path prefix of one moved file,
+///  such as `crate::folder::file`.
+///  Its sibling `target_folder_paths` gives each target folder's path rather than a module name.
+/// Why:
+///  the folder maps record each placed file's module prefix after the move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prefix = modulePrefixOf({ path });
+/// ```
 use crate::source_move_model_path_of_each_move::module_prefix_of;
+/// What:
+///  `target_folder_paths` answers the path of each target folder under `src/` after the move.
+///  Its sibling `module_prefix_of` names a file's module path instead.
+/// Why:
+///  the folder maps read the target folder paths from the move's placements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = targetFolderPaths({ placements });
+/// ```
 use crate::source_move_model_path_of_each_move::target_folder_paths;
+/// What:
+///  `MovedPath` is one path before and after the move.
+///  Its sibling `PathRewrite` is one textual rewrite of a path rather than a pair of ends.
+/// Why:
+///  the nested folder rewrites are answered as moved paths for the folder maps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const moved: MovedPath = { from, to };
+/// ```
 use crate::source_move_model_records::MovedPath;
+/// What:
+///  `PathRewrite` is one textual rewrite of a path naming a moved file or folder.
+///  Its sibling `MovedPath` is just the two ends of one moved path.
+/// Why:
+///  the folder maps return their rewrites in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rewrites: PathRewrite[] = [];
+/// ```
 use crate::source_move_model_records::PathRewrite;
+/// What:
+///  `dirname_of` is the directory part of one forward-slash path.
+///  Its sibling `node_relative` is one path relative to another instead.
+/// Why:
+///  each folder's own path is read as the folder part of a file's path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = dirname(path);
+/// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import sorted maps for deterministic lookups.
 use std::collections::BTreeMap;

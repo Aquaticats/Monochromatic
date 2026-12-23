@@ -11,11 +11,49 @@
 //! // while (!existsSync(release)) { if (Date.now() > deadline) exit(1); pause(10); }
 //! ```
 
+/// What:
+///  `io` is the standard input/output module,
+///  which holds `io::Result` for fallible file work and `io::Error` with its error kinds.
+///  Its sibling `std::fs` holds the function that writes a marker file.
+/// Why:
+///  `write_marker` below answers `io::Result` from the write,
+///  and the timed wait returns an `io::Error` of kind `TimedOut`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync, existsSync } from 'node:fs';
+/// import { setTimeout } from 'node:timers/promises';
+/// ```
 use std::io;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  `marker_path` below takes the markers folder as a borrowed `Path` and answers each marker,
+///  hold and release location as an owned `PathBuf`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Duration` is a span of time a thread can sleep for,
+///  and `Instant` is a moment on the monotonic clock that only moves forward.
+///  Their sibling `SystemTime` is the wall clock,
+///  which a clock change can step backwards.
+/// Why:
+///  the wait loops below sleep for the poll interval and measure elapsed time from a captured `Instant`,
+///  so a wall-clock jump cannot end a barrier wait early or late.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Date.now() is a wall clock; performance.now() is monotonic.
+/// ```
 use std::time::{
     Duration,
     Instant,

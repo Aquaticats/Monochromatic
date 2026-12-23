@@ -27,6 +27,19 @@ use crate::source_move_allow_model::{
 };
 /// Import the refusal sentence and shared helpers.
 use crate::source_move_allow_proof::an_allow_list_line_the_move_cannot_write;
+/// What:
+///  `SOURCE_PREFIX` is the `src/` prefix the entries start with,
+///  `SourceFolderMoveRefusalError` is the authored refusal this module raises,
+///  `last_segment` reads a path's final segment,
+///  and `without_level` strips a configured source-root level.
+///  Their sibling writing those path strings here would drift from the other allow-list readers.
+/// Why:
+///  reconciliation names a line's folders with those exact forms and refuses a lost folder with that error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entry = path.startsWith('src/') ? path.slice(4) : path; const last = entry.split('/').at(-1) ?? '';
+/// ```
 use crate::source_move_allow_text::{
     SOURCE_PREFIX,
     SourceFolderMoveRefusalError,

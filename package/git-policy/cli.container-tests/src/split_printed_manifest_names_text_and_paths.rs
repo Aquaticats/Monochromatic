@@ -120,7 +120,7 @@ pub fn name_in_tree(
 /// function firstFew(names: readonly string[]): string
 /// ```
 pub fn first_few(names: &[String]) -> String {
-    // How many names a line prints before it stops naming them.
+    /// How many names a line prints before it stops naming them.
     const NAMED: usize = 3;
     if names.len() <= NAMED {
         return names.join(", ");

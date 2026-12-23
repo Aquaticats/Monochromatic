@@ -115,6 +115,16 @@ pub struct VerifiedNextestSnapshot<'source> {
     pub source: &'source dyn NextestArchiveSource,
 }
 
+/// What:
+///  `impl VerifiedNextestSnapshot` builds the production copier that downloads a missing archive over HTTPS.
+/// Why:
+///  a fresh checkout has no cached archive,
+///  so the command must be able to fetch one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// copyNextest({ source: new HttpsNextestArchive() });
+/// ```
 impl VerifiedNextestSnapshot<'_> {
     /// What:
     ///  Build the snapshot copier that downloads over HTTPS.
@@ -133,6 +143,18 @@ impl VerifiedNextestSnapshot<'_> {
     }
 }
 
+/// What:
+///  `impl NextestSnapshot for VerifiedNextestSnapshot` checks the cache for an archive whose SHA-256 matches the pinned release,
+///  downloads it through its source when none matches,
+///  verifies it the same way and extracts it into the context.
+/// Why:
+///  a cached archive is accepted only after its digest matches,
+///  so a truncated or swapped cache file never becomes the runner the command starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cached = readMatching(cacheDir); const bytes = cached ?? await source.download(); verifySha256(bytes); extract(bytes, context);
+/// ```
 impl NextestSnapshot for VerifiedNextestSnapshot<'_> {
     /// Check the cache,
     /// download if needed and extract into the context.

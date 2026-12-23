@@ -14,11 +14,92 @@
 //! // from './hooks-ignored-fixture.ts': EXTERNAL_HOOKS_CODE, hooksIgnored
 //! ```
 
+/// What:
+///  `trim_javascript_whitespace` removes from both ends of a string the whitespace
+///  JavaScript's `String.prototype.trim` removes,
+///  and it is visible across this crate only.
+///  Its sibling `trim_javascript` in the wrapper library trims the same characters.
+/// Why:
+///  `hooks_ignored` below trims the canary log before it decides whether the hook program ran,
+///  so a log holding only whitespace counts as empty as the TypeScript check did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
+/// ```
 use crate::seeded_random_number_text::trim_javascript_whitespace;
+/// What:
+///  `Serialize` is the `serde` trait through which a type describes itself as JSON.
+///  Its sibling `Deserialize` rebuilds a value from JSON text.
+///  `serde` is the most used Rust serialisation library,
+///  and its sibling approach is hand-writing the JSON text.
+/// Why:
+///  `HookExpectation` below derives it so a scenario runner reads each expectation's name,
+///  holds flag and detail as one JSON object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface HookExpectation { name: string; holds: boolean; detail: string }
+/// JSON.stringify(expectation)
+/// ```
 use serde::Serialize;
+/// What:
+///  `Value` is `serde_json`'s tree for any JSON value,
+///  with `Object`,
+///  `Array`,
+///  `String`,
+///  `Number`,
+///  `Bool` and `Null` variants.
+///  Its sibling in that crate is the `from_str` function that parses text into it.
+///  `serde_json` is the standard JSON crate beside `serde`;
+///  the sibling approach is a typed struct that fails on any unknown field.
+/// Why:
+///  `line_warns_about_hooks` below parses a candidate stderr line into this tree and reads `schemaVersion`,
+///  `type`,
+///  `sequence` and `code` from it,
+///  because an unrelated stderr line may hold any JSON shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed: unknown = JSON.parse(line);
+/// ```
 use serde_json::Value;
+/// What:
+///  `fs` is the standard filesystem module,
+///  which holds `fs::read` for a file's whole bytes.
+///  Its sibling `std::io` holds the `io::Result` type it answers.
+/// Why:
+///  `read_optional_text` below reads the canary log through this module and treats only a missing file as empty text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// What:
+///  `io` is the standard input/output module,
+///  which holds `io::Result` and `io::Error` with its `ErrorKind` categories.
+///  Its sibling `std::fs` holds the read function whose failure it reports.
+/// Why:
+///  `read_optional_text` and `hooks_ignored` below answer `io::Result`,
+///  and the missing-file rule reads `ErrorKind::NotFound` from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// catch (error) { if (error.code === 'ENOENT') return ''; throw error; }
+/// ```
 use std::io;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  `read_optional_text` and `hooks_ignored` below take the log folder and the log file path as borrowed paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
 
 /// What:

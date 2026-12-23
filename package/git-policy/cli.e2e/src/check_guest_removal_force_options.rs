@@ -54,6 +54,18 @@ use crate::check_guest_removal_force_arms::{
 /// import { resolveGuestBackend } from '../bin/mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the shared backend resolver.
+/// What:
+///     `resolve_guest_backend(rawWord, envWord)` answers a `GuestBackend` from the explicit word or `MVM_BACKEND`
+///     and refuses a missing or unknown word with the shared `GuestBackendChoiceError`.
+/// Why:
+///     `resolve_removal_force_options` resolves the backend first and wraps that refusal as a plain error,
+///     the way the TypeScript resolver threw it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend } from '../bin/mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::resolve_guest_backend;
 
 /// Import the shared refusal record.
@@ -81,6 +93,17 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// type GuestFacts = { readonly name: string; readonly logDir: string };
 /// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder,
+///     the pair the shared script helpers take.
+/// Why:
+///     `RemovalForceOptions::chosen` builds one from the options for the script helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuestChosen = { readonly name: string; readonly logDir: string };
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// Import the Node-compatible path join helper.
@@ -332,6 +355,19 @@ pub struct ResolvedRemovalForceOptions {
     pub backend: GuestBackend,
 }
 
+/// What:
+///     `impl RemovalForceOptions` gives the options record its two guest-record conversions:
+///     `chosen` answers the pair the shared script helpers take,
+///     and `facts` the same pair as the recipe and snapshot helper's `GuestFacts`.
+/// Why:
+///     The driver's steps need the guest name and log folder in those two types,
+///     and both are built from the one parsed record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = { name: options.name, logDir: options.logDir };
+/// const facts = { name: options.name, logDir: options.logDir };
+/// ```
 impl RemovalForceOptions {
     /// The chosen guest record for the shared script helpers.
     pub fn chosen(&self) -> GuestChosen {

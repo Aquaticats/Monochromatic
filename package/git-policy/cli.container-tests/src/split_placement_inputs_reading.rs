@@ -112,6 +112,7 @@ pub struct ReadingContext {
     pub lint_program: Option<String>,
 }
 
+/// The constructor for one repository root with no linter program named.
 impl ReadingContext {
     /// What:
     ///  Build a context for one repository root with no linter program named.

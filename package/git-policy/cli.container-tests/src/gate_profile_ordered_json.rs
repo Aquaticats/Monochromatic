@@ -28,15 +28,34 @@ pub enum GateProfileJson {
     /// The JSON `null` value.
     Null,
     /// One JSON boolean value.
-    Bool(bool),
+    Bool(
+        /// The true or false value as read from the document.
+        bool,
+    ),
     /// One JSON number held as JavaScript's double-precision number.
-    Number(f64),
+    Number(
+        /// The number as the double JavaScript keeps,
+        /// so a whole value still prints without a fraction.
+        f64,
+    ),
     /// One JSON string.
-    String(String),
+    String(
+        /// The decoded text as an owned string,
+        /// because a parsed value outlives the text it was read from.
+        String,
+    ),
     /// One JSON array in source order.
-    Array(Vec<GateProfileJson>),
+    Array(
+        /// The items in the order they appeared,
+        /// so a rewrite keeps the array's order.
+        Vec<GateProfileJson>,
+    ),
     /// One JSON object's entries in insertion order.
-    Object(Vec<(String, GateProfileJson)>),
+    Object(
+        /// The name and value pairs in insertion order,
+        /// because the host profile's key order must survive a rewrite.
+        Vec<(String, GateProfileJson)>,
+    ),
 }
 
 /// Methods that read and update one ordered JSON value.

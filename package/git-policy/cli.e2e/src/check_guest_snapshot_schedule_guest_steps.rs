@@ -71,6 +71,20 @@ use git_policy_cli_container_tests::guest_script_arm_log::{
 /// import { GuestDriverError } from './mvm-guest-error.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal every step answers with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The prepare,
+///     build and arm steps report a refused command,
+///     a skipping binary or a missing claim marker as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('the arm log lacks CLAIM-1');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the fixed driver constants and script builders.
 /// What:

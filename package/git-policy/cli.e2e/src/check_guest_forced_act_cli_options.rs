@@ -15,14 +15,129 @@
 //! const image = flagWord({ read, flag: '--image', fallback: '' });
 //! ```
 
+/// Import the forced-act driver's default guest name.
+/// What:
+///     `DEFAULT_NAME` is the guest name this driver uses when `--name` names none.
+/// Why:
+///     `default_name` exposes it to callers that build driver options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { defaultName } from './check-guest-forced-act-constants.ts';
+/// ```
 use crate::check_guest_forced_act_constants::DEFAULT_NAME;
+/// Import this driver's error type.
+/// What:
+///     `CheckGuestForcedActError` is the driver's failure value,
+///     carrying the original error class name and the refusal sentence.
+/// Why:
+///     `unknown_step_error` and `make_log_folder` answer it,
+///     so a refused step word or log folder carries the class and words the ported tests assert.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error("unknown step 'no-such-step'; use create, prepare, build, user-manager, stops-report, run, arm, release, destroy or all");
+/// ```
 use crate::check_guest_forced_act_error::CheckGuestForcedActError;
+/// Import clap's action selector for repeated flags.
+/// What:
+///     `ArgAction::Append` tells clap to collect every occurrence of a flag into a list instead of replacing or
+///     rejecting the next one (its sibling `set` keeps only one).
+/// Why:
+///     The driver must keep each repeated flag's occurrences in order,
+///     because the legacy scan takes the first one;
+///     appending makes `first_word` able to choose it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // collect every --name value, then take the first
+/// ```
 use clap::ArgAction;
+/// Import the command-line parser trait.
+/// What:
+///     `Parser`,
+/// written above a type as `#[derive(Parser)]`,
+///     makes the command-line grammar out of the type's fields and gives `try_parse_from` its checks and errors;
+///     `clap` is the most used Rust command-line library,
+///     and the sibling approach of building options from function calls is for programs that learn them while running.
+/// Why:
+///     `ForcedActFlags` derives the parser for its six flags and `parse_forced_act_command` parses through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
 use clap::Parser;
+/// Import the shared driver options record.
+/// What:
+///     `GuestDriverOptions` holds the resolved step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     `ForcedActOptions` wraps one as its `driver` field and dereferences to it,
+///     so the shared steps read their options from the same record type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuestDriverOptions = { step: string; name: string; logDir: string; keepGuest: boolean };
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the dereference trait the options record implements.
+/// What:
+///     `Deref` is the standard library trait that lets a value be read through `*` or used where its target type is
+///     expected;
+///     its sibling `DerefMut` also allows writing through it.
+/// Why:
+///     `ForcedActOptions` implements it so a caller or shared step reads the shared `GuestDriverOptions` without naming the
+///     field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ForcedActOptions extends GuestDriverOptions {}
+/// ```
 use std::ops::Deref;
+/// Import the path component type the default log path is normalised through.
+/// What:
+///     `Component` is one piece of a path:
+/// a root,
+///     a normal name,
+///     a `.`,
+/// a `..` or a Windows prefix (its sibling iteration only yields the whole path).
+/// Why:
+///     `default_log_dir` walks the components of the manifest-based path to collapse its `..` segment the way the
+///     TypeScript `resolve` did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from 'node:path';
+/// resolve(import.meta.dirname, '../cli/target/forced-act-guest-logs');
+/// ```
 use std::path::Component;
+/// Import the borrowed path type.
+/// What:
+///     `Path` is a borrowed filesystem path,
+///     whose owned sibling is `PathBuf`;
+///     `default_log_dir` starts from the manifest folder as a borrowed path.
+/// Why:
+///     The manifest folder is a fixed compile-time path,
+///     so no owned value is needed to start building the default log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const manifest = import.meta.dirname;
+/// ```
 use std::path::Path;
+/// Import the owned path type.
+/// What:
+///     `PathBuf` is a heap-allocated owned filesystem path,
+///     whose sibling `&Path` is a borrowed path the standard library functions take.
+/// Why:
+///     `default_log_dir` joins and normalises the default log path as an owned value before converting it to text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const joined: string = resolve(manifest, '../cli/target/forced-act-guest-logs');
+/// ```
 use std::path::PathBuf;
 
 /// What:
@@ -117,7 +232,28 @@ pub struct ForcedActOptions {
     pub kernel_release: String,
 }
 
+/// What:
+///     `impl Deref for ForcedActOptions` makes the options record read as its inner `GuestDriverOptions`,
+///     so the shared driver fields are reached through the record itself.
+/// Why:
+///     The shared steps expect one `GuestDriverOptions`,
+///     and the forced-act record adds only the two recipe image words beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ForcedActOptions extends GuestDriverOptions {}
+/// ```
 impl Deref for ForcedActOptions {
+    /// What:
+    ///     `type Target = GuestDriverOptions` names the type `*options` and `forwards` through `deref` produce.
+    /// Why:
+    ///     It is the shared driver options record this record wraps,
+    ///     so the shared fields resolve to the same types.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const driver: GuestDriverOptions;
+    /// ```
     type Target = GuestDriverOptions;
 
     /// Read the shared driver options through this record.
@@ -260,6 +396,17 @@ pub fn unknown_step_error(step: &str) -> CheckGuestForcedActError {
 /// await mkdir(chosen.logDir, { recursive: true, mode: 0o700 });
 /// ```
 pub fn make_log_folder(log_dir: &str) -> Result<(), CheckGuestForcedActError> {
+    /// Import the Unix extension trait that states a directory builder's permission bits.
+    /// What:
+    ///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder.
+    /// Why:
+    ///     This local import lets `make_log_folder` call `builder.mode(0o700)`,
+    ///     which does not compile unless the trait is in scope.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// await mkdir(logDir, { recursive: true, mode: 0o700 });
+    /// ```
     use std::os::unix::fs::DirBuilderExt;
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true).mode(0o700);

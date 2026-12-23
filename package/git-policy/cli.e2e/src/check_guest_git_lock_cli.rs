@@ -91,6 +91,19 @@ use git_policy_cli_container_tests::guest_options_clap::{
 /// const backend = guestBackend();
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::guest_cli_backend_from_command;
+/// Import the legacy backend word scan and the shared resolver.
+/// What:
+///     `guest_backend_word_of(arguments)` reads the `--backend` word from a raw command line;
+///     `resolve_guest_backend(raw, env_word)` resolves it or `MVM_BACKEND` and refuses a missing or unknown word.
+/// Why:
+///     When clap rejects a mistyped `--backend` value,
+///     `run_driver_cli` reads that word with the first and refuses with the shared backend sentence from the second
+///     instead of clap's own message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBackendWordOf, resolveGuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     guest_backend_word_of,
     resolve_guest_backend,
@@ -198,6 +211,17 @@ use std::fs::{
     create_dir_all,
     set_permissions,
 };
+/// Import the Unix extension trait that turns an integer into permission bits.
+/// What:
+///     `PermissionsExt` is the trait whose `from_mode` makes a `Permissions` value from an octal mode number.
+/// Why:
+///     `ensure_log_directory` calls `Permissions::from_mode(FOLDER_MODE)`,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await chmod(chosen.logDir, 0o700);
+/// ```
 use std::os::unix::fs::PermissionsExt;
 
 /// The default log directory below the wrapper package root.

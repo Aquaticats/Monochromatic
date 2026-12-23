@@ -54,8 +54,8 @@ pub struct ReExportPath<'a> {
     pub shape: &'a ModuleShape,
 }
 
-// The one body a name declares in one body,
-// when the name declares exactly one body and no file module.
+/// The one body a name declares in one body,
+/// when the name declares exactly one body and no file module.
 fn the_one_body_of(
     name: &str,
     body: isize,
@@ -82,7 +82,7 @@ fn the_one_body_of(
     return Some(opened);
 }
 
-// Whether one body holds a `macro_rules!` body whose text is unknown here.
+/// Whether one body holds a `macro_rules!` body whose text is unknown here.
 fn holds_a_macro(
     body: isize,
     shape: &ModuleShape,

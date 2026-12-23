@@ -199,6 +199,16 @@ pub struct ReleaseArchiveBuilderError {
     message: String,
 }
 
+/// What:
+///  `impl ReleaseArchiveBuilderError` holds the builder error's constructor and its TypeScript class name.
+/// Why:
+///  staging failures and tar refusals share this type,
+///  and the captured fixture checks the class name it reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ReleaseArchiveBuilderError extends Error {}
+/// ```
 impl ReleaseArchiveBuilderError {
     /// What:
     ///  `new` owns a refusal sentence for the builder to return.
@@ -231,7 +241,26 @@ impl ReleaseArchiveBuilderError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for ReleaseArchiveBuilderError` prints the error as its stored refusal sentence alone.
+/// Why:
+///  a printed refusal must match the sentence the builder built,
+///  with no type name in front.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for ReleaseArchiveBuilderError {
+    /// What:
+    ///  `fmt` writes the stored refusal sentence into the formatter unchanged.
+    /// Why:
+    ///  callers print the builder error with `{}` and expect its own words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// formatter.write(error.message);
+    /// ```
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -241,6 +270,16 @@ impl fmt::Display for ReleaseArchiveBuilderError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for ReleaseArchiveBuilderError` makes the builder error a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the builder's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ReleaseArchiveBuilderError extends Error {}
+/// ```
 impl std::error::Error for ReleaseArchiveBuilderError {}
 
 /// What:

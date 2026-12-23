@@ -272,6 +272,15 @@ pub trait CheckoutMarkerProbe {
 /// ```
 pub struct RealCheckoutMarkerProbe;
 
+/// What:
+///     `impl CheckoutMarkerProbe for RealCheckoutMarkerProbe` answers each marker path by asking the real filesystem through `path_kind_of`.
+/// Why:
+///     the production commit line needs a probe that reads the real files and holds no test state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const realProbe: CheckoutMarkerProbe = { kindOf: pathKindOf };
+/// ```
 impl CheckoutMarkerProbe for RealCheckoutMarkerProbe {
     /// Answer what one candidate marker path is in the real filesystem.
     ///
@@ -351,6 +360,16 @@ pub trait CommitCommandRunner {
 /// ```
 pub struct PlainGitCommitRunner;
 
+/// What:
+///     `impl CommitCommandRunner for PlainGitCommitRunner` starts the requested program through the shared supervisor
+///     and answers the scope outcome.
+/// Why:
+///     the commit line needs one real command runner in production.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plainRunner: CommitCommandRunner = { run: (request) => runGateCommand(request) };
+/// ```
 impl CommitCommandRunner for PlainGitCommitRunner {
     /// Start the requested program through the shared supervisor and answer its outcome.
     ///

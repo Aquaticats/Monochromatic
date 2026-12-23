@@ -95,7 +95,7 @@ pub struct ExpectedFilesInput<'a, 'p> {
     pub package_declarations: Option<&'a DeclaredFilesByFile>,
 }
 
-// Hold one placed path in the expected set or the missing shelf set.
+/// Hold one placed path in the expected set or the missing shelf set.
 fn hold_path(
     placed: PlacedPath,
     expected: &mut Vec<PathBuf>,
@@ -287,7 +287,7 @@ pub fn expected_files_of(
     });
 }
 
-// The path of one declared file under the source folder that declares it.
+/// The path of one declared file under the source folder that declares it.
 fn under_of_declared(
     declaring_under: &str,
     name: &str,

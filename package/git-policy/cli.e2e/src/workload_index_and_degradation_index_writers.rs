@@ -127,6 +127,10 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// import { realGit } from './repository-fixture';
 /// ```
 use crate::concurrent_worker_repository::real_git_output;
+/// What:
+///     `write_worktree` writes one file's replacement bytes into the worktree and records them in the ledger.
+/// Why:
+///     each index-writer agent writes its seeded file before it starts its commit.
 use crate::concurrent_worker_worktree::write_worktree;
 /// Import the scenario helper plans and seed byte size.
 /// What:

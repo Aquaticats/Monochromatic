@@ -62,12 +62,49 @@ use crate::concurrent_service_launch::{
     StartedService,
     spawn_service,
 };
+/// What:
+///  `instance_of` hashes a Git directory into the instance name the wrapper also computes,
+///  `scenario_runtime_directory` names the short runtime folder under the scenario root,
+///  `scenario_journal_directory` names its journal folder,
+///  and `scenario_socket_directory` names the folder its socket sits in.
+///  Its sibling `spawn_service` above starts the process that uses those paths.
+/// Why:
+///  `ScenarioService` below builds each scenario's runtime folder,
+///  journal folder and socket directory from the scenario root with these helpers,
+///  and derives the instance name from the repository's Git directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { instanceOf, scenarioJournalDirectory, scenarioRuntimeDirectory, scenarioSocketDirectory } from './concurrent-service-paths.ts';
+/// ```
 use crate::concurrent_service_paths::{
     instance_of,
     scenario_journal_directory,
     scenario_runtime_directory,
     scenario_socket_directory,
 };
+/// What:
+///  `ProcessExit` is the exit notice of one launched service process:
+///  a flag whether it ended and the broadcast that wakes waiters,
+///  `ProcessLog` is one launched process's marker number and standard-error capture,
+///  `RunningService` is one launch with its pid,
+///  its pidfd pin and its exit notice,
+///  `ServiceState` is the locked lifecycle state of one service:
+///  instance,
+///  socket,
+///  current process,
+///  log parts and the disposal flag,
+///  and `send_signal_to` signals a running launch through its pidfd pin.
+///  Its sibling `instance_of` above is the instance name a started service answers to.
+/// Why:
+///  `ScenarioService` below holds a `ServiceState` behind a lock,
+///  and its bind,
+///  dispose and drop paths read the `RunningService` and signal it through these types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProcessExit, ProcessLog, RunningService, ServiceState } from './concurrent-service-state.ts';
+/// ```
 use crate::concurrent_service_state::{
     ProcessExit,
     ProcessLog,
@@ -144,10 +181,34 @@ use rustix::process::Signal;
 /// const current = { child, log: '', ended, disposed: false };
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the service's runtime folder,
+///  journal folder and socket path are owned `PathBuf` values built from the borrowed scenario root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Arc` is a reference-counted shared owner whose value is freed when the last handle is dropped.
+///  Its sibling `Rc` shares ownership on one thread only,
+///  and a plain value cannot be owned by two holders at once.
+/// Why:
+///  the current service instance is shared between the locked state and each reader,
+///  so the background wait task and the reader methods name one `RunningService`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS objects are shared by reference already.
+/// ```
 use std::sync::Arc;
 
 /// Import the interior mutability and atomic flag for shared lifecycle state.
@@ -580,6 +641,13 @@ impl ScenarioService {
 /// await service[Symbol.asyncDispose]();
 /// ```
 impl Drop for ScenarioService {
+    /// What:
+    ///  `drop` takes the current running instance out of the locked state and,
+    ///  when it has not ended yet,
+    ///  sends it `SIGKILL` through its pidfd.
+    /// Why:
+    ///  a caller that dropped a service without disposing it must not leave the
+    ///  disposable helper process running behind it.
     fn drop(&mut self) {
         let current: Option<Arc<RunningService>> = {
             let state: MutexGuard<'_, ServiceState> = self.lock_state();

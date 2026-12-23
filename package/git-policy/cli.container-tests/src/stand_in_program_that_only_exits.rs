@@ -93,37 +93,7 @@ pub fn write_a_program_that_only_exits(
         .expect("the stand-in program may run");
 }
 
-/// What:
-///  The tests of this file,
-///  compiled only for a test build.
-/// Why:
-///  A stand-in that printed or ended otherwise would make other tests lie.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// describe('writeAProgramThatOnlyExits', () => {});
-/// ```
+/// Sidecar tests for the program that only exits.
 #[cfg(test)]
-mod tests {
-    use super::write_a_program_that_only_exits;
-    use std::fs;
-    use std::path::Path;
-    use std::process::Command;
-
-    #[test]
-    fn it_ends_with_the_status_under_any_name_and_prints_nothing() {
-        let parent = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
-        fs::create_dir_all(parent.as_path()).expect("build folder");
-        let folder = tempfile::tempdir_in(parent.as_path()).expect("scratch folder");
-        for (name, status) in [("node", 0), ("podman", 1), ("systemctl", 7)] {
-            let program = folder.path().join(name);
-            write_a_program_that_only_exits(program.as_path(), status);
-            let output = Command::new(program.as_path())
-                .args(["create", "--name", "guest-a"])
-                .output()
-                .expect("the stand-in starts");
-            assert_eq!(output.status.code(), Some(i32::from(status)), "{name}");
-            assert!(output.stdout.is_empty() && output.stderr.is_empty(), "{name}");
-        }
-    }
-}
+#[path = "stand_in_program_that_only_exits_tests.rs"]
+mod tests;

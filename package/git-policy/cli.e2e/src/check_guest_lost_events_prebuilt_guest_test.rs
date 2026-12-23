@@ -4,25 +4,203 @@
 //!  The lost-event driver needs the exact zedlet and judge test names and one
 //!  digest to tie the transferred copy to the file checked on the host.
 
+/// Import the resolved backend target record.
+/// What:
+///     `AdoptionGuestTarget` pairs a `GuestBackend` with the guest-name words and hostname rule.
+/// Why:
+///     `install_guest_test` reads the backend's `mvm` words,
+///     guest shared folder and push destination from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AdoptionGuestTarget } from './adoption-guest-backend.ts';
+/// ```
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// Import the shared single guest script runner.
+/// What:
+///     `guest_script(runner, target, chosen, script, log, timeoutMilliseconds)` runs one bounded script in the guest
+///     and answers its log text.
+/// Why:
+///     `install_guest_test` runs the guest's install and digest-check script through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestScript } from './detached-step.ts';
+/// ```
 use crate::check_guest_adoption_detached::guest_script;
+/// Import the two test names and the lexical path resolver.
+/// What:
+///     `ZEDLET_TEST` and `JUDGE_TEST` are the exact test names the listed executable must hold;
+///     `resolved_against(base, relative)` resolves a path against a base and drops each `..` lexically.
+/// Why:
+///     `check_guest_test` checks the executable lists both names and resolves the archive,
+///     extraction folder and member paths into absolute ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JUDGE_TEST, ZEDLET_TEST, resolvedAgainst } from './check-guest-lost-events-fixture.ts';
+/// ```
 use crate::check_guest_lost_events_fixture::{
     JUDGE_TEST,
     ZEDLET_TEST,
     resolved_against,
 };
+/// Import the SHA-256 hash of a byte slice.
+/// What:
+///     `sha256(bytes)` answers the SHA-256 hash of the bytes as its 32-byte digest.
+/// Why:
+///     `check_guest_test` hashes the extracted executable so the guest can check the copy it installs against the same
+///     digest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createHash } from 'node:crypto';
+/// createHash('sha256').update(bytes).digest();
+/// ```
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+/// Import the hex encoder of a digest.
+/// What:
+///     `hexadecimal_of_bytes(bytes)` answers the lowercase hexadecimal spelling of a byte slice.
+/// Why:
+///     `check_guest_test` spells the SHA-256 digest in hex so it can be printed beside the archive's name and checked
+///     with `sha256sum --check` in the guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hash.digest('hex');
+/// ```
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+/// Import the shared shared-folder preparation.
+/// What:
+///     `ensure_guest_shared_folder` makes the guest's shared folder once and records the guest in `PreparedGuests`.
+/// Why:
+///     `install_guest_test` prepares the folder before it pushes the executable there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await ensureTheGuestSharedFolder({ chosen });
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
+/// Import the shared host command runner.
+/// What:
+///     `host(runner, logFolder, program, args, log, timeout)` runs one logged host command and keeps its log.
+/// Why:
+///     `check_guest_test` runs `tar --list`,
+///     `tar --extract` and the executable's `--list` name query through it,
+///     and `install_guest_test` runs `mvm push` through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await host({ chosen, command: 'tar', args: listWords, log: 'native-test-archive.log' });
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::host;
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     `check_guest_test` and `install_guest_test` are generic in `Runner: ProgramRunner` so tests pass a recording
+///     stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared log reader.
+/// What:
+///     `read_log(path)` reads a log file back as text and answers the missing-file sentence when it is absent.
+/// Why:
+///     `check_guest_test` reads the archive listing and the executable's name list back through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await readFile(join(chosen.logDir, 'native-test-archive.log'), 'utf8');
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::read_log;
+/// Import the bound one host command may take.
+/// What:
+///     `HOST_COMMAND_TIMEOUT_MS` is the milliseconds one host command may take.
+/// Why:
+///     Every host command and the guest install script here run under that bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the log folder record the host command takes.
+/// What:
+///     `GuestLogFolder` holds only the guest's log folder,
+///     which the `host` helper needs to place its log.
+/// Why:
+///     Both functions build one from the chosen guest for their host commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestLogFolder } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestLogFolder;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     Both functions take one to name their guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path parts with `/` and collapses repeated slashes,
+///     the way Node's `path.join` does.
+/// Why:
+///     `check_guest_test` builds the listing and name-list log paths with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// join(chosen.logDir, 'native-test-archive.log');
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+/// Import the typed refusal both functions answer with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     Every refusal here — a wrong archive shape,
+///     a missing test name,
+///     a non-regular member — carries one of those classes and its sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('Expected one native_binary test executable under target in the test archive, found 0. Supply a trusted build with --test-archive.');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     `install_guest_test` hands its caller's preparation state to the shared folder helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned one.
+/// Why:
+///     `resolve_from_working_directory` takes the borrowed type and builds an owned `PathBuf` from the process's current
+///     directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,

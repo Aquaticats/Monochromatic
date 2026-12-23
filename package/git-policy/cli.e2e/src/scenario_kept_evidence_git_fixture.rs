@@ -87,8 +87,43 @@ use serde_json::Value;
 /// import { join, dirname } from 'node:path';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///  `fs` is the standard filesystem module,
+///  which holds the directory and file write calls the fixture makes,
+///  and its sibling `std::io` holds the `io::Result` type they answer.
+/// Why:
+///  the fixture builder below creates its directories and writes its files through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdir, writeFile } from 'node:fs/promises';
+/// ```
 use std::fs;
+/// What:
+///  `PermissionsExt` is the Unix-only trait that gives `Permissions` its `from_mode` constructor,
+///  taking permission bits as a number.
+///  Its sibling on the standard type is `Permissions::readonly`,
+///  which only answers whether writing is allowed.
+/// Why:
+///  the fixture builder sets an executable file's mode from a numeric value the captured recipe names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmod(path, 0o755);
+/// ```
 use std::os::unix::fs::PermissionsExt;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the fixture handle stores its disposable fixture paths as owned `PathBuf` values
+///  and borrows one as `Path` when it joins children.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,

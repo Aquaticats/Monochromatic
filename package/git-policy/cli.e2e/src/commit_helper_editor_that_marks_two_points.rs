@@ -13,7 +13,39 @@
 //! // SCRIPTED_EDITOR_PROGRAM in './hook-program-fixture.ts'
 //! ```
 
+/// What:
+///  `HelperEnvironment` is the snapshot of environment values one helper invocation reads:
+///  the token,
+///  the marker and log folders,
+///  the Git index and work tree,
+///  the hook mode,
+///  the editor trailer and maximum wait,
+///  and the current directory.
+///  Its sibling `HelperEnvironment::from_process` reads those values from this process.
+/// Why:
+///  the scripted editor below reads the token,
+///  the marker folder and the trailer flag from this record,
+///  so a test can drive it without setting real environment variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HelperEnvironment } from './commit-helper-program-environment.ts';
+/// ```
 use crate::commit_helper_program_environment::HelperEnvironment;
+/// What:
+///  `write_marker` writes an empty marker file,
+///  `release_path` and `hold_path` name a point's release and hold files,
+///  `barrier_elapsed_milliseconds` reads the milliseconds since a monotonic start,
+///  `wait_until_released` waits for a release file and fails at its deadline,
+///  and `EDITOR_BARRIER_DEADLINE_MILLISECONDS` and `EDITOR_BARRIER_TIMED_OUT` are that deadline and its message.
+///  Their sibling `wait_until_released_or_deadline` in the same module returns at its deadline without an error.
+/// Why:
+///  `mark_point` below writes each of the two points' markers and holds there while the point's hold file exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EDITOR_BARRIER_DEADLINE_MILLISECONDS, EDITOR_BARRIER_TIMED_OUT, barrierElapsedMilliseconds, holdPath, releasePath, waitUntilReleased, writeMarker } from './commit-helper-marker-barrier.ts';
+/// ```
 use crate::commit_helper_marker_barrier::{
     EDITOR_BARRIER_DEADLINE_MILLISECONDS,
     EDITOR_BARRIER_TIMED_OUT,
@@ -23,13 +55,77 @@ use crate::commit_helper_marker_barrier::{
     wait_until_released,
     write_marker,
 };
+/// What:
+///  `trim_javascript_whitespace` removes from both ends of a string the whitespace
+///  JavaScript's `String.prototype.trim` removes,
+///  and it is visible across this crate only.
+///  Its sibling `trim_javascript` in the wrapper library also trims the same characters.
+/// Why:
+///  the scripted editor below trims the message after removing its comment lines,
+///  and its text must match what the TypeScript editor wrote to the message file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
+/// ```
 use crate::seeded_random_number_text::trim_javascript_whitespace;
+/// What:
+///  `fs` is the standard filesystem module,
+///  which holds `fs::read` for bytes and `fs::write` for whole text.
+///  Its sibling `std::io` holds the `io::Result` type they answer.
+/// Why:
+///  the scripted editor below reads the message file as bytes,
+///  filters its lines,
+///  and writes the result back with this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// What:
+///  `io` is the standard input/output module,
+///  which holds `io::Result` for fallible file work and `io::Error` with its error kinds.
+///  Its sibling `std::fs` holds the read and write functions the editor uses.
+/// Why:
+///  the two editor entry points below answer `io::Result`,
+///  and the missing message file earns an `io::Error` of kind `InvalidInput`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('scripted editor needs the message file path as its first argument');
+/// ```
 use std::io;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the entry points take the message file as a borrowed `Path`,
+///  and the resolved marker folder,
+///  message path and point files are owned `PathBuf` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Instant` is a moment on the monotonic clock that only moves forward,
+///  and `Duration` is a span of time a thread can sleep for.
+///  Their sibling `SystemTime` is the wall clock,
+///  which a clock change can step backwards.
+/// Why:
+///  `run_scripted_editor` below captures one `Instant` at start and turns the elapsed time into milliseconds,
+///  and the sleeps are `Duration` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // performance.now() is monotonic; Date.now() is a wall clock.
+/// ```
 use std::time::{
     Duration,
     Instant,

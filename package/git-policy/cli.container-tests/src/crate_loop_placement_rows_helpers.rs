@@ -18,6 +18,19 @@ use crate::crate_loop_placement_data::{PlacementData, TargetStands};
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import ordered collections.
 use std::collections::btree_map::Entry;
+/// Import ordered maps and sets.
+///
+/// What:
+///     `BTreeMap` keeps its keys sorted and `BTreeSet` keeps its values sorted without repeats;
+///     their siblings `HashMap` and `HashSet` make no order promise.
+/// Why:
+///     the helpers answer ordered maps and sets,
+///     so the reading's records come out in one fixed order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Map(); new Set();
+/// ```
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The module a file declares.
@@ -169,7 +182,23 @@ pub fn hold_row(
     let _ = doubled.insert(at);
 }
 
-// Where one row's target folder stands inside its crate.
+/// What:
+///  answer the folder one row's target sits in inside its crate,
+///  taken from the shelf its `crate/folder` key stands under;
+///  the second value names the key whose shelf is missing,
+///  when the group data holds none.
+/// Why:
+///  `target_folder_under_source` needs that standing folder,
+///  and a missing shelf stops it instead of guessing a folder.
+/// An empty target folder answers empty with no missing key,
+///  and a lifted crate answers its own folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shelf = stands.shelfOf.get(`${row.crate}/${row.folder}`);
+/// if (shelf === undefined) return ['', key];
+/// return [shelf === row.folder ? row.folder : `${shelf}/${row.folder}`, undefined];
+/// ```
 fn standing_in(stands: &TargetStands, row: &PlacementRow) -> Option<(String, Option<String>)> {
     if row.folder.is_empty() {
         return Some((String::new(), None));
@@ -191,7 +220,20 @@ fn standing_in(stands: &TargetStands, row: &PlacementRow) -> Option<(String, Opt
     return Some((folder, None));
 }
 
-// The path under a crate where one row's target folder stands.
+/// What:
+///  answer the path under a crate's source folder where one row's target folder stands:
+///  the spelled folder of the crate holding the standing folder,
+///  or nothing when its shelf is missing.
+/// Why:
+///  the placement reader compares that path against a source path
+///  to recognise a folder whose files all move into one target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [standing, missing] = standingIn(stands, row);
+/// if (missing) return undefined;
+/// return spelled ? (standing ? `${spelled}/${standing}` : spelled) : standing;
+/// ```
 fn target_folder_under_source(stands: &TargetStands, row: &PlacementRow) -> Option<String> {
     let (standing, missing) = standing_in(stands, row)?;
     if missing.is_some() {

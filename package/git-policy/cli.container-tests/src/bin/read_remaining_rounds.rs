@@ -27,7 +27,18 @@ use std::path::PathBuf;
 /// Import the process exit status.
 use std::process::ExitCode;
 
-// Run the command over the process arguments and return its exit status.
+/// What:
+///     read the process arguments and working folder,
+///     run the remaining-rounds command over them,
+///     and write its captured standard output and error before returning its status.
+/// Why:
+///     this is the executable the production task invokes,
+///     so a failed stream write or an unusable status number becomes exit status one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = await main();
+/// ```
 fn main() -> ExitCode {
     // The process arguments without the program name.
     let arguments: Vec<String> = env::args().skip(1).collect();

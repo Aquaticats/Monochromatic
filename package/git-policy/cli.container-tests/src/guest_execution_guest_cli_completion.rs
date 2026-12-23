@@ -9,15 +9,26 @@
 //! await awaitDetachedGuestScript({ chosen, log, finishTimeoutMilliseconds });
 //! ```
 
+/// Import the seam that wires the shared detached-completion state machine to one program runner.
 use crate::guest_execution_guest_cli_hooks::complete_detached_guest_script;
+/// Import the injectable runner trait whose logged,
+/// quiet and host methods the two reader closures share here.
 use crate::guest_execution_program_runner::ProgramRunner;
+/// Import the backend words record that tells whether the shared folder is mounted for this backend.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest record naming the guest,
+/// log folder and backend a detached run belongs to.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import both real readers:
+/// one asks the guest for its log's last line,
+/// the other pulls the log out of the guest.
 use crate::guest_script_detached_log_files::{
     last_line_from_the_guest,
     pull_guest_log,
 };
+/// Import the guest driver refusal type the completion step answers on failure.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the three request records the runner handle's methods pass through to the runner.
 use crate::guest_script_step_ending::{
     GuestHostCommandRequest,
     GuestQuietCommandRequest,
@@ -36,6 +47,8 @@ struct RunnerHandle<'runner, Runner: ProgramRunner> {
     inner: std::cell::RefCell<&'runner mut Runner>,
 }
 
+/// Hands the one borrowed runner to the completion closure through interior mutability,
+/// so both readers can lend it to a call alone.
 impl<'runner, Runner: ProgramRunner> RunnerHandle<'runner, Runner> {
     /// Run one logged step through the runner.
     ///

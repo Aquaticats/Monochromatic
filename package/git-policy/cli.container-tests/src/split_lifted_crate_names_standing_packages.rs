@@ -30,7 +30,7 @@ use std::path::{
     PathBuf,
 };
 
-// The manifest every Cargo package publishes itself with.
+/// The manifest every Cargo package publishes itself with.
 const MANIFEST_FILE: &str = "Cargo.toml";
 
 /// What:
@@ -44,11 +44,12 @@ const MANIFEST_FILE: &str = "Cargo.toml";
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StandingLiftedPackage {
-    // The library's job name, which gives its package folder and crate name.
+    /// The library's job name,
+    /// which gives its package folder and crate name.
     pub library: String,
-    // Absolute path of the file-order rule's allow list of that package.
+    /// Absolute path of the file-order rule's allow list of that package.
     pub file_rule_allow_list: PathBuf,
-    // Absolute path of the folder-uses rule's allow list of that package.
+    /// Absolute path of the folder-uses rule's allow list of that package.
     pub folder_rule_allow_list: PathBuf,
 }
 
@@ -63,13 +64,15 @@ pub struct StandingLiftedPackage {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StandingLiftedPackagesReading {
-    // One reading per standing package, in the plan's lift order.
+    /// One reading per standing package,
+    /// in the plan's lift order.
     pub packages: Vec<StandingLiftedPackage>,
-    // Why no lifted library is known, absent when the decision was read.
+    /// Why no lifted library is known,
+    /// absent when the decision was read.
     pub problem: Option<String>,
 }
 
-// Whether a manifest stands at a path and declares a package.
+/// Whether a manifest stands at a path and declares a package.
 fn manifest_stands(path: &Path) -> Result<bool, LiftedCrateNamesError> {
     // Whether a regular file stands at the manifest path.
     let there = match std::fs::metadata(path) {

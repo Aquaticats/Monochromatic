@@ -20,6 +20,11 @@
 /// type Future<T> = Promise<T>;
 /// ```
 use std::future::Future;
+/// What:
+/// `Pin` is the wrapper that fixes a value in place so a self-referential async future can be boxed;
+/// its sibling a plain reference cannot guarantee the future stays put.
+/// Why:
+/// each service method answers a boxed pinned future.
 use std::pin::Pin;
 /// The live scenario service implements the same operations as the recorded fixture.
 use crate::concurrent_service::ScenarioService;

@@ -15,11 +15,83 @@
 //! await copyWrapperSnapshot({ context });
 //! ```
 
+/// Import the driver's typed error record.
+/// What:
+///     `CheckGuestSlotMoveError` holds a shared-helper refusal or a snapshot verification error,
+/// keeping the original class name beside the sentence.
+/// Why:
+///     The snapshot copy answers it for a refused folder operation or an entry count it could not copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSlotMoveError } from './check-guest-slot-move-error.ts';
+/// ```
 use crate::check_guest_slot_move_error::CheckGuestSlotMoveError;
+/// Import the shared wrapper snapshot entry list.
+/// What:
+///     `wrapper_snapshot_entries(packageRoot, context)` answers each source-and-destination pair the container gate
+///     copies.
+/// Why:
+///     `prepare_wrapper_snapshot` copies exactly that list,
+///     so the guest sees the same sources the container gate builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperSnapshotEntries } from './fuzz-options-snapshot.ts';
+/// ```
 use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
+/// Import the mode bits the snapshot folder is created with.
+/// What:
+///     `FOLDER_MODE` is the permission mode for folders the driver makes,
+///     readable only by their owner.
+/// Why:
+///     The snapshot folder is created and chmodded with that mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkdir(context, { recursive: true, mode: 0o700 });
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path words with forward slashes for a path the guest or a POSIX log path reads.
+/// Why:
+///     The snapshot folder path inside the log folder is joined that way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(logDir, 'snapshot');
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+/// Import the snapshot verification error record.
+/// What:
+///     `NativeVerificationError` keeps the `NativeVerificationError` class name beside the sentence a refused snapshot
+///     copy states.
+/// Why:
+///     `prepare_wrapper_snapshot` answers one naming how many entries failed to copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(`Copying ${failedEntries} snapshot entries into ${contextText} failed.`);
+/// ```
 use git_policy_cli_container_tests::remote_prepare_verification_error::NativeVerificationError;
+/// Import the filesystem calls the snapshot copy reads and makes.
+/// What:
+///     `Permissions` holds mode bits;
+///     `copy` copies a file,
+///     `create_dir_all` makes the folder,
+///     `read_dir` lists entries,
+///     `read_link` reads a symlink's target,
+///     `remove_dir_all` and `remove_file` remove an old snapshot,
+///     `set_permissions` applies a mode and `symlink_metadata` inspects a path without following it.
+/// Why:
+///     The snapshot copy replaces the folder and copies files,
+///     folders and symlinks through these calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { copyFile, lstat, mkdir, readdir, readlink, rm, symlink, chmod } from 'node:fs/promises';
+/// ```
 use std::fs::{
     Permissions,
     copy,
@@ -31,7 +103,27 @@ use std::fs::{
     set_permissions,
     symlink_metadata,
 };
+/// Import the Unix extension trait that states a permission's mode bits.
+/// What:
+///     `PermissionsExt` is the trait whose `from_mode` builds a `Permissions` from mode bits.
+/// Why:
+///     The snapshot folder and its copied folders are chmodded through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmod(path, 0o700);
+/// ```
 use std::os::unix::fs::PermissionsExt;
+/// Import the borrowed path type.
+/// What:
+///     `Path` is a borrowed filesystem path.
+/// Why:
+///     Every snapshot helper takes and joins borrowed paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PathLike } from 'node:fs';
+/// ```
 use std::path::Path;
 
 /// What:

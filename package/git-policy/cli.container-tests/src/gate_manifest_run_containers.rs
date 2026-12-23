@@ -23,6 +23,8 @@
 //! ```ts
 //! const ids = new Map<GateContainerRole, string>();
 //! ```
+/// Import the shared pointer and lock:
+/// the record of container IDs the run writes sits in an `Arc<Mutex<...>>` so the manifest builder and the running pair read it at different times.
 use std::sync::{
     Arc,
     Mutex,

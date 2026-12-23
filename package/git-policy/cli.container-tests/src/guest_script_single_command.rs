@@ -11,7 +11,9 @@
 //! // import { guest } from './mvm-guest-script.ts';
 //! ```
 
+/// Import the backend words record whose `mvm` words and guest rules are placed into the exec argument array.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the guest driver refusal type a nonzero `mvm exec` status answers.
 use crate::guest_script_refusal::GuestScriptRefusal;
 
 /// The `mvm` subcommand that runs one command inside a named guest.

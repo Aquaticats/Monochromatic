@@ -72,7 +72,7 @@ use crate::split_remaining_command_reading_types::{
 /// ```
 pub const ROUNDS_IN_THE_ORDER: usize = 13;
 
-// Turn one predicate's typed refusal into the shared red reading.
+/// Turn one predicate's typed refusal into the shared red reading.
 fn guarded_result<Error>(
     number: usize,
     round: &str,

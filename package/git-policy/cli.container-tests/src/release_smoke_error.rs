@@ -74,6 +74,8 @@ pub struct ReleaseSmokeError {
     message: String,
 }
 
+/// Builds the two kinds of smoke refusal and reads back a refusal's kind,
+/// sentence and TypeScript class name.
 impl ReleaseSmokeError {
     /// What:
     ///  `ReleaseSmokeError::refused_build` makes a refusal about the build or archive,
@@ -176,6 +178,7 @@ impl ReleaseSmokeError {
 /// class ReleaseSmokeError extends Error { override toString() { return this.message; } }
 /// ```
 impl fmt::Display for ReleaseSmokeError {
+    /// Writes the stored sentence into the formatter.
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,

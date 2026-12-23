@@ -2,8 +2,47 @@
 //! Records its argument array and answers from environment variables.
 //! Never reads a real toolchain or runs rustup.
 
+/// Import the file opening builder for appending the argument log.
+///
+/// What:
+///     `OpenOptions` builds how a file is opened (create,
+///     append and so on),
+///     where `std::fs::write` always truncates;
+///     its sibling `std::fs::File` alone only opens an existing file for reading.
+/// Why:
+///     several clippy toolchain probes share one log file and each appends its own argument line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// appendFileSync(logPath, line);
+/// ```
 use std::fs::OpenOptions;
+/// Import the stream writing trait.
+///
+/// What:
+///     `Write` is the trait whose `write_all` puts bytes on a stream;
+///     its sibling `println!` always writes the process's own standard output and adds a newline.
+/// Why:
+///     the stand-in writes the prepared output text with no added newline,
+///     so the fixture sees exactly the bytes it set in `CASE_RUSTUP_STDOUT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text);
+/// ```
 use std::io::Write;
+/// Import the process status type.
+///
+/// What:
+///     `ExitCode` is the status a program returns from `main`;
+///     its sibling `std::process::exit` ends the process at once and skips destructors.
+/// Why:
+///     `main` returns the status the fixture set in `CASE_RUSTUP_EXIT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = status;
+/// ```
 use std::process::ExitCode;
 
 /// Environment variable holding the stand-in's argument log path.

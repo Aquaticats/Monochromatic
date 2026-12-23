@@ -18,13 +18,53 @@ use std::path::Path;
 
 /// Import the fixture root constants and record records.
 use crate::gate_manifest::GateFixtureRoot;
+/// Import the prefix a printed evidence path line carries.
+///
+/// What:
+///     `GATE_EVIDENCE_LINE_PREFIX` is the text that opens each printed evidence line;
+///     its sibling a bare path would leave a reader guessing what the line names.
+/// Why:
+///     the workflow's logged evidence line is matched by this prefix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GATE_EVIDENCE_LINE_PREFIX } from './gate-manifest-evidence-directory.ts';
+/// ```
 use crate::gate_manifest_evidence_directory::GATE_EVIDENCE_LINE_PREFIX;
+/// Import the fixture root record and its mount options reader.
+///
+/// What:
+///     `gate_fixture_root` answers the fixture root the gate's manifest names,
+///     and `gate_fixture_root_mount_options` reads the mount options of that root;
+///     their sibling a literal path would miss the repository's own root record.
+/// Why:
+///     the evidence line names the fixture root the run's containers mount.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateFixtureRoot, gateFixtureRootMountOptions } from './gate-manifest-fixture-root.ts';
+/// ```
 use crate::gate_manifest_fixture_root::{
     gate_fixture_root,
     gate_fixture_root_mount_options,
 };
 /// Import the manifest run container records and run manifest builder.
 use crate::gate_manifest_run_containers::GateRunContainers;
+/// Import the run manifest,
+/// its fields and the builder from them.
+///
+/// What:
+///     `GateRunManifest` is one gate run's manifest and its writer,
+///     `GateRunManifestFields` the fields it is built from,
+///     and `gate_run_manifest_of` the builder from those fields;
+///     their sibling hand-building the manifest here would drift from the shared writer.
+/// Why:
+///     the workflow records its container IDs and evidence path in this manifest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateRunManifestOf, type GateRunManifest, type GateRunManifestFields } from './gate-manifest-run-manifest.ts';
+/// ```
 use crate::gate_manifest_run_manifest::{
     GateRunManifest,
     GateRunManifestFields,

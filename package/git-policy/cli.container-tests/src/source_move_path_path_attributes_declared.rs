@@ -31,17 +31,39 @@ use crate::source_placement::{
 /// Import paths for the crate root.
 use std::path::Path;
 
-// One `#[path = "..."] mod name;` declaration read from a source text.
+/// What:
+///  `DeclaredModule` is one `#[path = "..."] mod name;` declaration read from a source text:
+///  the file it names,
+///  the module name and where the declaration ends.
+///  Its sibling `attribute_at` reads a spelled path attribute without a module declaration.
+/// Why:
+///  the module reader matches each declared name to its file and resumes after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DeclaredModule = { file: string; name: string; end: number };
+/// ```
 struct DeclaredModule {
-    // The file name the attribute gives.
+    /// The file name the attribute gives,
+    /// which ends in `.rs` or the declaration is skipped.
     file: String,
-    // The module name the declaration gives.
+    /// The module name the declaration gives,
+    /// matched against the name a caller asks for.
     name: String,
-    // Where the declaration ends in the text.
+    /// Where the declaration ends in the text,
+    /// which the scan moves to after reading it.
     end: usize,
 }
 
-// Try to read one path attribute declaration at one byte offset.
+/// What:
+///  `declaration_at` reads one `#[path] mod` declaration at one byte offset.
+/// Why:
+///  the module reader builds declared pairs from these declarations and skips any text that is not one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /#\[path = "([^"]+\.rs)"\]\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z0-9_]+);/.exec(text.slice(at));
+/// ```
 fn declaration_at(
     text: &str,
     at: usize,
@@ -95,7 +117,15 @@ fn declaration_at(
     });
 }
 
-// Advance past JavaScript whitespace starting at one byte offset.
+/// What:
+///  `after_spaces` advances past JavaScript whitespace characters starting at one byte offset.
+/// Why:
+///  a declaration written with spaces between its attribute and `mod` is still a declaration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let cursor = at; while (/\s/.test(text[cursor])) cursor++;
+/// ```
 fn after_spaces(
     text: &str,
     at: usize,

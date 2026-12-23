@@ -75,6 +75,18 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+/// What:
+///  `OsStrExt` lends an OS string's raw bytes,
+///  and `OsStringExt` builds an OS string from raw bytes.
+///  Their sibling `OsString` itself owns an OS string but cannot read or write its bytes directly.
+/// Why:
+///  the service runtime folder name is built from the repository root's path bytes,
+///  and a non-UTF-8 root must keep its exact bytes in the socket and folder paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Buffer.from(root, 'utf8')
+/// ```
 use std::os::unix::ffi::{
     OsStrExt,
     OsStringExt,

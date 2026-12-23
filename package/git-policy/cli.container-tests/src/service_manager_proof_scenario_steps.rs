@@ -12,21 +12,95 @@
 //! commit({ machine, release, worktree, change }); recordStep({ state, label }); callersStep({ state }); commitSteps({ state, steps, index });
 //! ```
 
+/// What:
+///  `parse_javascript_number` reads a number by JavaScript's rules.
+///  Its sibling `str::parse` would accept and refuse different spellings.
+/// Why:
+///  the status a refused commit printed is read into its number the way the proof's TypeScript form read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = Number(text);
+/// ```
 use crate::rented_options_javascript_text::parse_javascript_number;
+/// What:
+///  `RELEASE_FIRST_PATH` and `RELEASE_SECOND_PATH` are the folders the two releases under test sit in,
+///  and `WORKTREE_FIRST_PATH` and `WORKTREE_SECOND_PATH` are the two worktrees of the scratch repository.
+///  Their sibling typing them here would drift from the scripts that spell them.
+/// Why:
+///  each commit step names one of those releases and one of those worktrees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const releaseFirstPath = '/opt/release-a'; const worktreeFirstPath = '/work/one';
+/// ```
 use crate::service_manager_proof_constants::{
     RELEASE_FIRST_PATH,
     RELEASE_SECOND_PATH,
     WORKTREE_FIRST_PATH,
     WORKTREE_SECOND_PATH,
 };
+/// What:
+///  `ProofContext` is the effectful handle each step runs its commands through.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  a commit,
+///  desktop read or caller start goes through the context's injected command seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
 use crate::service_manager_proof_context::ProofContext;
+/// What:
+///  `describe` prints a desktop state,
+///  `desktop` asks the machine for the stand-in's current state,
+///  and `is_alive` says whether both units are active and a bus owner exists.
+///  Their sibling reading the scripts here would repeat the desktop stand-in's own checks.
+/// Why:
+///  each step records the desktop state in its report line and a dead stand-in in the deaths list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = `${label}: ${describe({ state: read })}`; if (!isAlive(read)) state.deaths.push(line);
+/// ```
 use crate::service_manager_proof_desktop::{
     describe,
     desktop,
     is_alive,
 };
+/// What:
+///  `ServiceManagerProofError` is the refusal a step returns when its command cannot run.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  the steps return it through `?` at every command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `Machine` names the one disposable container a step runs in.
+///  Its sibling a bare container string would lose the unit count the proof holds.
+/// Why:
+///  the `ArmSteps` each step receives carries the machine its commands name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Machine = { readonly container: string; readonly units: number };
+/// ```
 use crate::service_manager_proof_machine_types::Machine;
+/// What:
+///  `starter` builds the background command line that makes one commit in one worktree with one release.
+///  Its sibling writing that line inline would repeat it at the four-caller step.
+/// Why:
+///  the several-callers step runs four of those lines at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = starter({ release, worktree, change });
+/// ```
 use crate::service_manager_proof_worktrees::starter;
 
 /// How many lines of a refused step's answer a report quotes.

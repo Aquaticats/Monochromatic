@@ -27,6 +27,19 @@ use crate::container_image_gate_limits::{
 };
 /// Import the gate test filter reader and unknown option refusal.
 use crate::gate_arguments_error::NativeVerificationError;
+/// Import the two readers of the task's own leftover options.
+///
+/// What:
+///     `gate_test_filter_of` reads the test filter out of the leftover options,
+///     and `unknown_option_refusal` builds the refusal for an option the task does not know;
+///     their sibling a bare scan here would accept an option the gate refuses.
+/// Why:
+///     the workflow refuses unknown options before any sidecar check or image work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateTestFilterOf, unknownOptionRefusal } from './gate-arguments-test-filter.ts';
+/// ```
 use crate::gate_arguments_test_filter::{
     gate_test_filter_of,
     unknown_option_refusal,

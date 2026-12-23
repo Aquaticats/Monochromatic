@@ -132,6 +132,20 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 /// import type { GuestDriverOptions } from '../bin/mvm-guest-options.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     The entry reads the step word,
+///     guest name and log folder from it,
+///     and the whole-run step set holds one for its run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from './mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 
 /// Import the shared path resolution helper.
@@ -244,6 +258,17 @@ use crate::check_guest_shutdown_unmount_run::run;
 /// await mkdir(logDir, { recursive: true, mode: 0o700 });
 /// ```
 use std::fs::DirBuilder;
+/// Import the Unix extension trait that states a directory builder's permission bits.
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder.
+/// Why:
+///     The driver's log folder builder calls `builder.mode(FOLDER_MODE)`,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(logDir, { recursive: true, mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
 
 /// Import owned and borrowed filesystem path types.
@@ -308,10 +333,18 @@ const RUN_LABEL: &str = "git-policy shutdown-unmount guest";
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum DriverStep {
+    /// Create the guest through the shared recipe.
     Create,
+    /// Prepare OpenZFS for the guest through the shared recipe.
     Prepare,
+    /// Push the snapshot and run the guest arm script.
     Run,
+    /// Destroy the guest through the shared recipe,
+    /// or print the kept line.
     Destroy,
+    /// Create,
+    /// prepare,
+    /// run and destroy in order through the shared lifecycle.
     All,
 }
 
@@ -508,6 +541,19 @@ struct AllSteps<'runner, Runner: ProgramRunner> {
     package_root: &'runner Path,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> GuestRunStepSet for AllSteps<'_, Runner>` supplies the four steps the whole-run
+///     lifecycle calls:
+///     create,
+///     prepare and destroy through the driver's recipe helper,
+///     and `work` running the snapshot push and the arm script.
+/// Why:
+///     The `all` step delegates to that lifecycle so the guest is destroyed even after a refused preparation or arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work, destroy };
+/// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for AllSteps<'_, Runner> {
     /// Run the create step from the shared lifecycle.
     ///

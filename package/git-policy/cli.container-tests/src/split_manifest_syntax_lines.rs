@@ -136,53 +136,60 @@ pub struct DependencyEntry {
     pub spans_lines: bool,
 }
 
-// What: Whether a serialized span flag is false.
-// Why: The TypeScript record omits the property when it is absent.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// flag === false;
-// ```
+/// What:
+/// Whether a serialized span flag is false.
+/// Why:
+/// The TypeScript record omits the property when it is absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// flag === false;
+/// ```
 fn flag_is_false(flag: &bool) -> bool {
     return !*flag;
 }
 
-// One entry collected across every line that writes it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type CollectedEntry = { line: string; table: string; crate: string; package?: string; workspace: boolean; spansLines: boolean };
-// ```
-// What: `#[derive(Clone)]` gives a copy of an already collected entry.
-// Why: A later line folds into the held entry while keeping its earlier fields.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const held = found.get(key) ?? { ... };
-// ```
+/// One entry collected across every line that writes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CollectedEntry = { line: string; table: string; crate: string; package?: string; workspace: boolean; spansLines: boolean };
+/// ```
+/// What:
+/// `#[derive(Clone)]` gives a copy of an already collected entry.
+/// Why:
+/// A later line folds into the held entry while keeping its earlier fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = found.get(key) ?? { ... };
+/// ```
 #[derive(Clone)]
 struct CollectedEntry {
-    // The first line that wrote this entry.
+    /// The first line that wrote this entry.
     line: String,
-    // The table this entry stands in.
+    /// The table this entry stands in.
     table: String,
-    // The crate key of this entry.
+    /// The crate key of this entry.
     crate_name: String,
-    // The first package renaming found, when any line wrote one.
+    /// The first package renaming found,
+    /// when any line wrote one.
     package: Option<String>,
-    // Whether any line hands this entry to the shared table.
+    /// Whether any line hands this entry to the shared table.
     workspace: bool,
-    // Whether any line opens an inline table across lines.
+    /// Whether any line opens an inline table across lines.
     spans_lines: bool,
 }
 
-// What: Fold the fields of one more line into a held entry.
-// Why: A crate written by several lines keeps the first package rename and gains a workspace flag.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function withFields({ held, fields }) { ... return { ...held, package, workspace }; }
-// ```
+/// What:
+/// Fold the fields of one more line into a held entry.
+/// Why:
+/// A crate written by several lines keeps the first package rename and gains a workspace flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withFields({ held, fields }) { ... return { ...held, package, workspace }; }
+/// ```
 fn with_fields(
     mut held: CollectedEntry,
     fields: &[ManifestField],

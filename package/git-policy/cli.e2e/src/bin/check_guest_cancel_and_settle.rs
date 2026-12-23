@@ -10,9 +10,68 @@
 //! ```ts
 //! // node package/git-policy/cli/e2e/cancel-and-settle-commands-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>] [--keep-guest] [--backend <kind>]
 //! ```
+/// Import the runner that starts each child command through the shared supervisor.
+///
+/// What:
+///     `SupervisorProgramRunner` starts commands through the shared process supervisor,
+///     with an optional replaced child environment;
+///     its sibling a plain spawn would skip the supervisor's deadlines and capture.
+/// Why:
+///     every guest command the driver starts runs under the supervisor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SupervisorProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+/// Import the reporter that prints kept guests and errors.
+///
+/// What:
+///     `TerminalGuestRunReporter` prints kept guests on stdout and errors on stderr;
+///     its sibling a silent reporter would hide a kept guest a person must remove.
+/// Why:
+///     the driver's report is the one a person reads after the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TerminalGuestRunReporter } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
+/// Import the record of guests a process already prepared.
+///
+/// What:
+///     `PreparedGuests` holds the guests a process has already prepared its shared folder for;
+///     its sibling preparing again would write the folder twice.
+/// Why:
+///     the driver prepares the shared folder once and hands the record on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedGuests } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// Import the driver's option parsing,
+/// step dispatch and script helpers.
+///
+/// What:
+///     `ProcessEnvironment` is one process environment as a sorted map,
+///     `DriverEnvironment` is the environment facts the backend resolution reads,
+///     `DriverInvocation` is the parsed options and resolved backend of one driver run,
+///     `parse_driver_command` parses the command line with the shared clap grammar,
+///     `resolve_driver_invocation` resolves options,
+///     backend and backend words,
+///     `validate_step_and_make_log_folder` refuses an unknown step and makes the log folder,
+///     `dispatch_driver_step` runs one validated step,
+///     and `package_root_from_manifest` resolves the package folder from the manifest directory;
+///     their sibling inlining these would bloat this entry.
+/// Why:
+///     the executable keeps the TypeScript driver's step words,
+///     defaults and refusal sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dispatchDriverStep, parseDriverCommand, packageRootFromManifest, resolveDriverInvocation, validateStepAndMakeLogFolder } from './check-guest-cancel-and-settle.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_cancel_and_settle::{
     DriverEnvironment,
     DriverInvocation,
@@ -23,11 +82,48 @@ use git_policy_cli_e2e::check_guest_cancel_and_settle::{
     resolve_driver_invocation,
     validate_step_and_make_log_folder,
 };
+/// Import the runner a check environment names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_environment` gives children the check environment when
+///     CHECK_HOME is named and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the executable binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromEnvironment } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_environment;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `PathBuf` holds the log folder and package root paths the driver builds.
+/// Why:
+///     the driver joins a folder with a file name and passes paths to the step runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the exit status type the main function answers with.
+///
+/// What:
+///     `ExitCode` is the status a Rust `main` returns;
+///     its sibling `std::process::exit` would end the process without unwinding.
+/// Why:
+///     the executable reports a refusal as a nonzero exit code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = 1;
+/// ```
 use std::process::ExitCode;
 
 /// Print one refusal line in JavaScript Error string form.

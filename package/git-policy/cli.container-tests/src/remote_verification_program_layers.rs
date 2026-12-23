@@ -23,8 +23,39 @@
 /// const state = { commands: [], warnings: '' };
 /// ```
 use std::cell::RefCell;
+/// What:
+///  `BTreeMap` is a sorted key-to-value map used here for one command's whole environment.
+///  Its sibling `HashMap` would give the pairs no stable order.
+/// Why:
+///  the environment passed to `rustup which` is held in one value the struct can keep beside other settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment: Record<string, string> = {};
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `Write` is the trait that gives an output sink its byte-writing methods.
+///  Its sibling `std::fmt::Write` writes text only and would not take the pull warnings' raw bytes.
+/// Why:
+///  the struct stores its warning destination as `Box<dyn Write>`,
+///  either standard error or a test buffer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Writable } from 'node:stream';
+/// ```
 use std::io::Write;
+/// What:
+///  `Path` is a borrowed filesystem path and `PathBuf` an owned growable one.
+///  Their sibling `String` would lose the platform's path rules.
+/// Why:
+///  borrowed paths reach the layer functions while the owned copy lives in the struct.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root = resolve(import.meta.dirname, '../../../..');
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -46,6 +77,18 @@ use crate::remote_prepare_gate_command::{
     GateCommandRunner,
     PlainGateCommands,
 };
+/// What:
+///  `PidControlRunner` is the runner the PID-control layer takes,
+///  `default_crate_directory` names the package folder,
+///  and `run_the_pid_namespace_controls_with` runs the four controls.
+///  Their sibling a second control runner here would duplicate the layer the production program already uses.
+/// Why:
+///  the gate program's PID stage needs the four controls run with an injectable runner that a test can replace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runThePidNamespaceControls } from './native-rented-gate-pid-namespace-controls.ts';
+/// ```
 use crate::remote_prepare_pid_controls::{
     PidControlRunner,
     default_crate_directory,
@@ -67,6 +110,16 @@ use crate::gate_profile_podman_report::{
     PlainPodmanSecurity,
     PodmanSecurityReporter,
 };
+/// What:
+///  `syscall_profile_for_the_gate_containers` derives the containers' seccomp profile and its arguments from podman's own report.
+///  Its sibling writing the profile JSON here would repeat what the profile layer already does.
+/// Why:
+///  the gate program's profile step calls the existing layer rather than a second copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { syscallProfileForTheGateContainers } from './native-gate-syscall-profile.ts';
+/// ```
 use crate::gate_profile_syscall_profile::syscall_profile_for_the_gate_containers;
 
 /// What:
@@ -134,6 +187,16 @@ use crate::gate_arguments_clippy_toolchain::{
 /// const runAsRoot = process.getuid?.() === 0;
 /// ```
 use crate::container_image_base_image_constants::repository_root;
+/// What:
+///  `running_as_root` reports whether this process's real user number is zero.
+///  Its sibling checking the effective user would not match the account decision the machine's script makes.
+/// Why:
+///  the production layers decide from it whether the PID controls are handed to the machine's account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runningAsRoot = process.getuid?.() === 0;
+/// ```
 use crate::remote_prepare_pid_control_words::running_as_root;
 
 /// What:
@@ -225,20 +288,56 @@ pub struct ProgramLayerParts {
 /// const layers = { parts, pulled: undefined };
 /// ```
 pub struct RemoteVerificationProgramLayers {
+    /// The runner every resolver,
+    /// Podman and Cargo command of the image steps goes through,
+    /// held behind `RefCell` because trait methods take `&self` and a runner records its calls.
     commands: RefCell<Box<dyn GateCommandRunner>>,
+    /// The runner the four PID-namespace control calls go through,
+    /// separate from `commands` so a test can observe them apart from the image steps.
     pid_runner: RefCell<Box<dyn PidControlRunner>>,
+    /// Reads podman's security settings when the gate containers' seccomp profile is derived.
     security: Box<dyn PodmanSecurityReporter>,
+    /// Complete environment for the podman security query,
+    /// or none to inherit this process's environment.
     security_environment: Option<Vec<(String, String)>>,
+    /// The checkout's top folder,
+    /// from which the base Containerfile,
+    /// the lock and the wrapper crates are read.
     repository_root: PathBuf,
+    /// The test package's folder inside the unpacked tree on the machine,
+    /// where the PID-namespace controls are started.
     crate_directory: String,
+    /// Whether this process runs as root,
+    /// which decides whether the PID controls are handed to the machine's account.
     run_as_root: bool,
+    /// Complete environment handed to `rustup which`,
+    /// or none to inherit this process's environment.
     rustup_environment: Option<BTreeMap<String, String>>,
+    /// Complete environment handed to the gate program's host commands,
+    /// or none to inherit this process's environment.
     command_environment: Option<Vec<(String, String)>>,
+    /// Receives each stage line the existing layer functions print,
+    /// standard output in production and a recorder in a test.
     lines: RefCell<Box<dyn FnMut(&str)>>,
+    /// Receives pull warnings,
+    /// standard error in production and a buffer in a test.
     warnings: RefCell<Box<dyn Write>>,
+    /// The last base pull's record,
+    /// kept so the base step reuses its content-addressed id instead of pulling again.
     pulled: RefCell<Option<PulledCachyos>>,
 }
 
+/// What:
+///  `impl RemoteVerificationProgramLayers` holds the adapter's runtime methods.
+///  Its sibling free functions would lose the last pulled base the struct keeps.
+/// Why:
+///  the gate lifecycle asks one `SystemProgramOperations` object for every stage,
+///  so each stage is a method here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RemoteVerificationProgramLayers { ... }
+/// ```
 impl RemoteVerificationProgramLayers {
     /// Build the production layers from the repository paths and the shared runners.
     pub fn production() -> Self {

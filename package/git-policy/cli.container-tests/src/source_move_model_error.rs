@@ -160,15 +160,35 @@ impl SourceMoveFailure {
 #[derive(Debug)]
 pub enum SourceMoveError {
     /// The planning data or a source folder could not be read.
-    PlacementData(PlacementDataError),
+    PlacementData(
+        /// The placement-data refusal with its own class name and sentence,
+        /// passed on unchanged rather than rebuilt as a move refusal.
+        PlacementDataError,
+    ),
     /// The group record could not be read.
-    GroupRecord(GroupRecordError),
+    GroupRecord(
+        /// The group-record refusal naming the shelf or row that broke the shape,
+        /// kept typed so its class name survives to the caller.
+        GroupRecordError,
+    ),
     /// The mover refused the input with its own stable sentence.
-    Refusal(SourceFolderMoveRefusalError),
+    Refusal(
+        /// The mover's own refusal with its class name and sentence,
+        /// kept typed so callers can tell it from an integration failure.
+        SourceFolderMoveRefusalError,
+    ),
     /// An integration seam reported a named failure.
-    Failure(SourceMoveFailure),
+    Failure(
+        /// The named failure the seam returned,
+        /// carried so its name and sentence reach the caller.
+        SourceMoveFailure,
+    ),
     /// A filesystem read failed with the operating system's error.
-    Io(std::io::Error),
+    Io(
+        /// The operating system's own error from the failed read,
+        /// passed on so its kind and message reach the caller.
+        std::io::Error,
+    ),
 }
 
 /// Helpers shared by every variant of the mover error.

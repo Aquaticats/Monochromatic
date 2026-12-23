@@ -3,9 +3,12 @@
 //! The lines are computed from the text a call already holds,
 //! with JavaScript string lengths counted in UTF-16 code units.
 
+/// Import the owned path type the worktree root is handed back as.
 use std::path::PathBuf;
 
+/// Import the repository root helper so the worktree root is found without depending on the working directory.
 use crate::container_image_base_image_constants::repository_root;
+/// Import the four evidence file names the size lines and pull lists name.
 use crate::remote_verdict_script_constants::{
     RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
@@ -38,7 +41,9 @@ pub struct GateEvidenceTexts {
 
 /// One evidence file's path and text.
 struct EvidenceText<'text> {
+    /// The evidence file's name as the printed size line spells it inside the machine.
     path: &'static str,
+    /// The file's text as the call already holds it on the host.
     text: &'text str,
 }
 

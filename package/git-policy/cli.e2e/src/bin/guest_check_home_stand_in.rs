@@ -42,7 +42,31 @@ use serde_json::{
 /// fs.openSync(path, 'a', 0o600);
 /// ```
 use std::fs::OpenOptions;
+/// Import the `Write` trait that gives a file handle its writing methods.
+///
+/// What:
+///     `Write` is the trait with a byte sink's writing methods;
+///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
+/// Why:
+///     each recorded invocation is written to the record file as one whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(recordPath, `${line}\n`);
+/// ```
 use std::io::Write;
+/// Import the trait that sets a file's mode when opening it.
+///
+/// What:
+///     `OpenOptionsExt` adds `mode` to the open options on Unix;
+///     its sibling `set_permissions` would set the mode only after the file exists.
+/// Why:
+///     the record file the stand-in appends is created owner-only the way the captures show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// appendFileSync(recordPath, line, { mode: 0o600 });
+/// ```
 use std::os::unix::fs::OpenOptionsExt;
 
 /// Import path handling for the record path and the invoked program name.

@@ -56,6 +56,18 @@ pub(crate) enum Workload {
     Service,
 }
 
+/// What:
+///  This `impl` block adds the scenario lookup to `Workload`:
+///  `for_name` maps a catalog scenario name to the one workload kind that runs it
+///  and refuses a name it does not recognise.
+/// Why:
+///  the live catalog asks for the workload of each scenario by its catalog name,
+///  and an unrecognised fault point must never reach a service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Workload.forName(name) // throws on an unknown scenario name
+/// ```
 impl Workload {
     /// Match exact catalog names.
     /// An unrecognized fault point must never reach a service.

@@ -2,16 +2,24 @@
 //! identity arguments and fixture-root arguments of the rented gate's own program,
 //! built from the existing gate limits and the shared mutation container-option library.
 
+/// Import the borrowed path type the evidence directory is handed in as.
 use std::path::Path;
 
+/// Import the lowest disk weight the container option library allows,
+/// used when the kernel lacks io.weight support.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::LOWEST_DISK_WEIGHT;
+/// Import the disk-weight options record the container bounds builder takes.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
+/// Import the default container limits the gate's limits start from.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::default_container_limits;
 
+/// Import the test image's package root and subject crate names that the bounds derive from.
 use crate::container_image_containerfile::{
     IMAGE_PACKAGE_ROOT,
     SUBJECT_CRATE,
 };
+/// Import the gate limit and bounds records,
+/// the CPU constant and the builders that turn the limits into the two containers' arguments.
 use crate::container_image_gate_limits::{
     GATE_CONTAINER_CPUS,
     GateContainerBounds,
@@ -19,10 +27,12 @@ use crate::container_image_gate_limits::{
     gate_container_bounds,
     gate_limits_from,
 };
+/// Import the program bounds record and the syscall profile the bounds builder appends.
 use crate::remote_verdict_program_operations::{
     ProgramContainerBounds,
     SyscallProfile,
 };
+/// Import the default image tag a call uses when no environment value names one.
 use crate::remote_verdict_script_constants::DEFAULT_GATE_IMAGE_TAG;
 
 /// Label every container of one gate run carries.

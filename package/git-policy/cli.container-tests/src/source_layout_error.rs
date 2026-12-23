@@ -30,10 +30,21 @@ use crate::source_placement::PlacementDataError;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceLayoutError {
-    // The refusal sentence.
+    /// The refusal sentence a layout reader composed,
+    /// printed alone as the whole answer and compared byte for byte by fixtures.
     message: String,
 }
 
+/// What:
+///  `impl SourceLayoutError` holds the refusal's constructor and its two readers.
+/// Why:
+///  every layout reader reports one class name with its own sentence,
+///  and fixtures compare both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceLayoutError { constructor(message: string) {} }
+/// ```
 impl SourceLayoutError {
     /// What:
     ///  Build a layout refusal from its sentence.
@@ -77,6 +88,16 @@ impl SourceLayoutError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for SourceLayoutError` prints the refusal as its stored sentence alone.
+/// Why:
+///  the printed answer must match the message fixtures compare,
+///  with no type name in front.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for SourceLayoutError {
     /// What:
     ///  Write the stored sentence.
@@ -90,6 +111,16 @@ impl fmt::Display for SourceLayoutError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for SourceLayoutError` makes the layout refusal a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the reader's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceLayoutError extends Error {}
+/// ```
 impl std::error::Error for SourceLayoutError {}
 
 /// What:
@@ -106,19 +137,39 @@ impl std::error::Error for SourceLayoutError {}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SourceLayoutReadError {
     /// The planning data refused the file or its shape.
-    PlacementData(PlacementDataError),
+    PlacementData(
+        /// The planning data refusal with its own class name and sentence,
+        /// passed on unchanged rather than rebuilt as a layout refusal.
+        PlacementDataError,
+    ),
     /// The layout reader refused the data,
     /// libraries file or manifest paths.
-    Layout(SourceLayoutError),
+    Layout(
+        /// The layout refusal carrying the sentence this module built,
+        /// kept typed so its class name survives to the caller.
+        SourceLayoutError,
+    ),
     /// The manifest file could not be read.
     ManifestRead {
-        // The manifest's path.
+        /// The path of the manifest file the operating system refused to open,
+        /// quoted back in the failure sentence.
         path: String,
-        // The operating system's reason.
+        /// The operating system's own reason for the refusal,
+        /// kept verbatim so a reader sees what the kernel said.
         reason: String,
     },
 }
 
+/// What:
+///  `impl SourceLayoutReadError` answers the TypeScript class name and sentence of one full-read failure.
+/// Why:
+///  the three cases keep three class names,
+///  and callers branch on which one they got.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceLayoutReadError extends Error {}
+/// ```
 impl SourceLayoutReadError {
     /// What:
     ///  The TypeScript error class name this failure stands for.
@@ -158,6 +209,16 @@ impl SourceLayoutReadError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for SourceLayoutReadError` prints the failure as its sentence alone.
+/// Why:
+///  whichever case it holds,
+///  the printed text matches the message the captured fixture compares.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for SourceLayoutReadError {
     /// What:
     ///  Write the failure sentence.
@@ -171,4 +232,14 @@ impl fmt::Display for SourceLayoutReadError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for SourceLayoutReadError` makes the full-read failure a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed enum.
+/// Why:
+///  the caller's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceLayoutReadError extends Error {}
+/// ```
 impl std::error::Error for SourceLayoutReadError {}

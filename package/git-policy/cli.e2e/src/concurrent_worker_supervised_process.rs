@@ -28,8 +28,51 @@ use crate::concurrent_worker_process::{
 };
 /// Short queries still use the shared supervisor with a progress deadline.
 use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
+/// What:
+///  `Cadence` is how often a watch looks at the child and how long it waits before the first notice,
+///  `WatchTerms` is the whole set of watch limits and notice words,
+///  and `StepBound` is the bound of one watched step:
+///  `EndAt` a deadline,
+///  `LeaveRunning` a bounded watch that leaves the child alive,
+///  or `Unbounded`.
+///  Its sibling `output_watched_within_for_a_stop_awaiting` above is the watched run these terms configure.
+/// Why:
+///  the short worker query below builds its watch from `WatchTerms` with
+///  `Cadence::standard` and bounds it with `StepBound::EndAt` at the query ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const terms = { limitMs, cadence, notices, ... };
+/// await spawnWatchedOnTheRuntime(command, { terms, bound: { kind: 'end-at', ms } });
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
+/// What:
+///  `WatchTerms` is the whole set of watch limits,
+///  cadence and notice words one watched run uses.
+///  Its sibling `Cadence` above is the pause cadence inside those terms.
+/// Why:
+///  the short worker query below builds one term set and one `EndAt` bound from them,
+///  so it ends at the shared query ceiling instead of watching forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const terms = { limitMs, cadence, notices, ... };
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+/// What:
+///  `StepBound` is the bound of one watched step:
+///  `EndAt` ends the child at a deadline,
+///  `LeaveRunning` stops watching after a bound and leaves the child alive,
+///  and `Unbounded` places no bound.
+///  Its sibling `WatchTerms` above is the limits a watch starts with.
+/// Why:
+///  the short worker query below passes `EndAt` with the query ceiling,
+///  so a stuck query is ended rather than watched for good.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { kind: 'end-at', ms: ceiling }
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
 /// Only a bounded query constructs a command here.
 use std::process::{

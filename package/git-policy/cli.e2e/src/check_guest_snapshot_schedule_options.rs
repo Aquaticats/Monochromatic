@@ -27,6 +27,19 @@
 /// import { resolveGuestBackend, guestBackendWordOf } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the backend resolution refusal and its two helpers.
+/// What:
+///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence with the `Error` class name;
+///     `guest_backend_word_of(kind)` answers the word naming one backend kind and `resolve_guest_backend` resolves a
+///     word.
+/// Why:
+///     `check_guest_snapshot_schedule_backend` turns the error into a refusal and the backend word table reads the
+///     kind's word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBackendWordOf, resolveGuestBackend, type GuestBackendChoiceError } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     GuestBackendChoiceError,
     guest_backend_word_of,

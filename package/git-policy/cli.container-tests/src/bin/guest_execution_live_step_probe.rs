@@ -13,93 +13,159 @@
 //! await runStepCommand({ logDirectory, program, argumentWords, log, timeoutMilliseconds });
 //! ```
 
-// Import the clap parser for the probe's long options.
-// Why: Complete argument arrays and clear refusals keep the probe total.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Command } from 'commander';
-// ```
+/// What:
+///  `Parser` is clap's derive that turns a struct's fields into long options
+///  and parses one argument array into that struct.
+/// Why:
+///  `ProbeCommand::parse()` reads the probe's `--mode`,
+///  `--program`,
+///  `--argument` and `--record` options,
+///  so a mistyped option answers with clap's own refusal instead of a half-built command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Command } from 'commander';
+/// ```
 use clap::Parser;
 
-// Import the production runner and step command helper.
-// Why: The one-step mode runs the real production command path.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { runStepCommand } from './mvm-guest-step-command.ts';
-// ```
+/// What:
+///  `SupervisorProgramRunner` is the production runner that starts a step command and watches its output.
+/// Why:
+///  `run_one_step` hands it to the production step helper,
+///  so the probe runs a real step command rather than a stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SupervisorProgramRunner } from './mvm-guest-program-runner.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+/// What:
+///  `run_step_command` runs one step command under a time bound and returns its outcome.
+/// Why:
+///  `run_one_step` calls it with the typed request,
+///  which is the production path the signal tests observe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runStepCommand } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::run_step_command;
 
-// Import the existing step request model.
-// Why: The probe builds the same typed request as every guest driver.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
-// ```
+/// What:
+///  `GuestStepCommandRequest` is the typed request every guest driver hands the step command:
+///  log directory,
+///  program,
+///  argument words,
+///  log name and timeout.
+/// Why:
+///  `run_one_step` builds one from the probe's options,
+///  so the probe sends the same request shape as a guest driver.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRequest;
 
-// Import the production live-step hold.
-// Why: The two-step mode records two started groups for the signal watch.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { holdTheLiveStep } from './mvm-guest-live-steps.ts';
-// ```
+/// What:
+///  `hold_the_live_step` registers one started process group with the live-step watch so a signal stops it,
+///  and `keep_the_watch_while_a_step_starts` installs the watched signals' handlers for the length of its value.
+/// Why:
+///  `watch_kept` and `hold_two_steps` keep the production watch alive and hold the groups they started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdTheLiveStep } from './mvm-guest-live-steps.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_live_steps_process::{
     hold_the_live_step,
     keep_the_watch_while_a_step_starts,
 };
 
-// Import process spawning, standard streams and child setup.
-// Why: The two-step mode starts two inert child programs in their own groups.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { spawn } from 'node:child_process';
-// ```
+/// What:
+///  `Command` builds and spawns a child program,
+///  and `Stdio` chooses what a child's standard streams point at (here the null device);
+///  their sibling `std::process::Child` is the running child a spawn returns.
+/// Why:
+///  `watch_kept` and `hold_two_steps` start inert `true` or stand-in children with all three streams on `/dev/null`,
+///  so no test stream is held open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::{
     Command,
     Stdio,
 };
 
-// Import `CommandExt` for the child-only process group.
-// Why: The live watch stops each child by its process group.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// spawn(program, args, { detached: true });
-// ```
+/// What:
+///  `CommandExt` adds the Unix-only `pre_exec` hook to a command,
+///  which runs in the child between fork and exec;
+///  its sibling `Command` alone can only set options the parent decides.
+/// Why:
+///  the probe puts every child in its own process group with `setpgid` in that hook,
+///  because the live watch stops each step by its group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawn(program, args, { detached: true });
+/// ```
 use std::os::unix::process::CommandExt;
 
-// Import `c_int` for the C signal number the probe reads.
-// Why: The C `signal` call takes a signed int signal number.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// os.constants.signals[signal];
-// ```
+/// What:
+///  `c_int` is C's signed int width that the C library's `signal` takes as a signal number;
+///  its sibling `i32` matches on Linux but is the Rust integer type,
+///  not C's.
+/// Why:
+///  `handler_installed` passes a signal number to `c_signal`,
+///  whose declared signature must match C's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// os.constants.signals[signal];
+/// ```
 use std::ffi::c_int;
 
-// Import filesystem writing for the record and the clock type for the wait.
-// Why: The test waits for the probe's record before it sends its signal.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// writeFileSync(recordPath, JSON.stringify(pids));
-// ```
+/// What:
+///  `write` replaces one file's whole contents in a call;
+///  its sibling `std::io::Write::write_all` writes to an already open stream.
+/// Why:
+///  the probe writes its record (process numbers or the `ended` marker) to the `--record` path
+///  so the test can read it before sending its signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(recordPath, text);
+/// ```
 use std::fs::write;
+/// What:
+///  `Duration` is a length of time in seconds and nanoseconds,
+///  not a moment on the clock;
+///  its sibling `Instant` marks a moment.
+/// Why:
+///  the waiting loops sleep for `Duration::from_secs(600)` until the test's signal ends the process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// setTimeout(() => {}, 600_000);
+/// ```
 use std::time::Duration;
 
-// Import the production list of watched signals so the probe reads exactly those.
-// Why: The probe's count names must match the signals the watch installs.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const watchedSignals = ['SIGHUP', 'SIGINT', 'SIGTERM'];
-// ```
+/// What:
+///  `InterruptSignal` is the production list of the signals the live-step watch installs
+///  (SIGHUP,
+///  SIGINT,
+///  SIGTERM),
+///  each with `raw()` number and `name()` text.
+/// Why:
+///  `watch_counts_line` iterates `InterruptSignal::watched()`,
+///  so the record names exactly the signals the watch installs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const watchedSignals = ['SIGHUP', 'SIGINT', 'SIGTERM'];
+/// ```
 use git_policy_cli_container_tests::guest_execution_live_steps::InterruptSignal;
 
 // The C `signal` call, used to read and restore one signal action in this probe process.

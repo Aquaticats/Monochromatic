@@ -40,6 +40,19 @@ use git_policy_cli_e2e::check_guest_git_lock_output::TerminalDriverOutput;
 /// await step(chosen);
 /// ```
 use git_policy_cli_e2e::check_guest_git_lock_cli::run_driver_cli;
+/// Import the runner a check environment names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_environment` gives children the check-home environment
+///     when CHECK_HOME is named and otherwise inherits this process's;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     a real run inherits the caller's environment unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromEnvironment } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_environment;
 
 /// What:

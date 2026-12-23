@@ -33,7 +33,31 @@ use clap::Parser;
 /// ```ts
 /// import { existsSync, writeFileSync } from 'node:fs';
 /// ```
+/// Import the filesystem module the helper reads and writes its state with.
+///
+/// What:
+///     `std::fs` is Rust's filesystem module;
+///     its sibling `std::io` holds streams rather than files.
+/// Why:
+///     the helper writes its marker and output files the tests check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// Import the borrowed filesystem path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     its sibling a `&str` would keep the platform separator in the path text.
+/// Why:
+///     the helper opens the files its arguments name as paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readonly paths
+/// ```
 use std::path::Path;
 
 /// Import the standard input/output traits used by every emitting mode.
@@ -106,6 +130,19 @@ use std::process::ExitCode;
 /// import { spawn } from 'node:child_process';
 /// ```
 use std::process::Command;
+/// Import the span of time the helper sleeps for its delayed mode.
+///
+/// What:
+///     `Duration` is a span of time,
+///     used with `std::thread::sleep`;
+///     its sibling `Instant` is a point on the monotonic clock.
+/// Why:
+///     one mode holds for a measured stretch so the runner can stop a child mid-run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
+/// ```
 use std::time::Duration;
 
 /// What:

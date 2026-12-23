@@ -830,7 +830,10 @@ pub enum DoneStatus {
     /// ```ts
     /// { found: true, status: '1' }
     /// ```
-    Named(String),
+    Named(
+        /// The status word the script wrote after its `DONE=` line.
+        String,
+    ),
     /// What:
     ///  The log has no `DONE=` line naming a status.
     /// Why:

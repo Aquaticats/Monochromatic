@@ -15,12 +15,66 @@
 use crate::source_placement::FilePlacement;
 /// Import the boundary traits for the test predicate and file reads.
 use crate::source_move_model_boundaries::ReadsTextOrNothing;
+/// What:
+///  `TestFileNames` answers whether one path is a file only tests compile.
+///  Its sibling `ReadsTextOrNothing` reads the file text the check examines.
+/// Why:
+///  the target folder's file list leaves the test-only files apart when the move mounts them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const onlyTests = isATestFile(path);
+/// ```
 use crate::source_move_model_boundaries::TestFileNames;
 /// Import the Node dirname and last-segment helpers.
 use crate::source_move_model_node_paths::node_join;
+/// What:
+///  `last_segment` is the final slash-separated segment of one path.
+///  Its sibling `dirname_of` is the folder part of that path instead.
+/// Why:
+///  the file list matches each file against the names the target block lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = path.slice(path.lastIndexOf('/') + 1);
+/// ```
 use crate::source_move_model_path_of_each_move::last_segment;
+/// What:
+///  `dirname_of` is the directory part of one forward-slash path.
+///  Its sibling `last_segment` is the file name part instead.
+/// Why:
+///  the file list keys the files of one target folder by that folder path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = dirname(path);
+/// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// What:
+///  `TargetBlock` is one target folder's block of the target tree's file-by-file page,
+///  with its job sentence,
+///  uses row and files.
+///  Its sibling `TargetFolderFile` is one file of that block after the move.
+/// Why:
+///  the list looks each target folder up in its block to name the files it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block: TargetBlock = blocks.get(target);
+/// ```
 use crate::source_move_model_records::TargetBlock;
+/// What:
+///  `TargetFolderFile` is one file of a target folder after the move,
+///  with its name,
+///  module and rewritten text.
+///  Its sibling `TargetBlockFile` is one row of the target tree's page instead.
+/// Why:
+///  the file list answers each file of the target folder in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: TargetFolderFile = { name, module, text };
+/// ```
 use crate::source_move_model_records::TargetFolderFile;
 /// Import JavaScript's whitespace trimming for Rust source lines.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
@@ -28,6 +82,16 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 use crate::source_placement_text_lines::lines_of;
 /// Import sorted maps and sets for texts and names.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of names the target folder already holds.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the file list keeps each written name once while it lists them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// The count of lines a `#[cfg(test)]` gate may mount its file on,

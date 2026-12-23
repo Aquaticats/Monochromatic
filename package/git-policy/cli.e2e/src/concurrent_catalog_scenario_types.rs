@@ -254,7 +254,11 @@ pub enum ScenarioGitFit {
     /// The scenario runs on this Git version.
     Runs,
     /// The scenario is skipped with this exact detail sentence.
-    Skipped(String),
+    Skipped(
+        /// The sentence the skip prints,
+        /// owned so the skip outlives the version check that decided it.
+        String,
+    ),
 }
 
 /// What:

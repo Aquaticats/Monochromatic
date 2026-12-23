@@ -54,4 +54,16 @@ pub use crate::split_lifted_path_claims_readings::{
 };
 /// Re-export the shared types callers name in the records.
 pub use crate::split_file_placement::PlacementRow;
+/// Re-export the record naming where each target folder stands.
+///
+/// What:
+///     `WhereEachTargetFolderStands` is the crate-split record of each target folder's path and shelf;
+///     its sibling a bare folder name would lose the shelf the module paths take.
+/// Why:
+///     callers of the lifted path readings name it beside the other shared records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { WhereEachTargetFolderStands } from './split-rust-source-paths.ts';
+/// ```
 pub use crate::split_rust_source_paths::WhereEachTargetFolderStands;

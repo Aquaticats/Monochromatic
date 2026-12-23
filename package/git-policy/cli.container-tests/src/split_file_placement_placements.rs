@@ -13,6 +13,20 @@
 
 /// Import the current placement data and row records.
 use crate::crate_loop_placement_data::PlacementData as LoopPlacementData;
+/// Import the row shape the current loop's decided map holds.
+///
+/// What:
+///     `PlacementRow` is one placement row:
+///     crate,
+///     target folder and new file name;
+///     its sibling `source_placement::PlacementRow` is the same shape under the mover's own type.
+/// Why:
+///     the reading converts the mover's row into this row for the shared answer record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PlacementRow } from './crate-loop-reading-steps.ts';
+/// ```
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import the mover records and the one file answer.
 use crate::source_placement::{
@@ -24,16 +38,58 @@ use crate::split_file_placement_mover_rule::{
     is_split_into_other_folders,
     placement_of_one_file,
 };
+/// Import the reader of the module name a file's path gives it.
+///
+/// What:
+///     `module_of_file` is the module name of a Rust file,
+///     its file name without `.rs`;
+///     its sibling a full path would keep the folders the module does not name.
+/// Why:
+///     the placement rule looks a file up by the module name its path under `src` spells.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { moduleOfFile } from './native-source-placement-the-names-of-a-file.ts';
+/// ```
 use crate::source_placement_the_names_of_a_file::module_of_file;
 /// Import the level and target folder helpers.
 use crate::split_file_placement_level::{
     level_of_data_paths,
     standing_twice_under,
 };
+/// Import the target folder record and the reader that lists them.
+///
+/// What:
+///     `PlacementTargetFolder` is one target folder the plan's data names,
+///     written as the `crate/folder` row that names it,
+///     and `target_folders_of` lists the folders the plan names as target folders;
+///     their sibling the raw folder names would lose the crate each path stands under.
+/// Why:
+///     the reading is handed the prepared record of every target folder once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { targetFoldersOf, type PlacementTargetFolder } from './split-file-placement-target-folders.ts';
+/// ```
 use crate::split_file_placement_target_folders::{
     PlacementTargetFolder,
     target_folders_of,
 };
+/// Import the answer records and refusal of this placement reading.
+///
+/// What:
+///     `PlacementOfFile` is one file's placed row and rule,
+///     `PlacementRule` is the rule the placement came from,
+///     `PlacementError` is the typed refusal,
+///     and `PlacementFolderFiles` is the prepared file list of each folder;
+///     their sibling loose strings would let the answer and its rule drift apart.
+/// Why:
+///     the reading answers one typed record per file and refuses with this error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PlacementError, PlacementOfFile, PlacementRule, type PlacementFolderFiles } from './split-file-placement-types.ts';
+/// ```
 use crate::split_file_placement_types::{
     PlacementError,
     PlacementFolderFiles,
@@ -63,6 +119,19 @@ use crate::split_rust_source_paths_paths::{
 };
 /// Import ordered maps and a path separator.
 use std::collections::BTreeMap;
+/// Import the separator this platform writes between path segments.
+///
+/// What:
+///     `MAIN_SEPARATOR` is the character this platform uses in a filesystem path,
+///     `/` on this machine's systems;
+///     its sibling `'/'` would leave a Windows backslash in the data's keys.
+/// Why:
+///     a path the platform spells with its own separator is written with `/` to match the data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sep } from 'node:path';
+/// ```
 use std::path::MAIN_SEPARATOR;
 
 /// The prepared facts one placement reading is handed.
@@ -158,6 +227,8 @@ pub fn placements_in<'a>(
     });
 }
 
+/// The inherent methods that read the standing folders,
+/// one file's place and the tree's readings.
 impl<'a> Placements<'a> {
     /// Where each target folder of the data stands,
     /// and none when the file that names it could not be read.

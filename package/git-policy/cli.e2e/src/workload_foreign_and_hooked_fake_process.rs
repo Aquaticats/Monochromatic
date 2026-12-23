@@ -4,34 +4,170 @@
 //! Captured cases exercise marker writes,
 //! staged blobs and wrapper exits through the real worker helpers without starting a commit service or host Git.
 
+/// Import the two running-process handles this fake answers with.
+///
+/// What:
+///     `SettledWorker` is a process that already finished with one outcome,
+///     and `HoldingWorker` one held until a release file appears;
+///     their sibling the real process handle would start processes on the host.
+/// Why:
+///     `start` answers wrapper commits and foreign commits with these two handles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HoldingWorker, SettledWorker } from './workload-foreign-and-hooked-fake-worker.ts';
+/// ```
 use super::fake_worker::{
     HoldingWorker,
     SettledWorker,
 };
+/// Import the worker process trait and its supported records.
+///
+/// What:
+///     `ConcurrentWorkerProcess` is the trait this fake implements,
+///     `ProcessSpec` holds one command's program,
+///     arguments,
+///     working folder and environment,
+///     `RunningWorkerProcess` is the handle a started process answers with,
+///     and `WorkerFuture` is the boxed future those methods answer with;
+///     their sibling running the real process would need hosts and Git in a unit test.
+/// Why:
+///     the fake implements the process trait so replay tests start commits without a real service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   ConcurrentWorkerProcess, ProcessSpec, RunningWorkerProcess, WorkerFuture,
+/// } from './concurrent-worker-process.ts';
+/// ```
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
     RunningWorkerProcess,
     WorkerFuture,
 };
+/// Import the expected-invocation record and the path normalizers.
+///
+/// What:
+///     `ExpectedInvocation` is one normalized process call (command,
+///     arguments,
+///     working folder,
+///     environment),
+///     `normalize_path` rewrites a fixture path by replacing the root prefix,
+///     and `normalize_root` rewrites any path text inside a value;
+///     their sibling comparing raw paths would break when the scratch folder differs.
+/// Why:
+///     `record` stores each invocation normalized against the fake's temporary root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ExpectedInvocation, normalizePath, normalizeRoot } from './concurrent-worker-test-support.ts';
+/// ```
 use crate::concurrent_worker_test_support::{
     ExpectedInvocation,
     normalize_path,
     normalize_root,
 };
+/// Import the attempt-token builder the fake commits read.
+///
+/// What:
+///     `attempt_token` turns a worker label into the `E2E_TOKEN` word its commit receives;
+///     its sibling a literal token here would drift from what the workload puts in the environment.
+/// Why:
+///     `new` matches one token against the rule that mentions it by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { attemptToken } from './concurrent-worker-worktree.ts';
+/// ```
 use crate::concurrent_worker_worktree::attempt_token;
+/// Import the process outcome record.
+///
+/// What:
+///     `ProcessOutcome` holds one finished process's exit code,
+///     signal,
+///     standard output and error,
+///     and duration;
+///     its sibling loose values would let a caller forget a stream.
+/// Why:
+///     `settled_outcome` and the fake's methods build outcomes in this shared record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProcessOutcome } from './concurrent-report-ledger-model.ts';
+/// ```
 use crate::concurrent_report_ledger_model::ProcessOutcome;
+/// Import the sorted map type environment maps use.
+///
+/// What:
+///     `BTreeMap` is Rust's ordered map keyed by any comparable type;
+///     its sibling `HashMap` would store the normalized environment in arbitrary order.
+/// Why:
+///     `record` normalizes each environment variable into a sorted map.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a Map whose keys stay sorted, or Object.fromEntries(entries.sort())
+/// ```
 use std::collections::BTreeMap;
+/// Import the file system functions the fake's stand-ins use.
+///
+/// What:
+///     `std::fs::read` reads one file's bytes and `std::fs::write` writes bytes to one file;
+///     their sibling the async variants would need a runtime the fake does not have.
+/// Why:
+///     the fake copies the staged blob and writes the editor marker file through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// Import the borrowed and owned filesystem path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     their sibling `String` would keep the platform separator in the path text.
+/// Why:
+///     the fake stores owned roots and marker paths and compares commands against borrowed paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the mutex that guards the fake's mutable state across async calls.
+///
+/// What:
+///     `Mutex` is Rust's lock around a value shared across threads;
+///     its sibling `RefCell` is not safe to share across an async runtime's tasks.
+/// Why:
+///     the staged blob and the invocation log are written from borrows taken at run time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a single-threaded queue; the shared record is only mutated between awaits
+/// ```
 use std::sync::Mutex;
 
+/// A captured configuration-warning event line a wrapper commit prints to standard error.
+/// Why:
+///     `CommitRule::WarnAll` and `WarnAllButToken` answer wrapper commits with this captured line.
 const WARNING_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n";
+/// A captured engine-failure event line with the `other-failure` code.
+/// Why:
+///     `CommitRule::FailAllOther` answers each wrapper commit with this exit-two failure line.
 const OTHER_FAILURE_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"other-failure\"}\n";
+/// A captured engine-failure event line with the `index-lock-unproven-owner` code.
+/// Why:
+///     `CommitRule::AcceptUnprovenToken` answers the accepted token's commit with this line.
 const UNPROVEN_OWNER_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"index-lock-unproven-owner\"}\n";
+/// The standard error line the fake's foreign real-Git commit prints when it refuses.
+/// Why:
+///     the `foreign-settles-before-editor` variation answers its foreign commit with this refusal.
 const FOREIGN_REFUSED: &str = "fatal: foreign refused\n";
 
 /// How wrapper commit invocations answer.
@@ -39,13 +175,13 @@ enum CommitRule {
     /// Emit the hooks warning on every commit.
     WarnAll,
     /// Emit the hooks warning except for one token.
-    WarnAllButToken(String),
+    WarnAllButToken(/** The attempt token whose wrapper commit answers silently. */ String),
     /// Exit zero with empty standard error.
     SucceedSilent,
     /// Exit two with the other failure event for every commit.
     FailAllOther,
     /// Exit two with the accepted event for one token and zero for the rest.
-    AcceptUnprovenToken(String),
+    AcceptUnprovenToken(/** The token whose commit exits two with the unproven-owner event. */ String),
 }
 
 /// How the real-Git foreign commit answers.
@@ -78,6 +214,14 @@ pub(super) struct WorkloadFakeProcess {
     invocations: Mutex<Vec<ExpectedInvocation>>,
 }
 
+/// Give the fake process its scenario-name constructor.
+///
+/// What:
+///     this `impl` block gives `WorkloadFakeProcess` one constructor that maps a captured scenario name
+///     and variation onto the commit and foreign rules the fake answers with;
+///     its sibling writing each rule at the call site would repeat the variation table.
+/// Why:
+///     each captured replay case builds its fake from its own scenario name and variation.
 impl WorkloadFakeProcess {
     /// Build the fake configured from a captured scenario name,
     /// variation and head reading.
@@ -207,7 +351,20 @@ pub(super) fn settled_outcome(
     };
 }
 
+/// Answer the wrapper and real-Git commands the captured workloads start.
+///
+/// What:
+///     this `impl` block makes `WorkloadFakeProcess` satisfy `ConcurrentWorkerProcess`:
+///     `start` starts a wrapper or foreign commit from its configured rule,
+///     `read_bytes` answers the staged-blob `cat-file` query,
+///     and `checked_output` answers the fixed head and index queries;
+///     its sibling running real processes would need hosts and Git in a unit test.
+/// Why:
+///     the replay tests hand this fake to the workload bodies as their process boundary.
 impl ConcurrentWorkerProcess for WorkloadFakeProcess {
+    /// Record the call and answer it from the configured commit or foreign rule.
+    /// Why:
+    ///     wrapper commits and real-Git commits each follow a captured rule table.
     fn start<'a>(
         &'a self,
         spec: &'a ProcessSpec,
@@ -279,6 +436,9 @@ impl ConcurrentWorkerProcess for WorkloadFakeProcess {
         });
     }
 
+    /// Record the call and answer the `cat-file blob` query with the staged bytes.
+    /// Why:
+    ///     the workload reads its staged blob back through this query.
     fn read_bytes<'a>(
         &'a self,
         spec: &'a ProcessSpec,
@@ -301,6 +461,9 @@ impl ConcurrentWorkerProcess for WorkloadFakeProcess {
         });
     }
 
+    /// Record and answer the checked snapshot queries.
+    /// Why:
+    ///     the workload asks for the fixed head and index listing through this method.
     fn checked_output<'a>(
         &'a self,
         spec: &'a ProcessSpec,

@@ -86,6 +86,18 @@ pub struct RealGitTarget<'a> {
     pub worktree: &'a Path,
 }
 
+/// What:
+///  This `impl` block adds one constructor to `RealGitTarget`,
+///  which borrows the real Git path,
+///  environment and worktree out of an already materialized repository record.
+/// Why:
+///  workload and setup calls pass a finished repository directly,
+///  so they need no separate field copying at each call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// RealGitTarget.fromRepository(repository)
+/// ```
 impl<'a> RealGitTarget<'a> {
     /// What:
     ///  Borrow the three real-Git fields of a ready repository.

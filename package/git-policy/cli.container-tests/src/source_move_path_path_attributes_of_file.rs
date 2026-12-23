@@ -49,7 +49,16 @@ pub struct PathAttributeRewritesInput<'a> {
     pub source_root: &'a str,
 }
 
-// Build one attribute path pair.
+/// What:
+///  `attribute_pair` builds one path rewrite for a spelled attribute path,
+///  leaving both optional whole-path flags unset.
+/// Why:
+///  a spelled attribute names one path exactly and never every target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { from, to };
+/// ```
 fn attribute_pair(
     from: String,
     to: String,
@@ -62,7 +71,16 @@ fn attribute_pair(
     };
 }
 
-// Read one spelled `#[path = ".../..."]` value at one byte offset.
+/// What:
+///  `spelled_attribute_at` reads one spelled `#[path = ".../..."]` value at one byte offset.
+/// Why:
+///  a spelled path naming a folder is rewritten towards the folder it lands in,
+///  and a bare file name beside the attribute is left to the module reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /#\[path = "([^"]*\/[^"]*)"\]/.exec(text.slice(at));
+/// ```
 fn spelled_attribute_at(
     text: &str,
     at: usize,

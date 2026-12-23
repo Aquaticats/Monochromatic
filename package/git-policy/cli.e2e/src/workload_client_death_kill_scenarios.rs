@@ -34,6 +34,12 @@ use crate::concurrent_repository_model::ScenarioRepository;
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import worker attempt launch and auxiliary wrapper command.
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// What:
+/// `StartedAttempt` is one launched wrapper commit,
+/// `run_wrapper` runs a wrapper command to completion,
+/// and `start_attempt` starts one commit.
+/// Why:
+/// the scenario launches its victim and bystander commits and its auxiliary wrapper calls through these helpers.
 use crate::concurrent_worker_attempt_launch::{
     StartedAttempt,
     run_wrapper,
@@ -43,6 +49,11 @@ use crate::concurrent_worker_attempt_launch::{
 use crate::scenario_worker_plans_workers::finish_all;
 /// Import the JavaScript number spelling for exit code details.
 use crate::seeded_random_number_text::javascript_number_to_string;
+/// What:
+/// `SeededRandom` is the deterministic random source whose state advances on each draw from one run seed.
+/// Why:
+/// the scenario derives each file's seeded bytes and its kill offset from this source,
+/// so one seed replays the same run.
 use crate::seeded_random::SeededRandom;
 /// Import kill point helpers and types.
 use super::kill_points::{

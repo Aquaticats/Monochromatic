@@ -3,8 +3,45 @@
 //! manifest and lock bytes travel together.
 //! Only the executables and the versioned trace need to reach the runtime image.
 
+/// Import the snapshot module's refusal type.
+///
+/// What:
+///     `SourceSnapshotError` carries snapshot copy and cargo vendor refusals;
+///     its sibling `std::io::Error` covers only the filesystem branches.
+/// Why:
+///     the program list is copied into the image through that snapshot module and answers this error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SourceSnapshotError } from './source-snapshot-error.ts';
+/// ```
 use crate::source_snapshot_error::SourceSnapshotError;
+/// Import the snapshot entries the image's executables are copied into.
+///
+/// What:
+///     `SnapshotEntry` is one file copied into the image with its destination path,
+///     and `copy_wrapper_snapshot` copies a listed snapshot into the build context;
+///     their sibling a direct copy per file would repeat the entries here.
+/// Why:
+///     this module declares which programs and traces reach the runtime image and copies that list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { copyWrapperSnapshot, type SnapshotEntry } from './source-snapshot-wrapper.ts';
+/// ```
 use crate::source_snapshot_wrapper::{SnapshotEntry, copy_wrapper_snapshot};
+/// Import the borrowed path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path;
+///     its sibling `PathBuf` is an owned path for one that must outlive the call that made it.
+/// Why:
+///     the copy functions lend the source root and the build context paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root: string;
+/// ```
 use std::path::Path;
 
 /// Cargo resolves the verifier,

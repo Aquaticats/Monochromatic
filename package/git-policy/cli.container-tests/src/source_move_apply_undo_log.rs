@@ -277,6 +277,16 @@ fn undo_step(
     }
 }
 
+/// What:
+///  `impl UndoLog` records a move's writes and replays their undoing when a later step fails.
+/// Why:
+///  a move half applied would leave the tree in neither the old nor the new layout,
+///  so every write is recorded before it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class UndoLog { new() { ... } async undo() { ... } }
+/// ```
 impl UndoLog {
     /// What:
     ///  `new` starts an empty undo log.

@@ -55,7 +55,7 @@ pub struct FilesOfEachFolder {
     pub below: BTreeMap<String, Vec<SourceFile>>,
 }
 
-// Sort one folder's files by the path each stands at.
+/// Sort one folder's files by the path each stands at.
 fn sort_by_path(files: &mut [SourceFile]) {
     files.sort_by(|left, right| return left.path.cmp(&right.path));
     return;

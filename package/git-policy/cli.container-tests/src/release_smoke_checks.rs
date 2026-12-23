@@ -341,11 +341,19 @@ pub type SmokeCommandRunner = dyn Fn(&str, &[String]) -> CommandOutcome;
 #[derive(Debug)]
 pub enum ReleaseSmokeChecksError {
     /// The smoke step refused the build.
-    Refused(ReleaseSmokeError),
+    Refused(
+        /// The refusal naming why the smoke step refused the build.
+        ReleaseSmokeError,
+    ),
     /// The host failed while inspecting or linking the binary.
-    Host(std::io::Error),
+    Host(
+        /// The host filesystem failure dropped into this checks error.
+        std::io::Error,
+    ),
 }
 
+/// Exposes the refused-build error when this value is that variant,
+/// so callers read its kind and sentence.
 impl ReleaseSmokeChecksError {
     /// What:
     ///  `refused` borrows the refused-build error when this value is that variant.
@@ -365,7 +373,9 @@ impl ReleaseSmokeChecksError {
     }
 }
 
+/// Prints the sentence of whichever refusal this checks error carries.
 impl fmt::Display for ReleaseSmokeChecksError {
+    /// Writes the inner refused-build or host error's own sentence into the formatter.
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -378,6 +388,7 @@ impl fmt::Display for ReleaseSmokeChecksError {
     }
 }
 
+/// Exposes the inner host error as the cause so error chains keep why the filesystem call failed.
 impl std::error::Error for ReleaseSmokeChecksError {
     /// What:
     ///  `source` exposes the inner host error so error chains keep the cause.

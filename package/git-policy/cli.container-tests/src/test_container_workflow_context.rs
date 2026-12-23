@@ -38,6 +38,18 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 };
 /// Import the snapshot copy and layered stand-in writers.
 use crate::source_snapshot_layered::write_dependency_stubs_with_program_and_environment;
+/// Import the copier of the wrapper tree and the three root files the gate tests read.
+///
+/// What:
+///     `copy_source_snapshot` copies the wrapper tree and the repository root files the gate tests read;
+///     its sibling a plain directory copy would miss the root entries resolved with `../../../`.
+/// Why:
+///     the disposable build context holds a snapshot the gate's tests can build from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { copySourceSnapshot } from './source-snapshot-test-tree.ts';
+/// ```
 use crate::source_snapshot_test_tree::copy_source_snapshot;
 /// Import the dependency vendoring helper and its option record.
 use crate::source_snapshot_vendor::{

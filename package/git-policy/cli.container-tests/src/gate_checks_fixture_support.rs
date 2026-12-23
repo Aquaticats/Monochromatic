@@ -23,9 +23,6 @@ use serde_json::Value;
 /// Import temporary directories created under a build directory.
 use tempfile::TempDir;
 
-/// Import the crate's existing SHA-256 hex helper.
-use crate::container_image_sha256::sha256_hex;
-
 /// Absolute path of the gate-checks fixture folder.
 pub(crate) fn fixture_root() -> PathBuf {
     return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/gate-checks");
@@ -76,25 +73,7 @@ pub(crate) fn scratch_case(prefix: &str) -> TempDir {
         .expect("fixture scratch directory is made under the package target");
 }
 
-/// Verify every fixture file named in `index.json` by digest and size.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// assert.equal(sha256(bytes), item.sha256); assert.equal(bytes.length, item.bytes);
-/// ```
-#[test]
-fn fixture_index_digests_match_the_committed_files() {
-    let index: Value = read_fixture_json("index.json");
-    let fixture_files: &Vec<Value> = index["fixtureFiles"]
-        .as_array()
-        .expect("fixture list is an array");
-    for item in fixture_files {
-        let relative: &str = item["path"].as_str().expect("fixture path is a string");
-        let expected_sha: &str = item["sha256"].as_str().expect("digest is a string");
-        let expected_bytes: u64 = item["bytes"].as_u64().expect("size is a number");
-        let content: Vec<u8> = read_fixture(relative);
-        let actual_sha: String = sha256_hex(content.as_slice());
-        assert_eq!(actual_sha, expected_sha, "digest of {relative}");
-        assert_eq!(content.len() as u64, expected_bytes, "size of {relative}");
-    }
-}
+/// Sidecar tests for the gate checks fixture support.
+#[cfg(test)]
+#[path = "gate_checks_fixture_support_tests.rs"]
+mod tests;

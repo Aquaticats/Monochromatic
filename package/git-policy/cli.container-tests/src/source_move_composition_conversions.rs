@@ -44,6 +44,22 @@ use crate::source_move_model_records::{
     TargetBlock,
     WritePlanItemList,
 };
+/// What:
+///  The report records this module converts:
+///  an added allow-list line,
+///  a renamed allow-list line,
+///  the allow-list report,
+///  the index report,
+///  a rewritten file,
+///  a widened item and a widened field.
+///  Their sibling the model's move report holds them together with the rest of one move.
+/// Why:
+///  a composition report assembles those records from the index and allow-list families.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report: IndexReport = indexReportOf({ ... });
+/// ```
 use crate::source_move_model_report_records::{
     AddedAllowLine,
     AllowListRenamedLine,

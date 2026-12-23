@@ -276,6 +276,7 @@ pub struct SharedPodmanRunner {
     pub environment: Option<BTreeMap<String, String>>,
 }
 
+/// Builds the production runner that reaches the real `podman` through `PATH` with the gate's external step deadline.
 impl SharedPodmanRunner {
     /// Build the production podman runner.
     ///
@@ -299,6 +300,8 @@ impl SharedPodmanRunner {
     }
 }
 
+/// Runs one complete podman argument array through the shared bounded command runner under this runner's program,
+/// deadline and environment.
 impl ImageStoreRunner for SharedPodmanRunner {
     /// Run one complete podman argument array.
     ///

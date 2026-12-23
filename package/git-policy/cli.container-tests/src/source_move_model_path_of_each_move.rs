@@ -18,6 +18,16 @@
 use crate::source_placement::FilePlacement;
 /// Import the Node path helpers.
 use crate::source_move_model_node_paths::node_join;
+/// What:
+///  `node_relative` spells one path relative to another by Node's rules.
+///  Its sibling `node_join` builds a path from its parts instead.
+/// Why:
+///  a moved link's new target is spelled relative to the link's new folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const target = nodeRelative({ from: linkFolder, to: oldTarget });
+/// ```
 use crate::source_move_model_node_paths::node_relative;
 /// Import Node's dirname helper already shared by the placement readers.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;

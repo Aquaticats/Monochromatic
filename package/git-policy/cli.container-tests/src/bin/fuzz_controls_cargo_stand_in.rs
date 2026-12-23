@@ -80,10 +80,20 @@ use rustix::process::{
 ///  an exit status or a signal name.
 #[derive(Deserialize)]
 struct Outcome {
+    /// The bytes written to standard output before the call ends,
+    /// or nothing when the captured call wrote none.
     stdout: Option<String>,
+    /// The bytes written to standard error before the call ends,
+    /// or nothing when the captured call wrote none.
     stderr: Option<String>,
+    /// The normal exit status,
+    /// absent when a signal ended the call instead.
     status: Option<i32>,
+    /// The signal name (`SIGTERM` or `SIGKILL`) the call ends itself with,
+    /// or nothing for a normal exit.
     signal: Option<String>,
+    /// How long the call sleeps before answering,
+    /// so a supervisor deadline test has a child that outlives its bound.
     #[serde(rename = "sleepMilliseconds")]
     sleep_milliseconds: Option<u64>,
 }
@@ -96,11 +106,21 @@ struct Outcome {
 ///  The fixture compares these fields with the captured TypeScript invocation record.
 #[derive(Serialize)]
 struct Invocation {
+    /// Which recorded outcome this call took,
+    /// counting from zero within one case folder.
     call: usize,
+    /// The working folder the caller started the stand-in in.
     cwd: PathBuf,
+    /// The arguments after the program name,
+    /// in the order given.
     args: Vec<String>,
+    /// The value of `CARGO_TARGET_DIR` the caller handed in,
+    /// or nothing when it set none.
     #[serde(rename = "cargoTargetDir")]
     cargo_target_dir: Option<String>,
+    /// For each of the five `cli.fuzz` input names,
+    /// whether it exists beside `cwd`,
+    /// which shows the copy brought every one.
     #[serde(rename = "inputsPresent")]
     inputs_present: BTreeMap<String, bool>,
 }

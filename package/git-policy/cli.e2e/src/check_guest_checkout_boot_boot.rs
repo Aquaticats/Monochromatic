@@ -7,16 +7,66 @@
 //! Why:
 //!  Each failing provider is restored before the next is broken and a reading judges its own boot markers.
 
+/// Import the two boot questions the clone step and the reboot step call.
+/// What:
+///     `a_managed_clone_stands` asks the guest whether the clone container's slot dataset exists;
+///     `answer_of_the_boot` reads the boot id before a reboot,
+///     sends the request,
+///     waits for a different boot id and prints the `STEP19-REBOOT` lines.
+/// Why:
+///     A healthy boot reading asks whether a managed clone stands before it is pulled,
+///     and the reboot step is the answer-of-the-boot call itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { aManagedCloneStands, answerOfTheBoot } from './boot-answer.ts';
+/// ```
 use crate::check_guest_checkout_boot_boot_answer::{
     a_managed_clone_stands,
     answer_of_the_boot,
 };
+/// Import the boot arm's shared export list and failing-provider scripts.
+/// What:
+///     `boot_environment(hostname, names_the_slot)` returns the export lines every boot phase writes,
+///     adding `CLI_GIT_ZFS_STEP19_SLOT` only when a clone is expected;
+///     `FAILING_PROVIDER_NAMES` is the three providers in their break order (`import`,
+///     `key`,
+///     `checkout-mount`);
+///     `failing_half(lines, header)` wraps one provider's lines in a script with the guest's OpenZFS paths and the half's header;
+///     `failing_provider(name)` answers the break and restore line lists of one provider.
+/// Why:
+///     Each boot phase exports the same fixture environment,
+///     and the failing boots break one provider,
+///     reboot,
+///     read the failure,
+///     restore that provider and move to the next.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { bootEnvironment, failingHalf, failingProvider, failingProviderNames } from './boot-the-boot-steps.ts';
+/// ```
 use crate::check_guest_checkout_boot_boot_scripts::{
     FAILING_PROVIDER_NAMES,
     boot_environment,
     failing_half,
     failing_provider,
 };
+/// Import the boot arm's time bound,
+/// test name and expected marker lines.
+/// What:
+///     `ARM_TIMEOUT_MILLISECONDS` is the 900-second bound one boot-phase guest test may take;
+///     `REBOOT_TEST` is the exact guest test name the install,
+///     clone,
+///     remove and read phases run;
+///     `EXPECTED_HEALTHY_BOOT_MARKERS` and `EXPECTED_FAILED_BOOT_MARKERS` are the marker lines a healthy and a failed boot reading must print;
+///     `owned_markers` copies a borrowed static marker list into the owned strings `require_markers` takes.
+/// Why:
+///     Each phase runs that one boot test with a phase variable and then judges its pulled log against the captured markers of what the boot was expected to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { armTimeoutMilliseconds, expectedFailedBootMarkers, expectedHealthyBootMarkers, rebootTest } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     ARM_TIMEOUT_MILLISECONDS,
     EXPECTED_FAILED_BOOT_MARKERS,
@@ -24,9 +74,64 @@ use crate::check_guest_checkout_boot_constants::{
     REBOOT_TEST,
     owned_markers,
 };
+/// Import the shared handle of one checkout boot guest run.
+/// What:
+///     `CheckoutBootGuest` holds the runner,
+///     the resolved backend target,
+///     the chosen guest name and log folder,
+///     the prepared-folder state,
+///     the package root and the reporter.
+/// Why:
+///     Every boot phase here runs its guest test or script through the one handle the driver passed to the arm,
+///     so each phase uses the same runner,
+///     guest name and backend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from '../../bin/mvm-guest-guest-facts.ts';
+/// ```
 use crate::check_guest_checkout_boot_guest_ops::CheckoutBootGuest;
+/// Import the injectable program boundary every guest command runs through.
+/// What:
+///     `ProgramRunner` is the trait a guest runner implements to run one step with both streams in its log,
+///     run a quiet step and run a host query;
+///     a production runner starts real `mvm`,
+///     and a stand-in records the commands instead.
+/// Why:
+///     Every boot phase is generic in `Runner: ProgramRunner` so tests pass a recording stand-in and run no guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '../../bin/mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared pulled-log marker check.
+/// What:
+///     `require_markers` answers a `GuestScriptRefusal` naming the first captured marker a log lacks,
+///     the log's subject and the reason a missing marker matters,
+///     and passes when every marker appears somewhere in the text.
+/// Why:
+///     A guest test that skipped exits zero,
+///     so `read_the_boot` proves the reading happened by requiring the markers the TypeScript arm required.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { requireMarkers } from '../../bin/mvm-guest-arm-log.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::require_markers;
+/// Import the typed refusal the guest helpers return.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     Every boot phase answers `Result<_, GuestScriptRefusal>`,
+///     so a failed pull or a boot whose markers are missing reaches the caller with the class and words the ported tests assert.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('the pulled failed boot log lacks ...; the reading after the reboot did not reach the state it is named for');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Write every file of the plan and enable its units.

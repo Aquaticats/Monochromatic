@@ -23,12 +23,51 @@ use crate::concurrent_repository_model::{
 };
 /// The live service and the worker view of this same checkout.
 use crate::concurrent_service::ScenarioService;
+/// What:
+///  `ConcurrentWorkerRepository` is the trait naming the repository metadata one worker invocation reads:
+///  the worktree,
+///  branch,
+///  real Git path,
+///  both environments and the two editor program paths.
+///  Its sibling `ScenarioRepository` above is the live repository record that implements it below.
+/// Why:
+///  the `impl` block below implements this trait for the live scenario repository,
+///  so a worker is handed the metadata it reads and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerRepository } from './concurrent-worker-repository.ts';
+/// ```
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
 /// Borrowed environment entries and filesystem paths stay unchanged.
 use std::collections::BTreeMap;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  the repository commands below take the scenario root as a borrowed path and pass it on to the shared setup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
 /// A boxed future gives the runner traits a single return type for asynchronous work.
 use std::future::Future;
+/// What:
+///  `Pin` is a wrapper that fixes a value at its address in memory,
+///  so a future that holds a borrowed reference can be polled without moving it.
+///  Its sibling `Box` alone moves the value when it is moved,
+///  which a self-referencing future cannot survive.
+/// Why:
+///  the boxed future the repository commands answer keeps its future behind `Pin`,
+///  which is what makes the boxed trait object safe to return.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS engines move their promises freely; Rust needs Pin for this.
+/// ```
 use std::pin::Pin;
 
 /// What:

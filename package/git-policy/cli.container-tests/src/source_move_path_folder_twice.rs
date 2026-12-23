@@ -85,7 +85,16 @@ pub struct SpellingsThatDisagreeInput<'a> {
     pub child_folders: &'a [String],
 }
 
-// Trim one trailing slash from a path.
+/// What:
+///  `trim_one_slash` drops one trailing slash from a path.
+///  Its sibling `without_one_trailing_slash` in the rewrite module does the same for folder folding.
+/// Why:
+///  a folder and its slashed spelling must be counted as the same spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.endsWith('/') ? path.slice(0, -1) : path;
+/// ```
 fn trim_one_slash(path: &str) -> &str {
     return path.strip_suffix('/').unwrap_or(path);
 }
@@ -227,7 +236,15 @@ pub fn use_names_kept(
     return next;
 }
 
-// Add `as <module>` before the semicolon of one use path.
+/// What:
+///  `replace_use_item_suffix` adds an `as <module>` alias before the semicolon of one use path.
+/// Why:
+///  a renamed module keeps its old name usable through that alias.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.replaceAll(named, `${named} as ${module}`);
+/// ```
 fn replace_use_item_suffix(
     text: &str,
     named: &str,

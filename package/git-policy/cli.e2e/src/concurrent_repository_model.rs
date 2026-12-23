@@ -111,6 +111,19 @@ pub enum RepositoryWorktree {
     Linked,
 }
 
+/// What:
+///  This `impl` block adds the two string spellings to `RepositoryWorktree`:
+///  `as_str` answers the captured option word,
+///  `main` or `linked`,
+///  and `from_word` reads such a word back into the variant.
+/// Why:
+///  captured options and reports print that word,
+///  and fixture rows arrive as the same word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RepositoryWorktree = 'main' | 'linked';
+/// ```
 impl RepositoryWorktree {
     /// What:
     ///  Return the TypeScript option word for this worktree variant.
@@ -163,6 +176,19 @@ pub enum RepositoryHooks {
     None,
 }
 
+/// What:
+///  This `impl` block adds the two string spellings to `RepositoryHooks`:
+///  `as_str` answers the captured option word,
+///  `config` or `none`,
+///  and `from_word` reads such a word back into the variant.
+/// Why:
+///  captured options and reports spell the value that way,
+///  and fixture rows arrive as the same word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RepositoryHooks = 'config' | 'none';
+/// ```
 impl RepositoryHooks {
     /// What:
     ///  Return the TypeScript option word for this hook source.
@@ -215,6 +241,18 @@ pub enum RepositoryHookMode {
     LintStaged,
 }
 
+/// What:
+///  This `impl` block adds the one string spelling to `RepositoryHookMode`:
+///  `as_str` answers the environment value,
+///  `lint-staged`.
+/// Why:
+///  repository creation sets `E2E_HOOK_MODE` to that exact word,
+///  so the value the hook program compares with lives beside the variant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RepositoryHookMode = 'lint-staged';
+/// ```
 impl RepositoryHookMode {
     /// What:
     ///  Return the environment value spelling of this hook mode.

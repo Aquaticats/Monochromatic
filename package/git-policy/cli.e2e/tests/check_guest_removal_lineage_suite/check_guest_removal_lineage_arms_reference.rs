@@ -273,15 +273,25 @@ fn ported_unit_expectations_hold() {
         build_script()
             .contains("cargo build --release --tests --locked --features test-only-switches --jobs 1")
     );
-    let source: &str =
-        include_str!("../../src/check_guest_removal_lineage_arm_scripts.rs");
+    // Count in the code alone:
+    // a description may name the function it explains.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = text.split('\n').filter((line) => !line.trimStart().startsWith('//')).join('\n');
+    // ```
+    let source: String = include_str!("../../src/check_guest_removal_lineage_arm_scripts.rs")
+        .lines()
+        .filter(|line| return !line.trim_start().starts_with("//"))
+        .collect::<Vec<&str>>()
+        .join("\n");
     assert!(!source.contains("cargo nextest run"));
     assert_eq!(source.matches("arm_command_line(").count(), 2);
     assert_eq!(source.matches("expected_markers()").count(), 1);
     let grep_lines: Vec<&str> = source
         .lines()
         .filter(|line| {
-            return !line.trim_start().starts_with("//") && line.contains("--fixed-strings");
+            return line.contains("--fixed-strings");
         })
         .collect();
     assert_eq!(grep_lines.len(), 1);

@@ -116,6 +116,18 @@ use crate::scenario_kept_evidence_constants::PRUNED_KEPT_REFERENCE_LOG_NAME;
 /// import { parseKeptRecoveryLog, parsePrunedKeptReferences } from './scenario-kept-reference-fixture.ts';
 /// ```
 use crate::scenario_kept_evidence_pruned_log::parse_pruned_kept_references;
+/// What:
+///  `recovered_kept_reference_identities` reads the service's recovery log text and
+///  answers the kept reference identities it names.
+///  Its sibling `parse_pruned_kept_references` above parses the pruning log instead.
+/// Why:
+///  the read helpers below call it to list the kept references the service recovered,
+///  beside the ones it pruned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recoveredKeptReferenceIdentities } from './scenario-kept-evidence-recovery-log.ts';
+/// ```
 use crate::scenario_kept_evidence_recovery_log::recovered_kept_reference_identities;
 
 /// Import the record types these read helpers return.

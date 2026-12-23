@@ -173,7 +173,29 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// await mkdir(logDir, { recursive: true, mode: 0o700 });
 /// ```
 use std::fs;
+/// Import the Unix extension trait that states a directory builder's permission bits.
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder.
+/// Why:
+///     The driver's log folder builder calls `builder.mode(FOLDER_MODE)`,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(logDir, { recursive: true, mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
+/// Import the Unix extension trait that turns an integer into permission bits.
+/// What:
+///     `PermissionsExt` is the trait whose `from_mode` makes a `Permissions` value from an octal mode number.
+/// Why:
+///     The log-folder code calls `Permissions::from_mode(FOLDER_MODE)` on a folder it just created,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await chmod(logDir, 0o700);
+/// ```
 use std::os::unix::fs::PermissionsExt;
 
 /// Import `Path` and `PathBuf` for environment and snapshot paths.
@@ -241,6 +263,18 @@ pub struct RemovalForceCliEnvironment {
     pub provider_records_override: Option<String>,
 }
 
+/// What:
+///     `impl RemovalForceCliEnvironment` gives the environment record its process reader:
+///     `from_process` reads `MVM_BACKEND`,
+///     the account home and `MVM_PROVIDER_RECORDS_DIR` once so no later call touches process-wide state.
+/// Why:
+///     The binary reads those three values once and hands the record to option resolution,
+///     so a test supplies its own values without changing the process environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RemovalForceCliEnvironment { static fromProcess() {} }
+/// ```
 impl RemovalForceCliEnvironment {
     /// Read the three process environment values once.
     pub fn from_process() -> Self {
@@ -356,6 +390,16 @@ pub enum RemovalForceStep {
     All,
 }
 
+/// What:
+///     `impl RemovalForceStep` gives the step enum its lookup `of(word)`,
+///     which maps one command word to its variant or answers `None` for any other word.
+/// Why:
+///     The CLI dispatch refuses a word outside the driver's steps before it makes the log folder or resolves `--arms`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const step = steps[word];
+/// ```
 impl RemovalForceStep {
     /// What:
     ///  Read one step word into its closed enum,

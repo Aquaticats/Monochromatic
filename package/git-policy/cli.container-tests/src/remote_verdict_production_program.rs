@@ -6,16 +6,23 @@
 //! command and shared container-bound operations.
 //! The layer adapters call the existing Rust port modules and return typed refusals.
 
+/// Import the borrowed path type the crate directory,
+/// evidence directory and context path are handed in as.
 use std::path::Path;
 
+/// Import the disk-weight options record and the process-wide disk-weight arguments getter.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::{
     DiskWeightOptions,
     disk_weight_arguments_for_process,
 };
 
+/// Import the full pulled base record the later derived base step needs.
 use crate::remote_prepare_gate_images_pull::PulledCachyos;
+/// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the bounds builder that turns the include flag and syscall profile into the two containers' arguments.
 use crate::remote_verdict_program_bounds::container_bounds_of;
+/// Import the program operations trait and its request and answer records that this module implements.
 use crate::remote_verdict_program_operations::{
     BuiltImage,
     ClippyToolchain,
@@ -25,13 +32,19 @@ use crate::remote_verdict_program_operations::{
     RemoteGateProgramOperations,
     SyscallProfile,
 };
+/// Import the shared production layer record that runs the image,
+/// profile,
+/// toolchain and command steps.
 use crate::remote_verification_program_layers::RemoteVerificationProgramLayers;
 
 /// The production gate program operations.
 pub struct SystemProgramOperations {
+    /// The shared production layers every operation delegates to.
     layers: RemoteVerificationProgramLayers,
 }
 
+/// Builds the operations around the production layers or given ones,
+/// and remembers the last pulled base record.
 impl SystemProgramOperations {
     /// Build the production program operations from the shared production layers.
     pub fn new() -> Self {
@@ -59,21 +72,59 @@ impl SystemProgramOperations {
     }
 }
 
+/// Builds the production gate program operations over the shared production layers.
 impl Default for SystemProgramOperations {
+    /// What:
+    ///  `fn default` builds the same operations `new` builds.
+    /// Why:
+    ///  callers and tests construct the operations through the standard `Default` trait.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new SystemProgramOperations();
+    /// ```
     fn default() -> Self {
         return Self::new();
     }
 }
 
+/// Runs every gate program operation through the shared production layers and answers typed refusals.
 impl RemoteGateProgramOperations for SystemProgramOperations {
+    /// What:
+    ///  `fn pid_namespace_controls` runs the four PID-namespace controls through the shared layers and answers their status.
+    /// Why:
+    ///  the gate fails before its suite container starts when the controls do not all pass.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.pidNamespaceControls();
+    /// ```
     fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError> {
         return self.layers.pid_namespace_controls();
     }
 
+    /// What:
+    ///  `fn disk_weight_arguments` answers the disk-weight container arguments this machine's kernel supports.
+    /// Why:
+    ///  the gate's containers carry the disk weight only where the kernel can enforce it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// diskWeightArgumentsForProcess();
+    /// ```
     fn disk_weight_arguments(&self) -> Vec<String> {
         return disk_weight_arguments_for_process();
     }
 
+    /// What:
+    ///  `fn container_bounds` builds the two containers' full runtime bounds from the include flag and the syscall profile.
+    /// Why:
+    ///  the suite and Clippy containers share the gate's measured limits and profile arguments.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// containerBoundsOf(includeDiskWeight, syscallProfile, new DiskWeightOptions());
+    /// ```
     fn container_bounds(
         &self,
         include_disk_weight: bool,
@@ -83,10 +134,28 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
         return container_bounds_of(include_disk_weight, syscall_profile, &mut options);
     }
 
+    /// What:
+    ///  `fn pull_the_base` pulls the CachyOS base image for this machine's CPU through the shared layers.
+    /// Why:
+    ///  the base is pulled before it is derived and the test image built on top of it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.pullTheBase();
+    /// ```
     fn pull_the_base(&self) -> Result<PulledBase, RemoteVerdictError> {
         return self.layers.pull_the_base();
     }
 
+    /// What:
+    ///  `fn syscall_profile` derives the seccomp profile for the given evidence directory and answers its arguments and printed lines.
+    /// Why:
+    ///  the gate containers mount the profile from the run's evidence folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.syscallProfile(evidenceDirectory);
+    /// ```
     fn syscall_profile(
         &self,
         evidence_directory: &Path,
@@ -94,6 +163,15 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
         return self.layers.syscall_profile(evidence_directory);
     }
 
+    /// What:
+    ///  `fn ensure_the_base` derives the gate's base image from the pulled base and answers its ID.
+    /// Why:
+    ///  the test image builds on that derived base.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.ensureTheBase(pulled);
+    /// ```
     fn ensure_the_base(
         &self,
         pulled: &PulledBase,
@@ -101,6 +179,16 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
         return self.layers.ensure_the_base(pulled);
     }
 
+    /// What:
+    ///  `fn build_the_test_image` builds the test image from the base,
+    ///  the context path and the image name and answers what the build came to.
+    /// Why:
+    ///  the gate containers run from the built test image.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.buildTheTestImage(base, context, testImage);
+    /// ```
     fn build_the_test_image(
         &self,
         base: &str,
@@ -112,6 +200,16 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
             .build_the_test_image(base, context, test_image);
     }
 
+    /// What:
+    ///  `fn gate_clippy_toolchain` looks up the repository's locked Clippy toolchain and its mounted sysroot for the crate directory.
+    /// Why:
+    ///  the Clippy step runs under the locked toolchain,
+    ///  never the host's default.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.gateClippyToolchain(crateDirectory);
+    /// ```
     fn gate_clippy_toolchain(
         &self,
         crate_directory: &Path,
@@ -119,6 +217,16 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
         return self.layers.gate_clippy_toolchain(crate_directory);
     }
 
+    /// What:
+    ///  `fn run_command` starts one program the request names under its bound through the shared layers and answers its exit status.
+    /// Why:
+    ///  the gate program's podman calls go through one bounded,
+    ///  shell-free path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.runCommand(request);
+    /// ```
     fn run_command(
         &self,
         request: &ProgramCommandRequest,

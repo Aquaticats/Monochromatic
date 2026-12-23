@@ -14,19 +14,87 @@
 //! const words = executionBackendWordsWithProvider(backend, recordedProviderOf(name, records));
 //! ```
 
+/// Import the driver's typed error record.
+/// What:
+///     `CheckGuestSlotMoveError` holds a shared-helper refusal or a snapshot verification error,
+/// keeping the original class name beside the sentence.
+/// Why:
+///     Backend resolution converts the shared resolver's error into that record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSlotMoveError } from './check-guest-slot-move-error.ts';
+/// ```
 use crate::check_guest_slot_move_error::CheckGuestSlotMoveError;
+/// Import the shared backend-word builders.
+/// What:
+///     `execution_backend_words_of` copies a backend's words with its default hostname rule,
+///     and `execution_backend_words_with_provider` adds the virtual provider's recorded provider name.
+/// Why:
+///     `backend_words_for` picks one of them by backend kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { executionBackendWordsOf, executionBackendWordsWithProvider } from './mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     execution_backend_words_of,
     execution_backend_words_with_provider,
 };
+/// Import the backend record,
+/// its kind,
+/// the provider records folder and the recorded-provider reader.
+/// What:
+///     `GuestBackend` holds the resolved backend's words and kind;
+///     `GuestBackendKind::LocalBeamGcloud` is the virtual provider needing a record lookup;
+///     `provider_records_folder` resolves the record folder from the home and the override;
+///     `recorded_provider_of(name, folder)` reads a guest's recorded provider.
+/// Why:
+///     `backend_words_for` branches on the kind and reads the record through these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestBackendKind, providerRecordsFolder, recordedProviderOf, type GuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
     provider_records_folder,
     recorded_provider_of,
 };
+/// Import the shared backend resolver.
+/// What:
+///     `resolve_guest_backend(rawWord, envWord)` answers the backend record or the typed missing or unknown backend error.
+/// Why:
+///     `resolve_backend` runs it on the `--backend` word and `MVM_BACKEND`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::resolve_guest_backend;
+/// Import the provider-aware backend words record.
+/// What:
+///     `GuestScriptBackendWords` holds the guest name words,
+///     hostname rule and shared folder that guest script helpers read.
+/// Why:
+///     `backend_words_for` builds one for the script helpers to consume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from './mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned one.
+/// Why:
+///     The environment holds `PathBuf` fields and passes `Path` into the record lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -57,6 +125,16 @@ pub struct CheckGuestSlotMoveEnvironment {
     pub package_root: PathBuf,
 }
 
+/// What:
+///     `impl CheckGuestSlotMoveEnvironment` gives the environment record its `records_directory` method,
+///     which resolves the provider record folder from the home and the override word.
+/// Why:
+///     Backend words read the guest's record from that folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// providerRecordsFolder();
+/// ```
 impl CheckGuestSlotMoveEnvironment {
     /// What:
     ///  The folder holding the virtual provider records for this run.

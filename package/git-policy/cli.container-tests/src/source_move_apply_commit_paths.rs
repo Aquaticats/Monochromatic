@@ -14,6 +14,17 @@
 
 /// Import the shared Git command boundary and context.
 use crate::source_move_apply_commit_paths_git_boundary::commit_git;
+/// What:
+///  `SourceMoveApplyError` is the failure type every apply step returns,
+///  carrying either an authored refusal or an operating-system failure.
+///  Its sibling a plain `String` would lose the class name the fixtures compare.
+/// Why:
+///  the commit-path step returns it when Git refuses the commit or a path cannot be staged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new SourceFolderMoveRefusalError(message);
+/// ```
 use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the narrow Git context record.
 use crate::source_move_apply_options::GitContext;

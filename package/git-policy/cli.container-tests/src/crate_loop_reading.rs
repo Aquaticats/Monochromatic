@@ -67,7 +67,18 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Import path types for the source walk.
 use std::path::{Path, PathBuf};
 
-// Walk regular files under one folder, skipping symbolic links, and sort them.
+/// What:
+///  walk every regular file under `folder` into `files`,
+///  descending into subfolders and never following a symbolic link,
+///  and answer the folder and entry name when a read fails.
+/// Why:
+///  the reading lists the crate's sources from the tree itself,
+///  and a link to another tree must not pull files into the reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const entry of readdirSync(folder, { withFileTypes: true })) { if (entry.isDirectory()) walk(...); else if (entry.isFile()) files.push(...); }
+/// ```
 fn walk_source_tree(folder: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
     let entries = match std::fs::read_dir(folder) {
         Ok(found) => found,
@@ -92,7 +103,17 @@ fn walk_source_tree(folder: &Path, files: &mut Vec<PathBuf>) -> Result<(), Strin
     return Ok(());
 }
 
-// The slash-separated path of one file under the source folder.
+/// What:
+///  answer one file's path under the source folder with forward slashes,
+///  or a refusal naming the file when it stands outside that folder.
+/// Why:
+///  every scan,
+///  module chain and placement key in the reading uses this slash-separated form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.relative(sourceFolder, file).split(path.sep).join('/');
+/// ```
 fn relative_source_path(source_folder: &Path, file: &Path) -> Result<String, String> {
     let relative: &Path = match file.strip_prefix(source_folder) {
         Ok(value) => value,
@@ -105,7 +126,17 @@ fn relative_source_path(source_folder: &Path, file: &Path) -> Result<String, Str
     return Ok(pieces.join("/"));
 }
 
-// Read one optional file, treating only a missing file as absence.
+/// What:
+///  read one optional file whole,
+///  answering nothing when it is missing and a named error when it is unreadable.
+/// Why:
+///  the group shelf file may be absent in a tree before it is generated,
+///  and only its absence leaves the group level out of the reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.existsSync(path) ? fs.readFileSync(path, 'utf8') : undefined;
+/// ```
 fn read_if_stands(path: &Path) -> Result<Option<String>, String> {
     return match std::fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),

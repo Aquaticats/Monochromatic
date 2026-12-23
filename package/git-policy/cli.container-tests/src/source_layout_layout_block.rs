@@ -40,7 +40,13 @@ pub const FOLDER_RULE_LIST_FILE: &str = "folder-rule.txt";
 /// The file rule's allow list file name.
 pub const FILE_RULE_LIST_FILE: &str = "file-rule.txt";
 
-// The answer for a field a block does not write.
+/// The empty text a block's missing text field answers with,
+/// so an absent field and one written empty read alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOTHING_WRITTEN = '';
+/// ```
 const NOTHING_WRITTEN: &str = "";
 
 /// What:
@@ -55,9 +61,11 @@ const NOTHING_WRITTEN: &str = "";
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayoutBlockFault {
-    // The block's name, or the configuration file's name.
+    /// The block's name,
+    /// or the configuration file's name when the block itself could not be read.
     pub block: String,
-    // What stands where the shape asks for something else.
+    /// What stands in the block where the shape asks for something else,
+    /// written as the sentence a reader acts on.
     pub message: String,
 }
 
@@ -72,11 +80,14 @@ pub struct LayoutBlockFault {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayoutBlock {
-    // The block's `name`.
+    /// The block's `name`,
+    /// which carries the package job name and the layout prefix.
     pub name: String,
-    // The globs its `files` names.
+    /// The globs the block lists as its `files`,
+    /// empty when the field holds no list of text.
     pub files: Vec<String>,
-    // The rules it turns on.
+    /// The rule settings the block turns on,
+    /// kept as raw JSON values because the reader does not shape them.
     pub rules: BTreeMap<String, Value>,
 }
 
@@ -92,9 +103,11 @@ pub struct LayoutBlock {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ListStanding {
-    // Whether a regular file answers at the path.
+    /// Whether a regular file answers at the path,
+    /// false when nothing stands there or what stands is a folder.
     pub stands: bool,
-    // Why the question could not be answered, empty when it was.
+    /// Why the question could not be answered,
+    /// empty when the filesystem answered either way.
     pub failure: String,
 }
 
@@ -109,13 +122,25 @@ pub struct ListStanding {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayoutRule {
-    // The severity the rule is turned on at.
+    /// The severity the block turns this rule on at,
+    /// empty when the rule names none.
     pub severity: String,
-    // The allow list the rule names.
+    /// The allow list folder the block names for this rule,
+    /// empty when the rule names none.
     pub allow: String,
 }
 
-// One text field of a block, or empty text when the field holds something else.
+/// What:
+///  `text_of` reads one text field of a block as a string.
+///  Its sibling returning an `Option<&str>` would leave the caller to choose a default at each use.
+/// Why:
+///  a field a block writes as a number or list answers empty text,
+///  so fault sentences always have a word to quote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// typeof value === 'string' ? value : '';
+/// ```
 fn text_of(value: Option<&Value>) -> String {
     return value
         .and_then(Value::as_str)
@@ -273,7 +298,16 @@ pub fn list_stands(path: &Path) -> ListStanding {
     };
 }
 
-// One severity fault when the rule is not turned on at error.
+/// What:
+///  `severity_faults_of` answers one fault when a layout rule is not turned on at error severity.
+/// Why:
+///  a lifted package's block turns both layout rules on at `error`,
+///  and a lower severity leaves its files unchecked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rule.severity === 'error' ? [] : [fault(`The block "${block}" turns ${code} on at ...`)];
+/// ```
 fn severity_faults_of(
     job: &str,
     block: &str,
@@ -296,7 +330,17 @@ fn severity_faults_of(
     }];
 }
 
-// Every fault one rule of one package draws.
+/// What:
+///  `rule_faults_of` collects every fault one layout rule of one package draws:
+///  its severity,
+///  its allow list name and whether that list stands as a regular file.
+/// Why:
+///  one rule's faults are reported together so a reader fixes the block and its files in one pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [...severityFaultsOf(...), ...allowListFaultsOf(...)];
+/// ```
 fn rule_faults_of(
     job: &str,
     block: &str,
