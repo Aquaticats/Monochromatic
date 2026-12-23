@@ -246,6 +246,8 @@ await describe({
           '--backend',
           'podman',
           'bake-dev-tools-image',
+          '--system',
+          'ubuntu',
         ],);
 
         //endregion Podman image
