@@ -35,6 +35,7 @@ export {
 export {
   DEV_TOOLS_TEMPLATE_BAKE_UNIT,
   devToolsPlainFallbackLine,
+  startDevToolsTemplateBake,
 } from './dev-tools-template-bake-start.ts';
 export {
   DEV_TOOLS_RELEASES_SIDECAR_SUFFIX,
@@ -51,6 +52,7 @@ export {
 export {
   PODMAN_DEV_TOOLS_BAKE_UNIT,
   podmanImagePlainFallbackLine,
+  startPodmanDevToolsImageBake,
 } from './backend/podman/dev-tools-image-bake-start.ts';
 export {
   DEV_TOOLS_BUILD_MEMORY,
@@ -61,5 +63,17 @@ export {
   LOWEST_CPU_SHARES,
   LOWEST_PRIORITY_OF_A_BAKE_UNIT,
 } from './priority-of-an-image-bake.ts';
+export {
+  imageBakeUnitCouldNotStartLine,
+  imageBakeUnitRefusalReason,
+  type ImageBakeUnitLimits,
+  type ImageBakeUnitRefusal,
+  type ImageBakeUnitStartOutcome,
+  startImageBakeInItsOwnUnit,
+} from './start-an-image-bake-in-its-own-unit.ts';
+export {
+  startWindowsDevToolsBakeUnit,
+  type WindowsDevToolsBakeStartOutcome,
+} from './windows-dev-tools-bake-start.ts';
 export * from './backend/stored-cloud-images/index.ts';
 export * from './backend/gcloud/exports-for-stored-image-verification.ts';

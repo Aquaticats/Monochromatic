@@ -62,5 +62,5 @@ export {
 } from './stored-image-store.ts';
 export { isStoredImageRefusal, } from './stored-image-refusal.ts';
 export { gcloudRemoveStoredImage, } from './remove-image.ts';
-export { repositoryRootFrom, } from './repository-root.ts';
+export { repositoryRootFrom, } from '../../repository-root.ts';
 export { GCLOUD_PLAIN_IMAGE_NAME, } from './config.ts';
