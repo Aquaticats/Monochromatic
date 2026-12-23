@@ -80,11 +80,15 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
     engine.set_volume(0.5);
     assert_eq!(next_sound(&speaker, |_| return true), 0.125);
     engine.set_normalization_gain(0.25);
-    next_sound(&speaker, |sample| return sample < 0.125);
+    // Only the positive first part of the track counts: the negative second part is below this too.
+    next_sound(&speaker, |sample| return sample > 0.0 && sample < 0.125);
 
-    engine.seek_to(1.0);
+    // Sought while paused, so only the seek can move the position and no playing on reaches the second part.
+    engine.pause();
+    engine.seek_to(1.5);
+    wait_for("the new position", || return (engine.position_sec() == 1.5).then_some(()));
+    engine.play();
     next_sound(&speaker, |sample| return sample < 0.0);
-    assert!(engine.position_sec() >= 1.0);
 
     wait_for("the end of the track", || {
         speaker.pull(second);
