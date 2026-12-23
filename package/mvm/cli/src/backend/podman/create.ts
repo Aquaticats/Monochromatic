@@ -23,6 +23,7 @@ import {
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
+import { ensureDefaultPodmanImage, } from './default-image.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -121,10 +122,11 @@ export async function podmanCreate({
    */
   const fullName = podmanContainerName(name,);
   /**
-   Image the container is made from.
+   Image the container is made from: the caller's, or the dev-tools image the
+   recipe builds when none is named.
    */
   const chosenImage = ((image === undefined) || (image === ''))
-    ? PODMAN_DEFAULT_IMAGE
+    ? await ensureDefaultPodmanImage()
     : image;
   /**
    Existing names Podman lists, which say whether the name is free.

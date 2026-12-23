@@ -511,6 +511,7 @@ export {
   ensureTemplate,
   refreshTemplate,
 } from './template.ts';
+export * from './dev-tools-exports.ts';
 export { ensureLinuxTemplate, } from './template-linux.ts';
 /**
  The Windows Autounattend answer file generator, exposed for built-artifact

@@ -1,0 +1,220 @@
+/**
+ The Podman image that carries the repository's dev tools: built locally on
+ first use from one generated Containerfile, named by the recipe digest, and
+ given to every container the Podman route starts when no image is named.
+
+ @module
+ */
+
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { CACHE_DIR, } from '../../config.ts';
+import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from '../../dev-tools-recipe-paths.ts';
+import {
+  devToolsRecipeOf,
+  type DevToolsRecipe,
+} from '../../dev-tools-recipe.ts';
+import { ContainerRouteFailureError, } from '../route-failure.ts';
+import { PODMAN_BASE_IMAGE, } from './config.ts';
+import { runPodman, } from './runner.ts';
+
+//region Constants
+
+/**
+ Name prefix of every locally built dev-tools Podman image.
+ */
+export const PODMAN_DEV_TOOLS_IMAGE_NAME = 'localhost/mvm-dev-tools';
+
+/**
+ Label every locally built dev-tools image carries, naming its recipe digest.
+ */
+export const PODMAN_DEV_TOOLS_LABEL = 'mvm.dev-tools.digest';
+
+/**
+ Milliseconds one `podman build` may run before mvm stops it.
+ */
+const BUILD_TIMEOUT_MS = 3_600_000;
+
+/**
+ Milliseconds one `podman image inspect` may run.
+ */
+const INSPECT_TIMEOUT_MS = 60_000;
+
+//endregion Constants
+
+//region Shapes
+
+/**
+ One dev-tools Podman image: the recipe it holds and the reference a container
+ is created from.
+ */
+export type PodmanDevToolsImage = {
+  /**
+   Recipe the image holds.
+   */
+  readonly recipe: DevToolsRecipe;
+  /**
+   Full Podman image reference a container is created from.
+   */
+  readonly reference: string;
+};
+
+//endregion Shapes
+
+//region The Containerfile
+
+/**
+ The Containerfile text that bakes the dev-tools recipe into the plain Ubuntu
+ image.
+
+ @param recipe - recipe to embed
+
+ @returns one Containerfile text
+
+ @example
+ ```ts
+ const containerfile = containerfileOf(recipe);
+ ```
+ */
+export function containerfileOf(recipe: DevToolsRecipe,): string {
+  return [
+    `FROM ${PODMAN_BASE_IMAGE}`,
+    `LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,
+    'ENV DEBIAN_FRONTEND=noninteractive',
+    `COPY mvm-dev-tools-recipe.sh ${DEV_TOOLS_GUEST_SCRIPT_PATH}`,
+    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} && (dd if=/dev/zero of=/zero.fill bs=1M status=none || true) && rm --force /zero.fill && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
+    '',
+  ].join('\n',);
+}
+
+//endregion The Containerfile
+
+//region First-use build
+
+/**
+ The locally built dev-tools image for one recipe, built on first use.
+
+ The reference carries the recipe digest, so an image already built for the same
+ recipe is reused without a build, and a lock change builds a new image beside
+ it.
+
+ @param root - folder holding the repository's `chromapm.lock.json`
+
+ @returns the recipe and the image reference a container is created from
+
+ @throws {@link ContainerRouteFailureError} when `podman build` fails
+
+ @example
+ ```ts
+ const image = await ensurePodmanDevToolsImage({ root: process.cwd() });
+ ```
+ */
+export async function ensurePodmanDevToolsImage({
+  root,
+}: {
+  readonly root: string;
+},): Promise<PodmanDevToolsImage> {
+  /**
+   The recipe the image holds.
+   */
+  const recipe = await devToolsRecipeOf({ root, },);
+  /**
+   Digest-named reference, reused when the image already exists.
+   */
+  const reference = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+  /**
+   What `podman image inspect` answered about the named image.
+   */
+  const existing = await runPodman({
+    args: [
+      'image',
+      'inspect',
+      reference,
+    ],
+    deadlineMs: INSPECT_TIMEOUT_MS,
+  },);
+  if (existing.status === 0)
+    return {
+      recipe,
+      reference,
+    };
+  await mkdir(
+    CACHE_DIR,
+    { recursive: true, },
+  );
+  /**
+   Temporary build folder under mvm's cache holding the Containerfile and
+   recipe script.
+   */
+  const buildDir = await mkdtemp(join(
+    CACHE_DIR,
+    'podman-dev-tools-build-',
+  ),);
+  /**
+   Cleanup that removes the temporary build folder when the build ends.
+   */
+  await using _cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        buildDir,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  await writeFile(
+    join(
+      buildDir,
+      'Containerfile',
+    ),
+    containerfileOf(recipe,),
+  );
+  await writeFile(
+    join(
+      buildDir,
+      'mvm-dev-tools-recipe.sh',
+    ),
+    recipe.script,
+  );
+  /**
+   What `podman build` answered.
+   */
+  const built = await runPodman({
+    args: [
+      'build',
+      '--tag',
+      reference,
+      '--label',
+      `${PODMAN_DEV_TOOLS_LABEL}=${recipe.digest}`,
+      '--file',
+      join(
+        buildDir,
+        'Containerfile',
+      ),
+      buildDir,
+    ],
+    deadlineMs: BUILD_TIMEOUT_MS,
+  },);
+  if (built.status !== 0) {
+    throw new ContainerRouteFailureError({
+      kind: 'request',
+      message: `podman build of the dev-tools image ${reference} exited ${
+        String(built.status ?? 'without a status',)
+      }: ${`${built.stderr}${built.stdout}`.trim()}`,
+    },);
+  }
+  return {
+    recipe,
+    reference,
+  };
+}
+
+//endregion First-use build

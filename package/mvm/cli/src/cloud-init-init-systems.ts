@@ -106,40 +106,91 @@ const LOGOUT_NOTICE = 'Session ended. Press Ctrl+] to disconnect.';
 //region Systemd user-data helpers
 
 /**
- Generates write_files and runcmd entries for enabling qemu-guest-agent on
- systemd distros.
- Every systemd guest gets the drop-in that keeps an out-of-memory kill of one
- command from stopping the agent,
- and a guest whose SELinux policy confines the agent also gets the drop-in
- that starts the agent through `/usr/bin/env`,
- so the first agent process already runs where it may read the virtiofs share
- and write and execute the guest's files.
- Both files are in place before `systemd` loads the unit's first start, so no
- running agent has to be restarted to read them.
- 
- @param guestAgentIsSelinuxConfined - Whether this guest confines the agent
+ One `write_files` entry that writes the dev-tools recipe script into the guest.
 
- @returns Cloud-init write_files and runcmd blocks for systemd
- 
+ @param script - recipe script text
+
+ @param scriptPath - guest path the script is written to
+
+ @returns cloud-init `write_files` list entry
+
  @example
  ```ts
- templateRuncmdSystemd(false);
- // => 'write_files:\n  - path: /etc/systemd/system/qemu-guest-agent.service.d/mvm-command-oom.conf\n…'
+ devToolsScriptEntry({ script, scriptPath: '/root/mvm-dev-tools-recipe.sh' });
  ```
  */
-function templateRuncmdSystemd(guestAgentIsSelinuxConfined: boolean,): string {
+function devToolsScriptEntry({
+  script,
+  scriptPath,
+}: {
+  readonly script: string;
+  readonly scriptPath: string;
+},): string {
+  /**
+   Script lines indented under the YAML block scalar.
+   */
+  const body = script.trimEnd()
+    .split('\n',)
+    .map(function indent(line,) {
+      return (line === '') ? '' : `      ${line}`;
+    },)
+    .join('\n',);
+  return `  - path: ${scriptPath}
+    permissions: '0755'
+    content: |
+${body}`;
+}
+
+/**
+ Generates write_files and runcmd entries for enabling qemu-guest-agent on
+ systemd distros, running the dev-tools recipe first when the guest carries it.
+
+ @param devTools - recipe script and guest path, when the bake installs the tools
+
+ @param guestAgentIsSelinuxConfined - whether this guest confines the agent
+
+ @returns cloud-init write_files and runcmd blocks for systemd
+
+ @example
+ ```ts
+ templateRuncmdSystemd({ guestAgentIsSelinuxConfined: false });
+ ```
+ */
+function templateRuncmdSystemd({
+  devTools,
+  guestAgentIsSelinuxConfined,
+}: {
+  readonly devTools?: {
+    readonly script: string;
+    readonly scriptPath: string;
+  };
+  readonly guestAgentIsSelinuxConfined: boolean;
+},): string {
   /**
    Drop-ins the guest agent's unit reads when it first starts.
    */
   const dropIns = [
+    ...(devTools === undefined ? [] : [devToolsScriptEntry(devTools,),]),
     ...(guestAgentIsSelinuxConfined ? [guestAgentUnconfinedDropInEntry(),] : []),
     guestAgentCommandOomDropInEntry(),
   ];
+  /**
+   Commands that install the recipe, compact the disk and then start the guest
+   agent only when the recipe succeeded, so a failed bake never looks ready.
+   */
+  const runcmdLines = (devTools === undefined)
+    ? [
+      '  - systemctl daemon-reload',
+      '  - systemctl enable --now qemu-guest-agent',
+    ]
+    : [
+      '  - systemctl daemon-reload',
+      `  - /bin/sh -c '/bin/sh ${devTools.scriptPath} > /root/mvm-dev-tools-bake.log 2>&1 && (dd if=/dev/zero of=/zero.fill bs=1M status=none || true) && rm --force /zero.fill && sync && systemctl enable --now qemu-guest-agent'`,
+    ];
   return `write_files:
 ${dropIns.join('\n',)}
 runcmd:
-  - systemctl daemon-reload
-  - systemctl enable --now qemu-guest-agent
+${runcmdLines.join('\n',)}
 `;
 }
 
@@ -245,15 +296,20 @@ runcmd:
  ```
  */
 export function templateRuncmd({
+  devTools,
   guestAgentIsSelinuxConfined,
   initSystem,
 }: {
+  readonly devTools?: { readonly script: string; readonly scriptPath: string };
   readonly guestAgentIsSelinuxConfined: boolean;
   readonly initSystem: InitSystem;
 },): string {
   if (initSystem === 'openrc')
     return templateRuncmdOpenrc();
-  return templateRuncmdSystemd(guestAgentIsSelinuxConfined,);
+  return templateRuncmdSystemd({
+    ...(devTools === undefined ? {} : { devTools, }),
+    guestAgentIsSelinuxConfined,
+  },);
 }
 
 /**

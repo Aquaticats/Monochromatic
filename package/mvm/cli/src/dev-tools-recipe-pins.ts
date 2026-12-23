@@ -15,19 +15,11 @@ import {
   type DownloadedRelease,
 } from './backend/run-commit/toolchain-pins.ts';
 
-//region Paths
-
-/**
- Folder every account of the guest can read the recipe's tools from.
- */
-export const DEV_TOOLS_ROOT: string = '/opt/mvm-dev-tools';
-
-/**
- Marker file naming the image's digest and every release it holds.
- */
-export const DEV_TOOLS_MANIFEST_PATH: string = `${DEV_TOOLS_ROOT}/manifest`;
-
-//endregion Paths
+export {
+  DEV_TOOLS_GUEST_SCRIPT_PATH,
+  DEV_TOOLS_MANIFEST_PATH,
+  DEV_TOOLS_ROOT,
+} from './dev-tools-recipe-paths.ts';
 
 //region Releases
 

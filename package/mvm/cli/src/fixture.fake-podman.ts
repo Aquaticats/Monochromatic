@@ -1,0 +1,411 @@
+/**
+ Stand-in for the `podman` command used by this package's tests.
+
+ Run through `MVM_PODMAN_COMMAND=[node, this file]`. It keeps a small image and
+ container table in `MVM_FAKE_PODMAN_DIR/state.json`, appends every invocation
+ to `calls.jsonl`, and answers the subcommands the Podman route uses.
+ */
+
+import {
+  appendFile,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+//region Shapes
+
+/**
+ One image row in the stand-in's state.
+ */
+type FakeImage = {
+  Created: number;
+  RepoTags: string[];
+};
+
+/**
+ One container row in the stand-in's state.
+ */
+type FakeContainer = {
+  Image: string;
+  Labels: Record<string, string>;
+  Names: string[];
+  State: string;
+};
+
+/**
+ The stand-in's whole state.
+ */
+type FakeState = {
+  builds: string[];
+  containers: FakeContainer[];
+  images: FakeImage[];
+};
+
+//endregion Shapes
+
+//region State
+
+/**
+ Directory holding the stand-in's state, from the environment.
+ */
+const stateDir = process.env.MVM_FAKE_PODMAN_DIR ?? '';
+
+/**
+ Function name marker used by the TS compiler while this fixture is loaded as a
+ test helper; the file runs as a program.
+ */
+export const fakePodmanFixture = true;
+
+/**
+ Reads the stand-in state, making an empty one when no file stands yet.
+
+ @returns the state
+ */
+async function readState(): Promise<FakeState> {
+  if (stateDir === '')
+    return {
+      builds: [],
+      containers: [],
+      images: [],
+    };
+  try {
+    /**
+     JSON text the state file holds.
+     */
+    const text = await readFile(
+      join(
+        stateDir,
+        'state.json',
+      ),
+      'utf8',
+    );
+    /**
+     Parsed state.
+     */
+    const parsed: unknown = JSON.parse(text,);
+    if (isState(parsed,))
+      return parsed;
+  }
+  catch {
+    // The first command of a test makes the state file.
+  }
+  return {
+    builds: [],
+    containers: [],
+    images: [],
+  };
+}
+
+/**
+ Whether a parsed value has the stand-in state's shape.
+
+ @param value - parsed JSON
+
+ @returns whether it is a state
+ */
+function isState(value: unknown,): value is FakeState {
+  if ((typeof value) !== 'object' || value === null)
+    return false;
+  return Array.isArray((value as { builds?: unknown; }).builds,)
+    && Array.isArray((value as { containers?: unknown; }).containers,)
+    && Array.isArray((value as { images?: unknown; }).images,);
+}
+
+/**
+ Writes the stand-in state back to its file.
+
+ @param state - state to save
+ */
+async function writeState(state: FakeState,): Promise<void> {
+  if (stateDir === '')
+    return;
+  await writeFile(
+    join(
+      stateDir,
+      'state.json',
+    ),
+    JSON.stringify(state,),
+  );
+}
+
+/**
+ Appends one invocation to the calls log.
+
+ @param args - arguments after the executable
+ */
+async function record(args: readonly string[],): Promise<void> {
+  if (stateDir === '')
+    return;
+  await appendFile(
+    join(
+      stateDir,
+      'calls.jsonl',
+    ),
+    `${JSON.stringify(args,)}\n`,
+  );
+}
+
+//endregion State
+
+//region Commands
+
+/**
+ Prints text on standard output.
+
+ @param text - text to print
+ */
+function print(text: string,): void {
+  process.stdout.write(`${text}\n`,);
+}
+
+/**
+ Runs one stand-in invocation and answers its status.
+
+ @param args - arguments after the executable
+
+ @returns exit status
+ */
+async function run(args: readonly string[],): Promise<number> {
+  await record(args,);
+  /**
+   Subcommand word.
+   */
+  const [command = '',] = args;
+  /**
+   Current state.
+   */
+  const state = await readState();
+  if ((command === 'images') && args.includes('--format',))
+    return imagesOf(state,);
+  if ((command === 'image') && (args[1] === 'inspect')) {
+    /**
+     Reference inspected.
+     */
+    const reference = args[2] ?? '';
+    if (imageIndex(state, reference) >= 0) {
+      print('[{}]',);
+      return 0;
+    }
+    process.stderr.write(`Error: image ${reference} not known\n`,);
+    return 1;
+  }
+  if ((command === 'image') && (args[1] === 'rm')) {
+    /**
+     Reference removed.
+     */
+    const reference = args[2] ?? '';
+    /**
+     Index of the image in the state.
+     */
+    const index = imageIndex(state, reference,);
+    if (index < 0) {
+      process.stderr.write(`Error: image ${reference} not known\n`,);
+      return 1;
+    }
+    state.images.splice(
+      index,
+      1,
+    );
+    await writeState(state,);
+    return 0;
+  }
+  if (command === 'build')
+    return buildOf({
+      args,
+      state,
+    },);
+  if ((command === 'ps') && args.includes('--format',))
+    return psOf({
+      args,
+      state,
+    },);
+  if (command === 'create')
+    return createOf({
+      args,
+      state,
+    },);
+  if ((command === 'start') || ((command === 'rm') && (args[1] ?? '') !== '--force'))
+    return 0;
+  if ((command === 'rm') && (args[1] === '--force')) {
+    /**
+     Container name removed.
+     */
+    const name = args[2] ?? '';
+    state.containers = state.containers.filter(function kept(container,) {
+      return !container.Names.includes(name,);
+    },);
+    await writeState(state,);
+    return 0;
+  }
+  return 0;
+}
+
+/**
+ Answers `podman images --format json`.
+
+ @param state - current state
+
+ @returns exit status
+ */
+function imagesOf(state: FakeState,): number {
+  print(JSON.stringify(state.images,),);
+  return 0;
+}
+
+/**
+ Finds one image row by reference.
+
+ @param state - current state
+
+ @param reference - repository:tag reference
+
+ @returns its index, or -1
+ */
+function imageIndex(state: FakeState, reference: string,): number {
+  return state.images.findIndex(function named(image,) {
+    return image.RepoTags.includes(reference,);
+  },);
+}
+
+/**
+ Answers `podman build`.
+
+ @param args - invocation arguments
+
+ @param state - current state
+
+ @returns exit status
+ */
+async function buildOf({
+  args,
+  state,
+}: {
+  readonly args: readonly string[];
+  readonly state: FakeState;
+},): Promise<number> {
+  /**
+   Index of `--tag` in the arguments.
+   */
+  const tagAt = args.indexOf('--tag',);
+  /**
+   Reference built, or empty when no tag was given.
+   */
+  const reference = (tagAt >= 0) ? (args[tagAt + 1] ?? '') : '';
+  state.builds.push(args.join(' ',),);
+  if ((reference !== '') && (imageIndex(state, reference,) < 0)) {
+    state.images.push({
+      Created: state.images.length + 1,
+      RepoTags: [reference,],
+    },);
+  }
+  await writeState(state,);
+  print(`built ${reference}`,);
+  return 0;
+}
+
+/**
+ Answers `podman ps --all --format json`, honoring `--filter label=` and
+ `--filter ancestor=`.
+
+ @param args - invocation arguments
+
+ @param state - current state
+
+ @returns exit status
+ */
+function psOf({
+  args,
+  state,
+}: {
+  readonly args: readonly string[];
+  readonly state: FakeState;
+},): number {
+  /**
+   Filter values given as `--filter <value>`.
+   */
+  const filters: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === '--filter')
+      filters.push(args[index + 1] ?? '',);
+  }
+  /**
+   Rows matching every filter.
+   */
+  const rows = state.containers.filter(function matches(container,) {
+    return filters.every(function one(filter,) {
+      if (filter === 'label=mvm=true')
+        return container.Labels.mvm === 'true';
+      if (filter.startsWith('ancestor=',))
+        return container.Image === filter.slice('ancestor='.length,);
+      return true;
+    },);
+  },);
+  print(JSON.stringify(rows,),);
+  return 0;
+}
+
+/**
+ Answers `podman create`, adding a stopped container row.
+
+ @param args - invocation arguments
+
+ @param state - current state
+
+ @returns exit status
+ */
+async function createOf({
+  args,
+  state,
+}: {
+  readonly args: readonly string[];
+  readonly state: FakeState;
+},): Promise<number> {
+  /**
+   Container name from `--name`.
+   */
+  const nameAt = args.indexOf('--name',);
+  /**
+   Name given, or an empty one.
+   */
+  const name = (nameAt >= 0) ? (args[nameAt + 1] ?? '') : '';
+  /**
+   Labels collected from `--label k=v`.
+   */
+  const labels: Record<string, string> = {};
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === '--label') {
+      /**
+       One label word.
+       */
+      const word = args[index + 1] ?? '';
+      /**
+       Index of the equals sign.
+       */
+      const eq = word.indexOf('=',);
+      if (eq > 0)
+        labels[word.slice(
+          0,
+          eq,
+        )] = word.slice(eq + 1,);
+    }
+  }
+  /**
+   Last argument is the idle command; the image sits before it.
+   */
+  const image = (args.length >= 2) ? (args[args.length - 2] ?? '') : '';
+  state.containers.push({
+    Image: image,
+    Labels: labels,
+    Names: (name === '') ? [] : [name,],
+    State: 'created',
+  },);
+  await writeState(state,);
+  return 0;
+}
+
+//endregion Commands
+
+await run(process.argv.slice(2,),).then(function finish(status,) {
+  process.exitCode = status;
+},);
