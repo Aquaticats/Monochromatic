@@ -168,8 +168,7 @@ pub const RENTED_PODMAN_RELEASE: &str = "6.2.1";
 /// ```ts
 /// const RENTED_PODMAN_TARBALL_URL = `https://github.com/mgoltzsche/podman-static/releases/download/v${RENTED_PODMAN_RELEASE}/podman-linux-amd64.tar.gz`;
 /// ```
-pub const RENTED_PODMAN_TARBALL_URL: &str =
-    "https://github.com/mgoltzsche/podman-static/releases/download/v6.2.1/podman-linux-amd64.tar.gz";
+pub const RENTED_PODMAN_TARBALL_URL: &str = "https://github.com/mgoltzsche/podman-static/releases/download/v6.2.1/podman-linux-amd64.tar.gz";
 
 /// What:
 ///  `RENTED_PODMAN_TARBALL_SHA256` is the published digest of that podman archive.
@@ -192,7 +191,7 @@ pub const RENTED_PODMAN_TARBALL_SHA256: &str =
 /// ```ts
 /// const RENTED_MACHINE_PACKAGES = ['bash', 'bc', ..., 'zsh'] as const;
 /// ```
-pub const RENTED_MACHINE_PACKAGES: [&str; 26] = [
+pub const RENTED_MACHINE_PACKAGES: &[&str] = &[
     "bash",
     "bc",
     "bison",
@@ -202,7 +201,6 @@ pub const RENTED_MACHINE_PACKAGES: [&str; 26] = [
     "fish",
     "flex",
     "git",
-    "git-lfs",
     "git-man",
     "kmod",
     "ksh",
@@ -276,10 +274,5 @@ pub const RENTED_SIDECAR_DIR: &str =
 /// ```ts
 /// const SIDECAR_CHECK_WORDS = ['cargo', 'check', '--all-targets', '--locked', '--offline'];
 /// ```
-pub const SIDECAR_CHECK_WORDS: [&str; 5] = [
-    "cargo",
-    "check",
-    "--all-targets",
-    "--locked",
-    "--offline",
-];
+pub const SIDECAR_CHECK_WORDS: [&str; 5] =
+    ["cargo", "check", "--all-targets", "--locked", "--offline"];
