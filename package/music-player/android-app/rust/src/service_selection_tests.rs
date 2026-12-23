@@ -184,6 +184,12 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
         unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
         true
     );
+    let (after_tx, after_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(after_tx);
+    assert_eq!(
+        after_rx.try_recv().expect("a waiter after unlock answers true at once"),
+        true
+    );
     assert!(
         matches!(actor.selected_open_state(SEALED_PLAINTEXT), SelectedOpenState::Unusable),
         "plain bytes no generation sealed are the unusable answer once unlocked"
@@ -219,6 +225,12 @@ fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
         .try_recv()
         .expect("a request after the final answer ends at once");
     assert!(matches!(later, SelectedOpenState::Locked), "a settled locked cache answers locked at once");
+    let (settled_tx, settled_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(settled_tx);
+    assert_eq!(
+        settled_rx.try_recv().expect("an unlock waiter after the final answer ends at once"),
+        false
+    );
 }
 
 /// An unreachable keystore that uses up the shared retry window answers waiting requests locked.
@@ -229,13 +241,19 @@ fn an_exhausted_retry_window_answers_waiting_requests_locked() {
     let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
     let (mut actor, clock) = locked_actor(&cache_root);
     let (open_tx, open_rx) = mpsc::sync_channel(1);
-    actor.open_selected_request(sealed, true, open_tx);
+    actor.open_selected_request(sealed.clone(), true, open_tx);
     let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
     actor.await_unlocked_request(unlock_tx);
     feed_initial_answer(&mut actor, KeystoreAnswer::Unreachable);
     assert!(
         open_rx.try_recv().is_err(),
         "an unreachable answer before the window ends keeps the request waiting"
+    );
+    let (later_open_tx, later_open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed.clone(), true, later_open_tx);
+    assert!(
+        later_open_rx.try_recv().is_err(),
+        "a request during the retry window waits for the window"
     );
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
@@ -245,6 +263,13 @@ fn an_exhausted_retry_window_answers_waiting_requests_locked() {
     assert!(
         matches!(reason, SelectedOpenState::Locked),
         "the cache stayed locked when the retry window ended"
+    );
+    let later_reason = later_open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the exhausted window releases the later open request too");
+    assert!(
+        matches!(later_reason, SelectedOpenState::Locked),
+        "the later request also ends locked at the window end"
     );
     assert_eq!(
         unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),

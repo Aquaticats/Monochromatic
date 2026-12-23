@@ -227,6 +227,36 @@ class LockedCacheLoadTest {
         }
     }
 
+    /** A locked ledger read waits for the unlock, then returns the ledger from the opened bytes. */
+    @Test
+    fun aLockedLedgerReadWaitsThenLoadsTheStoredLedger() {
+        /** Plain ledger bytes the sealed file opens to. */
+        val plain: ByteArray = SweepLedger.EMPTY.toBytes()
+        /** App-private ledger file the case writes. */
+        val file = File(context.filesDir, LEDGER_FILE)
+        file.writeBytes(byteArrayOf(6, 5, 4, 3))
+        /** Immediate-open hook before the case swapped it. */
+        val previousNow = SelectionOpenCalls.now
+        /** Waiting-open hook before the case swapped it. */
+        val previousAwait = SelectionOpenCalls.awaitingUnlockBlocking
+        /** Number of waiting opens the read made. */
+        var waits: Int = 0
+        SelectionOpenCalls.now = { _, _ -> SelectionOpen.Locked }
+        SelectionOpenCalls.awaitingUnlockBlocking = { _, _ ->
+            waits += 1
+            SelectionOpen.Opened(plaintext = plain)
+        }
+        try {
+            /** Ledger read that starts locked and unlocks during the wait. */
+            val read = readSweepLedger(context)
+            assertEquals("the locked read waited once for unlock", 1, waits)
+            assertTrue("the unlocked ledger loads", read.ledgerOrNull() is SweepLedger)
+        } finally {
+            SelectionOpenCalls.now = previousNow
+            SelectionOpenCalls.awaitingUnlockBlocking = previousAwait
+        }
+    }
+
     /** An unlocked ledger read returns the ledger from the opened bytes. */
     @Test
     fun anUnlockedLedgerReadReturnsTheStoredLedger() {
