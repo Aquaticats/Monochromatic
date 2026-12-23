@@ -170,11 +170,15 @@ a single watched Source Root and broad codec coverage.
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
    already-buffered samples drain at their own level,
-   and pausing,
-   seeking or changing the volume stays immediate.
+   and pausing or changing the volume stays immediate.
+   A seek discards the buffered audio and continues the level from the last frame heard,
+   still moving at no more than 1 dB per second.
    The staged next track takes its gain from the table when it is staged and is not moved by the current track's
    late gain;
-   a seek back to the audible track resumes its limited level change instead of jumping to its table gain.
+   a seek back to the audible track resumes its limited level change from that track's last heard frame,
+   counting only its unheard tail and not the next track's frames,
+   instead of jumping to its table gain.
+   A rebuilt output returns the same way for the loaded track's discarded ring and pending chunk.
    The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
   priority,
    skips exact cached results,

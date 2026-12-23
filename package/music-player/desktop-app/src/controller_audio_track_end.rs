@@ -38,6 +38,8 @@ use crate::controller_audio::StagedTrack;
 
 /// Imports the audio format of the audible track.
 use crate::decode::AudioSpec;
+/// Imports the decoder trait so the staged return can hand a reopened source back to the controller.
+use crate::decode::Source;
 
 /// Imports the conversion from frames to seconds.
 use crate::playback::frames_to_secs;
@@ -54,7 +56,7 @@ use crate::playback_clock::frames_of_samples;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Controller { /* on_track_end, begin_track_end, stage_next_track, cross_track_boundary, return_to_audible_track, drain_hold, idle_park_timeout, tick_playback */ }
+/// class Controller { /* on_track_end, begin_track_end, stage_next_track, cross_track_boundary, install_audible_after_staging, drain_hold, idle_park_timeout, tick_playback */ }
 /// ```
 impl Controller {
     /// What:
@@ -114,6 +116,70 @@ impl Controller {
             None => 0,
         };
         return frames_of_samples(queued_samples, channels);
+    }
+
+    /// What:
+    ///      `fn pending_unpushed_frames(&self) -> u64`.
+    ///  Whole frames decoded into the carryover chunk that have not been pushed into the ring yet.
+    ///  `u64` matches the clock's frame counts;
+    ///  the sample tail `pending_pos` already pushed into the ring is not counted twice.
+    /// Why:
+    ///       `pump_audio` gains the whole decoded chunk before pushing it,
+    ///  so the carryover tail's frames have advanced the level though nobody heard them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pendingUnpushedFrames(): number {
+    ///   const channels = this.spec?.channels ?? 0;
+    ///   return framesOfSamples(this.pending.length - this.pendingPos, channels);
+    /// }
+    /// ```
+    pub(crate) fn pending_unpushed_frames(&self) -> u64 {
+        let channels = match self.spec.as_ref() {
+            Some(spec) => spec.channels,
+            None => 0,
+        };
+        let remaining_samples = self.pending.len().saturating_sub(self.pending_pos);
+        return frames_of_samples(remaining_samples, channels);
+    }
+
+    /// What:
+    ///      `fn unheard_frames_for_current_track(&self) -> u64`.
+    ///  Frames the decoder already gained and buffered for the loaded track that the output has not taken yet:
+    ///  the ring's queued frames plus the pending chunk's unpushed frames.
+    ///  `u64` matches both frame counts.
+    /// Why:
+    ///       A seek discards both buffers,
+    ///  so the gain change must go back by their sum to continue from what was heard.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// unheardFramesForCurrentTrack(): number {
+    ///   return this.ringQueuedFrames() + this.pendingUnpushedFrames();
+    /// }
+    /// ```
+    pub(crate) fn unheard_frames_for_current_track(&self) -> u64 {
+        return self.ring_queued_frames() + self.pending_unpushed_frames();
+    }
+
+    /// What:
+    ///      `fn staged_unheard_frames(&self) -> u64`.
+    ///  The audible old track's frames still queued in the shared ring while a staged next track waits behind it.
+    ///  Reads the clock's boundary so the next track's already-pushed frames are left out.
+    /// Why:
+    ///       The restored gain change belongs to the old track,
+    ///  whose cloned state was taken after its decoder reached the end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stagedUnheardFrames(): number {
+    ///   return this.clock.queuedFramesBeforeBoundary(this.ringQueuedFrames()) ?? 0;
+    /// }
+    /// ```
+    fn staged_unheard_frames(&self) -> u64 {
+        return self.clock
+            .queued_frames_before_boundary(self.ring_queued_frames())
+            .unwrap_or(0);
     }
 
     /// What:
@@ -312,35 +378,44 @@ impl Controller {
     }
 
     /// What:
-    ///      `fn return_to_audible_track(&mut self) -> bool`.
-    ///  Undo staging:
-    /// reopen the track the listener still hears (the queue never left it) and make it the decoder's source again.
-    ///  Returns whether the audible track is the source now (true when nothing was staged).
+    ///      `pub(crate) fn install_audible_after_staging(&mut self, staged: StagedTrack, source: Box<dyn Source>)`.
+    ///  Commit the staged return once the audible track's reopened decoder is ready and,
+    ///  in a seek,
+    ///  already positioned:
+    ///  retire the staged track's pending measurement and restore the audible track's gain state,
+    ///  rewound by the old track's unheard queued frames.
+    ///  `staged` is consumed because its saved state is moved back;
+    ///  `source` is the reopened audible decoder.
     /// Why:
-    ///       A seek in the last second of a track applies to the track on the seek bar,
-    /// not the one behind it.
+    ///       Both a plain staged return and a failed-safe seek need the same commit,
+    ///  and the rewind must happen before the seek clears the ring and pending chunk.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// returnToAudibleTrack(): boolean { ... }
+    /// installAudibleAfterStaging(staged: StagedTrack, source: Source): void {
+    ///   const unheard = this.stagedUnheardFrames();
+    ///   this.peakGeneration += 1; this.retirePendingPeak();
+    ///   this.pendingPeak = null; this.pendingStartDecision = null;
+    ///   this.gainChange = staged.previousGainChange;
+    ///   this.gainChange.rewindFrames(unheard);
+    ///   this.source = source; this.spec = staged.previousSpec;
+    /// }
     /// ```
-    pub(crate) fn return_to_audible_track(&mut self) -> bool {
-        let Some(staged) = self.staged.take() else {
-            return true;
-        };
-        let Some(path) = self.queue.current_path().cloned() else {
-            self.staged = Some(staged);
-            return false;
-        };
-        let source = match crate::decode::open(&path) {
-            Ok(source) => source,
-            Err(e) => {
-                tracing::warn!(path = %path.display(), error = %e, "cannot reopen the audible track to seek in it");
-                self.staged = Some(staged);
-                return false;
-            }
-        };
-        tracing::info!(path = %path.display(), "seek while the next track was staged; back to the audible track");
+    pub(crate) fn install_audible_after_staging(
+        &mut self,
+        staged: StagedTrack,
+        source: Box<dyn Source>,
+    ) {
+        // What:     `let unheard_frames = self.staged_unheard_frames();` reads how many old-track
+        //           frames still sit queued in the shared ring before the boundary.
+        // Why:      Only those frames were decoded by the audible track and not heard,
+        //           so only they are taken back from its gain change.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unheardFrames = this.stagedUnheardFrames();
+        // ```
+        let unheard_frames = self.staged_unheard_frames();
         // What:     Retire the staged track's pending measurement and invalidate its generation.
         // Why:      Its worker belongs to the cancelled next track and must not change the audible track's gain.
         //
@@ -360,9 +435,18 @@ impl Controller {
         // this.gainChange = staged.previousGainChange;
         // ```
         self.gain_change = staged.previous_gain_change;
+        // What:     `self.gain_change.rewind_frames(unheard_frames);` moves the restored level back
+        //           along its change to the last old-track frame heard.
+        // Why:      The cloned state had advanced through the old track's decoded tail,
+        //           which the return is about to discard with the ring.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainChange.rewindFrames(unheardFrames);
+        // ```
+        self.gain_change.rewind_frames(unheard_frames);
         self.source = Some(source);
         self.spec = Some(staged.previous_spec);
-        return true;
     }
 
     /// What:
