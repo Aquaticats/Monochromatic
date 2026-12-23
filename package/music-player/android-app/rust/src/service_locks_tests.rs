@@ -972,9 +972,9 @@ fn a_rescan_takes_cached_contents_from_records_for_the_locks() {
         .views
         .get(UNIT)
         .expect("the rescanned view is registered");
-    for index in 0..view.len() {
+    for content in stored_view.contents.iter().take(view.len()) {
         assert!(
-            stored_view.contents[index].is_some(),
+            content.is_some(),
             "a cached row takes its content ID from the cache records"
         );
     }

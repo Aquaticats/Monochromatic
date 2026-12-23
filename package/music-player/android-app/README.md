@@ -361,7 +361,7 @@ When times do not fit and an Opus lock must open the store,
 `Cache::fall_back` in
 [`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
 ranks each folder's Opus files by size alone,
-reads only one lock's `K + EXTRA` candidates (`10`),
+reads only one lock's `K + EXTRA` candidates,
 and moves to the next lock index only when that lock does not open.
 
 ## Early cache start and locked selections
