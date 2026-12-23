@@ -14,10 +14,9 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/claude-code-plugin/source`.
+- `package/mvm/cli`.
 - `package/nested-wayland-session/cli`.
 - `package/pi-plugin/spawn`.
-- `package/crate-release/cli`.
 - `package/pi-shared/subagent-driver`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
@@ -68,7 +67,9 @@ and may change `package/terminal-recording`.
 `package/vmsync/cli`,
 `package/mutation-test/cli`,
 `package/config/opensnitch-ebpf-module-rebuild`,
-`package/monorepo-task/core-exec` and `package/mutation-test/cli-cargo-mutants`.
+`package/monorepo-task/core-exec`,
+`package/mutation-test/cli-cargo-mutants`,
+`package/claude-code-plugin/source` and `package/crate-release/cli`.
 
 ## When you change the output of a recorded tool
 
@@ -86,12 +87,6 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay <package
 ```
 
 A moved entry file or build command also needs a change in the package's `asset/readme/recordings.json`.
-
-## Next group, not started
-
-- `package/mvm/cli`,
-  after the packages under "Held now" are back,
-  because its output may still change.
 
 ## Coming later
 

@@ -4,8 +4,8 @@
  The comparison applies every mask to both casts before it compares them.
  Each mask states what it covers so a reader can tell which differences a
  match ignores: clocks, generated logger file paths, durations, versions,
- process numbers, filesystem identities and generated UUIDs. The cast header's
- wall-clock timestamp is handled beside the header comparison in `compare.ts`.
+ process numbers and filesystem identities. The cast header's wall-clock
+ timestamp is handled beside the header comparison in `compare.ts`.
  */
 
 /**
@@ -66,16 +66,6 @@ const PROCESS_PATTERN = /\b(?:pid|PID|process)\s*[:=#]?\s*\d+\b/gu;
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed logger file name shape over one recorded session; linear scan.
 const LOG_FILE_PATTERN = /\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:\.\d+)?Z\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.log\.jsonl/gu;
-
-/**
- Identifier-shaped text: a UUID such as the spawn identifier the child-session
- launchers print.
-
- Two replays generate different identifiers while the rest of the line stays
- the same.
- */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed UUID syntax over one recorded session; linear scan.
-const UUID_PATTERN = /(?<![0-9A-Fa-f-])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9A-Fa-f-])/gu;
 
 /**
  Declared mask for clocks.
@@ -176,15 +166,28 @@ export const FS_ID_MASK: TextMask = {
 };
 
 /**
- Declared mask for generated UUIDs.
+ Spawn identifier text: a UUID after a `spawnId` field, a `SPAWN_ID` setting
+ or the spawns folder.
+
+ `spawn-claude` and `spawn-pi` generate a fresh random identifier for every
+ launch and print it beside its state record path. The label stays visible and
+ only the generated identifier is masked, so a changed message or a UUID
+ outside those contexts is still reported.
  */
-export const UUID_MASK: TextMask = {
-  name: 'uuid',
-  description: 'UUIDs such as generated spawn identifiers',
-  apply: function applyUuidMask(text,): string {
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed spawn identifier context and UUID shape; linear scan.
+const SPAWN_ID_PATTERN = /(?<context>spawnId["']?\s*[:=]\s*["']?|SPAWN_ID=|spawns\/)(?<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gu;
+
+/**
+ Declared mask for generated spawn identifiers.
+ */
+export const SPAWN_ID_MASK: TextMask = {
+  name: 'spawn-id',
+  description:
+    'generated spawn identifiers after a spawnId field, a SPAWN_ID setting or the spawns folder',
+  apply: function applySpawnIdMask(text,): string {
     return text.replaceAll(
-      UUID_PATTERN,
-      '<uuid>',
+      SPAWN_ID_PATTERN,
+      '$<context><spawn-id>',
     );
   },
 };
@@ -322,7 +325,7 @@ export function stagedCommandPositionMask({
  @example
  ```ts
  COMPARISON_MASKS.map(mask => mask.name);
- // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id', 'uuid']
+ // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id', 'spawn-id']
  ```
  */
 export const COMPARISON_MASKS: readonly TextMask[] = [
@@ -332,7 +335,7 @@ export const COMPARISON_MASKS: readonly TextMask[] = [
   VERSION_MASK,
   PROCESS_MASK,
   FS_ID_MASK,
-  UUID_MASK,
+  SPAWN_ID_MASK,
 ];
 
 /**

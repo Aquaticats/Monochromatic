@@ -7,6 +7,90 @@ The per-plugin packages under `package/claude-code-plugin/` build on this packag
 the hook shims import a handler trio from here and call the runtime;
 the cluster-level README lists the cluster directories and documents that shim pattern and the migration history.
 
+## What it does
+
+The recordings use an invented parent session mapping in `~/.claude/spawn-results/.by-pid/4242`
+and labelled stand-ins for `terminal-exec` and `claude` under `~/stand-in`.
+The stand-in terminal writes the window it opens and the child's answer to `~/stand-in/window.log`;
+the child stand-in answers only the invented tasks,
+makes any file change a task asks for,
+and writes the spawn state fields the `claude-spawn` plugin's hooks write.
+The spawn identifier is different on every launch.
+
+Spawn a child session with a prompt:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-a-child-session.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-a-child-session-still-light.svg">
+<img src="asset/readme/spawn-a-child-session-animated-light.svg" width="1024" height="706" alt="Terminal recording: spawn-claude starts a child session for an invented prompt, the stand-ins show what it started and answered, fetch-page.ts gains a retry, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The command prints the spawn identifier;
+the child's hooks claim the spawn record,
+write its final message there when the child stops,
+and the parent session receives it at its next tool call or stop attempt.
+A parent that waits idle hears nothing until then
+([limitations of the plugin](../claude-spawn/README.md#limitations)).
+The recording shows `fetch-page.ts` before and after the task,
+and the stopped record with its final message.
+
+`--cwd` chooses the child's working directory and `--extra-arguments` passes arguments to `claude`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-in-another-folder.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-in-another-folder-still-light.svg">
+<img src="asset/readme/spawn-in-another-folder-animated-light.svg" width="1024" height="596" alt="Terminal recording: with --cwd and --extra-arguments, spawn-claude starts the child session in ~/Projects/notes with --model sonnet, the stand-in terminal shows the folder and arguments, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+A session at the spawn depth limit refuses another child before opening a terminal or writing a spawn record:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/refuse-past-the-depth-limit.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-past-the-depth-limit-still-light.svg">
+<img src="asset/readme/refuse-past-the-depth-limit-animated-light.svg" width="1024" height="398" alt="Terminal recording: at CLAUDE_SPAWN_DEPTH=3, spawn-claude refuses to spawn another child, exits with status 1, and creates no spawn record.">
+</picture>
+</a>
+
+A child session inherits `CLAUDE_SPAWN_DEPTH`;
+the default limit is three generations and `MONOCHROMATIC_SPAWN_MAX_DEPTH` changes it.
+The recording sets `CLAUDE_SPAWN_DEPTH=3` in the shell,
+as a session at the limit has it.
+
+Without a parent session mapping,
+as when the `claude-spawn` plugin's SessionStart hook has not run,
+the command stops with an error and exit status 1:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/missing-plugin-mapping.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-plugin-mapping-still-light.svg">
+<img src="asset/readme/missing-plugin-mapping-animated-light.svg" width="1024" height="376" alt="Terminal recording: with no claude-spawn session mapping in the home folder, spawn-claude stops with a SessionNotFoundError stack trace and exit status 1.">
+</picture>
+</a>
+
+**Known issue**:
+with no parent session mapping,
+the error prints the bundled source line,
+stack trace and Node.js version instead of a short message
+([issue 7245](https://github.com/Aquaticats/Monochromatic/issues/7245)).
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It can appear at a start in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## Layout
 
 ```text
