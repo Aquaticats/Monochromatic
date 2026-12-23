@@ -125,13 +125,67 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// import { spawn } from 'node:child_process';
 /// ```
 use std::io::Write as BlockingWrite;
+/// Import the owned file descriptor type.
+///
+/// What:
+///  `OwnedFd` is a file descriptor that closes itself when dropped;
+///  its sibling `RawFd` is a bare number that does not.
+/// Why:
+///  the pipe read ends are handed over to the runtime pipe reader,
+///  which owns them and closes them when the stream ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reader = stream.getReader();
+/// ```
 use std::os::fd::OwnedFd;
+/// Import the pinned reference type.
+///
+/// What:
+///  `Pin` guarantees a value stays at one address while a reference to it exists;
+///  its sibling `Box` may move its contents freely.
+/// Why:
+///  the timeout sleep is held as a pinned box across loop turns,
+///  and the manual async write methods take a pinned reference to the stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // no move semantics; addresses are stable
+/// ```
 use std::pin::Pin;
+/// Import the standard child process types.
+///
+/// What:
+///  `Command` builds the child without a shell,
+///  `ExitStatus` holds the wait answer,
+///  and `Stdio` attaches either null input or a pipe end;
+///  the sibling `Stdio::piped` would create and hide the pipe ends after the start.
+/// Why:
+///  the pipes are made before the start,
+///  so a refused start leaves no child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::{
     Command,
     ExitStatus,
     Stdio,
 };
+/// Import the task context and poll answer.
+///
+/// What:
+///  `Context` carries the waker a poll registers to be called again,
+///  and `Poll` is one poll step's answer (`Ready` or `Pending`);
+///  their sibling plain function returns carry neither.
+/// Why:
+///  the manual `AsyncWrite` implementation here answers in `Poll` and polls the blocking stream once per step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Promise.resolve(result)
+/// ```
 use std::task::{
     Context,
     Poll,

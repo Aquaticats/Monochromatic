@@ -58,6 +58,20 @@ use crate::gate_verdict_error::NativeGateError;
 /// import { join, resolve } from 'node:path';
 /// ```
 use crate::guest_script_host_paths::join_posix;
+/// Import the lexical path resolver.
+///
+/// What:
+///     `resolve_path` makes a path absolute lexically,
+///     keeping `..` only where it cannot fold it;
+///     its sibling `std::fs::canonicalize` follows links and fails on a missing path.
+/// Why:
+///     the discovery result resolves each found path the way TypeScript's `resolve` does
+///     without touching the filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.resolve(found);
+/// ```
 use crate::release_smoke_paths::resolve_path;
 /// Import the code-unit string order the discovery result uses.
 ///

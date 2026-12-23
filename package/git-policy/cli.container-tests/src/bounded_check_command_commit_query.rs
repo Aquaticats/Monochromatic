@@ -83,6 +83,17 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```
 pub struct BoundedGitCommitRunner;
 
+/// What:
+///     `impl CommitCommandRunner for BoundedGitCommitRunner` supplies the commit-query seam:
+///     its `run` starts a current-thread Tokio runtime and calls `run_gate_command` with the request.
+/// Why:
+///     the commit line formatter takes a synchronous runner,
+///     and this adapter bridges it to the shared bounded process runner without changing either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runner: CommitCommandRunner = { run: (request) => runGateCommand(request) };
+/// ```
 impl CommitCommandRunner for BoundedGitCommitRunner {
     /// Run one Git commit query through the shared bounded process runner.
     ///
