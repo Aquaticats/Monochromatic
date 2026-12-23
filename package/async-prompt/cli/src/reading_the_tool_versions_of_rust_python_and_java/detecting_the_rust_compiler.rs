@@ -173,6 +173,15 @@ pub(crate) struct CompilerInfo {
     pub(crate) toolchain: Option<String>,
 }
 
+/// What:
+///  The methods that build one cached compiler information value.
+/// Why:
+///  The rest of the program reads its two fields instead of asking the compiler again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CompilerInfo { static from(version: VersionDetection, toolchain?: string): CompilerInfo }
+/// ```
 impl CompilerInfo {
     /// What:
     /// Builds cached compiler information for one outcome.

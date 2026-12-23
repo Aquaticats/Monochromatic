@@ -26,16 +26,25 @@
 //!   terraform and package values through their code.
 //! - `writing_a_result_and_its_last_value.rs`:
 //!   writes one result into the prompt's folder and records it in the folder's state file.
+//! - `telling_the_shell_process_from_its_ancestors.rs`:
+//!   reads a process's command name,
+//!   walks its ancestors and reads what the shell is blocked on.
 //! - `painting_the_reserved_rows.rs`:
 //!   paints the rows bash or PowerShell on Linux reserved from the rows `render` would draw now.
 //! - `keeping_this_worker_in_a_job_object.rs`:
 //!   creates the Windows job object that ends every process when its last handle closes,
 //!   assigns the worker to it before any child starts,
 //!   and holds its handle.
+//! - `worker_events_and_the_liveness_path.rs`:
+//!   holds the events the worker's main loop waits for and the fish liveness path it removes.
+//! - `starting_every_slow_segment.rs`:
+//!   starts every slow segment the configuration names at once.
 //! - `a_worker_that_runs_a_prompts_slow_segments.rs`:
 //!   starts every slow segment at once,
 //!   writes each result as it arrives,
 //!   ends the group on pipe closure and ends when every result is in.
+//! - `descriptors_inherited_from_the_shell.rs`:
+//!   removes the hook-created pipe paths and marks other inherited descriptors close-on-exec.
 //! - `starting_the_worker_and_returning_at_once.rs`:
 //!   reads the configuration,
 //!   creates the results folder,
@@ -49,8 +58,12 @@
 //! export * from './a_segment_result_after_its_rewrites';
 //! export * from './reading_a_code_backed_tool_version';
 //! export * from './writing_a_result_and_its_last_value';
+//! export * from './telling_the_shell_process_from_its_ancestors';
 //! export * from './painting_the_reserved_rows';
+//! export * from './worker_events_and_the_liveness_path';
+//! export * from './starting_every_slow_segment';
 //! export * from './a_worker_that_runs_a_prompts_slow_segments';
+//! export * from './descriptors_inherited_from_the_shell';
 //! export * from './starting_the_worker_and_returning_at_once';
 //! ```
 
@@ -63,6 +76,10 @@ pub mod reading_a_code_backed_tool_version;
 /// Writes one result into the prompt's results folder and records its last value.
 pub mod writing_a_result_and_its_last_value;
 
+/// Reads a process's command name,
+/// walks its ancestors and reads what the shell is blocked on.
+pub mod telling_the_shell_process_from_its_ancestors;
+
 /// Paints the prompt's reserved rows for bash or PowerShell on Linux.
 pub mod painting_the_reserved_rows;
 
@@ -70,8 +87,17 @@ pub mod painting_the_reserved_rows;
 #[cfg(windows)]
 pub mod keeping_this_worker_in_a_job_object;
 
+/// Holds the events the worker's main loop waits for and the fish liveness path it removes.
+pub mod worker_events_and_the_liveness_path;
+
+/// Starts every slow segment the configuration names at once.
+pub mod starting_every_slow_segment;
+
 /// Runs the worker's slow segments at once and ends its group or itself as the design says.
 pub mod a_worker_that_runs_a_prompts_slow_segments;
+
+/// Removes the hook-created pipe paths and marks other inherited descriptors close-on-exec.
+pub mod descriptors_inherited_from_the_shell;
 
 /// Starts one prompt's worker as a new process group's leader and returns at once.
 pub mod starting_the_worker_and_returning_at_once;

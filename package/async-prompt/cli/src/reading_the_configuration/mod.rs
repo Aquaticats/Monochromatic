@@ -24,6 +24,8 @@
 //!   the compiled settings the rest of the program reads.
 //! - `shipped_default.rs`:
 //!   the shipped default configuration.
+//! - `compiling_a_rewrite.rs`:
+//!   compiles one segment's rewrite and says whether it changes anything.
 //! - `preparing_the_configuration.rs`:
 //!   compiles patterns and settles the account masking.
 //! - `reading_the_configuration_folder.rs`:
@@ -38,6 +40,7 @@
 //! export * from './merging_configuration_files';
 //! export * from './configuration_ready_to_use';
 //! export * from './shipped_default';
+//! export * from './compiling_a_rewrite';
 //! export * from './preparing_the_configuration';
 //! export * from './reading_the_configuration_folder';
 //! ```
@@ -59,6 +62,9 @@ pub mod configuration_ready_to_use;
 
 /// The configuration the program ships with.
 pub mod shipped_default;
+
+/// Compiles one segment's rewrite and says whether it changes anything.
+pub mod compiling_a_rewrite;
 
 /// Turns the merged configuration into settings that are ready to use.
 pub mod preparing_the_configuration;

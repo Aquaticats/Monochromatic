@@ -208,6 +208,18 @@ use rustix::process::{
 
 /// Import the Windows process calls.
 /// What:
+/// `HANDLE` is the opaque Windows kernel handle type.
+/// Why:
+/// `OpenProcess` returns one for the child process that `end_all` ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node names a child by its ChildProcess object.
+/// ```
+#[cfg(windows)]
+use windows::Win32::Foundation::HANDLE;
+/// Import the Windows threading calls.
+/// What:
 /// `OpenProcess` opens a handle to a running process,
 /// `TerminateProcess` ends it through that handle,
 /// and `PROCESS_TERMINATE` requests only the right to end it.
@@ -218,8 +230,6 @@ use rustix::process::{
 /// ```ts
 /// // Node calls process.kill(pid); a native handle would call TerminateProcess.
 /// ```
-#[cfg(windows)]
-use windows::Win32::Foundation::HANDLE;
 #[cfg(windows)]
 use windows::Win32::System::Threading::{
     OpenProcess,
@@ -305,6 +315,15 @@ pub enum CommandRun {
     NoResult,
 }
 
+/// What:
+///  The methods that read the outcome of one command run.
+/// Why:
+///  The worker and the tool-version checks ask a finished run for its text without matching its variants each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CommandRun { successfulText(): CommandText | undefined }
+/// ```
 impl CommandRun {
     /// What:
     /// Returns the decoded streams only when the child exited successfully with UTF-8 output.
@@ -460,6 +479,17 @@ pub struct ToolCommands {
     active_children: Mutex<BTreeMap<u64, ActiveChild>>,
 }
 
+/// What:
+///  The methods that start a child,
+///  track the running children and end them all.
+/// Why:
+///  A tool version is read by starting its program,
+///  and every child must be endable when the prompt ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ToolCommands { run(...): CommandRun; endAll(): void }
+/// ```
 impl ToolCommands {
     /// What:
     /// Builds a runner whose children see exactly the machine view's variables.

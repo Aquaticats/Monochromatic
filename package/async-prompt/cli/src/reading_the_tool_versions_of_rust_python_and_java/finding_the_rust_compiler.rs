@@ -154,7 +154,18 @@ pub(crate) enum RustcSource {
     Missing,
     /// `rustc` is a rustup proxy,
     /// with the manager path when one was found beside it.
-    RustupProxy(Option<PathBuf>),
+    RustupProxy(
+        /// What:
+        /// The `rustup` manager program found beside the proxy,
+        /// or `None` when none stands there;
+        /// `Option<PathBuf>` owns the optional path (siblings:
+        /// `Option<String>`,
+        /// which could not hold every path byte).
+        /// Why:
+        /// Running that manager with `+toolchain` answers the toolchain name,
+        /// and its absence is the ordinary proxy case.
+        Option<PathBuf>,
+    ),
     /// `rustc` is a compiler inside an installed rustup toolchain folder.
     Toolchain {
         /// The `rustc` path the prompt's `PATH` named.
@@ -166,7 +177,17 @@ pub(crate) enum RustcSource {
         name: String,
     },
     /// `rustc` is some other compiler program.
-    Other(PathBuf),
+    Other(
+        /// What:
+        /// The path of the `rustc` program the prompt's `PATH` named;
+        /// `PathBuf` owns it (siblings:
+        /// `Path` borrows,
+        /// `String` could not hold every path byte).
+        /// Why:
+        /// The compiler is started by this path to print its verbose version,
+        /// which names the host triple.
+        PathBuf,
+    ),
 }
 
 /// What:

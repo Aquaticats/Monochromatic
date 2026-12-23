@@ -148,6 +148,16 @@ pub(crate) struct RustupSettings {
     version: Option<String>,
 }
 
+/// What:
+///  The methods that read one rustup settings file for the prompt.
+/// Why:
+///  The toolchain and override fields are read from the parsed struct,
+///  and only `load` touches the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RustupSettings { static load(workingFolder: string, machine: MachineThePromptRunsOn): RustupSettings | undefined }
+/// ```
 impl RustupSettings {
     /// What:
     /// Reads and checks the rustup settings for one working folder.
