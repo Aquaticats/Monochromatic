@@ -24,6 +24,10 @@
 //!  (`git_default_core_config` in `environment.c`):
 //!  a Git with the key set to a malformed value fails every command,
 //! so the readers must decline it before they answer.
+//!  `core.useNanosec` joined when 2.98.0 made the build-time nanosecond stat knob a runtime boolean read by
+//!  `git_default_core_config` in `environment.c`:
+//!  a Git with a malformed value fails every command for the same
+//!  reason.
 //!  Which spelling each kind of value takes is read in `repo_read_config_typed_value_spellings.rs`.
 //!
 //! In TS you'd write (pseudocode):
