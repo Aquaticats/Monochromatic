@@ -48,9 +48,10 @@
 #[cfg(windows)]
 pub mod client;
 /// What:
-///     `mod client_connect` declares the pipe connection and owner check helpers.
+///     `mod client_connect` declares the pipe connection helper and the pipe owner check.
 /// Why:
-///     The client connection code stays under the repository line limit.
+///     Both service channels connect through one path that refuses a pipe owned by any
+///     account other than the system account or administrators.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,9 +60,9 @@ pub mod client;
 #[cfg(windows)]
 mod client_connect;
 /// What:
-///     `mod client_pipe` declares the timed client stream beside the connection code.
+///     `mod client_pipe` declares the timed overlapped stream and frame reader of a client connection.
 /// Why:
-///     The client code stays under the repository line limit.
+///     A client request and its replies all pass through this one time-limited stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

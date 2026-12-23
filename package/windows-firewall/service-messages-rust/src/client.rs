@@ -42,53 +42,39 @@ use std::time::{
 };
 
 /// What:
-///     `windows::Win32::Foundation::{ CloseHandle, ERROR_IO_PENDING, ERROR_PIPE_BUSY, HANDLE, HLOCAL, LocalFree, WAIT_OBJECT_0 }`
-///     are the native handle,
-///     error and wait values the client uses.
+///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` close a native handle and name it.
 /// Why:
-///     Connecting and each timed read or write check these values.
+///     `PipeConnection` owns a pipe handle and an event handle,
+///     and `Drop` closes both through `CloseHandle`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native Win32 handle and wait helpers.
+/// // A native addon exposes handle objects and closeHandle(handle).
+/// type HANDLE = { readonly __handle: unique symbol };
 /// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
 };
 /// What:
-///     `windows::Win32::System::Threading::CreateEventW` creates the connection wait event.
+///     `windows::Win32::System::Threading::CreateEventW` creates a Win32 event object
+///     that an overlapped I/O call can be waited on through.
 /// Why:
-///     Every overlapped read and write waits on its own event up to the deadline.
+///     Every overlapped read and write of this client waits on its own event up to the deadline,
+///     so `connect_read` and `connect_change` create one event per connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native Win32 event creation.
+/// // No direct equivalent; a native addon would expose createEvent().
+/// const event = createWin32Event(null, false, false, null);
 /// ```
 use windows::Win32::System::Threading::CreateEventW;
 
 /// What:
-///     `crate::types::{ ClientMessage, Reply, Request }` are the message values the client sends and reads.
+///     `crate::client_connect::connect_named_pipe` opens one service pipe inside the time limit
+///     and checks that its owner is the system account or administrators.
 /// Why:
-///     The client builder and reply type come from the shared message crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ClientMessage, Reply, Request } from './types';
-/// ```
-/// What:
-///     `crate::client_pipe::{ TimedClientPipe, read_frame_client }` perform timed reads and frame reads.
-/// Why:
-///     The connection code reads replies through the timed stream.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { TimedClientPipe, readFrameClient } from './client_pipe';
-/// ```
-/// What:
-///     `crate::client_connect::connect_named_pipe` opens a pipe and checks its owner.
-/// Why:
-///     The connection helpers live in a sibling file under the repository line limit.
+///     `connect_read` and `connect_change` need a checked pipe handle for the read and changing channels.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,9 +82,11 @@ use windows::Win32::System::Threading::CreateEventW;
 /// ```
 use crate::client_connect::connect_named_pipe;
 /// What:
-///     `crate::client_pipe::{ TimedClientPipe, read_frame_client }` perform timed reads and frame reads.
+///     `crate::client_pipe::{ TimedClientPipe, read_frame_client }` are the client's timed pipe stream
+///     and its frame reader.
 /// Why:
-///     The connection code reads replies through the timed stream.
+///     `PipeConnection::call` writes its request through the timed stream
+///     and reads each reply frame through the same stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,14 +97,18 @@ use crate::client_pipe::{
     read_frame_client,
 };
 /// What:
-///     `crate::frame::{ CHANGE_PIPE_NAME, FrameError, MAX_MESSAGE_BYTES, MESSAGE_TIME_LIMIT_SECONDS, PROTOCOL_VERSION, READ_PIPE_NAME, decode_server_message, encode_client_message, write_frame }`
-///     are the shared framing values and helpers.
+///     `crate::frame::{ ... }` are the message names,
+///     limits and helpers both ends of a service pipe share.
 /// Why:
-///     The client speaks the same versioned framing as the service.
+///     The client opens the two fixed pipe names,
+///     checks the same size and time limits and sends and reads frames exactly as the service does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ... } from './frame';
+/// import {
+///   CHANGE_PIPE_NAME, FrameError, MAX_MESSAGE_BYTES, MESSAGE_TIME_LIMIT_SECONDS,
+///   PROTOCOL_VERSION, READ_PIPE_NAME, decodeServerMessage, encodeClientMessage, writeFrame,
+/// } from './frame';
 /// ```
 use crate::frame::{
     CHANGE_PIPE_NAME,
@@ -130,9 +122,11 @@ use crate::frame::{
     write_frame,
 };
 /// What:
-///     `crate::types::{ ClientMessage, Reply, Request }` are the message values the client sends and reads.
+///     `crate::types::{ ClientMessage, Reply, Request }` are the request envelope,
+///     the reply enum and the request variants this client sends.
 /// Why:
-///     The client builder and reply type come from the shared message crate.
+///     `call` wraps its `Request` in a versioned `ClientMessage`
+///     and returns the `Reply` it decoded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,20 +219,76 @@ impl Display for ClientError {
         &self,
         output: &mut Formatter<'_>,
     ) -> std::fmt::Result {
+        // What: `match self` chooses one arm for the failure variant `self` holds;
+        // each arm returns the result of `write!` into `output`.
+        // Why: Every client failure gets one plain sentence a person can read.
+        // Gotcha: `write!` writes into a `fmt::Formatter`, not to standard output,
+        // and returns a `fmt::Result` the function returns directly.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (this.kind) {
+        //   case 'frame': return this.error.toString();
+        //   ...
+        // }
+        // ```
         match self {
+            // What: The shared frame refusal already has its sentence, so print it unchanged.
+            // Why: A frame error's own text names the size,
+            // version or JSON problem.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ClientError.Frame(error) => error.toString()
+            // ```
             ClientError::Frame(error) => return write!(output, "{error}"),
+            // What: `TimedOut` is the deadline passed while reading or writing.
+            // Why: The person needs to know the service did not answer in time.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ClientError.TimedOut => 'the service did not answer within the time limit'
+            // ```
             ClientError::TimedOut => {
                 return write!(output, "the service did not answer within the time limit");
             }
+            // What: `NotRunning` is the pipe name missing.
+            // Why: The command tells the person the service is not started.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ClientError.NotRunning => 'the service is not running'
+            // ```
             ClientError::NotRunning => {
                 return write!(output, "the service is not running");
             }
+            // What: `Busy` is every pipe instance taken until the deadline.
+            // Why: The person can retry once another command finishes.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ClientError.Busy => 'the service is busy'
+            // ```
             ClientError::Busy => {
                 return write!(output, "the service is busy");
             }
+            // What: `UntrustedOwner(owner)` carries the owner SID text in `owner`.
+            // Why: Naming the owner tells the person which account owns the false pipe.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ClientError.UntrustedOwner(owner) => `refusing the pipe owned by ${owner}`
+            // ```
             ClientError::UntrustedOwner(owner) => {
                 return write!(output, "refusing the pipe owned by {owner}");
             }
+            // What: `Pipe(message)` carries Windows' own failure text.
+            // Why: The operating system's explanation explains a connection failure best.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ClientError.Pipe(message) => `the service connection failed: ${message}`
+            // ```
             ClientError::Pipe(message) => {
                 return write!(output, "the service connection failed: {message}");
             }
@@ -246,7 +296,17 @@ impl Display for ClientError {
     }
 }
 
-/// Marks `ClientError` as a standard error so callers return it through `?`.
+/// What:
+///     `impl std::error::Error for ClientError` marks this enum as a standard error;
+///     the empty body takes every trait default because `Display` above is the only required method.
+/// Why:
+///     Callers return `ClientError` through `?` and box it as `dyn Error` in their own error types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every class that extends Error is a standard error.
+/// class ClientError extends Error {}
+/// ```
 impl std::error::Error for ClientError {}
 
 /// What:
@@ -259,11 +319,46 @@ impl std::error::Error for ClientError {}
 /// function remainingMillis(deadline: number): number
 /// ```
 pub(crate) fn remaining_millis(deadline: Instant) -> Option<u32> {
+    // What: Read the current moment as an `Instant` to compare with the deadline.
+    // Why: The wait is the time left between this read and the deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const now = performance.now();
+    // ```
     let now: Instant = Instant::now();
+    // What: `None` is the absent case of `Option`, meaning no wait is left.
+    // Why: A passed deadline means a wait would return at once;
+    // the caller turns that into a timeout.
+    // Gotcha: `Option<T>` is Rust's null-free "maybe a value";
+    // TS would use `T | undefined`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (now >= deadline) return undefined;
+    // ```
     if now >= deadline {
         return None;
     }
+    // What: `saturating_duration_since` subtracts the two instants and clamps a negative
+    // difference to zero rather than panicking.
+    // Why: A non-negative `Duration` is what the wait calls take.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left: number = Math.max(0, deadline - now);
+    // ```
     let left: Duration = deadline.saturating_duration_since(now);
+    // What: `Some(...)` wraps the present case of `Option`.
+    // `u32::try_from(...)` narrows the millisecond count from `u128` (the width
+    // `as_millis` returns) to the `u32` Win32 waits take,
+    // and `.unwrap_or(u32::MAX)` substitutes the largest wait if it does not fit.
+    // Why: A very long remaining time is capped to the longest wait Win32 accepts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Math.min(left, 0xffffffff);
+    // ```
     return Some(u32::try_from(left.as_millis()).unwrap_or(u32::MAX));
 }
 
@@ -305,16 +400,52 @@ impl Drop for PipeConnection {
     /// drop(): void
     /// ```
     fn drop(&mut self) {
+        // What: `unsafe { ... }` runs Win32 calls the compiler cannot prove safe,
+        // and `let _ =` discards each close result.
+        // Why: Closing a handle cannot fail in a way this cleanup can act on.
+        // Gotcha: The `unsafe` block is required even though the calls are safe here;
+        // the comment above names why they are.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // closeHandle(this.handle);
+        // closeHandle(this.event);
+        // ```
         // SAFETY: both handles are owned by this connection and closed once.
         unsafe {
+            // What: Close the Win32 pipe handle and ignore its result.
+            // Why: The connection is done and the kernel object must be released.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // closeHandle(this.handle);
+            // ```
             let _ = CloseHandle(self.handle);
+            // What: Close the Win32 wait event and ignore its result.
+            // Why: The event belongs to this connection and must be released with it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // closeHandle(this.event);
+            // ```
             let _ = CloseHandle(self.event);
         }
     }
 }
 
-/// The request,
-/// progress and reply operations of `PipeConnection`.
+/// What:
+///     `impl PipeConnection` holds the call operation that sends one request and reads
+///     its progress and final replies.
+/// Why:
+///     `call_read`,
+///     `call_change` and `call_change_with_progress` all share this one request-and-reply exchange.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PipeConnection {
+///   call(request: Request, onProgress: (found: number) => void): Reply
+/// }
+/// ```
 impl PipeConnection {
     /// What:
     ///     `call` sends one request and returns its final reply,
@@ -331,35 +462,158 @@ impl PipeConnection {
         request: Request,
         mut on_progress: impl FnMut(u32),
     ) -> Result<Reply, ClientError> {
+        // What: Build a `ClientMessage` from the current protocol version and this request.
+        // Why: Every frame the service accepts has this versioned envelope.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const message: ClientMessage = { version: PROTOCOL_VERSION, request };
+        // ```
         let message: ClientMessage = ClientMessage {
             version: PROTOCOL_VERSION,
             request,
         };
+        // What: `&message` lends the message to the encoder;
+        // `.map_err(ClientError::Frame)` converts a `FrameError` into this call's `ClientError`,
+        // and `?` returns that error to the caller early instead of unwrapping.
+        // Why: Every failure in this function is reported as `Result`, never as a panic.
+        // Gotcha: `?` in a function returning `Result` is like `if (x instanceof Error) return x;
+        // throw` — it propagates, not swallows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const body: Uint8Array = encodeClientMessage(message);
+        // if (body instanceof Error) throw new ClientError.Frame(body);
+        // ```
         let body: Vec<u8> = encode_client_message(&message).map_err(ClientError::Frame)?;
+        // What: Check the encoded body's length against `MAX_MESSAGE_BYTES`.
+        // Why: `encode_client_message` already checks it,
+        // and this repeated check keeps the limit in this call's own code path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (body.length > MAX_MESSAGE_BYTES) throw new ClientError.Frame(...);
+        // ```
         if body.len() > MAX_MESSAGE_BYTES {
+            // What: `Err(...)` constructs the failure case of `Result`.
+            // `FrameError::TooLarge { found, limit }` records both lengths.
+            // Why: A body the encoder let through past the limit must still be refused.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return Err(ClientError.Frame({ kind: 'too_large', found: body.length, limit: MAX_MESSAGE_BYTES }));
+            // ```
             return Err(ClientError::Frame(FrameError::TooLarge {
                 found: body.len(),
                 limit: MAX_MESSAGE_BYTES,
             }));
         }
+        // What: Set the connection deadline to now plus the client time limit.
+        // Why: The write and every reply read share this one bound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.deadline = Date.now() + CLIENT_TIME_LIMIT_SECONDS * 1000;
+        // ```
         self.deadline = Instant::now() + Duration::from_secs(CLIENT_TIME_LIMIT_SECONDS);
+        // What: Wrap the connection's handles in a `TimedClientPipe` carrying the deadline.
+        // Why: The frame writer and reader take a `Read + Write` stream,
+        // and this struct supplies the timed implementation.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let pipe: TimedClientPipe = { handle: this.handle, event: this.event, deadline: this.deadline };
+        // ```
         let mut pipe: TimedClientPipe = TimedClientPipe {
             handle: self.handle,
             event: self.event,
             deadline: self.deadline,
         };
+        // What: `&mut pipe` lends the stream mutably so the writer can advance it;
+        // `.map_err(ClientError::Frame)?` converts and propagates a write failure.
+        // Why: The request must reach the service before any reply can be read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // writeFrame(pipe, body);
+        // ```
         write_frame(&mut pipe, body.as_slice()).map_err(ClientError::Frame)?;
+        // What: `loop { ... }` repeats until an arm returns,
+        // because a folder search sends `StillSearching` replies before the final one.
+        // Why: The caller gets one final `Reply` no matter how many progress frames arrive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (true) { ... }
+        // ```
         loop {
+            // What: Give each reply read its own fresh full time limit.
+            // Why: A reply that arrives in time shows the service is alive;
+            // a slow search must not time out because earlier progress used the budget.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.deadline = Date.now() + CLIENT_TIME_LIMIT_SECONDS * 1000;
+            // ```
             self.deadline = Instant::now() + Duration::from_secs(CLIENT_TIME_LIMIT_SECONDS);
+            // What: `pipe.deadline` is a field write on the stream.
+            // Why: The stream's next read uses this deadline.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // pipe.deadline = this.deadline;
+            // ```
             pipe.deadline = self.deadline;
+            // What: Read one frame from the timed stream and propagate a client error.
+            // Why: The service sends each reply as one length-prefixed frame.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const replyBody: Uint8Array = readFrameClient(pipe);
+            // ```
             let reply_body: Vec<u8> = read_frame_client(&mut pipe)?;
+            // What: Decode the reply bytes into a `ServerMessage` and convert a frame error.
+            // Why: A version or JSON failure in a reply must reach the caller as a client error.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reply = decodeServerMessage(replyBody);
+            // ```
             let reply = decode_server_message(reply_body.as_slice()).map_err(ClientError::Frame)?;
+            // What: `match reply.reply` picks the reply variant;
+            // `StillSearching { found }` destructures the count,
+            // and `other => return Ok(other)` is the catch-all final-reply arm.
+            // Why: Progress frames are reported then skipped;
+            // every other reply ends the call.
+            // Gotcha: `other` moves the matched value, so it can be returned directly.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // switch (reply.reply.kind) {
+            //   case 'still_searching': onProgress(reply.reply.found); break;
+            //   default: return reply.reply;
+            // }
+            // ```
             match reply.reply {
                 Reply::StillSearching {
                     found,
                 } => {
+                    // What: Call the caller's progress callback with the number found so far.
+                    // Why: A slow folder search tells the person it is still going.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // onProgress(found);
+                    // ```
                     on_progress(found);
                 }
+                // What: `Ok(other)` wraps any final reply as success and returns it.
+                // Why: The service has answered the request completely.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return other;
+                // ```
                 other => return Ok(other),
             }
         }
@@ -376,13 +630,46 @@ impl PipeConnection {
 /// function connectRead(): PipeConnection
 /// ```
 pub fn connect_read() -> Result<PipeConnection, ClientError> {
+    // What: `connect_named_pipe(READ_PIPE_NAME)?` opens the read pipe and propagates its error.
+    // Why: Read callers talk to the read channel under the current user's ordinary rights.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle: HANDLE = connectNamedPipe(READ_PIPE_NAME);
+    // ```
     let handle: HANDLE = connect_named_pipe(READ_PIPE_NAME)?;
+    // What: `unsafe { CreateEventW(None, false, false, None) }` creates an auto-reset event
+    // that starts unsignalled;
+    // `.map_err(|error| return ...)` is a closure that turns a creation error into
+    // `ClientError::Pipe` with Windows' message,
+    // and `?` returns it from this function.
+    // Why: Each overlapped wait needs its own event, and without one the connection cannot read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const event: HANDLE = createEvent(null, false, false, null);
+    // if (event instanceof Error) return Err(ClientError.Pipe(event.message));
+    // ```
     // SAFETY: creates one auto-reset event for this connection's overlapped waits.
     let event: HANDLE = unsafe { CreateEventW(None, false, false, None) }
         .map_err(|error| return ClientError::Pipe(error.message()))?;
+    // What: `Ok(PipeConnection { ... })` wraps the finished connection as the success case.
+    // Why: The handles and the initial deadline are the whole state a connection needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Ok(new PipeConnection(handle, event, Date.now()));
+    // ```
     return Ok(PipeConnection {
         handle,
         event,
+        // What: Start with the current moment; `call` replaces it on each exchange.
+        // Why: No exchange is in progress yet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // deadline: Date.now()
+        // ```
         deadline: Instant::now(),
     });
 }
@@ -397,13 +684,45 @@ pub fn connect_read() -> Result<PipeConnection, ClientError> {
 /// function connectChange(): PipeConnection
 /// ```
 pub fn connect_change() -> Result<PipeConnection, ClientError> {
+    // What: Open the changing pipe and propagate its error.
+    // Why: Changing answers needs the administrator-only channel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle: HANDLE = connectNamedPipe(CHANGE_PIPE_NAME);
+    // ```
     let handle: HANDLE = connect_named_pipe(CHANGE_PIPE_NAME)?;
+    // What: Create the auto-reset wait event;
+    // `.map_err(|error| return ...)` turns a failure into `ClientError::Pipe`
+    // carrying `message_error(&error)`;
+    // `&error` borrows the error only for that call.
+    // Why: The changing channel's reads need a wait event as the read channel's do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const event: HANDLE = createEvent(null, false, false, null);
+    // if (event instanceof Error) return Err(ClientError.Pipe(messageError(event)));
+    // ```
     // SAFETY: creates one auto-reset event for this connection's overlapped waits.
     let event: HANDLE = unsafe { CreateEventW(None, false, false, None) }
         .map_err(|error| return ClientError::Pipe(message_error(&error)))?;
+    // What: Wrap the handles and an initial deadline as the connection.
+    // Why: The caller can use the connection directly after this returns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Ok(new PipeConnection(handle, event, Date.now()));
+    // ```
     return Ok(PipeConnection {
         handle,
         event,
+        // What: No deadline applies before the first request.
+        // Why: `call` sets a real deadline before every exchange.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // deadline: Date.now()
+        // ```
         deadline: Instant::now(),
     });
 }
@@ -418,6 +737,14 @@ pub fn connect_change() -> Result<PipeConnection, ClientError> {
 /// function messageError(error: unknown): string
 /// ```
 fn message_error(error: &windows::core::Error) -> String {
+    // What: `error.message()` asks the `windows` error for its plain sentence,
+    // and the `return` hands that owned `String` to the caller.
+    // Why: Event creation failure keeps Windows' own explanation for the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return error.message;
+    // ```
     return error.message();
 }
 
@@ -431,7 +758,22 @@ fn message_error(error: &windows::core::Error) -> String {
 /// function callRead(request: Request): Reply
 /// ```
 pub fn call_read(request: Request) -> Result<Reply, ClientError> {
+    // What: Connect to the read pipe and propagate the failure if it cannot.
+    // Why: `call` needs a live connection with a wait event.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let connection: PipeConnection = connectRead();
+    // ```
     let mut connection: PipeConnection = connect_read()?;
+    // What: `|_found| {}` is a closure that ignores its argument and does nothing.
+    // Why: A caller of `call_read` needs no searching progress,
+    // only the final reply.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return connection.call(request, () => {});
+    // ```
     return connection.call(request, |_found| {});
 }
 
@@ -445,7 +787,21 @@ pub fn call_read(request: Request) -> Result<Reply, ClientError> {
 /// function callChange(request: Request): Reply
 /// ```
 pub fn call_change(request: Request) -> Result<Reply, ClientError> {
+    // What: Connect to the changing pipe and propagate the failure.
+    // Why: Changing a rule needs the administrator-only pipe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let connection: PipeConnection = connectChange();
+    // ```
     let mut connection: PipeConnection = connect_change()?;
+    // What: Pass a no-op progress closure and return the call's result.
+    // Why: A changing caller that wants no progress needs only the final reply.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return connection.call(request, () => {});
+    // ```
     return connection.call(request, |_found| {});
 }
 
@@ -462,14 +818,29 @@ pub fn call_change_with_progress(
     request: Request,
     on_progress: impl FnMut(u32),
 ) -> Result<Reply, ClientError> {
+    // What: Connect to the changing pipe and propagate a connect failure.
+    // Why: The changing request needs the administrator-only channel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let connection: PipeConnection = connectChange();
+    // ```
     let mut connection: PipeConnection = connect_change()?;
+    // What: Hand the caller's `on_progress` callback to `call` and return its result.
+    // Why: A slow folder search reports the number found so far to the caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return connection.call(request, onProgress);
+    // ```
     return connection.call(request, on_progress);
 }
 
 /// What:
-///     `mod tests` declares the sidecar Windows client tests.
+///     `mod tests` declares the sidecar Windows test module `client_tests.rs`,
+///     which checks a real pipe's owner and the fast missing-pipe refusal.
 /// Why:
-///     The owner check and time limit is tested on Windows against a real pipe.
+///     Opening real Windows pipes and reading their owner SIDs only runs on Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
