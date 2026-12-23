@@ -125,7 +125,10 @@ and the service checks every rule before it stores the answer and deletes the ru
 A policy rule refuses the change,
 and so does one whose properties changed since the person saw it.
 Undo restores every deleted rule with all its properties and the earlier answer.
-A limited rule stays and is named after the change when it still blocks the program.
+A limited rule stays.
+Everything else of the program gets out then,
+so the rule is named under "Done."
+and the command succeeds.
 Allowing a folder deletes no rules;
 it reports how many programs are kept blocked and names up to three rules.
 
