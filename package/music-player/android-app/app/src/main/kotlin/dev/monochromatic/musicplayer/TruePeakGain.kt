@@ -7,6 +7,7 @@ package dev.monochromatic.musicplayer
 
 import android.content.Context
 import dev.monochromatic.musicplayer.core.StartableTracks
+import dev.monochromatic.musicplayer.core.deliverNewestMemoryLimit
 import dev.monochromatic.musicplayer.core.displayRootOf
 import dev.monochromatic.musicplayer.core.pageIdentityForDisplayPath
 import dev.monochromatic.musicplayer.core.relativeDisplayPaths
@@ -122,6 +123,20 @@ object TruePeakGain {
             val pending: StartableTracks? = pendingStartable
             if (created != 0L && pending != null) {
                 sendStartable(created, pending)
+            }
+            // What:     `deliverNewestMemoryLimit(...)` sends the limit again when it changed since `initialLimitMb` was read.
+            // Why:      `setMemoryLimit` does not wait for this creation, so it can run while the handle is still 0.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (created !== 0n) deliverNewestMemoryLimit(initialLimitMb, () => pending ?? 0, (mb) => send(created, mb));
+            // ```
+            if (created != 0L) {
+                deliverNewestMemoryLimit(
+                    openedWith = initialLimitMb,
+                    newest = { pendingMemoryLimitMegabytes ?: 0 },
+                    send = { limitMb -> NativeBridge.nativeSetMemoryLimit(created, limitMb) },
+                )
             }
         }
         return handle
@@ -280,64 +295,34 @@ object TruePeakGain {
     // What:     `fun setMemoryLimit(megabytes: Int?)` applies a whole-MB memory limit to the cache and gain table,
     //           or Automatic when the value is null or zero; a limit given before the service exists waits for its
     //           first opening.
-    // Why:      Settings applies a new limit while the app runs without waiting for the cache actor, and the limit
-    //           survives until service creation when no service has opened yet.
+    // Why:      Settings calls this on the main thread, so it takes no lock: `handle` holds this object's lock while it
+    //           creates the service. The limit is written before the handle is read, and `handle` publishes itself
+    //           before it reads the limit again, so one of the two always sees the other.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // function setMemoryLimit(megabytes: number | null): void {
+    //   const limitMb = megabytes ?? 0;
+    //   pendingMemoryLimitMegabytes = limitMb;
     //   const h = handle;
-    //   if (h === 0n) { pendingMemoryLimitMegabytes = megabytes ?? 0; return; }
-    //   NativeBridge.nativeSetMemoryLimit(h, megabytes ?? 0);
+    //   if (h !== 0n) NativeBridge.nativeSetMemoryLimit(h, limitMb);
     // }
     // ```
     /**
      * Applies a memory limit in whole megabytes, or Automatic when [megabytes] is null or zero, to the cache and
-     * gain table without waiting for the cache actor.
+     * gain table without waiting for the cache actor or for a cache that is being created.
      *
      * @param megabytes whole-MB limit, or null or zero for Automatic
      */
-    @Synchronized
     fun setMemoryLimit(megabytes: Int?) {
-        /**
-         * What:     `val limitMb: Int = megabytes ?: 0` converts a null Automatic choice to the native zero sentinel.
-         * Why:      A whole-MB limit is at least one, so zero is free to mean Automatic across the JNI boundary.
-         *
-         * In TS you'd write (pseudocode):
-         * ```ts
-         * const limitMb = megabytes ?? 0;
-         * ```
-         */
+        /** Whole-MB limit for the native call, where zero means Automatic. */
         val limitMb: Int = megabytes ?: 0
-        // What:     `if (handle == 0L)` checks whether the native service has opened yet.
-        // Why:      A limit given before the service exists must wait for its first opening instead of creating it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (handle === 0n) { pendingMemoryLimitMegabytes = limitMb; return; }
-        // ```
-        if (handle == 0L) {
-            pendingMemoryLimitMegabytes = limitMb
-            return
-        }
-        /**
-         * What:     `val h: Long = handle` copies the shared native service handle while synchronized.
-         * Why:      The handle is non-zero here and can be passed straight to the native message entry.
-         *
-         * In TS you'd write (pseudocode):
-         * ```ts
-         * const h = handle;
-         * ```
-         */
+        pendingMemoryLimitMegabytes = limitMb
+        /** Native service handle, or 0 while no service exists. */
         val h: Long = handle
-        // What:     `NativeBridge.nativeSetMemoryLimit(h, limitMb)` queues the limit message without waiting.
-        // Why:      The actor applies the cap and table budget on its own thread and the settings row returns at once.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // NativeBridge.nativeSetMemoryLimit(h, limitMb);
-        // ```
-        NativeBridge.nativeSetMemoryLimit(h, limitMb)
+        if (h != 0L) {
+            NativeBridge.nativeSetMemoryLimit(h, limitMb)
+        }
     }
 
     // What:     `fun memoryLimitSizesMegabytes(): Pair<Int, Int>` asks the native cache budget for the automatic

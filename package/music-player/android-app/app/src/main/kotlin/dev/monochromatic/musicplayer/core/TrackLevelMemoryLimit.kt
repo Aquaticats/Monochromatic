@@ -584,3 +584,39 @@ internal fun trackLevelMemoryStepDescription(
     val edgeWord: String = if (larger) "largest" else "smallest"
     return "$action, at the $edgeWord size of $edgeMb $TRACK_LEVEL_MEMORY_UNIT"
 }
+
+// What:     `internal fun deliverNewestMemoryLimit(openedWith, newest, send)` sends the newest limit until the cache has
+//           it, and sends nothing when the cache already opened under it.
+// Why:      A person can change the limit on the main thread while a worker is still creating the cache, and nothing on
+//           the main thread may wait for that. Reading again after each send also covers a change during the send.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function deliverNewestMemoryLimit(openedWith: number, newest: () => number, send: (limit: number) => void): void {
+//   let delivered = openedWith;
+//   let wanted = newest();
+//   while (wanted !== delivered) { send(wanted); delivered = wanted; wanted = newest(); }
+// }
+// ```
+/**
+ * Gives a cache that was just created every limit chosen while it was being created, the newest one last.
+ *
+ * @param openedWith limit the cache opened under
+ * @param newest reads the limit chosen last
+ * @param send hands one limit to the cache
+ */
+internal fun deliverNewestMemoryLimit(
+    openedWith: Int,
+    newest: () -> Int,
+    send: (Int) -> Unit,
+) {
+    /** Limit the cache was given last. */
+    var delivered: Int = openedWith
+    /** Limit chosen last. */
+    var wanted: Int = newest()
+    while (wanted != delivered) {
+        send(wanted)
+        delivered = wanted
+        wanted = newest()
+    }
+}

@@ -81,25 +81,31 @@ private const val FALLBACK_DEVICE_MEMORY_MB: Int = 2_048
 
 // What:     `fun applyTrackLevelMemoryLimit(limit)` is the one function that applies the setting.
 // Why:      D144 says the limit is applied once at start and at each change through one function taking automatic or
-//           a number of MB; it logs what it was given, and the native call belongs here.
+//           a number of MB; it logs what it was given and hands it to the cache.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function applyTrackLevelMemoryLimit(limit: TrackLevelMemoryLimit): void {
+// function applyTrackLevelMemoryLimit(
+//   limit: TrackLevelMemoryLimit,
+//   setLimit: (megabytes: number | null) => void = TruePeakGain.setMemoryLimit,
+// ): void {
 //   const given = limit.kind === "automatic" ? "automatic" : `${limit.megabytes} MB`;
 //   Log.i(TAG, `apply track level memory limit given=${given}`);
-//   /* native call belongs here */
+//   setLimit(limit.kind === "automatic" ? null : limit.megabytes);
 // }
 // ```
 /**
- * Applies [limit] as the memory limit for track levels.
+ * Applies [limit] as the memory limit for track levels, without waiting for the cache.
  *
- * Logs what it was given, as `automatic` or a whole number of megabytes. The call into the native cache service
- * belongs right after that log line.
+ * Logs what it was given, as `automatic` or a whole number of megabytes, then hands it to the cache.
  *
  * @param limit Automatic, or the whole number of megabytes the person chose.
+ * @param setLimit takes the megabytes, or null for Automatic; the running cache unless a test watches it.
  */
-fun applyTrackLevelMemoryLimit(limit: TrackLevelMemoryLimit) {
+fun applyTrackLevelMemoryLimit(
+    limit: TrackLevelMemoryLimit,
+    setLimit: (Int?) -> Unit = TruePeakGain::setMemoryLimit,
+) {
     // What:     `given` is the spoken form of the limit in the log line: `automatic`, or `N MB`.
     // Why:      D144 asks the function to log what it was given, and the two kinds are named plainly.
     //
@@ -113,14 +119,19 @@ fun applyTrackLevelMemoryLimit(limit: TrackLevelMemoryLimit) {
         is TrackLevelMemoryLimit.Chosen -> "${limit.megabytes} MB"
     }
     Log.i(TRACK_LEVEL_MEMORY_LIMIT_LOG_TAG, "apply track level memory limit given=$given")
-    // What:     The native cache service call belongs in this body, taking [limit] as "automatic" or a
-    //           whole-MB size.
-    // Why:      Another branch changes the native cache service, so this branch stops at this one Kotlin function.
+    // What:     `setLimit(...)` hands the cache null for Automatic, or the chosen number of megabytes.
+    // Why:      The cache works Automatic out from the device's memory by itself, so it needs no number for it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // // native call belongs here: applyTrackLevelMemoryLimit(limit)
+    // setLimit(limit.kind === "automatic" ? null : limit.megabytes);
     // ```
+    setLimit(
+        when (limit) {
+            TrackLevelMemoryLimit.Automatic -> null
+            is TrackLevelMemoryLimit.Chosen -> limit.megabytes
+        },
+    )
 }
 
 // What:     `fun deviceMemoryMegabytes(context)` returns the device's total memory in whole megabytes.

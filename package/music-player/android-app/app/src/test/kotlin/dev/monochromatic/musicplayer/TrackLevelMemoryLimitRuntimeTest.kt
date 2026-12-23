@@ -133,6 +133,19 @@ class TrackLevelMemoryLimitRuntimeTest {
         assertEquals("apply track level memory limit given=64 MB", lines[1])
     }
 
+    /** The applier hands the cache null for Automatic and the number of megabytes for a chosen size. */
+    @Test
+    fun theApplierHandsTheCacheWhatItWasGiven() {
+        /** Values the cache was handed, in order. */
+        val handed = mutableListOf<Int?>()
+        applyTrackLevelMemoryLimit(limit = TrackLevelMemoryLimit.Automatic, setLimit = { megabytes -> handed += megabytes })
+        applyTrackLevelMemoryLimit(
+            limit = TrackLevelMemoryLimit.Chosen(megabytes = 64),
+            setLimit = { megabytes -> handed += megabytes },
+        )
+        assertEquals(listOf(null, 64), handed)
+    }
+
     /** The application's warm-up applies the saved limit once at process start. */
     @Test
     fun theApplicationWarmUpAppliesTheSavedLimitOnceAtStart() {

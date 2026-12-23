@@ -17,6 +17,11 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { assertTrue } from "test";
 // ```
+import dev.monochromatic.musicplayer.core.automaticTrackLevelMemoryLimitMb
+import dev.monochromatic.musicplayer.core.deliverNewestMemoryLimit
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 // What:     `import org.junit.Test` marks the method as a JUnit case.
@@ -51,6 +56,9 @@ private const val MAX_AUTOMATIC_MEGABYTES: Int = 100
 
 /// Smallest allowed chosen memory limit in whole megabytes, matching `cache_budget::CAP_MIN`.
 private const val MIN_CHOSEN_MEGABYTES: Int = 1
+
+/** Longest the stand-in for the creating thread keeps the lock, so a call that waits for it fails instead of hanging. */
+private const val LOCK_HELD_AT_MOST_SECONDS: Long = 5L
 
 /// Host-JVM cases of the memory-limit sizes call.
 @RunWith(RobolectricTestRunner::class)
@@ -93,5 +101,64 @@ class TruePeakGainMemoryLimitTest {
             "largest size $largestMb MB must be at least the automatic $automaticMb MB and one MB",
             largestMb >= automaticMb && largestMb >= MIN_CHOSEN_MEGABYTES,
         )
+    }
+
+    /** Automatic as Settings shows it is the size the cache really takes, for this machine's own memory. */
+    @Test(timeout = 60_000)
+    fun settingsShowsTheAutomaticSizeTheCacheTakes() {
+        /** Automatic size and device memory in whole MB, as the native cache budget answers them. */
+        val (automaticMb: Int, deviceMemoryMb: Int) = TruePeakGain.memoryLimitSizesMegabytes()
+        assertEquals(automaticMb, automaticTrackLevelMemoryLimitMb(deviceMemoryMb = deviceMemoryMb))
+    }
+
+    /** A limit chosen while another thread creates the cache returns at once: creation holds this object's lock. */
+    @Test(timeout = 60_000)
+    fun aLimitDoesNotWaitForACacheThatIsBeingCreated() {
+        /** Opens once the other thread holds the lock. */
+        val held = CountDownLatch(1)
+        /** Lets the other thread give the lock back. */
+        val release = CountDownLatch(1)
+        /** Stands for the worker that creates the cache. */
+        val creator = Thread {
+            synchronized(TruePeakGain) {
+                held.countDown()
+                release.await(LOCK_HELD_AT_MOST_SECONDS, TimeUnit.SECONDS)
+            }
+        }
+        creator.start()
+        held.await()
+        TruePeakGain.setMemoryLimit(megabytes = null)
+        /** Whether the lock was still held when the call came back. */
+        val returnedWhileHeld: Boolean = creator.isAlive
+        release.countDown()
+        creator.join()
+        assertTrue("the limit waited for the lock that creating the cache holds", returnedWhileHeld)
+    }
+
+    /** A cache that opened under an older limit gets the newest one, also when it changes during the send. */
+    @Test
+    fun aLimitChosenDuringTheCreationReachesTheCache() {
+        /** Limit chosen last, which the first send changes once more. */
+        var newest = 32
+        /** Limits the cache was handed, in order. */
+        val sent = mutableListOf<Int>()
+        deliverNewestMemoryLimit(
+            openedWith = 0,
+            newest = { newest },
+            send = { limitMb ->
+                sent += limitMb
+                newest = 64
+            },
+        )
+        assertEquals(listOf(32, 64), sent)
+    }
+
+    /** A cache that opened under the newest limit is sent nothing. */
+    @Test
+    fun anUnchangedLimitIsNotSentAgain() {
+        /** Limits the cache was handed, in order. */
+        val sent = mutableListOf<Int>()
+        deliverNewestMemoryLimit(openedWith = 32, newest = { 32 }, send = { limitMb -> sent += limitMb })
+        assertEquals(emptyList<Int>(), sent)
     }
 }
