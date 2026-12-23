@@ -37,6 +37,11 @@ export type GcloudBootImageState = {
    Whether a stored image was refused and the plain family took over.
    */
   fellBackFromStoredImage: boolean;
+  /**
+   Whether the image is the system the caller asked for, so a refusal of it
+   fails the create and nothing else is started.
+   */
+  readonly keepImage?: boolean;
 };
 
 //endregion Shapes
@@ -50,6 +55,8 @@ export type GcloudBootImageState = {
 
  @param imageProject - project holding the image, when one is named
 
+ @param keepImage - whether no other image may take this one's place
+
  @returns the state, with no fallback recorded yet
 
  @example
@@ -60,11 +67,14 @@ export type GcloudBootImageState = {
 export function bootImageStateOf({
   image,
   imageProject,
+  keepImage = false,
 }: {
   readonly image?: string;
   readonly imageProject?: string;
+  readonly keepImage?: boolean;
 },): GcloudBootImageState {
   return {
+    keepImage,
     fellBackFromStoredImage: false,
     image: image ?? '',
     imageProject: imageProject ?? '',
@@ -112,7 +122,7 @@ export async function fallBackFromRefusedStoredImage({
 },): Promise<boolean> {
   if ((state.image === '') || (state.imageProject === ''))
     return false;
-  if (state.fellBackFromStoredImage)
+  if (state.fellBackFromStoredImage || (state.keepImage === true))
     return false;
   if (!isStoredImageRefusal({
     answer,

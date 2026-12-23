@@ -17,6 +17,7 @@ import {
   gcloudNetworkRoute,
   type GcloudNetworkRoute,
 } from './config.ts';
+import { labelListNamesCachyos, } from './cachyos-guest.ts';
 import { tryGcloudCreateOption, } from './create-attempt-option.ts';
 import { reportInterruptedGcloudCreate, } from './create-attempt-interrupted.ts';
 import type {
@@ -149,6 +150,7 @@ export async function runGcloudCreateAttempts({
   const bootImage = bootImageStateOf({
     ...((image === undefined) ? {} : { image, }),
     ...((imageProject === undefined) ? {} : { imageProject, }),
+    keepImage: labelListNamesCachyos(labels,),
   },);
   /**
    What the quota wait has done so far.
