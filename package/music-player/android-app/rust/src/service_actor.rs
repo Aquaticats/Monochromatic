@@ -77,6 +77,9 @@ mod selection;
 /// Filling and maintaining the in-memory table of track gains.
 #[path = "service_actor_gain_table.rs"]
 mod gain_table;
+/// Attempting finished folders' time locks while Android lists the library.
+#[path = "service_actor_folder_locks.rs"]
+mod folder_locks;
 
 /// Stable in-memory key for the dirty overlay (never persisted to disk).
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
@@ -217,6 +220,9 @@ pub(crate) struct ActorState {
     /// Count of failed save attempts during a memory-limit change in host tests.
     #[cfg(test)]
     pub(crate) memory_limit_save_failures: usize,
+    /// Count of finished folder lock attempts the actor ran in host tests.
+    #[cfg(test)]
+    pub(crate) folder_lock_attempts: usize,
 }
 
 /// Cache operations performed on the actor thread.
@@ -464,3 +470,7 @@ mod selection_tests;
 #[cfg(test)]
 #[path = "service_gain_table_tests.rs"]
 mod gain_table_tests;
+/// Host tests of the Android service's early folder time-lock attempts.
+#[cfg(test)]
+#[path = "service_folder_locks_tests.rs"]
+mod folder_lock_tests;

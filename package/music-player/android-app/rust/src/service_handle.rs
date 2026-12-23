@@ -25,6 +25,7 @@ use crate::service_views::ViewPayload;
 use crate::service_keystore::KeystoreSource;
 /// Import the queue and request types owned by the parent module.
 use super::{
+    FolderLockReport,
     Forget,
     Mutation,
     Read,
@@ -34,6 +35,12 @@ use super::{
     TruePeakService,
     Write,
 };
+
+/// Most unfinished folder reports waiting for an early lock attempt;
+/// older ones drop when the listing outpaces the
+/// actor,
+/// as the owner asked for the listing to stay fast and never hold the actor's other work.
+const MAX_PENDING_FOLDER_LOCK_REPORTS: usize = 64;
 
 /// Queue reads and mutations for the actor thread.
 impl TruePeakService {
@@ -132,6 +139,59 @@ impl TruePeakService {
             #[cfg(test)]
             opened_with_cap,
         };
+    }
+
+    /// What:
+    ///     `report_folder_locks` queues one finished folder's files for an early time-lock attempt and returns at once.
+    /// Why:
+    ///     The listing never waits for the cache actor,
+    ///     and a report costs nothing once the cache is open.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reportFolderLocks(folder: string[], files: Listed[]): boolean {
+    ///   if (this.isCacheOpen()) return true;
+    ///   const guard = this.state.lock();
+    ///   if (!guard.open || this.isCacheOpen()) return true;
+    ///   coalesceOrPush(guard.folderLocks, { folder, files });
+    ///   this.wake.notifyOne(); return false;
+    /// }
+    /// ```
+    pub(crate) fn report_folder_locks(
+        &self,
+        folder: Vec<String>,
+        files: Vec<PrivacyCacheListed>,
+    ) -> bool {
+        if self.shared.is_cache_open() {
+            return true;
+        }
+        let report = FolderLockReport {
+            folder,
+            files,
+        };
+        let mut guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !guard.open || self.shared.is_cache_open() {
+            return true;
+        }
+        if let Some(existing) = guard
+            .folder_locks
+            .iter_mut()
+            .find(|queued| return queued.folder == report.folder)
+        {
+            *existing = report;
+        } else {
+            if guard.folder_locks.len() >= MAX_PENDING_FOLDER_LOCK_REPORTS {
+                guard.folder_locks.pop_front();
+            }
+            guard.folder_locks.push_back(report);
+        }
+        drop(guard);
+        self.shared.wake.notify_one();
+        return false;
     }
 
     /// What:

@@ -21,6 +21,10 @@ use std::collections::VecDeque;
 /// Import the bounded reply channel sender used by queued requests.
 use std::sync::mpsc::SyncSender;
 /// Import synchronization primitives shared between the handle and actor thread.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 use std::sync::{
     Arc,
     Condvar,
@@ -248,6 +252,25 @@ pub(crate) struct Write {
     pub(crate) applied: Option<SyncSender<()>>,
 }
 
+/// What:
+///     `FolderLockReport` carries one finished folder's path components and files from the listing
+///     to the actor's early time-lock attempt.
+/// Why:
+///     The actor needs only names,
+///     sizes and times to try a folder's time locks without opening music.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderLockReport = { folder: string[]; files: PrivacyCacheListed[] };
+/// ```
+pub(crate) struct FolderLockReport {
+    /// Folder path components relative to the library unit;
+    /// empty means the unit root.
+    pub(crate) folder: Vec<String>,
+    /// Files the listing found in this folder.
+    pub(crate) files: Vec<PrivacyCacheListed>,
+}
+
 /// One removal writing a `Forgotten` tombstone for a track.
 pub(crate) struct Forget {
     /// Unit view the track belongs to.
@@ -287,6 +310,8 @@ pub(crate) struct QueueState {
     pub(crate) reads: VecDeque<Read>,
     /// Mutations waiting for the actor thread.
     pub(crate) writes: VecDeque<Mutation>,
+    /// Finished folder reports waiting for an early time-lock attempt.
+    pub(crate) folder_locks: VecDeque<FolderLockReport>,
     /// Whether the handle still accepts new work.
     pub(crate) open: bool,
 }
@@ -297,6 +322,9 @@ pub(crate) struct SharedQueues {
     pub(crate) state: Mutex<QueueState>,
     /// Wakeup signal for the actor thread.
     pub(crate) wake: Condvar,
+    /// Whether the actor last reported the cache unlocked;
+    /// read lock-free by the JNI handle.
+    pub(crate) cache_open: AtomicBool,
 }
 
 /// Shared queue construction and worker answer delivery.
@@ -315,9 +343,11 @@ impl SharedQueues {
             state: Mutex::new(QueueState {
                 reads: VecDeque::new(),
                 writes: VecDeque::new(),
+                folder_locks: VecDeque::new(),
                 open: true,
             }),
             wake: Condvar::new(),
+            cache_open: AtomicBool::new(false),
         };
     }
 
@@ -341,6 +371,50 @@ impl SharedQueues {
         guard.reads.push_back(read);
         self.wake.notify_one();
     }
+
+    /// What:
+    ///     `is_cache_open` reports whether the last actor step left the cache unlocked.
+    /// Why:
+    ///     A folder report then costs nothing,
+    ///     and the JNI entry can answer before reading arrays.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isCacheOpen(): boolean { return this.cacheOpen.load(); }
+    /// ```
+    pub(crate) fn is_cache_open(&self) -> bool {
+        return self.cache_open.load(Ordering::Acquire);
+    }
+
+    /// What:
+    ///     `set_cache_open` records the actor's unlocked state and drops queued folder reports when a lock opens.
+    /// Why:
+    ///     Reports queued during the listing must not be tried once the cache already opened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setCacheOpen(open: boolean): void {
+    ///   if (open && !this.cacheOpen.swap(true)) { lock(this.state).folderLocks.clear(); }
+    ///   else if (!open) this.cacheOpen.store(false);
+    /// }
+    /// ```
+    pub(crate) fn set_cache_open(
+        &self,
+        open: bool,
+    ) {
+        if open {
+            let was_open: bool = self.cache_open.swap(true, Ordering::AcqRel);
+            if !was_open {
+                let mut guard = self
+                    .state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                guard.folder_locks.clear();
+            }
+            return;
+        }
+        self.cache_open.store(false, Ordering::Release);
+    }
 }
 
 /// Handle Kotlin holds as a `jlong` (`Arc<SharedQueues>` is `Send + Sync`).
@@ -362,6 +436,20 @@ pub struct TruePeakService {
 
 /// Read one track's saved gain from the table without waiting for the actor thread.
 impl TruePeakService {
+    /// What:
+    ///     `is_cache_open` answers whether the actor last left the cache unlocked,
+    ///     without waiting.
+    /// Why:
+    ///     A folder report can then return at once without reading its arrays or queueing a message.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isCacheOpen(): boolean { return this.shared.isCacheOpen(); }
+    /// ```
+    pub(crate) fn is_cache_open(&self) -> bool {
+        return self.shared.is_cache_open();
+    }
+
     /// What:
     ///     `pub(crate) fn gain_of_track(&self, address: &str) -> Option<f32>` reads the saved gain for one
     ///     track address from the table snapshot.

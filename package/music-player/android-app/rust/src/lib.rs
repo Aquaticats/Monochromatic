@@ -351,6 +351,19 @@ mod service_actor;
 #[cfg(target_os = "android")]
 mod service_jni;
 /// What:
+///      `mod service_folder_locks_jni;` declares the JNI entry that hands a finished folder's files
+///      to the cache actor for an early time-lock attempt during the library listing.
+/// Why:
+///       Kotlin reports each finished folder without waiting,
+///      and the entry lives beside the other service entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceFolderLocksJni from "./service_folder_locks_jni";
+/// ```
+#[cfg(target_os = "android")]
+mod service_folder_locks_jni;
+/// What:
 ///      `mod service_jni_support;` declares the shared helpers for the service JNI entries
 ///           (`service_jni_support.rs`).
 ///  It adapts a borrowed Android file descriptor to `ReadAt`,

@@ -501,6 +501,8 @@ object SafTreeSource {
          * source and use.
          */
         val tracks: MutableList<Track> = mutableListOf()
+        /** Session that reports each finished folder's files for an early time-lock attempt. */
+        val folderLocks: FolderLockSession = FolderLockReporter.startSession()
 
         // What:     `while (pending.isNotEmpty()) { ... }` loops while the work stack still
         //           has frames. `isNotEmpty()` is the `List`/deque predicate (true when
@@ -580,6 +582,7 @@ object SafTreeSource {
                 tracks = tracks,
                 onBatch = onBatch,
                 gate = gate,
+                folderLocks = folderLocks,
             )
         }
 
@@ -761,9 +764,29 @@ object SafTreeSource {
         // gate: LibraryDeltaGate<Track>,
         // ```
         gate: LibraryDeltaGate<Track>,
+        // What:     `folderLocks: FolderLockSession` carries this scan's folder-lock report
+        //           handle shared by every directory of the walk.
+        // Why:      One session accumulates files per folder name across the whole scan and stops
+        //           asking once a lock opens or the scan is superseded.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folderLocks: FolderLockSession,
+        // ```
+        folderLocks: FolderLockSession,
     ) {
         /** Parent folder name for files directly under the picked folder root. */
         val rootFolderName: String = treeFolderNameOf(treeUri)
+        /** Folder name this directory's own files carry in their lock records. */
+        val folderName: String = if (frame.prefix.isEmpty()) {
+            rootFolderName
+        } else {
+            frame.prefix.substringAfterLast('/')
+        }
+        /** Audio files of this directory, collected for the folder lock report when the query ends. */
+        val folderFiles: MutableList<FolderLockFile> = mutableListOf()
+        /** Whether any file of this directory carries a fraction of a second in its modification time. */
+        var hasFractionalTime: Boolean = false
         // What:     `val childrenUri: Uri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri,
         //           frame.documentId)`
         //           declares a read-only `Uri` local `childrenUri`. The helper builds the
@@ -977,6 +1000,18 @@ object SafTreeSource {
                         // ```
                         pending.addLast(Frame(documentId = child.id, prefix = childPath))
                     } else if (isAudioFile(child.name)) {
+                        if (!FolderLockReporter.isCacheOpen()) {
+                            /** This audio file's name, size and time for its folder's early lock attempt. */
+                            val lockFile: FolderLockFile = FolderLockFile(
+                                name = child.name,
+                                size = child.size,
+                                mtimeNs = child.modifiedMs * NANOS_PER_MILLI,
+                            )
+                            folderFiles.add(lockFile)
+                            if (lockFile.wholeSecond().mtimeNs != lockFile.mtimeNs) {
+                                hasFractionalTime = true
+                            }
+                        }
                         // What:     `val documentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri,
                         //           childId)`
                         //           builds the playable per-document URI from the OPAQUE document
@@ -1047,6 +1082,12 @@ object SafTreeSource {
                         // ```
                         emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)
                     }
+                }
+            }
+            if (folderFiles.isNotEmpty()) {
+                folderLocks.recordFolder(folderName, folderFiles)
+                if (hasFractionalTime && !FolderLockReporter.isCacheOpen()) {
+                    folderLocks.recordFolder(folderName, folderFiles.map { file -> file.wholeSecond() })
                 }
             }
         } catch (cancellation: CancellationException) {
