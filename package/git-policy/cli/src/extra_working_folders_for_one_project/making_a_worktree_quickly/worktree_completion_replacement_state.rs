@@ -17,6 +17,13 @@
 
 /// Diagnostics.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The plain-file reader that opens without blocking and refuses anything but a regular file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainFile } from './waiting/.../plain_file';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// The extended attributes a file carries outside its bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -289,15 +296,19 @@ pub(crate) fn displaced_is_the_checked_file(
     if !actual.same_as(kept) {
         return false;
     }
-    // What: Whether the displaced bytes are the exact input the inspection read.
-    // Why:  The check catches a same-size write whose time the filesystem kept coarse.
+    // What: Whether the displaced bytes are the exact input the inspection read,
+    // read through the non-blocking plain-file reader no longer than that input.
+    // Why:  The check catches a same-size write whose time the filesystem kept coarse,
+    // and a named pipe swapped in at the temporary name must not hold it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (original !== undefined && !equal(readFileSync(prepared), original)) return false;
+    // const found = original === undefined ? undefined : readPlainFile(prepared, BigInt(original.length));
+    // if (original !== undefined && (found === undefined || !equal(found, original))) return false;
     // ```
     if let Some(expected) = original {
-        let Ok(found) = std::fs::read(prepared) else {
+        let limit: u64 = expected.len() as u64;
+        let Ok(found) = read_plain_file(prepared, limit) else {
             return false;
         };
         if found.as_slice() != expected {
@@ -337,7 +348,18 @@ pub(crate) fn prepared_is_our_replacement(
     if !actual.same_as(kept) {
         return false;
     }
-    let Ok(found) = std::fs::read(prepared) else {
+    // What: Read the exchanged temporary through the non-blocking plain-file reader,
+    // no longer than this call's replacement.
+    // Why:  A named pipe at the temporary name must not hold the removal,
+    // and a longer file cannot be the replacement this call wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = readPlainFile(prepared, BigInt(bytes.length));
+    // return found !== undefined && equal(found, bytes);
+    // ```
+    let limit: u64 = bytes.len() as u64;
+    let Ok(found) = read_plain_file(prepared, limit) else {
         return false;
     };
     return found.as_slice() == bytes;
