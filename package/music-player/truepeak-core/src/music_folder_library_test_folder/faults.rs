@@ -81,7 +81,7 @@ pub(crate) enum Fault {
 /// ```ts
 /// type Faults = { list: Fault[]; kind: string; rawOs?: number };
 /// ```
-pub(super) struct Faults {
+pub(crate) struct Faults {
     /// The faults still waiting,
     /// in the order the test armed them.
     list: Vec<Fault>,
