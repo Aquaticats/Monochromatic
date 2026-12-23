@@ -320,6 +320,15 @@ fn a_staged_next_track_keeps_its_gain_when_the_previous_tracks_measurement_arriv
             decision: test_decision(0.35),
         })
         .expect("the previous measurement channel should stay open");
+    // What:     Drop the request for the peak to show, which the start above sent to the cache actor.
+    // Why:      Its answer counts as work in `poll_pending_peak` and lands whenever the actor gets to it;
+    //           only the previous track's measurement is under test here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller.pendingStartDecision = null;
+    // ```
+    controller.pending_start_decision = None;
     assert!(!controller.poll_pending_peak());
     assert!(approx_eq(controller.gain_change.current_gain(), 0.8));
     assert!(approx_eq(controller.gain_change.target_gain(), 0.8));
