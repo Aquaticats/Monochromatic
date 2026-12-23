@@ -410,6 +410,46 @@ await describe({
           },
         },),
         it({
+          name: 'keeps a selection whose heavy packages sort together within a quarter of the mean',
+          fn: async () => {
+            const selection: readonly string[] = [
+              'package/codex-plugin/bash-limit',
+              'package/dependency-catalog/core-native',
+              'package/file-enforcer/cli',
+              'package/file-manager/variant-gtk-sticky',
+              'package/file-manager/variant-qt',
+              'package/fy/cli-rust',
+              'package/git-policy/cli.e2e',
+              'package/ide/app',
+              'package/linter/monochromatic-lint',
+              'package/music-player/desktop-app',
+              'package/mutation-test/cli-cargo-mutants',
+              'package/parallel-work-within-a-budget/core-rust',
+              'package/pnpm-shadow/cli',
+              'package/search-shadow/cli',
+              'package/windows-firewall/windows-service',
+              'package/zfs/request-to-openzfs-kernel-device',
+            ];
+            const packages = selection.join(' ',);
+            const shards = closureShardCountOf({ packages, },);
+            const parts = Array.from({ length: shards, }, function partAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total: shards, }, },);
+            },);
+            const estimates = parts.map(function estimateOf(part: readonly string[],) {
+              return part.reduce(function addFolder(sum: number, folder: string,) {
+                return sum + closurePackageMillisecondsOf({ folder, },);
+              }, 0,);
+            },);
+            const total = estimates.reduce(function add(sum: number, estimate: number,) {
+              return sum + estimate;
+            }, 0,);
+            const mean = total / shards;
+            for (const estimate of estimates) {
+              expect(estimate,).toBeLessThanOrEqual(mean * 1.25,);
+            }
+          },
+        },),
+        it({
           name: 'estimates a measured folder from the measured table and any other folder at the small-package default',
           fn: async () => {
             expect(closurePackageMillisecondsOf({ folder: 'package/unmeasured/core', },),).toBe(
