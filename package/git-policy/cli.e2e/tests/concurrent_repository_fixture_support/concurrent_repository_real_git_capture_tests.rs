@@ -70,7 +70,9 @@ use git_policy_cli_e2e::concurrent_repository_model::path_text;
 
 /// Import production real-Git execution and configuration helpers.
 /// What:
-///     `RealGitTarget`, `configure`, `git_arguments` and `real_git` are the behavior under test.
+///     `RealGitTarget`,
+/// `configure`,
+/// `git_arguments` and `real_git` are the behavior under test.
 /// Why:
 ///     The captured cases exercise these exact public functions.
 ///
@@ -96,6 +98,7 @@ use git_policy_cli_e2e::concurrent_repository_real_git::{
 /// const SYSTEM_GIT_DIRECTORY = '/usr/bin';
 /// ```
 use git_policy_cli_e2e::concurrent_repository_fixture::SYSTEM_GIT_DIRECTORY;
+use git_policy_cli_e2e::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 /// Import the sorted environment map type.
 /// What:
@@ -254,10 +257,12 @@ async fn real_git_and_configure_match_every_captured_case() {
                 .await
                 .expect_err("a non-repository working directory is rejected");
                 assert_eq!(
-                    normalize_text(&error, root),
-                    case["error"]["message"]
-                        .as_str()
-                        .expect("captured cwd error message"),
+                    normalize_git_not_a_repository_sentence(normalize_text(&error, root).as_str()),
+                    normalize_git_not_a_repository_sentence(
+                        case["error"]["message"]
+                            .as_str()
+                            .expect("captured cwd error message")
+                    ),
                     "cwd-override matches the capture"
                 );
             }
@@ -271,10 +276,12 @@ async fn real_git_and_configure_match_every_captured_case() {
                 .await
                 .expect_err("a non-zero Git exit is rejected");
                 assert_eq!(
-                    normalize_text(&error, root),
-                    case["error"]["message"]
-                        .as_str()
-                        .expect("captured nonzero error message"),
+                    normalize_git_not_a_repository_sentence(normalize_text(&error, root).as_str()),
+                    normalize_git_not_a_repository_sentence(
+                        case["error"]["message"]
+                            .as_str()
+                            .expect("captured nonzero error message")
+                    ),
                     "nonzero-exit-is-rejected matches the capture"
                 );
             }
@@ -317,10 +324,12 @@ async fn real_git_and_configure_match_every_captured_case() {
                     .await
                     .expect_err("an invalid config key is rejected");
                 assert_eq!(
-                    normalize_text(&error, root),
-                    case["error"]["message"]
-                        .as_str()
-                        .expect("captured invalid key message"),
+                    normalize_git_not_a_repository_sentence(normalize_text(&error, root).as_str()),
+                    normalize_git_not_a_repository_sentence(
+                        case["error"]["message"]
+                            .as_str()
+                            .expect("captured invalid key message")
+                    ),
                     "configure-invalid-key-is-rejected matches the capture"
                 );
             }

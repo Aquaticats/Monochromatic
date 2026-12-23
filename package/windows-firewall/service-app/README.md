@@ -287,7 +287,10 @@ Install and takeover then put the untrusted record and folder aside with adminis
 like `repair_data_folder` does with old entries,
 and setup goes on.
 `takeover-plan` prints JSON counts and kept reasons without changing anything.
-It sets `unfinished: true` when the trusted record of an earlier take-over has not reached done or a finished rollback.
+It sets `unfinished: true` when the trusted record of an earlier take-over has not reached done or a finished rollback,
+so a done record whose marker is not final is still unfinished.
+It sets `rolling_back: true` when the record says the older version is being put back;
+the plan command returns that plan normally instead of an error.
 It refuses an installed `wfwc` service that runs another program,
 naming that program in one problem.
 It refuses an older watch list or data folder that is a link or junction,
@@ -344,7 +347,10 @@ Rule progress prints values such as `adding 0 of N rules`,
 `added 100 of N rules`,
 `removing 0 of N rules`,
 `removed 100 of N rules` and the final counts.
-`--pause-at-phase <phase>` exists only in a build with Cargo feature `test-hooks` and is absent from normal builds.
+The service prints the rules step line before its rule counts;
+a resumed rules step stays in that same step.
+`--pause-at-phase <phase>` exists only in a build with Cargo feature `test-hooks` and is absent from normal builds;
+`--pause-at-phase done` stops after the done record is written and before the final marker is written.
 
 Each older folder becomes one answer with the same action when the watch is enabled,
 recursive,
@@ -396,7 +402,12 @@ While the older version's place is being taken the program folder carries `wfwc.
 After the record says `done` the marker changes to `design-g` through a temporary file;
 a cut in between leaves an unfinished record and the take-over text,
 and `takeover-plan` reports a done record as unfinished while the marker is not final.
-A rollback moves the marker and its temporary file aside with the other new files.
+The temporary file replaces the existing marker by rename without deleting the old marker first,
+so a cut leaves one of the two texts.
+A rollback attempts the take-over marker before its record says `rolling_back`
+and ignores a marker that cannot be written,
+because putting the older version back matters more than the marker hint;
+a finished rollback moves the marker and its temporary file aside with the other new files.
 Setup looks at `takeover-plan` only for the take-over marker text,
 so a healthy install never starts a second program.
 
@@ -422,9 +433,10 @@ A killed rollback resumes on the next `takeover-rollback` or `takeover`.
   The confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw,
   and `wfwc` runs `takeover --yes --progress json` in the same raised setup run.
 - Roll back with `wfwc-svc.exe takeover-rollback --yes --progress json`,
-  ending its JSON progress lines with an `ending` line whose `ending` is `rolled_back`.
+  ending its JSON progress lines with an `ending` line whose `ending` is `rolled_back`
+  and whose `old_service_was_running` says whether the old service ran before the take-over.
 - A plan command example is
-  `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"unfinished":false,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
+  `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"unfinished":false,"rolling_back":false,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
 
 The pure decision modules compile and run their branch tests on Linux:
 

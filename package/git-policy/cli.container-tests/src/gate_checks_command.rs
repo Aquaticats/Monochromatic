@@ -5,8 +5,7 @@
 //!  Gate commands start `systemd-run` and other programs without a shell,
 //!  give each a deadline and quote only the last lines a failed step printed.
 //!  Captured from `runGateCommand`,
-//!  `runGateCommandOrThrow` and `stepNameOf`
-//!  in `package/git-policy/cli/bin/native-gate-run.ts`.
+//!  `runGateCommandOrThrow` and `stepNameOf` in `package/git-policy/cli/bin/native-gate-run.ts`.
 //!  Program control comes from `monochromatic-starting-and-watching-programs`.
 //!
 //! In TS you'd write (pseudocode):

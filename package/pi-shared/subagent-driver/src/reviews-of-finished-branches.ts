@@ -18,15 +18,23 @@ import {
   entryLineOf,
   type StartedEntry,
 } from './batch-list.ts';
+import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
+import {
+  LAUNCHER_OPTION_NAMES,
+  REVIEWING_MODEL,
+  REVIEWING_PROVIDER,
+  REVIEW_TURN_CAP,
+  REVIEW_WALL_SECONDS,
+  optionWordsOf,
+} from './run-settings-of-one-run.ts';
 import { rangeOfABranch, } from './material-of-a-review.ts';
 import {
   branchOfAReview,
   changeNameOfBranch,
-  REVIEWING_MODEL,
-  REVIEWING_PROVIDER,
   runNameOfAReview,
 } from './reviewer-of-a-change.ts';
-import { TURN_CAP_MARGIN, } from './turn-cap-of-finished-runs.ts';
 
 /**
  Seconds a review's start keeps asking for a slot, which is the scratch starter's own six hours: a review takes one slot of the
@@ -35,24 +43,11 @@ import { TURN_CAP_MARGIN, } from './turn-cap-of-finished-runs.ts';
  */
 export const REVIEW_START_DEADLINE_SECONDS = 21_600;
 
-/**
- Seconds a review may last, which is what the scratch starter gave one: a review reads a whole change in full, builds it and
- runs its reproductions, so it lasts longer than the fix it reviews.
- */
-export const REVIEW_WALL_SECONDS = 14_400;
-
-/**
- The longest a review of a finished branch has used, in turns, read on 2026-11-11 from the `turns` of every review run's
- `summary.json` under the coordinator's runs folder: 226 review runs held one, 172 of them ended on their own terms, and those
- used 3 to 156 turns with a median of 51 and 147, 153 and 156 at the top. The 28 reviews measured earlier that day ended at 16 to
- 37 turns, which is why a cap of 47 cut two reviews off mid-reading: they were not the long ones.
- */
-export const LONGEST_MEASURED_REVIEW_TURNS = 156;
-
-/**
- How many model turns a review may start.
- */
-export const REVIEW_TURN_CAP: number = Math.ceil(LONGEST_MEASURED_REVIEW_TURNS * TURN_CAP_MARGIN);
+export {
+  LONGEST_MEASURED_REVIEW_TURNS,
+  REVIEW_TURN_CAP,
+  REVIEW_WALL_SECONDS,
+} from './run-settings-of-one-run.ts';
 
 /**
  One start with the review it read, kept together so no lookup can come up short.
@@ -200,23 +195,59 @@ export function retryWordsOfAReview({
   readonly runsFolder: string;
   readonly checkoutFolder: string;
 }): readonly string[] {
+  /**
+   The run's name, which names its unit and run folder.
+   */
+  const name = runNameOfAReview({ review, },);
+  /**
+   The branch the review's work goes on.
+   */
+  const branch = branchOfAReview({ review, },);
+  checkRunSettings({
+    values: {
+      name,
+      branch,
+      base: commit,
+      promptFile: briefFile,
+      cpuPercent: BATCH_DEFAULT_CPU_PERCENT,
+      memory: BATCH_DEFAULT_MEMORY,
+      taskCount: BATCH_DEFAULT_TASK_COUNT,
+      wallSeconds: REVIEW_WALL_SECONDS,
+      turnCap: REVIEW_TURN_CAP,
+      provider: REVIEWING_PROVIDER,
+      model: REVIEWING_MODEL,
+      runsFolder,
+      checkoutFolder,
+    },
+    errorOf: Error,
+  },);
   return [
-    `--deadline-seconds=${String(REVIEW_START_DEADLINE_SECONDS,)}`,
-    `--period-seconds=${String(BATCH_RETRY_PERIOD_SECONDS,)}`,
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        deadlineSeconds: REVIEW_START_DEADLINE_SECONDS,
+        periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
+      },
+    },),
     '--',
-    `--checkout-folder=${checkoutFolder}`,
-    `--runs-folder=${runsFolder}`,
-    `--name=${runNameOfAReview({ review, },)}`,
-    `--branch=${branchOfAReview({ review, },)}`,
-    `--base=${commit}`,
-    `--prompt=${briefFile}`,
-    `--cpu-percent=${String(BATCH_DEFAULT_CPU_PERCENT,)}`,
-    `--memory=${BATCH_DEFAULT_MEMORY}`,
-    `--tasks=${String(BATCH_DEFAULT_TASK_COUNT,)}`,
-    `--wall=${String(REVIEW_WALL_SECONDS,)}`,
-    `--turn-cap=${String(REVIEW_TURN_CAP,)}`,
-    `--provider=${REVIEWING_PROVIDER}`,
-    `--model=${REVIEWING_MODEL}`,
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        checkoutFolder,
+        runsFolder,
+        name,
+        branch,
+        base: commit,
+        promptFile: briefFile,
+        cpuPercent: BATCH_DEFAULT_CPU_PERCENT,
+        memory: BATCH_DEFAULT_MEMORY,
+        taskCount: BATCH_DEFAULT_TASK_COUNT,
+        wallSeconds: REVIEW_WALL_SECONDS,
+        turnCap: REVIEW_TURN_CAP,
+        provider: REVIEWING_PROVIDER,
+        model: REVIEWING_MODEL,
+      },
+    },),
   ];
 }
 

@@ -126,8 +126,10 @@ the test that loads `before-enter` beside the PowerShell hook is ignored until `
 
 The owner answered on 2026-12-21
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-sections "How the owner tries async-prompt, and the two libraries it builds on"
-and "Where async-prompt keeps its files on Windows, and what a slow segment shows"):
+sections "How the owner tries async-prompt,
+and the two libraries it builds on"
+and "Where async-prompt keeps its files on Windows,
+and what a slow segment shows"):
 an alpha release installed as `before-enter` is,
 `windows` for the job object,
 `alacritty_terminal` for the screen tests,
@@ -141,7 +143,8 @@ the adoption records of `alacritty_terminal` and `windows` (`package/async-promp
 the release wiring,
 the Windows folders for configuration and state,
 the worker's job object on Windows
-(the crate builds for Windows; a guest test ended a child and a grandchild both ways),
+(the crate builds for Windows;
+a guest test ended a child and a grandchild both ways),
 screen tests on `alacritty_terminal` for bash,
 zsh,
 fish and PowerShell on Linux that wait for the whole frame they assert,
@@ -157,7 +160,9 @@ The shell names read `ba`,
 `fi` and `pw`,
 and the clock and durations have no `at ` or `took `
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section "What the prompt says for each shell, the clock and durations, and how the masked account reads").
+section "What the prompt says for each shell,
+the clock and durations,
+and how the masked account reads").
 `release.wait` refuses a run that is not a release run.
 `before-enter` templates gained `${len:name}` (commit `1cca181e23f`).
 
@@ -167,12 +172,14 @@ with every fix above and the `b*(xN)m` mask;
 in a real interactive bash with a throwaway home its account showed as `b*(x21)m` for a 23-character address.
 `before-enter` `0.1.0-alpha.11` is installed with `${len:name}`.
 A publish run refuses a commit whose crate changed after the version bump
-(`package/crate-release/cli/README.md`, the paragraph on paths the release depends on),
+(`package/crate-release/cli/README.md`,
+the paragraph on paths the release depends on),
 so async-prompt merges wait until a publish run has checked out its commit.
 
 The masked account reads `b*(xN)m` through the template token `${len:name}`,
 in async-prompt and `before-enter` alike
-(owner answers, section "How the configuration writes the count in the masked account";
+(owner answers,
+section "How the configuration writes the count in the masked account";
 research in `doc/planning/a-regex-replacement-that-writes-a-match-length-for-the-account-mask.md`).
 The Windows worker and the PowerShell hook on Windows are merged
 (8 screen tests through a pseudo console passed in a Windows guest):
@@ -204,17 +211,45 @@ Keep system services running.
 
 ## Next
 
-- `0.1.0-alpha.8` is installed (2026-12-21):
-  one space between things,
-  wrapping instead of `…`,
-  rows inserted for late results,
-  the worker erasing a row before writing it,
-  and `❯ ` keeping its space.
-  The owner confirmed in OdyTTY on 2026-12-21:
-  "The clock works now."
+- `0.1.0-alpha.11` is installed (2026-12-23),
+  with every accepted finding of the `0.1.0-alpha.8` review fixed
+  ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
+  It draws correctly in OdyTTY in a headless nested session;
+  the owner's check by hand is still open.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
+- No routine check runs the package's tests on Windows;
+  only its lint compiles them there.
+  The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
+- Releases are to carry Windows archives that a person places by hand
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section "How async-prompt reaches Windows,
+  and the check by hand"):
+  in progress on branch `feat/async-prompt-cli-windows-downloads`.
+- No routine check runs the package's tests on Windows;
+  only its lint compiles them there.
+  The owner used `0.1.0-alpha.10` in OdyTTY on 2026-12-23 and answered "Looks right".
+- From `0.1.0-alpha.11` releases carry Windows `.zip` archives that a person places by hand
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section "How async-prompt reaches Windows,
+  and the check by hand").
+  The published x86-64 program passed the interactive PowerShell tests in a Windows guest.
+  The package's tests passed once on GitHub's ARM64 Windows runner on 2026-12-23,
+  on a temporary branch;
+  no release job runs them.
+  Windows needs PowerShell 7;
+  the owner declined support for Windows PowerShell 5.1.
+- No routine check runs the package's tests on Windows;
+  only its lint compiles them there.
+  Run them natively in an `mvm` Windows guest before relying on a Windows change:
+  [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
+- The PowerShell tests wait about ten seconds for a first prompt and fail when the run is starved of CPU
+  (2026-12-23:
+  capped at eight of thirty CPUs on a host with a load average near 100;
+  all passed near 55).
+  Size the test unit's `CPUQuota` near the host's CPU count.
+  A first prompt costs about 0.6 to 2.6 CPU seconds with the hook against 0.3 without it.
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.

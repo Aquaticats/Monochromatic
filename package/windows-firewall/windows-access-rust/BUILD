@@ -1,6 +1,7 @@
 # Pants task definitions for this package.
-# Windows only. This repository's host cannot link Windows programs, so `build` type-checks for Windows
-# and there is no `test` task: build and test on Windows (see README.md).
+# This repository's host cannot link Windows programs, so `build` type-checks for Windows.
+# `test` runs what is decided without Windows;
+# the tests that ask Windows are built and run there (see README.md).
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 
@@ -144,6 +145,23 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/windows-firewall/windows-access-rust:test
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="test",
+    runnable="//:cargo",
+    args=["nextest", "run", "--locked"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "src/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../rule-core-rust/Cargo.lock", "../rule-core-rust/Cargo.toml", "../rule-core-rust/LICENSES/**", "../rule-core-rust/README.md", "../rule-core-rust/src/**"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,

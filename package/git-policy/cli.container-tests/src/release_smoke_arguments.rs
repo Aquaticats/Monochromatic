@@ -1,12 +1,9 @@
 //! What:
-//!  Reads the one path the release smoke command was handed and which way in
-//!  named it,
+//!  Reads the one path the release smoke command was handed and which way in named it,
 //!  refusing every misuse before any build is read.
 //! Why:
-//!  `--binary` names the built executable and `--archive` names a release
-//!  archive;
-//!  exactly one way in is allowed and `--version` may be given at
-//!  most once,
+//!  `--binary` names the built executable and `--archive` names a release archive;
+//!  exactly one way in is allowed and `--version` may be given at most once,
 //!  so a call always answers about one build.
 //!
 //! In TS you'd write (pseudocode):
@@ -21,8 +18,7 @@
 ///  not constructed here.
 /// Why:
 ///  Every parse refusal is a `NativeReleaseSmokeUsageError`,
-///  which this port
-///  represents as `ReleaseSmokeError::misuse`.
+///  which this port represents as `ReleaseSmokeError::misuse`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,8 +32,7 @@ use crate::release_smoke_error::ReleaseSmokeError;
 ///  which this command disables because the TypeScript has no help option.
 /// Why:
 ///  The TypeScript diagnostics are the user-facing contract,
-///  while clap's raw
-///  message uses different wording.
+///  while clap's raw message uses different wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,12 +43,10 @@ use clap::error::ErrorKind;
 ///  Imports clap's `Parser` trait and `ArgAction` so the declared fields become
 ///  a parser that collects repeated occurrences instead of rejecting them.
 ///  `ArgAction::Append` is the sibling of `Set`,
-///  which keeps only the last
-///  occurrence and would hide a repeated option.
+///  which keeps only the last occurrence and would hide a repeated option.
 /// Why:
 ///  The repository's chosen flag parser is clap;
-///  using `Append` lets this module
-///  apply the TypeScript rule that a repeated way in or version is a misuse
+///  using `Append` lets this module apply the TypeScript rule that a repeated way in or version is a misuse
 ///  with its exact sentence.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,8 +59,7 @@ use clap::{
 };
 
 /// What:
-///  `BINARY_OPTION` is the long option naming an executable built by the
-///  release job.
+///  `BINARY_OPTION` is the long option naming an executable built by the release job.
 /// Why:
 ///  Both parsing and the misuse sentences must spell the option identically.
 ///
@@ -90,8 +82,7 @@ const BINARY_OPTION: &str = "--binary";
 const ARCHIVE_OPTION: &str = "--archive";
 
 /// What:
-///  `VERSION_OPTION` is the long option naming the release this build must
-///  report.
+///  `VERSION_OPTION` is the long option naming the release this build must report.
 /// Why:
 ///  The root-mode routes compare this value,
 ///  and its name appears in refusals.
@@ -105,8 +96,7 @@ const VERSION_OPTION: &str = "--version";
 /// What:
 ///  `USAGE` is the one usage sentence every command-line refusal appends.
 ///  Its sibling form would be clap's auto-generated usage,
-///  which names the
-///  Rust example binary instead of the TypeScript program in captured logs.
+///  which names the Rust example binary instead of the TypeScript program in captured logs.
 /// Why:
 ///  The captured rejection cases quote this exact line,
 ///  including its `native-release-smoke.ts` program name.
@@ -116,16 +106,14 @@ const VERSION_OPTION: &str = "--version";
 /// const usage = 'usage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]';
 /// ```
 const USAGE: &str =
-    "usage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]";
+    "usage: release_smoke (--binary <path> | --archive <path>) [--version <release>]";
 
 /// What:
-///  `SmokeInputKind` says whether the one path named a built executable or a
-///  release archive.
+///  `SmokeInputKind` says whether the one path named a built executable or a release archive.
 ///  Its sibling shape is two separate option booleans,
 ///  which could both be set.
 /// Why:
-///  The top-level command branches once on this typed kind to run the binary
-///  directly or unpack the archive first.
+///  The top-level command branches once on this typed kind to run the binary directly or unpack the archive first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,16 +130,12 @@ pub enum SmokeInputKind {
 /// What:
 ///  `SmokeInput` is the one input path,
 ///  its way in,
-///  and the optional release
-///  version the binary must report.
-///  `String` owns the arguments parsed from the command line instead of
-///  borrowing a temporary `&str`,
-///  and `Option<String>` records the absent
-///  version as a typed absence rather than an empty string.
+///  and the optional release version the binary must report.
+///  `String` owns the arguments parsed from the command line instead of borrowing a temporary `&str`,
+///  and `Option<String>` records the absent version as a typed absence rather than an empty string.
 /// Why:
 ///  The command line outlives parsing,
-///  and the archive and route checks both
-///  need the path and the expected version.
+///  and the archive and route checks both need the path and the expected version.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +157,7 @@ pub struct SmokeInput {
 ///  `ReleaseSmokeArguments` is the clap grammar this command accepts:
 ///  repeatable `--binary`,
 ///  `--archive` and `--version` values plus a trailing
-///  positional list kept only so the post-parse check can report the first
-///  bare word with the TypeScript sentence.
+///  positional list kept only so the post-parse check can report the first bare word with the TypeScript sentence.
 ///  `Vec<String>` keeps every occurrence instead of a single `String`,
 ///  so a repeated option is detected rather than silently overwritten.
 /// Why:
@@ -194,7 +177,7 @@ pub struct SmokeInput {
 /// ```
 #[derive(Debug, Parser)]
 #[command(
-    name = "native-release-smoke.ts",
+    name = "release_smoke",
     disable_help_flag = true,
     disable_version_flag = true
 )]
@@ -218,8 +201,7 @@ struct ReleaseSmokeArguments {
 }
 
 /// What:
-///  `usage_refusal` builds a misuse whose first line is `first_line` followed
-///  by the shared usage sentence.
+///  `usage_refusal` builds a misuse whose first line is `first_line` followed by the shared usage sentence.
 ///  The sibling shape would embed `USAGE` at each call site and risk drift.
 /// Why:
 ///  Every captured command-line refusal ends with the same usage text.
@@ -244,8 +226,7 @@ fn usage_refusal(first_line: &str) -> ReleaseSmokeError {
 ///  unless it is a lone `-` or was supplied with `=`.
 /// Why:
 ///  The captured TypeScript rejects `--binary -a`,
-///  `--binary --archive` and
-///  `--binary --` as ambiguous for that option before parsing anything else.
+///  `--binary --archive` and `--binary --` as ambiguous for that option before parsing anything else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -322,12 +303,10 @@ fn ambiguous_refusal(option: &str) -> ReleaseSmokeError {
 ///  `invalid_argument_name` reads clap's invalid-argument context as the bare
 ///  option or word for a TypeScript diagnostic.
 ///  `&str` borrows the context text;
-///  the sibling `String` would copy it only to
-///  print it right away.
+///  the sibling `String` would copy it only to print it right away.
 /// Why:
 ///  Clap reports unknown and missing arguments by context,
-///  and this module turns
-///  them into the captured wording.
+///  and this module turns them into the captured wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -358,14 +337,11 @@ fn invalid_argument_name(error: &clap::Error) -> Option<String> {
 
 /// What:
 ///  `clap_refusal` turns a clap parse error into the TypeScript misuse error.
-///  Its sibling fallback appends clap's own rendered message so an unexpected
-///  clap branch still names the problem;
-///  the captured branches use the exact
-///  TypeScript sentences.
+///  Its sibling fallback appends clap's own rendered message so an unexpected clap branch still names the problem;
+///  the captured branches use the exact TypeScript sentences.
 /// Why:
 ///  Option parsing must refuse unknown options,
-///  bare words and missing values
-///  with the same text as the captured TypeScript.
+///  bare words and missing values with the same text as the captured TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -416,8 +392,7 @@ fn clap_refusal(error: &clap::Error) -> ReleaseSmokeError {
 ///  which cannot report the captured Node diagnostics for repeated or ambiguous options.
 /// Why:
 ///  Both the binary and archive ways in share these checks,
-///  and every refusal
-///  happens before any program is started.
+///  and every refusal happens before any program is started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -439,7 +414,7 @@ pub fn command_line(argv: &[String]) -> Result<SmokeInput, ReleaseSmokeError> {
         return Err(ambiguous_refusal(option));
     }
     // `try_parse_from` gives clap the program name first and then the words.
-    let with_program_name: Vec<String> = std::iter::once(String::from("native-release-smoke.ts"))
+    let with_program_name: Vec<String> = std::iter::once(String::from("release_smoke"))
         .chain(argv.iter().cloned())
         .collect();
     // `parse` is clap's result: the typed fields or a clap error.

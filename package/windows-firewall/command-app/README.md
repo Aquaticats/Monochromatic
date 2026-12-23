@@ -30,7 +30,7 @@ with their decisions kept apart from everything that touches Windows.
   including a Windows service for `svchost.exe` when Windows tells it,
   and says when Windows does not name the waiting program.
   A rule or folder this wfwc left as it was shows one short line with the reason,
-  and the end of `wfwc rules` says how many there are and names `wfwc rules left alone`.
+  and the end of `wfwc rules` says how many folders and how many rules there are apart and names `wfwc rules left alone`.
   `wfwc rules left alone` groups the kept rules by reason with counts,
   numbers the shown rules so one can be changed or deleted there,
   and shows folder commands with the folder path.
@@ -115,6 +115,19 @@ are explained in plain words with what to do and no question;
 the same holds for what the plan could not read.
 A take-over begun and not finished is named as half done and asks to go on,
 and `wfwc doctor` reports it and names `wfwc`.
+A record putting the older version back says so in its own plan field:
+`wfwc` says the older version is still being put back and asks once whether to finish it.
+After yes one permission window opens,
+the put-back line counts on and the looked-up state is named:
+when the older version runs again that is a success screen and no failure.
+The same command then makes the ordinary offer,
+with `--yes` taking it without a question and without a terminal saying what `--yes` does.
+An ordinary person sees that an administrator is needed,
+`wfwc doctor` names the put-back state first and each dependent check `not checked` with that cause,
+and failures say `Type wfwc again to finish putting it back` instead of naming a service rollback command.
+A put-back is a success only when the older version is as it was before the take-over,
+running if it ran and stopped if it was stopped;
+other looked-up states end on the put-back failure screen with what is so and what to do.
 No changes nothing,
 says the older `wfwc` goes on working and asks again on the next command.
 Without a terminal the screen says what `wfwc --yes` would do and nothing is changed.
@@ -127,23 +140,31 @@ or when it cannot hold the service program read-only or start the child in a kil
 A healthy install carries `wfwc.layout` with `design-g` and starts no second program for setup;
 only the take-over marker text `design-g-taking-over` makes setup read the plan closer,
 and a cut between a done record and the final marker is finished by the next run.
+Replacing the marker renames a temporary file over it without deleting the old marker first.
 The raised part runs `wfwc-svc.exe takeover --yes --progress json` from the locked program path,
 with no input and its output parsed line by line.
 It goes by the service's structured ending line,
 never by words in error text,
 and a run that prints no ending line ends on the unknown-ending screen.
 With a terminal one line counts in place in the person's words,
-such as `Moving your rules: 1200 of 1906`,
+such as `Step 4 of 8: Moving your rules: 1200 of 1906`,
 and a quiet step shows a still-working line after two seconds;
-without a terminal and with `--yes` the same progress prints as plain lines without a question.
+for a PC with no older version the quiet line says `Still setting up wfwc ...`.
+Without a terminal and with `--yes` the same progress prints as plain lines without a question,
+with rule milestones at the start,
+the end and every 500 rules.
+The offer and the end name kept and left-alone folders and rules apart,
+and `wfwc doctor` reports one older-wfwc cause first with what to do,
+leaving dependent checks `not checked` with that reason for an untouched,
+half-done or putting-back older version.
 The done screen names what is kept,
-what is left alone and what the person can type now,
+what is left alone with folders and rules apart and what the person can type now,
 then what was typed goes on.
 A failure names what failed and says whether the older version is running again,
 looked up from the running service,
 its program bytes and the kept `.older-wfwc` file rather than assumed;
-when going back failed too the screen says what to do,
-and when no ending line arrived the unknown-ending screen says how little is known.
+when going back failed too the screen says to type `wfwc` again to finish putting it back,
+and when no ending line arrived the unknown-ending screen says how little is known and to type `wfwc` again.
 Closing the terminal,
 pressing Ctrl+C or losing the raised part leaves the service journal resumable:
 the next offer recognises the half-done take-over and asks to go on.

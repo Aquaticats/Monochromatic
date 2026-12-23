@@ -115,7 +115,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@playwright/test": {
         "kind": "store",
@@ -143,7 +143,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "rolldown": {
         "kind": "store",
@@ -295,7 +295,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -465,7 +465,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/advisor/evidence-size": {
@@ -557,7 +557,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -907,6 +907,10 @@
         "kind": "workspace",
         "path": "package/named-error/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -1040,6 +1044,10 @@
       "@monochromatic-dev/container-limit-core": {
         "kind": "workspace",
         "path": "package/container-limit/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@types/node": {
         "kind": "store",
@@ -1303,6 +1311,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -1493,6 +1505,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -1545,7 +1561,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       }
     },
     "package/config/pnpr": {
@@ -1712,6 +1728,16 @@
         "version": "26.6.12"
       }
     },
+    "package/cpu-temperature/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/crate-release/cli": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -1724,6 +1750,10 @@
       "@monochromatic-dev/shell-argument-core": {
         "kind": "workspace",
         "path": "package/shell-argument/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -1907,15 +1937,15 @@
     "package/dependency-catalog/cli-cube": {
       "@deck.gl/core": {
         "kind": "store",
-        "version": "9.4.2"
+        "version": "9.4.3"
       },
       "@deck.gl/layers": {
         "kind": "store",
-        "version": "9.4.2(@deck.gl/core@9.4.2)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
+        "version": "9.4.3(@deck.gl/core@9.4.3)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
       },
       "@deck.gl/mesh-layers": {
         "kind": "store",
-        "version": "9.4.2(@deck.gl/core@9.4.2)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
+        "version": "9.4.3(@deck.gl/core@9.4.3)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
       },
       "@luma.gl/engine": {
         "kind": "store",
@@ -1948,6 +1978,10 @@
       "@monochromatic-dev/ownership-marker-foreign-borrowed": {
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -2106,6 +2140,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -2651,6 +2689,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -2991,37 +3033,13 @@
       }
     },
     "package/git-policy/cli": {
-      "@monochromatic-dev/async-time-core": {
-        "kind": "workspace",
-        "path": "package/async-time/core"
-      },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
       },
-      "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
+      "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
-        "path": "package/mutation-test/cli-cargo-mutants"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@monochromatic-dev/test-harness-core-matrix": {
-        "kind": "workspace",
-        "path": "package/test-harness/core-matrix"
-      },
-      "@monochromatic-dev/type-guard-core": {
-        "kind": "workspace",
-        "path": "package/type-guard/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
+        "path": "package/terminal-recording/recorder"
       }
     },
     "package/hardware-error/watch": {
@@ -3331,6 +3349,10 @@
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"
       },
+      "@monochromatic-dev/test-container-core": {
+        "kind": "workspace",
+        "path": "package/test-container/core"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -3344,6 +3366,10 @@
       "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
         "kind": "workspace",
         "path": "package/mutation-test/cli-cargo-mutants"
+      },
+      "@monochromatic-dev/test-container-core": {
+        "kind": "workspace",
+        "path": "package/test-container/core"
       },
       "@types/node": {
         "kind": "store",
@@ -3374,6 +3400,10 @@
       "@monochromatic-dev/ownership-marker-foreign-borrowed": {
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -3417,7 +3447,7 @@
     "package/llm/token-count": {
       "@anthropic-ai/sdk": {
         "kind": "store",
-        "version": "1.23.0(zod@4.6.7)"
+        "version": "1.24.0(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -3641,6 +3671,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -3686,6 +3720,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -3793,6 +3831,10 @@
         "kind": "workspace",
         "path": "package/scratch/parent"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -3846,6 +3888,10 @@
       "@monochromatic-dev/shell-argument-core": {
         "kind": "workspace",
         "path": "package/shell-argument/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -3965,6 +4011,10 @@
         "kind": "workspace",
         "path": "package/scratch/parent"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -4034,6 +4084,16 @@
         "version": "26.6.12"
       }
     },
+    "package/nested-wayland-session/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/null-record/core": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -4099,11 +4159,11 @@
     "package/open-code-review-issue/cli": {
       "@inquirer/checkbox": {
         "kind": "store",
-        "version": "7.0.1(@types/node@26.6.12)"
+        "version": "7.0.2(@types/node@26.6.12)"
       },
       "@inquirer/input": {
         "kind": "store",
-        "version": "7.0.1(@types/node@26.6.12)"
+        "version": "7.0.2(@types/node@26.6.12)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -4132,6 +4192,10 @@
       "@monochromatic-dev/scratch-parent": {
         "kind": "workspace",
         "path": "package/scratch/parent"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -4205,7 +4269,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4271,7 +4335,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4343,7 +4407,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4385,7 +4449,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4449,7 +4513,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4611,7 +4675,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/auto-mode": {
@@ -4645,7 +4709,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/bash-poke": {
@@ -4849,7 +4913,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/guardrail": {
@@ -5061,7 +5125,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/qwen-token-plan-individual": {
@@ -5206,6 +5270,10 @@
       "@monochromatic-dev/pi-shared-extension-verification": {
         "kind": "workspace",
         "path": "package/pi-shared/extension-verification"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -5495,6 +5563,10 @@
         "kind": "workspace",
         "path": "package/pi-shared/model-pool"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -5695,6 +5767,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -5720,6 +5796,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -5949,7 +6029,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -5991,7 +6071,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -6041,7 +6121,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -6389,6 +6469,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/upstream-fork-p-limit": {
+        "kind": "workspace",
+        "path": "package/upstream-fork/p-limit"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -6396,6 +6480,58 @@
       "node-pty": {
         "kind": "store",
         "version": "1.1.0"
+      }
+    },
+    "package/terminal-recording/windows-desktop-video": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/mvm-cli": {
+        "kind": "workspace",
+        "path": "package/mvm/cli"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
+    "package/test-container/core": {
+      "@monochromatic-dev/async-time-core": {
+        "kind": "workspace",
+        "path": "package/async-time/core"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
+        "kind": "workspace",
+        "path": "package/mutation-test/cli-cargo-mutants"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-matrix": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-matrix"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/test-fixture/css-importing": {
@@ -7493,6 +7629,10 @@
         "kind": "workspace",
         "path": "package/or-throw/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -7714,6 +7854,16 @@
         "version": "3.0.2"
       }
     },
+    "package/wg/cli-quicker-exempt": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/wg/core-allowedips": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -7742,6 +7892,16 @@
       "cidr-tools": {
         "kind": "store",
         "version": "13.0.4"
+      }
+    },
+    "package/zfs/request-to-openzfs-kernel-device.fuzz": {
+      "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
+        "kind": "workspace",
+        "path": "package/mutation-test/cli-cargo-mutants"
+      },
+      "@monochromatic-dev/test-container-core": {
+        "kind": "workspace",
+        "path": "package/test-container/core"
       }
     },
     "package/zip-writer/core": {

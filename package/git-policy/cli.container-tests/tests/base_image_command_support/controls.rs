@@ -260,3 +260,34 @@ pub fn deadline_stops_the_stand_in_and_its_child() {
         panic!("processes {survivors:?} outlived the deadline stop for {log_text}");
     }
 }
+
+/// What:
+///  Asks the Podman stand-in for a CachyOS latest image at another CPU level than the record names.
+/// Why:
+///  The capture stored one host-resolved reference under its literal name,
+///  so any x86-64 CPU level must consume that answer.
+pub fn stand_in_uses_the_recorded_cachyos_answer_for_another_cpu_level() {
+    let config: Value = serde_json::from_str(
+        r#"{"inspect":{"docker.io/cachyos/cachyos-v4:latest":{"stdout":"sha256:recorded","stderr":"","status":0},"default":{"stdout":"","stderr":"Error: image not known","status":125}}}"#,
+    )
+    .expect("stand-in config is JSON");
+    let standin = Standin::new(&config);
+    let output = Command::new(env!("CARGO_BIN_EXE_base_image_command_podman_stand_in"))
+        .args([
+            "image",
+            "inspect",
+            "docker.io/cachyos/cachyos-v3:latest",
+            "--format",
+            "{{.Id}}",
+        ])
+        .env_clear()
+        .envs(standin.environment())
+        .output()
+        .expect("podman stand-in runs");
+    assert_eq!(output.status.code(), Some(0), "the recorded CachyOS answer is used");
+    assert_eq!(
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        "sha256:recorded\n",
+        "the recorded CachyOS answer prints"
+    );
+}

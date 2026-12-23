@@ -30,6 +30,10 @@ import {
   pullFromVm,
   pushToVm,
 } from './host-guest-file-transfer.ts';
+import {
+  isCommandAboutWhatABackendKeeps,
+  runACommandAboutWhatABackendKeeps,
+} from './commands-about-what-a-backend-keeps.ts';
 import { leftoverLine, } from './leftover-removal.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -40,9 +44,11 @@ import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import {
   forwardBackendResult,
+  keepLogLinesOffStandardOutput,
   runOneShotInAMachine,
 } from './run-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
+import { runWindowsDevToolsBakeFromEnvironment, } from './windows-dev-tools-template-background-bake.ts';
 
 
 
@@ -104,6 +110,15 @@ const args = runSync(
 );
 
 /**
+ The commands whose standard output is another program's.
+ */
+const COMMANDS_THAT_HAND_ON_OUTPUT: ReadonlySet<string> = new Set([
+  'exec',
+  'run',
+  'runCommit',
+],);
+
+/**
  Selects the backend and runs the parsed subcommand.
 
  @throws Error when the backend or the operation fails; the caller reports it
@@ -114,6 +129,8 @@ const args = runSync(
  ```
  */
 async function dispatch(): Promise<void> {
+  if (COMMANDS_THAT_HAND_ON_OUTPUT.has(args.cmd,))
+    keepLogLinesOffStandardOutput();
   if (args.cmd === 'scan-a-branch') {
     /**
      A supplied listing needs no credentials and must never contact a provider.
@@ -125,6 +142,10 @@ async function dispatch(): Promise<void> {
         ...args.argv,
       ],
     },);
+    return;
+  }
+  if (args.cmd === 'bakeWindowsDevTools') {
+    await runWindowsDevToolsBakeFromEnvironment();
     return;
   }
   /**
@@ -254,25 +275,15 @@ async function dispatch(): Promise<void> {
       console.log('nothing here was removed',);
     }
   }
-  else if (args.cmd === 'removeTemplate') {
-    if (backend.removeTemplate === undefined) {
-      throw new Error(
-        `the ${kind} backend keeps no run-commit template of its own, so there is nothing to remove; a kept template lives on gcloud, libvirt or beam, which each leftovers line names`,
-      );
-    }
-    await backend.removeTemplate({ name: args.name, },);
-  }
-  else if (args.cmd === 'removeNetwork') {
-    if (backend.removeNetwork === undefined) {
-      throw new Error(
-        `the ${kind} backend keeps no Cloud Router and Cloud NAT pair of its own, so there is nothing to remove; a kept pair lives on gcloud, which each leftovers line names`,
-      );
-    }
-    await backend.removeNetwork({ name: args.name, },);
-  }
+  else if (isCommandAboutWhatABackendKeeps(args,))
+    await runACommandAboutWhatABackendKeeps({
+      args,
+      backend,
+      kind,
+    },);
   else if (args.cmd
     === 'update')
-    await backend.update();
+    await backend.update({ onlyWhatChanged: args.onlyWhatChanged, },);
   else if (args.cmd
     === 'destroy')
     await runDestroy({

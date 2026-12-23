@@ -36,6 +36,11 @@ use super::workload_editors_and_hooks_fixture::WorkloadConfig;
 /// { exitCode, signal, stdout, stderr, durationMs }
 /// ```
 use crate::concurrent_report_ledger_model::ProcessOutcome;
+/// What:
+/// `ExpectedInvocation` is one normalized process call,
+/// `normalize_path` and `normalize_root` rewrite fixture paths to their placeholders.
+/// Why:
+/// the fake returns outcomes and the tests compare its recorded calls against the captured expectations.
 use crate::concurrent_worker_test_support::{
     ExpectedInvocation,
     normalize_path,
@@ -83,6 +88,10 @@ use std::{
         },
     },
 };
+/// What:
+/// `watch` is tokio's broadcast channel whose receivers wake when the exit flag changes.
+/// Why:
+/// the fake process publishes its exit notice through one sender so every waiter wakes without polling.
 use tokio::sync::watch;
 
 /// Import the captured stand-in command behavior.

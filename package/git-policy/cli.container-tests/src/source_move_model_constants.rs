@@ -1,8 +1,10 @@
 //! What:
 //!  Every runtime constant the source-folder mover's shared vocabulary holds.
 //! Why:
-//!  The mover's report writers and allow-list readers must spell the same
-//!  paths, markers, suffixes, bounds and sentinel descriptions as the TypeScript.
+//!  The mover's report writers and allow-list readers must spell the same paths,
+//!  markers,
+//!  suffixes,
+//!  bounds and sentinel descriptions as the TypeScript.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-types.ts`
 //!  and the `NO_FILES_KEPT` sentinel of the folder-keeps module.
 //!
@@ -25,8 +27,7 @@ pub const OLD_TOP_DOCS_PAGE: &str =
     "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md";
 
 /// What:
-///  The marker the planning data writes as a target for an item a named
-///  code change takes away.
+///  The marker the planning data writes as a target for an item a named code change takes away.
 /// Why:
 ///  A row with this target places nothing and must not be refused as stale.
 ///
@@ -50,7 +51,8 @@ pub const THIS_TOOLS_OWN_FILE_STEM: &str = "native-source-folder-move";
 /// What:
 ///  The file-keyed mover's own unit test file under `bin`.
 /// Why:
-///  Its fixture strings spell made-up folders, so a folder sweep leaves it alone too.
+///  Its fixture strings spell made-up folders,
+///  so a folder sweep leaves it alone too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,7 +73,8 @@ pub const THE_FILE_KEYED_MOVERS_TEST_FILE: &str =
 pub const PATHS_NAMED_IN_A_REFUSAL: usize = 5;
 
 /// What:
-///  The file suffixes a move reads, in code unit order.
+///  The file suffixes a move reads,
+///  in code unit order.
 /// Why:
 ///  A quoted path run ends at a segment carrying one of these suffixes.
 ///
@@ -100,7 +103,8 @@ pub const THE_FILE_SUFFIXES_A_MOVE_READS: [&str; 5] = [
 pub const DOC_LINE_TEXT_LIMIT: usize = 116;
 
 /// What:
-///  The sentinel of a step Git answered nothing for, distinct from every string.
+///  The sentinel of a step Git answered nothing for,
+///  distinct from every string.
 /// Why:
 ///  `UndoAnswer` must tell "nothing staged" apart from an empty Git answer.
 ///
@@ -206,8 +210,7 @@ pub const NO_FILE_AT_THE_PATH: NoFileAtThePath = NoFileAtThePath;
 /// What:
 ///  The sentinel of a folder that keeps no file standing in it.
 /// Why:
-///  A whole-folder move and a folder whose files all stay are both told apart
-///  from a folder that keeps some files.
+///  A whole-folder move and a folder whose files all stay are both told apart from a folder that keeps some files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

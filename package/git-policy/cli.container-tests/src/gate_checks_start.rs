@@ -1,5 +1,5 @@
 //! What:
-//!  Starting the TypeScript checks beside a gate as their own capped systemd unit.
+//!  Starting the Rust checks beside a gate as their own capped systemd unit.
 //! Why:
 //!  The launcher writes the start record before asking the manager for a unit,
 //!  so an answer never lies in a folder no record ties to a gate,
@@ -154,9 +154,15 @@ pub struct StartChecksInput<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StartChecksError {
     /// A person-actionable gate refusal.
-    Refusal(NativeGateError),
+    Refusal(
+        /// The refusal with its recorded class name and sentence.
+        NativeGateError,
+    ),
     /// A filesystem or path defect that is not a gate refusal.
-    Unexpected(UnexpectedFailure),
+    Unexpected(
+        /// The defect's message text and where it came from.
+        UnexpectedFailure,
+    ),
 }
 
 /// Read the refusal sentence or unexpected message.

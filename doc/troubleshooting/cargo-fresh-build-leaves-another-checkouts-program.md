@@ -73,16 +73,18 @@ The same crate,
 after `cargo clean --offline --package <member>`,
 compiles and leaves the word the file holds.
 
-The package's own control is `package/git-policy/cli/bin/native-build-fresh.unit.test.ts`.
-Its first case plants such a state with the real Cargo and shows a bare `cargo build` leaving the other sources' program.
-The case beside it asks the step the tasks run for the program of these sources from the same state.
-Both pass on the branch that fixed this.
+The package's own controls are the Rust tests under `package/git-policy/cli.container-tests/tests/fresh_build_cases/`:
+`fresh_build_step_cases.rs` replays the captured step cases with disposable crates and native stand-ins,
+including `accepted_removes_earlier_program`,
+and `fresh_build_cli_tasks_cases.rs` holds the package task declarations.
 
 ### Real Git package builds checked at 2026-12-13T06:13:18+00:00
 
 Codex checked the OVH Kubernetes task logs for issue #6446.
 The command was `mise run //package/git-policy/cli:native:build`.
-The task invoked `node bin/native-build-fresh.ts` and Cargo compiled `monochromatic-git-policy-cli`
+The task invoked the fresh-build step,
+now `package/git-policy/cli.container-tests/src/bin/build_fresh.rs`,
+and Cargo compiled `monochromatic-git-policy-cli`
 from `package/git-policy/cli` at both revisions.
 
 - At `f535e6bb85` the clean step reported `Removed 0 files`.
@@ -165,7 +167,7 @@ and nothing filed.
 - **Have we prototyped a minimal fix?**
   Not applicable.
   The fix belongs at the caller,
-  and this repository's is `package/git-policy/cli/bin/native-build-fresh.ts`.
+  and this repository's is `package/git-policy/cli.container-tests/src/bin/build_fresh.rs`.
 
 The duplicate search ran on 2026-12-02 against `rust-lang/cargo` with `gh search issues` for `uplift artifact stale`,
 `fingerprint mtime fresh rebuild` and `cargo build says Finished but binary is old`.

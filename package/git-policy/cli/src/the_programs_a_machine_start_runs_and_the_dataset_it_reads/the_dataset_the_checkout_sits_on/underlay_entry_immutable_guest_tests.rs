@@ -302,6 +302,8 @@ fn the_verdict_reads_a_real_immutable_folder_in_a_guest() {
         }),
         "other-owner",
     );
+    // The flag is cleared for the change back too, and set again so the rollback case has a flag to lose.
+    must(CHATTR, &["-i", entry_text.as_str()]);
     must(
         CHOWN,
         &[
@@ -310,6 +312,7 @@ fn the_verdict_reads_a_real_immutable_folder_in_a_guest() {
             entry_text.as_str(),
         ],
     );
+    must(CHATTR, &["+i", entry_text.as_str()]);
 
     // A rollback to a snapshot taken before the flag loses it, which is why the
     // check runs after every reimport, restore and rollback and not only at

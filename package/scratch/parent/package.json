@@ -4,7 +4,7 @@
   "description": "Directory one monochromatic tool keeps its scratch files under, below the nearest project node_modules or the user cache directory.",
   "type": "module",
   "private": true,
-  "version": "0.0.83",
+  "version": "0.0.85",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {

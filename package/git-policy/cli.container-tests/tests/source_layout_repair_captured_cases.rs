@@ -1,8 +1,8 @@
 //! Captured TypeScript repair layout cases replayed against the Rust port.
 //!
 //! The layout fields `names` and `testFiles` are compared;
-//! the captured `programPaths` field waits on the crate-split library use
-//! counter, which is reported as a missing caller dependency.
+//! the captured `programPaths` field waits on the crate-split library use counter,
+//! which is reported as a missing caller dependency.
 
 mod source_layout_corpus_support;
 

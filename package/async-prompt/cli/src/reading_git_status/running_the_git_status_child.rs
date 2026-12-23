@@ -124,6 +124,43 @@ use crate::reading_git_status::parsing_porcelain_v2::parse_git_status_porcelain_
 /// plain `git` finds whatever wrapper or Git is first on `PATH`.
 const GIT_PROGRAM: &str = "git";
 
+/// What:
+///     `-c` is Git's global option that sets one setting for this command alone;
+///     the next argument is the setting.
+/// Why:
+///     A setting given here wins over the same setting in the repository's own files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SETTING_OPTION = '-c';
+/// ```
+const SETTING_OPTION: &str = "-c";
+
+/// What:
+///     `core.fsmonitor=false` turns off the file monitor,
+///     a program a repository's settings name and `git status` starts.
+/// Why:
+///     Entering a folder must never run a program that folder chose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_FILE_MONITOR_SETTING = 'core.fsmonitor=false';
+/// ```
+const NO_FILE_MONITOR_SETTING: &str = "core.fsmonitor=false";
+
+/// What:
+///     `safe.bareRepository=explicit` makes Git use a bare repository only when it is named outright,
+///     never because the working folder happens to hold one.
+/// Why:
+///     A clone can carry a bare repository inside it as ordinary files,
+///     with settings that name programs to run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAMED_BARE_REPOSITORIES_ONLY_SETTING = 'safe.bareRepository=explicit';
+/// ```
+const NAMED_BARE_REPOSITORIES_ONLY_SETTING: &str = "safe.bareRepository=explicit";
+
 /// The global Git option that turns off the optional index lock and its write.
 /// The planning record measured `git --no-optional-locks status ...` on 2026-12-20.
 const NO_OPTIONAL_LOCKS_OPTION: &str = "--no-optional-locks";
@@ -259,9 +296,14 @@ pub fn start_git_status_with_environment(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // command.args(['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--show-stash']);
+    // command.args(['-c', 'core.fsmonitor=false', '-c', 'safe.bareRepository=explicit', '--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--show-stash']);
     // ```
+    // The two settings keep a repository's own files from choosing a program to run.
     command
+        .arg(SETTING_OPTION)
+        .arg(NO_FILE_MONITOR_SETTING)
+        .arg(SETTING_OPTION)
+        .arg(NAMED_BARE_REPOSITORIES_ONLY_SETTING)
         .arg(NO_OPTIONAL_LOCKS_OPTION)
         .arg(STATUS_SUBCOMMAND)
         .arg(PORCELAIN_VERSION_TWO_OPTION)

@@ -2,8 +2,7 @@
 //!  Captured command-line cases replayed through the built Rust executable.
 //! Why:
 //!  Live help,
-//!  invalid options and fixture paths must match the captured TypeScript
-//!  command output without Node or a host linter.
+//!  invalid options and fixture paths must match the captured TypeScript command output without Node or a host linter.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -85,8 +84,7 @@ fn split_remaining_command_cli_fixture_path_with_missing_linter() {
 
 /// Captured TypeScript case:
 /// fixture path:
-/// the command prints all thirteen lines and exits nonzero when the list of
-/// lifted libraries is not JSON.
+/// the command prints all thirteen lines and exits nonzero when the list of lifted libraries is not JSON.
 #[test]
 fn split_remaining_command_cli_broken_list_fixture_path() {
     check_cli_case("fixture-broken-list-missing-linter");

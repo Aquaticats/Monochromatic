@@ -8,8 +8,7 @@ the Rust port and its nextest test binding.
 
 ## Boundary and revision
 
-These fixtures freeze the behavior of these TypeScript modules at commit
-`2d62fe86f14607f7458401a242d814985ab8f450`:
+These fixtures freeze the behavior of these TypeScript modules at commit `2d62fe86f14607f7458401a242d814985ab8f450`:
 
 - `package/git-policy/cli/bin/native-gate-container.ts`
 - `package/git-policy/cli/bin/native-gate-container-id-file.ts`
@@ -29,7 +28,10 @@ its terms live in `native-gate-container.unit.test.ts`.
 
 Outside this corpus:
 
-- any real container, Podman daemon, live host service, guest or provisioning
+- any real container,
+  Podman daemon,
+  live host service,
+  guest or provisioning
 - real network access or public network calls
 - a real gate image build or gate run
 - a real systemd unit or host installer
@@ -124,8 +126,8 @@ Naming line text,
 container identities and the memory kill line are recorded in each case's input
 as values captured from the live TypeScript identity and memory modules.
 The Rust tests inject these values through the typed naming and measurement hooks,
-so the runner tests check the hooks' arguments, ordering and output wiring
-without duplicating the concurrent naming and measurement modules.
+so the runner tests check the hooks' arguments,
+ordering and output wiring without duplicating the concurrent naming and measurement modules.
 
 The committed fixtures contain no Node program,
 shell program or TypeScript generator.
@@ -136,11 +138,14 @@ The capture used disposable stand-ins under the run's scratch folder.
 - `run-containers.json` and `container-run.json`:
   manifest-facing records are ordinary JSON objects and are not proof by themselves.
 - `container-id-file.json`:
-  parsed as ID-wait and announcement observations; never accepted as campaign proof.
+  parsed as ID-wait and announcement observations;
+  never accepted as campaign proof.
 - `command-runner.json` and `container-processes.json`:
-  parsed as command and process observations; never accepted as campaign proof.
+  parsed as command and process observations;
+  never accepted as campaign proof.
 - `constants.json`:
-  exported constants, not a record kind.
+  exported constants,
+  not a record kind.
 
 ## Normalizations and limits
 
@@ -161,8 +166,7 @@ Only these normalizations were applied:
 - Timing values,
   elapsed durations,
   process start times and sample timestamps are not recorded.
-- The disposable command stand-in appears as the program word
-  `gate-child-test-program`;
+- The disposable command stand-in appears as the program word `gate-child-test-program`;
   Rust tests use the native test helper with the same scenario words.
 - The signal-ended command's Node `Command failed:` problem text is recorded as
   `<signal-command-failed>` because it names the disposable Node script text.

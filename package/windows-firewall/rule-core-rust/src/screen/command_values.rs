@@ -115,6 +115,14 @@ pub enum SetupStep {
         /// The bytes of the wfwc-svc.exe the console checked beside wfwc.
         service_fingerprint: FileFingerprint,
     },
+    /// Finish putting the older version back after a cut-off take-over,
+    /// carrying what the person saw so a changed plan can be refused.
+    PutOlderBack {
+        /// The numbers and putting-back field the person confirmed.
+        plan: OlderTakeover,
+        /// The bytes of the wfwc-svc.exe the console checked beside wfwc.
+        service_fingerprint: FileFingerprint,
+    },
     /// Put or repair wfwc's entry in Installed apps in Windows settings.
     RegisterInstalledApp,
 }
@@ -132,10 +140,10 @@ pub enum SetupStep {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type OlderTakeover = {
-///   trusted: boolean; older: boolean; half_done: boolean;
+///   trusted: boolean; older: boolean; half_done: boolean; rolling_back: boolean;
 ///   problems: string[]; unreadable: string[];
-///   folders: number; folder_answers: number; single_programs: number;
-///   programs: number; old_rules: number; rules_kept: number;
+///   folders: number; folder_answers: number; folders_kept: number;
+///   single_programs: number; programs: number; old_rules: number; rules_kept: number;
 /// };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -146,6 +154,8 @@ pub struct OlderTakeover {
     pub older: bool,
     /// Whether a recorded take-over was begun and has not finished.
     pub half_done: bool,
+    /// Whether the older version is being put back after a take-over was cut off.
+    pub rolling_back: bool,
     /// Why the plan was refused;
     /// empty when it is trusted.
     pub problems: Vec<String>,
@@ -156,6 +166,8 @@ pub struct OlderTakeover {
     pub folders: usize,
     /// How many folder rules become kept folder decisions.
     pub folder_answers: usize,
+    /// How many older folder rules stay as they are because this build has no answer for them.
+    pub folders_kept: usize,
     /// How many single-program decisions become kept program decisions.
     pub single_programs: usize,
     /// How many distinct program files the kept decisions cover.

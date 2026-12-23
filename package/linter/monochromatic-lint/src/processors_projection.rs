@@ -27,9 +27,35 @@ use crate::processors_model::{
     ProcessorError,
 };
 /// Validate atomic edits without rejecting an empty virtual snippet.
-use crate::processors_rewrite::rewrite;
+use crate::processors_rewrite::{
+    rewrite,
+    validate,
+};
 /// Share original snapshots while checking a disposable changed parent.
 use std::sync::Arc;
+
+/// The first mapped line whose virtual end lies past a byte offset.
+fn first_line_ending_after(
+    lines: &[MappedLine],
+    offset: usize,
+) -> usize {
+    let mut low: usize = 0;
+    let mut high: usize = lines.len();
+    while low < high {
+        let middle: usize = low + (high - low) / 2;
+        #[cfg(test)]
+        crate::counted_work::note_mapping_line_step();
+        let Some(line) = lines.get(middle) else {
+            return low;
+        };
+        if line.end > offset {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    return low;
+}
 
 /// Locate an authored edit endpoint,
 ///  preferring the next line at a shared boundary.
@@ -37,10 +63,12 @@ fn endpoint(
     mapping: &Mapping,
     offset: usize,
 ) -> Result<&MappedLine, ProcessorError> {
-    for line in &mapping.lines {
-        if line.start <= offset && offset < line.end {
-            return Ok(line);
-        }
+    let index: usize = first_line_ending_after(mapping.lines.as_slice(), offset);
+    if let Some(line) = mapping.lines.get(index)
+        && line.start <= offset
+        && offset < line.end
+    {
+        return Ok(line);
     }
     // A let-chain accepts the optional last authored line only at its exact endpoint.
     if let Some(last) = mapping.lines.last()
@@ -78,8 +106,14 @@ fn edit_to_parent(
     let first: &MappedLine = endpoint(mapping, edit.start)?;
     let last: &MappedLine = endpoint(mapping, edit.end)?;
     let mut coverage: usize = edit.start;
-    for line in &mapping.lines {
-        if line.end <= edit.start || line.start >= edit.end {
+    let first_index: usize = first_line_ending_after(mapping.lines.as_slice(), edit.start);
+    for line in mapping.lines.iter().skip(first_index) {
+        #[cfg(test)]
+        crate::counted_work::note_mapping_line_step();
+        if line.start >= edit.end {
+            break;
+        }
+        if line.end <= edit.start {
             continue;
         }
         if line.start > coverage {
@@ -143,6 +177,7 @@ fn verify(
         } => crate::processors_fences::fence_text(parent, marker),
         Guard::Docs {
             anchor,
+            ..
         } => crate::processors_docs::doc_text(parent, anchor),
         Guard::Prepared => Ok(Some(crate::processors_prepare::prepared_text(parent))),
         Guard::Step => {
@@ -177,7 +212,7 @@ pub(crate) fn project(
     mapping: &Mapping,
     fix: &Fix,
 ) -> Result<Fix, ProcessorError> {
-    rewrite(mapping, fix)?;
+    validate(mapping, fix)?;
     let Some(parent) = &mapping.parent else {
         return Ok(fix.clone());
     };
@@ -196,17 +231,22 @@ pub(crate) fn project(
         class: fix.class,
         edits: projected,
     };
-    let expected: String = rewrite(
+    let normalized_fix: Fix = Fix {
+        class: fix.class,
+        edits: normalized,
+    };
+    if !crate::processors_fast_verify::proven(
         mapping,
-        &Fix {
-            class: fix.class,
-            edits: normalized,
-        },
-    )?;
-    let changed: String = rewrite(parent, &group)?;
-    // Clone map facts only for re-extraction; further projection uses original parent offsets.
-    let mut candidate: Mapping = parent.as_ref().clone();
-    candidate.text = changed;
-    verify(mapping, &Arc::new(candidate), expected.as_str())?;
+        parent.as_ref(),
+        normalized_fix.edits.as_slice(),
+        group.edits.as_slice(),
+    ) {
+        let expected: String = rewrite(mapping, &normalized_fix)?;
+        let changed: String = rewrite(parent, &group)?;
+        // Clone map facts only for re-extraction; further projection uses original parent offsets.
+        let mut candidate: Mapping = parent.as_ref().clone();
+        candidate.text = changed;
+        verify(mapping, &Arc::new(candidate), expected.as_str())?;
+    }
     return project(parent, &group);
 }

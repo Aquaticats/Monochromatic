@@ -31,7 +31,6 @@ use crate::planted_proof_identity_support::{
     load_fixture,
     materialize,
     materialize_sample,
-    parse_ts_harness,
     result_value,
     scratch,
     string_field,
@@ -55,23 +54,13 @@ use git_policy_cli_mutation::planted_proof_identity::{
 /// JSON.parse(text)
 /// ```
 use serde_json::Value;
-/// Import file reading for the live TypeScript harness source.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFile } from 'node:fs/promises';
-/// ```
-use std::fs;
-/// Import path types for fixture and live source folders.
+/// Import the path type of the fixture folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// Import the disposable temporary folder type.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,49 +110,6 @@ fn captured_identity_cases_match_the_rust_calculation() {
             assert!(hex_ok, "case {name}: digest uses lowercase hex characters");
         }
     }
-}
-
-#[test]
-fn typescript_loaded_harness_identity_matches_its_sources_while_those_files_remain() {
-    let repository_root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let harness_directory: PathBuf = repository_root
-        .join("package")
-        .join("git-policy")
-        .join("cli")
-        .join("bin");
-    let harness_path: PathBuf = harness_directory.join("native-planted-controls-harness.ts");
-    let harness_text: String =
-        fs::read_to_string(harness_path.as_path()).expect("TypeScript harness source is readable");
-    let (literal, files) = parse_ts_harness(harness_text.as_str());
-    assert_eq!(
-        literal.len(),
-        64,
-        "the loaded TypeScript identity is a SHA-256 hex literal"
-    );
-    let fixture: Value = load_fixture();
-    let captured_files: Vec<String> = string_list(&fixture["constants"]["plantedHarnessFiles"]);
-    assert_eq!(
-        files, captured_files,
-        "the TypeScript harness still lists the captured runner, judge and process sources"
-    );
-    let sources: PlantedHarnessSources<'_> = PlantedHarnessSources {
-        files: files.as_slice(),
-        directory: harness_directory.as_path(),
-    };
-    let matches: bool = planted_harness_identity_matches(literal.as_str(), &sources)
-        .expect("TypeScript sources are readable");
-    assert!(
-        matches,
-        "the loaded TypeScript plantedHarnessId equals the digest of its current sources"
-    );
-    let changed_literal: String = changed_first_character(literal.as_str());
-    let changed_matches: bool =
-        planted_harness_identity_matches(changed_literal.as_str(), &sources)
-            .expect("TypeScript sources are readable for a changed literal");
-    assert!(
-        !changed_matches,
-        "one changed literal character stops matching"
-    );
 }
 
 #[test]

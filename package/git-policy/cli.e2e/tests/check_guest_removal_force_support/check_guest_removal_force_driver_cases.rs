@@ -15,10 +15,13 @@
 //! for (const testCase of fixture.cases) expect(replay(testCase)).toEqual(testCase.expected);
 //! ```
 
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
+
 /// Import the driver CLI entry under test.
 /// What:
-///     `RemovalForceCliEnvironment` and `run_removal_force_cli` are the
-///     reusable caller boundary.
+///     `RemovalForceCliEnvironment` and `run_removal_force_cli` are the reusable caller boundary.
 /// Why:
 ///     Each captured case enters through the same CLI as the binary.
 ///
@@ -35,8 +38,7 @@ use git_policy_cli_e2e::check_guest_removal_force::{
 /// Import the shared recipe-driver path helper.
 /// What:
 ///     `guest_recipe_path` returns the resolved recipe runner path the shared
-///     recipe helper passes to `node` (sibling `guest_recipe_argument_words`
-///     puts it first).
+///     recipe helper passes to `node` (sibling `guest_recipe_argument_words` puts it first).
 /// Why:
 ///     The fixture stores that hard-wired path as `<recipe-driver>`.
 ///
@@ -75,8 +77,7 @@ use crate::check_guest_removal_force_support::check_guest_removal_force_fake_run
 /// `materialize_text`,
 /// `normalize_value`,
 ///     `object_of`,
-/// `seed_snapshot_package` and `set_mode` build each
-///     disposable replay.
+/// `seed_snapshot_package` and `set_mode` build each disposable replay.
 /// Why:
 ///     Every case writes only under its own temporary folder.
 ///
@@ -237,6 +238,12 @@ fn environment_of(
     for (key, value) in &input.env {
         materialized_env.insert(key.clone(), materialize_text(value, case_dir, repo_dir));
     }
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        case_dir.join("home").as_path(),
+        materialized_env
+            .get("MVM_PROVIDER_RECORDS_DIR")
+            .map(String::as_str),
+    );
     return RemovalForceCliEnvironment {
         mvm_backend: materialized_env.get("MVM_BACKEND").cloned(),
         home: case_dir.join("home").to_string_lossy().into_owned(),

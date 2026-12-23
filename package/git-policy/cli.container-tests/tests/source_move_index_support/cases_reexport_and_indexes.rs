@@ -1,4 +1,6 @@
-//! Published-name, re-export, replaced-top-docs and per-folder index cases.
+//! Published-name,
+//! re-export,
+//! replaced-top-docs and per-folder index cases.
 //!
 //! What:
 //!  The captured TypeScript cases for this operation family replayed against the Rust port.

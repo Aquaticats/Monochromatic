@@ -55,40 +55,11 @@ const EXCLUDED_FOLDERS: readonly string[] = [
 const NEGATIVE_CONTROL_STEP = 'package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts';
 
 /**
- The Git wrapper's end-to-end scenario fixture: it creates real-Git targets with `repository.realEnv` (a scratch
- `HOME`, no user Git config and `PATH` without this repository's wrapper) and exercises the wrapper's own commit service
- with that service's runtime directory named on purpose.
- */
-const WRAPPER_SCENARIO_FIXTURE = 'package/git-policy/cli/e2e/repository-setup-fixture.ts';
-
-/**
- The Git wrapper's end-to-end worker fixture: it runs the wrapper through `repository.wrapperEnv` with the scenario's
- own commit service runtime.
- */
-const WRAPPER_WORKER_FIXTURE = 'package/git-policy/cli/e2e/worker-fixture.ts';
-
-/**
- The Git wrapper's end-to-end hook program, embedded as text: the scenario runs it in its own environment with its own
- commit service runtime.
- */
-const WRAPPER_HOOK_FIXTURE = 'package/git-policy/cli/e2e/hook-program-fixture.ts';
-
-/**
- The Git wrapper's end-to-end service launcher fixture: its `SERVICE_GIT` path is an argument to the wrapper's own
- service program, not a Git program the fixture spawns.
- */
-const WRAPPER_SERVICE_LAUNCH_FIXTURE = 'package/git-policy/cli/e2e/service-launch-fixture.ts';
-
-/**
  The only files that start Git in a throwaway repository without naming the shared environment, each with the reason
  its own environment keeps this account's command service away.
  */
 const DOCUMENTED_EXCEPTIONS: ReadonlyMap<string, string> = new Map<string, string>([
   [NEGATIVE_CONTROL_STEP, 'CI workflow step; its test fixture passes PATH /usr/bin:/bin, a scratch HOME and no session places',],
-  [WRAPPER_HOOK_FIXTURE, 'Git wrapper e2e embedded hook program; the scenario runs it with its own environment and service runtime',],
-  [WRAPPER_SCENARIO_FIXTURE, 'the Git wrapper e2e scenario; realEnv is explicit and the wrapper tests name their own service runtime',],
-  [WRAPPER_SERVICE_LAUNCH_FIXTURE, 'Git wrapper e2e service launcher; SERVICE_GIT is an argument to the wrapper service, not a Git program it spawns',],
-  [WRAPPER_WORKER_FIXTURE, 'Git wrapper e2e worker fixture; it runs the wrapper through wrapperEnv with the scenario service runtime',],
 ],);
 
 /**

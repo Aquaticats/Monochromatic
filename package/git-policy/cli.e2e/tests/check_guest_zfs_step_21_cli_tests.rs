@@ -43,29 +43,27 @@ use std::process::{
     Output,
 };
 
-/// The fixed stand-in executable used for successful inert commands.
 /// What:
-///  `TRUE_PROGRAM` is the system `true` executable (sibling shell builtin is unavailable to `Command`).
+///  The exit status of a stand-in whose work succeeds.
 /// Why:
-///  A symlink under the case's fixed PATH gives the driver an inert zero-status program.
+///  The driver reads zero as success.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TRUE_PROGRAM = '/usr/bin/true';
+/// const SUCCEEDS = 0;
 /// ```
-const TRUE_PROGRAM: &str = "/usr/bin/true";
+const SUCCEEDS: u8 = 0;
 
-/// The fixed stand-in executable used for failed inert commands.
 /// What:
-///  `FALSE_PROGRAM` is the system `false` executable (sibling shell builtin is unavailable to `Command`).
+///  The exit status of a stand-in whose work fails.
 /// Why:
-///  A symlink under the case's fixed PATH gives the driver an inert nonzero-status program.
+///  The driver reads any other status as a failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FALSE_PROGRAM = '/usr/bin/false';
+/// const FAILS = 1;
 /// ```
-const FALSE_PROGRAM: &str = "/usr/bin/false";
+const FAILS: u8 = 1;
 
 /// Run the driver binary with a fixed disposable environment.
 /// What:
@@ -105,7 +103,7 @@ fn run_binary(
     // ```
     command.env_clear();
     // Put the case bin folder first on the fixed PATH.
-    // Why: Stand-in links named `node` or `mvm` are found before system programs.
+    // Why: Stand-ins named `node` or `mvm` are found before system programs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -195,7 +193,7 @@ fn create_step_runs_the_inert_recipe_and_makes_owner_only_logs() {
     // ```ts
     // symlinkSync('/usr/bin/true', join(caseDir, 'bin', 'node'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::link_stand_in(case_dir, "node", TRUE_PROGRAM);
+    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "node", SUCCEEDS);
     // Build the log folder and command words.
     // Why: The caller passes the same shared flags as the TypeScript driver.
     //
@@ -268,7 +266,7 @@ fn recipe_failure_prints_the_guest_driver_error() {
     // ```ts
     // symlinkSync('/usr/bin/false', join(caseDir, 'bin', 'node'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::link_stand_in(case_dir, "node", FALSE_PROGRAM);
+    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "node", FAILS);
     // Invoke prepare with the disposable log folder.
     // Why: The caller reads the refusal sentence on stderr.
     //
@@ -480,7 +478,7 @@ fn tools_shared_folder_failure_prints_the_plain_error() {
     // ```ts
     // symlinkSync('/usr/bin/false', join(caseDir, 'bin', 'mvm'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::link_stand_in(case_dir, "mvm", FALSE_PROGRAM);
+    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "mvm", FAILS);
     // Invoke the tools step on the ovh backend.
     // Why: Ovh makes its shared folder before pushing scripts.
     //
@@ -566,4 +564,35 @@ fn malformed_flag_is_refused_by_clap() {
     let stderr: String = stream_text(output.stderr.as_slice());
     assert!(stderr.contains("--name"), "clap names --name: {stderr}");
     assert!(stderr.contains("value"), "clap says a value is required: {stderr}");
+}
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/zfs-step-21-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
+    let scratch: tempfile::TempDir = support_case_folder::fresh_case();
+    let case_dir: &Path = scratch.path();
+    let logs: std::path::PathBuf = case_dir.join("logs");
+    let logs_text: String = logs.to_string_lossy().into_owned();
+    let output: Output = run_binary(
+        case_dir,
+        &["no-such-step", "--log-dir", logs_text.as_str()],
+        &[],
+    );
+    assert_eq!(output.status.code(), Some(1), "missing backend status");
+    assert_eq!(stream_text(output.stdout.as_slice()), "", "missing backend stdout");
+    assert_eq!(
+        stream_text(output.stderr.as_slice()),
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!logs.exists(), "missing backend leaves no log folder");
 }

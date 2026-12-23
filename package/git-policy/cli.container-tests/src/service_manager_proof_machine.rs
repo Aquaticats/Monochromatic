@@ -1,22 +1,47 @@
 //! What:
 //!  Starts and provisions the disposable proof container,
-//!  waits for its system
-//!  manager and loads the transient units a reload costs time over.
+//!  waits for its system manager and loads the transient units a reload costs time over.
 //! Why:
 //!  Both proofs run against one machine whose manager has thousands of units;
 //!  starting it is the first step of each proof,
-//!  and every command word here
-//!  is part of the captured reference behavior.
+//!  and every command word here is part of the captured reference behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await startMachine({ image, units });
 //! ```
 
+/// What:
+///  `javascript_number_to_string` prints a number the way JavaScript's `String(number)` does,
+///  and `trim_javascript_whitespace` trims both ends by JavaScript's whitespace set.
+///  Their sibling Rust's `to_string` and `trim` would word numbers and strip whitespace differently.
+/// Why:
+///  the machine's readiness loop compares printed numbers and trims its answers as its TypeScript form did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(units); text.trim();
+/// ```
 use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     trim_javascript_whitespace,
 };
+/// What:
+///  `CONTAINER_RUNTIME_DIRECTORY` and `CONTAINER_USER` name the account and its runtime folder inside the container,
+///  `MANAGER_LOG_PATH` is the log file the fixture's user manager writes,
+///  `MEMORY_LIMIT` is the memory cap of a proof container,
+///  `READINESS_ATTEMPTS` and `READINESS_PAUSE_MILLISECONDS` size the readiness wait,
+///  and `RELEASE_SEED_PATH`,
+///  `RELEASE_FIRST_PATH` and `RELEASE_SECOND_PATH` are the folders the three Git releases sit in.
+///  Their sibling typing them here would drift from the scripts that spell them.
+/// Why:
+///  this module starts the container,
+///  waits for its manager and copies those releases into it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const memoryLimit = '8g'; const readinessAttempts = 240;
+/// ```
 use crate::service_manager_proof_constants::{
     CONTAINER_RUNTIME_DIRECTORY,
     CONTAINER_USER,
@@ -28,22 +53,110 @@ use crate::service_manager_proof_constants::{
     RELEASE_FIRST_PATH,
     RELEASE_SECOND_PATH,
 };
+/// What:
+///  `ProofContext` is the effectful handle the machine steps receive:
+///  command runner,
+///  printer,
+///  sleeper and started containers.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  starting,
+///  provisioning and waiting all run their commands and sleeps through this context.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
 use crate::service_manager_proof_context::ProofContext;
+/// What:
+///  `ServiceManagerProofError` is the refusal a machine step returns when the container or its manager cannot be used.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  starting the machine and waiting for its manager both return it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `Machine` names the started proof container and its unit count,
+///  and `container_name_of` builds that name from the injected process and clock readings.
+///  Their sibling building the name inline would make a captured command differ per run.
+/// Why:
+///  the start step returns the `Machine` and every later step names it in its commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = containerNameOf(identity);
+/// ```
 use crate::service_manager_proof_machine_types::{
     Machine,
     container_name_of,
 };
+/// What:
+///  `DiskWeightOptions` carries the environment and root options the shared disk-weight argument reads.
+///  Its sibling passing the environment as one map here would skip how a rootless run computes the weight.
+/// Why:
+///  an injected environment from the proof context reaches the shared disk-weight argument through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const diskWeight = diskWeightOptions({ environment });
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight_types::DiskWeightOptions;
+/// What:
+///  `ContainerLimits` is the memory,
+///  CPU and process caps of one container,
+///  and `container_limit_arguments` turns them into the argument list a container start takes.
+///  Their sibling typing `--memory` and `--cpus` here would repeat the shared limit implementation.
+/// Why:
+///  the proof container is started with the same bounds the mutation engine's containers carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = containerLimitArguments({ memory: memoryLimit, cpus: 2, pidsLimit: 1_024 });
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
     container_limit_arguments,
 };
+/// What:
+///  `fs` is the standard filesystem module,
+///  used here to create the identity folder and write the container's machine identity file.
+///  Its sibling `std::path` only names paths and never touches the filesystem.
+/// Why:
+///  the start step materializes the identity file and its scratch folder before any container mounts them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// What:
+///  `Path` is a borrowed filesystem path and `PathBuf` an owned growable one.
+///  Their sibling `String` would lose the platform's path rules.
+/// Why:
+///  the identity file's path is built by joining the scratch base and kept as an owned path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identityPath = join(scratchBase, 'machine-id');
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Duration` is a span of time.
+///  Its sibling a bare millisecond count would not match the sleeper's signature.
+/// Why:
+///  the readiness pause between two manager checks is passed to the sleeper as a `Duration`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
+/// ```
 use std::time::Duration;
 
 /// What:
@@ -158,8 +271,7 @@ pub fn machine_setup_script() -> String {
 }
 
 /// What:
-///  `machine_load_units_script` is the script that starts the requested transient
-///  units,
+///  `machine_load_units_script` is the script that starts the requested transient units,
 ///  reloads the manager and counts its listed units.
 /// Why:
 ///  The loaded unit count is what makes a manager-wide reload cost time.
@@ -224,8 +336,7 @@ pub fn wait_for_system_manager(
 /// What:
 ///  `start_machine` starts the container,
 ///  keeps it for cleanup,
-///  waits for its
-///  manager and loads its transient units.
+///  waits for its manager and loads its transient units.
 /// Why:
 ///  The TypeScript `startMachine` is the one entry both proofs use to make a
 ///  disposable machine whose init is a system manager.

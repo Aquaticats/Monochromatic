@@ -7,6 +7,83 @@ enforces the run's limits,
 records a feed and a summary,
 and delivers steering messages from an inbox folder.
 
+## What it does
+
+The recordings type `start-pi-run-in-a-worktree`,
+`watch-overdue-pi-runs` and `check-in-on-pi-runs`,
+the commands the package's `bin` entries provide once the package is built and linked.
+From this repository each runs through its own Pants target under `//package/pi-shared/subagent-driver`.
+The recordings use an invented project at `~/Projects/agent-demo`,
+an invented runs folder at `~/temp/agent/pi-runs`,
+and labelled stand-ins for `pi`,
+`systemd-run`,
+`systemctl`,
+`ps`,
+`launcher` and the Git policy wrapper,
+whose preflight answer is the wrapper's and whose other `git` calls go to real Git.
+Before the first prompt of each recording its `.bashrc` sample puts those stand-ins first on `PATH`,
+and the start recording also initializes the project repository and creates the empty runs folder.
+Their answers are sample data;
+no model is called and no key is used.
+
+Start a run in a capped unit and watch it end:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/start-a-run.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/start-a-run-still-light.svg">
+<img src="asset/readme/start-a-run-animated-light.svg" width="1024" height="596" alt="Terminal recording: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, removes the scratch folder, and shows summary.json fields.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The launcher starts the driver in a capped systemd unit,
+and the recording passes `--branch=none`,
+so the run works in the checkout itself;
+the run's feed and summary are in the run folder it names.
+The `rg` command reads `endReason`,
+`turns` and `lastAssistantText` from the run's `summary.json`:
+`idle` means that Pi finished by itself with an answer,
+and the last field is that answer.
+
+**Known issue**:
+`start-pi-run-in-a-worktree` prints `the scratch folder ... held no keep/, so it was removed: nothing was removed` for an empty scratch folder
+([issue 7247](https://github.com/Aquaticats/Monochromatic/issues/7247)).
+
+**Known issue**:
+`start-pi-run-in-a-worktree` reads its runs folder before making it,
+so a run whose `--runs-folder` (or the default `~/temp/agent/pi-runs`) does not exist yet ends with an uncaught `ENOENT`
+before it makes a worktree or unit;
+the recording creates the empty runs folder before the first prompt
+([issue 7243](https://github.com/Aquaticats/Monochromatic/issues/7243)).
+
+See which running runs are past a limit their finished runs set:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-an-overdue-run-still-light.svg">
+<img src="asset/readme/report-an-overdue-run-animated-light.svg" width="1024" height="596" alt="Terminal recording: watch-overdue-pi-runs shows a running feed, two finished run summaries and their feeds, then reports the open call and the run past their limits.">
+</picture>
+</a>
+
+The limits come from the finished runs' `summary.json` files and the finished calls in their `feed.jsonl` files;
+`--once` looks once and prints the findings.
+
+Inspect one running run:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/check-in-on-a-run.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-in-on-a-run-still-light.svg">
+<img src="asset/readme/check-in-on-a-run-animated-light.svg" width="1024" height="552" alt="Terminal recording: check-in-on-pi-runs shows a running feed, then describes the unit, its open bash call, and the three processes under the agent.">
+</picture>
+</a>
+
 Four more commands start those runs:
 `start-pi-run-when-a-pool-has-room` counts the provider pools and chooses one,
 `start-pi-run-in-a-worktree` makes the worktree and the unit,
@@ -5257,9 +5334,9 @@ For each branch it writes the brief through the command above,
 then starts its review through the retrying start,
 so the review waits for a slot of the review pool instead of refusing.
 The run's words are fixed here,
-with the reasons beside them in `src/reviews-of-finished-branches.ts`:
+with the reasons beside them in `src/run-settings-of-one-run.ts`:
 its worktree starts at the branch's tip;
-its wall is six hours;
+its wall is the time one task has to fit in (`TASK_TIME_LIMIT_SECONDS`);
 its turn cap is a quarter above the longest review measured on 2026-11-11,
 156 turns of the 172 reviews that ended on their own terms (median 51),
 so the cap is 195;
@@ -5301,7 +5378,7 @@ the package the fix changes;
 `--reviews-folder`;
 `--runs-folder`;
 `--wall-seconds`,
-six hours by default;
+the time one task has to fit in by default (`TASK_TIME_LIMIT_SECONDS`);
 and `--batch-file`,
 which,
 when given,
@@ -6268,12 +6345,23 @@ each written as `--name=value`:
   a stand-in and an audit's account are outside every pool.
 - `--wall-seconds`:
   how long the run may last.
+  A value above the time one task has to fit in is refused before anything is made,
+  and the refusal names the limit
+  (`TASK_TIME_LIMIT_SECONDS` in `src/run-settings-of-one-run.ts`,
+  rules `A1T` and `1HR` of the `pi-as-subagent` skill):
+  split the brief into one run for each result.
   It bounds Pi's start-up,
   every answer the driver waits for,
   and the watch,
   so a Pi that never answers still ends at this limit.
   A value whose milliseconds would be infinite is refused,
   because a deadline of `Infinity` is no deadline.
+- `--no-enforce-task-time-limit`:
+  lets this one run last longer.
+  It is for one task that cannot be split.
+  The worktree launcher takes the same option,
+  and an entry of a batch list says `"noEnforceTaskTimeLimit": true`.
+  A run a slower pool gave more time than its caller asked for carries it by itself.
 - `--idle-seconds`:
   how long the driver stays up for a new steering message after Pi comes to rest.
   It is optional and defaults to `0`,
@@ -8461,7 +8549,7 @@ The command continues an ended agent in its own conversation under its own run n
   `--cpu-percent=400`,
   `--memory=6G`,
   `--tasks=2048`,
-  `--wall=21600`,
+  `--wall` with the time one task has to fit in (`TASK_TIME_LIMIT_SECONDS`),
   `--provider=rate-limit-fallback`,
   `--model=writer` and the cap.
 - The cap,

@@ -51,6 +51,12 @@ jobs:
       - name: Install the pinned Rust toolchain
         uses: ./.github/actions/rust-toolchain-setup
 
+      # The replay builds each recorded tool; package/nested-wayland-session/cli links these, as in crate-release.yml.
+      - name: Install the system libraries that a recorded tool links
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev libdrm-dev libegl-dev clang libclang-dev
+
       - name: Replay recordings and update the issue
         env:
           GITHUB_TOKEN: ${{ github.token }}

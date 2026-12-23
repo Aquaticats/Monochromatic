@@ -31,6 +31,7 @@ export const LEFTOVER_KINDS: readonly LeftoverKind[] = [
   'iap-nat-pair',
   'machine-folder',
   'run-commit-template',
+  'stored-image',
 ];
 
 /**
@@ -46,11 +47,11 @@ export type LeftoverRemover = {
   /**
    Backend method that really removes this kind of leftover.
    */
-  readonly method: 'destroy' | 'removeNetwork' | 'removeTemplate';
+  readonly method: 'destroy' | 'removeImage' | 'removeNetwork' | 'removeTemplate';
   /**
    CLI subcommand that reaches that method.
    */
-  readonly subcommand: 'destroy' | 'remove-network' | 'remove-template';
+  readonly subcommand: 'destroy' | 'remove-image' | 'remove-network' | 'remove-template';
 };
 
 /**
@@ -74,6 +75,10 @@ export const LEFTOVER_REMOVERS: Readonly<Record<string, LeftoverRemover>> = {
   'run-commit-template': {
     method: 'removeTemplate',
     subcommand: 'remove-template',
+  },
+  'stored-image': {
+    method: 'removeImage',
+    subcommand: 'remove-image',
   },
 };
 
@@ -248,6 +253,39 @@ export function runCommitTemplateLeftover({
     backend,
     display,
     kind: 'run-commit-template',
+    name,
+  };
+}
+
+/**
+ Builds one stored dev-tools image leftover entry.
+
+ @param backend - backend whose remove-image removes the image
+
+ @param display - description of the image and its age
+
+ @param name - image name the removing command takes
+
+ @returns the structured leftover entry
+
+ @example
+ ```ts
+ storedImageLeftover({ backend: 'gcloud', display: 'stored dev-tools image mvm-devtools-x (1 hour old)', name: 'mvm-devtools-x' });
+ ```
+ */
+export function storedImageLeftover({
+  backend,
+  display,
+  name,
+}: {
+  readonly backend: BackendKind;
+  readonly display: string;
+  readonly name: string;
+},): Leftover {
+  return {
+    backend,
+    display,
+    kind: 'stored-image',
     name,
   };
 }

@@ -1,0 +1,5 @@
+use crate::first_folder::alpha::Alpha;
+#[test]
+fn a_control() {
+    let _ = Alpha;
+}

@@ -1,8 +1,7 @@
 //! What:
 //!  Real bounded process and Unix-socket controls for connection observation.
 //! Why:
-//!  The socket answer must come from `/proc/<pid>/fd` on a process the test
-//!  started itself,
+//!  The socket answer must come from `/proc/<pid>/fd` on a process the test started itself,
 //!  and its plain and exited states must match the captured TypeScript cases.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,7 +16,8 @@ use git_policy_cli_e2e::concurrent_leftovers_connection::{
     wait_for_connection,
     wait_for_connection_with,
 };
-/// Integration tests compile as their own crate, so share the unit test reader here.
+/// Integration tests compile as their own crate,
+/// so share the unit test reader here.
 /// The installed catalog does not parse the connection test inputs.
 #[path = "../src/concurrent_leftovers_fixture.rs"]
 pub mod concurrent_leftovers_fixture;

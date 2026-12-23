@@ -6,5 +6,6 @@
     "src/**/*.ts",
     "src/**/*.json",
     "bin/**/*.ts",
+    "asset/readme/**/*.ts",
   ],
 }

@@ -1,18 +1,38 @@
 # Design alternatives B for wfwc
 
-This file holds three whole designs, B1, B2 and B3. Each follows one central idea through the
-same eleven situations, names its command surface and architecture, and says what is hardest.
+This file holds three whole designs,
+B1,
+B2 and B3.
+Each follows one central idea through the
+same eleven situations,
+names its command surface and architecture,
+and says what is hardest.
 They are alternatives to each other and to design A.
 
-All three keep what the owner already decided: Windows only, command line only, full control of
-every rule, undo, clap, and the repository's Rust comment rule. All three write for someone who
-has never seen a terminal: text inside the screens names the thing, says what will happen in
-plain words, and spells out any command the person may type next.
+All three keep what the owner already decided:
+Windows only,
+command line only,
+full control of
+every rule,
+undo,
+clap,
+and the repository's Rust comment rule.
+All three write for someone who
+has never seen a terminal:
+text inside the screens names the thing,
+says what will happen in
+plain words,
+and spells out any command the person may type next.
 
-In the screens, a rule means a standing permission or ban in Windows Firewall. A folder rule
-means a choice that covers every program inside a folder, including programs added later.
-Numbers in the screens describe one realistic PC with 2,457 Windows firewall rules, 49 folder
-rules, outgoing blocked by default, and a user named Mira.
+In the screens,
+a rule means a standing permission or ban in Windows Firewall.
+A folder rule
+means a choice that covers every program inside a folder,
+including programs added later.
+Numbers in the screens describe one realistic PC with 2,457 Windows firewall rules,
+49 folder rules,
+outgoing blocked by default,
+and a user named Mira.
 
 ---
 
@@ -20,29 +40,48 @@ rules, outgoing blocked by default, and a user named Mira.
 
 ### The idea
 
-The person names one thing they care about, or types nothing, and wfwc resolves that name to a
-single subject and prints one card. The card says what the subject may do now, why, and exactly
-one thing to type next. A subject can be a program name, a path, a port, a folder, an address, a
-refusal or a rule, and the person never has to say which kind it is: wfwc guesses, shows its
-guess in one line, and accepts a correction.
+The person names one thing they care about,
+or types nothing,
+and wfwc resolves that name to a
+single subject and prints one card.
+The card says what the subject may do now,
+why,
+and exactly one thing to type next.
+A subject can be a program name,
+a path,
+a port,
+a folder,
+an address,
+a refusal or a rule,
+and the person never has to say which kind it is:
+wfwc guesses,
+shows its guess in one line,
+and accepts a correction.
 
-Every card ends in a command the tool itself accepts, so the next step is copied, not
-remembered. A change prints a confirmation card that states the exact effect in plain words and
-offers the take-back command. Nothing in user text shows a raw address range, an internal
-identifier, a rule-group name or a bare count without names.
+Every card ends in a command the tool itself accepts,
+so the next step is copied,
+not remembered.
+A change prints a confirmation card that states the exact effect in plain words and
+offers the take-back command.
+Nothing in user text shows a raw address range,
+an internal identifier,
+a rule-group name or a bare count without names.
 
 ### What it refuses to do
 
-- Refuse to answer a question with counts, field dumps or internal names only.
+- Refuse to answer a question with counts,
+  field dumps or internal names only.
 - Refuse to mix Windows' own rules into the person's list by default.
 - Refuse to treat a rule limited to another account as an answer to this person's question.
 - Refuse to act on a guess that matched several different things before showing them.
 - Refuse to hide the single next step behind a second help command.
-- Refuse to edit a rule silently: every change shows its effect and its undo line.
+- Refuse to edit a rule silently:
+  every change shows its effect and its undo line.
 
 ### Screens: a to k
 
-**a) First time ever, typing just the program name.**
+**a) First time ever,
+typing just the program name.**
 
 ```text
 # screen a: first time ever, typing just the program name
@@ -134,7 +173,8 @@ identifier, a rule-group name or a bare count without names.
   Take it back with:  wfwc undo
 ```
 
-**e) What did it refuse, and allow one.**
+**e) What did it refuse,
+and allow one.**
 
 ```text
 # screen e: what did it refuse, then allow one
@@ -191,7 +231,8 @@ identifier, a rule-group name or a bare count without names.
   To change one thing here, type its own name:  wfwc steam
 ```
 
-**g) I broke something, put it back.**
+**g) I broke something,
+put it back.**
 
 ```text
 # screen g: I broke something, put it back
@@ -212,7 +253,8 @@ identifier, a rule-group name or a bare count without names.
     wfwc steam undo
 ```
 
-**h) Cutting off everything not allowed, which is dangerous.**
+**h) Cutting off everything not allowed,
+which is dangerous.**
 
 ```text
 # screen h: cutting off everything not allowed
@@ -352,100 +394,239 @@ wfwc completions <shell>           shell completion files
 --json, --yes, --dry-run, --help, --version
 ```
 
-A complete rule, including Windows' own, is a subject like any other: the card's
-`rules` line names each individual rule, and that name opens a rule card whose `edit`
-verb takes long flags for every field Windows keeps. Fields wfwc cannot safely change
-(IPsec-authenticated rules, adapter-locked rules) appear read-only with the reason.
-A subject whose text equals a verb is quoted, for example `wfwc "allow"`.
+A complete rule,
+including Windows' own,
+is a subject like any other:
+the card's `rules` line names each individual rule,
+and that name opens a rule card whose `edit`
+verb takes long flags for every field Windows keeps.
+Fields wfwc cannot safely change
+(IPsec-authenticated rules,
+adapter-locked rules) appear read-only with the reason.
+A subject whose text equals a verb is quoted,
+for example `wfwc "allow"`.
 
 ### Architecture
 
-**One rule concept.** Everything is an `Entry`: a standing decision that a target may or may
-not exchange traffic with some peers, in some directions, on some networks, with the origin
-that made it and a plain display name. The target is a program, a folder, a port with protocol,
-a service or the whole PC. A folder entry is the same `Entry` with a folder target; the folder
-is expanded into per-program rules only when a plan is written to Windows. Windows' own rules,
-other users' rules, wfwc's rules and folder rules all read into the same `Entry` type, with a
-separate `Origin` field, so precedence and diagnosis have one implementation. Windows'
-`INetFwRule` is a projection: `windows` maps to and from `Entry`, and nothing else knows the
-COM fields. An entry carries an `Extra` map for fields the card does not show, so full control
+**One rule concept.**
+Everything is an `Entry`:
+a standing decision that a target may or may
+not exchange traffic with some peers,
+in some directions,
+on some networks,
+with the origin
+that made it and a plain display name.
+The target is a program,
+a folder,
+a port with protocol,
+a service or the whole PC.
+A folder entry is the same `Entry` with a folder target;
+the folder is expanded into per-program rules only when a plan is written to Windows.
+Windows' own rules,
+other users' rules,
+wfwc's rules and folder rules all read into the same `Entry` type,
+with a separate `Origin` field,
+so precedence and diagnosis have one implementation.
+Windows' `INetFwRule` is a projection:
+`windows` maps to and from `Entry`,
+and nothing else knows the
+COM fields.
+An entry carries an `Extra` map for fields the card does not show,
+so full control
 is not lost while the card stays plain.
 
-**Layers, in dependency order.**
+**Layers,
+in dependency order.**
 
-1. `model`: `Entry`, `Target`, `Peer`, `Networks`, `Direction`, `Effect`, `Origin`, labels. No
-   Windows types, no I/O.
-2. `policy`: matching, precedence, diagnosis, folder ownership and expansion, and plan diffs
+1. `model`:
+   `Entry`,
+   `Target`,
+   `Peer`,
+   `Networks`,
+   `Direction`,
+   `Effect`,
+   `Origin`,
+   labels.
+   No Windows types,
+   no I/O.
+2. `policy`:
+   matching,
+   precedence,
+   diagnosis,
+   folder ownership and expansion,
+   and plan diffs
    between entries the person wants and entries Windows has.
-3. `resolve`: text to ranked subjects. One source module per clue (installed programs, running
-   processes, listening ports, rule names, refusal entries), all feeding one ranking that
-   records why each candidate matched. It calls no system API; it takes an `Inventory`.
-4. `card`: the `Card` value and its blocks (`Title`, `HowIReadIt`, `State`, `Because`, `Next`,
-   `Danger`, `Evidence`, `Undo`). Every command returns a `Card`.
-5. `render`: the only code that turns a `Card` into terminal text or JSON. It owns width 100,
-   plain words, and colour paired with words or symbols.
-6. `store`: `store.json`, `changes.jsonl`, `policy-backup.json`, logs, versions and migration.
-7. `windows`: the COM backend implementing `FirewallBackend`, the probes implementing
-   `Inventory` (installed programs, listeners, event log, networks), elevation, and the service
-   host. This is the only crate that depends on `windows`.
-8. `cli` and `svc`: clap parsing and wiring. Only `cli` parses arguments; both call the same
-   card builders. Neither formats output itself.
+3. `resolve`:
+   text to ranked subjects.
+   One source module per clue (installed programs,
+   running processes,
+   listening ports,
+   rule names,
+   refusal entries),
+   all feeding one ranking that
+   records why each candidate matched.
+   It calls no system API;
+   it takes an `Inventory`.
+4. `card`:
+   the `Card` value and its blocks (`Title`,
+   `HowIReadIt`,
+   `State`,
+   `Because`,
+   `Next`,
+   `Danger`,
+   `Evidence`,
+   `Undo`).
+   Every command returns a `Card`.
+5. `render`:
+   the only code that turns a `Card` into terminal text or JSON.
+   It owns width 100,
+   plain words,
+   and colour paired with words or symbols.
+6. `store`:
+   `store.json`,
+   `changes.jsonl`,
+   `policy-backup.json`,
+   logs,
+   versions and migration.
+7. `windows`:
+   the COM backend implementing `FirewallBackend`,
+   the probes implementing
+   `Inventory` (installed programs,
+   listeners,
+   event log,
+   networks),
+   elevation,
+   and the service
+   host.
+   This is the only crate that depends on `windows`.
+8. `cli` and `svc`:
+   clap parsing and wiring.
+   Only `cli` parses arguments;
+   both call the same
+   card builders.
+   Neither formats output itself.
 
-**Crates and modules.** A single Cargo workspace at `package/windows-firewall/Cargo.toml`:
-`wfwc-core` (lib: `model`, `policy`, `resolve`, `card`, `render`, `store`), `wfwc-windows`
-(lib: `com`, `probe`, `elevate`, `event_log`, `service_host`), `wfwc` (bin, clap) and
-`wfwc-svc` (bin, the folder keeper). The Windows-specific rules stay inside `wfwc-windows` and
-the `windows` dependency is not in `wfwc-core`, so every policy, resolver and screen test runs
+**Crates and modules.**
+A single Cargo workspace at `package/windows-firewall/Cargo.toml`:
+`wfwc-core` (lib:
+`model`,
+`policy`,
+`resolve`,
+`card`,
+`render`,
+`store`),
+`wfwc-windows` (lib:
+`com`,
+`probe`,
+`elevate`,
+`event_log`,
+`service_host`),
+`wfwc` (bin,
+clap) and `wfwc-svc` (bin,
+the folder keeper).
+The Windows-specific rules stay inside `wfwc-windows` and
+the `windows` dependency is not in `wfwc-core`,
+so every policy,
+resolver and screen test runs
 on any machine.
 
-**Output rendered once.** The old separate report structs and per-command tables disappear. A
-command builds a `Card` (or a list of cards), and `render::show` prints it as text or as JSON.
-Because text and JSON come from the same value, they cannot drift. Snapshots assert every
-screen line is at most 100 columns, and a test rejects banned shapes inside user text: hex rule
-identifiers, address ranges in CIDR form unless the person asked for addresses, and counts
-without names.
+**Output rendered once.**
+The old separate report structs and per-command tables disappear.
+A command builds a `Card` (or a list of cards),
+and `render::show` prints it as text or as JSON.
+Because text and JSON come from the same value,
+they cannot drift.
+Snapshots assert every
+screen line is at most 100 columns,
+and a test rejects banned shapes inside user text:
+hex rule identifiers,
+address ranges in CIDR form unless the person asked for addresses,
+and counts without names.
 
-**Tests without touching a real firewall.** `backend_fake` keeps entries in memory and is
-seeded with a fixture of 2,457 Windows-like rules, 49 folder entries and refusal events;
-`inventory_fake` supplies programs, listeners and refusals. Resolver tests check ranking and the
-"wrong kind" cases; policy tests check precedence and the sandbox-account rule; screen tests
-cover all eleven situations; a round-trip test applies a plan on the fake and undoes it,
-checking the entry list is identical. The Windows crate has only thin integration tests, and
-those run on a disposable Windows VM under a test group, never against a person's firewall.
+**Tests without touching a real firewall.**
+`backend_fake` keeps entries in memory and is
+seeded with a fixture of 2,457 Windows-like rules,
+49 folder entries and refusal events;
+`inventory_fake` supplies programs,
+listeners and refusals.
+Resolver tests check ranking and the
+"wrong kind" cases;
+policy tests check precedence and the sandbox-account rule;
+screen tests cover all eleven situations;
+a round-trip test applies a plan on the fake and undoes it,
+checking the entry list is identical.
+The Windows crate has only thin integration tests,
+and those run on a disposable Windows VM under a test group,
+never against a person's firewall.
 
-**On disk and migration.** `%ProgramData%\wfwc\store.json` (schema version 2) replaces
-`watches.json` (version 1), which is kept as a read-only copy for one release. Each old `Watch`
-becomes a folder `Entry` with the same id, effect, directions, profiles, recursion, depth,
-exclude and extension fields, so nothing about the person's choices changes. Existing wfwc
-rules are recognized by group `wfwc` and the description metadata (`Meta`, version 1); no rule
-is rewritten on upgrade. The first card or sweep simply reads them into entries. The change
-journal `changes.jsonl` keeps its format and old entries still undo; a new change records the
-entries it added and removed plus a plain display sentence. An older wfwc that meets schema 2
-stops with a clear message instead of guessing. `policy-backup.json` and the log folder stay as
+**On disk and migration.**
+`%ProgramData%\wfwc\store.json` (schema version 2) replaces
+`watches.json` (version 1),
+which is kept as a read-only copy for one release.
+Each old `Watch`
+becomes a folder `Entry` with the same id,
+effect,
+directions,
+profiles,
+recursion,
+depth,
+exclude and extension fields,
+so nothing about the person's choices changes.
+Existing wfwc rules are recognized by group `wfwc` and the description metadata (`Meta`,
+version 1);
+no rule is rewritten on upgrade.
+The first card or sweep simply reads them into entries.
+The change journal `changes.jsonl` keeps its format and old entries still undo;
+a new change records the
+entries it added and removed plus a plain display sentence.
+An older wfwc that meets schema 2
+stops with a clear message instead of guessing.
+`policy-backup.json` and the log folder stay as
 they are.
 
 ### Hardest or uncertain, and what to measure or prototype first
 
-- Name resolution ranking is the risk. "Steam", "Chrome" and "Discord" each match several
-  programs; "allow" and rule words can match rule names. Prototype the resolver against the
-  owner's real PC inventory: feed two hundred real names (program names, paths, ports, rule
-  names, refusal rows) and measure top-one accuracy, how often the guessed kind is wrong, and
-  how often the card would have to ask instead of acting. Target one wrong guess in twenty or
-  fewer, always shown in the `HowIReadIt` line.
-- Diagnosis and enforcement must share one matcher. Seed the policy tests from the real 2,457
-  rules and the case in the brief (port 6739 refused only by a sandbox-account rule), and check
-  before release that `why` and the plan agree on every fixture.
-- Plain-language coverage for fields the card does not show is unsolved. Decide whether `edit`
-  prints a guided field list or flags, and whether read-only fields are enough for the owner's
+- Name resolution ranking is the risk. "Steam",
+  "Chrome" and "Discord" each match several
+  programs;
+  "allow" and rule words can match rule names.
+  Prototype the resolver against the
+  owner's real PC inventory:
+  feed two hundred real names (program names,
+  paths,
+  ports,
+  rule names,
+  refusal rows) and measure top-one accuracy,
+  how often the guessed kind is wrong,
+  and how often the card would have to ask instead of acting.
+  Target one wrong guess in twenty or
+  fewer,
+  always shown in the `HowIReadIt` line.
+- Diagnosis and enforcement must share one matcher.
+  Seed the policy tests from the real 2,457
+  rules and the case in the brief (port 6739 refused only by a sandbox-account rule),
+  and check before release that `why` and the plan agree on every fixture.
+- Plain-language coverage for fields the card does not show is unsolved.
+  Decide whether `edit`
+  prints a guided field list or flags,
+  and whether read-only fields are enough for the owner's
   "full control" or need an open-field command.
-- The "one next step" rule has exceptions. Incoming allow needs a scope choice, and a folder
-  path needs a parent choice; the question for the owner is whether one recommended command plus
+- The "one next step" rule has exceptions.
+  Incoming allow needs a scope choice,
+  and a folder
+  path needs a parent choice;
+  the question for the owner is whether one recommended command plus
   one alternative is preferred over a short menu in those cases.
-- A subject that is also a verb (`allow`, `block`, `undo`) needs quoting; check clap parsing
+- A subject that is also a verb (`allow`,
+  `block`,
+  `undo`) needs quoting;
+  check clap parsing
   with `--` and quoted words before building.
-- The clap grammar with an arbitrary subject is worth one prototype before a full rewrite: run
-  the eleven screens as real commands against the fake backend, measure how many need extra
-  flags, and read the text aloud with someone who does not know what a terminal is.
+- The clap grammar with an arbitrary subject is worth one prototype before a full rewrite:
+  run the eleven screens as real commands against the fake backend,
+  measure how many need extra
+  flags,
+  and read the text aloud with someone who does not know what a terminal is.
 
 ---
 
@@ -453,26 +634,39 @@ they are.
 
 ### The idea
 
-The firewall is treated as a history of decisions, not a bag of rules. The person names an
-outcome, wfwc shows the exact before-and-after change in a staged proposal, and nothing happens
-until the person types one word that applies it. Every applied change becomes a numbered line in
-a permanent ledger with the words that asked for it; putting something back means staging the
-reverse of an earlier line, so undo covers every rule and never depends on remembering a
-command. Questions such as "why can't my friend connect?" are answered from the current state
-and the ledger, and never change anything.
+The firewall is treated as a history of decisions,
+not a bag of rules.
+The person names an
+outcome,
+wfwc shows the exact before-and-after change in a staged proposal,
+and nothing happens
+until the person types one word that applies it.
+Every applied change becomes a numbered line in
+a permanent ledger with the words that asked for it;
+putting something back means staging the
+reverse of an earlier line,
+so undo covers every rule and never depends on remembering a
+command.
+Questions such as "why can't my friend connect?"
+are answered from the current state
+and the ledger,
+and never change anything.
 
 ### What it refuses to do
 
 - Refuse to change the firewall as a side effect of a question.
 - Refuse to write any change without showing its before and after first.
-- Refuse to store two rules as the unit of undo: undo is about the decision, not a rule id.
+- Refuse to store two rules as the unit of undo:
+  undo is about the decision,
+  not a rule id.
 - Refuse to apply a proposal whose starting state has changed since it was staged.
 - Refuse to hide a dangerous effect behind a yes-or-no prompt with no words.
 - Refuse to let Windows' own rules crowd the person's ledger of decisions.
 
 ### Screens: a to k
 
-**a) First time ever, typing just the program name.**
+**a) First time ever,
+typing just the program name.**
 
 ```text
 # screen a: first time ever, typing just the program name
@@ -556,7 +750,8 @@ and the ledger, and never change anything.
   Take it back with:  wfwc back 42
 ```
 
-**e) What did it refuse, and allow one.**
+**e) What did it refuse,
+and allow one.**
 
 ```text
 # screen e: what did it refuse, then allow one
@@ -616,7 +811,8 @@ and the ledger, and never change anything.
   To see how this list came to be:     wfwc ledger
 ```
 
-**g) I broke something, put it back.**
+**g) I broke something,
+put it back.**
 
 ```text
 # screen g: I broke something, put it back
@@ -638,7 +834,8 @@ and the ledger, and never change anything.
   To look for another change instead:  wfwc ledger
 ```
 
-**h) Cutting off everything not allowed, which is dangerous.**
+**h) Cutting off everything not allowed,
+which is dangerous.**
 
 ```text
 # screen h: cutting off everything not allowed
@@ -769,89 +966,195 @@ scope flags: --in, --out, --from home|any|<addresses>, --on home,work,public
 --json, --yes, --dry-run, --help, --version
 ```
 
-Only `apply` writes to Windows. Every other command either answers a question or replaces the
-one staged proposal. A person can read anything without administrator approval; applying asks
-for it. `--dry-run` prints the proposal text without staging it.
+Only `apply` writes to Windows.
+Every other command either answers a question or replaces the
+one staged proposal.
+A person can read anything without administrator approval;
+applying asks for it.
+`--dry-run` prints the proposal text without staging it.
 
 ### Architecture
 
-**One rule concept.** A `Claim` says: this target may or may not exchange traffic with these
-peers, in these directions, on these networks, with an owner and a friendly sentence. Windows'
-own rules, wfwc's rules and folder rules all normalize to `Claim`; a folder claim is expanded to
-per-program claims only inside the backend writer. The other permanent objects are about time:
-`Change { before: Option<Claim>, after: Option<Claim> }`, `Proposal { base, changes, words,
-danger }` and `LedgerEntry { number, at, words, changes }`. Undo is not a separate path: it is a
-new proposal carrying the reverse of an old entry's changes, checked against current state
+**One rule concept.**
+A `Claim` says:
+this target may or may not exchange traffic with these
+peers,
+in these directions,
+on these networks,
+with an owner and a friendly sentence.
+Windows' own rules,
+wfwc's rules and folder rules all normalize to `Claim`;
+a folder claim is expanded to
+per-program claims only inside the backend writer.
+The other permanent objects are about time:
+`Change { before: Option<Claim>, after: Option<Claim> }`,
+`Proposal { base, changes, words,
+danger }` and `LedgerEntry { number, at, words, changes }`.
+Undo is not a separate path:
+it is a
+new proposal carrying the reverse of an old entry's changes,
+checked against current state
 before applying.
 
-**Layers, in dependency order.**
+**Layers,
+in dependency order.**
 
-1. `claim`: the one rule model, labels, and the `windows` projection contract.
-2. `policy`: matching, precedence, diagnosis, folder expansion.
-3. `propose`: request words to a `Proposal`; current backend state to a `Proposal`; old
-   `LedgerEntry` to its reverse `Proposal`; detects when an entry no longer matches current
+1. `claim`:
+   the one rule model,
+   labels,
+   and the `windows` projection contract.
+2. `policy`:
+   matching,
+   precedence,
+   diagnosis,
+   folder expansion.
+3. `propose`:
+   request words to a `Proposal`;
+   current backend state to a `Proposal`;
+   old `LedgerEntry` to its reverse `Proposal`;
+   detects when an entry no longer matches current
    state and explains what moved.
-4. `ledger`: append-only numbering, stage file handling, base fingerprints, conflict checks.
-5. `render`: one `Document` value with blocks for diff lines, warnings and next commands; the
-   only code that makes terminal text or JSON.
-6. `store`: folder entries, backups, logs, migration.
-7. `windows`: COM backend, probes, event log, elevation, service host; the only `windows`
+4. `ledger`:
+   append-only numbering,
+   stage file handling,
+   base fingerprints,
+   conflict checks.
+5. `render`:
+   one `Document` value with blocks for diff lines,
+   warnings and next commands;
+   the only code that makes terminal text or JSON.
+6. `store`:
+   folder entries,
+   backups,
+   logs,
+   migration.
+7. `windows`:
+   COM backend,
+   probes,
+   event log,
+   elevation,
+   service host;
+   the only `windows`
    dependency.
-8. `cli` and `svc`: clap wiring and the service loop. Neither writes without calling `apply`.
+8. `cli` and `svc`:
+   clap wiring and the service loop.
+   Neither writes without calling `apply`.
 
-**Crates and modules.** One Cargo workspace at `package/windows-firewall/Cargo.toml`:
-`wfwc-core` (lib: `claim`, `policy`, `propose`, `ledger`, `render`, `store`), `wfwc-windows`
-(lib: `com`, `probe`, `elevate`, `event_log`, `service_host`), `wfwc` (bin) and `wfwc-svc`
-(bin). The Windows-specific code and the only `windows` dependency live in `wfwc-windows`.
+**Crates and modules.**
+One Cargo workspace at `package/windows-firewall/Cargo.toml`:
+`wfwc-core` (lib:
+`claim`,
+`policy`,
+`propose`,
+`ledger`,
+`render`,
+`store`),
+`wfwc-windows` (lib:
+`com`,
+`probe`,
+`elevate`,
+`event_log`,
+`service_host`),
+`wfwc` (bin) and `wfwc-svc`
+(bin).
+The Windows-specific code and the only `windows` dependency live in `wfwc-windows`.
 
-**Output rendered once.** Every proposal, answer, list and warning is a `Document`; one renderer
-prints it. Diff lines carry both a word and a colour (`add` and `remove`, never colour alone),
-and long expansions fold into one line, for example one folder change that adds forty-nine
-Windows rules. Text and JSON come from the same document. Snapshot tests assert 100 columns and
-that a proposal always shows a before line, an after line and both next commands (`apply`,
+**Output rendered once.**
+Every proposal,
+answer,
+list and warning is a `Document`;
+one renderer prints it.
+Diff lines carry both a word and a colour (`add` and `remove`,
+never colour alone),
+and long expansions fold into one line,
+for example one folder change that adds forty-nine
+Windows rules.
+Text and JSON come from the same document.
+Snapshot tests assert 100 columns and
+that a proposal always shows a before line,
+an after line and both next commands (`apply`,
 `discard`).
 
-**Tests without touching a real firewall.** `backend_fake` implements list, add, remove, modify
-and snapshot. Property tests generate random sequences of proposals and backs and check that
+**Tests without touching a real firewall.**
+`backend_fake` implements list,
+add,
+remove,
+modify and snapshot.
+Property tests generate random sequences of proposals and backs and check that
 the fake backend returns byte-for-byte to the earlier snapshot and that ledger numbers never
-decrease. A stale-proposal test edits the fake between stage and apply and asserts the apply is
-refused with a plain explanation and no partial write. Interleaving tests run the service sweep
-between stage and apply. Golden screen tests cover all eleven situations. A disposable Windows
-VM is used only for the thin COM integration tests, under the test group.
+decrease.
+A stale-proposal test edits the fake between stage and apply and asserts the apply is
+refused with a plain explanation and no partial write.
+Interleaving tests run the service sweep
+between stage and apply.
+Golden screen tests cover all eleven situations.
+A disposable Windows
+VM is used only for the thin COM integration tests,
+under the test group.
 
-**On disk and migration.** `%ProgramData%\wfwc\ledger.jsonl` is append-only, one decision per
-line, and replaces `changes.jsonl`; existing `changes.jsonl` entries are imported in order as
-older decisions, so the present undo history still works and old `folders` snapshots remain
-undoable through their recorded before-and-after. `%ProgramData%\wfwc\store.json` version 2
-holds folder claims, migrated from `watches.json` version 1 with the same ids and fields;
-Windows rules are recognized by group `wfwc` and `Meta` version 1 and are not rewritten. The
-one staged proposal lives in the person's `%LocalAppData%\wfwc\staged.json`, because staging
-needs no administrator rights; `apply` elevated reads that file by path and re-checks its base
-fingerprint against the live firewall before writing a single rule. A proposal written by one
-user is never visible to another. `policy-backup.json` and logs stay in place.
+**On disk and migration.**
+`%ProgramData%\wfwc\ledger.jsonl` is append-only,
+one decision per
+line,
+and replaces `changes.jsonl`;
+existing `changes.jsonl` entries are imported in order as
+older decisions,
+so the present undo history still works and old `folders` snapshots remain
+undoable through their recorded before-and-after.
+`%ProgramData%\wfwc\store.json` version 2
+holds folder claims,
+migrated from `watches.json` version 1 with the same ids and fields;
+Windows rules are recognized by group `wfwc` and `Meta` version 1 and are not rewritten.
+The one staged proposal lives in the person's `%LocalAppData%\wfwc\staged.json`,
+because staging needs no administrator rights;
+`apply` elevated reads that file by path and re-checks its base
+fingerprint against the live firewall before writing a single rule.
+A proposal written by one
+user is never visible to another.
+`policy-backup.json` and logs stay in place.
 
 ### Hardest or uncertain, and what to measure or prototype first
 
-- Stale proposals are the main correctness risk: the folder service, Windows updates and
-  another person can change rules between staging and applying. Prototype the fingerprint and
-  conflict check, then measure how often a real stage goes stale under the running service, and
-  make each conflict show the moved rule in plain words.
-- Undo after the outside world changed: Windows recreates a removed rule with a new id, and a
-  person may have edited a rule by hand. The ledger must restore by claim, not id, or say what
-  it cannot restore. Run `back` against every imported entry from the owner's real change
+- Stale proposals are the main correctness risk:
+  the folder service,
+  Windows updates and
+  another person can change rules between staging and applying.
+  Prototype the fingerprint and
+  conflict check,
+  then measure how often a real stage goes stale under the running service,
+  and make each conflict show the moved rule in plain words.
+- Undo after the outside world changed:
+  Windows recreates a removed rule with a new id,
+  and a person may have edited a rule by hand.
+  The ledger must restore by claim,
+  not id,
+  or say what
+  it cannot restore.
+  Run `back` against every imported entry from the owner's real change
   journal on a fake copy and count the conflicts.
-- The extra step is a real cost. Test the eleven screens with someone who has never used a
-  terminal and measure how many ask what to do after seeing a proposal; if every simple change
-  feels slower, the fallback is a setting or a `--apply` form that still prints the proposal,
+- The extra step is a real cost.
+  Test the eleven screens with someone who has never used a
+  terminal and measure how many ask what to do after seeing a proposal;
+  if every simple change
+  feels slower,
+  the fallback is a setting or a `--apply` form that still prints the proposal,
   and that is a question for the owner.
-- Dangerous checks belong at apply, not at stage, because a proposal can be staged earlier and
-  applied later; confirm that the phrase is asked by `apply` itself and that dropping it is
+- Dangerous checks belong at apply,
+  not at stage,
+  because a proposal can be staged earlier and
+  applied later;
+  confirm that the phrase is asked by `apply` itself and that dropping it is
   always one command.
-- Ledger growth and compaction: measure a year of folder sweeps on a copy of the owner's
-  machine; if the file grows without need, keep every decision but fold repeated identical
+- Ledger growth and compaction:
+  measure a year of folder sweeps on a copy of the owner's
+  machine;
+  if the file grows without need,
+  keep every decision but fold repeated identical
   sweeps into one line without losing the before state.
-- Partial failure in `apply`: a folder change adding forty-nine rules halfway through a COM
-  error must roll back or leave a clear resume proposal. Test by making the fake fail on the
+- Partial failure in `apply`:
+  a folder change adding forty-nine rules halfway through a COM
+  error must roll back or leave a clear resume proposal.
+  Test by making the fake fail on the
   twenty-fifth write.
 
 ---
@@ -860,25 +1163,38 @@ user is never visible to another. `policy-backup.json` and logs stay in place.
 
 ### The idea
 
-People think about apps and who may connect to them, not about rules. wfwc keeps a short list
-of named apps the person recognizes, and each app has two plain choices: whether it may go out
-to the internet, and whether others may connect in to it (nobody, the home network, or
-anywhere). wfwc turns those choices into the Windows rules they need and keeps them in step,
+People think about apps and who may connect to them,
+not about rules.
+wfwc keeps a short list
+of named apps the person recognizes,
+and each app has two plain choices:
+whether it may go out
+to the internet,
+and whether others may connect in to it (nobody,
+the home network,
+or anywhere).
+wfwc turns those choices into the Windows rules they need and keeps them in step,
 including when an app updates into a new versioned folder or a new program appears inside a
-watched folder. Windows' own rules and other users' rules are a read-only background that never
+watched folder.
+Windows' own rules and other users' rules are a read-only background that never
 mixes into the person's list unless the person adopts one.
 
 ### What it refuses to do
 
 - Refuse to make a raw rule the first-class unit the person has to choose.
-- Refuse to let two apps' choices fight silently: a conflict asks which app wins.
+- Refuse to let two apps' choices fight silently:
+  a conflict asks which app wins.
 - Refuse to edit Windows' or another user's rule without adoption.
-- Refuse to treat "allow" on an already allowed app as an error: it is simply already so.
-- Refuse to show a folder's thousands of rules as a list of rules; one app, one line.
+- Refuse to treat "allow" on an already allowed app as an error:
+  it is simply already so.
+- Refuse to show a folder's thousands of rules as a list of rules;
+  one app,
+  one line.
 
 ### Screens: a to k
 
-**a) First time ever, typing just the program name.**
+**a) First time ever,
+typing just the program name.**
 
 ```text
 # screen a: first time ever, typing just the program name
@@ -964,7 +1280,8 @@ mixes into the person's list unless the person adopts one.
   Undo:  wfwc steam online   or   wfwc undo
 ```
 
-**e) What did it refuse, and allow one.**
+**e) What did it refuse,
+and allow one.**
 
 ```text
 # screen e: what did it refuse, then allow one
@@ -1023,7 +1340,8 @@ mixes into the person's list unless the person adopts one.
   To ask about one thing:    wfwc <name, port or folder>
 ```
 
-**g) I broke something, put it back.**
+**g) I broke something,
+put it back.**
 
 ```text
 # screen g: I broke something, put it back
@@ -1042,7 +1360,8 @@ mixes into the person's list unless the person adopts one.
   To put back an older change:  wfwc changes
 ```
 
-**h) Cutting off everything not allowed, which is dangerous.**
+**h) Cutting off everything not allowed,
+which is dangerous.**
 
 ```text
 # screen h: cutting off everything not allowed
@@ -1169,136 +1488,290 @@ wfwc completions <shell>             shell completion files
 --json, --yes, --dry-run, --help, --version
 ```
 
-A port, program or folder name works wherever `<app>` works: wfwc finds which app owns it
-and opens that app's card. `advanced` still writes through the app's compiled rules, so
-individual rule fields stay reachable without becoming the main surface. A Windows rule
-that needs changing is adopted first, or edited in the background view with a warning
+A port,
+program or folder name works wherever `<app>` works:
+wfwc finds which app owns it
+and opens that app's card.
+`advanced` still writes through the app's compiled rules,
+so individual rule fields stay reachable without becoming the main surface.
+A Windows rule
+that needs changing is adopted first,
+or edited in the background view with a warning
 that Windows owns it.
 
 ### Architecture
 
-**One rule concept.** A `Grant` says: this app's target may or may not exchange traffic with
-these peers, in these directions, on these networks, on these ports, with the app it belongs
-to and a plain sentence. The app's two choices compile to a small set of grants: offline makes
-a blocking grant for outgoing traffic, online makes an allowing grant for outgoing traffic, and
-the incoming choice makes allowing grants for the ports the app uses. A folder app compiles to a
-folder grant that the backend expands per program; a version-folder app compiles to a folder
-grant with a version pattern. Windows' own rules and other users' rules are `ForeignGrant`s,
-read-only, shown on the app card only when they affect its answer. `advanced` edits are stored
-as extra grants on the same app, so there is still one rule model and one compiler.
+**One rule concept.**
+A `Grant` says:
+this app's target may or may not exchange traffic with
+these peers,
+in these directions,
+on these networks,
+on these ports,
+with the app it belongs
+to and a plain sentence.
+The app's two choices compile to a small set of grants:
+offline makes a blocking grant for outgoing traffic,
+online makes an allowing grant for outgoing traffic,
+and the incoming choice makes allowing grants for the ports the app uses.
+A folder app compiles to a
+folder grant that the backend expands per program;
+a version-folder app compiles to a folder
+grant with a version pattern.
+Windows' own rules and other users' rules are `ForeignGrant`s,
+read-only,
+shown on the app card only when they affect its answer.
+`advanced` edits are stored
+as extra grants on the same app,
+so there is still one rule model and one compiler.
 
-**Layers, in dependency order.**
+**Layers,
+in dependency order.**
 
-1. `grant`: the one rule model and the `windows` projection contract.
-2. `app`: app identity (program path, folder, version folder), the two choices, remembered
-   ports, the list, and the version-folder pattern logic. Pure path and name code, no I/O.
-3. `compile`: app choices to the desired grant set, including removing grants a previous
+1. `grant`:
+   the one rule model and the `windows` projection contract.
+2. `app`:
+   app identity (program path,
+   folder,
+   version folder),
+   the two choices,
+   remembered ports,
+   the list,
+   and the version-folder pattern logic.
+   Pure path and name code,
+   no I/O.
+3. `compile`:
+   app choices to the desired grant set,
+   including removing grants a previous
    choice made and keeping `advanced` grants.
-4. `policy`: matching, precedence, diagnosis, conflict detection between app choices and
+4. `policy`:
+   matching,
+   precedence,
+   diagnosis,
+   conflict detection between app choices and
    foreign grants.
-5. `store`: `apps.json`, the change snapshots, backups, logs, migration.
-6. `render`: one `View` type (`DeskView`, `AppView`, `RefusedView`, `ChangeView`) and the only
+5. `store`:
+   `apps.json`,
+   the change snapshots,
+   backups,
+   logs,
+   migration.
+6. `render`:
+   one `View` type (`DeskView`,
+   `AppView`,
+   `RefusedView`,
+   `ChangeView`) and the only
    terminal and JSON renderer.
-7. `windows`: COM backend, probes (programs, listeners, event log, networks), elevation and the
-   service host; the only `windows` dependency.
-8. `cli` and `svc`: clap wiring; the service runs the same `app` and `compile` modules to keep
+7. `windows`:
+   COM backend,
+   probes (programs,
+   listeners,
+   event log,
+   networks),
+   elevation and the
+   service host;
+   the only `windows` dependency.
+8. `cli` and `svc`:
+   clap wiring;
+   the service runs the same `app` and `compile` modules to keep
    folders and version folders in step.
 
-**Crates and modules.** One Cargo workspace at `package/windows-firewall/Cargo.toml`:
-`wfwc-core` (lib: `grant`, `app`, `compile`, `policy`, `store`, `render`), `wfwc-windows`
-(lib: `com`, `probe`, `elevate`, `event_log`, `service_host`), `wfwc` (bin) and `wfwc-svc`
-(bin). Windows-specific code and the only `windows` dependency live in `wfwc-windows`.
+**Crates and modules.**
+One Cargo workspace at `package/windows-firewall/Cargo.toml`:
+`wfwc-core` (lib:
+`grant`,
+`app`,
+`compile`,
+`policy`,
+`store`,
+`render`),
+`wfwc-windows` (lib:
+`com`,
+`probe`,
+`elevate`,
+`event_log`,
+`service_host`),
+`wfwc` (bin) and `wfwc-svc`
+(bin).
+Windows-specific code and the only `windows` dependency live in `wfwc-windows`.
 
-**Output rendered once.** Every command returns one `View`, and one renderer prints it as
-text or JSON. The renderer owns the plain words for choices (`go out`, `others connect in`),
-pairs colour with words in every state, folds a folder's rules into one app line, and keeps
-every screen within 100 columns. Snapshot tests check all eleven situations and reject internal
+**Output rendered once.**
+Every command returns one `View`,
+and one renderer prints it as
+text or JSON.
+The renderer owns the plain words for choices (`go out`,
+`others connect in`),
+pairs colour with words in every state,
+folds a folder's rules into one app line,
+and keeps every screen within 100 columns.
+Snapshot tests check all eleven situations and reject internal
 names or bare counts in user text.
 
-**Tests without touching a real firewall.** `backend_fake` is seeded with 2,457 Windows rules,
-including rules limited to sandbox accounts, store apps and adapter-locked rules, and with the
-49 existing folder entries. Compile tests cover every combination of the two choices, explicit
-ports and advanced grants; sweep tests assert that two runs in a row change nothing the second
-time; conflict tests put a foreign blocking rule in the way and assert the card names it and
-the plan does not silently overwrite it. World tests change a fake folder by adding a new
-version directory and assert the folder grant still covers it. Screen snapshots cover all
-eleven situations. Windows integration tests run only on a disposable VM under a test group.
+**Tests without touching a real firewall.**
+`backend_fake` is seeded with 2,457 Windows rules,
+including rules limited to sandbox accounts,
+store apps and adapter-locked rules,
+and with the
+49 existing folder entries.
+Compile tests cover every combination of the two choices,
+explicit ports and advanced grants;
+sweep tests assert that two runs in a row change nothing the second
+time;
+conflict tests put a foreign blocking rule in the way and assert the card names it and
+the plan does not silently overwrite it.
+World tests change a fake folder by adding a new
+version directory and assert the folder grant still covers it.
+Screen snapshots cover all
+eleven situations.
+Windows integration tests run only on a disposable VM under a test group.
 
-**On disk and migration.** `%ProgramData%\wfwc\apps.json` (version 2) replaces `watches.json`
-(version 1). Each `Watch` becomes an app named from its label or folder, with identity folder
-and choices derived from its action and directions; scope details that two choices cannot
-express (specific address list, profiles, excludes, extra extensions) are kept as `advanced`
-grants on that app so nothing is lost. Each old manual wfwc rule becomes an app named after its
-subject with the closest choice and its exact old scope in `advanced`. Existing wfwc rules are
-recognized by group `wfwc` and `Meta` version 1 and are not rewritten; the service's first
-sweep finds the desired grants already present and changes nothing. The old `changes.jsonl`
-history is imported as numbered changes; an old change is undone by restoring its recorded
-rules and recompiling its app. `watches.json` is kept read-only for one release, and an older
-wfwc that meets schema 2 stops with a clear message. `policy-backup.json` and logs stay.
+**On disk and migration.**
+`%ProgramData%\wfwc\apps.json` (version 2) replaces `watches.json`
+(version 1).
+Each `Watch` becomes an app named from its label or folder,
+with identity folder
+and choices derived from its action and directions;
+scope details that two choices cannot
+express (specific address list,
+profiles,
+excludes,
+extra extensions) are kept as `advanced`
+grants on that app so nothing is lost.
+Each old manual wfwc rule becomes an app named after its
+subject with the closest choice and its exact old scope in `advanced`.
+Existing wfwc rules are
+recognized by group `wfwc` and `Meta` version 1 and are not rewritten;
+the service's first
+sweep finds the desired grants already present and changes nothing.
+The old `changes.jsonl`
+history is imported as numbered changes;
+an old change is undone by restoring its recorded
+rules and recompiling its app.
+`watches.json` is kept read-only for one release,
+and an older
+wfwc that meets schema 2 stops with a clear message.
+`policy-backup.json` and logs stay.
 
 ### Hardest or uncertain, and what to measure or prototype first
 
-- App identity is the risk. Updates move folders, browsers ship side-by-side version folders,
-  Store apps live in protected places, and one service process (`svchost.exe`) holds many
-  services. Prototype version-folder detection on the owner's real install folder tree and
-  measure wrong detections; check how many of the 49 watches become one clean app and how many
+- App identity is the risk.
+  Updates move folders,
+  browsers ship side-by-side version folders,
+  Store apps live in protected places,
+  and one service process (`svchost.exe`) holds many
+  services.
+  Prototype version-folder detection on the owner's real install folder tree and
+  measure wrong detections;
+  check how many of the 49 watches become one clean app and how many
   need `advanced` grants.
-- The two choices do not express every rule. Measure how many of the existing 49 folder rules
-  and wfwc-made manual rules map to choices with nothing left over; report the count and the
+- The two choices do not express every rule.
+  Measure how many of the existing 49 folder rules
+  and wfwc-made manual rules map to choices with nothing left over;
+  report the count and the
   exact leftover fields before deciding whether `advanced` is an acceptable escape hatch.
-- Conflict with Windows' own rules: a foreign block rule can still refuse an app set online,
-  and Windows' service rules should not be adopted casually. Test the card's explanation on the
+- Conflict with Windows' own rules:
+  a foreign block rule can still refuse an app set online,
+  and Windows' service rules should not be adopted casually.
+  Test the card's explanation on the
   2,457-rule fixture and count how often a person's choice is overridden by a foreign rule.
-- Ports change and an app can listen on several ports. Decide how `home` remembers a port when
-  the app is not running, and show the remembered port on the card; test with an app that
+- Ports change and an app can listen on several ports.
+  Decide how `home` remembers a port when
+  the app is not running,
+  and show the remembered port on the card;
+  test with an app that
   changes port between runs.
 - Whether `online` should always write an allow rule or rely on Windows' default is a design
-  choice: an explicit allow makes lockdown predictable but adds rules to a default-allow PC.
+  choice:
+  an explicit allow makes lockdown predictable but adds rules to a default-allow PC.
   Prototype both against the real rule set and ask the owner which behaviour they want.
-- The vocabulary itself needs a check with someone who has never used a firewall: show the
-  desk card and the two choices, and ask them to predict what each does before it is explained.
+- The vocabulary itself needs a check with someone who has never used a firewall:
+  show the desk card and the two choices,
+  and ask them to predict what each does before it is explained.
 
 ---
 
 ## Which design I would pick, and why
 
-**Ranking: B1 > B2 > B3.**
+**Ranking:
+B1 > B2 > B3.**
 
-- **B1 over B2:** the reported faults are questions that need a named answer and one usable
-  next command, and B1 answers each in one command with an undo line. B2 puts a second command
-  (`apply`) in front of every change and adds stale-proposal machinery; its safety is worth
-  most for the rare dangerous change, and B1 can borrow a preview-and-confirm card for those
+- **B1 over B2:**
+  the reported faults are questions that need a named answer and one usable
+  next command,
+  and B1 answers each in one command with an undo line.
+  B2 puts a second command
+  (`apply`) in front of every change and adds stale-proposal machinery;
+  its safety is worth
+  most for the rare dangerous change,
+  and B1 can borrow a preview-and-confirm card for those
   without taxing every ordinary change.
-- **B2 over B3:** B2 keeps every existing rule expressible exactly, including Windows' own
-  rules and odd scopes, and makes undo cover all of them. B3 makes apps the only first-class
-  unit, so an address list, a profile subset, a service-only rule or switching off one Windows
-  rule becomes an exception in an "advanced" view. B3 is clearer for the common cases, but B1's
-  card already resolves folders and programs, so B3's advantage is narrower than B2's gain in
+- **B2 over B3:**
+  B2 keeps every existing rule expressible exactly,
+  including Windows' own
+  rules and odd scopes,
+  and makes undo cover all of them.
+  B3 makes apps the only first-class
+  unit,
+  so an address list,
+  a profile subset,
+  a service-only rule or switching off one Windows
+  rule becomes an exception in an "advanced" view.
+  B3 is clearer for the common cases,
+  but B1's card already resolves folders and programs,
+  so B3's advantage is narrower than B2's gain in
   full control and reversibility.
 
 **What each design loses.**
 
-- **B1 loses:** there is no standing app object, so following an app across updates is advice
-  at change time, not a stored intention; name resolution is a guess and will sometimes open
-  the wrong thing or ask; a person who wants one simple online/offline dashboard still reads a
-  card; and every command needs plain-language screen copy, which is a lot of writing to keep
-  good. Undo works per change and per subject, but a single change spanning many subjects is
+- **B1 loses:**
+  there is no standing app object,
+  so following an app across updates is advice
+  at change time,
+  not a stored intention;
+  name resolution is a guess and will sometimes open
+  the wrong thing or ask;
+  a person who wants one simple online/offline dashboard still reads a
+  card;
+  and every command needs plain-language screen copy,
+  which is a lot of writing to keep
+  good.
+  Undo works per change and per subject,
+  but a single change spanning many subjects is
   still one journal entry the person must inspect.
-- **B2 loses:** every change has two steps, and scripts must stage then apply; staged proposals
-  live on disk across elevation and can go stale while the service runs; the ledger grows and
-  needs care when the outside world has changed the rule an old decision touched; and it lacks
-  B1's single card for any name, so questions still depend on a separate resolver design.
-- **B3 loses:** raw rules stop being the main thing a person sees, and anything outside the two
-  choices lives in an escape hatch; app identity is hard to get right across updates, moves and
-  shared Windows processes; a person must add an app before choosing, and a one-off port
-  question is redirected to an app card; and migrating 49 folder rules plus manual rules into
+- **B2 loses:**
+  every change has two steps,
+  and scripts must stage then apply;
+  staged proposals live on disk across elevation and can go stale while the service runs;
+  the ledger grows and
+  needs care when the outside world has changed the rule an old decision touched;
+  and it lacks
+  B1's single card for any name,
+  so questions still depend on a separate resolver design.
+- **B3 loses:**
+  raw rules stop being the main thing a person sees,
+  and anything outside the two
+  choices lives in an escape hatch;
+  app identity is hard to get right across updates,
+  moves and shared Windows processes;
+  a person must add an app before choosing,
+  and a one-off port
+  question is redirected to an app card;
+  and migrating 49 folder rules plus manual rules into
   choices will leave some apps with advanced leftovers that the simple dashboard cannot show.
 
-Questions for the owner, because no measurement settles them:
+Questions for the owner,
+because no measurement settles them:
 
-- For B1, is one recommended next command plus one alternative enough, or should a card show a
+- For B1,
+  is one recommended next command plus one alternative enough,
+  or should a card show a
   short numbered menu whenever more than one scope is plausible?
-- For B2, is a stage-and-apply step for every change acceptable, or should ordinary changes
+- For B2,
+  is a stage-and-apply step for every change acceptable,
+  or should ordinary changes
   apply directly while only multi-rule and dangerous changes show a proposal?
-- For B3, are the words "go out to the internet" and "others connect in" (nobody, home,
-  anywhere) the vocabulary the owner wants, with an advanced view for every other rule field?
+- For B3,
+  are the words "go out to the internet" and "others connect in" (nobody,
+  home,
+  anywhere) the vocabulary the owner wants,
+  with an advanced view for every other rule field?

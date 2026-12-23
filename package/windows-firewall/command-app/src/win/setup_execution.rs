@@ -5,21 +5,23 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function runSetupWithHeartbeat(steps: SetupStep[], paint: (event?: SetupProgressEvent) => void): Result<SetupHolds, SetupRunFailure>
+//! export function runSetupWithHeartbeat(steps: SetupStep[], paint: (event?: SetupProgressEvent) => void): Result<SetupRunResult, SetupRunFailure>
 //! ```
 
 /// What:
-///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the worker's progress and failure values.
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure, SetupRunResult }` are the worker's progress,
+///     failure and success values.
 /// Why:
-///     The painting loop receives progress events and returns the failure unchanged.
+///     The painting loop receives progress events and returns the result unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
+/// import { SetupProgressEvent, SetupRunFailure, SetupRunResult } from '../setup_run.ts';
 /// ```
 use crate::setup_run::{
     SetupProgressEvent,
     SetupRunFailure,
+    SetupRunResult,
 };
 /// What:
 ///     `std::sync::mpsc::{ Receiver, RecvTimeoutError, channel }` carries worker events to the painting loop.
@@ -54,10 +56,7 @@ use std::time::Duration;
 /// ```ts
 /// import { SetupHolds, SetupStep } from 'wfwc_rule_core';
 /// ```
-use wfwc_rule_core::screen::{
-    SetupHolds,
-    SetupStep,
-};
+use wfwc_rule_core::screen::SetupStep;
 
 /// What:
 ///     `HEARTBEAT_SECONDS` is the longest quiet wait before a heartbeat paints the still-working line.
@@ -77,7 +76,7 @@ const HEARTBEAT_SECONDS: u64 = 2;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WorkerMessage = { kind: 'event'; event: SetupProgressEvent } | { kind: 'done'; result: Result<SetupHolds, SetupRunFailure> };
+/// type WorkerMessage = { kind: 'event'; event: SetupProgressEvent } | { kind: 'done'; result: Result<SetupRunResult, SetupRunFailure> };
 /// ```
 enum WorkerMessage {
     /// One progress event the worker reported.
@@ -88,7 +87,7 @@ enum WorkerMessage {
     /// The worker finished with holds or a failure.
     Done(
         /// The setup result from the worker.
-        Result<SetupHolds, SetupRunFailure>,
+        Result<SetupRunResult, SetupRunFailure>,
     ),
 }
 
@@ -99,12 +98,12 @@ enum WorkerMessage {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runSetupWithHeartbeat(steps: SetupStep[], paint: (event?: SetupProgressEvent) => void): Result<SetupHolds, SetupRunFailure>
+/// function runSetupWithHeartbeat(steps: SetupStep[], paint: (event?: SetupProgressEvent) => void): Result<SetupRunResult, SetupRunFailure>
 /// ```
 pub fn run_setup_with_heartbeat(
     steps: &[SetupStep],
     paint: &mut dyn FnMut(Option<SetupProgressEvent>),
-) -> Result<SetupHolds, SetupRunFailure> {
+) -> Result<SetupRunResult, SetupRunFailure> {
     // `channel()` makes the queue from the worker thread to this painting loop.
     let (sender, receiver): (
         std::sync::mpsc::Sender<WorkerMessage>,

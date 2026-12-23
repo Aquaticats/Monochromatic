@@ -27,8 +27,7 @@ mod service_contract_controls_support;
 
 /// Import the fixture reader and all contract guards.
 /// What:
-///     `service_contract_fixture` parses the reference and the guard functions decide
-///     equality,
+///     `service_contract_fixture` parses the reference and the guard functions decide equality,
 /// socket fit,
 /// word match and dispatch acceptance.
 /// Why:
@@ -83,8 +82,7 @@ use git_policy_cli_e2e::concurrent_catalog_scenario_types::SCENARIO_TIMEOUT_MS;
 /// What:
 ///     `instance_of`,
 /// `scenario_runtime_directory`,
-/// `scenario_socket_directory` and `scenario_catalog` recompute the
-///     scenario socket paths from the live catalog.
+/// `scenario_socket_directory` and `scenario_catalog` recompute the scenario socket paths from the live catalog.
 /// Why:
 ///     The socket length control must cover the actual catalog and production instance
 ///     naming rather than a single hand-picked path.
@@ -107,8 +105,7 @@ use git_policy_cli_e2e::concurrent_service_paths::{
 ///     `SERVICE_MODE_WORDS` is the launcher's alias of the wrapper service words and
 ///     `service_arguments` builds the complete launch argument vector.
 /// Why:
-///     The word controls prove the compiled constants and resulting arguments match
-///     the dispatch consumption.
+///     The word controls prove the compiled constants and resulting arguments match the dispatch consumption.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,8 +254,7 @@ fn claim_lease_equals_the_library_claim_lease() {
 /// What:
 ///  Check the recovery budget outlasts the live lease and fits the scenario timeout.
 /// Why:
-///  A restarted service cannot recover claims before the lease ends and the wait must
-///  finish inside one scenario run.
+///  A restarted service cannot recover claims before the lease ends and the wait must finish inside one scenario run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -396,8 +392,7 @@ fn instance_name_matches_the_wrapper_vector() {
 /// What:
 ///  Check every catalog scenario socket path fits the wrapper socket limit.
 /// Why:
-///  The scenario service listens on a Unix socket whose path the suite builds from
-///  the runtime directory,
+///  The scenario service listens on a Unix socket whose path the suite builds from the runtime directory,
 ///  socket folder,
 ///  instance and suffix.
 ///

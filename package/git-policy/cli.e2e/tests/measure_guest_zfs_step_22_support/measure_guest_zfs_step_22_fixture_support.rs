@@ -1,7 +1,6 @@
 //! What:
 //!  Fixture reading,
-//!  disposable folders and path normalization for the
-//!  step 22 reference tests.
+//!  disposable folders and path normalization for the step 22 reference tests.
 //! Why:
 //!  Each reference case runs inside its own case folder under the crate target.
 

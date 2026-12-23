@@ -1,0 +1,6 @@
+//! The fixture's file that uses the nested folder through its own index.
+use crate::first_folder::inner::keep;
+/// Reads the name the nested folder re-exports.
+pub fn other() {
+    keep();
+}

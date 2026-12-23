@@ -2,8 +2,7 @@
 //!  Typed refusals the guest script modules build for a person to read.
 //! Why:
 //!  The TypeScript modules throw either `GuestDriverError` or a plain `Error`;
-//!  a refusal keeps that class name beside its exact sentence so a port can
-//!  test both without catching strings.
+//!  a refusal keeps that class name beside its exact sentence so a port can test both without catching strings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,6 +10,8 @@
 //! throw new Error(message);
 //! ```
 
+/// Import the formatting module:
+/// the `Display` impl below writes the refusal sentence through a `Formatter`.
 use std::fmt;
 
 /// Which error class a refusal stands for.
@@ -41,6 +42,8 @@ pub struct GuestScriptRefusal {
     message: String,
 }
 
+/// Builds one refusal of either class and reads back its class name,
+/// sentence and kind.
 impl GuestScriptRefusal {
     /// A refusal thrown as `GuestDriverError`.
     pub fn guest_driver(message: String) -> Self {
@@ -77,6 +80,7 @@ impl GuestScriptRefusal {
     }
 }
 
+/// Prints the refusal sentence so callers can format it like an ordinary error.
 impl fmt::Display for GuestScriptRefusal {
     /// Render the refusal sentence.
     fn fmt(
@@ -87,4 +91,6 @@ impl fmt::Display for GuestScriptRefusal {
     }
 }
 
+/// Marks the refusal as a standard error so error bounds and `?` accept it;
+/// every method has its default.
 impl std::error::Error for GuestScriptRefusal {}

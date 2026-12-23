@@ -20,7 +20,7 @@ const PROMPT = 'recorder@recording:~$ ';
 const CONFIGURATION = [
   '{',
   '  "rules": [{"kind": "concat", "id": "md", "output": "CLAUDE.md",',
-  '    "parts": ["Read AGENTS.md first.\\n\\n", {"file": "AGENTS.md"}]}]',
+  String.raw`    "parts": ["Read AGENTS.md first.\n\n", {"file": "AGENTS.md"}]}]`,
   '}',
   '',
 ].join('\n',);

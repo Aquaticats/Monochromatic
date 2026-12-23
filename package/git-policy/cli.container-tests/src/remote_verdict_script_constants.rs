@@ -1,8 +1,9 @@
-//! Constant names from the rented gate script module that this group's
-//! evidence and verdict modules read, kept beside their port until the script
-//! module itself is bound.
+//! Constant names from the rented gate script module that this group's evidence and verdict modules read,
+//! kept beside their port until the script module itself is bound.
 
-use crate::gate_verdict_constants::RECORDED_CHECK_TASKS;
+/// The tasks a gate's checks run,
+/// re-exported from the script words module.
+pub use crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS;
 
 /// Folder a rented machine keeps logs and build files in.
 pub const RENTED_MACHINE_ROOT: &str = "/home/ubuntu/git-policy-cli-rented";
@@ -24,12 +25,6 @@ pub const RENTED_GATE_SAMPLES_FILE: &str =
 pub const GATE_SNAPSHOT_ARCHIVE: &str = "gate-subject.tar.gz";
 /// Mark one check's own end writes into the checks log.
 pub const CHECK_END_MARK: &str = "CHECKS-END:";
-/// The three tasks a gate's checks run.
-pub const RENTED_GATE_CHECK_TASKS: [&str; 3] = [
-    RECORDED_CHECK_TASKS[0],
-    RECORDED_CHECK_TASKS[1],
-    RECORDED_CHECK_TASKS[2],
-];
 /// Prefix every check task carries.
 pub const CHECK_TASK_PACKAGE_PREFIX: &str = "//package/git-policy/cli:";
 /// Timeout of one whole gate action inside the machine.

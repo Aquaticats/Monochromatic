@@ -1,6 +1,5 @@
 //! What:
-//!  The JSON response and invocation records shared by the native release
-//!  smoke fixture program and its tests.
+//!  The JSON response and invocation records shared by the native release smoke fixture program and its tests.
 //! Why:
 //!  The captured fixture inputs describe one stand-in behavior,
 //!  and both the helper binary and the fixture tests need the same field names.
@@ -25,8 +24,7 @@ use std::collections::BTreeMap;
 
 /// What:
 ///  Imports serde's derive macros so the response struct maps to JSON.
-///  The sibling manual `serde_json::Value` construction is more verbose and
-///  easy to typo.
+///  The sibling manual `serde_json::Value` construction is more verbose and easy to typo.
 /// Why:
 ///  Fixture response files are read and written by both the helper and tests.
 ///
@@ -45,12 +43,9 @@ use serde::{
 ///  status,
 ///  signal,
 ///  sleep,
-///  huge-output and environment-print
-///  fields plus the wrapper answer fields used by the release smoke route.
-///  Optional fields use `Option` because the captured fixtures omit fields
-///  they do not set;
-///  the sibling default sentinel strings could not distinguish absent from
-///  explicitly empty.
+///  huge-output and environment-print fields plus the wrapper answer fields used by the release smoke route.
+///  Optional fields use `Option` because the captured fixtures omit fields they do not set;
+///  the sibling default sentinel strings could not distinguish absent from explicitly empty.
 /// Why:
 ///  One helper binary serves the wrapper stand-in,
 ///  the command runner fixtures and the host control `pants` stand-in.
@@ -110,13 +105,11 @@ pub struct RecordedResponse {
 }
 
 /// What:
-///  `RecordedInvocation` is one stand-in invocation's arguments and selected
-///  environment values.
+///  `RecordedInvocation` is one stand-in invocation's arguments and selected environment values.
 ///  `Option<String>` distinguishes an unset variable from an empty one;
 ///  the sibling plain `String` would lose that distinction.
 /// Why:
-///  Host control run fixtures compare the arguments and nextest status-level
-///  environment the runner gives its program.
+///  Host control run fixtures compare the arguments and nextest status-level environment the runner gives its program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

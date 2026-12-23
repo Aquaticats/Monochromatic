@@ -1,5 +1,4 @@
-//! Replays every committed TypeScript case of
-//! `fixtures/remote-verification-machine` against the production machine
+//! Replays every committed TypeScript case of `fixtures/remote-verification-machine` against the production machine
 //! binding and its disposable stand-in executables.
 
 #[path = "remote_verification_machine_support/scratch.rs"]
@@ -18,6 +17,8 @@ mod standin_env;
 mod capture;
 #[path = "remote_verification_machine_support/normalizer.rs"]
 mod normalizer;
+#[path = "recordings_that_name_the_repository_path/recording_as_read_in_this_checkout.rs"]
+mod recording_as_read_in_this_checkout;
 #[path = "remote_verification_machine_support/replay.rs"]
 mod replay;
 #[path = "remote_verification_machine_support/snapshot_probe.rs"]
@@ -38,7 +39,7 @@ fn remote_verification_machine_corpus_replays_every_case() {
             .as_array()
             .expect("normalization list")
             .len(),
-        4
+        5
     );
     let cases: &Vec<Value> = corpus["cases"].as_array().expect("cases list");
     assert_eq!(cases.len(), 24);

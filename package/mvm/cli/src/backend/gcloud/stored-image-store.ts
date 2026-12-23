@@ -1,0 +1,304 @@
+/**
+ Listing, aging and removing the dev-tools images the Google Cloud backend
+ stores in the project.
+
+ One `gcloud compute images list` call reads every image mvm labelled; the
+ lifetime rules split them into the fresh images a create may use and the
+ expired ones to remove. An expired image is removed through the same module,
+and an image without mvm's label is never returned, chosen, aged or removed.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import {
+  type StoredCloudImage,
+  storedImagesAt,
+} from '../stored-cloud-images/index.ts';
+import { LIST_TIMEOUT_MS, } from './config.ts';
+import { maskGcloudText, } from './masking.ts';
+import { parseGcloudJson, } from './records.ts';
+import {
+  runGcloud,
+  type GcloudProject,
+} from './runner.ts';
+import { MVM_IMAGE_LABEL_KEY, } from './stored-image-labels.ts';
+import { storedImageOfRecord, } from './stored-image-records.ts';
+
+//region Shapes
+
+/**
+ One expired image the sweep could not remove, with why.
+
+ @example
+ ```ts
+ const failure: ExpiredImageRemovalFailure = { name: 'mvm-devtools-old', reason: 'PERMISSION_DENIED' };
+ ```
+ */
+export type ExpiredImageRemovalFailure = {
+  /**
+   Name of the image that stayed.
+   */
+  readonly name: string;
+  /**
+   Masked reason the delete failed.
+   */
+  readonly reason: string;
+};
+
+/**
+ What one read of the stored images answered after the expired ones were swept.
+
+ @example
+ ```ts
+ const state = await readGcloudStoredImagesAt({ project, nowMs: Date.now(), rl });
+ ```
+ */
+export type GcloudStoredImagesState = {
+  /**
+   Fresh images, newest first.
+   */
+  readonly fresh: readonly StoredCloudImage[];
+  /**
+   The newest usable image, when one stands.
+   */
+  readonly usable?: StoredCloudImage;
+  /**
+   Expired images the listing held, removed or not.
+   */
+  readonly expired: readonly StoredCloudImage[];
+  /**
+   Names of expired images that were removed.
+   */
+  readonly removed: readonly string[];
+  /**
+   Expired images this sweep could not remove.
+   */
+  readonly failures: readonly ExpiredImageRemovalFailure[];
+};
+
+//endregion Shapes
+
+//region Listing
+
+/**
+ Every dev-tools image mvm made, read from one `gcloud compute images list`
+ call; an image without mvm's label is dropped here and never returned.
+
+ @param project - project the commands run in
+
+ @param deadlineMs - milliseconds the listing command may take
+
+ @returns mvm's stored images, in listing order
+
+ @throws Error when the command fails, times out, prints something other than a
+ JSON list, or a record has no name
+
+ @example
+ ```ts
+ const images = await listGcloudStoredImages({ project });
+ ```
+ */
+export async function listGcloudStoredImages({
+  deadlineMs = LIST_TIMEOUT_MS,
+  project,
+}: {
+  readonly deadlineMs?: number;
+  readonly project: GcloudProject;
+},): Promise<readonly StoredCloudImage[]> {
+  /**
+   What the images listing answered.
+   */
+  const answer = await runGcloud({
+    args: [
+      'compute',
+      'images',
+      'list',
+      '--no-standard-images',
+      `--filter=labels.${MVM_IMAGE_LABEL_KEY}=true`,
+      ...project.projectArgs,
+    ],
+    deadlineMs,
+  },);
+  /**
+   Parsed JSON the command printed.
+   */
+  const parsed = parseGcloudJson({
+    answer,
+    project: project.id,
+    what: 'images list',
+  },);
+  if (!Array.isArray(parsed,))
+    throw new Error('the gcloud command for images list printed no JSON list',);
+  return parsed
+    .map(function oneImage(value,) {
+      return storedImageOfRecord({
+        value,
+        what: 'images list',
+      },);
+    },)
+    .filter(function ownedImage(image,) {
+      return image.madeByMvm;
+    },);
+}
+
+//endregion Listing
+
+//region Removal
+
+/**
+ Deletes one dev-tools image by name, naming the command that failed when it
+ does.
+
+ @param imageName - image name to delete
+
+ @param project - project the commands run in
+
+ @param deadlineMs - milliseconds the delete command may take
+
+ @throws Error when the delete does not succeed, naming the image and the masked command words
+
+ @example
+ ```ts
+ await deleteGcloudStoredImage({ imageName: 'mvm-devtools-old', project });
+ ```
+ */
+export async function deleteGcloudStoredImage({
+  deadlineMs = LIST_TIMEOUT_MS,
+  imageName,
+  project,
+}: {
+  readonly deadlineMs?: number;
+  readonly imageName: string;
+  readonly project: GcloudProject;
+},): Promise<void> {
+  /**
+   What `gcloud compute images delete` answered.
+   */
+  const answer = await runGcloud({
+    args: [
+      'compute',
+      'images',
+      'delete',
+      imageName,
+      '--quiet',
+      ...project.projectArgs,
+    ],
+    deadlineMs,
+  },);
+  if ((!answer.timedOut) && (answer.status === 0))
+    return;
+  /**
+   Masked command words.
+   */
+  const said = maskGcloudText({
+    project: project.id,
+    text: `${answer.stderr}${answer.stdout}`.trim(),
+  },);
+  throw new Error(
+    `deleting the Google Cloud image ${imageName} failed: ${
+      answer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(answer.status,)}`
+    }${(said === '') ? '' : `: ${said}`}`,
+  );
+}
+
+//endregion Removal
+
+//region Aging and sweeping
+
+/**
+ Reads every dev-tools image at one time, removes the expired ones, and answers
+ the fresh images left.
+
+ A delete that fails is logged and kept in `failures`, so a create never fails
+ because of a stored image and a listing command can still report what stayed.
+
+ @param project - project the commands run in
+
+ @param nowMs - current time in milliseconds since the Unix epoch
+
+ @param rl - logger the sweep reports through
+
+ @param deadlineMs - milliseconds each command may take
+
+ @returns fresh images, the usable one, and what the sweep removed or failed to remove
+
+ @throws Error when the images listing itself cannot be read
+
+ @example
+ ```ts
+ const state = await readGcloudStoredImagesAt({ project, nowMs: Date.now(), rl });
+ ```
+ */
+export async function readGcloudStoredImagesAt({
+  deadlineMs = LIST_TIMEOUT_MS,
+  nowMs,
+  project,
+  rl,
+}: {
+  readonly deadlineMs?: number;
+  readonly nowMs: number;
+  readonly project: GcloudProject;
+  readonly rl: { readonly info: (message: string,) => void; };
+},): Promise<GcloudStoredImagesState> {
+  /**
+   Every dev-tools image the listing holds.
+   */
+  const images = await listGcloudStoredImages({
+    deadlineMs,
+    project,
+  },);
+  /**
+   Images split by the lifetime rules at this time.
+   */
+  const at = storedImagesAt({
+    images,
+    nowMs,
+  },);
+  /**
+   Names of expired images removed.
+   */
+  const removed: string[] = [];
+  /**
+   Expired images that could not be removed.
+   */
+  const failures: ExpiredImageRemovalFailure[] = [];
+  for (const image of at.expired) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one expired image deleted at a time, each reported by name
+      await deleteGcloudStoredImage({
+        deadlineMs,
+        imageName: image.name,
+        project,
+      },);
+      removed.push(image.name,);
+      rl.info(`removed the expired dev-tools image ${image.name}`,);
+    }
+    catch (error: unknown) {
+      /**
+       Masked reason the delete failed.
+       */
+      const reason = caughtValueText(error,);
+      failures.push({
+        name: image.name,
+        reason,
+      },);
+      rl.info(`could not remove the expired dev-tools image ${image.name}: ${reason}`,);
+    }
+  }
+  return {
+    expired: at.expired,
+    failures,
+    fresh: at.fresh,
+    removed,
+    ...((at.usable === undefined) ? {} : { usable: at.usable, }),
+  };
+}
+
+//endregion Aging and sweeping
+
+export {
+  STORED_IMAGE_DIGEST_LABEL,
+  STORED_IMAGE_MADE_AT_LABEL,
+} from './stored-image-labels.ts';

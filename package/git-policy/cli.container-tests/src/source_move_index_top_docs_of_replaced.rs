@@ -13,16 +13,51 @@
 
 /// Import the narrow page records and file reader.
 use crate::source_move_index_files_and_paths::read_text_or_missing;
+/// What:
+///  The replaced-top-docs records:
+///  `OLD_TOP_DOCS_PAGE` is the page's path under the crate root,
+///  `OldTopDocsAnswer` is the planner's answer,
+///  `OldTopDocsPage` is one page the move appends to
+///  and `SourceMoveIndexError` is the index group's refusal.
+///  Their sibling the model's report records hold the same facts after conversion.
+/// Why:
+///  `plan_old_top_docs` returns the answer and builds the page in these types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const page: OldTopDocsPage = { path, text };
+/// ```
 use crate::source_move_index_types::{
     OLD_TOP_DOCS_PAGE,
     OldTopDocsAnswer,
     OldTopDocsPage,
     SourceMoveIndexError,
 };
+/// What:
+///  `RetiredIndexTopDoc` is one retired index's top doc the move keeps,
+///  and `SplitIndexPlacement` is one split index with its target folder and re-exported names.
+///  Their sibling the model's placement records hold the wider placement facts.
+/// Why:
+///  the planner reads both to name the pages and indexes the move replaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const retired: RetiredIndexTopDoc = { ... };
+/// ```
 use crate::source_placement::{
     RetiredIndexTopDoc,
     SplitIndexPlacement,
 };
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root as a borrowed path for the one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The inputs of the replaced top-docs page planner.

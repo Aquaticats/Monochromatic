@@ -30,14 +30,71 @@ use crate::source_placement_one_files_placement::{
     OneFilePlacementInput,
     placement_row_of_one_file,
 };
+/// Import the writer that splits one old index across its target folders.
+///
+/// What:
+///     `one_index_per_target_folder` reads one old index and answers one new index
+///     for each target folder that receives material,
+///     plus the refused lines and reported folders;
+///     its sibling a line-by-line split in this file would repeat the carrier's rules.
+/// Why:
+///     a folder whose files go to several targets owes one index to each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { oneIndexPerTargetFolder } from './native-one-index-per-target-folder.ts';
+/// ```
 use crate::source_placement_old_index_writing::one_index_per_target_folder;
+/// Import the directory part of a forward-slash path.
+///
+/// What:
+///     `dirname_of` returns the folder part of a path,
+///     `.` when the path has no separator;
+///     its sibling in the standard library returns a `Path` instead of the forward-slash text.
+/// Why:
+///     the folder an index stands in is compared with the folder its `#[path]` names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dirname } from 'node:path';
+/// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// Import the readers of what one old index declares and carries.
+///
+/// What:
+///     `declared_modules_of` looks up the placement of each module an index names,
+///     `preambles_of` reads each target folder's opening sentence,
+///     `index_carries_nothing_but_child_folders` answers when the index may retire,
+///     and `carried_lines_of` lists the `mod` and `use` lines of a new index's text;
+///     their sibling writing these readings again here would drift from the split's own report.
+/// Why:
+///     the splitter needs the module placements,
+///     preambles and carried lines to write each index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { carriedLinesOf, declaredModulesOf, indexCarriesNothingButChildFolders, preamblesOf } from './native-source-folder-placement-the-modules-an-old-index-declares.ts';
+/// ```
 use crate::source_placement_the_modules_an_old_index_declares::{
     carried_lines_of,
     declared_modules_of,
     index_carries_nothing_but_child_folders,
     preambles_of,
 };
+/// Import the helper that turns a row into a placed file.
+///
+/// What:
+///     `target_of` builds the placed file's path,
+///     module path and shelf from its row and group record,
+///     or the refusal sentence;
+///     its sibling a bare path join would skip the shelf and module path.
+/// Why:
+///     an index that stands whole takes a placement built from its row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { targetOf } from './native-source-placement-the-path-a-placed-file-takes.ts';
+/// ```
 use crate::source_placement_the_path_a_placed_file_takes::target_of;
 /// Import sorted collections for rows and folder lookups.
 use std::collections::BTreeMap;
@@ -61,7 +118,10 @@ pub enum SplitIndexAnswer {
         old_paragraph: String,
     },
     /// The sentences refusing the folder.
-    Refusals(Vec<String>),
+    Refusals(
+        /// The one sentence per target folder that refused the split or the reading.
+        Vec<String>,
+    ),
 }
 
 /// Where one folder's own index goes:
@@ -76,7 +136,10 @@ pub enum SplitIndexAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IndexFilePlacement {
     /// The index stands whole in one target folder.
-    Placement(FilePlacement),
+    Placement(
+        /// The placement of the index's file in its one target folder.
+        FilePlacement,
+    ),
     /// The index became one index for each listed target.
     Split {
         /// Each new index.
@@ -90,7 +153,10 @@ pub enum IndexFilePlacement {
         children: Vec<String>,
     },
     /// The sentences refusing the index.
-    Refusals(Vec<String>),
+    Refusals(
+        /// The one sentence per target folder that refused the split.
+        Vec<String>,
+    ),
 }
 
 /// Where one folder's own index goes,

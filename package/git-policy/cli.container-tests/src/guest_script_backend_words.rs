@@ -2,8 +2,7 @@
 //!  The backend-supplied words and folders the guest script helpers pass to `mvm`.
 //! Why:
 //!  Backend selection and hostname rules are outside this corpus;
-//!  these helpers receive the resolved words as input and only place them in
-//!  `mvm` argument arrays and path strings.
+//!  these helpers receive the resolved words as input and only place them in `mvm` argument arrays and path strings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,7 +23,11 @@ pub enum GuestHostnameRule {
     PrefixedWithMvm,
     /// A virtual provider record names a concrete provider;
     /// libvirt answers the name itself.
-    FromProvider(String),
+    FromProvider(
+        /// The concrete provider name a virtual machine's record gave,
+        /// which decides whose hostname rule applies.
+        String,
+    ),
     /// The guest name is known when the driver runs a step.
     FromMachineRecord,
 }
@@ -61,6 +64,7 @@ pub struct GuestScriptBackendWords {
     pub hostname_rule: GuestHostnameRule,
 }
 
+/// Supplies the guest destination and shared path of one pushed file and answers the hostname the guest replies with and whether the backend mounts the host's folder.
 impl GuestScriptBackendWords {
     /// The guest path of one pushed file,
     /// from its base name.
@@ -93,6 +97,30 @@ impl GuestScriptBackendWords {
                 crate::guest_options_backend::virtual_guest_hostname_of(name, provider)
             }
             GuestHostnameRule::FromMachineRecord => crate::guest_options_backend::hostname_from_machine_record(name),
+        };
+    }
+
+    /// What:
+    ///  Whether the machine's record says it is a local one,
+    ///  whose shared folder is a folder of the host.
+    /// Why:
+    ///  Making the folder on such a machine changes the owner of the host's folder,
+    ///  and the host's next push into it is refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const mountsTheHostsFolder = (name) => recordedProviderOf(name) === 'libvirt';
+    /// ```
+    pub fn mounts_the_hosts_folder(
+        &self,
+        name: &str,
+    ) -> bool {
+        return match &self.hostname_rule {
+            // The virtual provider's local machine is the one that answers the run's name without a prefix.
+            GuestHostnameRule::FromProvider(_) | GuestHostnameRule::FromMachineRecord => {
+                self.hostname_of(name) == name
+            }
+            GuestHostnameRule::TheNameItself | GuestHostnameRule::PrefixedWithMvm => false,
         };
     }
 

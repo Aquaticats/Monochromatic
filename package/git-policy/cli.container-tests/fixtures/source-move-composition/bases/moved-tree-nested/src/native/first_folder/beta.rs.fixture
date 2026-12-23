@@ -1,0 +1,12 @@
+//! The file that stays where it stands.
+use super::alpha::Alpha;
+/// The beta value, which only the folder sees until a file of it leaves.
+pub(super) struct Beta;
+/// The first name the folder re-exports from this file.
+pub fn the_name_one() {}
+/// The second name the folder re-exports from this file.
+pub fn the_name_two() {}
+/// Names the sibling that leaves by `super::`.
+pub fn beta() {
+    let _ = Alpha;
+}

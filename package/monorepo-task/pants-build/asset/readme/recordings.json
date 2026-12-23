@@ -1,0 +1,14 @@
+{
+  "command": "pants-build",
+  "entry": "dist/final/node/generate.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/monorepo-task/pants-build:build"
+      ]
+    }
+  ]
+}

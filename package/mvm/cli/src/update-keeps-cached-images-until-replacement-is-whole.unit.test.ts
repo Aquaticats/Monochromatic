@@ -52,6 +52,25 @@ process.env.XDG_CACHE_HOME = join(
   home,
   'cache',
 );
+/**
+ Stand-in Podman state directory for the update's dev-tools image step.
+ */
+const FAKE_PODMAN_STATE = join(
+  home,
+  'fake-podman-state',
+);
+await mkdir(
+  FAKE_PODMAN_STATE,
+  { recursive: true, },
+);
+process.env.MVM_FAKE_PODMAN_DIR = FAKE_PODMAN_STATE;
+process.env.MVM_PODMAN_COMMAND = JSON.stringify([
+  process.execPath,
+  join(
+    import.meta.dirname,
+    'fixture.fake-podman.ts',
+  ),
+],);
 
 // The CLI harness also imports the built package, which reads the home on first load.
 const { templateSession, } = await import('./fixture.cli-harness.ts');
@@ -76,7 +95,9 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
 
 const {
   IMAGES,
+  installedFixedImageTemplates,
   refreshTemplate,
+  TEMPLATE_BAKE_RECORD_SUFFIX,
   update,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_DIGEST,
@@ -91,7 +112,10 @@ const {
  */
 const FIXED_IMAGE_ENTRIES: readonly (readonly [string, FixedImageSpec,])[] = Object.entries(IMAGES,)
   .flatMap(function fixedOnly([name, spec,],): readonly (readonly [string, FixedImageSpec,])[] {
-    return (spec.osFamily === 'reactos') ? [] : [[name, spec,],];
+    return ((spec.osFamily === 'reactos')
+      || ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)))
+      ? []
+      : [[name, spec,],];
   },);
 
 /**
@@ -142,15 +166,19 @@ const PARTIAL_TEMPLATE = 'half of a replacement template';
 const WHOLE_TEMPLATE = 'a whole replacement template\n';
 
 /**
- Exit statuses the Windows bake's guest commands report when they succeed: the
- installer's three commands, then the check that the guest has a boot-start
- viostor service before the VirtIO verification boot.
+ Exit statuses the Windows bakes' guest commands report when they succeed: for
+ each Windows image, the installer's three commands and the check that the
+ guest has a boot-start viostor service before the VirtIO verification boot.
  */
+const WINDOWS_BAKE_COMMANDS_SUCCEED = [
+  0,
+  0,
+  0,
+  0,
+] as const;
 const WINDOWS_INSTALL_COMMANDS_SUCCEED = [
-  0,
-  0,
-  0,
-  0,
+  ...WINDOWS_BAKE_COMMANDS_SUCCEED,
+  ...WINDOWS_BAKE_COMMANDS_SUCCEED,
 ] as const;
 
 /**
@@ -565,7 +593,7 @@ await describe({
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
             ),);
-            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            expect(virtioText,).toBe(oldBytesOf(VIRTIO_WIN_FILENAME,),);
             expect((await namesIn(IMAGES_DIR,))
               .filter(function isHidden(name,): boolean {
                 return name.startsWith('.',);
@@ -623,13 +651,23 @@ await describe({
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
             ),);
-            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            expect(virtioText,).toBe(oldBytesOf(VIRTIO_WIN_FILENAME,),);
           },
         },),
         it({
-          name: 'renews every fixed-image template under a new dated name and keeps an old one a guest holds',
+          name: 'renews every non-layered fixed-image template under a new dated name and keeps an old one a guest holds',
           fn: async ctx => {
             await seedOldCache(ctx,);
+            await using _hook = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                Reflect.deleteProperty(process.env, 'MVM_TEST_UPDATE_ONLY_IMAGES',);
+              },
+            };
+            process.env.MVM_TEST_UPDATE_ONLY_IMAGES = FIXED_IMAGE_ENTRIES
+              .map(function nameOf([name,],): string {
+                return name;
+              },)
+              .join(',',);
             await writeScenario(join(
               home,
               'virsh-state-dated-templates',
@@ -687,15 +725,15 @@ await describe({
                  */
                 const names = await namesIn(IMAGES_DIR,);
                 /**
-                 Start of every dated template name of this image.
-                 */
-                const prefix = `${spec.templateFileName.slice(0, -'.qcow2'.length,)}-`;
-                /**
                  The dated templates of this image.
                  */
-                const dated = names.filter(function isDatedOfImage(candidate,): boolean {
-                  return candidate.startsWith(prefix,) && candidate.endsWith('.qcow2',);
-                },);
+                const dated = (await installedFixedImageTemplates(spec,))
+                  .filter(function isDated(template,) {
+                    return template.dated;
+                  },)
+                  .map(function nameOf(template,) {
+                    return template.name;
+                  },);
                 expect(dated,).toHaveLength(1,);
                 /**
                  Bytes the new dated template holds.
@@ -765,15 +803,15 @@ await describe({
             await Promise.all(FIXED_IMAGE_ENTRIES
               .map(async function checkImage([name, spec,],): Promise<void> {
                 /**
-                 Start of every dated template name of this image.
-                 */
-                const prefix = `${spec.templateFileName.slice(0, -'.qcow2'.length,)}-`;
-                /**
                  The dated templates of this image.
                  */
-                const dated = names.filter(function isDatedOfImage(candidate,): boolean {
-                  return candidate.startsWith(prefix,) && candidate.endsWith('.qcow2',);
-                },);
+                const dated = (await installedFixedImageTemplates(spec,))
+                  .filter(function isDated(template,) {
+                    return template.dated;
+                  },)
+                  .map(function nameOf(template,) {
+                    return template.name;
+                  },);
                 if (name === renewedName) {
                   expect(dated,).toHaveLength(1,);
                   /**
@@ -875,7 +913,7 @@ await describe({
             /**
              Path the refresh answered.
              */
-            const templatePath = await refreshTemplate(REFRESH_SPEC,);
+            const templatePath = await refreshTemplate({ spec: REFRESH_SPEC, },);
 
             expect(templatePath,).not.toBe(join(
               IMAGES_DIR,
@@ -898,6 +936,7 @@ await describe({
             expect(await namesIn(IMAGES_DIR,),).toEqual([
               REFRESH_SPEC.fileName,
               templatePath.slice(IMAGES_DIR.length + 1,),
+              `${templatePath.slice(IMAGES_DIR.length + 1,)}${TEMPLATE_BAKE_RECORD_SUFFIX}`,
             ].toSorted(),);
             /**
              What the removed undated template path now answers.

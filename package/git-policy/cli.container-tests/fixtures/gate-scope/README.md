@@ -86,7 +86,8 @@ No fixture starts a real unit,
 container,
 machine or remote action.
 The fake `systemd-run` and fake `podman` exist only in the disposable capture scratch.
-The fake outputs are stand-in sentences, not claims about real systemd or podman behavior.
+The fake outputs are stand-in sentences,
+not claims about real systemd or podman behavior.
 
 ## Normalization
 
@@ -111,6 +112,16 @@ No host name,
 machine identifier,
 address,
 random identifier or capture time appears in a fixture.
+
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`checks-start.json` and `main-tip.json` were edited over their parsed JSON,
+not recaptured:
+`recordedCheckTasks` and every `startedRecordText` lost the third check,
+and the checked answers lists in `checks-start.json` lost the third entry.
+The remaining `test.unit` and `lint.types` entries are unchanged.
 
 ## Limitations and gaps
 

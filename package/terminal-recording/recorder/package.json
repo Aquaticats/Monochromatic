@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/terminal-recording-recorder",
   "description": "Records committed TypeScript scenarios into asciinema .cast files inside a throwaway Podman container, scans casts for private data and compares replays with declared masks.",
   "type": "module",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -27,6 +27,7 @@
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/container-limit-core": "workspace:*",
+    "@monochromatic-dev/upstream-fork-p-limit": "workspace:*",
     "node-pty": "catalog:"
   },
   "devDependencies": {

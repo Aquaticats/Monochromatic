@@ -1,0 +1,34 @@
+{
+  "command": "node",
+  "entry": "dist/readme-cli.mjs",
+  "installInHome": true,
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/dependency-catalog/cli-cube/src/cli.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--external",
+        "rolldown",
+        "--file",
+        "package/dependency-catalog/cli-cube/dist/readme-cli.mjs"
+      ]
+    },
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/dependency-catalog/cli-cube/src/script/controller.ts",
+        "--platform",
+        "browser",
+        "--format",
+        "iife",
+        "--minify",
+        "--file",
+        "package/dependency-catalog/cli-cube/dist/readme-controller.mjs"
+      ]
+    }
+  ]
+}

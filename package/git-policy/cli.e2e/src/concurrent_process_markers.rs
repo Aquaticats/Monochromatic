@@ -21,6 +21,18 @@
 /// import { access, readFile } from 'node:fs/promises';
 /// ```
 use std::fs;
+/// What:
+///  `io` is the standard input/output module,
+///  which holds `io::Error` and its `ErrorKind` categories.
+///  Its sibling `std::fs` above holds the metadata and read calls whose failures it carries.
+/// Why:
+///  the marker helpers below treat only `ErrorKind::NotFound` as a false or empty answer,
+///  and return every other refusal as the `io::Error` it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (error.code === 'ENOENT') return false; throw error;
+/// ```
 use std::io;
 
 /// Import path borrowing for marker paths and error messages.

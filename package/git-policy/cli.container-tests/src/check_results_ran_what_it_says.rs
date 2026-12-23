@@ -4,7 +4,8 @@
 //! Why:
 //!  A green test run counts only when its output holds the expected suite and test names.
 //!  A suite that is never awaited exits zero having run nothing,
-//!  so a passing check's output is held against the package's unit test files.
+//!  so a passing check's output is held against the package's unit test files
+//!  or against the nextest summary lines a Rust package prints.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,18 +32,24 @@ use crate::check_results_named_expectations::{
 ///
 /// What:
 ///     `RanExpectation`,
-///     `expectation_of_task` and `unit_test_files_of` choose the sentences and count files.
-///     Their sibling duplicate path and glob logic would drift from the captured cases.
+///     `expectation_of_task`,
+///     `unit_test_files_of`,
+///     `package_holds_rust_manifest`,
+///     `NextestRunSummary` and `nextest_summaries_of` choose the sentences and count files or nextest summaries.
+///     Their sibling duplicate path and output parsing logic would drift from the captured cases.
 /// Why:
-///     one passing test task is judged from its task name and the package's files.
+///     one passing test task is judged from its task name and the package's files or nextest output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { expectationOfTask, unitTestFilesOf } from './native-check-ran-what-it-says-the-ran-expectations.ts';
 /// ```
 use crate::check_results_ran_expectations::{
+    NextestRunSummary,
     RanExpectation,
     expectation_of_task,
+    nextest_summaries_of,
+    package_holds_rust_manifest,
 };
 /// Import the shared refusal type.
 ///
@@ -133,33 +140,118 @@ fn refusal_of(lines: Vec<String>) -> RanLines {
 /// The lines a passing type check prints about the count it cannot report.
 ///
 /// What:
-///     returns the three sentences naming the task,
-///     the single TSFILE line and the `--extendedDiagnostics` flag.
+///     returns the sentences naming the task,
+///     the `Checking` and `Finished` lines a passing `cargo check` prints,
+///     and the absence of a flag that reports a file count.
 /// Why:
-///     a type check reports no count of the files it checked in a passing run.
+///     a passing `cargo check` reports no count of the files it checked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function typeCheckCountLines({ task }): string[] {
 ///   return [
-///     `${task}: the type checker reports no count of the files it checked`,
-///     `${task}: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote`,
-///     `${task}: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none`,
+///     `${task}: cargo check reports no count of the files it checked`,
+///     `${task}: a passing cargo check prints a Checking line for each crate it checks and a Finished line naming the profile and its duration`,
+///     `${task}: cargo check --help lists no flag that reports a count of the files it checked, and lint.types passes only --all-targets --locked --offline`,
 ///   ];
 /// }
 /// ```
 fn type_check_count_lines(task: &str) -> Vec<String> {
-    // What: `vec!` builds the three owned sentences in the captured order.
-    // Why:  the refusal names what the tool does report and the flag that would count files.
+    // What: `vec!` builds the owned sentences in the order they print.
+    // Why:  the statement names what `cargo check` prints and what it cannot count.
     return vec![
-        format!("{task}: the type checker reports no count of the files it checked"),
+        format!("{task}: cargo check reports no count of the files it checked"),
         format!(
-            "{task}: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote"
+            "{task}: a passing cargo check prints a Checking line for each crate it checks and a Finished line naming the profile and its duration"
         ),
         format!(
-            "{task}: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none"
+            "{task}: cargo check --help lists no flag that reports a count of the files it checked, and lint.types passes only --all-targets --locked --offline"
         ),
     ];
+}
+
+/// The lines a passing Rust package unit test run prints and the refusal when its output proves no test ran.
+///
+/// What:
+///     counts the nextest summary lines this output holds and the tests they report,
+///     refusing output with no summary line,
+///     a summary that reports no test run,
+///     or a summary whose passed count is below the tests it ran.
+/// Why:
+///     each nextest run prints one summary line,
+///     so a passing check's output proves what ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nextestUnitTestLines({ task, output }): RanLines {
+///   const summaries = nextestSummariesOf({ output });
+///   if (summaries.length === 0) return refusalOf({ lines: [...] });
+///   let passed = 0;
+///   for (const summary of summaries) { ... check non-zero and all passed ...; passed += summary.passed; }
+///   return { lines: [`${task}: ${runs} reported ${tests} passed`], refused: false };
+/// }
+/// ```
+fn nextest_unit_test_lines(
+    task: &str,
+    output: &str,
+) -> RanLines {
+    // What: `nextest_summaries_of` lists every complete nextest summary line's counts.
+    // Why:  a passing Rust test.unit check must prove its runs ran tests.
+    let summaries: Vec<NextestRunSummary> = nextest_summaries_of(output);
+    if summaries.is_empty() {
+        // What: `refusal_of(vec![...])` returns the no-summary refusal.
+        // Why:  a log with no nextest summary line proves no test ran.
+        return refusal_of(vec![
+            format!(
+                "{task}: exit 0, but its output holds no nextest summary line, so this check ran no test"
+            ),
+            format!("{task}: this run does not count as passed"),
+        ]);
+    }
+    // What: `0usize` starts the total of passed tests across the summaries.
+    // Why:  the success line names how many tests the runs reported passing.
+    let mut passed_total: usize = 0;
+    for summary in &summaries {
+        if summary.tests_run == 0 || summary.passed == 0 {
+            // What: `refusal_of(vec![...])` returns the no-test-run refusal.
+            // Why:  a summary that reports no test proves nothing ran.
+            return refusal_of(vec![
+                format!(
+                    "{task}: exit 0, but a nextest summary reports no test run, so this check ran no test"
+                ),
+                format!("{task}: this run does not count as passed"),
+            ]);
+        }
+        if summary.passed < summary.tests_run {
+            // What: `refusal_of(vec![...])` returns the not-all-passed refusal.
+            // Why:  a summary with fewer passed tests than tests run is not a completely green run.
+            return refusal_of(vec![
+                format!(
+                    "{task}: exit 0, but a nextest summary reports {} passed of {} tests run, so this run does not count as passed",
+                    summary.passed,
+                    summary.tests_run
+                ),
+                format!(
+                    "{task}: a passing check's nextest summaries report every test they ran as passed"
+                ),
+            ]);
+        }
+        // What: `passed_total += summary.passed` adds this summary's passing tests.
+        // Why:  the success line names the whole run's passing tests.
+        passed_total += summary.passed;
+    }
+    // What: `counted_text` formats the number of nextest runs with singular or plural words.
+    // Why:  the success line names each nextest run the check started.
+    let runs_word: String = counted_text(summaries.len() as i64, "nextest run", "nextest runs");
+    // What: `counted_text` formats the passing test count with singular or plural words.
+    // Why:  the success line names what the runs proved.
+    let tests_word: String = counted_text(passed_total as i64, "test", "tests");
+    // What: return the one success line marked not refused.
+    // Why:  every summary proves a run and its passing tests.
+    return RanLines {
+        lines: vec![format!("{task}: {runs_word} reported {tests_word} passed")],
+        refused: false,
+    };
 }
 
 /// The lines a passing package unit test run prints and the refusal when it reports too few suites.
@@ -182,6 +274,13 @@ fn package_unit_test_lines(
     output: &str,
     package_directory: &str,
 ) -> Result<RanLines, NativeGateError> {
+    // What: `package_holds_rust_manifest` says whether this package is a Rust package.
+    // Why:  a Rust package's unit tests print nextest summary lines instead of suite lines.
+    if package_holds_rust_manifest(package_directory)? {
+        // What: return the nextest summary answer for this Rust package.
+        // Why:  its task starts nextest rather than the TypeScript harness.
+        return Ok(nextest_unit_test_lines(task, output));
+    }
     // What: `unit_test_files_of` returns the files the harness would run.
     // Why:  their count is the minimum suite count the run must report.
     let files: Vec<String> = unit_test_files_of(package_directory)?;
@@ -288,8 +387,9 @@ fn unit_tests_of_no_package_lines(
 ///
 /// What:
 ///     reads the task's expectation and returns no lines for an unstated task,
-///     the type checker statement for a type check,
-///     a package refusal or suite count for unit test tasks,
+///     the cargo check statement for a type check,
+///     a package refusal,
+///     nextest summary answer or suite count for unit test tasks,
 ///     and the package-not-found refusal.
 /// Why:
 ///     a passing check's output must prove what it ran.

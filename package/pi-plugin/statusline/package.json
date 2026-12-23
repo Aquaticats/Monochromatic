@@ -4,7 +4,7 @@
   "description": "Pi footer status extension that warns when provider usage is projected to overflow",
   "type": "module",
   "private": true,
-  "version": "0.0.81",
+  "version": "0.0.83",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

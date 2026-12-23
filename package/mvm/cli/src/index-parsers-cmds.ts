@@ -82,7 +82,7 @@ const imageOption = optional(
     string({ metavar: 'IMAGE', },),
     {
       description:
-        message`Image to use: ubuntu (default), fedora, alpine, windows, reactos, or a custom template name; reactos is the newest 64-bit nightly build of ReactOS's master branch, installed the first time a create finds it`,
+        message`Image to use: ubuntu (default), fedora, alpine, windows, windows-desktop, windows-plain, windows-desktop-plain, reactos, or a custom template name; windows and windows-desktop carry the repository's dev tools, windows-plain and windows-desktop-plain are the plain Windows templates without them, windows-desktop is Windows Server 2025 Standard Evaluation with Desktop Experience, and reactos is the newest 64-bit nightly build of ReactOS's master branch, installed the first time a create finds it`,
     },
   ),
 );

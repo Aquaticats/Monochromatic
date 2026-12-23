@@ -1,6 +1,11 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
-    "types": ["node"],
+    "types": ["node"]
   },
+  "include": [
+    "src/**/*.ts",
+    "*.config.ts",
+    "asset/readme/**/*.ts"
+  ]
 }

@@ -43,17 +43,17 @@ use std::io;
 /// The exact usage sentence the TypeScript throws when no program word is given.
 ///
 /// What:
-///  `USAGE_MESSAGE` is a static string because every usage refusal prints it
-///  unchanged;
+///  `USAGE_MESSAGE` is a static string because every usage refusal prints it unchanged;
 ///  its sibling built by `format!` would repeat the literal in two places.
 /// Why:
-///  the captured rejection cases compare this exact line including its script name.
+///  the recorded rejection cases compare this exact line,
+///  with the program's name put where the TypeScript printed its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const usage = 'usage: native-test-host-btrfs.ts <program> [words...]';
 /// ```
-pub const USAGE_MESSAGE: &str = "usage: native-test-host-btrfs.ts <program> [words...]";
+pub const USAGE_MESSAGE: &str = "usage: run_btrfs_host_tests <program> [words...]";
 
 /// One refusal the wrapper reports on standard error with status one.
 ///
@@ -63,8 +63,7 @@ pub const USAGE_MESSAGE: &str = "usage: native-test-host-btrfs.ts <program> [wor
 ///  and any other I/O sentence;
 ///  the sibling `String` would lose which channel a message came from.
 /// Why:
-///  callers can branch on a failed start while `message` still prints the
-///  exact sentence the TypeScript catch prints.
+///  callers can branch on a failed start while `message` still prints the exact sentence the TypeScript catch prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +112,7 @@ impl BtrfsHostCommandError {
     ///
     /// What:
     ///  a `String` is owned because a failed start formats its program and code;
-    ///  the sibling `&str` cannot return the usage constant and a formatted line
-    ///  through one type.
+    ///  the sibling `&str` cannot return the usage constant and a formatted line through one type.
     /// Why:
     ///  the binary prints this exact message and appends one newline.
     ///
@@ -196,8 +194,7 @@ impl BtrfsHostCommandError {
 ///  `program` and `error` are borrowed because the caller only builds a sentence;
 ///  the sibling owning them would copy values that are still needed for reporting.
 /// Why:
-///  the captured rejection cases expect `spawn <program> ENOENT` and
-///  `spawn <program> EACCES`.
+///  the captured rejection cases expect `spawn <program> ENOENT` and `spawn <program> EACCES`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

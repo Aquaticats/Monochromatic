@@ -136,6 +136,20 @@ fn captured_scope_run_cases_match() {
         let units: Vec<String> = recorded_units(&starts);
         let expected_starts: usize = expected["starts"].as_u64().expect("starts") as usize;
         assert_eq!(starts.len(), expected_starts, "{name}");
+        if let Some(first_start) = starts.first() {
+            let tail: Vec<&str> = first_start
+                .iter()
+                .rev()
+                .take(2)
+                .rev()
+                .map(String::as_str)
+                .collect();
+            assert_eq!(
+                tail,
+                vec!["-e", behavior],
+                "{name}: the recorded start ends with -e and the check script"
+            );
+        }
         if let Some(prefixes) = expected.get("startPrefixes") {
             let actual_prefixes: Vec<Value> = starts
                 .iter()

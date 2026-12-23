@@ -157,8 +157,8 @@ type FastSubsetTask = {
  `.github/workflows/advisory-core.yml`, in the order those steps named them before the workflow was deleted on 2026-12-06.
  `//package/container-limit/core:test:unit`
  runs on every push because the ledger it tests reads every tracked file (owner, 2026-12-06, the plan's own selection
- rule). `//package/git-policy/cli:test:unit` was added after the wrapper package's TypeScript tests went days red with no
- check running them.
+ rule). `//package/git-policy/cli:test:unit` was added after the tests of the wrapper's tools went days red with no check
+ running them. Those tools and their tests are Rust since 2026-12-22, in the crates beside the wrapper.
  */
 const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
   {
@@ -241,13 +241,17 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
   },
   {
     id: 'unit-git-policy-cli',
-    title: 'run the git-policy-cli TypeScript unit tests',
+    title: 'run the tests of the git-policy-cli tools',
     folder: 'package/git-policy/cli/',
     task: '//package/git-policy/cli:test:unit',
     alwaysRun: false,
     reads: [
       'package/git-policy/cli/',
+      'package/git-policy/cli.container-tests/',
+      'package/git-policy/cli.e2e/',
       'package/git-policy/cli.fuzz/',
+      'package/git-policy/cli.mutation/',
+      'package/mutation-test/cli-cargo-mutants/',
       'package/linter/monochromatic-lint.fuzz/',
       'package/crate-release/cli/releasable-crates.json',
       'doc/planning/cli-git-source-layout-groups.json',
@@ -493,8 +497,8 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/search-shadow/cli/tests/shadow_identity_copies.rs',
       'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
       'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
-      'package/git-policy/cli/bin/mutate-native-container.ts',
-      'package/git-policy/cli/bin/native-planted-controls-only.ts',
+      'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
+      'package/git-policy/cli.mutation/src/bin/check_planted_controls.rs',
       'package/git-policy/cli.container-tests/src/bin/run_fuzz_container.rs',
       'package/git-policy/cli.container-tests/src/bin/run_fuzz_controls.rs',
       'package/linter/monochromatic-lint/bin/mutate-container.ts',

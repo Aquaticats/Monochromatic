@@ -3,8 +3,7 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records the TypeScript behavior of
-`package/git-policy/cli/e2e/propagation-step-guest.ts`
+It records the TypeScript behavior of `package/git-policy/cli/e2e/propagation-step-guest.ts`
 and the imported guest helpers before the Rust port.
 The owner has not accepted the Rust port or these fixtures.
 
@@ -30,8 +29,7 @@ shared interfaces or production rollout.
 The capture ran the actual TypeScript entry point with inert local Node stand-ins
 for `mvm`,
 `node`,
-`tar` and `python3`
-on a fixed `PATH` holding only the case's stand-in folder.
+`tar` and `python3` on a fixed `PATH` holding only the case's stand-in folder.
 No guest,
 VM,
 container service,
@@ -43,11 +41,9 @@ installer or system state was used.
 
 ## Captured revision
 
-Captured at worktree commit
-`4a41056d5f0927d0543cc1a8cdb0cb0249f04242`
+Captured at worktree commit `4a41056d5f0927d0543cc1a8cdb0cb0249f04242`
 before any Rust edit of this task.
-The last change to the captured driver sources was
-`3cb0fba3992470f190d66028512655b23e55fcb8`.
+The last change to the captured driver sources was `3cb0fba3992470f190d66028512655b23e55fcb8`.
 The captured TypeScript sources are unchanged by this capture.
 
 - `package/git-policy/cli/e2e/propagation-step-guest.ts`
@@ -76,26 +72,22 @@ The capture ran with Node `v26.15.1`.
 
 ## Reproduction
 
-The capture ran from a disposable copy of those TypeScript sources and their
-transitive relative imports under
+The capture ran from a disposable copy of those TypeScript sources and their transitive relative imports under
 `<work>/package/git-policy/cli`,
 with a symlink to that package's existing `node_modules`
 and minimal package-shaped placeholder files for every wrapper snapshot entry.
 No TypeScript unit test file was copied into the capture tree.
 In that temporary copy only,
 the hard-wired recipe driver expression in `bin/mvm-guest-recipe-step.ts`
-was replaced before execution by the inert literal
-`/guest-propagation-capture-inert/run-fixture.ts`,
+was replaced before execution by the inert literal `/guest-propagation-capture-inert/run-fixture.ts`,
 and no ZFS recipe file was copied.
 
 Every case ran in its own disposable `<case>` folder and its own `<work>` copy.
 The child `PATH` was only `<case>/bin`,
-holding four copies of one inert Node stand-in named
-`mvm`,
+holding four copies of one inert Node stand-in named `mvm`,
 `node`,
 `tar` and `python3`.
-The environment was cleared to
-`PATH`,
+The environment was cleared to `PATH`,
 `HOME`,
 `XDG_RUNTIME_DIR`,
 `TMPDIR`,
@@ -140,8 +132,7 @@ with modes as four octal digits.
 The `snapshot` directory mode is recorded,
 but its recursive copied contents are not,
 so the Rust tests materialize `sample_library.rs.fixture` and
-`Cargo.toml.fixture` into a disposable package tree instead of copying the
-checkout.
+`Cargo.toml.fixture` into a disposable package tree instead of copying the checkout.
 Pulled log files are written by the inert stand-in with mode `0600`,
 which the Rust test stand-in also states explicitly.
 
@@ -214,32 +205,24 @@ and the log folder artifacts.
 ## Terms covered by the TypeScript tests
 
 `package/git-policy/cli/bin/mvm-guest-backend.unit.test.ts` checks:
-every `*-guest.ts` driver refuses a run with no backend named before an
-unknown step,
+every `*-guest.ts` driver refuses a run with no backend named before an unknown step,
 naming `propagation-step-guest.ts` in its reading,
 and the e2e sources never spell a backend at a call site.
-The Rust corpus covers the backend-before-step refusal through
-`cli-no-backend`,
+The Rust corpus covers the backend-before-step refusal through `cli-no-backend`,
 `cli-no-backend-create`,
 `cli-unknown-backend`,
-`cli-unknown-backend-over-unknown-step` and
-`cli-unknown-step`;
-the Rust source guard refuses literal backend names in the added
-propagation sources.
+`cli-unknown-backend-over-unknown-step` and `cli-unknown-step`;
+the Rust source guard refuses literal backend names in the added propagation sources.
 
 `package/git-policy/cli/e2e/guest-driver-commands-name-env-local-json.unit.test.ts`
-covers the printed usage command of the old TypeScript driver and the page's
-fenced command,
+covers the printed usage command of the old TypeScript driver and the page's fenced command,
 requiring the secret launcher before `node`.
 The Rust binary has no printed usage command,
 so this check stays with the TypeScript file.
 
 `package/git-policy/cli/e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`
-and
-`package/git-policy/cli/e2e/a-check-gives-its-children-a-home.unit.test.ts`
-do not name this driver;
-the shared `CHECK_HOME` child environment is still captured by
-`cli-create-check-home`.
+and `package/git-policy/cli/e2e/a-check-gives-its-children-a-home.unit.test.ts` do not name this driver;
+the shared `CHECK_HOME` child environment is still captured by `cli-create-check-home`.
 
 The shared helper tests in `package/git-policy/cli/bin/mvm-guest-*.unit.test.ts`
 remain the authority for the operations this driver imports.
@@ -258,13 +241,10 @@ whole-run lifecycle and multiple failures.
 
 - The stand-ins do not execute the generated guest shell scripts.
   Their exact `.step.sh` and `.launch.sh` bytes are recorded as artifacts.
-- The detached completion timeout branch is not captured because it waits out
-  the driver's complete timing bound.
-  The shared completion state machine owns that branch in
-  `git_policy_cli_container_tests` and its controls.
+- The detached completion timeout branch is not captured because it waits out the driver's complete timing bound.
+  The shared completion state machine owns that branch in `git_policy_cli_container_tests` and its controls.
 - The snapshot subtree contents are not recorded;
-  its copy is exercised by the Rust test against the committed sample
-  `.rs.fixture` and `Cargo.toml.fixture` files.
+  its copy is exercised by the Rust test against the committed sample `.rs.fixture` and `Cargo.toml.fixture` files.
 - The capture never ran a real guest,
   VM,
   container runtime,

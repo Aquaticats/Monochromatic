@@ -9,18 +9,30 @@
  */
 
 import {
-  isAbsolute,
-  join,
-} from 'node:path';
+  checkABatchEntry,
+} from './checking-a-batch-entry.ts';
+import {
+  BATCH_DEFAULT_CPU_PERCENT,
+  BATCH_DEFAULT_MEMORY,
+  BATCH_DEFAULT_TASK_COUNT,
+  BATCH_DEFAULT_WALL_SECONDS,
+  LAUNCHER_OPTION_NAMES,
+  optionWordsOf,
+} from './run-settings-of-one-run.ts';
 import {
   ENTRY_REASON_CHARACTERS,
   reasonInFailedStart,
 } from './reason-in-a-failed-start.ts';
 import {
-  cpuPercentIsTooSmall,
-  cpuPercentTooSmallOf,
   oldCpuFieldRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
+import {
+  promptFileOf,
+} from './prompt-file-of-a-batch-entry.ts';
+
+export {
+  promptFileOf,
+} from './prompt-file-of-a-batch-entry.ts';
 
 /**
  Milliseconds between starting one entry and the next, which is what keeps a batch's starts from all asking for a slot at once.
@@ -32,25 +44,12 @@ export const BATCH_STAGGER_MILLISECONDS = 20_000;
  */
 export const BATCH_DEFAULT_DEADLINE_SECONDS = 7_200;
 
-/**
- Seconds a batch run may last, when its entry names none.
- */
-export const BATCH_DEFAULT_WALL_SECONDS = 7_200;
-
-/**
- The processor share a batch run's unit gets, when its entry names none.
- */
-export const BATCH_DEFAULT_CPU_PERCENT = 800;
-
-/**
- The memory a batch run's unit may hold, when its entry names none.
- */
-export const BATCH_DEFAULT_MEMORY = '12G';
-
-/**
- The number of tasks a batch run's unit may hold, when its entry names none.
- */
-export const BATCH_DEFAULT_TASK_COUNT = 3_000;
+export {
+  BATCH_DEFAULT_CPU_PERCENT,
+  BATCH_DEFAULT_MEMORY,
+  BATCH_DEFAULT_TASK_COUNT,
+  BATCH_DEFAULT_WALL_SECONDS,
+} from './run-settings-of-one-run.ts';
 
 /**
  Seconds the retrying start waits between its asks for a slot.
@@ -126,6 +125,11 @@ export type BatchEntry = {
   readonly wall?: number;
 
   /**
+   Whether the run may last longer than one task's limit, which a list says entry by entry.
+   */
+  readonly noEnforceTaskTimeLimit?: boolean;
+
+  /**
    The number of the run's folder, or nothing for the next free number.
    */
   readonly run?: number;
@@ -164,6 +168,7 @@ export const BATCH_ENTRY_FIELDS: readonly string[] = [
   'memory',
   'tasks',
   'wall',
+  'noEnforceTaskTimeLimit',
   'run',
   'sessionOf',
   'session',
@@ -262,51 +267,16 @@ export function batchEntriesIn({
       );
     }
     /**
-     The CPU share this entry names, when it names one.
+     The entry's fields, checked in one place.
      */
-    const cpuPercentNamed = ('cpuPercent' in entry) ? entry.cpuPercent : undefined;
-    /**
-     Whether the `cpuPercent` field holds a number.
-     */
-    const cpuPercentIsNumber = ((typeof cpuPercentNamed) === 'number');
-    if (cpuPercentIsNumber && cpuPercentIsTooSmall({ value: cpuPercentNamed, },)) {
-      throw new BatchListError(
-        `${listFile}: ${entryWords}: ${cpuPercentTooSmallOf({ value: cpuPercentNamed, },)}`,
-      );
-    }
+    checkABatchEntry({
+      entry,
+      errorOf: function entryErrorOf(message,) {
+        return new BatchListError(`${listFile}: ${entryWords}: ${message}`,);
+      },
+    },);
   },);
   return listed as readonly BatchEntry[];
-}
-
-/**
- Reads the prompt file one entry names, which is its own file under the runs folder unless it is a path.
-
- @param entry - the entry
-
- @param runsFolder - folder the runs live in
-
- @returns the prompt file's path
-
- @example
- ```ts
- const prompt = promptFileOf({ entry: { name: 'a', branch: 'feat/a', }, runsFolder: '/runs', },);
- ```
- */
-export function promptFileOf({
-  entry,
-  runsFolder,
-}: {
-  readonly entry: BatchEntry;
-  readonly runsFolder: string;
-}): string {
-  /**
-   The prompt the entry names, or the one its name gives.
-   */
-  const named = entry.prompt ?? `${entry.name}-prompt.md`;
-  return isAbsolute(named,) ? named : join(
-    runsFolder,
-    named,
-  );
 }
 
 /**
@@ -335,26 +305,37 @@ export function retryWordsOf({
   readonly deadlineSeconds: number;
 }): readonly string[] {
   return [
-    `--deadline-seconds=${String(deadlineSeconds,)}`,
-    `--period-seconds=${String(BATCH_RETRY_PERIOD_SECONDS,)}`,
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        deadlineSeconds,
+        periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
+      },
+    },),
     '--',
-    `--runs-folder=${runsFolder}`,
-    `--name=${entry.name}`,
-    `--branch=${entry.branch}`,
-    `--prompt=${promptFileOf({
-      entry,
-      runsFolder,
-    },)}`,
-    `--cpu-percent=${String(entry.cpuPercent ?? BATCH_DEFAULT_CPU_PERCENT,)}`,
-    `--memory=${entry.memory ?? BATCH_DEFAULT_MEMORY}`,
-    `--tasks=${String(entry.tasks ?? BATCH_DEFAULT_TASK_COUNT,)}`,
-    `--wall=${String(entry.wall ?? BATCH_DEFAULT_WALL_SECONDS,)}`,
-    ...((entry.run === undefined) ? [] : [`--run=${String(entry.run,)}`,]),
-    ...((entry.base === undefined) ? [] : [`--base=${entry.base}`,]),
-    ...((entry.provider === undefined) ? [] : [`--provider=${entry.provider}`,]),
-    ...((entry.model === undefined) ? [] : [`--model=${entry.model}`,]),
-    ...((entry.sessionOf === undefined) ? [] : [`--session-of=${entry.sessionOf}`,]),
-    ...((entry.session === undefined) ? [] : [`--session=${entry.session}`,]),
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        runsFolder,
+        name: entry.name,
+        branch: entry.branch,
+        promptFile: promptFileOf({
+          entry,
+          runsFolder,
+        },),
+        cpuPercent: entry.cpuPercent ?? BATCH_DEFAULT_CPU_PERCENT,
+        memory: entry.memory ?? BATCH_DEFAULT_MEMORY,
+        taskCount: entry.tasks ?? BATCH_DEFAULT_TASK_COUNT,
+        wallSeconds: entry.wall ?? BATCH_DEFAULT_WALL_SECONDS,
+        noEnforceTaskTimeLimit: entry.noEnforceTaskTimeLimit === true,
+        ...((entry.run === undefined) ? {} : { runNumber: entry.run, }),
+        ...((entry.base === undefined) ? {} : { base: entry.base, }),
+        ...((entry.provider === undefined) ? {} : { provider: entry.provider, }),
+        ...((entry.model === undefined) ? {} : { model: entry.model, }),
+        ...((entry.sessionOf === undefined) ? {} : { sessionOf: entry.sessionOf, }),
+        ...((entry.session === undefined) ? {} : { session: entry.session, }),
+      },
+    },),
   ];
 }
 

@@ -7,8 +7,7 @@ the owner has not accepted the Rust executable or these fixtures.
 
 ## Boundary and revision
 
-The corpus freezes the process behavior of
-`package/git-policy/cli.fuzz/bin/planted-controls.ts`
+The corpus freezes the process behavior of `package/git-policy/cli.fuzz/bin/planted-controls.ts`
 when it runs as an executable over disposable fixture repositories.
 It captures repository source resolution from the script location,
 working directory evidence resolution,
@@ -17,10 +16,8 @@ the baseline control run,
 all named planted defects and their evidence,
 the inert cargo invocation contracts,
 and every refusal branch the executable reaches.
-Captured from commit
-`73aaa824c7045586738cd5319d9ea6e426156007`.
-`source.json` records each of the ten TypeScript source files'
-path,
+Captured from commit `73aaa824c7045586738cd5319d9ea6e426156007`.
+`source.json` records each of the ten TypeScript source files' path,
 byte size and SHA-256 digest at that revision.
 
 The capture imported and ran the actual TypeScript modules in fresh disposable fixture repositories.
@@ -47,8 +44,7 @@ fuzz campaign or container started.
   `cargoPresent`,
   `sourcesOnly`,
   `overrides`,
-  `moduleEdits` and the inert `outcomes` sequence)
-  and its normalized expected result:
+  `moduleEdits` and the inert `outcomes` sequence) and its normalized expected result:
   exit `status`,
   `stdout`,
   the semantic error line in `stderr`,

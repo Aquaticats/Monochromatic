@@ -1,8 +1,7 @@
 //! What:
 //!  The inert capture scenario values and broad guest output.
 //! Why:
-//!  The recording runner replays the captured environment switches without
-//!  starting Node,
+//!  The recording runner replays the captured environment switches without starting Node,
 //!  mvm or tar.
 
 use serde_json::Value;
@@ -46,7 +45,7 @@ STEP19-CHANGEOVER step8=way-back-old-private
 STEP19-CHANGEOVER restored=shared
 STEP19-CHANGEOVER done
 STEP19-MIGRATION-DOCTOR section=stands-under-the-marker
-STEP19-MIGRATION-DOCTOR one-line-per-check=32
+STEP19-MIGRATION-DOCTOR one-line-per-check=33
 STEP19-MIGRATION-DOCTOR boot-setup-line=names-provider-bounds-files-and-datasets
 STEP19-MIGRATION-DOCTOR boot-protection-line=finding-mount
 STEP19-MIGRATION-DOCTOR boot-protection-checkout=/var/lib/zfs-step19-migration/Monochromatic

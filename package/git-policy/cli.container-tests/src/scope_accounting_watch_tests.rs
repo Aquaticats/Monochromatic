@@ -6,6 +6,23 @@ use crate::scope_accounting_cgroup_reader::{
     ScopeAccountingSample,
     read_scope_accounting,
 };
+/// Import the FIFO creation call for the held-read fixture.
+/// What:
+///     `mkfifoat`,
+/// `Mode` and `CWD` make a named pipe at one fixture path;
+///     their sibling `std::fs` calls make regular files only.
+/// Why:
+///     the held read blocks on a pipe until the test releases it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await makeStandInNamedPipe({ path: held });
+/// ```
+use rustix::fs::{
+    CWD,
+    Mode,
+    mkfifoat,
+};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
@@ -219,6 +236,117 @@ fn never_lets_a_reading_that_lost_its_control_group_part_way_replace_the_whole_r
     std::thread::sleep(Duration::from_millis(FIXTURE_POLL_MILLISECONDS * 2));
     let kept: ScopeAccountingRead = watch.last_read();
     watch.stop().expect("watch stops cleanly");
+    let sample: ScopeAccountingSample = match kept {
+        ScopeAccountingRead::Sample(found) => *found,
+        ScopeAccountingRead::NotRead => {
+            panic!("the watch never kept the whole control group it read")
+        }
+    };
+    assert_eq!(sample.pids_peak, Some(434));
+    assert_eq!(sample.pids_events.get("max"), Some(&9));
+    assert_eq!(sample.memory_events.get("oom_kill"), Some(&2));
+    assert_eq!(sample.cpu_stat.get("nr_throttled"), Some(&68));
+    assert_eq!(
+        sample_value(&sample),
+        test_case["outcome"]["read"],
+        "the kept reading matches the capture"
+    );
+}
+
+/// What:
+///  Drives a real watch over a fixture cgroup whose pids.events.local is a pipe held across its removal.
+/// Why:
+///  the partial reading from the filesystem must answer NotRead while the watch keeps the last whole reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writer = await open(held, 'w');
+/// await removeStandInCgroup({ cgroupPath });
+/// await writer.close();
+/// await watch.stop();
+/// expect(watch.lastRead().pidsPeak).toBe(434);
+/// ```
+#[test]
+fn never_lets_a_reading_that_lost_its_control_group_part_way_through_a_real_watch_replace_the_whole_reading_before_it() {
+    let fixture: Value = fixture_json();
+    let test_case: &Value = case_named(
+        &fixture,
+        "never lets a reading that loses a disk part replace the whole reading before it",
+    );
+    let parent: PathBuf = build_directory();
+    let scratch = tempfile::tempdir_in(&parent).expect("scratch directory is created");
+    let cgroup_path: PathBuf = scratch.path().join("app.slice").join("gpc-check-c.scope");
+    // What: `held_name` is the counter file the pipe stands in for.
+    // Why:  the fixture names which entry the watch must block on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heldName = input.heldFile;
+    // ```
+    let held_name: &str = test_case["input"]["heldFile"]
+        .as_str()
+        .expect("heldFile is named");
+    // What: `entries` are the fixture entries without the held counter file.
+    // Why:  the pipe is made at that path after the first whole reading.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = initialEntries.filter((entry) => entry.path !== heldName);
+    // ```
+    let entries: Vec<Value> = test_case["input"]["initialEntries"]
+        .as_array()
+        .expect("initial entries are a list")
+        .iter()
+        .filter(|entry| return entry["path"].as_str() != Some(held_name))
+        .cloned()
+        .collect();
+    write_entries(&cgroup_path, &entries);
+    let watch: ScopeAccountingWatch = watch_scope_accounting(
+        &cgroup_path,
+        Duration::from_millis(FIXTURE_POLL_MILLISECONDS),
+    );
+    wait_until("the watch to read the whole fixture control group", || {
+        let read: ScopeAccountingRead = watch.last_read();
+        let whole: bool = match read {
+            ScopeAccountingRead::Sample(sample) => {
+                sample.cpu_stat.get("nr_throttled") == Some(&68)
+            }
+            ScopeAccountingRead::NotRead => false,
+        };
+        return whole;
+    });
+    // What: `held_path` is the file where the held pipe is made.
+    // Why:  the next watch reading opens this path and waits for the writer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = join(cgroupPath, heldName);
+    // ```
+    let held_path: PathBuf = cgroup_path.join(held_name);
+    // What: `mkfifoat` creates a named pipe with owner-only permissions.
+    // Why:  opening it for write waits until the watch's reading reaches this point.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await makeStandInNamedPipe({ path: held });
+    // ```
+    mkfifoat(CWD, held_path.as_path(), Mode::RUSR | Mode::WUSR)
+        .expect("the held counter pipe is made");
+    // What: `writer` is the open writing end held while the cgroup is removed.
+    // Why:  the watch blocks in the read until this descriptor closes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writer = await open(held, 'w');
+    // ```
+    let writer: fs::File = fs::OpenOptions::new()
+        .write(true)
+        .open(held_path.as_path())
+        .expect("the held pipe opens for writing once the watch reads it");
+    fs::remove_dir_all(&cgroup_path).expect("the fixture control group is removed");
+    drop(writer);
+    watch.stop().expect("watch stops cleanly");
+    let kept: ScopeAccountingRead = watch.last_read();
     let sample: ScopeAccountingSample = match kept {
         ScopeAccountingRead::Sample(found) => *found,
         ScopeAccountingRead::NotRead => {

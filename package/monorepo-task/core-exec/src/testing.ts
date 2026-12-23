@@ -108,6 +108,35 @@ export {
 } from './playwright-image-registry-digest.ts';
 
 export { availableProcessors, } from './processor-allowance.ts';
+export {
+  type BackendUsability,
+  defaultImageBackendProbe,
+  executableOnPath,
+  IMAGE_KEEPING_BACKENDS,
+  type ImageBackendProbe,
+  imageBackendUsability,
+  type ImageKeepingBackend,
+  KVM_DEVICE_PATH,
+} from './daily-update-image-backends.ts';
+export {
+  IMAGE_UPDATE_PASSED_ENVIRONMENT_KEYS,
+  IMAGE_UPDATE_START_TIMEOUT_MS,
+  IMAGE_UPDATE_UNIT_PREFIX,
+  IMAGE_UPDATE_UNIT_RUNTIME_MAX_SEC,
+  imageUpdateSetenvWords,
+  imageUpdateUnitCommand,
+  imageUpdateUnitName,
+  LOWEST_PRIORITY_OF_AN_IMAGE_UPDATE_UNIT,
+  updateMvmImages,
+} from './daily-update-image-updates.ts';
+
+export {
+  clearImageUpdateFailure,
+  type ImageUpdateFailureRecord,
+  imageUpdateFailureFile,
+  imageUpdateFailureProblem,
+  takeImageUpdateFailure,
+} from './daily-update-image-update-failures.ts';
 export * from './testing-daily-update.ts';
 export * from './testing-daily-update-merge-guard.ts';
 export * from './testing-daily-update-failed-steps-and-patch-holds.ts';

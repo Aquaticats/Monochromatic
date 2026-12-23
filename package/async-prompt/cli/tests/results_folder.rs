@@ -290,7 +290,8 @@ use async_prompt::keeping_results_for_a_prompt::where_the_results_folder_of_a_pr
 use async_prompt::knowing_the_operating_system::operating_system::OperatingSystem;
 
 /// What:
-/// The mode that leaves the owner every permission, used as the fixture runtime folder's own mode.
+/// The mode that leaves the owner every permission,
+/// used as the fixture runtime folder's own mode.
 /// Why:
 /// Restoring this mode after the removal-failure test returns the fixture runtime folder to its ordinary state.
 ///
@@ -313,7 +314,8 @@ const RESTORED_RUNTIME_MODE: u32 = PRIVATE_FOLDER_MODE;
 const READ_ONLY_FOLDER_MODE: u32 = 0o500;
 
 /// What:
-/// The mode that only its owner may read and write, required for each result file.
+/// The mode that only its owner may read and write,
+/// required for each result file.
 /// Why:
 /// One test compares a real result file's bits with this required value.
 ///
@@ -339,7 +341,9 @@ const PERMISSION_BITS: u32 = 0o777;
 /// The longest file name in bytes this program's encoded parts allow,
 /// a common file-system limit.
 /// Why:
-/// One test checks every encoded component, including the result suffix, fits one file name.
+/// One test checks every encoded component,
+/// including the result suffix,
+/// fits one file name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,7 +464,8 @@ const FILLER_REPEAT: usize = 400;
 const EXPECTED_NAME_CHUNK_LENGTH: usize = 200;
 
 /// What:
-/// The number of threads that meet at the starting barrier: the writers and the reader.
+/// The number of threads that meet at the starting barrier:
+/// the writers and the reader.
 /// Why:
 /// The barrier releases all of them at once so the reader runs beside the writers.
 ///
@@ -774,7 +779,8 @@ fn malformed_relative_paths_do_not_decode() {
     }
 }
 
-/// Hostile names write and read back whole, and no file appears outside the prompt folder.
+/// Hostile names write and read back whole,
+/// and no file appears outside the prompt folder.
 #[test]
 fn hostile_segment_names_stay_inside_the_folder_and_come_back() {
     // `DisposableFolder::new` makes this test's scratch folder.
@@ -848,7 +854,8 @@ fn hostile_segment_names_stay_inside_the_folder_and_come_back() {
     assert!(!folder_path.exists());
 }
 
-/// A reader running beside writers sees only whole results, never a partial write.
+/// A reader running beside writers sees only whole results,
+/// never a partial write.
 #[test]
 fn writers_and_a_reader_work_at_once() {
     // `DisposableFolder::new` makes this test's scratch folder.
@@ -1022,7 +1029,9 @@ fn writers_and_a_reader_work_at_once() {
     assert!(!folder_path.exists());
 }
 
-/// An unset, empty, relative or unusable runtime folder makes no results folder and reads empty.
+/// An unset,
+/// empty,
+/// relative or unusable runtime folder makes no results folder and reads empty.
 #[test]
 fn an_unusable_runtime_folder_makes_no_folder() {
     // `OsStr::new` borrows a fixed text as an operating system text for the pure builder.
@@ -1148,7 +1157,8 @@ fn windows_runtime_directory_refuses_unusable_values() {
     );
 }
 
-/// The owner removes the folder on drop, on an explicit call and when it ends by a panic.
+/// The owner removes the folder on drop,
+/// on an explicit call and when it ends by a panic.
 #[test]
 fn the_folder_is_removed_when_its_owner_ends_normally_and_by_panic() {
     // `DisposableFolder::new` makes this test's scratch folder.

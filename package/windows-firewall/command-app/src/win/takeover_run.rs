@@ -142,22 +142,23 @@ use wfwc_rule_core::screen::{
     takeover_unfinished_phrase,
 };
 /// What:
-///     `wfwc_rule_core::{ FileFingerprint, TakeoverEnding, TakeoverProgressLine, parse_takeover_ending_line,
-///     parse_takeover_progress_line }` are the expected bytes,
-///     how the take-over ended,
+///     `wfwc_rule_core::{ FileFingerprint, TakeoverEnding, TakeoverEndingDetails, TakeoverProgressLine,
+///     parse_takeover_ending_details, parse_takeover_progress_line }` are the expected bytes,
+///     how the take-over ended and the old service's before state,
 ///     a progress line and the readers of both line kinds.
 /// Why:
 ///     The child's lines are parsed by the Linux-tested readers before forwarding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FileFingerprint, TakeoverEnding, TakeoverProgressLine, parseTakeoverEndingLine, parseTakeoverProgressLine } from 'wfwc_rule_core';
+/// import { FileFingerprint, TakeoverEnding, TakeoverEndingDetails, TakeoverProgressLine, parseTakeoverEndingDetails, parseTakeoverProgressLine } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     FileFingerprint,
     TakeoverEnding,
+    TakeoverEndingDetails,
     TakeoverProgressLine,
-    parse_takeover_ending_line,
+    parse_takeover_ending_details,
     parse_takeover_progress_line,
 };
 
@@ -174,7 +175,7 @@ pub(crate) fn run_takeover(
     plan: &OlderTakeover,
     fingerprint: &FileFingerprint,
     progress: &mut dyn FnMut(SetupProgressEvent),
-) -> Result<(), TakeoverStepFailure> {
+) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
     // `service_program_path` gives the fixed program beside wfwc.
     let program_path: PathBuf = match service_program_path() {
         Ok(value) => value,
@@ -200,7 +201,7 @@ pub(crate) fn run_takeover(
             }
         };
     check_plan_again(&locked, plan, fingerprint)?;
-    return run_takeover_process(&locked, fingerprint, progress);
+    return run_takeover_process(&locked, fingerprint, progress, plan.rolling_back);
 }
 
 /// What:
@@ -290,13 +291,14 @@ fn check_plan_again(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTakeoverProcess(program: LockedProgram, progress: (event: SetupProgressEvent) => void): TakeoverStepFailure | undefined
+/// function runTakeoverProcess(program: LockedProgram, fingerprint: FileFingerprint, progress: (event: SetupProgressEvent) => void, puttingBack: boolean): Result<OlderVersionState | undefined, TakeoverStepFailure>
 /// ```
 fn run_takeover_process(
     program: &LockedProgram,
     fingerprint: &FileFingerprint,
     progress: &mut dyn FnMut(SetupProgressEvent),
-) -> Result<(), TakeoverStepFailure> {
+    putting_back: bool,
+) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
     // `ChildJob::create` makes the job that kills the child when the raised part dies.
     let Some(job) = ChildJob::create() else {
         // `before_start` reports that no safe child could be started and changes nothing.
@@ -341,9 +343,9 @@ fn run_takeover_process(
     let mut last_line: Option<TakeoverProgressLine> = None;
     // `failure_line` keeps the step that failed before any rollback lines replaced it.
     let mut failure_line: Option<TakeoverProgressLine> = None;
-    // `ending` is the structured ending line the service printed,
+    // `ending` is the structured ending details the service printed,
     // or `None` when it printed none.
-    let mut ending: Option<TakeoverEnding> = None;
+    let mut ending: Option<TakeoverEndingDetails> = None;
     if let Some(stdout) = child.stdout.take() {
         // `BufReader::new` reads the child's standard output one line at a time.
         let reader: BufReader<_> = BufReader::new(stdout);
@@ -352,8 +354,8 @@ fn run_takeover_process(
                 Ok(value) => value,
                 Err(_) => break,
             };
-            // `parse_takeover_ending_line` recognizes the one structured ending line.
-            if let Some(parsed_ending) = parse_takeover_ending_line(line_text.as_str()) {
+            // `parse_takeover_ending_details` recognizes the one structured ending line.
+            if let Some(parsed_ending) = parse_takeover_ending_details(line_text.as_str()) {
                 ending = Some(parsed_ending);
                 continue;
             }
@@ -377,8 +379,11 @@ fn run_takeover_process(
     if let Some(handle) = stderr_thread {
         let _ = handle.join();
     }
+    let ending_kind: Option<TakeoverEnding> = ending.map(|details| return details.ending);
+    let old_service_was_running: Option<bool> =
+        ending.and_then(|details| return details.old_service_was_running);
     // `older` is looked up only when the ending may need its looked-up state.
-    let older: OlderVersionState = match ending {
+    let older: OlderVersionState = match ending_kind {
         Some(TakeoverEnding::Done)
         | Some(TakeoverEnding::Declined)
         | Some(TakeoverEnding::PlanChanged) => OlderVersionState::CouldNotCheck,
@@ -386,8 +391,10 @@ fn run_takeover_process(
     };
     // `takeover_step_result` turns the ending line into the console result or an unknown ending.
     return crate::setup_run::takeover_step_result(
-        ending,
+        ending_kind,
         failure_line.as_ref().or(last_line.as_ref()),
         older,
+        putting_back,
+        old_service_was_running,
     );
 }

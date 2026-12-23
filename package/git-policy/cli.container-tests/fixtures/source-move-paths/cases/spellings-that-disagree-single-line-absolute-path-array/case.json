@@ -1,0 +1,39 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      []
+    ]
+  },
+  "name": "spellings-that-disagree-single-line-absolute-path-array",
+  "request": {
+    "inputs": [
+      {
+        "after": "export const ONE_LITERAL = 'src/working_out_what_a_typed_push_would_send/push_start.rs';\nexport const ARGUMENTS = &[\"-C\", \"/nonexistent/repository\", \"push\", \"origin\", \"main\"];\n",
+        "before": "export const ONE_LITERAL = 'src/push/push_start.rs';\nexport const ARGUMENTS = &[\"-C\", \"/nonexistent/repository\", \"push\", \"origin\", \"main\"];\n",
+        "carried": [
+          {
+            "from": "push",
+            "pathUnderSrc": "push",
+            "to": [
+              "src/working_out_what_a_typed_push_would_send/"
+            ],
+            "under": [
+              "src/push"
+            ]
+          }
+        ],
+        "childFolders": [],
+        "path": "bin/a_git_stand_in.ts",
+        "rewrites": [
+          {
+            "from": "src/push/push_start.rs",
+            "to": "src/working_out_what_a_typed_push_would_send/push_start.rs"
+          }
+        ],
+        "sourceRoot": ""
+      }
+    ],
+    "operation": "spellings-that-disagree"
+  }
+}

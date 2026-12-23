@@ -4,7 +4,7 @@
   "description": "Model-aware thinking default extension for pi: GPT models use xhigh, and other models use xhigh when supported and high otherwise",
   "type": "module",
   "private": true,
-  "version": "0.0.81",
+  "version": "0.0.83",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

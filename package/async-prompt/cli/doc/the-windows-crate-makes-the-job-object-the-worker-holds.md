@@ -259,7 +259,9 @@ Adjacent reasons from the vet report:
   while `adk-sandbox` gains two C7 steps from current tests,
   Windows CI and active maintenance.
 
-**The owner's choice, not the arithmetic, decided.**
+**The owner's choice,
+not the arithmetic,
+decided.**
 The scored order put `win-custody` first and `windows` third,
 and the owner chose `windows` on 2026-12-21 against that suspended order.
 The option named `windows`'s typed Win32 bindings,

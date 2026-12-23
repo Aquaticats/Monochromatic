@@ -15,6 +15,7 @@ import {
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_DEFAULT_IMAGE_PROJECT,
   GCLOUD_GUEST_ACCOUNT,
+  GCLOUD_PLAIN_IMAGE_NAME,
   type GcloudNetworkRoute,
 } from './config.ts';
 import { customNeedsExtensions, } from './create-size-line.ts';
@@ -135,9 +136,50 @@ function metadataKeyIsSafe(publicKey: string,): boolean {
 }
 
 /**
- The metadata flag carrying the host's public key for the fixed guest account.
+ What separates the metadata entries of one flag that also carries a guest's setup, whose text has newlines and may
+ have commas. The flag takes another separator than the comma when its value begins with that separator between two
+ carets (`gcloud topic escaping`).
+ */
+const METADATA_ENTRY_SEPARATOR = '|||';
+
+/**
+ The setup text that gives a guest its short name.
+
+ Google Cloud hands a machine its internal domain name as its host name, and the guest uses the whole of it where it
+ fits into the kernel's 64 characters. So `mvm-a` called itself by the full domain name while a machine with a long
+ name called itself by the short one, and a caller that checks which machine it reached was refused on the first.
+
+ Only a name in `/etc/hostname` outranks the one the network hands out. Google's Ubuntu images tell cloud-init not to
+ write that file, and then the first lease replaces the name seconds after cloud-init set it, so the text asks for the
+ file.
+
+ @param guestName - the name the guest calls itself, as every other provider's guest does
+
+ @returns the cloud-init text
+
+ @example
+ ```ts
+ guestNameSetup('mvm-dev-01');
+ ```
+ */
+function guestNameSetup(guestName: string,): string {
+  return [
+    '#cloud-config',
+    'preserve_hostname: false',
+    'prefer_fqdn_over_hostname: false',
+    'create_hostname_file: true',
+    `hostname: ${guestName}`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ The metadata flag carrying the host's public key for the fixed guest account, and the guest's own name where the
+ caller gives one.
 
  @param publicKey - trimmed public key line
+
+ @param guestName - the name the guest is to call itself, or omitted for the one the network hands it
 
  @returns the `--metadata=` argument
 
@@ -146,16 +188,33 @@ function metadataKeyIsSafe(publicKey: string,): boolean {
 
  @example
  ```ts
- gcloudMetadataArg('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5 mvm');
+ gcloudMetadataArg({ publicKey: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5 mvm', guestName: 'mvm-dev-01' });
  ```
  */
-export function gcloudMetadataArg(publicKey: string,): string {
+export function gcloudMetadataArg({
+  guestName,
+  publicKey,
+}: {
+  readonly guestName?: string;
+  readonly publicKey: string;
+},): string {
   if (!metadataKeyIsSafe(publicKey,)) {
     throw new Error(
       'the host SSH public key cannot go into --metadata as one entry: it carries a comma or a newline, and the flag separates metadata entries with commas',
     );
   }
-  return `--metadata=ssh-keys=${GCLOUD_GUEST_ACCOUNT}:${publicKey}`;
+  /**
+   The entry every machine has.
+   */
+  const key = `ssh-keys=${GCLOUD_GUEST_ACCOUNT}:${publicKey}`;
+  if (guestName === undefined)
+    return `--metadata=${key}`;
+  return `--metadata=^${METADATA_ENTRY_SEPARATOR}^${
+    [
+      key,
+      `user-data=${guestNameSetup(guestName,)}`,
+    ].join(METADATA_ENTRY_SEPARATOR,)
+  }`;
 }
 
 /**
@@ -173,9 +232,25 @@ export function gcloudMetadataArg(publicKey: string,): string {
  gcloudImageArgs(); // ['--image-family=ubuntu-2404-lts-amd64', '--image-project=ubuntu-os-cloud']
  ```
  */
-export function gcloudImageArgs(image?: string,): readonly string[] {
+export function gcloudImageArgs({
+  image,
+  imageProject,
+}: {
+  readonly image?: string;
+  readonly imageProject?: string;
+} = {},): readonly string[] {
+  if (imageProject !== undefined) {
+    if ((image === undefined) || (image === '')) {
+      throw new Error('a project image needs an image name beside its project',);
+    }
+    return [
+      `--image=${image}`,
+      `--image-project=${imageProject}`,
+    ];
+  }
   if ((image === undefined) || (image === '')
-    || (image === 'ubuntu')) {
+    || (image === 'ubuntu')
+    || (image === GCLOUD_PLAIN_IMAGE_NAME)) {
     return [
       `--image-family=${GCLOUD_DEFAULT_IMAGE_FAMILY}`,
       `--image-project=${GCLOUD_DEFAULT_IMAGE_PROJECT}`,
@@ -265,11 +340,13 @@ export function gcloudProvisioningArgs(model: GcloudProvisioningModel,): readonl
 }
 
 /**
- The complete `gcloud compute instances create` arguments after the full machine
- name: machine type, image or snapshot, boot disk, credential-less service
+ The complete `gcloud compute instances create` command after `gcloud`: the full
+ machine name, which the guest also calls itself, machine type, image or snapshot, boot disk, credential-less service
  account, network route, labels, metadata, provisioning model, zone and project.
 
  @param attempt - zone and type attempt being made
+
+ @param fullName - the machine's name with mvm's prefix
 
  @param image - image the caller named, if any
 
@@ -285,16 +362,18 @@ export function gcloudProvisioningArgs(model: GcloudProvisioningModel,): readonl
 
  @param snapshot - snapshot name a clone boots from, or omitted for a fresh image
 
- @returns the words after `gcloud compute instances create <fullName>`
+ @returns the words after `gcloud`
 
  @example
  ```ts
- const args = gcloudCreateArgs({ attempt, labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey, route: 'iap-nat' });
+ const args = gcloudCreateArgs({ attempt, fullName: 'mvm-dev-01', labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey, route: 'iap-nat' });
  ```
  */
 export function gcloudCreateArgs({
   attempt,
+  fullName,
   image,
+  imageProject,
   labels,
   model,
   projectArgs,
@@ -303,7 +382,9 @@ export function gcloudCreateArgs({
   snapshot,
 }: {
   readonly attempt: GcloudCreateAttempt;
+  readonly fullName: string;
   readonly image?: string;
+  readonly imageProject?: string;
   readonly labels: string;
   readonly model: GcloudProvisioningModel;
   readonly projectArgs: readonly string[];
@@ -312,9 +393,16 @@ export function gcloudCreateArgs({
   readonly snapshot?: string;
 },): readonly string[] {
   return [
+    'compute',
+    'instances',
+    'create',
+    fullName,
     ...gcloudMachineTypeArgs(attempt,),
     ...((snapshot === undefined)
-      ? gcloudImageArgs(image,)
+      ? gcloudImageArgs({
+        ...((image === undefined) ? {} : { image, }),
+        ...((imageProject === undefined) ? {} : { imageProject, }),
+      },)
       : [`--source-snapshot=${snapshot}`,]),
     ...((snapshot === undefined)
       ? [`--boot-disk-size=${String(GCLOUD_BOOT_DISK_SIZE_GB,)}GB`,]
@@ -324,7 +412,10 @@ export function gcloudCreateArgs({
     '--no-scopes',
     ...gcloudNetworkArgs(route,),
     `--labels=${labels}`,
-    gcloudMetadataArg(publicKey,),
+    gcloudMetadataArg({
+      guestName: fullName,
+      publicKey,
+    },),
     ...gcloudProvisioningArgs(model,),
     `--zone=${attempt.zone}`,
     ...projectArgs,

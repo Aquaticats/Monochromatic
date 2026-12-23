@@ -28,6 +28,7 @@ import {
   domainXml,
   linuxTemplateDefinition,
   update,
+  windowsDevToolsTemplateDefinition,
   windowsInstallTemplateDefinition,
   windowsVirtioBindTemplateDefinition,
   windowsVirtioVerifyTemplateDefinition,
@@ -85,6 +86,12 @@ const BAKE_DEFINITIONS = [
       },);
     },
     name: 'the Windows install bake',
+  },
+  {
+    build: function buildWindowsDevToolsTemplateDefinition() {
+      return windowsDevToolsTemplateDefinition({ diskPath: DISK_PATH, },);
+    },
+    name: 'the Windows dev tools layer bake',
   },
   {
     build: function buildWindowsVirtioBindTemplateDefinition() {
@@ -184,14 +191,15 @@ await describe({
           },
         },),
         it({
-          name: 'is no argument of the command that bakes the templates, which declares none at all',
+          name: 'is no argument of the command that bakes the templates, which takes only the renewal option',
           fn: async () => {
-            // `update` takes the template list from the registry alone, so the number of
+            // `update` takes its template list from the registry alone, so the number of
             // parameters it declares is the count of words a caller can give a bake.
             expect(update.length,).toBe(NO_PARAMETERS,);
             // The number above counts a required parameter only, so the declaration is read
-            // too: a mode an update took optionally would leave that count at none.
-            expectTypeOf<typeof update>().toEqualTypeOf<() => Promise<void>>();
+            // too: an update taking a network mode optionally would show it here.
+            expectTypeOf<NonNullable<Parameters<typeof update>[0]>>().not.toHaveProperty('network',);
+            expectTypeOf<NonNullable<Parameters<typeof update>[0]>>().toHaveProperty('onlyWhatChanged',);
           },
         },),
       ],

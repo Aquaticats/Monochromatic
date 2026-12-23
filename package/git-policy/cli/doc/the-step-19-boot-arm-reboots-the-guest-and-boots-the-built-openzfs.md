@@ -118,8 +118,8 @@ STEP19-REBOOT step19-modules zfs-version=2.4.4-1 zfs-file=/lib/modules/6.8.0-136
 
 ## The control
 
-`package/git-policy/cli/bin/mvm-guest-reboot-request.unit.test.ts` holds the two judgements a run cannot make without a
-machine:
+`package/git-policy/cli.container-tests/tests/guest_options_reboot_error_recipe_tests.rs`
+holds the two judgements a run cannot make without a machine:
 the words a reboot is asked with carry the backend's root words on `ovh` and none on `libvirt`,
 and an answer from the boot before the request is a refusal naming both boots.
 The words themselves are `bin/mvm-guest-reboot-request.ts`,

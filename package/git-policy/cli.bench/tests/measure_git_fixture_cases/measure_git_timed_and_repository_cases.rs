@@ -1,5 +1,7 @@
 //! What:
-//!  Replays timed samples, setup failures, repositories and signing configuration fixtures.
+//!  Replays timed samples,
+//!  setup failures,
+//!  repositories and signing configuration fixtures.
 //! Why:
 //!  fixed clocks and disposable repositories pin the captured outcomes and messages.
 //!
@@ -8,7 +10,8 @@
 //! // for (const testCase of gitFixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
-/// Shared fixture reading, fixed clocks and normalization.
+/// Shared fixture reading,
+/// fixed clocks and normalization.
 use crate::measure_git_support::{
     JsonValue,
     SequenceClock,
@@ -229,7 +232,8 @@ async fn setup_failure_matches_captured_case() {
     }
 }
 
-/// The thirty-file repository matches the captured files, list and commit subject.
+/// The thirty-file repository matches the captured files,
+/// list and commit subject.
 #[tokio::test]
 async fn repository_matches_captured_case() {
     let fixture: JsonValue = load_fixture(GIT_FIXTURE);

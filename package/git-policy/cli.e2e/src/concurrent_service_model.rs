@@ -53,7 +53,9 @@ use std::collections::BTreeMap;
 /// What:
 ///     `PathBuf` is an owned OS path string (siblings `&Path` is borrowed and `String` is UTF-8 text).
 /// Why:
-///     The service keeps its root, runtime, journal and socket paths beyond the call that built them.
+///     The service keeps its root,
+/// runtime,
+/// journal and socket paths beyond the call that built them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,7 +89,10 @@ pub const SERVICE_MODE_WORDS: &[&str] = SERVICE_WORDS;
 /// What:
 ///  The environment variable that arms one service fault point.
 /// Why:
-///  The stand-in helper and the real wrapper service both read this one name.
+///  The stand-in helper and a wrapper built with `test-only-switches` both read this one name.
+///  The call that ends the service at a fault point stands in the release executable,
+///  and the read of the variable does not,
+///  so setting it changes nothing there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +179,8 @@ pub const POLL_MILLISECONDS: u64 = 10;
 pub struct ScenarioServiceTiming {
     /// How long `bind` or `launch` waits for the socket to accept a connection.
     pub start_deadline: Duration,
-    /// How long `stop` waits after `SIGTERM` before sending `SIGKILL`, and after `SIGKILL` before failing.
+    /// How long `stop` waits after `SIGTERM` before sending `SIGKILL`,
+    /// and after `SIGKILL` before failing.
     pub stop_deadline: Duration,
     /// The pause between two listening or exit polls.
     pub poll_interval: Duration,
@@ -183,13 +189,20 @@ pub struct ScenarioServiceTiming {
 /// What:
 ///  The default timings matching the TypeScript fixture constants.
 /// Why:
-///  Callers that do not override timing get the same 30 second start, 5 second stop and 10 ms poll.
+///  Callers that do not override timing get the same 30 second start,
+///  5 second stop and 10 ms poll.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const DEFAULT_TIMING = { startDeadline: 30_000, stopDeadline: 5_000, poll: 10 };
 /// ```
 impl Default for ScenarioServiceTiming {
+    /// What:
+    ///  `default` builds the captured timing defaults:
+    ///  a 30 second start deadline,
+    ///  a 5 second stop deadline and a 10 millisecond poll interval.
+    /// Why:
+    ///  callers that do not override timing get the same waits the TypeScript fixture used.
     fn default() -> Self {
         // What:     `Duration::from_millis` builds a span from whole milliseconds.
         // Why:      The fixture constants are stated in milliseconds.
@@ -224,9 +237,11 @@ pub struct ScenarioServiceConfig {
     pub wrapper_binary: PathBuf,
     /// Git executable path passed to the service as `--git`.
     pub git_path: PathBuf,
-    /// Complete child environment, without inheriting any host variable.
+    /// Complete child environment,
+    /// without inheriting any host variable.
     pub environment: BTreeMap<String, String>,
-    /// Fault point armed on the first launched process, when present.
+    /// Fault point armed on the first launched process,
+    /// when present.
     pub fault: Option<String>,
     /// Bounded waits and poll pause of the lifecycle.
     pub timing: ScenarioServiceTiming,

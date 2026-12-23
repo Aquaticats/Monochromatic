@@ -64,7 +64,7 @@ Run from the repository root with the package's configured toolchain.
 
 ```sh
 # package/git-policy/cli
-mise run //package/git-policy/cli:native:test:host -- \
+pants --no-pantsd run //package/git-policy/cli:native.test.host -- \
   a_reply_that_names_no_encryption_root_reads_as_no_key_unit \
   an_encrypted_reply_without_a_root_stays_unknown \
   a_machine_with_no_key_loading_unit_says_so

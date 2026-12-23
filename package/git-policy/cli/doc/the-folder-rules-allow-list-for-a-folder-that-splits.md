@@ -18,8 +18,9 @@ carries the logs.
 
 A note of the coordinating session,
 which carried this page and the reader to `main` by themselves.
-`main` holds this page and the reader's two files,
-`bin/native-source-folder-move.ts` and `bin/native-source-folder-move.unit.test.ts`.
+`main` holds this page and the reader,
+the folder mover whose Rust modules stand under `package/git-policy/cli.container-tests/src/source_move_*.rs`
+with their controls under `package/git-policy/cli.container-tests/tests/source_move_*.rs`.
 `main` does not hold the fourteen moves.
 They stand on the round's own branch,
 `fix/git-policy-cli-the-folder-rule-allow-list-rewrites-every-kind-of-line-a-split-folder-touches-with-a-proof`,
@@ -39,7 +40,8 @@ and two or more folders tomorrow.
 `layout-allow-list/folder-rule.txt` holds a line for every finding the layout rules tolerate,
 and every line names at least one folder,
 so a split folder makes every one of its lines stale.
-This page records what `bin/native-source-folder-move.ts` writes for each kind of line,
+This page records what `package/git-policy/cli.container-tests/src/source_move_allow_plan.rs`
+and its sibling `source_move_allow_*.rs` modules write for each kind of line,
 which of the lines it adds carry a recorded proof and which do not,
 and what the fourteen moves of this round measured.
 
@@ -106,7 +108,7 @@ and the reader writes it only for a target folder whose files make the use.
 
 A `missing-link` line and a `link` line beyond the first are the exception,
 and they carry their pair since 2026-12-08,
-which is the mend `addedBeyondTheFirst` makes in `bin/native-source-folder-move.ts`.
+which is the mend `proved_allow_lines` makes in `package/git-policy/cli.container-tests/src/source_move_allow_proof.rs`.
 The code writes them under the same condition,
 that a file of the target folder names the folder and that the move has not written the link.
 The pair is the one `useProof` reads for a `uses` line:
@@ -286,4 +288,6 @@ It is the rules' attribution of a use to a folder that this round did not reconc
   a folder the `foundation` move took away.
 - `mise run //package/git-policy/cli:lint:oxlint` fails on the whole package at its own baseline,
   counting 633 errors and 1207 warnings before this round touched anything,
-  and one file this round did not edit (`native-source-folder-placement.ts`) carries 96 errors and 194 warnings by itself.
+  and one file this round did not edit (the placement module,
+  now `package/git-policy/cli.container-tests/src/source_placement.rs`,
+  moved 2026-12-22 in `7c83fe020df`) carried 96 errors and 194 warnings by itself.

@@ -6,8 +6,7 @@
 //! Why:
 //!  A script holding quotes would end its shell word early without closing,
 //!  escaping and reopening each quote,
-//!  and a detached script must report its own status and its launcher must
-//!  refuse a guest name it does not match.
+//!  and a detached script must report its own status and its launcher must refuse a guest name it does not match.
 //!  Captured through the assigned script modules that produce these strings;
 //!  the sibling command-line module is not itself a captured boundary.
 //!
@@ -17,13 +16,21 @@
 //! // from './mvm-guest-command-line.ts'
 //! ```
 
+/// Import the backend words record whose root and action words are placed into the generated script files.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the margin the guest command line subtracts from the step's whole seconds so the guest times out before the host does.
 use crate::guest_script_time_bounds::GUEST_TIMEOUT_MARGIN_SECONDS;
+/// Import the conversion factor that turns the timeout milliseconds into the whole seconds the guest shell's `timeout` takes.
 use crate::guest_script_time_bounds::MILLISECONDS_PER_SECOND;
+/// Import the status the step-start record reader answers when the shell never wrote the record.
 use crate::guest_script_time_bounds::STEP_START_NEVER_RECORDED_STATUS;
+/// Import the interval at which the launcher polls for the step-start record.
 use crate::guest_script_time_bounds::STEP_START_RECORD_POLL_SECONDS;
+/// Import how long the launcher waits for the step-start record before refusing.
 use crate::guest_script_time_bounds::STEP_START_RECORD_WAIT_SECONDS;
+/// Import the marker the step file writes on its last line once the script ended.
 use crate::guest_script_time_bounds::ENDED_MARK;
+/// Import the JavaScript-compatible trimmer so generated script text drops whitespace the way `trim()` does.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
 
 /// Which of a detached script's two files carries the guest-name check.
@@ -232,7 +239,10 @@ pub fn ended_line_holds(text: &str) -> bool {
 pub enum DoneStatus {
     /// The log names a status:
     /// the digits after the first valid `DONE=` line.
-    Ended(String),
+    Ended(
+        /// The status digits after the first valid `DONE=` line.
+        String,
+    ),
     /// The log holds no `DONE=` line naming whole decimal digits.
     WithoutStatus,
 }

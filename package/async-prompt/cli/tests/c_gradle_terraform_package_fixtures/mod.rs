@@ -1,6 +1,8 @@
 #![allow(dead_code)]
 //! What:
-//! Shared fixtures for the tests of the C, Gradle, Terraform and package version readers:
+//! Shared fixtures for the tests of the C,
+//! Gradle,
+//! Terraform and package version readers:
 //! disposable folders under the build folder,
 //! stand-in commands in a fixture's own folder,
 //! and environment snapshots that never read this process's real variables.
@@ -23,13 +25,15 @@ use std::time::UNIX_EPOCH;
 use async_prompt::reading_the_versions_of_c_gradle_terraform_and_package::children_the_caller_can_end::ChildCancellation;
 use async_prompt::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
 
-/// The mode given to every stand-in command, so the fixture does not lean on the process umask.
+/// The mode given to every stand-in command,
+/// so the fixture does not lean on the process umask.
 const STAND_IN_PROGRAM_MODE: u32 = 0o755;
 
 /// A counter keeping two fixtures made in the same nanosecond apart.
 static FIXTURE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// The scratch root beside the build output, never the system temporary directory.
+/// The scratch root beside the build output,
+/// never the system temporary directory.
 pub fn scratch_root() -> PathBuf {
     let root: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("target")
@@ -79,7 +83,8 @@ impl ScratchFolder {
         return folder;
     }
 
-    /// Writes a text file, making its parent folders first.
+    /// Writes a text file,
+    /// making its parent folders first.
     pub fn write_file(
         &self,
         relative: &str,
@@ -142,7 +147,8 @@ pub fn machine_with_variables(variables: &[(&str, &str)]) -> MachineThePromptRun
     };
 }
 
-/// Writes a text file, making its parent folders first.
+/// Writes a text file,
+/// making its parent folders first.
 pub fn write_file(
     path: &Path,
     content: &str,
@@ -153,7 +159,8 @@ pub fn write_file(
     fs::write(path, content).expect("write test file");
 }
 
-/// Writes bytes as a file, making its parent folders first.
+/// Writes bytes as a file,
+/// making its parent folders first.
 pub fn write_bytes(
     path: &Path,
     content: &[u8],

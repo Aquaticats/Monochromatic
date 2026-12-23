@@ -2,7 +2,9 @@
 
 //! What:
 //! Checks the `async-prompt init` command:
-//! the hooks of bash, zsh, fish and PowerShell are valid shell code,
+//! the hooks of bash,
+//! zsh,
+//! fish and PowerShell are valid shell code,
 //! no shell prints a placeholder,
 //! and an unknown shell is refused.
 //! Why:
@@ -42,7 +44,9 @@ use std::io::Write;
 
 /// What:
 /// The path of the built `async-prompt` program for these tests.
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// The tests run the built binary the way a person does.
 ///
@@ -53,8 +57,11 @@ use std::io::Write;
 const BINARY: &str = env!("CARGO_BIN_EXE_async-prompt");
 
 /// What:
-/// Runs `async-prompt` with the given arguments and returns its status, output and error.
-/// `&[&str]` is a borrowed slice of borrowed argument texts (sibling: `Vec<String>`, owned).
+/// Runs `async-prompt` with the given arguments and returns its status,
+/// output and error.
+/// `&[&str]` is a borrowed slice of borrowed argument texts (sibling:
+/// `Vec<String>`,
+/// owned).
 /// Why:
 /// Every init test needs the built program's exact output and exit code.
 ///
@@ -74,7 +81,8 @@ fn run(arguments: &[&str]) -> std::process::Output {
 /// What:
 /// `init bash` prints a non-empty hook that bash's own parser accepts.
 /// Why:
-/// The hook is sourced as shell code, so a syntax error would break every prompt.
+/// The hook is sourced as shell code,
+/// so a syntax error would break every prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,7 +137,8 @@ fn init_bash_prints_a_hook_bash_parses() {
 /// What:
 /// `init zsh` prints a non-empty hook that zsh's own parser accepts.
 /// Why:
-/// The hook is sourced as shell code, so a syntax error would break every prompt.
+/// The hook is sourced as shell code,
+/// so a syntax error would break every prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,7 +193,8 @@ fn init_zsh_prints_a_hook_zsh_parses() {
 /// What:
 /// `init fish` prints a non-empty hook that fish's own parser accepts.
 /// Why:
-/// The hook is sourced as shell code, so a syntax error would break every prompt.
+/// The hook is sourced as shell code,
+/// so a syntax error would break every prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,10 +247,12 @@ fn init_fish_prints_a_hook_fish_parses() {
 }
 
 /// What:
-/// Every shell `init` accepts prints a built hook of its own: none says it is not built yet,
+/// Every shell `init` accepts prints a built hook of its own:
+/// none says it is not built yet,
 /// and no two are the same text.
 /// Why:
-/// Each shell's hook is filled; a placeholder or a copied hook would leave a shell without its prompt.
+/// Each shell's hook is filled;
+/// a placeholder or a copied hook would leave a shell without its prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -275,10 +287,11 @@ fn every_shell_prints_its_own_built_hook() {
 }
 
 /// What:
-/// `init pwsh` and `init powershell` print the same non-empty hook, not a
-/// one-line placeholder.
+/// `init pwsh` and `init powershell` print the same non-empty hook,
+/// not a one-line placeholder.
 /// Why:
-/// PowerShell on Linux has a real hook; both accepted shell words must pick it.
+/// PowerShell on Linux has a real hook;
+/// both accepted shell words must pick it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,7 +341,8 @@ fn init_prints_the_powershell_hook_for_both_words() {
 /// What:
 /// `init pwsh` prints a hook PowerShell's parser accepts.
 /// Why:
-/// The hook is sourced as PowerShell code, so a syntax error would break every prompt.
+/// The hook is sourced as PowerShell code,
+/// so a syntax error would break every prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -381,10 +395,14 @@ fn init_pwsh_prints_a_hook_pwsh_parses() {
 }
 
 /// What:
-/// Finds `pwsh`: on `PATH` first, then in this checkout's own toolchain folder `.cache/chromapm-bin`,
-/// where `pants --no-pantsd run //:chromapm.install` links it; fails with that install step when neither has it.
+/// Finds `pwsh`:
+/// on `PATH` first,
+/// then in this checkout's own toolchain folder `.cache/chromapm-bin`,
+/// where `pants --no-pantsd run //:chromapm.install` links it;
+/// fails with that install step when neither has it.
 /// Why:
-/// The syntax check runs PowerShell's own parser, and a missing program must fail the test instead of passing without checking anything.
+/// The syntax check runs PowerShell's own parser,
+/// and a missing program must fail the test instead of passing without checking anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

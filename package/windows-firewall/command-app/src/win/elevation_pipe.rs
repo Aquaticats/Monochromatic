@@ -12,19 +12,22 @@
 //! export function randomPipeName(): Result<string, string>
 //! export function createServerPipe(name: string): Result<HANDLE, string>
 //! export function openClientPipe(name: string, parentPid: number): Result<PipeStream, string>
-//! export async function acceptClient(server: HANDLE, process: HANDLE): Promise<Result<PipeStream, string>>
+//! export async function acceptClient(server: HANDLE, process: HANDLE): Promise<Result<PipeStream, ConnectFailure>>
 //! ```
 
 /// What:
-///     `crate::win::elevation_pipe_io::{ PipeStream, connect_overlapped }` wrap the pipe and wait for its client.
+///     `crate::win::elevation_pipe_io::{ ConnectFailure, PipeStream, connect_overlapped }` wrap the pipe,
+///     wait for its client and name the failure kind.
 /// Why:
-///     Both ends use the same overlapped stream and connection wait.
+///     Both ends use the same overlapped stream and connection wait,
+///     and a lost raised part stays a typed no-answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { PipeStream, connectOverlapped } from './elevation_pipe_io.ts';
 /// ```
 use crate::win::elevation_pipe_io::{
+    ConnectFailure,
     PipeStream,
     connect_overlapped,
 };
@@ -194,28 +197,30 @@ pub fn create_server_pipe(name: &str) -> Result<HANDLE, String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function acceptClient(server: HANDLE, process: HANDLE): Promise<Result<PipeStream, string>>
+/// async function acceptClient(server: HANDLE, process: HANDLE): Promise<Result<PipeStream, ConnectFailure>>
 /// ```
 pub fn accept_client(
     server: HANDLE,
     process: HANDLE,
-) -> Result<PipeStream, String> {
+) -> Result<PipeStream, ConnectFailure> {
     // SAFETY: creates one auto-reset event for the connect wait and closes it below.
     let event: HANDLE = match unsafe { CreateEventW(None, false, false, None) } {
         Ok(value) => value,
         Err(error) => {
             // SAFETY: the server handle is owned here and closed once on this error path.
             let _ = unsafe { CloseHandle(server) };
-            return Err(format!("cannot create the pipe wait event: {error}"));
+            return Err(ConnectFailure::Failed(format!(
+                "cannot create the pipe wait event: {error}"
+            )));
         }
     };
-    let connected: Result<(), String> = connect_overlapped(server, event, process);
+    let connected: Result<(), ConnectFailure> = connect_overlapped(server, event, process);
     // SAFETY: the connect event is owned here and closed once.
     let _ = unsafe { CloseHandle(event) };
-    if let Err(message) = connected {
+    if let Err(failure) = connected {
         // SAFETY: the server handle is owned here and closed once on this error path.
         let _ = unsafe { CloseHandle(server) };
-        return Err(message);
+        return Err(failure);
     }
     let expected: u32 = unsafe { GetProcessId(process) };
     let mut client: u32 = 0;
@@ -224,9 +229,11 @@ pub fn accept_client(
     if read.is_err() || client == 0 || client != expected {
         // SAFETY: the server handle is owned here and closed once on this error path.
         let _ = unsafe { CloseHandle(server) };
-        return Err("the pipe client is not the raised part".to_string());
+        return Err(ConnectFailure::Failed(
+            "the pipe client is not the raised part".to_string(),
+        ));
     }
-    return PipeStream::new(server);
+    return PipeStream::new(server).map_err(ConnectFailure::Failed);
 }
 
 /// What:

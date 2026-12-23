@@ -48,9 +48,14 @@ use crate::remote_branch_task::{
 };
 /// Import filesystem helpers.
 use std::fs;
+/// Import `OpenOptions` to create the step's masked log file under the log directory.
 use std::fs::OpenOptions;
+/// Import the `Write` trait:
+/// the masked step output is written through its `write_all` method.
 use std::io::Write;
+/// Import the Unix extension that sets the masked log file's shared log mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
+/// Import the borrowed path type the log directory and step log path are built from.
 use std::path::Path;
 
 /// How long the account-full wait may last,
@@ -69,7 +74,10 @@ pub enum StepResult {
     /// The step ended green.
     Green,
     /// The step made the run red.
-    Red(RedStep),
+    Red(
+        /// The red step record naming the action and filter words that failed.
+        RedStep,
+    ),
 }
 
 /// Run one rented action with the account-full wait and print its line.

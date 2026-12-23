@@ -3,10 +3,8 @@
 //!  whose writes land one after another.
 //! Why:
 //!  The suite and Clippy each report a container ID while both run,
-//!  and without an order the two writes could overlap so the last one would not
-//!  hold both IDs.
-//!  A failed write settles its slot so the next caller still records the state as
-//!  it stands then.
+//!  and without an order the two writes could overlap so the last one would not hold both IDs.
+//!  A failed write settles its slot so the next caller still records the state as it stands then.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,8 +26,7 @@ use std::sync::Mutex;
 
 /// What:
 ///  `GateManifest` is the record one write serializes;
-///  the writer's closure builds
-///  it fresh for each call.
+///  the writer's closure builds it fresh for each call.
 /// Why:
 ///  A later call must include every container ID read since the previous write.
 ///
@@ -40,8 +37,7 @@ use std::sync::Mutex;
 use crate::gate_manifest::GateManifest;
 /// What:
 ///  `GateManifestError` is one write failure;
-///  `write_gate_manifest` is the default
-///  step that writes the file.
+///  `write_gate_manifest` is the default step that writes the file.
 /// Why:
 ///  A caller may inject its own write step while the default uses the atomic writer.
 ///
@@ -117,8 +113,7 @@ pub struct GateManifestWriter {
 /// ```
 impl GateManifestWriter {
     /// What:
-    ///  `write_manifest()` runs this writer's step in order and answers when it
-    ///  ended.
+    ///  `write_manifest()` runs this writer's step in order and answers when it ended.
     /// Why:
     ///  A manifest read mid-run sees the state as each step leaves it,
     ///  and a failed earlier step does not stop a later call's own step.
@@ -164,8 +159,7 @@ impl GateManifestWriter {
 }
 
 /// What:
-///  `gate_manifest_writer_of(manifest_of)` builds a writer using the atomic
-///  `write_gate_manifest` file step.
+///  `gate_manifest_writer_of(manifest_of)` builds a writer using the atomic `write_gate_manifest` file step.
 /// Why:
 ///  A gate run writes its manifest files with the order the writer owns.
 ///
@@ -190,8 +184,7 @@ pub fn gate_manifest_writer_of(
 }
 
 /// What:
-///  `gate_manifest_writer_with(manifest_of, write)` builds a writer running the
-///  given write step.
+///  `gate_manifest_writer_with(manifest_of, write)` builds a writer running the given write step.
 /// Why:
 ///  A test observes step ordering or injects a refused write without touching disk.
 ///

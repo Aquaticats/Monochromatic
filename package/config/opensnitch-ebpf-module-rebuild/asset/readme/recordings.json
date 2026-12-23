@@ -1,0 +1,14 @@
+{
+  "command": "opensnitch-ebpf-module-rebuild",
+  "entry": "dist/final/node/rebuild.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/config/opensnitch-ebpf-module-rebuild:build"
+      ]
+    }
+  ]
+}

@@ -35,7 +35,7 @@
           "destroy"
         ],
         "defaultStep": "gate",
-        "defaultChecksDeadlineSeconds": 900,
+        "defaultChecksDeadlineSeconds": 2700,
         "defaultOvhFlavor": "c3-16-flex",
         "vcpus": 8,
         "beamVcpus": 4,
@@ -100,7 +100,7 @@
         "value": {
           "step": "gate",
           "name": "xb-r1",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -143,7 +143,7 @@
           "step": "gate",
           "name": "xb-r1",
           "flavor": "c3-16-flex",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -166,7 +166,7 @@
         "value": {
           "step": "gate",
           "name": "xb-r1",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -190,7 +190,7 @@
         "value": {
           "step": "checks",
           "name": "xb-r1",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -502,7 +502,7 @@
         "value": {
           "step": "gate",
           "name": "xb-r1",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -524,7 +524,7 @@
         "value": {
           "step": "gate",
           "name": "xb-r1",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -567,7 +567,7 @@
         "value": {
           "step": "destroy",
           "name": "xb-r1",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -747,7 +747,7 @@
           "step": "gate",
           "name": "xb-r1",
           "flavor": "",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -769,7 +769,7 @@
         "value": {
           "step": "gate",
           "name": "xb",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -791,7 +791,7 @@
         "value": {
           "step": "gate",
           "name": "xbx",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },
@@ -813,7 +813,7 @@
         "value": {
           "step": "gate",
           "name": "xb-R1",
-          "checksDeadlineSeconds": 900
+          "checksDeadlineSeconds": 2700
         }
       }
     },

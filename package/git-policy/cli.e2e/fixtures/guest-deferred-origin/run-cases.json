@@ -1,5 +1,5 @@
 {
-  "about": "Deferred-origin guest driver run order, guest scripts, markers, failures and multi-failure output",
+  "about": "Deferred-origin guest driver run order, guest scripts, markers, failures and multi-failure output; the swap file and the printed build log were added to the build script on 2026-12-22 and are not in the recorded TypeScript The recorded TypeScript also made the shared folder on a local machine; since 2026-12-22 that is left to the host.",
   "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
   "cases": [
     {
@@ -104,7 +104,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -307,7 +307,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -494,7 +494,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = mvm-guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -671,7 +671,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -785,7 +785,6 @@
               {},
               {},
               {},
-              {},
               {
                 "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
               }
@@ -816,28 +815,6 @@
             "args": [
               "--backend",
               "local-beam-gcloud",
-              "exec",
-              "guest-a",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
               "push",
               "guest-a",
               "<case>/logs/subject.tar.gz",
@@ -852,7 +829,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -905,12 +882,6 @@
           },
           {
             "path": "<case>/logs/guest-push.log",
-            "exists": true,
-            "mode": 384,
-            "content": ""
-          },
-          {
-            "path": "<case>/logs/guest-shared-folder.log",
             "exists": true,
             "mode": 384,
             "content": ""
@@ -1006,7 +977,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -1154,7 +1125,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -1302,7 +1273,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -1450,7 +1421,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -1620,7 +1591,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           }
         ],
@@ -2034,7 +2005,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -2180,7 +2151,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -2380,7 +2351,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -2579,7 +2550,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {
@@ -2848,7 +2819,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nif cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-build.log\nexit \"$status\"'"
             ]
           },
           {

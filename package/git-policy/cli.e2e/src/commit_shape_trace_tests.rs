@@ -26,6 +26,7 @@ use crate::commit_shape_log_parser::{
 };
 use crate::commit_shape_trace::{
     CommitShapeTrace,
+    ShapeChangeKind,
     ShapeMode,
     anonymize_commit_shapes,
     serialize_commit_shape_trace,
@@ -82,6 +83,65 @@ fn writes_the_captured_toy_trace_byte_for_byte() {
     let trace: CommitShapeTrace =
         anonymize_commit_shapes(&commits, &sizes, &source).expect("every toy blob has a size");
     assert_eq!(serialize_commit_shape_trace(&trace), fixture("toy-repository.trace.json"));
+}
+
+/// What:
+///  Check anonymization keeps a rename's line counts and a deleted executable's mode.
+/// Why:
+///  The captured toy trace has a zero-count rename and a file-mode delete,
+///  while the old unit case covers nonzero rename counts and executable deletion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(trace.commits[1].changes).toEqual([{ kind: 'rename', added: 1, deleted: 1, ... }, { kind: 'delete', mode: 'executable', deleted: 9, ... }]);
+/// ```
+#[test]
+fn keeps_rename_line_counts_and_a_deleted_executable_mode() {
+    let zero: String = "0".repeat(40);
+    let a: String = "a".repeat(40);
+    let b: String = "b".repeat(40);
+    let c: String = "c".repeat(40);
+    let d: String = "d".repeat(40);
+    let log_text: String = [
+        String::from("\u{1e}commit\u{0}"),
+        format!("\n:000000 100644 {zero} {a} A\u{0}src/one.ts\u{0}"),
+        format!(":100644 100755 {b} {c} M\u{0}bin/tool\u{0}"),
+        String::from("3\t0\tsrc/one.ts\u{0}"),
+        String::from("-\t-\tbin/tool\u{0}"),
+        String::from("\u{1e}commit\u{0}"),
+        format!("\n:100644 100644 {a} {d} R087\u{0}src/one.ts\u{0}src/two.ts\u{0}"),
+        format!(":100755 000000 {c} {zero} D\u{0}bin/tool\u{0}"),
+        String::from("1\t1\t\u{0}src/one.ts\u{0}src/two.ts\u{0}"),
+        String::from("0\t9\tbin/tool\u{0}"),
+        String::from("\u{1e}commit\u{0}"),
+    ]
+    .concat();
+    let commits: Vec<ParsedCommit> =
+        parse_commit_shape_log(&log_text).expect("the fixture log parses");
+    let sizes: BlobSizes = HashMap::from([
+        (a.clone(), 10),
+        (c.clone(), 2_048),
+        (d.clone(), 12),
+    ]);
+    let trace: CommitShapeTrace =
+        anonymize_commit_shapes(&commits, &sizes, "fixture").expect("every blob has a size");
+    assert_eq!(trace.path_count, 3);
+    let second_commit = trace.commits.get(1).expect("the second commit");
+    let rename = second_commit.changes.first().expect("the rename change");
+    assert_eq!(rename.kind, ShapeChangeKind::Rename);
+    assert_eq!(rename.path, 2);
+    assert_eq!(rename.from, Some(0));
+    assert_eq!(rename.mode, ShapeMode::File);
+    assert_eq!(rename.size, 12);
+    assert_eq!(rename.added, 1);
+    assert_eq!(rename.deleted, 1);
+    let delete = second_commit.changes.get(1).expect("the delete change");
+    assert_eq!(delete.kind, ShapeChangeKind::Delete);
+    assert_eq!(delete.path, 1);
+    assert_eq!(delete.mode, ShapeMode::Executable);
+    assert_eq!(delete.size, 2_048);
+    assert_eq!(delete.added, 0);
+    assert_eq!(delete.deleted, 9);
 }
 
 /// What:

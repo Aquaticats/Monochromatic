@@ -157,7 +157,8 @@ impl RandomSource for SystemRandom {
     /// What:
     ///  Read a 64-bit value and keep its top 53 bits as a fraction.
     /// Why:
-    ///  a double has 53 significant bits, so the result stays in `[0, 1)`.
+    ///  a double has 53 significant bits,
+    ///  so the result stays in `[0, 1)`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

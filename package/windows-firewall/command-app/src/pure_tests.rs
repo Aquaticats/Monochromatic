@@ -473,10 +473,12 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -610,10 +612,12 @@ fn offer_for_mismatch() -> OlderTakeover {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -675,4 +679,55 @@ fn rule_shape_helpers_map_choices_and_actions() {
     other.grouping = "@FirewallAPI.dll,-1".to_string();
     let choice = crate::rule_shapes::rule_choice_from_other(&other);
     assert!(choice.came_with_windows);
+}
+
+/// A putting-back step needs the putting-back plan field and its checked resources.
+#[test]
+fn elevated_put_back_step_matches_its_plan_field() {
+    let folder = WindowsPath::new(r"C:\Program Files\wfwc");
+    let offer = OlderTakeover {
+        trusted: true,
+        older: true,
+        half_done: false,
+        rolling_back: true,
+        problems: Vec::new(),
+        unreadable: Vec::new(),
+        folders: 49,
+        folder_answers: 46,
+        folders_kept: 3,
+        single_programs: 6,
+        programs: 1856,
+        old_rules: 2009,
+        rules_kept: 153,
+    };
+    let fingerprint = FileFingerprint {
+        length: 10,
+        hash: [7u8; 32],
+    };
+    let good = ElevatedAction::Setup {
+        steps: vec![SetupStep::PutOlderBack {
+            plan: offer.clone(),
+            service_fingerprint: fingerprint.clone(),
+        }],
+        resources: vec![
+            SetupResource::TakeoverPlan,
+            SetupResource::TakeoverService {
+                fingerprint: fingerprint.clone(),
+            },
+        ],
+    };
+    assert_eq!(validate_elevated_action(&good, &folder), None);
+    let wrong_step = ElevatedAction::Setup {
+        steps: vec![SetupStep::TakeOverOlder {
+            plan: offer,
+            service_fingerprint: fingerprint.clone(),
+        }],
+        resources: vec![
+            SetupResource::TakeoverPlan,
+            SetupResource::TakeoverService {
+                fingerprint,
+            },
+        ],
+    };
+    assert!(validate_elevated_action(&wrong_step, &folder).is_some());
 }

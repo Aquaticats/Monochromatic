@@ -1,12 +1,14 @@
 //! Select both halves of a concurrent commit scenario together.
-//! The catalog retains its serialized form, including the names of negative controls.
+//! The catalog retains its serialized form,
+//! including the names of negative controls.
 //! A name must resolve before any process is started or a repository is created.
 
 /// Repository setup and workload dispatch receive the same definition.
 use crate::concurrent_catalog_scenario_types::{Expectations, ScenarioContext};
 /// The queue and trace reader observe workers in this scenario.
 use crate::concurrent_live_queue::LiveQueue;
-/// Options are the inputs to setup. The resulting repository is the input to the workload.
+/// Options are the inputs to setup.
+/// The resulting repository is the input to the workload.
 use crate::concurrent_repository_model::{RepositoryOptions, ScenarioRepository};
 /// Two service users can deliberately interrupt the service.
 use crate::concurrent_service::ScenarioService;
@@ -33,9 +35,12 @@ use crate::{
 /// Each family implements both repository setup and execution.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Workload {
-    /// Explicit path, index, disjoint paths and recorded shapes.
+    /// Explicit path,
+    /// index,
+    /// disjoint paths and recorded shapes.
     Standard,
-    /// Baseline editor, hook and signature behavior including the planted failure.
+    /// Baseline editor,
+    /// hook and signature behavior including the planted failure.
     Editor,
     /// Amend and index-preserving branch changes.
     Amend,
@@ -51,8 +56,21 @@ pub(crate) enum Workload {
     Service,
 }
 
+/// What:
+///  This `impl` block adds the scenario lookup to `Workload`:
+///  `for_name` maps a catalog scenario name to the one workload kind that runs it
+///  and refuses a name it does not recognise.
+/// Why:
+///  the live catalog asks for the workload of each scenario by its catalog name,
+///  and an unrecognised fault point must never reach a service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Workload.forName(name) // throws on an unknown scenario name
+/// ```
 impl Workload {
-    /// Match exact catalog names. An unrecognized fault point must never reach a service.
+    /// Match exact catalog names.
+    /// An unrecognized fault point must never reach a service.
     pub(crate) fn for_name(name: &str) -> Result<Self, String> {
         return match name {
             "baseline-explicit-commit" | "baseline-index-commit" | "baseline-trace-sequential"

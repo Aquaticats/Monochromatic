@@ -11,7 +11,7 @@ cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock
   monochromatic-disposable-test-folders: cli locks 0.1.0-alpha.1, which it does not lock
 ```
 
-The suggested `mise run //package/git-policy/cli.fuzz:lock:members` reported a valid lock.
+The suggested `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` reported a valid lock.
 It produced no diff.
 
 ## Root cause
@@ -53,7 +53,7 @@ The first command repeats the original comparison.
 The other two check the current implementation and a set of small offline crates.
 
 ```sh
-mise exec -- node --input-type=module <<'JS'
+node --input-type=module <<'JS'
 import { execFileSync } from 'node:child_process'
 
 function packages(directory) {
@@ -68,8 +68,8 @@ const wrapper = packages('cli')
 const fuzz = packages('cli.fuzz')
 console.log(wrapper.size, fuzz.size, [...wrapper.difference(fuzz)])
 JS
-mise run //package/git-policy/cli:lint:sidecar-locks
-mise exec -- node package/git-policy/cli/bin/native-sidecar-lock-check.unit.test.ts
+pants --no-pantsd export-codegen //package/git-policy/cli:lint.sidecar-locks
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- sidecar_locks
 ```
 
 At `b2a39b7730` the original comparison printed `342 346 [ 'monochromatic-disposable-test-folders@0.1.0-alpha.1' ]`.

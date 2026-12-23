@@ -152,6 +152,40 @@ const VALUE_NAMES: [&str; 5] = [
 ];
 
 /// What:
+///     `store_key` is the path of the key every function here works on.
+/// Why:
+///     One place decides it,
+///     so that the tests can put another key in its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeKey(): string { return STORE_KEY; }
+/// ```
+#[cfg(not(test))]
+fn store_key() -> HSTRING {
+    return HSTRING::from(STORE_KEY);
+}
+
+/// What:
+///     `store_key` is a key of its own for each test,
+///     named after the process and the thread the test runs in.
+/// Why:
+///     The real key holds what the owner of a PC decided,
+///     and a test that cleans up after itself would delete it.
+///     Tests that run at the same time would read each other's decisions as well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeKey(): string { return `${STORE_KEY}-test-${process.pid}-${threadId}`; }
+/// ```
+#[cfg(test)]
+fn store_key() -> HSTRING {
+    let process: u32 = std::process::id();
+    let thread: std::thread::ThreadId = std::thread::current().id();
+    return HSTRING::from(format!("{STORE_KEY}-test-{process}-{thread:?}"));
+}
+
+/// What:
 ///     `open_key` opens the wfwc store key for reading or writing and treats absence as no key.
 /// Why:
 ///     Reading an absent store means empty state,
@@ -164,7 +198,7 @@ const VALUE_NAMES: [&str; 5] = [
 fn open_key(
     access: windows::Win32::System::Registry::REG_SAM_FLAGS
 ) -> Result<Option<HKEY>, String> {
-    let path: HSTRING = HSTRING::from(STORE_KEY);
+    let path: HSTRING = store_key();
     let mut key: HKEY = HKEY::default();
     // SAFETY: the wide key path outlives the call and the opened key is returned or closed by the caller.
     let opened = unsafe {
@@ -202,7 +236,7 @@ pub(crate) fn write_string_value(
     name: &str,
     value: &str,
 ) -> Result<(), String> {
-    let path: HSTRING = HSTRING::from(STORE_KEY);
+    let path: HSTRING = store_key();
     let mut key: HKEY = HKEY::default();
     // SAFETY: the wide key path outlives the call and the opened key is closed below.
     let status = unsafe {
@@ -401,7 +435,7 @@ pub(crate) fn delete_key_when_empty() -> Result<(), String> {
             return Ok(());
         }
     }
-    let path: HSTRING = HSTRING::from(STORE_KEY);
+    let path: HSTRING = store_key();
     // SAFETY: the wide key path outlives the call; an absent key is already removed.
     let status = unsafe { RegDeleteTreeW(HKEY_LOCAL_MACHINE, PCWSTR(path.as_ptr())) };
     if status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND {

@@ -145,7 +145,7 @@ fn locations_derive_the_mirror_paths() {
     );
     assert_eq!(
         locations.lock_search_start(),
-        PathBuf::from("/root/package/git-policy/cli/bin")
+        PathBuf::from("/root/package/git-policy/cli")
     );
     assert_eq!(
         locations.build_context_base(),

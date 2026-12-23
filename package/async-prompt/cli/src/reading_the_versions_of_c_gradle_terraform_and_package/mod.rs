@@ -1,8 +1,11 @@
 //! What:
 //! Reads the values and versions of the four tool-version segments that need code beside a configuration entry:
-//! `c` (three compilers tried in turn, and which answered),
-//! `gradle` (a file read, no command),
-//! `terraform` (the workspace, and `tofu` when `terraform` is missing),
+//! `c` (three compilers tried in turn,
+//! and which answered),
+//! `gradle` (a file read,
+//! no command),
+//! `terraform` (the workspace,
+//! and `tofu` when `terraform` is missing),
 //! and `package` (a manifest reader for each ecosystem).
 //! Why:
 //! The design's section "Segments and where their values come from" names these four as needing code,
@@ -14,7 +17,8 @@
 //! each using only files listed before it:
 //!
 //! - `what_the_working_folder_holds.rs`:
-//!   Starship's direct-folder scan of file names, folders and extensions.
+//!   Starship's direct-folder scan of file names,
+//!   folders and extensions.
 //! - `reading_a_file_with_starships_bounds.rs`:
 //!   reads a file without blocking and within Starship's size bound.
 //! - `reading_a_current_folder_file.rs`:
@@ -24,7 +28,10 @@
 //! - `children_the_caller_can_end.rs`:
 //!   the shared switch that ends every running child.
 //! - `running_a_child_command.rs`:
-//!   runs one child with null input, pipes, the snapshot environment, a time limit and the end switch.
+//!   runs one child with null input,
+//!   pipes,
+//!   the snapshot environment,
+//!   a time limit and the end switch.
 //! - `trying_tool_commands_in_order.rs`:
 //!   runs a list of commands and returns the first successful one.
 //! - `cleaning_a_package_version.rs`:
@@ -56,9 +63,17 @@
 //! - `reading_the_maven_pom_version.rs`:
 //!   the Maven root version element.
 //! - `reading_the_yaml_manifest_versions.rs`:
-//!   the Helm, Shard, Daml, Dart and Galaxy versions.
+//!   the Helm,
+//!   Shard,
+//!   Daml,
+//!   Dart and Galaxy versions.
 //! - `reading_the_small_text_manifest_versions.rs`:
-//!   the Julia, Elixir, Meson, V, Scala, R and Zig manifest versions.
+//!   the Julia,
+//!   Elixir,
+//!   Meson,
+//!   V,
+//!   Scala,
+//!   R and Zig manifest versions.
 //! - `reading_the_package_version.rs`:
 //!   tries every manifest getter in Starship's order.
 //!
@@ -92,7 +107,8 @@
 //! ```
 
 /// What:
-/// Starship's direct-folder scan of file names, folder names and extensions.
+/// Starship's direct-folder scan of file names,
+/// folder names and extensions.
 /// Why:
 /// Manifest presence checks go through this scan before any read.
 pub mod what_the_working_folder_holds;
@@ -112,7 +128,8 @@ pub mod reading_a_current_folder_file;
 /// What:
 /// Finds a program on the snapshot's `PATH`.
 /// Why:
-/// A child is started by its resolved path, never by a bare name.
+/// A child is started by its resolved path,
+/// never by a bare name.
 pub mod finding_a_program_on_the_search_path;
 
 /// What:
@@ -142,7 +159,8 @@ pub mod cleaning_a_package_version;
 /// What:
 /// Reads the C compiler version and compiler name in Starship's order.
 /// Why:
-/// The `c` segment tries `cc`, `gcc` and `clang` and shows which answered.
+/// The `c` segment tries `cc`,
+/// `gcc` and `clang` and shows which answered.
 pub mod reading_the_c_compiler_version;
 
 /// What:
@@ -190,7 +208,8 @@ pub mod reading_the_deno_or_jsr_version;
 /// What:
 /// Reads the package version from `pyproject.toml`.
 /// Why:
-/// It covers PEP 621 static, hatchling dynamic and Poetry versions.
+/// It covers PEP 621 static,
+/// hatchling dynamic and Poetry versions.
 pub mod reading_the_pyproject_toml_version;
 
 /// What:

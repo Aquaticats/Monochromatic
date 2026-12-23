@@ -24,10 +24,10 @@ use std::path::{
 
 /// The tool key and lockfile shape match chromapm.lock.json independently of the reader.
 fn lock_with_pin(version: &str) -> String {
-    return serde_json::json!({
-        "tools": { "cargo:monochromatic-lint": { "version": version, "route": "archive" } }
-    })
-    .to_string();
+    return format!(
+        "{{\"tools\":{{\"cargo:monochromatic-lint\":{{\"version\":{},\"route\":\"archive\"}}}}}}",
+        serde_json::Value::String(version.to_owned())
+    );
 }
 
 /// The running version every control compares against.

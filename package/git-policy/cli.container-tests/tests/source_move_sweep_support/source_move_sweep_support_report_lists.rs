@@ -1,4 +1,6 @@
-//! Test-only allow-list, item-list, check and commit report views.
+//! Test-only allow-list,
+//! item-list,
+//! check and commit report views.
 
 use git_policy_cli_container_tests::source_move_sweep_report_views::{
     AddedAllowLineView,

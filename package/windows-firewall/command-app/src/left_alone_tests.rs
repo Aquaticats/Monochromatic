@@ -177,7 +177,7 @@ fn rules_list_shows_how_many_were_left_alone_and_what_to_type() {
     let (code, output) = run_words(&mut env, &["rules"]);
     assert_eq!(code, 0);
     assert!(
-        output.contains("This wfwc left 1 rule or folder from the older wfwc as it was."),
+        output.contains("This wfwc left 1 rule from the older wfwc as it was."),
         "output: {output}"
     );
     assert!(output.contains("wfwc rules left alone"), "output: {output}");
@@ -406,4 +406,70 @@ fn without_a_takeover_or_with_bad_reply_nothing_about_it_shows() {
         "output: {output}"
     );
     assert!(!output.contains("Left alone:"), "output: {output}");
+}
+
+/// The end of `wfwc rules` names kept folders and kept rules with their own counts.
+#[test]
+fn rules_list_names_folders_and_rules_apart() {
+    let old = program_rule("wfwc bbbb old.exe", r"C:\Tools\old.exe", Action::Block);
+    let mut env = FakeEnvironment::new();
+    env.all_other_rules = Ok(vec![old.clone()]);
+    env.service_takeover_kept_answer = ReadAnswer::Value(TakeoverKeptView {
+        rules: vec![KeptRuleView {
+            name: "wfwc bbbb old.exe".to_string(),
+            program: r"C:\Tools\old.exe".to_string(),
+            reason: LeftAloneReason::ServiceTied,
+            rule: Some(old),
+        }],
+        folders: vec![KeptFolderView {
+            id: "aaaaaaaaaaaa".to_string(),
+            root: r"C:\Old\Folder".to_string(),
+            reason: LeftAloneReason::FolderExceptions,
+        }],
+    });
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(
+        output.contains("This wfwc left 1 folder and 1 rule from the older wfwc as they were."),
+        "output: {output}"
+    );
+}
+
+/// The end of `wfwc rules` names the same 3 folders and 153 rules the offer showed.
+#[test]
+fn rules_list_matches_offer_left_alone_numbers() {
+    let mut current: Vec<OtherRule> = Vec::new();
+    let mut kept_rules: Vec<KeptRuleView> = Vec::new();
+    for index in 0..153 {
+        let name: String = format!("wfwc bbbb old{index}.exe");
+        let program: String = format!(r"C:\Tools\old{index}.exe");
+        let old: OtherRule = program_rule(name.as_str(), program.as_str(), Action::Block);
+        current.push(old.clone());
+        kept_rules.push(KeptRuleView {
+            name,
+            program,
+            reason: LeftAloneReason::ServiceTied,
+            rule: Some(old),
+        });
+    }
+    let mut folders: Vec<KeptFolderView> = Vec::new();
+    for index in 0..3 {
+        folders.push(KeptFolderView {
+            id: format!("folder{index}"),
+            root: format!(r"C:\Old\Folder{index}"),
+            reason: LeftAloneReason::FolderExceptions,
+        });
+    }
+    let mut env = FakeEnvironment::new();
+    env.all_other_rules = Ok(current);
+    env.service_takeover_kept_answer = ReadAnswer::Value(TakeoverKeptView {
+        rules: kept_rules,
+        folders,
+    });
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(
+        output.contains("This wfwc left 3 folders and 153 rules from the older wfwc as they were."),
+        "output: {output}"
+    );
 }

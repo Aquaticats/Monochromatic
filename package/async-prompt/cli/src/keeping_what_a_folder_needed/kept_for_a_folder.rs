@@ -49,7 +49,9 @@ pub struct KeptForFolder {
     /// How many rows the last prompt ended up needing at each window width.
     /// The key is a width in columns and the value is a count of rows,
     /// both `usize` because this platform addresses memory and indexes columns with it;
-    /// its siblings `u32`, `u64`, `i32` and `i64` would each need a conversion before layout code uses them.
+    /// its siblings `u32`,
+    /// `u64`,
+    /// `i32` and `i64` would each need a conversion before layout code uses them.
     /// Why:
     /// Bash and PowerShell reserve that many rows for the next prompt in the same folder at that width.
     ///

@@ -2,8 +2,7 @@
 //!  Caller rejection tests for the runnable managed-Git-lock guest driver.
 //! Why:
 //!  They verify backend and step validation,
-//!  malformed shared command lines and the clap backend-grammar edge through
-//!  the real executable.
+//!  malformed shared command lines and the clap backend-grammar edge through the real executable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,8 +11,7 @@
 
 /// What:
 ///  The filesystem helpers that build isolated error-case layouts.
-///  These borrow paths (sibling owned `String` paths would lose path
-///  handling).
+///  These borrow paths (sibling owned `String` paths would lose path handling).
 /// Why:
 ///  Each rejection case needs its own home,
 ///  runtime and log path.
@@ -25,11 +23,9 @@
 use std::fs;
 /// What:
 ///  The permission extension trait that reads and sets file modes.
-///  `PermissionsExt` exposes Unix mode bits (sibling `Permissions` alone
-///  carries only a read-only flag).
+///  `PermissionsExt` exposes Unix mode bits (sibling `Permissions` alone carries only a read-only flag).
 /// Why:
-///  The runtime folder is made owner-only and the log folder's mode is
-///  asserted.
+///  The runtime folder is made owner-only and the log folder's mode is asserted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,8 +34,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 /// What:
 ///  The owned path type for disposable cases.
-///  `PathBuf` owns joined case paths (sibling `String` would lose path
-///  handling and `Path` alone does not own one).
+///  `PathBuf` owns joined case paths (sibling `String` would lose path handling and `Path` alone does not own one).
 /// Why:
 ///  The binary receives the case's log path and working directory.
 ///
@@ -55,8 +50,7 @@ use std::path::PathBuf;
 ///  `process::exit` would end the test process) and `Output` holds its status
 ///  and streams.
 /// Why:
-///  Every rejection assertion reads the real executable's exit code and
-///  streams.
+///  Every rejection assertion reads the real executable's exit code and streams.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +63,7 @@ use std::process::{
 
 /// What:
 ///  The temporary directory helper for disposable caller cases.
-///  `TempDir` removes the case tree when the test ends (sibling a fixed path
-///  would leave fixtures behind).
+///  `TempDir` removes the case tree when the test ends (sibling a fixed path would leave fixtures behind).
 /// Why:
 ///  The caller tests never touch real user state.
 ///
@@ -270,4 +263,29 @@ fn binary_rejects_malformed_shared_flags_and_a_backend_before_the_step() {
     let stderr: String = String::from_utf8_lossy(&clap_refusal.stderr).into_owned();
     assert!(stderr.contains("hetzner"), "pre-step refusal names the word: {stderr}");
     assert!(!before_step.case_dir.join("logs").exists(), "no log folder for pre-step refusal");
+}
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/managed-git-lock-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
+    let case: RejectionCase = RejectionCase::new();
+    let logs: String = case.logs_text();
+    let output: Output = case.run(&["no-such-step", "--log-dir", logs.as_str()], &[]);
+    assert_eq!(output.status.code(), Some(1), "missing backend exit code");
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "", "missing backend stdout");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!case.case_dir.join("logs").exists(), "missing backend leaves no log folder");
 }

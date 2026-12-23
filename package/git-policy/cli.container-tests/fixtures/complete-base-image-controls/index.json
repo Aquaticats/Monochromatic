@@ -214,8 +214,8 @@
     },
     {
       "path": "source-sentinels.json",
-      "sha256": "dfbd029aa15680324de0ff9e9bf20dd7c60e5447fa84d5fd4bd76200f608802c",
-      "bytes": 600
+      "sha256": "4105784da21251c80391629e1e274d3c95a1a5c7fdda4ac59b36a0380c0401e8",
+      "bytes": 605
     },
     {
       "path": "inputs/browserslist-data-download.py",

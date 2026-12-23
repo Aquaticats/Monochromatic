@@ -6,10 +6,12 @@
 //! a fresh result replaces its dimmed kept last value,
 //! hostile text stays inert in every shell's encoding,
 //! real bash counts the rendered prompt width like its visible text,
-//! and the command line records a larger reserved row need in the state file.
+//! and the command line records the rows each prompt needed in the state file.
 //! Why:
 //! These are the render piece's promises in the accepted design,
-//! and only real layout, encoding, bash and state files show them.
+//! and only real layout,
+//! encoding,
+//! bash and state files show them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,7 +24,8 @@ mod render_fixtures;
 /// What:
 /// `fs` writes a configuration file and checks that a marker file was never created.
 /// Why:
-/// The command line test sets up a configuration folder, and the hostile bash test checks command substitutions did not run.
+/// The command line test sets up a configuration folder,
+/// and the hostile bash test checks command substitutions did not run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +63,9 @@ use std::process::{
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
 /// Every test loops over shells for width and hostile-text encoding checks.
 ///
@@ -74,7 +79,9 @@ use async_prompt::making_text_safe_for_a_shell_and_a_terminal::shell_whose_promp
 /// What:
 /// `render_the_prompt` builds encoded rows from one render request.
 /// Why:
-/// Layout, style, result-replacement and encoding tests call it directly.
+/// Layout,
+/// style,
+/// result-replacement and encoding tests call it directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,8 +182,12 @@ use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder
 
 /// Import the fixture helpers.
 /// What:
-/// `RenderScratch`, `configuration_from`, `prompt_input`, `visible_text_of_row`,
-/// `visible_width_of_row`, `strip_sgr` and `bash_pty_output` build folders and run checks.
+/// `RenderScratch`,
+/// `configuration_from`,
+/// `prompt_input`,
+/// `visible_text_of_row`,
+/// `visible_width_of_row`,
+/// `strip_sgr` and `bash_pty_output` build folders and run checks.
 /// Why:
 /// Every test uses the shared scratch folder and shell encoding helpers.
 use crate::render_fixtures::{
@@ -191,7 +202,9 @@ use crate::render_fixtures::{
 
 /// What:
 /// The shells every encoding test covers.
-/// `[PromptShell; 4]` is a fixed array (siblings: `Vec<PromptShell>`, growable).
+/// `[PromptShell; 4]` is a fixed array (siblings:
+/// `Vec<PromptShell>`,
+/// growable).
 /// Why:
 /// One loop checks all four shells' encoding rules.
 ///
@@ -351,6 +364,100 @@ fn a_fresh_result_replaces_the_dimmed_last_value() {
         !fresh_visible.contains("v1.0.0"),
         "old value must be replaced: {fresh_visible:?}"
     );
+}
+
+/// A fresh empty result replaces the dimmed kept last value and clears its mark in every shell.
+#[test]
+fn an_empty_fresh_result_replaces_the_dimmed_last_value_in_every_shell() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-empty-fresh-result");
+    // `folder` is the stand-in working folder.
+    let folder: PathBuf = scratch.dir("work");
+    // `config` draws only the bun slow segment.
+    let config = configuration_from(&scratch, r#"{"lines": [{"start": ["bun"]}]}"#);
+    // What:
+    // `ALL_SHELLS` covers every shell the prompt draws for.
+    // Why:
+    // A fresh empty result must clear the mark in bash, zsh, fish and PowerShell alike.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const shell of ALL_SHELLS) { /* ... */ }
+    // ```
+    for shell in ALL_SHELLS {
+        // What:
+        // `baseline_input` has neither a fresh result nor a kept last value for bun.
+        // Why:
+        // Its rows are what a prompt with no bun value must show after the old mark clears.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const baselineInput = promptInput(config, folder, shell, 80);
+        // ```
+        let baseline_input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), shell, 80);
+        // `baseline_answer` is the render with no bun value at all.
+        let baseline_answer = render_the_prompt(&baseline_input);
+        // What:
+        // `input` starts with only a kept last value for bun, as a previous prompt left it.
+        // Why:
+        // The next render with a fresh empty result must replace that kept value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const input = promptInput(config, folder, shell, 80);
+        // input.lastValues.set('bun', '1.0.0');
+        // ```
+        let mut input: PromptRenderInput = prompt_input(config.clone(), folder.clone(), shell, 80);
+        input
+            .last_values
+            .insert(String::from("bun"), String::from("1.0.0"));
+        // `old_answer` renders the dimmed kept last value.
+        let old_answer = render_the_prompt(&input);
+        assert_ne!(
+            old_answer.rows, baseline_answer.rows,
+            "a kept last value must draw its dimmed segment for {shell:?}"
+        );
+        // What:
+        // `old_visible` collects every old row's visible text.
+        // `String` is owned growable text; its sibling `&str` would borrow one row only.
+        // Why:
+        // The test checks the old value is on the screen before the empty fresh result clears it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let oldVisible = '';
+        // for (const row of oldAnswer.rows) oldVisible += visibleTextOfRow(shell, row);
+        // ```
+        let mut old_visible: String = String::new();
+        for row in &old_answer.rows {
+            // `.push_str(&...)` appends the borrowed visible row text to the owned buffer.
+            old_visible.push_str(&visible_text_of_row(shell, row));
+        }
+        assert!(
+            old_visible.contains("v1.0.0"),
+            "the kept old value must be visible before the fresh result for {shell:?}: {old_visible:?}"
+        );
+        // What:
+        // `.insert(String::from("bun"), String::new())` stores an empty fresh result for bun.
+        // `String::new()` is an empty owned text; siblings are `&str` (borrowed) and `Vec<u8>` (bytes).
+        // Why:
+        // An empty fresh result means the check ran and had nothing to show.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // input.results.set('bun', '');
+        // ```
+        input
+            .results
+            .insert(String::from("bun"), String::new());
+        // `cleared_answer` renders the prompt with the fresh empty result present.
+        let cleared_answer = render_the_prompt(&input);
+        assert_eq!(
+            cleared_answer.rows, baseline_answer.rows,
+            "an empty fresh result must clear the kept value and its mark for {shell:?}"
+        );
+    }
 }
 
 /// Hostile text stays inert in all four shell encodings and a declared custom segment is dimmed when old.
@@ -611,7 +718,8 @@ fn the_owner_row_draws_single_spaces_between_segments_and_keeps_the_clock_at_the
     );
 }
 
-/// Every shell's character row leaves one space before typed text, and no other row ends with a space.
+/// Every shell's character row leaves one space before typed text,
+/// and no other row ends with a space.
 #[test]
 fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
     // `scratch` owns this test's disposable folders.
@@ -686,8 +794,12 @@ fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
 
 /// What:
 /// Returns the short shell name the owner chose for a shell.
-/// `PromptShell` is copied because it is a small Copy enum (sibling: `&PromptShell`, borrowed);
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `PromptShell` is copied because it is a small Copy enum (sibling:
+/// `&PromptShell`,
+/// borrowed);
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// The spacing test compares each shell's rendered row with that shell's name.
 ///
@@ -707,7 +819,8 @@ fn shell_name(shell: PromptShell) -> &'static str {
     };
 }
 
-/// Real bash counts render's marked style bytes as zero width, matching its visible prompt text.
+/// Real bash counts render's marked style bytes as zero width,
+/// matching its visible prompt text.
 #[test]
 fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     // `scratch` owns this test's disposable folder.
@@ -976,7 +1089,7 @@ fn render_command_line_raises_a_smaller_remembered_row_count() {
     );
 }
 
-/// A render keeps every wrapped row and records the larger count in the folder's state.
+/// A render keeps every wrapped row and records the count the prompt needed in the folder's state.
 #[test]
 fn render_command_line_keeps_a_larger_remembered_row_count() {
     // `scratch` owns this test's disposable folder.
@@ -1065,11 +1178,315 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
     assert_eq!(
         kept.rows_by_width.get(&40).copied(),
         Some(lines.len()),
-        "the state file records the larger row count for the next prompt"
+        "the state file records the content row count for the next prompt"
     );
 }
 
-/// The shell names, clock and duration texts read as the owner chose in every shell.
+/// Bash and PowerShell reserve the remembered rows even when the prompt draws fewer rows,
+/// and each draw records the smaller count it actually needed.
+/// Zsh and fish grow their own prompt,
+/// so they draw just the rows the content needs.
+#[test]
+fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-remembered-rows");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // The clock line and the shell-and-character line always draw two content rows at once.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["clock"]}, {"start": ["shell", "character"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // `remembered_count` is the row count the folder remembered from an earlier prompt.
+    let remembered_count: usize = 6;
+    // `content_count` is the two content rows this configuration draws at once.
+    let content_count: usize = 2;
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // What:
+    // `cases` pairs each shell's command word and enum with the rows it should print and its marker.
+    // Why:
+    // Bash and PowerShell reserve the remembered count while zsh and fish draw only their content.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cases = [['bash', 'bash', 6, 'ba'], ['powershell', 'powershell', 6, 'pw'], ['zsh', 'zsh', 2, 'z'], ['fish', 'fish', 2, 'fi']];
+    // ```
+    let cases: [(&str, PromptShell, usize, &str); 4] = [
+        ("bash", PromptShell::Bash, remembered_count, "ba"),
+        (
+            "powershell",
+            PromptShell::PowerShell,
+            remembered_count,
+            "pw",
+        ),
+        ("zsh", PromptShell::Zsh, 2, "z"),
+        ("fish", PromptShell::Fish, 2, "fi"),
+    ];
+    for (shell_word, shell, expected_rows, marker) in cases {
+        // `remembered` seeds six remembered rows at width 40 before this shell's render.
+        let mut remembered: KeptForFolder = KeptForFolder::default();
+        remembered.rows_by_width.insert(40, remembered_count);
+        write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+        // `command` describes starting the built `async-prompt` program for one render.
+        let mut command: Command = Command::new(binary);
+        // `.args([...])` passes the render subcommand, the shell word and a 40-column width.
+        command.args([
+            "render",
+            "--shell",
+            shell_word,
+            "--window-width",
+            "40",
+            "--exit-status",
+            "0",
+        ]);
+        // `.env_clear()` keeps the test process's environment out of the child.
+        command.env_clear();
+        // `.env(...)` gives the child its disposable HOME, configuration and state roots and a usable PATH.
+        command.env("HOME", &home);
+        command.env("XDG_CONFIG_HOME", &config_root);
+        command.env("XDG_STATE_HOME", &state_root);
+        command.env("PATH", "/usr/bin:/bin");
+        // `.current_dir(&folder)` makes the child render the stand-in working folder.
+        command.current_dir(&folder);
+        // `output` is the render's finished streams.
+        let output: Output = command.output().expect("start async-prompt render");
+        assert!(
+            output.status.success(),
+            "render failed for {shell_word}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        // `stdout` is the render's printed rows as text.
+        let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+        // `lines` splits the output into its printed row lines.
+        let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+        assert_eq!(
+            lines.len(),
+            expected_rows,
+            "{shell_word} must print its reserved rows: {stdout:?}"
+        );
+        // `content_start` is the index of the first non-blank content row.
+        let content_start: usize = expected_rows - 2;
+        for line in &lines[..content_start] {
+            assert!(
+                visible_text_of_row(shell, line).trim().is_empty(),
+                "{shell_word} must leave reserved rows above the content blank: {stdout:?}"
+            );
+        }
+        // `last_visible_row` is the visible text of the last printed row, where typing belongs.
+        let last_visible_row: String =
+            visible_text_of_row(shell, lines[expected_rows - 1]);
+        assert!(
+            last_visible_row.contains(marker) && last_visible_row.contains('❯'),
+            "{shell_word} must keep the shell-and-character prompt row last: {stdout:?}"
+        );
+        // `kept` is the state file after this render and records the smaller content count.
+        let kept = read_kept_state(&folder, &state_folder);
+        assert_eq!(
+            kept.rows_by_width.get(&40).copied(),
+            Some(content_count),
+            "{shell_word} must record the smaller content row count: {stdout:?}"
+        );
+    }
+}
+
+/// A prompt needing fewer rows lowers the remembered count,
+/// and the next prompt reserves the smaller count without blank rows.
+#[test]
+fn render_command_line_lowers_a_larger_remembered_row_count() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-shrinking-rows");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // The clock line and the shell-and-character line always draw two content rows at once.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["clock"]}, {"start": ["shell", "character"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // `remembered_count` is the tall count an earlier prompt left at width 40.
+    let remembered_count: usize = 6;
+    // `remembered` seeds that taller remembered count before the first render.
+    let mut remembered: KeptForFolder = KeptForFolder::default();
+    remembered.rows_by_width.insert(40, remembered_count);
+    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `render_once` runs one bash render at width 40 and returns its finished streams.
+    let render_once = || -> Output {
+        // `command` describes starting the built `async-prompt` program for one render.
+        let mut command: Command = Command::new(binary);
+        command.args([
+            "render",
+            "--shell",
+            "bash",
+            "--window-width",
+            "40",
+            "--exit-status",
+            "0",
+        ]);
+        command.env_clear();
+        command.env("HOME", &home);
+        command.env("XDG_CONFIG_HOME", &config_root);
+        command.env("XDG_STATE_HOME", &state_root);
+        command.env("PATH", "/usr/bin:/bin");
+        command.current_dir(&folder);
+        return command.output().expect("start async-prompt render");
+    };
+    // `first` is the render that still reserves the tall remembered count.
+    let first: Output = render_once();
+    assert!(first.status.success(), "first render failed");
+    // `first_lines` splits the first output into its printed rows.
+    let first_stdout: String = String::from_utf8_lossy(&first.stdout).into_owned();
+    let first_lines: Vec<&str> = first_stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        first_lines.len(),
+        remembered_count,
+        "the first prompt reserves the remembered six rows: {first_stdout:?}"
+    );
+    // `kept` is the state after that smaller prompt and must now hold two rows.
+    let kept = read_kept_state(&folder, &state_folder);
+    assert_eq!(
+        kept.rows_by_width.get(&40).copied(),
+        Some(2),
+        "the remembered count must shrink to the two rows the prompt needed"
+    );
+    // `second` is the next prompt and must reserve only two rows with no blank rows.
+    let second: Output = render_once();
+    assert!(second.status.success(), "second render failed");
+    // `second_lines` splits the second output into its printed rows.
+    let second_stdout: String = String::from_utf8_lossy(&second.stdout).into_owned();
+    let second_lines: Vec<&str> = second_stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        second_lines.len(),
+        2,
+        "the next prompt must reserve the shrunk two rows: {second_stdout:?}"
+    );
+    assert!(
+        !visible_text_of_row(PromptShell::Bash, second_lines[0]).trim().is_empty(),
+        "the shrunk prompt must have no blank row above its content: {second_stdout:?}"
+    );
+}
+
+/// `render` draws the clock and duration at the prompt appearance time it is given.
+#[test]
+fn render_command_line_uses_the_prompt_appearance_time() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-appeared-at");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    // `fs::create_dir_all(&config_folder)` creates the configuration folder.
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // What:
+    // `fs::write(...)` writes one line with the clock and duration segments.
+    // Why:
+    // The supplied prompt appearance time must choose both the clock text and the elapsed duration.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(join(configFolder, 'prompt.jsonc'), '{"lines": [{"start": ["clock", "duration"], "end": []}]}');
+    // ```
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["clock", "duration"], "end": []}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `command` describes starting the built `async-prompt` program for one render.
+    let mut command: Command = Command::new(binary);
+    // What:
+    // The arguments fix both moments: the command started two seconds before the prompt appeared.
+    // Why:
+    // The clock must show `22:13:20` in UTC and the duration must show `2s` from those supplied times alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.args(['render', '--shell', 'bash', '--window-width', '80', '--exit-status', '0', '--command-started-at', '1699999998.5', '--prompt-appeared-at', '1700000000.5']);
+    // ```
+    command.args([
+        "render",
+        "--shell",
+        "bash",
+        "--window-width",
+        "80",
+        "--exit-status",
+        "0",
+        "--command-started-at",
+        "1699999998.5",
+        "--prompt-appeared-at",
+        "1700000000.5",
+    ]);
+    command.env_clear();
+    command.env("HOME", &home);
+    command.env("XDG_CONFIG_HOME", &config_root);
+    command.env("XDG_STATE_HOME", &state_root);
+    command.env("PATH", "/usr/bin:/bin");
+    // An empty `TZ` is UTC, so the expected clock text does not depend on the machine's zone.
+    command.env("TZ", "");
+    command.current_dir(&folder);
+    // `output` is the render's finished streams.
+    let output: Output = command.output().expect("start async-prompt render");
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `stdout` is the render's printed rows as text.
+    let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `lines` splits the output into its printed row lines.
+    let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        lines.len(),
+        1,
+        "one configured line produces one row: {stdout:?}"
+    );
+    // `row_text` is the row's visible text without style sequences.
+    let row_text: String = visible_text_of_row(PromptShell::Bash, lines[0]);
+    assert!(
+        row_text.contains("22:13:20"),
+        "the clock must use the supplied appearance time: {row_text:?}"
+    );
+    assert!(
+        row_text.contains("2s"),
+        "the duration must count from the supplied appearance time: {row_text:?}"
+    );
+}
+
+
+/// The shell names,
+/// clock and duration texts read as the owner chose in every shell.
 #[test]
 fn shell_names_clock_and_duration_read_as_the_owner_chose() {
     // `scratch` owns this test's disposable configuration folder.

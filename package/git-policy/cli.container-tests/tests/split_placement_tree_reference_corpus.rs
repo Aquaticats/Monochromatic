@@ -1,9 +1,7 @@
 //! What:
-//!  The Rust port comparison tests against the committed split placement tree
-//!  reference corpus.
+//!  The Rust port comparison tests against the committed split placement tree reference corpus.
 //! Why:
-//!  The corpus was captured from the live TypeScript placement data and tree
-//!  fact modules before Rust was written,
+//!  The corpus was captured from the live TypeScript placement data and tree fact modules before Rust was written,
 //!  and each test materializes its own disposable fixture tree.
 //!  See `fixtures/split-placement-tree/README.md`.
 //!

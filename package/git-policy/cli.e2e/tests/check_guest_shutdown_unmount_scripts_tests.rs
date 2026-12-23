@@ -1,10 +1,8 @@
 //! What:
-//!  Controls comparing the Rust shutdown-unmount script module with the
-//!  captured TypeScript exports.
+//!  Controls comparing the Rust shutdown-unmount script module with the captured TypeScript exports.
 //! Why:
 //!  The guest scripts are byte-exact strings,
-//!  and the driver's marker checks and environment exports must stay the
-//!  captured text.
+//!  and the driver's marker checks and environment exports must stay the captured text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,8 +43,7 @@ use serde_json::Value;
 /// What:
 ///  Read one required string constant from the script fixture.
 /// Why:
-///  A missing or non-string field must fail the control rather than compare
-///  equal to an empty default.
+///  A missing or non-string field must fail the control rather than compare equal to an empty default.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,8 +60,7 @@ fn expected_text<'value>(
 }
 
 /// What:
-///  Compare every exported script constant and builder with the captured
-///  TypeScript corpus.
+///  Compare every exported script constant and builder with the captured TypeScript corpus.
 /// Why:
 ///  The captured module exports are the oracle for the guest and arm scripts
 ///  and their shared names.

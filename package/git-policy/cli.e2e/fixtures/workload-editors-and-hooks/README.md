@@ -3,10 +3,8 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records TypeScript behavior before the Rust port of
-`package/git-policy/cli/e2e/scenario-baseline-editor-fixture.ts`
-and
-`package/git-policy/cli/e2e/scenario-baseline-hook-fixture.ts`.
+It records TypeScript behavior before the Rust port of `package/git-policy/cli/e2e/scenario-baseline-editor-fixture.ts`
+and `package/git-policy/cli/e2e/scenario-baseline-hook-fixture.ts`.
 The owner has not accepted the Rust port or these fixtures.
 
 ## Boundary
@@ -16,13 +14,11 @@ These files are the durable oracle for the five baseline scenarios:
 `baseline-sigkill-after-landing`,
 `baseline-hooks-config`,
 `baseline-ssh-signing`
-and
-`baseline-checker-positive-control`.
+and `baseline-checker-positive-control`.
 
 The capture records repository options for every assigned scenario on seeds `0`,
 `1`
-and
-`4294967295`,
+and `4294967295`,
 and workload behavior on the same seeds plus failure controls.
 No live commit service,
 wrapper invocation,
@@ -36,8 +32,7 @@ and `LC_ALL=C`.
 
 ## Captured revision
 
-Captured at commit
-`63a2f3e1edf08e978d3cb8f015de90bc5863381d`
+Captured at commit `63a2f3e1edf08e978d3cb8f015de90bc5863381d`
 with the TypeScript sources of `package/git-policy/cli/e2e` at that revision.
 The last change to each captured source file is recorded in `fileRevisions` inside each JSON file:
 
@@ -70,11 +65,9 @@ The capture driver stayed in the run's scratch folder and is not committed.
 ## Files
 
 - `repository_options.json`:
-  `repositoryOptions` output of each scenario's `repository` function for
-  seeds `0`,
+  `repositoryOptions` output of each scenario's `repository` function for seeds `0`,
   `1`
-  and `4294967295`
-  on Git `2.56.1`.
+  and `4294967295` on Git `2.56.1`.
   Each fork is the suite's exact derivation:
   `createSeededRandom(deriveSeed({ seed, label: '<scenario>@2.56.1' })).fork('repository')`.
   Seed file bytes use the Node `Buffer` JSON shape.
@@ -95,17 +88,14 @@ The capture driver stayed in the run's scratch folder and is not committed.
   Workload digests of the success cases match the twelve-character workload prefixes in
   `../concurrent-commit-suite/current-service/seed-0.json`,
   `seed-1.json`
-  and
-  `seed-4294967295.json`.
+  and `seed-4294967295.json`.
 
 ## Reproduction steps
 
 1. Run Node v26.15.1 from the repository root
    and import the two scenario modules,
    `ledger-fixture.ts`
-   and
-   `seeded-random-fixture.ts`
-   from `package/git-policy/cli/e2e`.
+   and `seeded-random-fixture.ts` from `package/git-policy/cli/e2e`.
 2. For each seed and scenario,
    derive the scenario-local source,
    fork `repository`,

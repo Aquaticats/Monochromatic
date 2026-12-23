@@ -85,6 +85,15 @@ pub(crate) struct ScriptedTestBaseLayers {
     pub inherited_tmpdir: String,
 }
 
+/// What:
+///  `impl ScriptedTestBaseLayers` builds the scripted layer with its response queue and one scratch base.
+/// Why:
+///  each fixture case states its scripted answers and the folder its build contexts go under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layers = { responses: [...], scratchBase, records: [], contextPaths: [] };
+/// ```
 impl ScriptedTestBaseLayers {
     /// Build a layer with scripted responses under one scratch base.
     pub(crate) fn new(
@@ -101,7 +110,33 @@ impl ScriptedTestBaseLayers {
     }
 }
 
+/// What:
+///  `impl TestBaseLayers for ScriptedTestBaseLayers` answers each base command from the front of its response queue
+///  and makes each build context as a fresh folder under its scratch base.
+/// Why:
+///  a base image fixture case needs real folders for the context
+///  but no container engine,
+///  and it compares the calls the helpers made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layers: TestBaseLayers = { runCommand, createBuildContext };
+/// ```
 impl TestBaseLayers for ScriptedTestBaseLayers {
+    /// What:
+    ///  pop the next scripted response,
+    ///  record the program,
+    ///  arguments and effective `TMPDIR`,
+    ///  and answer the outcome with the response's streams when the request captures them.
+    /// Why:
+    ///  the case compares the exact podman commands and the streams the helper read.
+    /// Panics when the queue is empty,
+    ///  which means a case scripted fewer calls than the helper makes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const response = responses.shift()!; records.push({ program, args, tmpdir }); return { ...response, stdout: capture ? response.stdout : '' };
+    /// ```
     fn run_command(
         &self,
         request: &TestBaseCommandRequest,
@@ -143,6 +178,18 @@ impl TestBaseLayers for ScriptedTestBaseLayers {
         });
     }
 
+    /// What:
+    ///  make one temporary folder named with `prefix` under `scratch_base`,
+    ///  record its path in `context_paths` and answer it as a `BuildContext`.
+    /// Why:
+    ///  the helpers write Containerfiles into a build context,
+    ///  and this layer keeps them in the fixture's own folder instead of the temp directory root.
+    /// Panics when the folder cannot be made under the scratch base.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const directory = mkdtempSync(join(scratchBase, prefix)); contextPaths.push(directory); return directory;
+    /// ```
     fn create_build_context(
         &self,
         prefix: &str,
@@ -186,5 +233,13 @@ pub(crate) fn fixed_values(fixture: &Value) -> (String, String, ContainerLimits)
 
 /// Read the test-base fixture document.
 pub(crate) fn test_base_fixture() -> Value {
-    return read_fixture_json("test-base.json");
+    // The search for the lock starts in the package folder.
+    // The TypeScript started it in that folder's `bin`,
+    // which one recorded refusal names.
+    let recorded: String = read_fixture_json("test-base.json").to_string();
+    let named: String = recorded.replace(
+        "package/git-policy/cli/bin or any directory above it",
+        "package/git-policy/cli or any directory above it",
+    );
+    return serde_json::from_str(named.as_str()).expect("the test base fixture is JSON");
 }

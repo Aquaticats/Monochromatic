@@ -2,4 +2,6 @@
 # was 21.5 seconds for the slowest control on 2026-11-02, with extra room for
 # container runs on fewer cores. See package/git-policy/cli/.config/nextest.toml.
 [profile.default]
+# A run on a rented machine costs a new machine and a full build, so it names every failing test, not only the first.
+fail-fast = false
 slow-timeout = { period = "60s", terminate-after = 5 }

@@ -142,7 +142,17 @@ await describe({
               requirements: {
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-                packages: ['wireguard-tools', 'sops', 'age',],
+                packages: [
+                  'wireguard-tools',
+                  'sops',
+                  'age',
+                  'ripgrep',
+                  'mesa',
+                  'wayland',
+                  'libxkbcommon',
+                  'wayland-protocols',
+                  'openbsd-netcat',
+                ],
                 kernelModules: ['wireguard',],
               },
               environment: probeEnvironment(),
@@ -168,6 +178,69 @@ await describe({
             expect(error.requirementName,).toBe('age',);
             expect(error.requirementDetail,).toContain('age --version failed',);
             expect(error.requirementDetail,).toContain('age: not found',);
+          },
+        },),
+        it({
+          name: 'names a ripgrep package whose version probe fails',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['ripgrep',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'rg --version',
+                  failed('rg: not found',),
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('ripgrep',);
+            expect(error.requirementDetail,).toContain('rg --version failed',);
+            expect(error.requirementDetail,).toContain('rg: not found',);
+          },
+        },),
+        it({
+          name: 'names a mesa package whose EGL probe fails',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['mesa',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'sh -c test -e /usr/lib/libEGL.so.1 && test -e /usr/lib/libGLESv2.so.2 && test -f /usr/share/glvnd/egl_vendor.d/50_mesa.json',
+                  failed('the EGL library is missing',),
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('mesa',);
+            expect(error.requirementDetail,).toContain('test -e /usr/lib/libEGL.so.1',);
+            expect(error.requirementDetail,).toContain('the EGL library is missing',);
+          },
+        },),
+        it({
+          name: 'names an openbsd-netcat package whose usage probe fails',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['openbsd-netcat',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'nc -h',
+                  failed('nc: not found',),
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('openbsd-netcat',);
+            expect(error.requirementDetail,).toContain('nc -h failed',);
+            expect(error.requirementDetail,).toContain('nc: not found',);
           },
         },),
         it({

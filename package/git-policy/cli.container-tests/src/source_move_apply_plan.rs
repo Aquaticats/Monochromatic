@@ -1,9 +1,13 @@
 //! What:
 //!  Applying an apply plan to one disposable crate root.
 //! Why:
-//!  The steps run in the TypeScript order: links re-aimed and files renamed,
-//!  texts checked and written, both lists written, removals executed,
-//!  emptied folders removed, `uses` links made and unused links removed,
+//!  The steps run in the TypeScript order:
+//!  links re-aimed and files renamed,
+//!  texts checked and written,
+//!  both lists written,
+//!  removals executed,
+//!  emptied folders removed,
+//!  `uses` links made and unused links removed,
 //!  with every change recorded in the undo log as it is made.
 //!  Captured from `native-source-folder-move-applying-a-move.ts`.
 //!

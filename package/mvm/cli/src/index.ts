@@ -356,6 +356,7 @@ export * from './exec.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
 export * from './fixed-image-templates.ts';
+export * from './fixed-image-template-removal.ts';
 /**
  Download progress display, exposed for built-artifact verification of the
  poller's end when a stream fails.
@@ -511,7 +512,26 @@ export {
   ensureTemplate,
   refreshTemplate,
 } from './template.ts';
+export * from './dev-tools-exports.ts';
 export { ensureLinuxTemplate, } from './template-linux.ts';
+/**
+ The Windows Autounattend answer file generator, exposed for built-artifact
+ verification: a test reads the desktop image's unattended settings without
+ starting a machine.
+
+ @internal
+ */
+export {
+  createAutounattendIso,
+  generateAutounattend,
+} from './autounattend.ts';
+/**
+ The desktop image's unattended setting names and counts, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './autounattend-desktop.ts';
 /**
  The VirtioFS installer a Windows bake runs in its guest, exposed for
  built-artifact verification.
@@ -527,6 +547,13 @@ export { installVirtioFs, } from './template-windows.ts';
  @internal
  */
 export { verifyVirtioBoot, } from './template-windows-virtio.ts';
+/**
+ The Windows dev-tools layer recipe, pins and template bake, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './windows-dev-tools.ts';
 export * from './update.ts';
 /**
  Guest agent readiness and shutdown waits, exposed for built-artifact verification.

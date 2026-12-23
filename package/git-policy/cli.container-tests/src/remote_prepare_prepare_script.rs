@@ -76,6 +76,20 @@ use crate::remote_prepare_machine_constants::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_release_types::RentedMachinePins;
+/// What:
+/// imports DEV_TOOLS_GIT_PREFIX,
+/// DEV_TOOLS_NEXTEST_BINARY,
+/// DEV_TOOLS_RUSTUP_HOME.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_GIT_PREFIX,
+    DEV_TOOLS_NEXTEST_BINARY,
+    DEV_TOOLS_RUSTUP_HOME,
+    dev_tools_link_toolchain_lines_of,
+    dev_tools_log_line_of,
+    dev_tools_marker_lines_of,
+};
 
 /// What:
 ///  `git_make_words` joins the Git make arguments shared by build and install.
@@ -122,9 +136,11 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export DEBIAN_FRONTEND=noninteractive"),
+    ];
+    lines.extend(dev_tools_marker_lines_of());
+    lines.extend(vec![
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
-        format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
         format!("export PATH={RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH"),
         String::from("missing_packages=''"),
         format!("for package in {package_words}; do"),
@@ -136,6 +152,7 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("done"),
         String::from("if test \"$missing_packages\" != ''; then"),
         String::from("  echo \"RENTED-MACHINE: installing:$missing_packages\""),
+        String::from("  dev_tools_record_installed \"packages=$missing_packages\""),
         String::from(
             "  systemctl mask --now unattended-upgrades.service apt-daily.service apt-daily-upgrade.service apt-daily.timer apt-daily-upgrade.timer > /dev/null 2>&1 || true",
         ),
@@ -146,6 +163,7 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("  apt-get --option Acquire::Retries=2 --yes install $missing_packages"),
         String::from("else"),
         String::from("  echo \"RENTED-MACHINE: the packages this crate needs are installed\""),
+        String::from("  dev_tools_record_used packages"),
         String::from("fi"),
         format!("mkdir --parents {RENTED_MACHINE_ROOT}"),
         format!("chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_MACHINE_ROOT}"),
@@ -166,7 +184,7 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from(
             "    echo \"RENTED-MACHINE: building btrfs modules for kernel $KERNEL_RELEASE\"",
         ),
-    ];
+    ]);
     for line in &kernel_lines {
         lines.push(line.clone());
     }
@@ -233,7 +251,11 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then"),
         String::from("  sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0"),
         String::from("fi"),
-        format!("if test ! -x {RENTED_GIT_PREFIX}/bin/git; then"),
+        format!("if dev_tools_has git {}; then", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+        String::from("  dev_tools_record_used git"),
+        format!("  rm --recursive --force {RENTED_GIT_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_GIT_PREFIX} {RENTED_GIT_PREFIX}"),
+        format!("elif test ! -x {RENTED_GIT_PREFIX}/bin/git; then"),
         format!("  echo \"RENTED-MACHINE: building Git {}\"", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
         format!("  curl --fail --location --retry 2 --max-time 300 --output /root/git.tar.xz {RENTED_GIT_TARBALL_URL}"),
         format!("  printf '%s  %s\\n' {RENTED_GIT_TARBALL_SHA256} /root/git.tar.xz | sha256sum --check --strict -"),
@@ -244,6 +266,7 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("  cd /"),
         String::from("  rm --force /root/git.tar.xz"),
         format!("  rm --recursive --force /root/git-{}", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+        String::from("  dev_tools_record_installed git"),
         String::from("fi"),
         format!("if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then"),
         format!("  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"),
@@ -260,25 +283,44 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
     lines.extend(launcher_lines_of());
     lines.extend(openssh_lines_of());
     lines.extend(vec![
-        format!("if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then"),
-        format!("  echo \"RENTED-MACHINE: installing the rustup install program {RUSTUP_INIT_RELEASE}\""),
-        format!("  curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init {RUSTUP_INIT_URL}"),
-        format!("  printf '%s  %s\\n' {RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -"),
-        String::from("  chmod 0755 /root/rustup-init"),
-        format!("  /root/rustup-init --yes --profile minimal --default-toolchain {}", pins.rust),
-        String::from("  rm --force /root/rustup-init"),
+        format!("if dev_tools_has rust {}; then", pins.rust),
+        format!("  export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}"),
+        String::from("  dev_tools_record_used rust"),
+    ]);
+    lines.extend(dev_tools_link_toolchain_lines_of(
+        RENTED_ACCOUNT_HOME,
+        pins.rust.as_str(),
+    ));
+    lines.extend(vec![
+        String::from("else"),
+        format!("  export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
+        format!("  if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then"),
+        format!("    echo \"RENTED-MACHINE: installing the rustup install program {RUSTUP_INIT_RELEASE}\""),
+        format!("    curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init {RUSTUP_INIT_URL}"),
+        format!("    printf '%s  %s\\n' {RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -"),
+        String::from("    chmod 0755 /root/rustup-init"),
+        format!("    /root/rustup-init --yes --profile minimal --default-toolchain {}", pins.rust),
+        String::from("    rm --force /root/rustup-init"),
+        String::from("  fi"),
+        format!("  rustup toolchain install {} --profile minimal --component clippy --component rustfmt --no-self-update", pins.rust),
+        format!("  rustup default {}", pins.rust),
+        String::from("  dev_tools_record_installed rust"),
         String::from("fi"),
-        format!("rustup toolchain install {} --profile minimal --component clippy --component rustfmt --no-self-update", pins.rust),
-        format!("rustup default {}", pins.rust),
-        format!("if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then"),
+        format!("if dev_tools_has cargo-nextest {}; then", pins.nextest),
+        String::from("  dev_tools_record_used cargo-nextest"),
+        format!("  mkdir --parents {RENTED_ACCOUNT_HOME}/.cargo/bin"),
+        format!("  ln --force --symbolic {DEV_TOOLS_NEXTEST_BINARY} {RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest"),
+        format!("elif test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then"),
         format!("  echo \"RENTED-MACHINE: installing cargo-nextest {}\"", pins.nextest),
         format!("  curl --fail --location --retry 2 --max-time 300 --output /root/cargo-nextest.tar.gz {NEXTEST_DOWNLOAD_URL}/{}/linux", pins.nextest),
         format!("  tar --extract --gzip --file /root/cargo-nextest.tar.gz --directory {RENTED_ACCOUNT_HOME}/.cargo/bin"),
         String::from("  rm --force /root/cargo-nextest.tar.gz"),
+        String::from("  dev_tools_record_installed cargo-nextest"),
         String::from("fi"),
         format!("chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}"),
         String::from("cargo --version"),
         String::from("cargo nextest --version"),
+        dev_tools_log_line_of("RENTED-MACHINE"),
         String::from("echo \"RENTED-MACHINE: prepared\""),
         String::new(),
     ]);

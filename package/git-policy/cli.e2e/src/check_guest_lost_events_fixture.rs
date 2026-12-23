@@ -1,13 +1,28 @@
 //! What:
 //!  The names,
 //!  paths,
-//!  time bounds and expected marker lines the lost-event guest
-//!  driver and its arms share.
+//!  time bounds and expected marker lines the lost-event guest driver and its arms share.
 //! Why:
-//!  The TypeScript `zed-arms.ts` and the driver hold one answer for every
-//!  script and marker,
+//!  The TypeScript `zed-arms.ts` and the driver hold one answer for every script and marker,
 //!  and the reference capture pins every exported value.
 
+/// Import the path types `resolved_against` normalises with.
+/// What:
+///     `Component` is one piece of a path (a normal name,
+///     a `.`,
+/// a `..` or a root),
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned one;
+///     the siblings a reader might expect are plain `String` and `Path::join`.
+/// Why:
+///     `resolved_against` joins the base and relative part into an owned `PathBuf`,
+///     walks its components to drop each `..` and previous segment as Node's `resolve` does,
+///     and returns the result as text with no filesystem access.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from 'node:path';
+/// resolve(base, relative);
+/// ```
 use std::path::{
     Component,
     Path,
@@ -82,8 +97,7 @@ pub fn expected_arm_markers() -> Vec<String> {
 ///  Normalize `..` components lexically,
 ///  as Node's `path.resolve` does.
 /// Why:
-///  The default folder and archive path match the TypeScript `resolve`
-///  answers without touching the filesystem.
+///  The default folder and archive path match the TypeScript `resolve` answers without touching the filesystem.
 pub(crate) fn resolved_against(
     base: &Path,
     relative: &str,

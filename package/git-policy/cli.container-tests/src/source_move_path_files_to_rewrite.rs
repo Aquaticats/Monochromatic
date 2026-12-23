@@ -5,8 +5,7 @@
 //! Why:
 //!  The walk enters each real folder once and never descends a link,
 //!  and the rewrite reads the crate's sources,
-//!  its ledgers and its release documents in the same order the TypeScript
-//!  returns.
+//!  its ledgers and its release documents in the same order the TypeScript returns.
 //!  Captured from `native-source-folder-move-the-files-a-move-rewrites.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,10 +33,28 @@ use std::path::Path;
 /// Import the owned path type.
 use std::path::PathBuf;
 
-// The harness folders whose TypeScript and manifests name the crate's sources.
+/// What:
+///  `HARNESS_FOLDERS` names the folders under the crate whose TypeScript and manifests name the crate's sources.
+///  Its sibling `beside_the_crate` names folders a caller hands in from outside the crate.
+/// Why:
+///  a move rewrites the paths those folders name as it moves the crate's sources.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HARNESS_FOLDERS = ['bin', 'e2e'];
+/// ```
 const HARNESS_FOLDERS: [&str; 2] = ["bin", "e2e"];
 
-// Whether a folder stands at one path, read without following a link.
+/// What:
+///  `a_folder_stands_at` answers whether a folder stands at one path,
+///  and answers false rather than an error when the kernel says the path is missing.
+/// Why:
+///  a missing harness folder is simply left out of the rewrite list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { return statSync(path).isDirectory(); } catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+/// ```
 fn a_folder_stands_at(path: &Path) -> Result<bool, std::io::Error> {
     return match fs::metadata(path) {
         Ok(found) => Ok(found.is_dir()),
@@ -50,12 +67,31 @@ fn a_folder_stands_at(path: &Path) -> Result<bool, std::io::Error> {
     };
 }
 
-// The string form one path has in the captured TypeScript paths.
+/// What:
+///  `path_text` spells one path as the string the captured TypeScript paths hold,
+///  with backslashes turned into forward slashes.
+/// Why:
+///  a rewrite's from and to words are compared as forward-slash text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.replaceAll('\\', '/');
+/// ```
 fn path_text(path: &Path) -> String {
     return path.to_string_lossy().replace('\\', "/");
 }
 
-// The files one harness folder holds that a move reads.
+/// What:
+///  `harness_files_of` lists the files one harness folder holds that a move reads:
+///  its TypeScript and manifest files,
+///  and the release documents of `e2e`.
+/// Why:
+///  a harness folder that stands is rewritten with the crate's own files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const files = await sourceTreeFiles({ folder: join(crateRoot, folder) }); return files.filter((p) => p.endsWith('.ts') || p.endsWith('.toml') || (folder === 'e2e' && p.endsWith('.md')));
+/// ```
 fn harness_files_of(
     crate_root: &Path,
     folder: &str,
@@ -78,7 +114,16 @@ fn harness_files_of(
         .collect());
 }
 
-// The TypeScript and manifest files of one folder beside the crate.
+/// What:
+///  `source_files_of` lists the TypeScript and manifest files of one folder beside the crate.
+///  Its sibling `harness_files_of` reads the crate's own two harness folders.
+/// Why:
+///  a caller's folders beside the crate name the crate's sources in those file kinds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const files = await sourceTreeFiles({ folder: root }); return files.filter((p) => p.endsWith('.ts') || p.endsWith('.toml'));
+/// ```
 fn source_files_of(root: &Path) -> Result<Vec<String>, std::io::Error> {
     if !a_folder_stands_at(root)? {
         return Ok(Vec::new());
@@ -163,9 +208,12 @@ pub fn level_moves(
 /// type FilesToRewriteInput = { crateRoot: string; besideTheCrate?: readonly string[] };
 /// ```
 pub struct FilesToRewriteInput<'a> {
-    // The crate's own root.
+    /// The crate's own root,
+    /// from which its sources,
+    /// ledgers and release documents are read.
     pub crate_root: &'a Path,
-    // Folders beside the crate whose TypeScript names sources.
+    /// The folders beside the crate whose TypeScript names the crate's sources,
+    /// read in the order a caller hands them in.
     pub beside_the_crate: &'a [PathBuf],
 }
 

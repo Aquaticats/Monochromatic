@@ -119,7 +119,7 @@ regex = ">=1.13.2"
 regex-automata = ">=0.4.19"
 rfd = ">=0.18.0"
 ringbuf = ">=0.6.0"
-rustix = ">=1.1.6"
+rustix = ">=1.1.7"
 rusqlite = ">=0.44.0"
 rust-ini = ">=0.21.3"
 # `rustdoc-types` versions equal rustdoc's JSON FORMAT_VERSION (0.61.0 is 61). The daily Cargo update and

@@ -4,8 +4,7 @@
 
 These files hold the planted guard-removal tables,
 the stale-target check,
-the single-control runner and the serial control runner
-captured from the TypeScript implementation at source commit
+the single-control runner and the serial control runner captured from the TypeScript implementation at source commit
 `879c2d54de180254dbb6ec76b9501a296f7b9bf3`.
 Each case file names its captured source list,
 the operations it covers and the normalizations applied.
@@ -42,10 +41,8 @@ Generators are not committed.
 
 ## Stand-ins and recorded behavior
 
-The capture ran the TypeScript against a disposable `podman` stand-in under
-`$HOME/temp/agent`.
-The stand-in recorded every argument array and answered from each case's
-`standIn` record:
+The capture ran the TypeScript against a disposable `podman` stand-in under `$HOME/temp/agent`.
+The stand-in recorded every argument array and answered from each case's `standIn` record:
 
 - `create` returned sequential identifiers `standin-0`,
   `standin-1` and so on.
@@ -54,8 +51,7 @@ The stand-in recorded every argument array and answered from each case's
 - `start` returned the recorded response for the container's index.
 - `rm` removed the stand-in container.
 
-The Rust replay performs the same recorded stand-in behavior in a native test
-host and compares the same calls,
+The Rust replay performs the same recorded stand-in behavior in a native test host and compares the same calls,
 files,
 console lines,
 results and errors.
@@ -64,24 +60,20 @@ Podman command or campaign ran.
 
 ## Parsed versus accepted behavior
 
-- A control table entry is accepted as the campaign table only with its exact
-  `name`,
+- A control table entry is accepted as the campaign table only with its exact `name`,
   `file`,
   `from`,
   `to` and `failing` text in the captured order.
-- A stale-target check parses a package directory only through its `src/`
-  regular files without following links.
+- A stale-target check parses a package directory only through its `src/` regular files without following links.
   A missing file,
   a path outside `src/`,
-  a match count other than one and a missing test function each report the
-  captured sentence,
+  a match count other than one and a missing test function each report the captured sentence,
   in table order.
 - A planted run result records the control fields,
   the optional exit status,
   `noticed`,
   and the optional build failure detail in that order.
-  A results file is parsed only as the two-space indented JSON list with its
-  final newline.
+  A results file is parsed only as the two-space indented JSON list with its final newline.
 - The shared outcome judge rejects compiler-detail lines after the first eight
   and ignores a named failure on a passing or signal-ended run.
 
@@ -108,15 +100,12 @@ process id or random identifier is part of any expected value.
   a real image,
   a Rust compile or a nextest run against a planted source.
 - The stale-target check reads the wrapper's source at test time.
-  At the captured revision all forty-five entries match once and name an
-  existing test function.
+  At the captured revision all forty-five entries match once and name an existing test function.
 - The capture did not record the TypeScript test output as fixture bytes.
-  The TypeScript unit test passed once before any Rust edit and its
-  suite and test names are recorded in `tables.json`.
+  The TypeScript unit test passed once before any Rust edit and its suite and test names are recorded in `tables.json`.
 
 ## Reproduction
 
 See `REPRODUCE.md` for the capture and comparison steps.
-The corpus was captured twice into separate disposable directories and compared
-with `diff`,
+The corpus was captured twice into separate disposable directories and compared with `diff`,
 which reported no differences.

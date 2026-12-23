@@ -4,7 +4,7 @@
   "description": "Pi provider for ordered writer and reviewer pools with HTTP rate-limit fallback",
   "type": "module",
   "private": true,
-  "version": "0.0.93",
+  "version": "0.0.95",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

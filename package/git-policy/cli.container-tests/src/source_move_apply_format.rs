@@ -2,8 +2,8 @@
 //!  The bounded formatter run over every Rust file a move wrote.
 //! Why:
 //!  The formatter is injected so fixtures use a native stand-in,
-//!  the file list is selected in the TypeScript order from moved, rewritten and planned
-//!  text paths ending in `.rs` and not removed,
+//!  the file list is selected in the TypeScript order from moved,
+//!  rewritten and planned text paths ending in `.rs` and not removed,
 //!  and every selected file's before text is recorded before the formatter runs.
 //!  Captured from `native-source-folder-move-formatting-the-rust-files-a-move-wrote.ts`.
 //!
@@ -43,7 +43,8 @@ use std::time::Duration;
 use std::collections::BTreeSet;
 
 /// What:
-///  `FormatRequest` is the crate root, edition and selected relative Rust files.
+///  `FormatRequest` is the crate root,
+///  edition and selected relative Rust files.
 ///  Its sibling a bare word list would lose the working folder and edition.
 /// Why:
 ///  A formatter stand-in records these exact values and the command refusal names them.
@@ -66,7 +67,8 @@ pub struct FormatRequest {
 ///  `RustFormatter` runs the formatter over one request.
 ///  Its siblings are the production process formatter and a scripted stand-in.
 /// Why:
-///  No test runs real `rustfmt`, and a caller can supply its own bounded formatter.
+///  No test runs real `rustfmt`,
+///  and a caller can supply its own bounded formatter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,6 +99,16 @@ pub trait RustFormatter {
 /// ```
 pub struct PlainRustFormatter;
 
+/// What:
+///  `impl RustFormatter for PlainRustFormatter` makes the real `rustfmt` runner usable behind the trait object.
+/// Why:
+///  the apply step takes a `&mut dyn RustFormatter`,
+///  so production passes this and a test passes a recorded one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PlainRustFormatter implements RustFormatter { ... }
+/// ```
 impl RustFormatter for PlainRustFormatter {
     /// What:
     ///  `format` builds the formatter command and maps its status and streams.
@@ -152,10 +164,12 @@ impl RustFormatter for PlainRustFormatter {
 }
 
 /// What:
-///  `selected_rust_files` lists the moved, rewritten and planned text paths to format.
+///  `selected_rust_files` lists the moved,
+///  rewritten and planned text paths to format.
 ///  Its sibling formatting every crate file would rewrite files the move never touched.
 /// Why:
-///  Only files this move wrote are formatted, in sorted order and never a removed path.
+///  Only files this move wrote are formatted,
+///  in sorted order and never a removed path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

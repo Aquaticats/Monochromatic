@@ -50,9 +50,23 @@ const GLOB_CHARACTERS: &str = "*?[]{}";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GitMutationPassOneError {
     /// A rejected option or selector failure.
-    Tooling(CargoMutantsToolingError),
+    Tooling(
+        /// What:
+        /// `CargoMutantsToolingError` is the shared crate's typed refusal for pass-one options and selectors;
+        /// its sibling `ScannerToolingError` holds scan and filterset refusals instead.
+        /// Why:
+        /// a rejected option or selector keeps its own tooling refusal type.
+        CargoMutantsToolingError,
+    ),
     /// A scanner or filterset rejection.
-    Scanner(ScannerToolingError),
+    Scanner(
+        /// What:
+        /// `ScannerToolingError` is the shared crate's typed refusal for module scans and filtersets;
+        /// its sibling `CargoMutantsToolingError` holds option refusals instead.
+        /// Why:
+        /// a rejected scan or filterset name keeps its own scanner refusal type.
+        ScannerToolingError,
+    ),
 }
 
 /// Helpers that expose the TypeScript class name.

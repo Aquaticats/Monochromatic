@@ -88,7 +88,8 @@ pub struct GateChildContainerIdentity {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GateChildRunContainer {
-    /// The role, name and label of the container.
+    /// The role,
+    /// name and label of the container.
     pub identity: GateChildContainerIdentity,
     /// The evidence file the client writes the container's ID to.
     pub cid_file: String,

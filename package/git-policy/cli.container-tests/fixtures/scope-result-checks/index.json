@@ -4,8 +4,8 @@
   "fixtures": [
     {
       "path": "answers.json",
-      "bytes": 51142,
-      "sha256": "3b77948504e392cd4b0f1699a2c0a9b8dcdb877bf2ecda2570539e3834e0cb40"
+      "bytes": 50852,
+      "sha256": "89d6dde60ff22806a952a69f2b05f2337e2c2af930490ba192804a0be644df30"
     },
     {
       "path": "commit-line.json",
@@ -19,8 +19,8 @@
     },
     {
       "path": "ran-what-it-says.json",
-      "bytes": 19588,
-      "sha256": "46308903f56b28a9c164e10de83c4a0d4fb658976f40ac74d25d6648db411a7a"
+      "bytes": 19674,
+      "sha256": "7f16b54a735dc7fd9664a19a72d12620cfb70c2c72d91e4feea6d5bcae8145c3"
     }
   ],
   "sources": [

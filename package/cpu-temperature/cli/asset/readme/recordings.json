@@ -1,0 +1,17 @@
+{
+  "command": "setMaxCpuTemp",
+  "entry": "target/release/set-max-cpu-temp",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/cpu-temperature/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

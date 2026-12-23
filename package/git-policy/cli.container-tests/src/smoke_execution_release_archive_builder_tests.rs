@@ -4,8 +4,7 @@
 //!  executable and text modes,
 //!  tar member listing and tar refusal sentences.
 //! Why:
-//!  The fixture builder replaces `release-archive-for-tests.ts` and must stage
-//!  archives the same way.
+//!  The fixture builder replaces `release-archive-for-tests.ts` and must stage archives the same way.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,8 +25,7 @@
 use super::*;
 /// What:
 ///  Imports the shared scratch folder helper.
-///  The sibling `tempfile::tempdir` is banned by the crate lint and would use
-///  the system temporary directory;
+///  The sibling `tempfile::tempdir` is banned by the crate lint and would use the system temporary directory;
 ///  `ScratchFolder` makes a disposable folder under the package target.
 /// Why:
 ///  Each builder case stages files in a folder removed on drop.
@@ -63,8 +61,7 @@ use crate::release_smoke_running_a_command::{
 /// ```
 use serde_json::Value;
 /// What:
-///  Imports filesystem operations for walking staged files and reading the
-///  executable bytes fixture text.
+///  Imports filesystem operations for walking staged files and reading the executable bytes fixture text.
 ///  `PermissionsExt` is imported below for reading modes;
 ///  `fs` lists directories and reads files.
 /// Why:
@@ -209,8 +206,7 @@ fn entries_from_json(value: &Value) -> Vec<ReleaseArchiveEntry> {
 }
 
 /// What:
-///  `walk_staged_files` collects one folder's files in sorted relative path
-///  order with mode,
+///  `walk_staged_files` collects one folder's files in sorted relative path order with mode,
 ///  size and truncated text.
 ///  `Vec<Value>` builds the compared JSON-shaped records directly;
 ///  the sibling custom struct would need Serialize and an equality derive.

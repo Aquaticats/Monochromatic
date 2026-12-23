@@ -1,8 +1,7 @@
 //! What:
 //!  Clap command lines for the base image CLI entry points.
 //! Why:
-//!  `build-git-test-image.ts` and `native-test-base-download-control.ts` share the
-//!  `--memory`,
+//!  `build-git-test-image.ts` and `native-test-base-download-control.ts` share the `--memory`,
 //!  `--cpus` and `--pids-limit` options and each accepts one extra option;
 //!  clap builds the typed flags while the shared parser supplies exact container refusals.
 //!
@@ -83,7 +82,7 @@ use clap::{
 /// ```
 #[derive(Debug, Clone, Default, Parser)]
 #[command(
-    name = "build-git-test-image.ts",
+    name = "build_test_image",
     disable_help_flag = true,
     disable_version_flag = true
 )]
@@ -113,7 +112,7 @@ pub struct BuildTestImageArguments {
 /// ```
 #[derive(Debug, Clone, Default, Parser)]
 #[command(
-    name = "native-test-base-download-control.ts",
+    name = "base_image_command_download_control",
     disable_help_flag = true,
     disable_version_flag = true
 )]
@@ -197,7 +196,7 @@ pub fn parse_build_test_image_arguments(
     // ```ts
     // const argv = ['build-git-test-image.ts', ...arguments];
     // ```
-    let mut with_program: Vec<String> = vec![String::from("build-git-test-image.ts")];
+    let mut with_program: Vec<String> = vec![String::from("build_test_image")];
     // What: `.extend` copies every command-line word after the program name.
     // Why:  The caller keeps its slice unchanged.
     //
@@ -270,7 +269,7 @@ pub fn parse_download_control_arguments(
     // const argv = ['native-test-base-download-control.ts', ...arguments];
     // ```
     let mut with_program: Vec<String> =
-        vec![String::from("native-test-base-download-control.ts")];
+        vec![String::from("base_image_command_download_control")];
     // What: `.extend` copies every command-line word after the program name.
     // Why:  The caller keeps its slice unchanged.
     //

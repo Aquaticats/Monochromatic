@@ -35,10 +35,12 @@ fn sample_offer() -> OlderTakeover {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -106,6 +108,36 @@ fn takeover_side_screens_match_the_file() {
     );
 }
 
+/// A failed plan read never guesses a put-back from the words of its detail.
+#[test]
+fn failed_plan_screen_does_not_infer_put_back_from_words() {
+    assert_screen_matches_section(
+        &takeover_failed_screen("a rollback is in progress"),
+        "Could not plan taking the older wfwc's place",
+    );
+}
+
+/// The cut-off take-over screen asks once to finish putting the older version back.
+#[test]
+fn put_back_screens_match_the_file() {
+    assert_screen_matches_section(
+        &takeover_put_back_screen(true),
+        "A take-over was cut off, asking to finish putting the older version back",
+    );
+    assert_screen_matches_section(
+        &takeover_put_back_screen(false),
+        "A take-over was cut off, asking an ordinary person to finish putting the older version back",
+    );
+    assert_screen_matches_section(
+        &takeover_put_back_nonterminal_screen(),
+        "Putting the older version back without a terminal",
+    );
+    assert_screen_matches_section(
+        &takeover_put_back_declined_screen(),
+        "Leaving the older version still being put back",
+    );
+}
+
 #[test]
 fn refusal_and_unreadable_screens_match_the_file() {
     let mut watch: OlderTakeover = sample_offer();
@@ -157,7 +189,7 @@ fn takeover_screens_hold_no_words_from_inside_the_program() {
         takeover_nonterminal_screen(),
         takeover_declined_screen(),
         takeover_no_older_screen(),
-        takeover_failed_screen("a rollback is in progress"),
+        takeover_failed_screen("cannot find the program path"),
     ]);
     let mut watch: OlderTakeover = sample_offer();
     watch.trusted = false;
@@ -187,4 +219,112 @@ fn takeover_duration_grows_with_the_number_of_rules() {
         takeover_duration_phrase(500),
         "about 30 seconds for the 500 rules on this PC"
     );
+}
+
+/// Doctor names the put-back state and asks for wfwc.
+#[test]
+fn put_back_doctor_words_name_wfwc() {
+    assert_eq!(
+        takeover_put_back_doctor_reason(),
+        "the older version is still being put back"
+    );
+    assert_eq!(
+        takeover_put_back_doctor_detail(),
+        "Run wfwc to ask about finishing putting the older version back."
+    );
+    assert_eq!(
+        takeover_untouched_doctor_reason(),
+        "an older wfwc is still installed"
+    );
+    assert_eq!(
+        takeover_untouched_doctor_detail(),
+        "Run wfwc to take its place."
+    );
+}
+
+/// Builds the doctor report for one older-version cause.
+fn older_cause_report(
+    reason: String,
+    detail: String,
+) -> DoctorReport {
+    let older: DoctorCheck = DoctorCheck {
+        name: "Older wfwc".to_string(),
+        result: DoctorResult::Trouble,
+        reason,
+        details: Vec::from([detail]),
+        mend_command: Some("wfwc".to_string()),
+    };
+    let firewall: DoctorCheck = DoctorCheck {
+        name: "Windows Firewall".to_string(),
+        result: DoctorResult::Fine,
+        reason: "on for the networks this PC is on".to_string(),
+        details: Vec::new(),
+        mend_command: None,
+    };
+    let mut checks: Vec<DoctorCheck> = Vec::from([older, firewall]);
+    for name in [
+        "Background service",
+        "Programs folder",
+        "What Windows stops",
+        "The word wfwc",
+        "Windows rules",
+        "Folders you decided on",
+        "Allowed programs still blocked",
+        "Installed apps",
+    ] {
+        checks.push(DoctorCheck {
+            name: name.to_string(),
+            result: DoctorResult::CouldNotCheck,
+            reason: takeover_waiting_doctor_reason(),
+            details: Vec::new(),
+            mend_command: None,
+        });
+    }
+    return DoctorReport {
+        checks,
+        last_line: "1 thing needs your attention.".to_string(),
+    };
+}
+
+/// Doctor's three older-version cause screens keep one trouble first and dependents not checked.
+#[test]
+fn doctor_older_cause_screens_match_the_file() {
+    let half: DoctorReport = older_cause_report(
+        takeover_half_done_doctor_reason(),
+        takeover_half_done_doctor_detail(),
+    );
+    assert_screen_matches_section(
+        &doctor_screen(&half),
+        "wfwc doctor, a take-over was begun and is half done",
+    );
+    let untouched: DoctorReport = older_cause_report(
+        takeover_untouched_doctor_reason(),
+        takeover_untouched_doctor_detail(),
+    );
+    assert_screen_matches_section(
+        &doctor_screen(&untouched),
+        "wfwc doctor, an older wfwc is still installed",
+    );
+    let put_back: DoctorReport = older_cause_report(
+        takeover_put_back_doctor_reason(),
+        takeover_put_back_doctor_detail(),
+    );
+    assert_screen_matches_section(
+        &doctor_screen(&put_back),
+        "wfwc doctor, the older version is still being put back",
+    );
+}
+
+/// Wrapped offer and end values continue under their values,
+/// never under their labels.
+#[test]
+fn wrapped_offer_and_end_lines_continue_under_their_values() {
+    let plan: SetupPlan = sample_plan(sample_offer());
+    let offer: String = takeover_offer_screen(&plan, true).render(RenderOptions::plain(80));
+    assert!(
+        offer.contains("\n                              stay in Windows as they are."),
+        "{offer}"
+    );
+    let done: String = takeover_done_screen(&sample_offer()).render(RenderOptions::plain(80));
+    assert!(done.contains("\n                          were."), "{done}");
 }

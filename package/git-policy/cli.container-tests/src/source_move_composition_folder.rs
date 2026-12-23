@@ -18,20 +18,81 @@ use crate::source_move_model_reading_the_placement::{
     read_group,
     read_placement_with,
 };
+/// What:
+///  `read_target_blocks` reads the target blocks file the index report is made from,
+///  and `reported_indexes` picks the split indexes that report lists.
+///  Their sibling `read_placement_with` answers which files the placement sends where.
+/// Why:
+///  the folder mover reads the target blocks once before planning and reports those indexes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const blocks = await readTargetBlocks({ path: targetTreeFilesPath }); const indexes = reportedIndexes({ splitIndexes });
+/// ```
 use crate::source_move_model_reading_the_target_blocks::{
     read_target_blocks,
     reported_indexes,
 };
+/// What:
+///  `the_files_a_folder_keeps` computes which files a folder keeps in place,
+///  and `TheFilesKept` is that answer.
+///  Their sibling `the_files_a_folder_leaves` holds the files that leave.
+/// Why:
+///  moving a folder whole still leaves behind the files the placement keeps there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = theFilesAFolderKeeps({ answer, sourceFolder });
+/// ```
 use crate::source_move_model_files_a_folder_keeps::{
     TheFilesKept,
     the_files_a_folder_keeps,
 };
+/// What:
+///  `PlanMoveOptions` carries the options,
+///  placement answer,
+///  target blocks,
+///  layout and group one plan is built from.
+///  Its sibling `MoveOptions` is only the command line the move runs with.
+/// Why:
+///  `plan_move` takes this one record of everything one move is planned from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: PlanMoveOptions = { options, answer, blocks, layout, group, data, levelTake, leaving };
+/// ```
 use crate::source_move_model_paths_a_move_writes::PlanMoveOptions;
+/// What:
+///  `MoveOptions` is the command line of the move,
+///  `MovedPath` is one path before and after the move,
+///  and `WritePlan` is the move's write plan with its write order.
+///  Their sibling the report records hold what the move answered rather than what it planned.
+/// Why:
+///  the folder mover reads the options and the write plan and lists the moved paths in its report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: WritePlan = writePlanOf({ ... });
+/// ```
 use crate::source_move_model_records::{
     MovedPath,
     MoveOptions,
     WritePlan,
 };
+/// What:
+///  The report records the folder mover fills:
+///  the index report,
+///  how the move took the source root's level,
+///  the commit report,
+///  the whole move report and the widening summary.
+///  Their sibling the plan records hold what was planned rather than what happened.
+/// Why:
+///  `move_source_folder` answers one `MoveReport` built from these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report: MoveReport = { dryRun, sourceFolder, ... };
+/// ```
 use crate::source_move_model_report_records::{
     IndexReport,
     LevelTake,
@@ -44,27 +105,127 @@ use crate::source_placement::{
     PlacementAnswer,
     PlacementData,
 };
+/// What:
+///  `read_placement_data` reads the planning data file the placement rules come from.
+///  Its sibling `read_every_decided_row` reads the rows this round already decided instead.
+/// Why:
+///  the folder mover reads the planning rows before walking the folder's entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data = await readPlacementData({ path: dataPath });
+/// ```
 use crate::source_placement_reading_the_planning_data::read_placement_data;
+/// What:
+///  `every_entry_under` lists every file and folder under one folder,
+///  each as a path relative to it.
+///  Its sibling `source_tree_files` lists a source tree in its order without naming directories as entries.
+/// Why:
+///  the folder mover checks the folder's entries against the files the placement keeps there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entries = await readdir(folder, { withFileTypes: true });
+/// ```
 use crate::source_move_path_files_to_rewrite::every_entry_under;
 /// Import the visibility widening reader and converters.
 use crate::source_move_visibility_widenings_of_move::widening_of_the_move;
 /// Import the concrete boundary implementations.
 use crate::source_move_composition_boundaries::ConcreteMoveTargetChecks;
+/// What:
+///  `from_io` turns an operating-system failure into a sweep failure,
+///  and `from_model` turns a model failure into one.
+///  Their sibling `from_apply` converts an apply failure the same way.
+/// Why:
+///  every failure the folder mover meets ends as the one `SweepFailure` type its caller reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => error;
+/// ```
 use crate::source_move_composition_errors::{
     from_io,
     from_model,
 };
+/// What:
+///  `visibility_placements` converts the placement answer's placements into the shape the visibility checks read,
+///  and `plan_move` composes the whole move plan from one placement answer.
+///  Their sibling `move_source_files` is the other mover that calls `plan_move`.
+/// Why:
+///  the folder mover converts the placements once and hands them with the rest to the plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan = await planMove({ ... });
+/// ```
 use crate::source_move_composition_conversions::visibility_placements;
+/// What:
+///  `plan_move` composes the whole move plan from one placement answer and the records already read.
+///  Its sibling `make_the_move` writes that plan and makes its commit.
+/// Why:
+///  the folder mover plans the whole move before writing any of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan = await planMove({ ... });
+/// ```
 use crate::source_move_composition_plan::plan_move;
+/// What:
+///  `item_list_report` builds the item-list report part for one plan,
+///  and `widening_parts` builds the widened items,
+///  widened fields and widening summary parts.
+///  Their sibling `MoveReport` holds those parts together with the rest of one move.
+/// Why:
+///  the folder mover fills the item list and widening sections of its report with these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parts = wideningParts({ plan });
+/// ```
 use crate::source_move_composition_report_parts::{
     item_list_report,
     widening_parts,
 };
+/// What:
+///  `MoveRuntime` holds the Git,
+///  formatter and check runners a move runs with,
+///  and `make_the_move` writes one plan and makes its commit.
+///  Their sibling `plan_move` only composes the plan those two write.
+/// Why:
+///  the folder mover hands its completed plan to `make_the_move` with the runtime it was given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = await makeTheMove({ options, plan, edition }, runtime);
+/// ```
 use crate::source_move_composition_apply::{
     MoveRuntime,
     make_the_move,
 };
+/// What:
+///  `load_layout` reads the crate's layout once from the crate root,
+///  planning file and lifts file.
+///  Its sibling `read_layout_callback` is the same read shaped for a sweep callback.
+/// Why:
+///  `move_source_folder` reads the layout once before reading the placement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layout = await loadLayout({ crateRoot, dataPath, liftsPath });
+/// ```
 use crate::source_move_composition_layout::load_layout;
+/// What:
+///  `SweepFailure` is the failure a mover reports:
+///  a refusal,
+///  an operating-system failure or a native gate failure.
+///  Its sibling `SourceMoveError` is the model's error before mapping.
+/// Why:
+///  `move_source_folder` returns this type so the binary's sweep loop prints one kind of failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeGateError(message);
+/// ```
 use crate::source_move_sweep_failure::SweepFailure;
 
 /// Build the shared model index report list from one plan.

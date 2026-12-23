@@ -15,6 +15,75 @@ rechecks the failed packages recorded on this machine,
 runs every Rust check weekly,
 and opens a fix-forward issue for each package it newly breaks.
 
+## What it does
+
+The commands typed in these recordings are `task-command`,
+`task-append`,
+`task-depends` and `task-daily-update-status`,
+the package's bin names;
+each scenario's shell start-up maps them to bundles built from the same entries.
+The recordings use invented files and names.
+The daily update status recording uses labelled stand-ins for `systemctl` and `systemd-analyze`
+and an invented Git repository at `~/Projects/update-demo`;
+its answers are sample data.
+
+Wrap a command that fails and control its exit status:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-still-light.svg">
+<img src="asset/readme/task-command-exit-status-animated-light.svg" width="1024" height="244" alt="Terminal recording: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Append lines to an existing file:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-still-light.svg">
+<img src="asset/readme/task-append-lines-animated-light.svg" width="1024" height="266" alt="Terminal recording: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+</picture>
+</a>
+
+Run a command when a source file is newer than its output,
+and skip it when the output is fresh.
+What the command prints is hidden when it succeeds and shown when it fails,
+so the word `built` does not appear:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-animated-light.svg" width="1024" height="398" alt="Terminal recording: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+</picture>
+</a>
+
+**Known issue**:
+the verbose glob line says `matched 1 files` for one matching file
+([issue 7244](https://github.com/Aquaticats/Monochromatic/issues/7244)).
+
+Read the daily update's state from the service manager and the repository's history.
+The command prints nothing when all is well;
+otherwise it says what is wrong and how to repair it.
+In this repository it runs as `pants --no-pantsd run //:chromapm.update.daily.status`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-animated-light.svg" width="1024" height="310" alt="Terminal recording: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+</picture>
+</a>
+
 ## Processor allowance
 
 `src/processor-allowance.ts` reads the smallest finite cgroup v2 `cpu.max` quota of the process and every cgroup above
@@ -501,6 +570,33 @@ idle;
 `TasksMax`,
 `TimeoutStartSec`,
 `IOWeight` and `Nice` keep their measured values.
+
+After the groups have committed,
+the update renews the mvm images and removes expired cloud images.
+For each image-keeping backend (`libvirt`,
+`podman`,
+`gcloud`,
+`beam`) that this machine can use,
+it releases the checkout's run lock and starts
+`mvm --backend <kind> update --only-what-changed`
+in a transient user unit named `mvm-daily-image-update-<kind>.service`,
+with `--collect`,
+the lowest bake priority from `package/mvm/cli/src/priority-of-an-image-bake.ts`,
+a four-hour `RuntimeMaxSec`,
+and the repository as its working directory.
+The unit runs `src/daily-update-image-unit.ts`
+and the daily update does not wait for it.
+A backend whose command,
+`/dev/kvm` or stored cloud credentials are absent
+is left out with one journal line,
+not an error.
+A failure to start a unit,
+and a failure record a unit left beside the daily update's state files for the next run,
+are kept in the run's problems and do not change its exit status.
+A night that moved no lock still calls `mvm update --only-what-changed`,
+because expired cloud images still have to go.
+The controls are `src/daily-update-image-updates.unit.test.ts`
+and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.ts`.
 
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,

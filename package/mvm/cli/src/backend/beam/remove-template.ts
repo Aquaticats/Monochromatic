@@ -14,6 +14,7 @@ import {
   listBeamTemplates,
   removeBeamTemplate,
 } from './run-commit-template.ts';
+import { isBeamDevToolsTemplateName, } from './stored-image-names.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -76,6 +77,14 @@ export async function beamRemoveCommitTemplate({
   ],);
   if (!templates.includes(name,)) {
     /**
+     Command that removes a dev-tools template, when the typed name is one.
+     */
+    if (isBeamDevToolsTemplateName(name,)) {
+      throw new Error(
+        `no kept run-commit template named ${name} exists on Beam: the name is an mvm dev-tools template, so nothing was removed; remove it with \`mvm --backend beam remove-image ${name}\``,
+      );
+    }
+    /**
      Machine standing under the typed name, if any.
      */
     const machine = machines.find(function sameMachine(candidate,) {
@@ -89,6 +98,11 @@ export async function beamRemoveCommitTemplate({
     }
     throw new Error(
       `no kept run-commit template named ${name} exists on Beam; nothing was removed`,
+    );
+  }
+  if (isBeamDevToolsTemplateName(name,)) {
+    throw new Error(
+      `the Beam template ${name} is an mvm dev-tools template, not a run-commit template: nothing was removed; remove it with \`mvm --backend beam remove-image ${name}\``,
     );
   }
   /**

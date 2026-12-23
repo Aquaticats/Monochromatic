@@ -4,8 +4,7 @@
 //! Why:
 //!  A file neither the planning rows nor the two rules place has a row here;
 //!  the row reader accepts the three-string array and the decided object shape
-//!  through the shared `row_of` guard and skips malformed rows while still
-//!  refusing a file that holds no object.
+//!  through the shared `row_of` guard and skips malformed rows while still refusing a file that holds no object.
 //!  File names are processed sorted so duplicate keys resolve deterministically
 //!  instead of following the operating system's directory order.
 //!
@@ -42,8 +41,7 @@ use std::collections::BTreeMap;
 ///  The folder the decided rows of the coordinating session sit in,
 ///  relative to the repository root.
 /// Why:
-///  The folder path is reused from the group-record port so one constant names
-///  the decided rows folder across readers.
+///  The folder path is reused from the group-record port so one constant names the decided rows folder across readers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,11 +53,9 @@ pub const DECIDED_FOLDER: &str = crate::source_groups_group_record::THE_DECIDED_
 ///  Read every decided row of one repository root,
 ///  keyed by the file's path under `src`.
 /// Why:
-///  A tree with no decided folder or a path that is no folder answers an empty
-///  map.
+///  A tree with no decided folder or a path that is no folder answers an empty map.
 ///  A folder with `.json` files reads each in sorted name order,
-///  refuses a parsed value that is no object or array with the exact TypeScript
-///  sentence,
+///  refuses a parsed value that is no object or array with the exact TypeScript sentence,
 ///  and keeps each row that `row_of` accepts.
 ///
 /// In TS you'd write (pseudocode):

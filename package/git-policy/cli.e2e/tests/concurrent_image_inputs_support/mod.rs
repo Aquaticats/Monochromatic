@@ -13,13 +13,11 @@
 
 /// Import the guard that classifies required inputs against copied and checkout trees.
 /// What:
-///     `find_unavailable_image_inputs` reads the image copy and checkout roots and
-///     answers missing,
+///     `find_unavailable_image_inputs` reads the image copy and checkout roots and answers missing,
 /// outside and undeclared inputs;
 ///     `required_inputs_from_binaries` turns rustc dep-info paths into required inputs.
 /// Why:
-///     The test keeps the guard separate from its controls so a removed finding branch
-///     is seen by the fixture cases.
+///     The test keeps the guard separate from its controls so a removed finding branch is seen by the fixture cases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

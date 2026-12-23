@@ -1,14 +1,12 @@
 //! What:
 //!  The command-line grammar and main catch of the btrfs host test wrapper.
 //! Why:
-//!  The TypeScript takes the first word after the script as the program and
-//!  every remaining word as its arguments,
+//!  The TypeScript takes the first word after the script as the program and every remaining word as its arguments,
 //!  throws the usage sentence when that program word is missing or empty,
 //!  and prints a caught error sentence on standard error with status one.
 //!  `clap` parses the words while keeping flags,
 //!  separators,
-//!  empty words and
-//!  non-ASCII words byte for byte.
+//!  empty words and non-ASCII words byte for byte.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -84,10 +82,9 @@ use tokio::io::{
 /// The clap program name used only for error formatting.
 ///
 /// What:
-///  `PARSER_PROGRAM_NAME` is the binary name clap sees as argv zero;
-///  the sibling TypeScript script name is the value of `USAGE_MESSAGE`.
+///  `PARSER_PROGRAM_NAME` is the binary name clap sees as argv zero.
 /// Why:
-///  captured user-facing messages keep the TypeScript name.
+///  `USAGE_MESSAGE` names the same program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,12 +96,10 @@ const PARSER_PROGRAM_NAME: &str = "run_btrfs_host_tests";
 ///
 /// What:
 ///  `ARGUMENT_SENTINEL` is always parsed first and then removed;
-///  the sibling parsing the raw words directly would let clap consume a leading
-///  `--` as its options terminator.
+///  the sibling parsing the raw words directly would let clap consume a leading `--` as its options terminator.
 /// Why:
 ///  the TypeScript treats `--` as a program or argument word,
-///  so the Rust CLI
-///  must keep every word unchanged.
+///  so the Rust CLI must keep every word unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +110,7 @@ const ARGUMENT_SENTINEL: &str = "btrfs-host-command-first-word";
 /// The clap grammar that captures every word after the program name.
 ///
 /// What:
-///  `BtrfsHostCommandWords` holds one trailing positional list with hyphen
-///  values allowed;
+///  `BtrfsHostCommandWords` holds one trailing positional list with hyphen values allowed;
 ///  the sibling declared flags would consume the words meant for the child.
 /// Why:
 ///  the wrapper forwards arbitrary program arguments such as `--offline` and `--`.
@@ -127,7 +121,7 @@ const ARGUMENT_SENTINEL: &str = "btrfs-host-command-first-word";
 /// ```
 #[derive(Debug, Parser)]
 #[command(
-    name = "native-test-host-btrfs.ts",
+    name = "run_btrfs_host_tests",
     disable_help_flag = true,
     disable_version_flag = true
 )]
@@ -141,8 +135,7 @@ struct BtrfsHostCommandWords {
 /// What the wrapper command line asks to do.
 ///
 /// What:
-///  `BtrfsHostCommandInvocation` is either the usage refusal or one chosen
-///  program with its argument words;
+///  `BtrfsHostCommandInvocation` is either the usage refusal or one chosen program with its argument words;
 ///  the sibling returning an optional pair would hide the usage case.
 /// Why:
 ///  parsing and running branch once on this typed choice.
@@ -169,8 +162,7 @@ pub enum BtrfsHostCommandInvocation {
 /// What:
 ///  `raw_words` is borrowed because the caller prints the same words in errors;
 ///  the sibling taking `Vec<String>` would consume them.
-///  A sentinel first word keeps a leading `--` and any hyphen word as positional
-///  values for clap,
+///  A sentinel first word keeps a leading `--` and any hyphen word as positional values for clap,
 ///  and is removed before the program word is read.
 /// Why:
 ///  the TypeScript slices `process.argv` from index two and takes the first
@@ -265,8 +257,7 @@ pub fn parse_btrfs_host_command_words(
 /// Run the wrapper inside the caller's runtime and answer its exit status.
 ///
 /// What:
-///  `raw_words` is borrowed and both writers are borrowed mutably so the caller
-///  keeps ownership of its streams;
+///  `raw_words` is borrowed and both writers are borrowed mutably so the caller keeps ownership of its streams;
 ///  the sibling returning `Result` would leave the main catch repeated in tests.
 /// Why:
 ///  this matches the TypeScript `main` function's try/catch around the run.
@@ -389,8 +380,7 @@ pub fn run_btrfs_host_command_cli(raw_words: &[String]) -> i32 {
 ///
 /// What:
 ///  returns `USAGE_MESSAGE` borrowed for the caller;
-///  the sibling constant could be imported directly but this names the CLI's
-///  public contract in one place.
+///  the sibling constant could be imported directly but this names the CLI's public contract in one place.
 /// Why:
 ///  tests and follow-up bindings read the usage text beside the parser.
 ///

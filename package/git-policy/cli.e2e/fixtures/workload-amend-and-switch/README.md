@@ -21,8 +21,7 @@ captured before the Rust port.
   `amend-during-commits` and `branch-switch-during-commit`
   for seeds `0`,
   `1` and `4294967295`,
-  using the suite's per-scenario fork
-  `createSeededRandom(deriveSeed({ seed, label: "<scenario>@2.56.1" }))`
+  using the suite's per-scenario fork `createSeededRandom(deriveSeed({ seed, label: "<scenario>@2.56.1" }))`
   and its `repository` child fork.
   Seed file bytes use the Node `Buffer` JSON shape.
 - `workload_cases.json`:

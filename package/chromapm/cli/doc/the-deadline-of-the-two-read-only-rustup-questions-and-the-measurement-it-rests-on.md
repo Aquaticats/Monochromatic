@@ -12,7 +12,8 @@ The ordinary installer succeeded on retry and committed the lock at `11744a4c279
 
 Codex measured both commands with `nightly-2026-12-22` from `chromapm.lock.json`.
 The clock was Node's `performance.now()` across each `spawnSync` and its output capture.
-The environment, rotating command order and 20 ms gap matched the November procedure.
+The environment,
+rotating command order and 20 ms gap matched the November procedure.
 The first entry of each round advanced by one among `rustup --version`,
 `rustup which --toolchain nightly-2026-12-22 rustc`,
 `rustup component list --installed --toolchain nightly-2026-12-22` and `/bin/true`.

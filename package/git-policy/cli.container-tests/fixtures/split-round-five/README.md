@@ -35,13 +35,11 @@ The assigned TypeScript files are:
 
 The merged tree already covers these assigned TypeScript cases and helpers:
 
-- `fixtures/split-placement-tree` and its direct TypeScript controls cover the
-  placement data and tree producers,
+- `fixtures/split-placement-tree` and its direct TypeScript controls cover the placement data and tree producers,
   the five cases of `the-crate-split-rounds-left-a-path-declared-child-module.unit.test.ts`
   at the tree and module chain level,
   and the broken lifted libraries list case at the placement data level.
-- `fixtures/split-file-placement` and `fixtures/split-placement-destinations`
-  cover the placement and fault cases of
+- `fixtures/split-file-placement` and `fixtures/split-placement-destinations` cover the placement and fault cases of
   `the-crate-split-rounds-left-placements-of-a-moved-file-a-split-file-and-a-sidecar.unit.test.ts`.
 - `fixtures/split-dependency-uses` covers the manifest dependency use reader
   behind the manifest cases and the lifted crate holdings reader.
@@ -145,8 +143,7 @@ Six extra controls cover branches and rejection paths:
 
 Each `case.json` records `sourceTest` for the cases derived from a named
 TypeScript test and the normalized expected `RoundReading` or refusal.
-The `round-five-standing-every-library` TypeScript test read the host
-`the-libraries-the-split-lifts.json`;
+The `round-five-standing-every-library` TypeScript test read the host `the-libraries-the-split-lifts.json`;
 its fixture freezes that decision file so the Rust test needs no host checkout.
 
 ## Rust implementation and public exports
@@ -158,8 +155,7 @@ The Rust implementation lives in these files under `src/`:
   `message`,
   `code` and `path`,
   wrapping the placement data,
-  placement and input
-  refusals;
+  placement and input refusals;
 - `split_round_five_known.rs`:
   `KnownFile`,
   `KnownFiles` and `known_files_of`;
@@ -188,8 +184,7 @@ The Rust implementation lives in these files under `src/`:
   `UNREAD_STAND_ALONE`,
   `done_of` and `reason_of`.
 
-The binding signature is
-`round_five(context: &ReadingContext, sources: &CrateSources)`
+The binding signature is `round_five(context: &ReadingContext, sources: &CrateSources)`
 returning `Result<RoundReading, RoundFiveError>` from the shared reading
 and placement records.
 
@@ -214,23 +209,20 @@ The Rust tests live in these files under `tests/`:
   the twenty-four path beginning cases;
 - `split_round_five_support/split_round_five_comment_and_placement_cases.rs`:
   the five comment cases,
-  the two path-declared child cases and the broken
-  lifted list placement case;
+  the two path-declared child cases and the broken lifted list placement case;
 - `split_round_five_support/split_round_five_standing_cases.rs`:
   the nine library standing cases;
 - `split_round_five_support/split_round_five_extra_controls.rs`:
   the six extra branch and rejection controls.
 
-Every committed case has one Rust test whose name is the case name with
-hyphens replaced by underscores,
+Every committed case has one Rust test whose name is the case name with hyphens replaced by underscores,
 and whose doc comment quotes the TypeScript test it covers.
 
 ## Normalizations and limits
 
 - A disposable fixture root in a string is recorded as `<root>`.
 - The JSON parser detail after `is not valid JSON: ` is recorded as `<json-error>`.
-- A JSON parse refusal keeps the `SyntaxError` name and records
-  `<json-parse-error>` as its message.
+- A JSON parse refusal keeps the `SyntaxError` name and records `<json-parse-error>` as its message.
 - An operating-system refusal keeps its name,
   code and normalized path and records `<os-error>` as its message.
 - Stored sample Rust sources,

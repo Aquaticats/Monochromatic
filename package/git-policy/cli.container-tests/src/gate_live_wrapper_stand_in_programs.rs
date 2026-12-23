@@ -9,12 +9,19 @@
 //! // podman(argv, scenario) and cargo(argv, scenario) deterministic stand-ins
 //! ```
 
+/// Import the filesystem module:
+/// the test image build reads the generated `Containerfile` text out of the build context.
 use std::fs;
+/// Import the path types:
+/// `Path` lends the state and context paths,
+/// while `PathBuf` owns the Containerfile path joined onto the context.
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// Import the shared scenario and state records plus the reader,
+/// writer and outcome helpers every replayed podman or Cargo call answers with.
 use crate::scenario::{
     MetadataDocument,
     MetadataPackage,

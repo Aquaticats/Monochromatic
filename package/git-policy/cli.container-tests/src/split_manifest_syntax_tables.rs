@@ -4,8 +4,7 @@
 //!  Only the three dependency tables,
 //!  their target forms and crate-owned and shared tables name dependencies.
 //!  Other sections answer no dependency table at all.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-tables.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-tables.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -154,24 +153,30 @@ const NAMES_IN_A_WORKSPACE_TABLE: usize = 2;
 const DEPENDENCY_TABLE_NAMES: [&str; 3] =
     ["dependencies", "dev-dependencies", "build-dependencies"];
 
-// What: Whether one unquoted path name is a dependency table name.
-// Why: Other table names, such as `metadata` or `dependencies_extra`, open no dependency table.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isDependencyTableName({ name }: { name: string }): boolean
-// ```
+/// What:
+/// Whether one unquoted path name is a dependency table name.
+/// Why:
+/// Other table names,
+/// such as `metadata` or `dependencies_extra`,
+/// open no dependency table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isDependencyTableName({ name }: { name: string }): boolean
+/// ```
 fn is_dependency_table_name(name: &str) -> bool {
     return DEPENDENCY_TABLE_NAMES.contains(&name);
 }
 
-// What: Whether a header's names open the manifest's own shared versions table.
-// Why: Only `[workspace.dependencies]` and its subtables share packages across workspace members.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function opensTheSharedTable({ names }: { names: readonly string[] }): boolean
-// ```
+/// What:
+/// Whether a header's names open the manifest's own shared versions table.
+/// Why:
+/// Only `[workspace.dependencies]` and its subtables share packages across workspace members.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function opensTheSharedTable({ names }: { names: readonly string[] }): boolean
+/// ```
 fn opens_the_shared_table(names: &[String]) -> bool {
     if names.len() < NAMES_IN_A_WORKSPACE_TABLE {
         return false;

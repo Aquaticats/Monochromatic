@@ -69,7 +69,8 @@ fn helper_environment(
     return environment;
 }
 
-/// Build one request from a command-runner case, materializing its working directory.
+/// Build one request from a command-runner case,
+/// materializing its working directory.
 fn request_for_case(
     case: &Value,
     root: &Path,
@@ -108,7 +109,8 @@ fn request_for_case(
     };
 }
 
-/// Serialize one command outcome, checking the repeated-char and signal placeholders.
+/// Serialize one command outcome,
+/// checking the repeated-char and signal placeholders.
 fn outcome_value(
     outcome: &GateChildCommandOutcome,
     expected: &Value,

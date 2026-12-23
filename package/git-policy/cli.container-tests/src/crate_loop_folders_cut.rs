@@ -4,8 +4,7 @@
 //!  A file that moves keeps its uses of files it leaves behind,
 //!  so the cut weighs every use among the pair's files,
 //!  not only the two directions between the folders.
-//!  The cut is a least-cost flow whose unusable use costs more than every file
-//!  together.
+//!  The cut is a least-cost flow whose unusable use costs more than every file together.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,18 +24,40 @@ use std::collections::{BTreeMap, BTreeSet};
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct CutResult {
-    // The files whose move ends the orientation's direction.
+    /// The files whose move ends the orientation's direction,
+    /// empty when no cut was found.
     pub moved: Vec<String>,
-    // Whether a cut of that size was found.
+    /// Whether a cut that leaves no use of the direction was found;
+    /// false when the least-cost flow still leaves one.
     pub found: bool,
 }
 
-// The capacity a use carries, larger than every file of a pair together.
+/// What:
+///  answer the capacity one use edge carries:
+///  one more than the number of files in the pair.
+/// Why:
+///  a cut that kept a use edge running would cost more than moving every file,
+///  so the least-cost flow prefers a cut that ends every use of the direction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unusable = files + 1;
+/// ```
 fn unusable_weight(files: usize) -> usize {
     return files + 1;
 }
 
-// Add one edge to the residual graph's capacities and adjacency.
+/// What:
+///  add `weight` to the residual capacity of the edge `from` to `to`
+///  and list each endpoint in the other's adjacency (once).
+/// Why:
+///  `fewest_files_to_move` builds its flow network from these additions,
+///  and a repeated use adds to the same edge's capacity rather than a second edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// capacity[from][to] = (capacity[from][to] ?? 0) + weight; reached[from].add(to); reached[to].add(from);
+/// ```
 fn add_edge(
     capacity: &mut BTreeMap<usize, BTreeMap<usize, usize>>,
     reached: &mut BTreeMap<usize, Vec<usize>>,
@@ -57,7 +78,16 @@ fn add_edge(
     }
 }
 
-// The capacity left on one residual edge.
+/// What:
+///  answer the residual capacity left on the edge `from` to `to`,
+///  or zero when either endpoint holds no edge.
+/// Why:
+///  `find_path` and the flow update both read an edge's remaining capacity through this lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// capacity[from]?.[to] ?? 0;
+/// ```
 fn capacity_of(
     capacity: &BTreeMap<usize, BTreeMap<usize, usize>>,
     from: usize,
@@ -69,7 +99,17 @@ fn capacity_of(
     };
 }
 
-// Walk one shortest augmenting path from source to sink, if one exists.
+/// What:
+///  walk breadth-first from `source` to `sink` along edges with capacity left,
+///  and answer the path found (from sink back to source) or nothing when no path exists.
+/// Why:
+///  each augmenting path adds one unit of flow in the least-cost flow of `fewest_files_to_move`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cameFrom = new Map([[source, source]]); const queue = [source]; while (...) { ... }
+/// if (!cameFrom.has(sink)) return undefined; rebuild the path;
+/// ```
 fn find_path(
     capacity: &BTreeMap<usize, BTreeMap<usize, usize>>,
     reached: &BTreeMap<usize, Vec<usize>>,

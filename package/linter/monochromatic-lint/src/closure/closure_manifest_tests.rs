@@ -32,6 +32,7 @@ fn accepts_every_kind_in_order() {
           "ide-runtime-artifacts": true,
           "libghostty-offline-inputs": true,
           "android-ndk": true,
+          "rust-target": "x86_64-pc-windows-gnu",
         }"#,
     )
     .expect("a valid manifest");
@@ -44,6 +45,7 @@ fn accepts_every_kind_in_order() {
             Prerequisite::IdeRuntimeArtifacts,
             Prerequisite::LibghosttyOfflineInputs,
             Prerequisite::AndroidNdk,
+            Prerequisite::RustTarget(String::from("x86_64-pc-windows-gnu")),
         ]
     );
 }
@@ -112,6 +114,74 @@ fn refuses_empty_and_non_string_lists() {
     assert!(parse_prerequisites(r#"{"executables": []}"#).is_err());
     assert!(parse_prerequisites(r#"{"executables": [1]}"#).is_err());
     assert!(parse_prerequisites(r#"{"pkg-config": "gtk4"}"#).is_err());
+}
+
+/// A target kind takes one plain target name and refuses every other JSON shape.
+#[test]
+fn a_rust_target_takes_one_plain_string() {
+    for bad in [
+        "false",
+        "1",
+        "\"tool;ls\"",
+        "[]",
+        "{}",
+        "[\"x86_64-pc-windows-gnu\"]",
+        "null",
+        "\"--target\"",
+        "\"a/b\"",
+        "\"\"",
+    ] {
+        let source: String = format!("{{\"rust-target\": {bad}}}");
+        assert!(
+            parse_prerequisites(source.as_str()).is_err(),
+            "{source} was accepted"
+        );
+    }
+    assert_eq!(
+        parse_prerequisites(r#"{"rust-target": "x86_64-pc-windows-gnu"}"#),
+        Ok(vec![Prerequisite::RustTarget(String::from(
+            "x86_64-pc-windows-gnu"
+        ))])
+    );
+}
+
+/// A manifest naming a Rust target the nearest lockfile does not list is refused and names both.
+#[test]
+fn a_rust_target_the_lockfile_does_not_list_is_refused() {
+    let fixture: Fixture = Fixture::new();
+    let lock: &str = r#"{"tools":{"rust":{"options":{"rustTargets":["x86_64-pc-windows-gnu"]}}}}"#;
+    std::fs::write(fixture.path.join("chromapm.lock.json"), lock).expect("lockfile");
+    std::fs::write(
+        fixture.path.join(PREREQUISITES_FILE),
+        r#"{"rust-target": "aarch64-unknown-linux-musl"}"#,
+    )
+    .expect("manifest");
+    let message: String = read_prerequisites(&fixture.path).expect_err("wrong target");
+    assert!(message.contains("aarch64-unknown-linux-musl"), "{message}");
+    assert!(message.contains("x86_64-pc-windows-gnu"), "{message}");
+    assert!(message.contains("chromapm.lock.json"), "{message}");
+}
+
+/// A manifest naming a listed Rust target is accepted,
+/// and one without a lockfile above it is refused.
+#[test]
+fn a_listed_rust_target_is_accepted_and_a_missing_lockfile_is_refused() {
+    let fixture: Fixture = Fixture::new();
+    std::fs::write(
+        fixture.path.join(PREREQUISITES_FILE),
+        r#"{"rust-target": "x86_64-pc-windows-gnu"}"#,
+    )
+    .expect("manifest");
+    let absent: String = read_prerequisites(&fixture.path).expect_err("no lockfile");
+    assert!(absent.contains("chromapm.lock.json"), "{absent}");
+    let lock: &str = r#"{"tools":{"rust":{"options":{"rustTargets":["x86_64-pc-windows-gnu"]}}}}"#;
+    std::fs::write(fixture.path.join("chromapm.lock.json"), lock).expect("lockfile");
+    assert_eq!(
+        read_prerequisites(&fixture.path),
+        Ok(vec![Prerequisite::RustTarget(String::from(
+            "x86_64-pc-windows-gnu"
+        ))])
+    );
 }
 
 /// A flag kind takes only the literal `true`.

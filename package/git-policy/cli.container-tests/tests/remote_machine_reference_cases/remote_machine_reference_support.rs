@@ -79,6 +79,7 @@ pub struct RecordedRecipeCall {
     pub step: String,
     pub name: String,
     pub extra_words: Vec<String>,
+    pub raw_args: Vec<String>,
 }
 
 pub struct ScriptedRunner {
@@ -183,6 +184,7 @@ impl ScriptedRunner {
             step,
             name,
             extra_words: extras,
+            raw_args: args.to_vec(),
         };
     }
 }

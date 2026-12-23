@@ -6,31 +6,28 @@
  program once from current source, replays each scenario without writing the
  committed cast, and reports a match, a change or a recording that could not
  be replayed. A failure in one recording never stops the others.
+
+ Packages are prepared one after another because a build uses every processor,
+ while a package's replays start under one shared concurrency limit as soon as
+ its build ends. Results always appear in package and scenario order, whatever
+ finishes first, and `--update-issue` runs once after every replay ended.
  */
 
-import {
-  readFile,
-} from 'node:fs/promises';
 import {
   resolve,
 } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  pLimit,
+} from '@monochromatic-dev/upstream-fork-p-limit/ts';
 
 import {
-  compareCasts,
-} from './compare.ts';
-import type {
-  CastDifference,
-  DefectLineAbsence,
-} from './comparison-difference.ts';
+  isAbortSignalAborted,
+} from './abort-signal-state.ts';
 import type {
   RecordingEnvironment,
 } from './environment.ts';
-import {
-  isMissingContainerRequirementError,
-  type ContainerRequirementKind,
-} from './errors.ts';
 import type {
   PrivateDataScanOptions,
 } from './private-data-scan.ts';
@@ -38,62 +35,35 @@ import {
   buildPackageProgram,
 } from './replay-build.ts';
 import {
+  defaultReplayConcurrency,
+  validateReplayConcurrency,
+} from './replay-concurrency.ts';
+import {
   discoverRecordingPackages,
   README_SCENARIO_SUFFIX,
 } from './replay-discovery.ts';
 import {
-  loadReplayManifest,
-  type ReplayManifest,
-} from './replay-manifest.ts';
+  unreplayableResult,
+  type RecordingReplayResult,
+  type ReplayReport,
+} from './replay-result.ts';
 import {
-  replayScenarioToCastText,
-} from './replay-scenario.ts';
+  manifestOrFailure,
+  replayOneScenario,
+} from './replay-scenario-check.ts';
 import {
-  loadScenarioFile,
-} from './record.ts';
+  stagedCommandFilesOf,
+} from './staged-command-files.ts';
+import {
+  checkVideoScenarioSentences,
+} from './video-sentences.ts';
 
-/**
- Result of checking one committed recording.
- */
-export type RecordingReplayResult =
-  | {
-    readonly kind: 'match';
-    readonly packagePath: string;
-    readonly scenarioPath: string;
-    readonly castPath: string;
-    readonly absentDefectLines?: readonly DefectLineAbsence[];
-  }
-    | {
-      readonly kind: 'changed';
-      readonly packagePath: string;
-      readonly scenarioPath: string;
-      readonly castPath: string;
-      readonly difference: CastDifference;
-      readonly absentDefectLines?: readonly DefectLineAbsence[];
-    }
-    | {
-      readonly kind: 'missing-requirement';
-      readonly packagePath: string;
-      readonly scenarioPath: string;
-      readonly castPath: string;
-      readonly requirementKind: ContainerRequirementKind;
-      readonly requirementName: string;
-      readonly reason: string;
-    }
-    | {
-      readonly kind: 'unreplayable';
-      readonly packagePath: string;
-      readonly scenarioPath: string;
-      readonly castPath: string;
-      readonly reason: string;
-    };
-
-/**
- Report of one weekly recording check.
- */
-export type ReplayReport = {
-  readonly results: readonly RecordingReplayResult[];
-};
+export {
+  describeReplayResult,
+  replayReportHasProblems,
+  type RecordingReplayResult,
+  type ReplayReport,
+} from './replay-result.ts';
 
 /**
  Options for {@link replayRecordings}.
@@ -105,6 +75,15 @@ export type ReplayRecordingsOptions = {
   readonly stagingRoot?: string;
   readonly environment?: RecordingEnvironment;
   readonly scanOptions?: PrivateDataScanOptions;
+  /**
+   Most recordings replayed at once; defaults to the processors Node reports.
+   */
+  readonly concurrency?: number;
+  /**
+   Abort signal that stops running recordings and cleans up their containers
+   and staging folders.
+   */
+  readonly signal?: AbortSignal;
 };
 
 /**
@@ -129,55 +108,14 @@ function committedCastPathOf(scenarioPath: string,): string {
 }
 
 /**
- Builds an unreplayable result for one scenario.
+ Whether a scenario path names a Windows desktop video scenario.
 
- @param packagePath - package folder that owns the scenario
- 
  @param scenarioPath - repository-relative scenario path
- 
- @param castPath - repository-relative committed cast path
- 
- @param reason - why the replay could not complete
 
- @returns unreplayable result
+ @returns whether the scenario sits in `asset/readme/videos`
  */
-function unreplayableResult({
-  packagePath,
-  scenarioPath,
-  castPath,
-  reason,
-}: {
-  readonly packagePath: string;
-  readonly scenarioPath: string;
-  readonly castPath: string;
-  readonly reason: string;
-},): RecordingReplayResult {
-  return {
-    kind: 'unreplayable',
-    packagePath,
-    scenarioPath,
-    castPath,
-    reason,
-  };
-}
-
-/**
- Loads a package manifest and reports its failure for the package's scenarios.
-
- @param packageDirectory - package folder holding the manifest
-
- @returns loaded manifest, or the failure text
- */
-async function manifestOrFailure(packageDirectory: string,): Promise<{
-  readonly manifest?: ReplayManifest;
-  readonly failure?: string;
-}> {
-  try {
-    return { manifest: await loadReplayManifest(packageDirectory,), };
-  }
-  catch (error) {
-    return { failure: caughtValueText(error,), };
-  }
+function isVideoScenarioPath(scenarioPath: string,): boolean {
+  return scenarioPath.includes('/asset/readme/videos/',);
 }
 
 /**
@@ -213,263 +151,131 @@ export async function replayRecordings(
     ...options.packagePaths === undefined ? {} : { packagePaths: options.packagePaths, },
   },);
   /**
-   Results collected in package and scenario order.
+   Maximum number of recordings replayed at once.
    */
-  const results: RecordingReplayResult[] = [];
+  const concurrency = validateReplayConcurrency(
+    options.concurrency ?? defaultReplayConcurrency(),
+  );
+  /**
+   Shared FIFO limit every scenario replay runs through.
+   */
+  const limit = pLimit(concurrency,);
+  /**
+   Result promises collected in package and scenario order.
+   */
+  const pendingResults: Promise<RecordingReplayResult>[] = [];
+  /**
+   Abort signal stopping builds and replays, when supplied.
+   */
+  const { signal, } = options;
   for (const pkg of packages) {
-    /**
-     Manifest loaded for this package, or its failure text.
-     */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- packages are read and checked one at a time.
-    const loaded = await manifestOrFailure(pkg.packageDirectory,);
-    if (loaded.manifest === undefined) {
-      /**
-       Manifest failure reason reported for every scenario in the package.
-       */
-      const reason = loaded.failure ?? 'recordings manifest could not be read';
+    if (isAbortSignalAborted(signal,)) {
       for (const scenarioPath of pkg.scenarioPaths) {
-        results.push(unreplayableResult({
-          packagePath: pkg.packagePath,
-          scenarioPath,
-          castPath: committedCastPathOf(scenarioPath,),
-          reason,
-        },),);
+        pendingResults.push(Promise.resolve(
+          unreplayableResult({
+            packagePath: pkg.packagePath,
+            scenarioPath,
+            castPath: isVideoScenarioPath(scenarioPath,)
+              ? `${scenarioPath.slice(
+                0,
+                -README_SCENARIO_SUFFIX.length,
+              )}.mp4`
+              : committedCastPathOf(scenarioPath,),
+            reason: 'replay was interrupted before this package was checked',
+          },),
+        ),);
       }
       continue;
     }
+    /**
+     Recorder scenario paths in this package, excluding video scenarios.
+     */
+    const recordingPaths = pkg.scenarioPaths
+      .filter(function notVideo(scenarioPath,): boolean {
+        return !isVideoScenarioPath(scenarioPath,);
+      },);
+    /**
+     Failure text that makes every recorder scenario in this package unreplayable.
+     */
+    let failureReason = '';
+    /**
+     Manifest loaded for this package.
+     */
+    const loaded = recordingPaths.length === 0
+      ? undefined
+      // oxlint-disable-next-line eslint/no-await-in-loop -- packages are read and built one at a time.
+      : await manifestOrFailure(pkg.packageDirectory,);
+    if ((loaded !== undefined) && (loaded.manifest === undefined))
+      failureReason = loaded.failure ?? 'recordings manifest could not be read';
     /**
      Manifest read for this package.
      */
-    const { manifest, } = loaded;
-    try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each package is built before its replays.
-      await buildPackageProgram({
-        manifest,
-        repositoryRoot,
-      },);
-    }
-    catch (error) {
-      /**
-       Build failure reason reported for every scenario in the package.
-       */
-      const reason = caughtValueText(error,);
-      for (const scenarioPath of pkg.scenarioPaths) {
-        results.push(unreplayableResult({
-          packagePath: pkg.packagePath,
-          scenarioPath,
-          castPath: committedCastPathOf(scenarioPath,),
-          reason,
-        },),);
+    const manifest = loaded?.manifest;
+    /**
+     Container paths of the command files this package stages.
+     */
+    let stagedCommandFiles: readonly string[] = [];
+    if (manifest !== undefined) {
+      try {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each package's staged command files are read before its replays.
+        stagedCommandFiles = await stagedCommandFilesOf({
+          manifest,
+          packageDirectory: pkg.packageDirectory,
+        },);
+        // oxlint-disable-next-line eslint/no-await-in-loop -- package builds run one after another because a build uses every processor.
+        await buildPackageProgram({
+          manifest,
+          repositoryRoot,
+          ...signal === undefined ? {} : { signal, },
+        },);
       }
-      continue;
+      catch (error) {
+        failureReason = caughtValueText(error,);
+      }
     }
     for (const scenarioPath of pkg.scenarioPaths) {
-      /**
-       Repository-relative path of the committed cast file.
-       */
-      const castPath = committedCastPathOf(scenarioPath,);
-      /**
-       Absolute scenario path.
-       */
-      const scenarioFilePath = resolve(
-        repositoryRoot,
-        scenarioPath,
-      );
-      /**
-       Absolute committed cast path.
-       */
-      const committedCastPath = resolve(
-        repositoryRoot,
-        castPath,
-      );
-      try {
-        /**
-         Validated scenario whose unordered lines guide the comparison.
-         */
-        // oxlint-disable-next-line eslint/no-await-in-loop -- each scenario is loaded before its replay.
-        const scenario = await loadScenarioFile(scenarioFilePath,);
-        /**
-         Committed cast text that the replay is compared with.
-         */
-        // oxlint-disable-next-line eslint/no-await-in-loop -- each recording is replayed one at a time.
-        const committedText = await readFile(
-          committedCastPath,
-          'utf8',
-        );
-        /**
-         Replayed cast text.
-         */
-        // oxlint-disable-next-line eslint/no-await-in-loop -- each recording is replayed one at a time.
-        const replayedText = await replayScenarioToCastText({
-          scenarioFilePath,
-          committedCastPath,
-          scenario,
-          cliExecutablePath: resolve(
-            pkg.packageDirectory,
-            manifest.entry,
-          ),
-          commandName: manifest.command,
-          ...manifest.aliases === undefined ? {} : { commandAliases: manifest.aliases, },
+      if (isVideoScenarioPath(scenarioPath,)) {
+        pendingResults.push(checkVideoScenarioSentences({
+          repositoryRoot,
+          scenarioPath,
+        },),);
+        continue;
+      }
+      if ((failureReason !== '') || (manifest === undefined)) {
+        pendingResults.push(Promise.resolve(
+          unreplayableResult({
+            packagePath: pkg.packagePath,
+            scenarioPath,
+            castPath: committedCastPathOf(scenarioPath,),
+            reason: failureReason === ''
+              ? 'recordings manifest could not be read'
+              : failureReason,
+          },),
+        ),);
+        continue;
+      }
+      pendingResults.push(limit({
+        fn: replayOneScenario,
+        args: [{
+          packagePath: pkg.packagePath,
+          packageDirectory: pkg.packageDirectory,
+          scenarioPath,
+          castPath: committedCastPathOf(scenarioPath,),
+          manifest,
+          repositoryRoot,
           recorderBundlePath: options.recorderBundlePath,
           ...options.stagingRoot === undefined ? {} : { stagingRoot: options.stagingRoot, },
           ...options.environment === undefined ? {} : { environment: options.environment, },
           ...options.scanOptions === undefined ? {} : { scanOptions: options.scanOptions, },
-          ...manifest.installInHome === undefined ? {} : { installInHome: manifest.installInHome, },
-        },);
-        /**
-         Masked comparison between committed and replayed casts.
-         */
-        const comparison = compareCasts({
-          left: committedText,
-          right: replayedText,
-          leftName: castPath,
-          rightName: `replay of ${castPath}`,
-          ...scenario.unorderedLines === undefined
-            ? {}
-            : { unorderedLines: scenario.unorderedLines, },
-          ...scenario.knownDefectLines === undefined
-            ? {}
-            : { knownDefectLines: scenario.knownDefectLines, },
-        },);
-        /**
-         Known-defect lines absent from the replay, reported without making
-         the recording outdated.
-         */
-        const { absentDefectLines, } = comparison;
-        if (comparison.equal) {
-          results.push({
-            kind: 'match',
-            packagePath: pkg.packagePath,
-            scenarioPath,
-            castPath,
-            ...absentDefectLines.length === 0
-              ? {}
-              : { absentDefectLines, },
-          },);
-          continue;
-        }
-        /**
-         First differing line reported for this recording.
-         */
-        const [difference,] = comparison.differences;
-        if (difference === undefined) {
-          throw new Error(
-            `comparison of ${castPath} reported a difference without a differing line`,
-          );
-        }
-        results.push({
-          kind: 'changed',
-          packagePath: pkg.packagePath,
-          scenarioPath,
-          castPath,
-          difference,
-          ...absentDefectLines.length === 0
-            ? {}
-            : { absentDefectLines, },
-        },);
-      }
-      catch (error) {
-        if (isMissingContainerRequirementError(error,)) {
-          results.push({
-            kind: 'missing-requirement',
-            packagePath: pkg.packagePath,
-            scenarioPath,
-            castPath,
-            requirementKind: error.requirementKind,
-            requirementName: error.requirementName,
-            reason: error.requirementDetail,
-          },);
-          continue;
-        }
-        results.push(unreplayableResult({
-          packagePath: pkg.packagePath,
-          scenarioPath,
-          castPath,
-          reason: caughtValueText(error,),
-        },),);
-      }
+          stagedCommandFiles,
+          ...signal === undefined ? {} : { signal, },
+        },],
+      },),);
     }
   }
-  return { results, };
-}
-
-/**
- Whether a report has any outdated or unreplayable recording.
-
- @param report - weekly check report
-
- @returns whether anything did not match
-
- @example
- ```ts
- const problems = replayReportHasProblems(report);
- ```
- */
-export function replayReportHasProblems(report: ReplayReport,): boolean {
-  return report.results
-    .some(function notMatched(result,): boolean {
-      return result.kind !== 'match';
-    },);
-}
-
-/**
- Formats one replay result for terminal output.
-
- @param result - one recorded result
-
- @returns one line naming the cast and its result
-
- @example
- ```ts
- console.log(describeReplayResult(result));
- ```
- */
-/**
- Formats known-defect lines absent from a replay for terminal output.
-
- @param absentDefectLines - declared defect lines seen fewer times on replay
-
- @returns note appended to the result line, or empty text when none are absent
- */
-function absentDefectLinesNote(
-  absentDefectLines: readonly DefectLineAbsence[],
-): string {
-  if (absentDefectLines.length === 0)
-    return '';
   /**
-   Rendered absence details joined into one note.
+   Results resolved in the fixed package and scenario order.
    */
-  const details = absentDefectLines
-    .map(function defectAbsenceDetail(absence,): string {
-      return `issue #${String(absence.issue)}, saw ${String(absence.presentInRight)} of at most ${String(absence.maxOccurrences)}: ${absence.text}`;
-    },)
-    .join('; ',);
-  return ` (known-defect line absent: ${details})`;
-}
-
-/**
- Formats one replay result for terminal output.
-
- @param result - one recorded result
-
- @returns one line naming the cast and its result
-
- @example
- ```ts
- console.log(describeReplayResult(result));
- ```
- */
-export function describeReplayResult(result: RecordingReplayResult,): string {
-  if (result.kind === 'match') {
-    return `match: ${result.castPath}${absentDefectLinesNote(result.absentDefectLines ?? [],)}`;
-  }
-  if (result.kind === 'changed') {
-    return `outdated: ${result.castPath} (package ${result.packagePath}; ${result.difference
-      .region} line ${String(result.difference
-        .line,)})${absentDefectLinesNote(result.absentDefectLines ?? [],)}`;
-  }
-  if (result.kind === 'missing-requirement') {
-    return `missing-requirement: ${result.castPath} (package ${result.packagePath}): ${result.requirementKind} ${result.requirementName} is missing: ${result.reason}`;
-  }
-  return `unreplayable: ${result.castPath} (package ${result.packagePath}): ${result.reason}`;
+  const results = await Promise.all(pendingResults,);
+  return { results, };
 }

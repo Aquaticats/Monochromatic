@@ -13,6 +13,17 @@
 //! export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [ ... ];
 //! ```
 
+/// Import the shell word quoter.
+/// What:
+///     `shell_quote` wraps a text in single quotes and turns each inner single quote into `'\''`,
+///     so a shell reads the text as one word.
+/// Why:
+///     `arm_command_line` quotes the package name and test filter it puts into each arm's nextest command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from '../bin/mvm-guest-command-line.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 
 // What: `PACKAGE_NAME` is the Cargo package name nextest prints before the binary name.
@@ -22,6 +33,17 @@ use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 // ```ts
 // const PACKAGE = 'monochromatic-git-policy-cli';
 // ```
+/// What:
+///     `const PACKAGE_NAME: &str` is `monochromatic-git-policy-cli`,
+///     the Cargo package name nextest prints before the binary name on a status line.
+/// Why:
+///     `suite_of` and `arm_command_line` build the suite and filter names from it,
+///     because the library suite has no binary suffix and the native binary suite carries one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PACKAGE = 'monochromatic-git-policy-cli';
+/// ```
 pub const PACKAGE_NAME: &str = "monochromatic-git-policy-cli";
 
 // What: `RemovalLineageBinary` names the two nextest targets the driver runs.
@@ -31,6 +53,17 @@ pub const PACKAGE_NAME: &str = "monochromatic-git-policy-cli";
 // ```ts
 // type RemovalLineageBinary = 'lib' | 'native_binary';
 // ```
+/// What:
+///     `enum RemovalLineageBinary` names the two nextest targets the driver runs:
+///     the library suite `Lib` holding six arms,
+///     and the `NativeBinary` integration target holding the refusal arm.
+/// Why:
+///     One typed pair keeps each arm's owning suite and the command line that runs it together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RemovalLineageBinary = 'lib' | 'native_binary';
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RemovalLineageBinary {
     /// The crate's own library tests.
@@ -39,6 +72,18 @@ pub enum RemovalLineageBinary {
     NativeBinary,
 }
 
+/// What:
+///     `impl RemovalLineageBinary` gives the binary enum its `word` method,
+///     which answers the nextest target spelling `lib` or `native_binary` used in status lines and command lines.
+/// Why:
+///     The suite naming,
+///     the filtersets and the CLI words all compare against that one spelling,
+///     where the native binary target appears as a suffix after `::`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// binary; // 'lib' or 'native_binary'
+/// ```
 impl RemovalLineageBinary {
     // What: `word` returns the nextest target spelling used in status lines.
     // Why: The native binary target appears as a suffix after `::`.
@@ -47,6 +92,17 @@ impl RemovalLineageBinary {
     // ```ts
     // binary; // 'lib' or 'native_binary'
     // ```
+/// What:
+///     `fn word(self) -> &'static str` answers the nextest target spelling of this variant:
+///     `lib` for `Lib` and `native_binary` for `NativeBinary`.
+/// Why:
+///     Those are the words nextest prints in a suite name and the driver passes on its command line,
+///     so one match decides both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return this; // 'lib' | 'native_binary'
+/// ```
     pub fn word(self) -> &'static str {
         // Match each target to the spelling nextest uses.
         // Why: Suite names and CLI words are compared from this one spelling.
@@ -69,6 +125,19 @@ impl RemovalLineageBinary {
 // ```ts
 // type RemovalLineageArm = { binary: RemovalLineageBinary; test: string; lines: readonly string[] };
 // ```
+/// What:
+///     `struct RemovalLineageArm` describes one nextest test and the lines it prints:
+///     its owning binary,
+///     its module path and function name,
+///     and the claim lines it prints when it performs its work.
+/// Why:
+///     A missing line or a failed status must name the arm in the table's order,
+///     so the driver's log check and the guest script read one record per arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RemovalLineageArm = { binary: RemovalLineageBinary; test: string; lines: readonly string[] };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RemovalLineageArm {
     /// The nextest target holding this test.
@@ -86,6 +155,18 @@ pub struct RemovalLineageArm {
 // ```ts
 // const ARM_SOURCE = [ ... ] as const;
 // ```
+/// What:
+///     `type ArmSource` is one arm as borrowed compile-time parts:
+///     a binary tag,
+///     a test name text and a borrowed claim-line list.
+/// Why:
+///     The arm table is a compile-time constant while `removal_lineage_arms` hands callers owned records,
+///     so the source form avoids allocating at start-up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ARM_SOURCE = [ ... ] as const;
+/// ```
 type ArmSource = (
     RemovalLineageBinary,
     &'static str,
@@ -99,6 +180,19 @@ type ArmSource = (
 // ```ts
 // const REMOVAL_LINEAGE_ARMS = [ ... ];
 // ```
+/// What:
+///     `const ARM_SOURCES: [ArmSource; 7]` lists the seven arms as borrowed parts in the order the driver runs them:
+///     six library arms and the one native-binary refusal arm,
+///     each with its test name and claim lines.
+/// Why:
+///     The table order decides the filtersets,
+///     the markers and the order of a multi-arm refusal,
+///     and the seven is the table's own entry count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REMOVAL_LINEAGE_ARMS = [ ... ];
+/// ```
 const ARM_SOURCES: [ArmSource; 7] = [
     (
         RemovalLineageBinary::Lib,

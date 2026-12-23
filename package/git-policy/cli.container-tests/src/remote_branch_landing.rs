@@ -30,10 +30,17 @@ use crate::guest_options_bounds::LOG_FILE_MODE;
 use crate::remote_branch_mask::mask_machine_text;
 /// Import filesystem writing and directories.
 use std::fs;
+/// Import `OpenOptions` to create each landing call's masked log file.
 use std::fs::OpenOptions;
+/// Import the `Write` trait:
+/// the landing command's masked output is written through its `write_all` method.
 use std::io::Write;
+/// Import the Unix extension that sets the masked log file's shared log mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
+/// Import the borrowed path type the landing command candidates are checked as.
 use std::path::Path;
+/// Import the owned path type:
+/// the landing command words are built from the candidate paths joined onto the repository root.
 use std::path::PathBuf;
 
 /// Candidate source files of the landing command under the repository root.
@@ -118,7 +125,7 @@ pub fn run_landing_calls(
     let mut statuses: Vec<i32> = Vec::new();
     for entry in land_entries {
         // What: `land_settings_path` resolves the entry beside the settings file.
-        // Why:  the landing command receives the absolute path as its last word.
+        // Why:  the landing command reads that file from its standard input.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -155,7 +162,6 @@ pub fn run_landing_calls(
         for word in &landing_command[1..] {
             args.push(word.clone());
         }
-        args.push(land_settings_path.clone());
         // What: `request` is the bounded landing command request.
         // Why:  the command seam keeps program, arguments and working folder typed.
         //
@@ -166,6 +172,7 @@ pub fn run_landing_calls(
         let request = LandingCommandRequest {
             program,
             args,
+            settings_path: land_settings_path.clone(),
             cwd: repository_root.to_owned(),
             environment: environment.clone(),
         };

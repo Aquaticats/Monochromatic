@@ -2,7 +2,8 @@
 
 //! What:
 //! Tests what the Python version reader returns against Starship 1.28.0's rules:
-//! the `python`, `python3` and `python2` fallback order,
+//! the `python`,
+//! `python3` and `python2` fallback order,
 //! stdout and stderr output handling,
 //! a failing command's fallback,
 //! and the virtual environment name from `VIRTUAL_ENV` and `pyvenv.cfg`.
@@ -49,7 +50,8 @@ use async_prompt::reading_the_tool_versions_of_rust_python_and_java::running_a_t
 /// What:
 /// `MachineThePromptRunsOn` holds the snapshot's variables and file-tree root.
 /// Why:
-/// Virtual-environment tests give a snapshot with `VIRTUAL_ENV`, and command tests give one with `PATH`.
+/// Virtual-environment tests give a snapshot with `VIRTUAL_ENV`,
+/// and command tests give one with `PATH`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,7 +88,9 @@ use std::path::{
 
 /// Import the shared fixtures.
 /// What:
-/// The helpers make disposable folders, stand-in programs, snapshots and shell-quoted text.
+/// The helpers make disposable folders,
+/// stand-in programs,
+/// snapshots and shell-quoted text.
 /// Why:
 /// Each test builds its own fixture and never touches this machine's real environment.
 ///
@@ -185,7 +189,8 @@ fn read_python_with(
     return read_python_tool_version(work, &machine, &commands);
 }
 
-/// The first command that succeeds supplies the version, and later commands do not run.
+/// The first command that succeeds supplies the version,
+/// and later commands do not run.
 #[test]
 fn the_first_successful_command_supplies_the_version() {
     let fixture: DisposableFolder = scratch("python-first-success");
@@ -205,7 +210,8 @@ fn the_first_successful_command_supplies_the_version() {
     assert_eq!(read_file(&log), "python\n");
 }
 
-/// A missing `python` falls through to `python3`, and a missing `python3` to `python2`.
+/// A missing `python` falls through to `python3`,
+/// and a missing `python3` to `python2`.
 #[test]
 fn missing_commands_fall_through_in_order() {
     let fixture: DisposableFolder = scratch("python-fallthrough");
@@ -288,7 +294,8 @@ fn a_malformed_successful_output_does_not_try_the_next_command() {
     assert_eq!(read_file(&log), "python\n");
 }
 
-/// Non-UTF-8 output counts as a failed run, so the next command is tried.
+/// Non-UTF-8 output counts as a failed run,
+/// so the next command is tried.
 #[test]
 fn non_utf8_output_falls_through_to_the_next_command() {
     let fixture: DisposableFolder = scratch("python-invalid-utf8");
@@ -342,7 +349,8 @@ fn an_unset_virtual_env_gives_no_virtual_environment() {
     assert_eq!(answer.virtual_environment, None);
 }
 
-/// Without `pyvenv.cfg`, the virtual environment's own folder name is shown.
+/// Without `pyvenv.cfg`,
+/// the virtual environment's own folder name is shown.
 #[test]
 fn the_virtual_environment_folder_name_is_the_fallback() {
     let fixture: DisposableFolder = scratch("python-venv-folder-name");

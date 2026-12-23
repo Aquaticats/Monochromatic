@@ -27,6 +27,9 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  isAbortSignalAborted,
+} from './abort-signal-state.ts';
+import {
   environmentWithoutGithubToken,
 } from './child-environment.ts';
 import {
@@ -40,7 +43,11 @@ import {
 } from './environment-arguments.ts';
 import {
   RecordingEnvironmentError,
+  RecordingInterruptedError,
 } from './errors.ts';
+import {
+  watchChildForInterruption,
+} from './interruptible-child-process.ts';
 import {
   stageInstalledHomePackage,
 } from './installed-home-package.ts';
@@ -53,9 +60,12 @@ import {
 } from './staged-command-names.ts';
 
 /**
- Hexadecimal digits in a SHA-256 image digest.
+ Time a podman child gets to exit after SIGTERM before SIGKILL follows.
+
+ The interruption test on 2026-12-22 saw the podman client exit on SIGTERM
+ before its container removal ran; this grace bounds a client that hangs.
  */
-const SHA256_HEX_LENGTH = 64;
+const PODMAN_STOP_GRACE_MS = 5_000;
 
 /**
  Process result of one Podman command.
@@ -86,10 +96,17 @@ export type ProcessResult = {
 export async function runPodman({
   args,
   podmanProgram = 'podman',
+  signal,
 }: {
   readonly args: readonly string[];
   readonly podmanProgram?: string;
+  readonly signal?: AbortSignal;
 },): Promise<ProcessResult> {
+  if (isAbortSignalAborted(signal,)) {
+    throw new RecordingInterruptedError(
+      `${podmanProgram} was not started because the recording was interrupted`,
+    );
+  }
   /**
    Output chunks collected from both streams.
    */
@@ -139,9 +156,18 @@ export async function runPodman({
         .push(chunk,);
     },
     );
+  /**
+   Interruption watch stopping this podman child when its abort signal fires.
+   */
+  const interruption = watchChildForInterruption({
+    child,
+    graceMs: PODMAN_STOP_GRACE_MS,
+    ...signal === undefined ? {} : { signal, },
+  },);
   child.once(
     'error',
     function onError(error: unknown,): void {
+      interruption.dispose();
       outcome.reject(
         new RecordingEnvironmentError(
           `cannot start ${podmanProgram}: ${caughtValueText(error,)}`,
@@ -153,9 +179,18 @@ export async function runPodman({
     'close',
     function onClose(
       code,
-      signal,
+      signalName,
     ): void {
-      if ((code === null) && (signal === null)) {
+      interruption.dispose();
+      if (interruption.interrupted()) {
+        outcome.reject(
+          new RecordingInterruptedError(
+            `${podmanProgram} was stopped because the recording was interrupted`,
+          ),
+        );
+        return;
+      }
+      if ((code === null) && (signalName === null)) {
         outcome.reject(
           new RecordingEnvironmentError(`${podmanProgram} ended without a status`,),
         );
@@ -163,7 +198,7 @@ export async function runPodman({
       }
       outcome.resolve({
         code: code ?? (-1),
-        signal: signal ?? '',
+        signal: signalName ?? '',
       },);
     },
   );
@@ -178,73 +213,6 @@ export async function runPodman({
     stderr: chunks.stderr
       .join('',),
   };
-}
-
-/**
- Resolves the image's digest-qualified reference for the cast header.
-
- @param image - image name or reference
-
- @returns `<image>@sha256:<digest>`
-
- @throws RecordingEnvironmentError when the image is missing or not inspectable
-
- @example
- ```ts
- const reference = await resolveImageReference(DEFAULT_RECORDING_IMAGE);
- ```
- */
-export async function resolveImageReference(image: string,): Promise<string> {
-  /**
-   Result of inspecting the image.
-   */
-  const result = await runPodman({
-    args: [
-      'image',
-      'inspect',
-      '--format',
-      '{{.Id}}',
-      image,
-    ],
-  },);
-  if (result.code !== 0) {
-    /**
-     Diagnostic text from the failed image inspection.
-     */
-    const detail = result.stderr
-      .trim()
-      || result.stdout
-        .trim();
-    throw new RecordingEnvironmentError(
-      `cannot inspect recording image ${image}: ${detail}. Build it with pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build`,
-    );
-  }
-  /**
-   Raw image id reported by Podman, with or without the sha256 prefix.
-   */
-  const rawDigest = result.stdout
-    .trim();
-  /**
-   Hexadecimal digest portion of the image id.
-   */
-  const hexDigest = rawDigest.startsWith('sha256:',)
-    ? rawDigest.slice('sha256:'.length,)
-    : rawDigest;
-  /**
-   Whether the digest is exactly one lowercase hexadecimal SHA-256 value.
-   */
-  const isHexDigest = (hexDigest.length === SHA256_HEX_LENGTH)
-    && hexDigest.split('',)
-      .every(function isHex(character,): boolean {
-        return ((character >= '0') && (character <= '9'))
-          || ((character >= 'a') && (character <= 'f'));
-      },);
-  if (!isHexDigest) {
-    throw new RecordingEnvironmentError(
-      `recording image ${image} reported an unexpected image id: ${rawDigest}`,
-    );
-  }
-  return `${image}@sha256:${hexDigest}`;
 }
 
 /**
@@ -377,6 +345,7 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
     await stageInstalledHomePackage({
       cliExecutablePath: request.cliExecutablePath,
       inputDirectory,
+      ...request.stagePackageSource === undefined ? {} : { stagePackageSource: request.stagePackageSource, },
     },);
   }
   else {

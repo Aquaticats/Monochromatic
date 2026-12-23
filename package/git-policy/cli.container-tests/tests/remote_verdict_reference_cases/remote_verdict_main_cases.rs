@@ -50,7 +50,8 @@ fn replay_main_refusal(input: &Value, expected: &Value) {
 }
 
 
-/// Replay one main case, answering whether it was handled.
+/// Replay one main case,
+/// answering whether it was handled.
 pub fn replay(
     group: &str,
     operation: &str,

@@ -8,8 +8,7 @@ The owner has not accepted the Rust port or these fixtures.
 
 ## Boundary
 
-These files are the durable oracle for the TypeScript read paths the live
-observation reader adapts:
+These files are the durable oracle for the TypeScript read paths the live observation reader adapts:
 
 - `package/git-policy/cli/e2e/git-read-fixture.ts`
 - `package/git-policy/cli/e2e/observation-fixture.ts`
@@ -44,8 +43,7 @@ not here.
 No live checkout,
 service,
 network or real user state is used.
-Every Git command runs in a disposable fixture under the capture run's scratch tree
-with its own `HOME`,
+Every Git command runs in a disposable fixture under the capture run's scratch tree with its own `HOME`,
 isolated `XDG_CONFIG_HOME` and `XDG_RUNTIME_DIR`,
 `GIT_CONFIG_NOSYSTEM=1`,
 `LANG=C`,
@@ -54,8 +52,7 @@ no session bus address and plain real Git at `/usr/bin/git`.
 
 ## Captured revision
 
-Captured from the checked-out tree at
-`b10f477d443beeb6f903828f4caeb265ba246aed`.
+Captured from the checked-out tree at `b10f477d443beeb6f903828f4caeb265ba246aed`.
 The last changes to the captured TypeScript files are:
 
 - `git-read-fixture.ts`:

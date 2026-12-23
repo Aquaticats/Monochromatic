@@ -103,6 +103,20 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
+/// The scan root's handler makes of every mount namespace,
+/// so this arm files the answer the report reads.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
+    HolderScan,
+    HolderScanRequest,
+    scan_holders,
+    the_machines_own_root,
+};
+/// Where a scan reads the machine's processes.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::holder_scan_mode::PROC_ROOT;
+/// The file root's handler leaves its scan in.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+/// The time a filed scan carries.
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use std::path::{
     Path,
     PathBuf,
@@ -282,7 +296,7 @@ fn recorded_of(
     let (clone_guid, clone_createtxg) = fixture.identity(clone.as_str());
     let (origin_dataset_guid, _) = fixture.identity(fixture.checkout().as_str());
     let (origin_snapshot_guid, origin_snapshot_createtxg) = fixture.identity(origin);
-    let (pool_guid, _) = fixture.identity(fixture.pool.as_str());
+    let pool_guid: u64 = fixture.pool_guid();
     return RecordedBinding {
         slot: String::from(slot),
         slot_path: slot_path(fixture, slot),
@@ -607,6 +621,44 @@ fn hold_the_clone(
         .expect("the guest starts `unshare`");
 }
 
+/// What:
+///  Scan every mount namespace for one slot's clone,
+///  and file the answer where root's handler files it.
+/// Why:
+///  The report reads holders from that file alone,
+///  and no handler runs in this guest.
+///  The handler scans from a namespace of its own,
+///  so this scan names no namespace as the scanner's:
+///  the arm's own mounts are then holders,
+///  as they are for the handler.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fileARootScan(fixture: LivePoolFixture, slot: string): void
+/// ```
+fn file_a_root_scan(
+    fixture: &LivePoolFixture,
+    slot: &str,
+) {
+    let clone: String = clone_of(fixture, slot);
+    let (guid, _) = fixture.identity(clone.as_str());
+    // The stopped slot's plan names this nonce, and its report refuses a scan
+    // that answers another request.
+    let nonce: RequestNonce = RequestNonce::parse(NONCE).expect("the arm's nonce");
+    let scan: HolderScan = scan_holders(&HolderScanRequest {
+        proc_root: Path::new(PROC_ROOT),
+        source: clone.as_str(),
+        own_namespace: None,
+        readers_root: the_machines_own_root(),
+        dataset: a_guid(guid),
+        nonce: &nonce,
+        time: now_iso(),
+    });
+    ScanFile::live()
+        .publish_the_scan_file(&scan)
+        .expect("the scan is filed where root's handler files it");
+}
+
 //endregion
 
 //region The arm
@@ -630,6 +682,10 @@ fn zfs_doctor_clone_facts_guest() {
             caller_task: std::process::id(),
             owed_plan_guid: None,
         };
+        if *slot == THE_UNMOUNTED {
+            the_unscanned(&gather_clone_facts(&request, &reads));
+        }
+        file_a_root_scan(&fixture, slot);
         let facts: CloneFacts = gather_clone_facts(&request, &reads);
         assert_eq!(
             facts.state.readings.slot, *slot,
@@ -699,6 +755,25 @@ fn the_mounted(
     println!("CLONE-FACTS-GUEST mounted-clone-passes");
 }
 
+/// What:
+///  A clone root has filed no scan for has unknown holders.
+/// Why:
+///  Nothing mounts this clone,
+///  so an answer of no holder would look right while resting on nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theUnscanned(facts: CloneFacts): void
+/// ```
+fn the_unscanned(facts: &CloneFacts) {
+    let holders: CheckOutcome = check_holders(&facts.holders);
+    assert!(
+        matches!(holders, CheckOutcome::Unknown { .. }),
+        "no scan stands for it: {holders:?}"
+    );
+    println!("CLONE-FACTS-GUEST unscanned-clone-is-unknown");
+}
+
 /// The clone nothing has mounted passes and answers no holder.
 fn the_unmounted(facts: &CloneFacts) {
     let state: CheckOutcome = check_clone_state(&facts.state);
@@ -719,8 +794,8 @@ fn the_unmounted(facts: &CloneFacts) {
 }
 
 /// The clone a removal staged under the cache is a staging finding,
-/// and its mount is the caller's own,
-/// so the blocked line names it.
+/// and its mount stands in this arm's own namespace,
+/// so the holders line names that namespace.
 fn the_staged(
     fixture: &LivePoolFixture,
     facts: &CloneFacts,
@@ -747,10 +822,10 @@ fn the_staged(
         ..
     } = &holders
     else {
-        panic!("this process holds the staged clone: {holders:?}");
+        panic!("this namespace holds the staged clone: {holders:?}");
     };
     assert!(
-        held.contains(std::process::id().to_string().as_str()),
+        held.contains(a_namespace_of_this_process().as_str()),
         "{held}"
     );
     println!("CLONE-FACTS-GUEST staged-clone-is-a-staging-finding");
@@ -818,6 +893,7 @@ fn the_held(fixture: &LivePoolFixture) {
     let mut waited: u32 = 0;
     let mut last: CloneFacts = gather_clone_facts(&request, &reads);
     while waited < 600 {
+        file_a_root_scan(fixture, THE_HELD);
         let facts: CloneFacts = gather_clone_facts(&request, &reads);
         if let Some(held) = facts
             .holders

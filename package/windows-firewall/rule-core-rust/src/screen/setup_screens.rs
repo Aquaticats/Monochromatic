@@ -136,6 +136,11 @@ pub fn setup_step_label(step: &SetupStep) -> String {
         } => {
             return "take over the folders and programs of the older wfwc".to_string();
         }
+        SetupStep::PutOlderBack {
+            ..
+        } => {
+            return "finish putting the older version back".to_string();
+        }
         SetupStep::RegisterInstalledApp => {
             return "put wfwc in Installed apps in Windows settings".to_string();
         }

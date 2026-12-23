@@ -17,8 +17,7 @@
 /// What:
 ///     `claim_settlement_fixture`,
 /// `scratch_directory`,
-/// `scenario_repository` and the typed case records
-///     carry the committed TypeScript oracle into these tests.
+/// `scenario_repository` and the typed case records carry the committed TypeScript oracle into these tests.
 /// Why:
 ///     Tests replay the captured bytes instead of rebuilding untyped JSON expectations.
 ///

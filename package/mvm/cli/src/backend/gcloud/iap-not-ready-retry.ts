@@ -6,8 +6,11 @@
  has not finished starting, and `4003` as a backend connection the firewall or a
  not-yet-listening service refuses; the Google Cloud SDK raises both from
  `googlecloudsdk.api_lib.compute.iap_tunnel_websocket.py:557-570` before an SSH
- session exists. Any other failure is the command's own or SSH's own and is
- returned at once with its words.
+ session exists. SSH itself says `Connection to UNKNOWN port 65535 timed out`
+ when the tunnel stood and the server's greeting did not come within
+ `ConnectTimeout`, which happened from an overloaded workstation on 2026-12-23;
+ no command has started then either. Any other failure is the command's own or
+ SSH's own and is returned at once with its words.
 
  @module
  */
@@ -30,13 +33,17 @@ import {
 //region Constants
 
 /**
- Lower-cased parts of an IAP answer that say the instance is not yet reachable
- through a new tunnel: `4047: 'Failed to lookup instance'` and `4003: 'failed
- to connect to backend'`.
+ Lower-cased parts of an answer that say no command has started on the
+ instance: `4047: 'Failed to lookup instance'` and `4003: 'failed to connect to
+ backend'` from IAP, and SSH's own words for a greeting that did not come
+ through the tunnel. SSH names `UNKNOWN port 65535` only for a connection
+ through a proxy command such as gcloud's tunnel, so an `ssh` the caller's own
+ command runs on the machine does not match and is never run twice.
  */
 const IAP_NOT_READY_MARKERS: readonly string[] = [
   'failed to lookup instance',
   'failed to connect to backend',
+  'connection to unknown port 65535 timed out',
 ];
 
 /**
@@ -49,12 +56,12 @@ const l = tagged({ tag: 'mvm', },);
 //region Retrying
 
 /**
- Whether one failed SSH or SCP answer is IAP saying the fresh instance is not
- yet ready for a tunnel.
+ Whether one failed SSH or SCP answer says that no command has started, because
+ IAP or the instance behind the tunnel did not answer yet.
 
  @param said - command words, lower-cased
 
- @returns whether one of the two IAP not-ready markers stands in `said`
+ @returns whether one of the not-ready markers stands in `said`
 
  @example
  ```ts

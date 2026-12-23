@@ -12,9 +12,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function isElevated(): boolean
-//! export function launchElevated(action: ElevatedAction): Result<ElevatedResult, string>
+//! export function launchElevated(action: ElevatedAction): Result<ElevatedResult, RaisedError>
 //! export function launchSetupSession(steps: SetupStep[]): SetupSessionStart
-//! export function sendChange(session: RaisedSetup, change: ConfirmedChange): Result<ElevatedResult, string>
+//! export function sendChange(session: RaisedSetup, change: ConfirmedChange): Result<ElevatedResult, RaisedError>
 //! export function stop(session: RaisedSetup): void
 //! ```
 
@@ -57,6 +57,55 @@ use crate::environment::{
 /// export { applyConfirmedChange } from './elevation_apply.ts';
 /// ```
 pub use crate::win::elevation_apply::apply_confirmed_change;
+/// What:
+///     `LaunchProcessFailure` is why opening the raised copy stopped.
+/// Why:
+///     The typed cancellation and failure travel to the caller without message text checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LaunchProcessFailure } from './elevation_launch.ts';
+/// ```
+use crate::win::elevation_launch::LaunchProcessFailure;
+/// What:
+///     `ConnectFailure` is why waiting for the raised copy stopped.
+/// Why:
+///     Opening the raised part maps a lost raised process to no answer without reading error words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConnectFailure } from './elevation_pipe_io.ts';
+/// ```
+use crate::win::elevation_pipe_io::ConnectFailure;
+/// What:
+///     `RaisedError` is why talking to the raised copy stopped:
+///     cancelled,
+///     no answer,
+///     or a plain failure message.
+/// Why:
+///     Callers choose no-answer,
+///     cancelled and failed screens from this value instead of error words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RaisedError =
+///   | { kind: 'cancelled' }
+///   | { kind: 'no_answer' }
+///   | { kind: 'failed'; message: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RaisedError {
+    /// Windows' permission window was answered No.
+    Cancelled,
+    /// The raised part closed its pipe without sending an answer.
+    NoAnswer,
+    /// The raised part sent an unreadable answer or could not be reached.
+    Failed(
+        /// What failed.
+        String,
+    ),
+}
+
 /// What:
 ///     `crate::win::elevation_pipe::{ accept_client, create_server_pipe, random_pipe_name, wait_for_process_exit }`
 ///     create the private pipe and accept only the raised process.
@@ -217,7 +266,7 @@ pub struct RaisedSetup {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OpenStart = { kind: 'opened'; session: RaisedSetup } | { kind: 'cancelled' } | { kind: 'failed'; message: string };
+/// type OpenStart = { kind: 'opened'; session: RaisedSetup } | { kind: 'cancelled' } | { kind: 'no_answer' } | { kind: 'failed'; message: string };
 /// ```
 pub(super) enum OpenStart {
     /// The raised part connected and the action was sent.
@@ -227,6 +276,8 @@ pub(super) enum OpenStart {
     ),
     /// Windows' permission window was answered No.
     Cancelled,
+    /// The raised part ended before it answered on the pipe.
+    NoAnswer,
     /// The pipe or the raised part failed before the action went out.
     Failed(
         /// What failed.
@@ -260,16 +311,19 @@ fn write_message(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readMessage(stream: PipeStream): Result<ElevatedResult, string>
+/// function readMessage(stream: PipeStream): Result<ElevatedResult, RaisedError>
 /// ```
-pub(super) fn read_message(stream: &mut PipeStream) -> Result<ElevatedResult, String> {
-    let bytes: Vec<u8> =
-        read_frame(stream).map_err(|_| return "the raised part did not answer".to_string())?;
+pub(super) fn read_message(stream: &mut PipeStream) -> Result<ElevatedResult, RaisedError> {
+    let bytes: Vec<u8> = read_frame(stream).map_err(|_| return RaisedError::NoAnswer)?;
     let text: String = String::from_utf8(bytes).map_err(|_| {
-        return "the raised part sent an answer this command cannot read".to_string();
+        return RaisedError::Failed(
+            "the raised part sent an answer this command cannot read".to_string(),
+        );
     })?;
     return decode_elevated_result(text.as_str()).ok_or_else(|| {
-        return "the raised part sent an answer this command cannot read".to_string();
+        return RaisedError::Failed(
+            "the raised part sent an answer this command cannot read".to_string(),
+        );
     });
 }
 
@@ -331,16 +385,16 @@ pub(super) fn open_raised(action: &ElevatedAction) -> OpenStart {
     let process: HANDLE = match crate::win::elevation_launch::launch_process(name.as_str(), server)
     {
         Ok(value) => value,
-        Err(message) => {
-            if message == "cancelled" {
-                return OpenStart::Cancelled;
-            }
-            return OpenStart::Failed(message);
-        }
+        Err(LaunchProcessFailure::Cancelled) => return OpenStart::Cancelled,
+        Err(LaunchProcessFailure::Failed(message)) => return OpenStart::Failed(message),
     };
     let stream: PipeStream = match accept_client(server, process) {
         Ok(value) => value,
-        Err(message) => {
+        Err(ConnectFailure::NoAnswer) => {
+            close_process(process);
+            return OpenStart::NoAnswer;
+        }
+        Err(ConnectFailure::Failed(message)) => {
             close_process(process);
             return OpenStart::Failed(message);
         }
@@ -365,20 +419,20 @@ pub(super) fn open_raised(action: &ElevatedAction) -> OpenStart {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sendChange(session: RaisedSetup, change: ConfirmedChange): Result<ElevatedResult, string>
+/// function sendChange(session: RaisedSetup, change: ConfirmedChange): Result<ElevatedResult, RaisedError>
 /// ```
 pub fn send_change(
     mut session: RaisedSetup,
     change: &ConfirmedChange,
-) -> Result<ElevatedResult, String> {
+) -> Result<ElevatedResult, RaisedError> {
     let action: ElevatedAction = ElevatedAction::Change {
         change: Box::new(change.clone()),
     };
     if let Err(message) = write_message(&mut session.stream, &action) {
         finish_session(session);
-        return Err(message);
+        return Err(RaisedError::Failed(message));
     }
-    let answer: Result<ElevatedResult, String> = read_message(&mut session.stream);
+    let answer: Result<ElevatedResult, RaisedError> = read_message(&mut session.stream);
     finish_session(session);
     return answer;
 }
@@ -406,19 +460,20 @@ pub fn stop(mut session: RaisedSetup) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function launchElevated(action: ElevatedAction): Result<ElevatedResult, string>
+/// function launchElevated(action: ElevatedAction): Result<ElevatedResult, RaisedError>
 /// ```
-pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String> {
+pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, RaisedError> {
     // `match` connects and reads one answer, closing the session on every path.
     return match open_raised(action) {
         OpenStart::Opened(mut session) => {
             // `read_message` reads the one answer for a change or uninstall.
-            let result: Result<ElevatedResult, String> = read_message(&mut session.stream);
+            let result: Result<ElevatedResult, RaisedError> = read_message(&mut session.stream);
             finish_session(session);
             return result;
         }
-        OpenStart::Cancelled => Err("cancelled".to_string()),
-        OpenStart::Failed(message) => Err(message),
+        OpenStart::Cancelled => Err(RaisedError::Cancelled),
+        OpenStart::NoAnswer => Err(RaisedError::NoAnswer),
+        OpenStart::Failed(message) => Err(RaisedError::Failed(message)),
     };
 }
 
@@ -431,9 +486,9 @@ pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function launchUninstall(keepDecisions: boolean): Result<ElevatedResult, string>
+/// function launchUninstall(keepDecisions: boolean): Result<ElevatedResult, RaisedError>
 /// ```
-pub fn launch_uninstall(keep_decisions: bool) -> Result<ElevatedResult, String> {
+pub fn launch_uninstall(keep_decisions: bool) -> Result<ElevatedResult, RaisedError> {
     let action: ElevatedAction = ElevatedAction::Uninstall {
         keep_decisions,
     };
@@ -463,13 +518,9 @@ pub fn launch_for_change(change: &ConfirmedChange) -> ChangeAnswer {
                 reason: "the raised part gave an answer for another action".to_string(),
             };
         }
-        Err(message) => {
-            if message == "cancelled" {
-                return ChangeAnswer::PermissionDenied;
-            }
-            if message.contains("did not answer") {
-                return ChangeAnswer::NoAnswer;
-            }
+        Err(RaisedError::Cancelled) => return ChangeAnswer::PermissionDenied,
+        Err(RaisedError::NoAnswer) => return ChangeAnswer::NoAnswer,
+        Err(RaisedError::Failed(message)) => {
             return ChangeAnswer::Refused {
                 reason: message,
             };

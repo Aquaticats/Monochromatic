@@ -74,7 +74,7 @@ The run's own log names are `step7-pool.log`,
 - `prepare` checks the guest runs the plan's kernel release,
   stops and masks the image's unattended-upgrade services and timers,
   waits for the `dpkg` lock they may still hold,
-  installs the packages and the guest's Ubuntu headers package only where its archive carries one,
+  installs only missing packages and the guest's Ubuntu headers package only where its archive carries one,
   builds the running release's kernel headers from kernel.org's tarball when the guest has no Ubuntu headers or the kernel exposes no BTF,
   makes a read-only module directory writable with a tmpfs,
   gives OpenZFS configure an empty `Module.symvers` and the `fs/block_dev.c` link kernel 6.18 moved to `block/bdev.c`,
@@ -83,14 +83,17 @@ The run's own log names are `step7-pool.log`,
   loads that module (see "`prepare` in a guest that is already prepared"),
   gives `/dev/zfs` mode `0666` for the delegated account,
   creates the two BTF files the layout check reads where the kernel exposes no BTF,
-  and installs Rust and `cargo-nextest`.
+  and uses the mvm dev-tools image's Rust and `cargo-nextest` when its manifest names the recipe's releases,
+  otherwise installs them.
   Its downloads are checked against the sha256 in this
   recipe (`zfs-2.4.4.tar.gz` against OpenZFS's signed `sha256.asc`,
   `rustup-init` against the digest of the rustup release the recipe pins,
   and the kernel.org tarball against the release's digest in `sha256sums.asc`).
-  `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit`
-  runs its stand-in check,
-  `e2e/prepare-the-ubuntu-guest.check.ts`.
+  `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit` runs its stand-in check,
+  `e2e/prepare-the-ubuntu-guest.check.ts`,
+  which covers matching,
+  other-release and absent markers
+  and both root and account builds.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
   Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases).
@@ -463,16 +466,26 @@ plus the file name of a guest driver:
 - `mount-git-worktree-clone-datasets-guest.ts`
 - `zfs-step-22-measurements-guest.ts`
 
-Each of those drivers is in `package/git-policy/cli/e2e/`.
+Each of those drivers was a TypeScript file in `package/git-policy/cli/e2e/` at that time;
+their work is in Rust programs now,
+the tasks `//package/git-policy/cli:e2e.start-probe`,
+`//package/git-policy/cli:e2e.settling-command`,
+`//package/git-policy/cli:e2e.removal-lineage-proof`,
+`//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets` and
+`//package/git-policy/cli:e2e.zfs-step-22-measurements`,
+and the driver sources are `package/git-policy/cli.e2e/src/bin/check_guest_start_probe.rs`,
+`package/git-policy/cli.e2e/src/bin/check_guest_settling.rs`,
+`package/git-policy/cli.e2e/src/bin/check_guest_removal_lineage.rs`,
+`package/git-policy/cli.e2e/src/bin/check_guest_adoption.rs` and
+`package/git-policy/cli.e2e/src/bin/measure_guest_zfs_step_22.rs`.
 The sixth is `stand-in-failing-build`,
 which names no file of that folder.
 No check of this package names a machine after any of them,
 and the word `stand-in` appears in no `BUILD` file of this repository but this one,
 in a comment.
 So the round that made them drove those drivers,
-whose host side of a guest's shared folder is a join on `homedir()`
-(`package/git-policy/cli/e2e/step-22-arms/host-shared-log.ts`,
-`sharedFile`).
+whose host side of a guest's shared folder was a join on `homedir()`
+(`shared_file` in `package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_host_shared_log.rs`).
 That rests on the names,
 on the seven-byte logs each `shared` folder holds,
 and on those drivers' own code;
@@ -690,14 +703,24 @@ not a recipe detail.
   Ubuntu's `strace`,
   for the plan's later arms.
 - Rust and `cargo-nextest`:
-  the pinned Rust `1.100.0` through the pinned `rustup` release,
-  then the published `cargo-nextest 0.9.152` Linux executable.
+  the mvm dev-tools image's shared Rust toolchain at `/opt/mvm-dev-tools/rustup` and
+  `cargo-nextest` when `/opt/mvm-dev-tools/manifest` is intact and names `rust=1.100.0`
+  and `cargo-nextest=0.9.152`,
+  with nothing downloaded or installed into the image folder.
+  Each account keeps its own Cargo folder and links the shared toolchain into its
+  `.cargo/bin`;
+  the root build uses the shared Rust home and the delegated account suite uses the
+  shared Rust home when the account has no `.rustup` folder.
+  Otherwise the guest falls back to installing the pinned Rust `1.100.0` through the
+  pinned `rustup` release and the published `cargo-nextest 0.9.152` Linux executable.
   The guest reuses an existing executable.
   If it is missing,
   the installer verifies the release archive in `/root` against the pinned SHA-256.
   A missing or corrupt archive triggers a download from the same upstream release.
   A checksum mismatch on that download stops setup before extraction.
   The installer stages the extracted file before moving it into `/root/.cargo/bin`.
+  A single `zfs prepare: dev tools:` line records what the marker showed,
+  what was used from the image and what was installed.
   `versions.log` records what a run actually used.
   The apt packages float with the image,
   which `versions.log` records too.
@@ -993,9 +1016,9 @@ which are legacy mountpoints,
 so ZFS never mounts them by itself
 and an arm's own kernel mount is the only one they see.
 The arm's tests live in the wrapper crate,
-`src/native/worktree_clone_mount/attach_arm_tests.rs`,
+`package/git-policy/cli/src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/attach_arm_tests.rs`,
 and are `#[ignore]`d;
-one that cannot reach its fixture prints `SKIP worktree_clone_mount::attach_arm_tests::...`
+one that cannot reach its fixture prints a `SKIP` line naming the test and the variable
 and returns,
 and the step fails on that line,
 so an arm that never ran is never counted as passed.
@@ -1006,7 +1029,7 @@ the `fsopen`,
 `fsconfig`,
 `fsmount` and `move_mount` calls are the test's own,
 and the wrapper's own copy is what the arms present after step 5
-(`git_policy_cli::worktree_clone_mount::attach_the_clone`,
+(`monochromatic_git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clone::attach_the_clone`,
 reached through the root modes' `mount-path-descendant` and the clone attach).
 
 The step leaves the guest as it found it:
@@ -1080,7 +1103,8 @@ the product half belongs to the step that makes the handler's first request.
 ## The wrapper's add and snapshot tests in a prepared guest
 
 Choose the disposable guest by `--name` and select its backend for every step.
-The wrapper's [build command](../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts)
+The recipe starts the `build-add` or `build-batch` step of `//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets`.
+That [build](../../../git-policy/cli.e2e/src/check_guest_adoption_crate_build.rs)
 packages the dependencies found in the manifests and builds inside the guest.
 The transport can end before a release build finishes.
 The compiler runs detached and the driver waits for its result.
@@ -1091,6 +1115,9 @@ Without the test switches an interrupted add could run to completion.
 
 For a prepared OVHcloud guest run these steps in order.
 Keep the same log directory.
+The build reads the checkout this recipe lives in,
+so start the recipe from the worktree under test.
+The `zfs-add` and `zfs-batch` steps refuse a `--wrapper-repository` that names another one.
 
 1.  `zfs-add-pool` creates an encrypted checkout under `/home/zfs-step-10-fixture` and the clone container,
     with the checkout's mount shared as the real setup's propagation step leaves it.

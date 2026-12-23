@@ -12,6 +12,77 @@ The sibling `package/mutation-test/cli` mutates TypeScript with its own engine a
 The inventory of other cargo-mutants scripts and the plan to fold their neutral parts in is
 `doc/planning/shared-cargo-mutants-package.md`.
 
+## What it does
+
+The recordings use an invented Rust crate at `~/Projects/calc` with `src/add.rs` and `src/sub.rs`,
+and sample image tags in `~/stand-in/podman-images.json`.
+Before the first prompt,
+the scenario's `.bashrc` puts labelled stand-ins for `podman` and `systemd-run` first on `PATH`;
+they answer only the image lookups,
+tags and unit starts shown.
+The command typed in them is `cargo-mutants-parallel`,
+the package's bin name;
+in this repository run it from source as
+`pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel --`.
+
+Launch one capped systemd user unit per source file from a gate image:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/launch-campaigns.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/launch-campaigns-still-light.svg">
+<img src="asset/readme/launch-campaigns-animated-light.svg" width="1024" height="530" alt="Terminal recording: cargo-mutants-parallel reads the sample image registry and two invented Rust source files, makes two unit image tags from the gate image, starts one systemd unit per file, and prints the systemctl wait command.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The launcher makes the two unit image tags from the gate image,
+starts one unit per listed file and returns once `systemd-run` accepted both;
+the units keep running.
+
+**Known issue**:
+the command in the `wait with:` line does not wait;
+it says at once whether one of the units still runs
+([issue 7246](https://github.com/Aquaticats/Monochromatic/issues/7246)).
+This one ends when both have ended:
+
+```sh
+# Bash, with the unit names that the launcher printed
+while systemctl --user --quiet is-active mutpar-calc-add mutpar-calc-sub; do sleep 10; done
+```
+
+Without `--from-tag`,
+every unit image tag must already exist.
+When one is missing,
+the launch is refused before any unit starts and names the missing tag with the command that makes it:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/refuse-missing-image-tag.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-missing-image-tag-still-light.svg">
+<img src="asset/readme/refuse-missing-image-tag-animated-light.svg" width="1024" height="398" alt="Terminal recording: cargo-mutants-parallel reads a sample image registry that holds only one of the two unit tags, refuses the launch before starting any unit, names the missing tag with the podman tag command that makes it, and echo shows exit status 1.">
+</picture>
+</a>
+
+A refused unit start leaves the other units running and exits with status 1.
+The summary names the file whose unit did not start,
+and the wait command lists only the units that started:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/unit-start-refused.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unit-start-refused-still-light.svg">
+<img src="asset/readme/unit-start-refused-animated-light.svg" width="1024" height="486" alt="Terminal recording: cargo-mutants-parallel reads the sample image registry, starts one unit and gets a refusal from the labelled systemd-run stand-in for the other, names the failed file in its summary, prints the wait command for the started unit, and echo shows exit status 1.">
+</picture>
+</a>
+
+The third recording's `.bashrc` sets `STAND_IN_REFUSE_UNIT`,
+which asks the labelled `systemd-run` stand-in to refuse the unit for `sub.rs` so the failure is visible.
+
 ## Launcher
 
 ```bash
@@ -31,7 +102,9 @@ so no two campaigns share an image.
 Before the first unit starts,
 the launcher makes sure every unit's image exists (see "Image tags").
 Output goes to `<log dir>/<log prefix>-<label>-<stem>.log.<attempt>`.
-The launcher prints one line per unit and a `systemctl --user is-active` command that waits for the started ones.
+The launcher prints one line per unit and a `systemctl --user is-active` command for the started ones,
+which says whether one of them still runs and does not wait
+([issue 7246](https://github.com/Aquaticats/Monochromatic/issues/7246)).
 
 ### Exit status and errors
 

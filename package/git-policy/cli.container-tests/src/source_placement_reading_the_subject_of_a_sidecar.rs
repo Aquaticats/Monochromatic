@@ -16,8 +16,48 @@
 
 /// Import the source file record and directory helper.
 use crate::source_placement::SourceFile;
+/// Import the reader of the module names one index declares.
+///
+/// What:
+///     `mod_lines_of_an_index` answers which module names an index declares beside itself
+///     and which only a body inside it declares;
+///     its sibling a plain text search would take a `mod` inside a function body for a declaration.
+/// Why:
+///     a body-local `mod` line must be refused as a sidecar's subject rather than guessed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { modLinesOfAnIndex } from './native-source-folder-placement-reading-the-mod-lines-of-an-index.ts';
+/// ```
 use crate::source_placement_reading_the_mod_lines_of_an_index::mod_lines_of_an_index;
+/// Import the directory part of a forward-slash path.
+///
+/// What:
+///     `dirname_of` returns the folder part of a path,
+///     `.` when the path has no separator;
+///     its sibling in the standard library returns a `Path` instead of the forward-slash text.
+/// Why:
+///     a sidecar's subject is looked for in the folder the sidecar's path spells.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dirname } from 'node:path';
+/// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// Import the two file-name predicates used here.
+///
+/// What:
+///     `module_of_file` is the module name a file's own path gives it,
+///     and `is_index` tells that name is the folder's `mod`;
+///     their sibling a path comparison would miss the `path` attribute names.
+/// Why:
+///     the subject reader matches a candidate file by module name
+///     and treats only the folder's index as the index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isIndex, moduleOfFile } from './native-source-placement-the-names-of-a-file.ts';
+/// ```
 use crate::source_placement_the_names_of_a_file::{
     is_index,
     module_of_file,
@@ -41,7 +81,10 @@ pub enum SubjectAnswer {
         how: String,
     },
     /// The sentence refusing a sidecar that cannot be placed by a subject.
-    Refusal(String),
+    Refusal(
+        /// The refusal sentence naming the two declarers or the body-local `mod` line.
+        String,
+    ),
     /// No place of the tree declares the sidecar.
     Nothing,
 }

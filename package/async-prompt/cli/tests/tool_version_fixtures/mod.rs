@@ -1,12 +1,14 @@
 #![allow(dead_code)]
 //! What:
-//! Shared fixtures for the Rust, Python and Java tool-version tests:
+//! Shared fixtures for the Rust,
+//! Python and Java tool-version tests:
 //! disposable folders under the package's build folder,
 //! stand-in programs written there,
 //! environment snapshots,
 //! and bounded waits.
 //! Why:
-//! No test may touch this machine's real toolchains, its home folder or the system
+//! No test may touch this machine's real toolchains,
+//! its home folder or the system
 //! temporary directory,
 //! and no wait may run without a deadline.
 
@@ -38,7 +40,10 @@ use std::ffi::OsString;
 
 /// Import the file functions.
 /// What:
-/// `fs` creates folders, writes files, reads files, sets permissions and removes folders.
+/// `fs` creates folders,
+/// writes files,
+/// reads files,
+/// sets permissions and removes folders.
 /// Why:
 /// Each fixture folder and stand-in program is built and cleaned up through it.
 ///
@@ -140,7 +145,8 @@ use async_prompt::reading_what_is_known_at_once::the_machine_the_prompt_runs_on:
 const TEST_SCRATCH_FOLDER: &str = "test-scratch";
 
 /// The permission bits of a stand-in program.
-/// It is the usual `0755`: readable and executable by the owner and others.
+/// It is the usual `0755`:
+/// readable and executable by the owner and others.
 const EXECUTABLE_PERMISSIONS: u32 = 0o755;
 
 /// The number two used to grow a unique folder name when a counter is needed.
@@ -282,7 +288,9 @@ impl DisposableFolder {
     /// What:
     /// Makes a folder below this fixture's root and answers its path.
     /// Why:
-    /// A fixture needs folders for `bin`, `toolchains`, working folders and virtual environments.
+    /// A fixture needs folders for `bin`,
+    /// `toolchains`,
+    /// working folders and virtual environments.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -306,7 +314,9 @@ impl DisposableFolder {
     /// What:
     /// Writes a file at a path relative to this fixture and makes its parents.
     /// Why:
-    /// Tests write settings, toolchain files, manual pages and `pyvenv.cfg` with stated contents.
+    /// Tests write settings,
+    /// toolchain files,
+    /// manual pages and `pyvenv.cfg` with stated contents.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -429,7 +439,8 @@ impl DisposableFolder {
 }
 
 impl Drop for DisposableFolder {
-    /// Removes the fixture folder when the test ends, including on a failed assertion.
+    /// Removes the fixture folder when the test ends,
+    /// including on a failed assertion.
     fn drop(&mut self) {
         // What:
         // `fs::remove_dir_all` removes the tree; `.ok()` keeps a cleanup failure from panicking.
@@ -528,7 +539,8 @@ pub fn make_executable(path: &Path) {
 }
 
 /// What:
-/// Writes a file at an absolute path, making its parent folders first.
+/// Writes a file at an absolute path,
+/// making its parent folders first.
 /// Why:
 /// Fixtures write files below folders they made separately.
 ///
@@ -579,7 +591,8 @@ pub fn write_program(
 /// What:
 /// Quotes one text as a single shell word.
 /// Why:
-/// Stand-in scripts embed fixture paths, and a path may hold characters a shell would split or expand.
+/// Stand-in scripts embed fixture paths,
+/// and a path may hold characters a shell would split or expand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -601,7 +614,8 @@ pub fn shell_quote(text: &str) -> String {
 }
 
 /// What:
-/// Waits for a file to appear, polling with small pauses until a deadline.
+/// Waits for a file to appear,
+/// polling with small pauses until a deadline.
 /// Why:
 /// A test that ends a slow child must know the child has started and written early output;
 /// the condition is the file and the wait is bounded.
@@ -661,9 +675,11 @@ pub fn wait_for_file(
 }
 
 /// What:
-/// Waits for a value sent from another thread, failing the test at the deadline.
+/// Waits for a value sent from another thread,
+/// failing the test at the deadline.
 /// Why:
-/// A failing reader must not hang the test; the deadline turns a hang into a test failure.
+/// A failing reader must not hang the test;
+/// the deadline turns a hang into a test failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

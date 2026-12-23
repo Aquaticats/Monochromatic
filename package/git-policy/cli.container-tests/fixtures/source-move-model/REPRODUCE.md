@@ -1,10 +1,8 @@
 # Reproducing the source move model fixtures
 
-The capture ran from the repository root at source commit
-`8beea230590c9e5d389db7ae72e403ca8d77de26`.
+The capture ran from the repository root at source commit `8beea230590c9e5d389db7ae72e403ca8d77de26`.
 A Node process imported the live TypeScript modules
-and ran each case in a fresh disposable crate under
-`${HOME}/temp/agent/port-source-move-model-for-git-6360-scratch`.
+and ran each case in a fresh disposable crate under `${HOME}/temp/agent/port-source-move-model-for-git-6360-scratch`.
 The same capture ran twice into two separate view and run directories.
 `diff -r` reported no difference.
 

@@ -69,37 +69,19 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
-/// Import the thread sleep helper.
+/// Import the time span type.
 /// What:
-/// `std::thread::sleep` pauses the calling thread for a span of time.
-/// Why:
-/// The file-marker wait pauses between looks instead of spinning.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: await new Promise((resolve) => setTimeout(resolve, ms));
-/// ```
-use std::thread;
-
-/// Import the clock and span types.
-/// What:
-/// `Duration` is a time span and `Instant` a monotonic moment.
+/// `Duration` is a time span used as the deadline of each screen wait.
 /// Why:
 /// Every wait in these tests has a deadline so nothing waits forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: Date.now() and setTimeout use milliseconds.
+/// // Built in: setTimeout uses milliseconds.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Import the fixture helpers and shell choice.
 /// What:
@@ -110,7 +92,8 @@ use std::time::{
 /// `slow_segment_run_json` builds a slow segment's command array;
 /// the rest name the fixture's prompts and folders.
 /// Why:
-/// Every test uses disposable homes, folders and a real terminal screen.
+/// Every test uses disposable homes,
+/// folders and a real terminal screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,7 +138,9 @@ const WAIT_LIMIT: Duration = Duration::from_secs(5);
 /// What:
 /// Starts real interactive bash in the fixture's working folder,
 /// waits for its plain prompt and sources the generated async-prompt hook.
-/// `scratch` is borrowed; `columns` is the pty width; the returned `ScreenSession` owns the shell.
+/// `scratch` is borrowed;
+/// `columns` is the pty width;
+/// the returned `ScreenSession` owns the shell.
 /// Why:
 /// Every screen test begins with the same hook load and first hooked prompt.
 ///
@@ -193,7 +178,8 @@ fn start_bash_with_hook(
 
 /// What:
 /// Switches slow segments on and asks bash for the next prompt below the current one.
-/// `session` is borrowed mutably; `scratch` is borrowed.
+/// `session` is borrowed mutably;
+/// `scratch` is borrowed.
 /// Why:
 /// The first prompt already shows both configured rows;
 /// an empty Enter starts a fresh worker with the slow segments switched on,
@@ -254,34 +240,13 @@ fn get_two_row_prompt(
 }
 
 /// What:
-/// Waits until a marker file exists or fails with the waited-for label and path.
-/// `label` and `path` are borrowed; the wait has a fixed deadline.
+/// Finds the lowest row holding bash's prompt marker and prompt character,
+/// the current prompt.
+/// `snapshot` is borrowed;
+/// `usize` is its zero-based row index.
 /// Why:
-/// Tests wait for a stand-in command to start with a bounded, explicit failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForFile(label: string, path: string): void
-/// ```
-fn wait_for_file(
-    label: &str,
-    path: &Path,
-) {
-    // `Instant::now() + WAIT_LIMIT` sets the deadline for this file wait.
-    let deadline: Instant = Instant::now() + WAIT_LIMIT;
-    while !path.exists() {
-        if Instant::now() >= deadline {
-            panic!("timed out waiting for {label}: {}", path.display());
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-}
-
-/// What:
-/// Finds the lowest row holding bash's prompt marker and prompt character, the current prompt.
-/// `snapshot` is borrowed; `usize` is its zero-based row index.
-/// Why:
-/// Older prompt rows stay on the screen, and painting a result must keep the current row and typed text unchanged.
+/// Older prompt rows stay on the screen,
+/// and painting a result must keep the current row and typed text unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,7 +269,8 @@ fn bash_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     }
 }
 
-/// A slow result appears in its segment's place as each result arrives, while the prompt row stays intact.
+/// A slow result appears in its segment's place as each result arrives,
+/// while the prompt row stays intact.
 #[test]
 fn segments_land_in_their_places_as_their_results_arrive() {
     // `scratch` owns this test's disposable home, folders and repository.
@@ -337,8 +303,8 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 160);
     get_two_row_prompt(&mut session, &scratch);
     // Both slow stand-ins are running before either result is triggered.
-    wait_for_file("second slow segment started", &started_second);
-    wait_for_file("first slow segment started", &started_first);
+    session.wait_for_file("second slow segment started", &started_second, WAIT_LIMIT);
+    session.wait_for_file("first slow segment started", &started_first, WAIT_LIMIT);
     // `before_trigger` is the screen before either result arrives.
     let before_trigger: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = bash_prompt_row(&before_trigger);
@@ -488,7 +454,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     // `session` is the live bash with the hook loaded.
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 120);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so readline holds typed text on the prompt row.
     session.send("echo kept");
     // `typed_screen` is the screen after bash echoed the typed text and placed the cursor after it.
@@ -578,7 +544,8 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// After a command starts, a late slow result paints no row and leaves the screen unchanged.
+/// After a command starts,
+/// a late slow result paints no row and leaves the screen unchanged.
 #[test]
 fn no_row_changes_after_a_command_starts() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -614,13 +581,13 @@ fn no_row_changes_after_a_command_starts() {
     // `session` is the live bash with the hook loaded.
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 120);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // `prompt_row_before` is the prompt row's index before the command is typed.
     let before_command: ScreenSnapshot = session.snapshot();
     let prompt_row_before: usize = bash_prompt_row(&before_command);
     // Type a short command that prints nothing and waits for the release file.
     session.send_line(WAITING_COMMAND_PROGRAM);
-    wait_for_file("waiting command started", &command_started);
+    session.wait_for_file("waiting command started", &command_started, WAIT_LIMIT);
     // `command_running` is the screen while the command is held with no output.
     let command_running: ScreenSnapshot =
         session.wait_for_screen("waiting command running", WAIT_LIMIT, |screen| {
@@ -690,6 +657,83 @@ fn no_row_changes_after_a_command_starts() {
     let _output: Vec<u8> = session.finish();
 }
 
+/// A prompt left by an empty Enter keeps its row,
+/// also when a result for it arrives before the next prompt's hook has ended its worker
+/// ([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186) saw that row painted over).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a left prompt keeps its row when its result arrives late', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_prompt_left_by_an_empty_enter_is_never_painted_over() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let mut scratch: ScreenReadingScratch = ScreenReadingScratch::new("paint-after-empty-enter");
+    // `started` and `trigger` control the slow segment's result.
+    let started: PathBuf = scratch.root().join("slow-started");
+    let trigger: PathBuf = scratch.root().join("slow-trigger");
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-LATE");
+    // `gcloud` answers at once, so each worker has painted before the slow result arrives.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "gcloud", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    let _gcloud_folder: PathBuf =
+        scratch.write_gcloud_configuration("person@example.com", "example-region");
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 160);
+    get_two_row_prompt(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    // `remove_file` lets the next wait see the next worker's slow segment start.
+    fs::remove_file(&started).expect("remove the started marker");
+    // What:
+    // `delay_command` puts a two-second pause before the hook's prompt function, which ends the earlier worker.
+    // Why:
+    // The pause holds open the moment between Enter and that end, without any load on the machine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const delayCommand = `PROMPT_COMMAND=('sleep 2' "${PROMPT_COMMAND[@]}")`;
+    // ```
+    let delay_command: &str = "PROMPT_COMMAND=('sleep 2' \"${PROMPT_COMMAND[@]}\")";
+    session.send_line(delay_command);
+    session.wait_for_file("slow segment of the delayed prompt started", &started, WAIT_LIMIT);
+    // The worker of this prompt paints the answer that is ready at once.
+    session.collect_for(Duration::from_millis(1000));
+    let before_enter: ScreenSnapshot = session.snapshot();
+    let left_prompt_row: usize = bash_prompt_row(&before_enter);
+    session.send_line("");
+    // The slow result arrives while bash is in the pause and the worker of the left prompt is still alive.
+    session.collect_for(Duration::from_millis(500));
+    scratch.write_file(&trigger, "go");
+    session.collect_for(Duration::from_millis(3000));
+    let settled: ScreenSnapshot = session.snapshot();
+    // `is_some_and` is true when that row still exists and still holds bash's markers.
+    let left_prompt_intact: bool = settled
+        .rows
+        .get(left_prompt_row)
+        .is_some_and(|row| return row.contains("ba") && row.contains('❯'));
+    assert!(
+        left_prompt_intact,
+        "the prompt left by Enter must not be painted over; screen:\n{}",
+        settled.text()
+    );
+    let prompt_row: usize = bash_prompt_row(&settled);
+    assert!(
+        settled.rows[prompt_row - 1].contains("SEG-LATE"),
+        "the new prompt still gets the result; screen:\n{}",
+        settled.text()
+    );
+    let _output: Vec<u8> = session.finish();
+}
+
 /// Hostile text in a slow segment value shows as visible names and never runs or clears the screen.
 #[test]
 fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
@@ -722,7 +766,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     // `session` is the live bash with the hook loaded on a wide terminal so the value fits one row.
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 300);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("hostile segment started", &started);
+    session.wait_for_file("hostile segment started", &started, WAIT_LIMIT);
     // `before_result` is the screen and cursor before the hostile value arrives.
     let before_result: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = bash_prompt_row(&before_result);
@@ -812,7 +856,8 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// A failed Google Cloud account rewrite shows stars of the account's length, never the address.
+/// A failed Google Cloud account rewrite shows stars of the account's length,
+/// never the address.
 #[test]
 fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -1000,7 +1045,7 @@ fn a_late_result_that_overflows_reserved_rows_inserts_rows_with_prompt_and_typed
             return screen_changed && prompt_ready;
         },
     );
-    wait_for_file("overflow slow segment started", &started);
+    session.wait_for_file("overflow slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so the typed text waits on the prompt row.
     session.send("echo kept");
     let typed_screen: ScreenSnapshot =
@@ -1111,7 +1156,7 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
             return screen_changed && prompt_ready;
         },
     );
-    wait_for_file("bottom slow segment started", &started);
+    session.wait_for_file("bottom slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so the typed text waits on the bottom prompt row.
     session.send("echo kept");
     let typed_screen: ScreenSnapshot =
@@ -1210,7 +1255,7 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
             return screen_changed && prompt_ready;
         },
     );
-    wait_for_file("wide slow segment started", &started);
+    session.wait_for_file("wide slow segment started", &started, WAIT_LIMIT);
     // Trigger the wide slow result.
     scratch.write_file(&trigger, "go");
     let after_result: ScreenSnapshot =

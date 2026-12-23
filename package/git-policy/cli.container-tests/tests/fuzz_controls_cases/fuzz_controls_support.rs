@@ -2,8 +2,7 @@
 //!  Shared fixture readers,
 //!  disposable folders and placeholder normalization for the fuzz controls replays.
 //! Why:
-//!  Every replay test reads the captured cases and prepares fresh temporary trees
-//!  under the package build directory.
+//!  Every replay test reads the captured cases and prepares fresh temporary trees under the package build directory.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

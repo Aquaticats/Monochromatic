@@ -71,8 +71,7 @@ use crate::installation_release_version::{
 };
 
 /// What:
-///  `wrapper_command_name` strips the captured `cargo:` tool prefix from the
-///  wrapper tool id.
+///  `wrapper_command_name` strips the captured `cargo:` tool prefix from the wrapper tool id.
 ///  Its sibling `WRAPPER_TOOL_NAME` keeps the full tool id.
 /// Why:
 ///  Every mismatch refusal tells a person which command to check on `PATH`.
@@ -98,13 +97,10 @@ fn wrapper_command_name() -> &'static str {
 }
 
 /// What:
-///  `check_installed_release_with` checks and prints the installed wrapper's
-///  version line,
-///  then checks and prints its root-mode words line when the release answers
-///  them.
+///  `check_installed_release_with` checks and prints the installed wrapper's version line,
+///  then checks and prints its root-mode words line when the release answers them.
 /// Why:
-///  A wrong installed release or lost root-mode dispatch refuses before the
-///  lock is committed.
+///  A wrong installed release or lost root-mode dispatch refuses before the lock is committed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

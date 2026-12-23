@@ -7,6 +7,9 @@
  */
 
 import { CliUsageError, } from './errors.ts';
+import {
+  parseReplayConcurrencyText,
+} from './replay-concurrency.ts';
 
 /**
  Count of arguments after `compare`, which is the subcommand and two cast files.
@@ -26,6 +29,7 @@ export type RecordCommand = {
   readonly image?: string;
   readonly stagingRoot?: string;
   readonly installInHome: boolean;
+  readonly stagePackageSource: boolean;
 };
 
 /**
@@ -45,6 +49,7 @@ export type ReplayCommand = {
   readonly packagePaths: readonly string[];
   readonly reportPath?: string;
   readonly updateIssue: boolean;
+  readonly concurrency?: number;
 };
 
 /**
@@ -116,8 +121,10 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     image?: string;
     stagingRoot?: string;
     installInHome: boolean;
+    stagePackageSource: boolean;
   } = {
     installInHome: false,
+    stagePackageSource: false,
     commandAliases: [],
   };
   for (let index = 0; index < argv.length; index += 1) {
@@ -192,6 +199,10 @@ function parseRecord(argv: readonly string[],): RecordCommand {
       state.installInHome = true;
       continue;
     }
+    if (argument === '--stage-package-source') {
+      state.stagePackageSource = true;
+      continue;
+    }
     if (argument.startsWith('-',))
       throw new CliUsageError(`unknown record option ${argument}`,);
     if (state.scenarioPath !== undefined)
@@ -206,6 +217,8 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     throw new CliUsageError('record needs --name <command>',);
   if (state.outputPath === undefined)
     throw new CliUsageError('record needs --out <asset/readme/name.cast>',);
+  if ((state.stagePackageSource) && (!state.installInHome))
+    throw new CliUsageError('--stage-package-source needs --install-in-home',);
   return {
     command: 'record',
     scenarioPath: state.scenarioPath,
@@ -216,6 +229,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     ...state.image === undefined ? {} : { image: state.image, },
     ...state.stagingRoot === undefined ? {} : { stagingRoot: state.stagingRoot, },
     installInHome: state.installInHome,
+    stagePackageSource: state.stagePackageSource,
   };
 }
 
@@ -239,6 +253,7 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
   const state: {
     reportPath?: string;
     updateIssue: boolean;
+    concurrency?: number;
   } = { updateIssue: false, };
   for (let index = 0; index < argv.length; index += 1) {
     /**
@@ -262,6 +277,17 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
       state.updateIssue = true;
       continue;
     }
+    if (argument === '--concurrency') {
+      if (state.concurrency !== undefined)
+        throw new CliUsageError('replay takes one --concurrency count',);
+      state.concurrency = parseReplayConcurrencyText(valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },),);
+      index += 1;
+      continue;
+    }
     if (argument.startsWith('-',))
       throw new CliUsageError(`unknown replay option ${argument}`,);
     packagePaths.push(argument,);
@@ -271,6 +297,7 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
     packagePaths,
     updateIssue: state.updateIssue,
     ...state.reportPath === undefined ? {} : { reportPath: state.reportPath, },
+    ...state.concurrency === undefined ? {} : { concurrency: state.concurrency, },
   };
 }
 

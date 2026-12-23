@@ -1,7 +1,8 @@
 //! What:
 //!  The files one target folder holds after the move and the block helpers that read them.
 //! Why:
-//!  A target folder's index order reads each placed file's name, module and text,
+//!  A target folder's index order reads each placed file's name,
+//!  module and text,
 //!  while test-only files and mounted sidecars stay out of the folder list.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-the-files-a-target-folder-holds.ts`.
 //!
@@ -14,12 +15,66 @@
 use crate::source_placement::FilePlacement;
 /// Import the boundary traits for the test predicate and file reads.
 use crate::source_move_model_boundaries::ReadsTextOrNothing;
+/// What:
+///  `TestFileNames` answers whether one path is a file only tests compile.
+///  Its sibling `ReadsTextOrNothing` reads the file text the check examines.
+/// Why:
+///  the target folder's file list leaves the test-only files apart when the move mounts them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const onlyTests = isATestFile(path);
+/// ```
 use crate::source_move_model_boundaries::TestFileNames;
 /// Import the Node dirname and last-segment helpers.
 use crate::source_move_model_node_paths::node_join;
+/// What:
+///  `last_segment` is the final slash-separated segment of one path.
+///  Its sibling `dirname_of` is the folder part of that path instead.
+/// Why:
+///  the file list matches each file against the names the target block lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = path.slice(path.lastIndexOf('/') + 1);
+/// ```
 use crate::source_move_model_path_of_each_move::last_segment;
+/// What:
+///  `dirname_of` is the directory part of one forward-slash path.
+///  Its sibling `last_segment` is the file name part instead.
+/// Why:
+///  the file list keys the files of one target folder by that folder path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = dirname(path);
+/// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// What:
+///  `TargetBlock` is one target folder's block of the target tree's file-by-file page,
+///  with its job sentence,
+///  uses row and files.
+///  Its sibling `TargetFolderFile` is one file of that block after the move.
+/// Why:
+///  the list looks each target folder up in its block to name the files it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block: TargetBlock = blocks.get(target);
+/// ```
 use crate::source_move_model_records::TargetBlock;
+/// What:
+///  `TargetFolderFile` is one file of a target folder after the move,
+///  with its name,
+///  module and rewritten text.
+///  Its sibling `TargetBlockFile` is one row of the target tree's page instead.
+/// Why:
+///  the file list answers each file of the target folder in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: TargetFolderFile = { name, module, text };
+/// ```
 use crate::source_move_model_records::TargetFolderFile;
 /// Import JavaScript's whitespace trimming for Rust source lines.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
@@ -27,9 +82,20 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 use crate::source_placement_text_lines::lines_of;
 /// Import sorted maps and sets for texts and names.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of names the target folder already holds.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the file list keeps each written name once while it lists them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
-/// The count of lines a `#[cfg(test)]` gate may mount its file on, declaration included.
+/// The count of lines a `#[cfg(test)]` gate may mount its file on,
+/// declaration included.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,12 +116,14 @@ pub struct FilesOfTargetFolderInput<'a> {
     pub new_source_text: &'a BTreeMap<String, String>,
     /// The target folder's own name.
     pub target: &'a str,
-    /// The files a test gate mounts, keyed by their standing crate path.
+    /// The files a test gate mounts,
+    /// keyed by their standing crate path.
     pub test_only: &'a BTreeSet<String>,
 }
 
 /// What:
-///  The files one target folder holds after the move, each with its module.
+///  The files one target folder holds after the move,
+///  each with its module.
 /// Why:
 ///  A test file is no entry of an index's list,
 ///  so the folder's own controls stand out of the order the list reads.
@@ -131,8 +199,8 @@ pub struct FilesStandingBesideInput<'a> {
 /// What:
 ///  The files an index standing at a target folder lists that still stand beside it.
 /// Why:
-///  A standing index belongs to earlier moves, so its list names files whose
-///  text tells the merged order.
+///  A standing index belongs to earlier moves,
+///  so its list names files whose text tells the merged order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +242,8 @@ pub fn files_standing_beside(
 }
 
 /// What:
-///  The names one target tree block lists, in the block's own order.
+///  The names one target tree block lists,
+///  in the block's own order.
 /// Why:
 ///  An index report compares its written list with the block's order.
 ///
@@ -196,7 +265,8 @@ pub fn names_of_block(block: Option<&TargetBlock>) -> Vec<String> {
 }
 
 /// What:
-///  The sentence the target tree's block gives one file, or empty.
+///  The sentence the target tree's block gives one file,
+///  or empty.
 /// Why:
 ///  A new index opens with the sentence its file row carries.
 ///
@@ -249,7 +319,8 @@ fn without_trailing_newlines(text: &str) -> String {
     return text[..after_the_texts_last_line(text)].to_string();
 }
 
-/// One file's name without `.rs`, which is the module it declares.
+/// One file's name without `.rs`,
+/// which is the module it declares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -265,7 +336,8 @@ fn strip_rust_extension(name: &str) -> String {
 /// What:
 ///  One index standing at a target folder with the items a split carried after it.
 /// Why:
-///  The standing index keeps its top doc and list, then one blank line and the carried items.
+///  The standing index keeps its top doc and list,
+///  then one blank line and the carried items.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,7 +355,8 @@ pub fn merged_index(
     return format!("{head}\n\n{}\n", carried.join("\n"));
 }
 
-/// Whether one trimmed line is a `#[path = "..."]` attribute, and its value.
+/// Whether one trimmed line is a `#[path = "..."]` attribute,
+/// and its value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,7 +376,8 @@ fn path_attribute_value(line: &str) -> Option<String> {
     return Some(inner.to_string());
 }
 
-/// Whether one trimmed line declares a module, and its name.
+/// Whether one trimmed line declares a module,
+/// and its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -387,7 +461,8 @@ fn is_whitespace(character: char) -> bool {
 }
 
 /// What:
-///  Every file one `#[cfg(test)]` declaration mounts, keyed by its mounting folder.
+///  Every file one `#[cfg(test)]` declaration mounts,
+///  keyed by its mounting folder.
 /// Why:
 ///  A sidecar a production file mounts under a test gate is no module of the folder.
 ///

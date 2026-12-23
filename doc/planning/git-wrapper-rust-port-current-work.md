@@ -759,7 +759,7 @@ both repaired on `fix/git-policy-cli-remove-a-clone-that-is-not-mounted`:
 Both leave the worktree in place and destroy nothing.
 They reach a person with the next wrapper release and an update of the installed root handler.
 
-Ten of the fifteen guest checks have passed in Rust:
+Ten of the eighteen guest checks have passed in Rust:
 those the section before this one lists,
 and removal lineage,
 the managed Git lock,
@@ -779,4 +779,198 @@ All 27 compared refusals of the test and destroy commands match the TypeScript,
 and 14 of 18 for the other two;
 both versions refuse the remaining four,
 with other words or another exit number.
+This record cites no owner acceptance of these changes.
+
+## Guest checks, the second whole gate and what is left at 2026-12-22T17:07:12-05:00
+
+There are eighteen guest checks;
+an earlier count of fifteen left out the start probe,
+the propagation step and the step 22 measurements,
+which had no task of their own.
+Fifteen have passed in Rust on real guests.
+Adoption,
+the checkout boot and propagation are running again after repairs.
+
+A second whole gate,
+of `8d0ee28f748`,
+ran 14,630 tests and one failed:
+a release file wrote a line with `eprintln!`.
+`339774a5220` repairs it,
+together with the row its new file lacked in the placement data.
+A gate that passes whole with its three side checks is still owed.
+
+Forced removal and slot moves passed after `main` got the repairs of issues 7217 and 7218.
+They also showed [issue 7227](https://github.com/Aquaticats/Monochromatic/issues/7227):
+every removal left an empty staging folder and its claim behind.
+On the last guest nine removals cleared both.
+A removal run again after a kill now ends the slot's record,
+because the handler answers for a clone mounted nowhere.
+`README.md`,
+`SPEC.md` and the removal's own report said it ended none.
+
+The first rented gate through Rust stopped before it prepared its machine.
+A Google Cloud guest called itself by its full internal domain name,
+and the launcher asks for the short one.
+Machines with long names had passed,
+because a domain name over 64 characters is cut to the short one.
+`20a08c7ced1` gives each guest its short name in `/etc/hostname`.
+The same commit keeps a destroy from failing over a listing of another provider,
+once the machine is gone where its record put it.
+
+### The TypeScript that no command starts any more
+
+`package/git-policy/cli` holds 714 TypeScript files.
+No task,
+workflow,
+package script or live file reaches 220 of them,
+65,361 lines:
+the movers of source folders and files,
+the readers of the split's remaining rounds,
+and parts of the gate and the rented commands.
+Their commands run in Rust.
+Before they go,
+each title of their tests is matched with a Rust test that asserts the same,
+and a program checks every quoted line.
+
+These still need work before their TypeScript can go:
+
+- The mutation commands,
+  whose campaign is on hold.
+- `.github/workflows/cargo-publish.yml`,
+  which starts `bin/native-release-smoke.ts`.
+- Files other packages import:
+  the process runner,
+  the test base image,
+  the fuzz base image and the nextest copy.
+  They move to `package/test-container/core`,
+  as rule `XPK` asks.
+- Rust tests that read a TypeScript file by its path,
+  among them the marker guards of the guest checks.
+
+This record cites no owner acceptance of these changes.
+
+## Removing the TypeScript at 2026-12-22T20:38:17-05:00
+
+This work reached `main` with `cae6a8f3166` on 2026-12-22.
+
+### What went
+
+`7c83fe020df` and `6097d5c2fc9` remove 650 TypeScript files.
+Before that,
+each title of their tests was matched with a Rust test that asserts the same,
+a program checked every quoted line,
+and the gaps were closed with new Rust tests.
+Each new test was seen failing with a planted fault.
+
+What other packages import moved to `package/test-container/core`.
+`.github/workflows/cargo-publish.yml` starts `release_smoke`.
+The ZFS package's guest recipe had loaded a wrapper file by its path at run time,
+which no compiler sees;
+it starts the wrapper's own guest command now.
+
+The four mutation tasks start Rust.
+Old and new were compared with stand-ins for `podman` and `systemd-run` on every call that starts no container:
+same status,
+same calls,
+and the same words except for an unknown option.
+No campaign ran,
+because the owner's hold in [issue 6359](https://github.com/Aquaticats/Monochromatic/issues/6359) stands.
+So these programs have not yet started a mutation container from their tasks.
+
+The checkout boot check was the last command that started TypeScript.
+Its Rust program passed on a real guest,
+so the last 50 files went too,
+with `package.json`,
+`tsconfig.json` and the four `oxlint` tasks of `package/git-policy/cli`.
+`lint.types` runs `cargo check` there now.
+The gate starts two checks beside itself instead of three.
+The recordings of the third check,
+the removed lint,
+were brought in line,
+and all 3,204 tests of `cli.container-tests` pass.
+
+### Guest checks
+
+All eighteen have passed in Rust on real guests.
+The checkout boot passed step by step on one guest,
+which ended on 2026-12-22 at 21:41 local time.
+It has not been run as one whole run.
+
+What its runs found was in the tests:
+
+- The doctor's report has a check more than the test knew (`4b90811f9ff`).
+- The single step `migration` refused the boot plan an earlier step had written;
+  it replaces that plan now (`36dd44b19e8`).
+- The shutdown scene left a record of the worktrees folder without the checkout's dataset ID.
+  A later boot gave the checkout another device number,
+  38 before and 39 after,
+  and the mount service refused that record.
+  With only the dataset ID added,
+  the same build started and attached all four clones.
+  Production code always writes the ID,
+  and a workstation whose number had gone from 150 to 67 had its service running.
+  The scene writes the record as the release does since `39d3d8553f2`,
+  which has been compiled and not yet run on a guest.
+  The message of `36dd44b19e8` blames the release instead;
+  a comment on that commit corrects it.
+- The `changeover` arm rehearsed a finished change from 0.6.1-alpha.106 to 0.6.1-alpha.110 and is gone.
+  It had switched on the ZFS event service,
+  whose own pass then met the one the `refused-removal` step starts by hand.
+  With that service off,
+  as a run without the arm leaves it,
+  the step passed.
+
+### Rented machines
+
+The third rented gate through Rust ran to its end:
+14,630 of 14,630 tests passed on `62d64669d92`,
+with the type check and the lint.
+`test.unit` failed,
+because three TypeScript tests expected Git where that machine has none;
+those tests are removed.
+A gate that passes whole is still owed.
+
+A gate call now destroys its machine when its run ends,
+as rule `RNT` in `AGENTS.md` asks.
+`--keep-machine` keeps it.
+
+### The tests on a push
+
+No push check ran the Rust tests of the wrapper's tools.
+`//package/git-policy/cli:test.unit` runs them now,
+in place of the TypeScript tests,
+and the push checks start that task.
+On a fresh machine,
+as an ordinary user,
+ten of 3,917 tests failed,
+eight of them over the words Git uses when a home folder is a mount of its own.
+`aab9b9eecad` and `17d9bd24f62` repair them.
+A second run passed all but two tests,
+which start Node programs of this repository and need its installed packages.
+`mvm run-commit` installs those only when the command names a Node tool or a package with a `package.json`.
+The push checks install them.
+
+### The first real run of the rented branch check
+
+It checked a branch on a rented machine,
+with 432 passing tests,
+destroyed the machine,
+and then failed to land the branch:
+it named the settings file as a word,
+and the landing command reads settings from its standard input.
+The TypeScript had the same defect.
+The check hands the file over correctly now,
+and a test starts the real landing command.
+
+### A mount request that nobody served
+
+`git worktree add` once waited 30 seconds in vain while another worktree was being removed
+([issue 7242](https://github.com/Aquaticats/Monochromatic/issues/7242)).
+A trigger that stepped aside for a running sweep left no word that a request was waiting,
+and the sweep budget held the pass that should have served it.
+`6a3076c9e83` repairs that.
+The lost-event guest check passes with it,
+and it is on `main` as of `47301beed55`.
+The issue closes when a release carries it and the installed root handler is updated.
+
 This record cites no owner acceptance of these changes.

@@ -88,11 +88,7 @@ const WORKTREE_ADD_ATTEMPTS = 2;
 
 //endregion Constants
 
-/**
- The commit or branch a run's new branch starts at when the caller names none, which is what every launcher started from before a
- run could name its own.
- */
-export const BASE_OF_A_RUN_NAMING_NONE = 'main';
+export { BASE_OF_A_RUN_NAMING_NONE, } from './run-settings-of-one-run.ts';
 
 /**
  A worktree that is there but holds something, so it is not a worktree of this run's.

@@ -12,8 +12,7 @@ symlink `node_modules` to the repository package's own folder,
 and write one fixed `source` file for each entry of the wrapper snapshot list.
 Put executable inert stand-ins named `mvm`,
 `tar` and `node` in one fixed `PATH` folder;
-each stand-in records its argument array and replays its case answers from a
-per-case folder.
+each stand-in records its argument array and replays its case answers from a per-case folder.
 
 For every case in `cli_cases.json`:
 
@@ -30,8 +29,7 @@ For every case in `cli_cases.json`:
    the stand-in calls in order and the inspected file records,
    replacing the case folder with `<case>` and the copy root with `<repo>`.
 
-Run the whole sequence twice into separate folders and compare the two output files
-byte for byte.
+Run the whole sequence twice into separate folders and compare the two output files byte for byte.
 The two captures of the committed cases matched exactly,
 including every rejection path.
 No guest,

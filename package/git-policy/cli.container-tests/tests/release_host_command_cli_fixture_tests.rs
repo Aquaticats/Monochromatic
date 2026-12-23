@@ -27,8 +27,7 @@
 /// ```
 use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
 /// What:
-///  Imports filesystem operations for disposable case folders and response
-///  files.
+///  Imports filesystem operations for disposable case folders and response files.
 ///  The sibling `PathBuf` only names paths;
 ///  `fs` creates folders and writes files.
 /// Why:
@@ -195,8 +194,7 @@ fn scratch_root(prefix: &str) -> tempfile::TempDir {
 ///  `PathBuf` owns the build-time path;
 ///  the sibling `&str` cannot hold the joined target location.
 /// Why:
-///  The fixture symlinks this helper as the `pants` program the real runner
-///  starts.
+///  The fixture symlinks this helper as the `pants` program the real runner starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,12 +208,10 @@ fn stand_in_program() -> PathBuf {
 /// What:
 ///  `write_response` writes one typed response JSON for the `pants` stand-in
 ///  and points its invocation record at `record_path`.
-///  `&Path` borrows both destination paths and `&Value` borrows the fixture
-///  response;
+///  `&Path` borrows both destination paths and `&Value` borrows the fixture response;
 ///  the sibling raw JSON write would repeat every field name.
 /// Why:
-///  The helper reads the response and writes the recorded arguments and
-///  environment the test compares.
+///  The helper reads the response and writes the recorded arguments and environment the test compares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

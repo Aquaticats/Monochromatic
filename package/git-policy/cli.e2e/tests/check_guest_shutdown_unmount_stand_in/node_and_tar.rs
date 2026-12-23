@@ -1,11 +1,8 @@
 //! What:
-//!  The inert recipe-child `node` and host `tar` stand-ins for the
-//!  shutdown-unmount driver controls.
+//!  The inert recipe-child `node` and host `tar` stand-ins for the shutdown-unmount driver controls.
 //! Why:
-//!  The driver starts recipe steps through `node` and creates its snapshot
-//!  archive through `tar`,
-//!  and these stand-ins answer from each case's answer file without running
-//!  Node,
+//!  The driver starts recipe steps through `node` and creates its snapshot archive through `tar`,
+//!  and these stand-ins answer from each case's answer file without running Node,
 //!  a shell or a real archive tool.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,8 +14,7 @@
 /// What:
 ///     The record helpers read answers and record each invocation.
 /// Why:
-///     The node and tar stand-ins use the same answer and recording rules as
-///     the mvm stand-in.
+///     The node and tar stand-ins use the same answer and recording rules as the mvm stand-in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,8 +29,7 @@ use crate::records::{
 
 /// Import the sorted map for the recorded node environment.
 /// What:
-///     `BTreeMap` keys named variables deterministically with an optional
-///     value for JSON null.
+///     `BTreeMap` keys named variables deterministically with an optional value for JSON null.
 /// Why:
 ///     The captured recipe call records the selected home and XDG variables.
 ///
@@ -47,8 +42,7 @@ use std::collections::BTreeMap;
 /// Import filesystem and explicit-mode operations.
 /// What:
 ///     `create_dir_all` makes the stand-in machine store,
-///     and `OpenOptions` with `OpenOptionsExt::mode` writes the empty archive
-///     with its captured mode.
+///     and `OpenOptions` with `OpenOptionsExt::mode` writes the empty archive with its captured mode.
 /// Why:
 ///     The captured fixture records the archive file mode as `644`.
 ///
@@ -65,8 +59,7 @@ use std::os::unix::fs::OpenOptionsExt;
 
 /// Import the shared POSIX join helper.
 /// What:
-///     `join_posix` builds the stand-in machine store path the way Node's
-///     `path.join` does.
+///     `join_posix` builds the stand-in machine store path the way Node's `path.join` does.
 /// Why:
 ///     The TypeScript stand-in joined the home path with its fixed parts.
 ///
@@ -170,8 +163,7 @@ pub(crate) fn answer_node(args: &[String]) -> Result<i32, String> {
 /// What:
 ///  Answer one host `tar` invocation and write an empty archive file.
 /// Why:
-///  The snapshot push asks `tar` to create the archive the guest build would
-///  unpack,
+///  The snapshot push asks `tar` to create the archive the guest build would unpack,
 ///  and the captured fixture records its argument words and file mode.
 ///
 /// In TS you'd write (pseudocode):

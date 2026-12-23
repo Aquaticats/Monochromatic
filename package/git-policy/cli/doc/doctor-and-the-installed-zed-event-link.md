@@ -80,8 +80,8 @@ versions or future event delivery are correct.
 ## Reproduction and verification
 
 ```sh
-# package/git-policy/cli/mise.toml
-mise run //package/git-policy/cli:native:test:host -- the_handler_paths_read handler_checks::tests
+# package/git-policy/cli
+pants --no-pantsd run //package/git-policy/cli:native.test.host -- the_handler_paths_read handler_checks::tests
 ```
 
 - At `792edaf9dd` the selection failed 4 of 37 checks.

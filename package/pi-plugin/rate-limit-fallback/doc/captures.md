@@ -84,7 +84,7 @@ not captures of this account's live quota bodies:
   `kwh_remaining` 0.1079,
   `reset_at`,
   `model_labels: ["DeepSeek-V4.1-Flash"]`) is the documented example response of
-  `GET /v1/quota` (https://docs.neuralwatt.com/api/quota,
+  `GET /v1/quota` (<https://docs.neuralwatt.com/api/quota>,
   response fields "Daily Free Energy",
   read 2026-12-19),
   plus the documented `null` block while no promo covers a model.
@@ -102,7 +102,7 @@ not captures of this account's live quota bodies:
 - OpenCode Go's `usage.rolling`,
   `usage.weekly` and `usage.monthly` meters with `status`,
   `percent` and `resetsAt` follow the documented example response
-  (https://opencode.ai/docs/console/go,
+  (<https://opencode.ai/docs/console/go>,
   "Check how much of your usage limits you've used",
   read 2026-12-19).
   Boundary:

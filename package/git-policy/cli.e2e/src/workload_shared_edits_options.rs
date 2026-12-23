@@ -30,6 +30,11 @@ use crate::concurrent_repository_model::{
     RepositoryOptions,
     SeedFile,
 };
+/// What:
+/// `RepositoryOverrides` carries only the non-default repository options,
+/// and `repository_options` (imported as `options_with_defaults`) fills every other field.
+/// Why:
+/// the two scenario option builders share one override record and one defaults builder.
 use crate::scenario_worker_plans_repository_options::{
     RepositoryOverrides,
     repository_options as options_with_defaults,

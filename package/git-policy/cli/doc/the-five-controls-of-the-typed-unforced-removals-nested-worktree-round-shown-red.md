@@ -220,7 +220,7 @@ whose name is the round's own:
 ```sh
 # package/git-policy/cli: one library control, red by its own assertion
 export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
-mise run //package/git-policy/cli:native:rented:test -- <machine> --no-fail-fast \
+pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> --no-fail-fast \
   -E 'test(=worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::tests::a_worktree_registered_inside_keeps_the_outer_one)'
 ```
 
@@ -228,7 +228,7 @@ The executable's control runs on the other target:
 
 ```sh
 # package/git-policy/cli: the control that starts the built executable against real Git
-mise run //package/git-policy/cli:native:rented:test:binary -- <machine> --no-fail-fast \
+pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> --no-fail-fast \
   -E 'test(=worktree_removal_around_a_volume::a_volume_that_holds_a_worktree_of_this_repository_keeps_the_removal_from_going_on)'
 ```
 

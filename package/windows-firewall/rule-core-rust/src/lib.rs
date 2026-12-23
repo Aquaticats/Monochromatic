@@ -512,12 +512,15 @@ pub use store::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { TakeoverEnding, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, parseTakeoverEndingLine } from './takeover_ending.ts';
+/// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, formatTakeoverEndingLineWithState, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
 /// ```
 pub use takeover_ending::{
     TAKEOVER_ENDING_WHAT,
     TakeoverEnding,
+    TakeoverEndingDetails,
     format_takeover_ending_line,
+    format_takeover_ending_line_with_state,
+    parse_takeover_ending_details,
     parse_takeover_ending_line,
 };
 /// What:

@@ -2763,7 +2763,7 @@ and the round that reruns the proofs reports the owner and mode of any path a Gi
 
 ## Sixteenth batch: the harness's diff folder, the gate fixture's relay, and a proof that runs Git as root, 2026-11-27T08:38:28-05:00
 
-Met while reading why `package/git-policy/cli/bin/service-manager-install-proof.ts` could not make a worktree in its container
+Met while reading why `package/git-policy/cli.container-tests/src/bin/service_manager_install_proof.rs` could not make a worktree in its container
 (`doc/troubleshooting/git-cannot-mkdir-inside-the-container-proof.md`).
 `/var/log/audit/audit.log` held four families for the `git` profile in the six hours before
 (the kernel journal held none):
@@ -6706,7 +6706,8 @@ owner @{HOME}/Plain/** rw,
 owner @{HOME}/temp/agent/** rw,
 ```
 
-The denial, cause and tradeoff are in
+The denial,
+cause and tradeoff are in
 [the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
 
 ## Splitting PDFs under `~/Plain` on 2026-12-21T21:34:59-05:00

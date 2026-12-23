@@ -3,8 +3,7 @@
 //!  link target rule and disagreement detector.
 //! Why:
 //!  The new-text pass widens,
-//!  drops parents and rewrites the crate root through
-//!  this boundary,
+//!  drops parents and rewrites the crate root through this boundary,
 //!  while plan application re-aims links and checks spellings here.
 
 /// Import sorted maps and sets for widening inputs.
@@ -21,6 +20,17 @@ use crate::source_move_path_new_text_types::{
 };
 /// Import the crate-root text planner and parent dropper.
 use crate::source_move_index_crate_root_reexports::drop_one_parent;
+/// What:
+///  `the_crate_roots_text_of` rewrites the crate root files' text after a move,
+///  and `TheCrateRootsTextOfInput` is the input that rewrite reads.
+///  Their sibling `drop_one_parent` drops one `super::` level instead.
+/// Why:
+///  the new-text pass asks this transform for every crate root file it rewrites.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = theCrateRootsTextOf({ ... });
+/// ```
 use crate::source_move_index_crate_roots_text::{
     TheCrateRootsTextOfInput,
     the_crate_roots_text_of,
@@ -41,6 +51,17 @@ use crate::source_move_path_types::{
 };
 /// Import the visibility text widener and records.
 use crate::source_move_visibility_types::WidenedField as VisibilityWidenedField;
+/// What:
+///  `widened_text_of` widens the text of one file for the items a user reaches from another folder,
+///  and `WidenedTextInput` is the input that widening reads.
+///  Their sibling `ConcreteTextCollaborators` is the trait object the pass calls.
+/// Why:
+///  the concrete collaborator widens one file's text through this function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await widenedTextOf({ ... });
+/// ```
 use crate::source_move_visibility_widened_text::{
     WidenedTextInput,
     widened_text_of,
@@ -59,6 +80,17 @@ use crate::source_move_model_path_of_each_move::{
     LinkTargetAfterTheMoveInput,
     link_target_after_the_move,
 };
+/// What:
+///  `spellings_that_disagree` answers one refusal sentence per path a file writes two ways,
+///  and `SpellingsThatDisagreeInput` is what that check reads.
+///  Their sibling `the_new_text_of_every_file` rewrites text rather than refusing a spelling.
+/// Why:
+///  the disagreement collaborator refuses a file that writes one moved folder two ways.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusals = spellingsThatDisagree({ ... });
+/// ```
 use crate::source_move_path_folder_twice::{
     SpellingsThatDisagreeInput,
     spellings_that_disagree,
@@ -76,6 +108,17 @@ use crate::source_move_path_folder_twice::{
 /// ```
 pub struct ConcreteTextCollaborators;
 
+/// What:
+///  `impl MoveTextCollaborators for ConcreteTextCollaborators` makes the new-text pass call the real widening,
+///  parent-dropping and crate-root transforms.
+/// Why:
+///  the new-text pass takes a `&dyn MoveTextCollaborators`,
+///  and production passes this value at its three fixed points.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ConcreteTextCollaborators implements MoveTextCollaborators { ... }
+/// ```
 impl MoveTextCollaborators for ConcreteTextCollaborators {
     /// Widen the items a user reaches from another target folder.
     fn widen(
@@ -197,6 +240,16 @@ impl MoveTextCollaborators for ConcreteTextCollaborators {
 /// ```
 pub struct ConcreteLinkTargets;
 
+/// What:
+///  `impl LinkTargetAfterMove for ConcreteLinkTargets` makes a moved link's new target come from the path rule.
+/// Why:
+///  plan application takes a `&dyn LinkTargetAfterMove`,
+///  and production passes this value so every re-aimed link uses one spelling rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ConcreteLinkTargets implements LinkTargetAfterMove { ... }
+/// ```
 impl LinkTargetAfterMove for ConcreteLinkTargets {
     /// Answer the relative target spelling for a moved link.
     fn target(
@@ -234,6 +287,16 @@ impl LinkTargetAfterMove for ConcreteLinkTargets {
 /// ```
 pub struct ConcreteTextDisagreements;
 
+/// What:
+///  `impl TextDisagreements for ConcreteTextDisagreements` makes plan application's disagreement seam call the spelling detector.
+/// Why:
+///  plan application takes a `&dyn TextDisagreements`,
+///  and production passes this value so a file writing one folder two ways is refused before writing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ConcreteTextDisagreements implements TextDisagreements { ... }
+/// ```
 impl TextDisagreements for ConcreteTextDisagreements {
     /// Answer one refusal sentence per path the file writes two ways.
     fn disagreeing(

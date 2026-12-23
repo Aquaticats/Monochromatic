@@ -1,0 +1,59 @@
+//! What:
+//!  Reads the two sentences Git prints when it finds no repository as one statement.
+//! Why:
+//!  Git changes the sentence with the file system layout above the working folder:
+//!  a search that reaches a mount point prints the mount-point sentence,
+//!  while one that reaches the root folder prints the parent-directories sentence,
+//!  so a recording made on one machine must compare equal on the other.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // const rootForm = 'fatal: not a git repository (or any of the parent directories): .git';
+//! // text.replace(mountPointForm, rootForm);
+//! ```
+
+/// What:
+///  The sentence Git prints when discovery meets a filesystem boundary.
+/// Why:
+///  Replacing this exact sentence with the root-folder sentence leaves every other Git refusal unchanged.
+const MOUNT_POINT_FORM: &str = "fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).";
+
+/// What:
+///  The mount-point sentence as a caller that joins Git's lines with ` | ` records it.
+/// Why:
+///  Some error messages keep Git's two lines joined by ` | `,
+///  and both spellings name the same refusal.
+const MOUNT_POINT_JOINED_FORM: &str = "fatal: not a git repository (or any parent up to mount point /) | Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).";
+
+/// What:
+///  The sentence Git prints when discovery reaches the root folder.
+/// Why:
+///  Both forms map to this one recorded sentence so comparisons do not depend on the file system layout.
+const PARENT_DIRECTORIES_FORM: &str = "fatal: not a git repository (or any of the parent directories): .git";
+
+/// What:
+///  `normalize_git_not_a_repository_sentence` turns both mount-point spellings into Git's root-folder sentence.
+/// Why:
+///  A recorded and an actual refusal compare as the same statement on either file system layout,
+///  while any different Git text stays unchanged and still fails the comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // text.replace(mountPointForm, parentDirectoriesForm).replace(mountPointJoinedForm, parentDirectoriesForm);
+/// ```
+pub fn normalize_git_not_a_repository_sentence(text: &str) -> String {
+    // What: `str::replace` returns a new `String` with both mount-point spellings changed to the root-folder sentence.
+    // Why:  Both the recorded and the actual text pass through this same replacement before they are compared.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return text.replace(mountPointForm, parentDirectoriesForm).replace(mountPointJoinedForm, parentDirectoriesForm);
+    // ```
+    let lines_folded: String = text.replace(MOUNT_POINT_FORM, PARENT_DIRECTORIES_FORM);
+    return lines_folded.replace(MOUNT_POINT_JOINED_FORM, PARENT_DIRECTORIES_FORM);
+}
+
+/// Sidecar tests for the Git not-a-repository sentence normalizer.
+#[cfg(test)]
+#[path = "git_not_a_repository_sentence_tests.rs"]
+mod tests;

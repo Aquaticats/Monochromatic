@@ -66,19 +66,21 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
-///  `CloneFolderIdentity` is a folder's device,
+///  `hold_the_worktrees_parent` opens the folder the slots hang in and reads its identity:
+///  its device,
 ///  inode,
-///  owner and mode,
-///  and the call beside it writes that record into the store.
+///  owner,
+///  mode and the checkout's dataset ID.
+///  The call beside it writes that record into the store.
 /// Why:
 ///  the pass compares the folder each slot hangs in with that record,
 ///  and refuses a mount whose folder is another one.
 /// In TS you'd write (pseudocode):
 /// ```ts
-///  publishParentIdentity(STORE, capture(open(join(checkout, '.claude/worktrees'))));
+///  publishParentIdentity(STORE, holdTheWorktreesParent(checkout).identity);
 /// ```
 use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
-    CloneFolderIdentity,
+    hold_the_worktrees_parent,
     publish_parent_identity_under_root_control,
 };
 /// What:
@@ -318,9 +320,9 @@ fn guest() -> bool {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const running = readFileOrEmpty('/etc/hostname').trim();
+    // const running = readFileOrEmpty('/proc/sys/kernel/hostname').trim();
     // ```
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "this arm runs only in the guest {name}");
@@ -779,9 +781,12 @@ fn write_the_configuration(
 
 /// What:
 ///  `fn prepare_the_store(checkout)` clears the store.
-///  It then publishes the record of the folder the slots hang in.
+///  It then publishes the record of the folder the slots hang in,
+///  read the way the boot unit reads it.
 /// Why:
-///  the pass compares each slot's parent with that record.
+///  the pass compares each slot's parent with that record,
+///  and so does every later boot of this guest.
+///  A record without the checkout's dataset ID stops the first boot that gives the checkout another device number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -798,20 +803,17 @@ fn prepare_the_store(checkout: &Path) {
     // ```
     let _cleared: std::io::Result<()> = std::fs::remove_dir_all(STORE);
     std::fs::create_dir_all(STORE).expect("the store's folder is made");
-    // What: the folder the slots hang in and its identity as the kernel reports it.
-    // Why: the pass's own comparison is against the record this call publishes.
+    // What: the folder the slots hang in, held open, with its identity and the checkout's dataset ID.
+    // Why: this is the release's own reading, so the record is one the release would write.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const folder = open(join(checkout, '.claude/worktrees'));
-    // publishParentIdentity(STORE, capture(folder));
+    // const held = holdTheWorktreesParent(checkout);
+    // publishParentIdentity(STORE, held.identity, held.identity);
     // ```
-    let worktrees: PathBuf = checkout.join(".claude").join("worktrees");
-    let folder: std::fs::File =
-        std::fs::File::open(worktrees.as_path()).expect("the folder the slots hang in opens");
-    let identity: CloneFolderIdentity =
-        CloneFolderIdentity::capture(&folder).expect("the folder's identity reads");
-    publish_parent_identity_under_root_control(Path::new(STORE), &identity, &identity)
+    let held = hold_the_worktrees_parent(checkout)
+        .unwrap_or_else(|refusal| panic!("the folder the slots hang in reads: {}", refusal.message()));
+    publish_parent_identity_under_root_control(Path::new(STORE), &held.identity, &held.identity)
         .expect("the folder's record is published under root control");
 }
 

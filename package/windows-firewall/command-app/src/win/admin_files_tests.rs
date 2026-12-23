@@ -172,7 +172,6 @@ fn remove_if_present(path: &Path) {
 ///     `planted_kept_answers_file_is_not_believed` proves an ordinary user's kept-answers file decides nothing.
 /// Why:
 ///     Whoever believed it would put its decision into the firewall with an administrator's rights.
-#[test]
 fn planted_kept_answers_file_is_not_believed() {
     let planted: PathBuf = PathBuf::from(PLANTED_KEPT_ANSWERS);
     let rule: Rule = planted_rule();
@@ -195,7 +194,6 @@ fn planted_kept_answers_file_is_not_believed() {
 /// Why:
 ///     A file that lies there already keeps its owner when it is written to,
 ///     so the owner could change the decisions afterwards.
-#[test]
 fn writing_kept_answers_lets_no_other_users_file_stay_the_owner() {
     let planted: PathBuf = PathBuf::from(PLANTED_KEPT_ANSWERS);
     let planted_new: PathBuf = PathBuf::from(PLANTED_KEPT_ANSWERS_NEW);
@@ -224,11 +222,22 @@ fn writing_kept_answers_lets_no_other_users_file_stay_the_owner() {
 }
 
 /// What:
+///     `planted_and_own_kept_answers_file` runs both checks about the kept decisions one after the other.
+/// Why:
+///     Both use the same file directly in ProgramData,
+///     the one that must not be believed,
+///     so at the same time one would find what the other one planted.
+#[test]
+fn planted_and_own_kept_answers_file() {
+    planted_kept_answers_file_is_not_believed();
+    writing_kept_answers_lets_no_other_users_file_stay_the_owner();
+}
+
+/// What:
 ///     `planted_removal_marker_and_snapshot_are_ignored` proves an ordinary user's files cannot mark a removal.
 /// Why:
 ///     An empty file must not stop wfwc for everyone,
 ///     and made-up counts must not reach an administrator.
-#[test]
 fn planted_removal_marker_and_snapshot_are_ignored() {
     let marker: PathBuf = PathBuf::from(PLANTED_MARKER);
     let snapshot: PathBuf = PathBuf::from(PLANTED_SNAPSHOT);
@@ -297,7 +306,6 @@ fn empty_store_key_is_deleted() {
 ///     `removal_marker_and_snapshot_round_trip_without_program_data_files` proves a real cut-off removal still finishes.
 /// Why:
 ///     The marker and counts must work for an administrator while no file of wfwc sits in ProgramData.
-#[test]
 fn removal_marker_and_snapshot_round_trip_without_program_data_files() {
     let planted_marker: PathBuf = PathBuf::from(PLANTED_MARKER);
     let planted_snapshot: PathBuf = PathBuf::from(PLANTED_SNAPSHOT);
@@ -332,4 +340,16 @@ fn removal_marker_and_snapshot_round_trip_without_program_data_files() {
         snapshot_after, None,
         "clearing the mark must remove the counts"
     );
+}
+
+/// What:
+///     `planted_and_own_removal_marker_and_snapshot` runs both checks about the unfinished removal one after the other.
+/// Why:
+///     Both use the same file directly in ProgramData,
+///     the one that must not be believed,
+///     so at the same time one would find what the other one planted.
+#[test]
+fn planted_and_own_removal_marker_and_snapshot() {
+    planted_removal_marker_and_snapshot_are_ignored();
+    removal_marker_and_snapshot_round_trip_without_program_data_files();
 }

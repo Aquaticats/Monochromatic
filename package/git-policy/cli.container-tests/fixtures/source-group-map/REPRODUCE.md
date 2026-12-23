@@ -1,7 +1,6 @@
 # Reproducing the source group map fixtures
 
-The capture ran from the repository root at source commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`
+The capture ran from the repository root at source commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`
 with Node `v26.15.1`.
 A Node process imported the live TypeScript modules beside `package/git-policy/cli/bin/`
 and wrote every case into a fresh disposable tree under

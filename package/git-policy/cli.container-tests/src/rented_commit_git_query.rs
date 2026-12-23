@@ -148,8 +148,7 @@ pub trait GitQueries {
 ///     Its siblings are a record-only stand-in and a hardcoded program name.
 /// Why:
 ///     production needs the plain `git` word,
-///     and tests need an isolated HOME and a stand-in program
-///     without changing the test process's environment.
+///     and tests need an isolated HOME and a stand-in program without changing the test process's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

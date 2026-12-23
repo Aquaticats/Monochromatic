@@ -1,10 +1,8 @@
 //! What:
 //!  The answer-file reader,
-//!  call recorder and standard-stream writers shared by the shutdown-unmount
-//!  fixture stand-ins.
+//!  call recorder and standard-stream writers shared by the shutdown-unmount fixture stand-ins.
 //! Why:
-//!  Every inert stand-in records the same call shape and reads one fixture's
-//!  answers file.
+//!  Every inert stand-in records the same call shape and reads one fixture's answers file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +39,7 @@ use serde_json::Value;
 ///     `BTreeMap` keys variable names deterministically,
 ///     with a `None` value recorded as JSON null.
 /// Why:
-///     The captured node invocation record holds the named home and XDG
-///     variables.
+///     The captured node invocation record holds the named home and XDG variables.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,8 +72,7 @@ use std::io::{
 /// What:
 ///     `Path` begins the optional answer-file path.
 /// Why:
-///     A fixture may omit the answers file for a case that needs no special
-///     answer.
+///     A fixture may omit the answers file for a case that needs no special answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +121,7 @@ pub(crate) struct RecordedCall {
     ///  The named environment record for a `node` recipe call,
     ///  or absent for the other programs.
     /// Why:
-    ///  The check-home behavior is observed through the recipe child's
-    ///  environment.
+    ///  The check-home behavior is observed through the recipe child's environment.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -158,8 +153,7 @@ pub(crate) fn integer_answer(
 /// What:
 ///  Read one optional text answer field.
 /// Why:
-///  The listing answer prints its captured stdout and stderr text straight to
-///  the command's streams.
+///  The listing answer prints its captured stdout and stderr text straight to the command's streams.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +185,7 @@ pub(crate) fn answer_value<'answer>(
 /// What:
 ///  Read one environment variable required by a fixture stand-in.
 /// Why:
-///  Every case names its own call record and answers file rather than using
-///  process-wide state.
+///  Every case names its own call record and answers file rather than using process-wide state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,0 +1,24 @@
+//! What:
+//!  The fixture's folder that loses a file.
+//! Why:
+//!  A moved tree whose one row changed after the folder was moved.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `alpha.rs`:
+//!   the file the changed row sends to the second folder.
+//! - `beta.rs`:
+//!   the file that stays where it stands.
+//! - `delta.rs`:
+//!   the file that makes a folder no move has made yet.
+
+/// The file the changed row sends away.
+pub mod alpha;
+pub mod beta;
+pub mod delta;
+
+pub use alpha::Alpha;
+pub use beta::{Beta, the_name_one, the_name_two};
+
+pub mod inner;

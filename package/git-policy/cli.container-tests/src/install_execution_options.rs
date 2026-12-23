@@ -44,8 +44,7 @@ use crate::installation_gate_error::InstallationGateError;
 ///     `clap` is the repository's chosen command line parser;
 ///     `Parser` derives a parser from a struct's fields.
 /// Why:
-///     the install command's options are one typed record and clap handles
-///     long options,
+///     the install command's options are one typed record and clap handles long options,
 ///     attached values and the `--` separator.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,10 +134,8 @@ const LARGEST_TIMER_MILLISECONDS: u64 = i32::MAX as u64;
 
 /// What:
 ///  `InstallWrapperOptions` is one parsed install command line.
-///  Its `repository` and `deadline_seconds` are `Option<String>` (sibling
-///  empty string would hide an absent option);
-///  `positionals` owns the bare words (sibling slice borrows the argument
-///  list).
+///  Its `repository` and `deadline_seconds` are `Option<String>` (sibling empty string would hide an absent option);
+///  `positionals` owns the bare words (sibling slice borrows the argument list).
 /// Why:
 ///  The install flow reads the release and options from one typed record.
 ///
@@ -199,8 +196,7 @@ pub struct InstallWrapperOptions {
 /// What:
 ///  `InstallWrapperArguments` is the clap grammar for `native:install`.
 ///  `repository` and `deadline_seconds` are single `Option<String>` values
-///  (sibling `Vec<String>` lets clap accept repeats before this module's
-///  captured repeat check);
+///  (sibling `Vec<String>` lets clap accept repeats before this module's captured repeat check);
 ///  `positionals` collects bare words so the post-parse check reports the
 ///  captured missing-release and second-release sentences.
 /// Why:
@@ -331,8 +327,7 @@ fn context_text(
 }
 
 /// What:
-///  `parse_options_refusal` appends the captured accepted-options suffix to a
-///  Node-style parse detail.
+///  `parse_options_refusal` appends the captured accepted-options suffix to a Node-style parse detail.
 /// Why:
 ///  Every command-line misuse ends with the same list of accepted options.
 ///
@@ -355,11 +350,9 @@ fn parse_options_refusal(detail: &str) -> InstallationGateError {
 }
 
 /// What:
-///  `unknown_option_detail` builds the captured Node `parseArgs` sentence for
-///  one unknown option token.
+///  `unknown_option_detail` builds the captured Node `parseArgs` sentence for one unknown option token.
 /// Why:
-///  The captured refusal for a mistyped option names the token and the `--`
-///  escape.
+///  The captured refusal for a mistyped option names the token and the `--` escape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -380,8 +373,7 @@ fn unknown_option_detail(token: &str) -> String {
 }
 
 /// What:
-///  `ambiguous_option_value` finds an exact known option whose separate value
-///  starts with a dash.
+///  `ambiguous_option_value` finds an exact known option whose separate value starts with a dash.
 ///  Its sibling rule is clap's hyphen-value acceptance,
 ///  which Node's `parseArgs` refuses.
 /// Why:
@@ -519,8 +511,7 @@ fn ambiguous_option_value(argv: &[String]) -> Option<&'static str> {
 ///  `clap_refusal` turns one clap parse error into the captured refusal.
 /// Why:
 ///  Unknown options,
-///  missing values and other clap failures must not become a release
-///  positional or an unrelated message.
+///  missing values and other clap failures must not become a release positional or an unrelated message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -616,8 +607,7 @@ fn clap_refusal(error: &clap::Error) -> InstallationGateError {
 }
 
 /// What:
-///  `parse_install_options` parses `native:install` arguments with clap and
-///  refuses repeated,
+///  `parse_install_options` parses `native:install` arguments with clap and refuses repeated,
 ///  ambiguous or unknown options with the captured sentences.
 /// Why:
 ///  The install flow reads one validated option record before any step runs.
@@ -732,11 +722,9 @@ pub fn parse_install_options(
 }
 
 /// What:
-///  `deadline_milliseconds_option` reads one deadline in seconds and converts
-///  it to the milliseconds a step may run.
+///  `deadline_milliseconds_option` reads one deadline in seconds and converts it to the milliseconds a step may run.
 /// Why:
-///  A zero deadline or one past the timer bound must refuse before the first
-///  step,
+///  A zero deadline or one past the timer bound must refuse before the first step,
 ///  and a missing option uses the captured default.
 ///
 /// In TS you'd write (pseudocode):

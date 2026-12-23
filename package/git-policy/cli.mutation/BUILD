@@ -98,11 +98,27 @@ adhoc_tool(
     log_output=True,
 )
 
+# The repository linter over this package. It fails on an error and prints warnings, because closures that a named
+# function could replace are still warnings here.
+adhoc_tool(
+    name="lint.monochromatic-lint",
+    runnable="//:node",
+    args=["package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts", "package/git-policy/cli.mutation"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 adhoc_tool(
     name="lint",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":lint.types", ":lint.clippy"],
+    execution_dependencies=[":sources", "//:gitignore", ":lint.types", ":lint.clippy", ":lint.monochromatic-lint"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -115,6 +131,19 @@ adhoc_tool(
     name="format.rust",
     runnable="//:cargo",
     args=["fmt"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:cargo",
+    args=["fmt", "--check"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

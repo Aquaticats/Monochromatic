@@ -1,13 +1,11 @@
 //! What:
 //!  Round twelve of the crate split:
-//!  the program's ledger of unbounded test waits and any second ledger a lifted
-//!  package holds.
+//!  the program's ledger of unbounded test waits and any second ledger a lifted package holds.
 //! Why:
 //!  The ledger stays one folder in the program,
 //!  the guard's presence makes an empty ledger a reading,
 //!  and a ledger folder in a lifted package is counted too.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-round-twelve.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-round-twelve.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,9 +37,33 @@ use std::path::{
     PathBuf,
 };
 
-// The suffix a ledger file's name ends with.
+/// The suffix a ledger file's name ends with.
+///
+/// What:
+///     `.txt`,
+///     the ending every unbounded-wait ledger file carries;
+///     its sibling `.rs` would name a Rust source of the crate.
+/// Why:
+///     only a file ending with this text in a ledger folder counts as a ledger.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ledgerFileSuffix = '.txt';
+/// ```
 const LEDGER_FILE_SUFFIX: &str = ".txt";
-// The sentence every round twelve line ends with.
+/// The sentence every round twelve line ends with.
+///
+/// What:
+///     the closing sentence of each round twelve line,
+///     naming the one thing the round does not check;
+///     its sibling a per-finding sentence would repeat the same words.
+/// Why:
+///     every line the round reports says what else is unread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unreadRoundTwelve = `it does not read whether the guard's scan reaches the lifted packages' sources`;
+/// ```
 const UNREAD_ROUND_TWELVE: &str =
     "it does not read whether the guard's scan reaches the lifted packages' sources";
 
@@ -50,9 +72,9 @@ const UNREAD_ROUND_TWELVE: &str =
 /// Why:
 ///  Done means every ledger file holds no entry and the guard stands.
 struct LedgerReading {
-    // The ledger file's name.
+    /// The ledger file's name.
     name: String,
-    // The entries its lines hold.
+    /// The entries its lines hold.
     entries: Vec<String>,
 }
 
@@ -60,37 +82,82 @@ struct LedgerReading {
 ///  One ledger file of one lifted package,
 ///  named as a reader opens it from the repository root.
 /// Why:
-///  A ledger file a lift wrote into its package is a wait the program ledger
-///  does not name.
+///  A ledger file a lift wrote into its package is a wait the program ledger does not name.
 struct PackageLedgerReading {
-    // The library whose package holds the ledger folder.
+    /// The library whose package holds the ledger folder.
     library: String,
-    // The ledger file's tree-relative name.
+    /// The ledger file's tree-relative name.
     file: String,
-    // The entries its lines hold.
+    /// The entries its lines hold.
     entries: Vec<String>,
 }
 
-// The last segment of one file's parent folder.
+/// The last segment of one file's parent folder.
+///
+/// What:
+///     takes the file's parent folder and answers its last path segment,
+///     empty when the path has no parent;
+///     its sibling the file's own last segment would answer the file's name.
+/// Why:
+///     the ledger check asks which folder a file stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderNamedOf(path: string): string { return lastSegmentOf(path.dirname(path)); }
+/// ```
 fn folder_named_of(path: &Path) -> String {
     // The folder the file stands in.
     let parent: &Path = path.parent().unwrap_or_else(|| return Path::new(""));
     return last_segment_of(parent);
 }
 
-// Whether one file stands directly in a folder with the ledger folder's name.
+/// Whether one file stands directly in a folder with the ledger folder's name.
+///
+/// What:
+///     compares the last segment of the file's parent folder with the shared ledger folder name;
+///     its sibling a substring check would count a nested ledger folder.
+/// Why:
+///     only a file directly in a ledger folder is a ledger file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isInLedgerFolder(path: string): boolean { return folderNamedOf(path) === UNBOUNDED_WAIT_LEDGER_FOLDER; }
+/// ```
 fn is_in_ledger_folder(path: &Path) -> bool {
     return folder_named_of(path) == UNBOUNDED_WAIT_LEDGER_FOLDER;
 }
 
-// Whether a file's name ends with the ledger suffix.
+/// Whether a file's name ends with the ledger suffix.
+///
+/// What:
+///     tests the whole path text for the ledger file ending;
+///     its sibling a check on the file name alone would answer the same only for flat paths.
+/// Why:
+///     a lifted package's ledger folder may hold other files the reading skips.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isALedgerFile(path: string): boolean { return path.endsWith(LEDGER_FILE_SUFFIX); }
+/// ```
 fn is_a_ledger_file(path: &Path) -> bool {
     return path
         .to_string_lossy()
         .ends_with(LEDGER_FILE_SUFFIX);
 }
 
-// The program crate's ledger files, in the source walk's order.
+/// The program crate's ledger files,
+/// in the source walk's order.
+///
+/// What:
+///     keeps every file of the crate's sources that stands directly in a ledger folder;
+///     its sibling a suffix filter here would drop a file the program ledger holds under another ending.
+/// Why:
+///     round twelve reads every program ledger file for its entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ledgerFilesIn(sources: CrateSources): string[] { return sources.files.filter(isInLedgerFolder); }
+/// ```
 fn ledger_files_in(sources: &CrateSources) -> Vec<PathBuf> {
     // The ledger files found so far.
     let mut found: Vec<PathBuf> = Vec::new();
@@ -102,7 +169,21 @@ fn ledger_files_in(sources: &CrateSources) -> Vec<PathBuf> {
     return found;
 }
 
-// The ledger files the lifted packages hold, each read.
+/// The ledger files the lifted packages hold,
+/// each read.
+///
+/// What:
+///     reads every lifted library's sources,
+///     keeps its files that stand in a ledger folder and end with the ledger suffix,
+///     and reads each for its entry lines;
+///     its sibling the program ledger alone would miss a wait a lifted package holds.
+/// Why:
+///     a ledger file a lift wrote into its package is a wait the program ledger does not name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function packageLedgersOf(context: ReadingContext): Promise<PackageLedgerReading[]>
+/// ```
 fn package_ledgers_of(
     context: &ReadingContext
 ) -> Result<Vec<PackageLedgerReading>, SplitPlacementInputsError> {
@@ -135,8 +216,7 @@ fn package_ledgers_of(
 ///  `refactor/git-policy-cli-split-test-waits-<folder>`:
 ///  debt ledger item 7.
 /// Why:
-///  Done means the program ledger and every package ledger hold no entry and
-///  the guard stands in the program.
+///  Done means the program ledger and every package ledger hold no entry and the guard stands in the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

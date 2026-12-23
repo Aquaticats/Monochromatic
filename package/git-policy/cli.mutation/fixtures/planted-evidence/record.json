@@ -253,6 +253,29 @@
       "expected": "4a940b1e985adda1292d362eb25befb961d5398ede45b48b528f67ade8a014c9"
     },
     {
+      "name": "a renamed control changes the digest",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "renamed guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": "4e03eba0700904ccdc760430551b1396ebe3cd3aeae4f138b5c53f1285ea401c"
+    },
+    {
       "name": "quotes and newlines are JSON escaped in the digest input",
       "operation": "planted-controls-digest",
       "input": {

@@ -23,6 +23,7 @@ import {
 } from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
+import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './run-settings-of-one-run.ts';
 import {
   REPORT_LINES,
   REPORT_WIDTH,
@@ -73,15 +74,6 @@ const LINES_OPTION = '--lines=';
  The option that names how much of each line to print.
  */
 const WIDTH_OPTION = '--width=';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  A command line the command cannot use.

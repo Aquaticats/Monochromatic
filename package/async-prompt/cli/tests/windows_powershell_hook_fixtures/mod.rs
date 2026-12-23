@@ -12,7 +12,8 @@
 
 /// Import the environment readers.
 /// What:
-/// `std::env` reads this test process's own path and variables, and builds child environments.
+/// `std::env` reads this test process's own path and variables,
+/// and builds child environments.
 /// Why:
 /// The helper roles learn their marker paths from variables and find `pwsh` through `PATH`.
 ///
@@ -37,9 +38,12 @@ use std::ffi::OsString;
 
 /// Import the file functions.
 /// What:
-/// `fs` creates folders, copies the built program and writes and reads fixture files.
+/// `fs` creates folders,
+/// copies the built program and writes and reads fixture files.
 /// Why:
-/// Configuration, hook files, marker files and the copied binary all live in the fixture.
+/// Configuration,
+/// hook files,
+/// marker files and the copied binary all live in the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,7 +71,8 @@ use std::io::{
 /// `Path` is a borrowed file path;
 /// its sibling `PathBuf` owns its text and can grow.
 /// Why:
-/// Helpers borrow fixture folders and return owned paths for files, markers and processes.
+/// Helpers borrow fixture folders and return owned paths for files,
+/// markers and processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,7 +85,8 @@ use std::path::{
 
 /// Import the child process and stream types.
 /// What:
-/// `Command` describes a helper program, `Child` is its running handle and `Stdio` selects its streams.
+/// `Command` describes a helper program,
+/// `Child` is its running handle and `Stdio` selects its streams.
 /// Why:
 /// The fixture starts helper processes as slow segments and as their grandchildren.
 ///
@@ -115,7 +121,8 @@ use std::sync::atomic::{
 /// `mpsc::channel` makes a one-way byte queue between the reader thread and the test;
 /// `RecvTimeoutError` says whether a wait timed out or the channel ended.
 /// Why:
-/// Reading a pseudo-console blocks, so the test reads terminal bytes with a deadline.
+/// Reading a pseudo-console blocks,
+/// so the test reads terminal bytes with a deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,7 +194,9 @@ use portable_pty::Child as PtyChild;
 
 /// Import portable-pty's command builder.
 /// What:
-/// `CommandBuilder` holds a program, its arguments, its folder and its environment for a pseudo-console spawn.
+/// `CommandBuilder` holds a program,
+/// its arguments,
+/// its folder and its environment for a pseudo-console spawn.
 /// Why:
 /// Starting `pwsh` on ConPTY needs the builder's pseudo-console process creation.
 ///
@@ -199,7 +208,9 @@ use portable_pty::CommandBuilder;
 
 /// Import portable-pty's master side trait.
 /// What:
-/// `MasterPty` is the device side of a pseudo-console, with a reader, a writer and a window size.
+/// `MasterPty` is the device side of a pseudo-console,
+/// with a reader,
+/// a writer and a window size.
 /// Why:
 /// The test keeps the master alive while reading output and writing keys.
 ///
@@ -211,7 +222,9 @@ use portable_pty::MasterPty;
 
 /// Import portable-pty's terminal size record.
 /// What:
-/// `PtySize` is the row, column, pixel width and pixel height of a pseudo-console.
+/// `PtySize` is the row,
+/// column,
+/// pixel width and pixel height of a pseudo-console.
 /// Why:
 /// The fixture fixes the console's rows and columns for the prompt layout.
 ///
@@ -223,7 +236,8 @@ use portable_pty::PtySize;
 
 /// Import portable-pty's native pseudo-terminal constructor.
 /// What:
-/// `native_pty_system` chooses the operating system's pseudo-terminal, ConPTY on Windows.
+/// `native_pty_system` chooses the operating system's pseudo-terminal,
+/// ConPTY on Windows.
 /// Why:
 /// A real interactive PowerShell needs a console to run its line editor.
 ///
@@ -250,7 +264,8 @@ use alacritty_terminal::event::{
 
 /// Import the terminal grid index types.
 /// What:
-/// `Line`, `Column` and `Point` name cells in the terminal's grid.
+/// `Line`,
+/// `Column` and `Point` name cells in the terminal's grid.
 /// Why:
 /// Reading a row's text and the cursor position uses those typed coordinates.
 ///
@@ -317,10 +332,12 @@ use windows::Win32::Foundation::CloseHandle;
 
 /// Import the process liveness calls and right.
 /// What:
-/// `OpenProcess` opens a handle to a process, `GetExitCodeProcess` reads its status,
+/// `OpenProcess` opens a handle to a process,
+/// `GetExitCodeProcess` reads its status,
 /// and `PROCESS_QUERY_LIMITED_INFORMATION` requests only the query right.
 /// Why:
-/// The tests check worker, helper and grandchild processes are alive before an ending and gone after it.
+/// The tests check worker,
+/// helper and grandchild processes are alive before an ending and gone after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -335,10 +352,13 @@ use windows::Win32::System::Threading::{
 
 /// Import the process snapshot calls.
 /// What:
-/// `CreateToolhelp32Snapshot`, `Process32FirstW`, `Process32NextW` and `PROCESSENTRY32W`
+/// `CreateToolhelp32Snapshot`,
+/// `Process32FirstW`,
+/// `Process32NextW` and `PROCESSENTRY32W`
 /// walk every process to find one process's parent number.
 /// Why:
-/// A slow segment helper's parent is the `async-prompt` worker, so the test learns the worker's number.
+/// A slow segment helper's parent is the `async-prompt` worker,
+/// so the test learns the worker's number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -399,7 +419,8 @@ pub const SLOW_VALUE_VARIABLE: &str = "ASYNC_PROMPT_WINDOWS_PWSH_TEST_SLOW_VALUE
 /// What:
 /// The environment variable naming the file where the stay-alive helper appends process numbers.
 /// Why:
-/// Each prompt's worker tree writes one line naming the worker, helper and grandchild.
+/// Each prompt's worker tree writes one line naming the worker,
+/// helper and grandchild.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -421,7 +442,8 @@ pub const GRANDCHILD_VARIABLE: &str = "ASYNC_PROMPT_WINDOWS_PWSH_TEST_GRANDCHILD
 /// What:
 /// The prefix the result helper prints before its configured result text.
 /// Why:
-/// The test binary's own harness also prints lines, so the configuration's output pattern
+/// The test binary's own harness also prints lines,
+/// so the configuration's output pattern
 /// picks only the text after this prefix.
 ///
 /// In TS you'd write (pseudocode):
@@ -434,7 +456,7 @@ pub const RESULT_MARKER: &str = "ASYNC_PROMPT_RESULT:";
 /// The exact test name the configuration runs as the triggered slow segment.
 /// Why:
 /// The slow segment command runs this one helper test in a fresh test binary.
-
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const RESULT_HELPER_TEST_NAME = 'windows_powershell_hook_helper_result_segment';
@@ -477,7 +499,8 @@ pub const WORK_FOLDER_NAME: &str = "windows-pwsh-screen-work-folder";
 /// What:
 /// The sleep between polls in a bounded wait.
 /// Why:
-/// A poll loop pauses instead of spinning while waiting for a file, screen or process ending.
+/// A poll loop pauses instead of spinning while waiting for a file,
+/// screen or process ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -488,7 +511,8 @@ const POLL_INTERVAL: Duration = Duration::from_millis(20);
 /// What:
 /// The longest a wait may take in these tests.
 /// Why:
-/// PowerShell startup on a guest is slow, and a broken prompt must fail with its screen.
+/// PowerShell startup on a guest is slow,
+/// and a broken prompt must fail with its screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -510,7 +534,8 @@ const SCREEN_ROWS: usize = 24;
 /// What:
 /// The folder under the package's target folder holding these test folders.
 /// Why:
-/// Rule `ATH` forbids scratch under the system temporary folder, so fixtures live under the build folder.
+/// Rule `ATH` forbids scratch under the system temporary folder,
+/// so fixtures live under the build folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -542,7 +567,8 @@ const STILL_ACTIVE_EXIT_CODE: u32 = 259;
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// One shot's worker, helper and grandchild process numbers.
+/// One shot's worker,
+/// helper and grandchild process numbers.
 /// Why:
 /// The tests check all three are alive before an ending and gone after it.
 ///
@@ -577,7 +603,8 @@ pub fn quote_pwsh_path(path: &Path) -> String {
 /// What:
 /// Escapes one path as a JSON string literal for the configuration file.
 /// Why:
-/// Windows paths hold backslashes, which a raw JSON string would read as escapes.
+/// Windows paths hold backslashes,
+/// which a raw JSON string would read as escapes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -591,7 +618,9 @@ pub fn json_string(text: &str) -> String {
 /// What:
 /// One disposable fixture with its own Windows folders and environment.
 /// Why:
-/// No test touches a real home, temporary folder, configuration or running worker.
+/// No test touches a real home,
+/// temporary folder,
+/// configuration or running worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -617,7 +646,8 @@ pub struct WindowsPwshScratch {
     bin: PathBuf,
     /// The working folder the shell starts in.
     work: PathBuf,
-    /// The complete environment each shell, worker and helper receives.
+    /// The complete environment each shell,
+    /// worker and helper receives.
     environment: std::collections::BTreeMap<OsString, OsString>,
     /// The built `async-prompt` executable path.
     real_binary: PathBuf,
@@ -629,7 +659,9 @@ impl WindowsPwshScratch {
     /// What:
     /// Makes a fresh disposable fixture folder for one named test.
     /// Why:
-    /// Every test gets its own folders, hook, configuration and helper markers.
+    /// Every test gets its own folders,
+    /// hook,
+    /// configuration and helper markers.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -897,7 +929,8 @@ impl WindowsPwshScratch {
     }
 
     /// What:
-    /// Writes a file below the fixture, making its parent folders first.
+    /// Writes a file below the fixture,
+    /// making its parent folders first.
     /// Why:
     /// Tests place marker files and configuration at known paths.
     pub fn write_file(
@@ -988,7 +1021,7 @@ impl WindowsPwshScratch {
             .spawn_command(command)
             .expect("spawn PowerShell in pseudo console");
         // `pair.master.try_clone_reader()` gives the output reader; `take_writer()` gives the input writer.
-        let reader = pair
+        let mut reader = pair
             .master
             .try_clone_reader()
             .expect("clone pseudo console reader");
@@ -1002,7 +1035,6 @@ impl WindowsPwshScratch {
         let (sender, receiver): (mpsc::Sender<Vec<u8>>, Receiver<Vec<u8>>) = mpsc::channel();
         // `thread::spawn(move || { ... })` reads every output chunk until the console closes.
         thread::spawn(move || {
-            let mut reader = reader;
             let mut buffer: [u8; 4096] = [0; 4096];
             loop {
                 match reader.read(&mut buffer) {
@@ -1092,7 +1124,8 @@ fn find_pwsh_in_environment(environment: &std::collections::BTreeMap<OsString, O
 }
 
 /// What:
-/// Removes every spelling of one environment variable name, ignoring case on Windows.
+/// Removes every spelling of one environment variable name,
+/// ignoring case on Windows.
 /// Why:
 /// Windows environments often spell `Path` with only its first letter capital,
 /// and a second `PATH` key would be overwritten unpredictably when passed on.
@@ -1117,7 +1150,8 @@ fn remove_environment_variable(
 }
 
 /// What:
-/// Stores one environment variable under its one spelling, replacing any other casing.
+/// Stores one environment variable under its one spelling,
+/// replacing any other casing.
 /// Why:
 /// The fixture environment is case-sensitive in Rust but Windows treats variable names case-insensitively.
 fn set_environment_variable(
@@ -1168,7 +1202,8 @@ pub fn helper_run_json(
 /// What:
 /// The terminal listener that answers shell queries through the shared console writer.
 /// Why:
-/// `alacritty_terminal` reports terminal requests as `Event::PtyWrite`, and a real terminal answers them.
+/// `alacritty_terminal` reports terminal requests as `Event::PtyWrite`,
+/// and a real terminal answers them.
 struct AnsweringShellQueries {
     /// The shared pseudo-console writer.
     writer: Arc<Mutex<Option<Box<dyn Write + Send>>>>,
@@ -1178,7 +1213,8 @@ impl EventListener for AnsweringShellQueries {
     /// What:
     /// Writes one terminal query answer back to the console input.
     /// Why:
-    /// Only `PtyWrite` asks the host to send bytes to the program; other events need no reply.
+    /// Only `PtyWrite` asks the host to send bytes to the program;
+    /// other events need no reply.
     fn send_event(
         &self,
         event: Event,
@@ -1199,7 +1235,8 @@ impl EventListener for AnsweringShellQueries {
 }
 
 /// What:
-/// One snapshot of the emulated screen: every row's text and the cursor's row and column.
+/// One snapshot of the emulated screen:
+/// every row's text and the cursor's row and column.
 /// Why:
 /// Tests assert what a person sees at one moment without keeping the live terminal borrowed.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1226,13 +1263,16 @@ impl ScreenSnapshot {
 /// What:
 /// One running PowerShell whose pseudo-console bytes feed an emulated terminal screen.
 /// Why:
-/// Tests type keys, read the screen a person would see, and compare screens before and after a result.
+/// Tests type keys,
+/// read the screen a person would see,
+/// and compare screens before and after a result.
 pub struct ScreenSession {
     /// The running PowerShell process on the pseudo-console.
     child: Box<dyn PtyChild + Send + Sync>,
     /// The kept master side that holds the ConPTY open.
     _master: Box<dyn MasterPty + Send>,
-    /// The shared console writer, or `None` after finishing.
+    /// The shared console writer,
+    /// or `None` after finishing.
     writer: Arc<Mutex<Option<Box<dyn Write + Send>>>>,
     /// The receiving end of the reader thread's output chunks.
     receiver: Receiver<Vec<u8>>,
@@ -1244,7 +1284,8 @@ pub struct ScreenSession {
     columns: usize,
     /// The terminal height in rows.
     screen_lines: usize,
-    /// Every byte collected from the console, for failure messages.
+    /// Every byte collected from the console,
+    /// for failure messages.
     collected: Vec<u8>,
     /// Whether the shell was already waited for and cleaned up.
     waited: bool,
@@ -1267,7 +1308,8 @@ impl ScreenSession {
     /// What:
     /// Feeds every output chunk already waiting on the channel to the terminal.
     /// Why:
-    /// Before each screen check, bytes already received must not wait.
+    /// Before each screen check,
+    /// bytes already received must not wait.
     fn feed_pending(&mut self) {
         // `loop` drains chunks until `try_recv` reports the queue empty.
         loop {
@@ -1308,7 +1350,8 @@ impl ScreenSession {
     }
 
     /// What:
-    /// Feeds waiting output, then takes one snapshot of every row and the cursor position.
+    /// Feeds waiting output,
+    /// then takes one snapshot of every row and the cursor position.
     /// Why:
     /// Tests compare two moments of the screen without holding a borrow of the session.
     pub fn snapshot(&mut self) -> ScreenSnapshot {
@@ -1325,7 +1368,8 @@ impl ScreenSession {
     /// What:
     /// Sends text exactly as given to the console input.
     /// Why:
-    /// Typed text, empty Enters and control keys reach PowerShell as the test's bytes.
+    /// Typed text,
+    /// empty Enters and control keys reach PowerShell as the test's bytes.
     pub fn send(
         &mut self,
         text: &str,
@@ -1343,7 +1387,8 @@ impl ScreenSession {
     }
 
     /// What:
-    /// Sends one line followed by a carriage return, as Enter does.
+    /// Sends one line followed by a carriage return,
+    /// as Enter does.
     /// Why:
     /// PowerShell's line editor accepts a command or an empty line on carriage return.
     pub fn send_line(
@@ -1356,9 +1401,11 @@ impl ScreenSession {
     }
 
     /// What:
-    /// Waits until the screen satisfies `ready`, feeding every arriving byte to the terminal.
+    /// Waits until the screen satisfies `ready`,
+    /// feeding every arriving byte to the terminal.
     /// Why:
-    /// Screen tests wait with a deadline for a prompt, result or output without guessing sleeps.
+    /// Screen tests wait with a deadline for a prompt,
+    /// result or output without guessing sleeps.
     pub fn wait_for_screen(
         &mut self,
         label: &str,
@@ -1441,7 +1488,8 @@ impl ScreenSession {
     }
 
     /// What:
-    /// Ends the shell process from outside without typing an exit line, collecting remaining bytes.
+    /// Ends the shell process from outside without typing an exit line,
+    /// collecting remaining bytes.
     /// Why:
     /// This checks the worker ends because the shell process exited and closed its ends of the pipes,
     /// not because the Enter handler ended it first.
@@ -1481,7 +1529,8 @@ impl Drop for ScreenSession {
 /// What:
 /// Checks whether a Windows process number still names a running process.
 /// Why:
-/// The tests check worker, helper and grandchild processes are alive before an ending and gone after it.
+/// The tests check worker,
+/// helper and grandchild processes are alive before an ending and gone after it.
 pub fn process_is_alive(process_id: u32) -> bool {
     // What:
     // `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id)` opens a query handle.
@@ -1514,7 +1563,8 @@ pub fn process_is_alive(process_id: u32) -> bool {
 /// What:
 /// Finds this process's parent process number through a Windows process snapshot.
 /// Why:
-/// A slow segment helper's parent is the `async-prompt` worker, so the test learns the worker's number.
+/// A slow segment helper's parent is the `async-prompt` worker,
+/// so the test learns the worker's number.
 fn parent_process_id() -> u32 {
     // `CreateToolhelp32Snapshot` opens a process snapshot handle for every running process.
     let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }
@@ -1547,7 +1597,8 @@ fn parent_process_id() -> u32 {
 /// What:
 /// Waits until a condition is true or fails the test after the deadline.
 /// Why:
-/// Every marker, screen and process wait has a bound so a fault fails with a clear message.
+/// Every marker,
+/// screen and process wait has a bound so a fault fails with a clear message.
 pub fn wait_until(
     description: &str,
     mut condition: impl FnMut() -> bool,
@@ -1634,7 +1685,8 @@ pub fn wait_for_slow_processes(
 /// What:
 /// Waits until every process of one recorded worker tree has ended.
 /// Why:
-/// The tests prove closing the shell's pipe or a new prompt leaves no worker, helper or grandchild.
+/// The tests prove closing the shell's pipe or a new prompt leaves no worker,
+/// helper or grandchild.
 pub fn wait_for_processes_ended(
     label: &str,
     processes: SlowProcesses,
@@ -1672,7 +1724,7 @@ pub fn run_result_segment_if_asked() {
     // ```ts
     // if (process.env[SLOW_SWITCH_VARIABLE] !== '1') return;
     // ```
-    let switched_on: bool = env::var(SLOW_SWITCH_VARIABLE).is_ok_and(|value| return value == "1");
+    let switched_on: bool = env::var(SLOW_SWITCH_VARIABLE).is_ok_and(|switch_value| return switch_value == "1");
     if !switched_on {
         return;
     }
@@ -1702,7 +1754,9 @@ pub fn run_result_segment_if_asked() {
 /// What:
 /// Runs the stay-alive slow helper when its marker variable is set.
 /// Why:
-/// It records its worker, itself and its grandchild, then waits until the job object ends it.
+/// It records its worker,
+/// itself and its grandchild,
+/// then waits until the job object ends it.
 pub fn run_stay_alive_segment_if_asked() {
     // `env::var(SLOW_PIDS_VARIABLE)` tells whether this process is the configured stay-alive helper.
     let Ok(pids_path_text) = env::var(SLOW_PIDS_VARIABLE) else {

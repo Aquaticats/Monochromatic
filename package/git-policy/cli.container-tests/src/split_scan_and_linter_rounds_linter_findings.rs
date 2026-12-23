@@ -41,8 +41,7 @@ pub struct LinterFinding {
 /// What:
 ///  Every finding one linter output held and the first line that was not one.
 /// Why:
-///  Round two still reads valid findings beside a refused line and reports the
-///  first refusal it met.
+///  Round two still reads valid findings beside a refused line and reports the first refusal it met.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,9 +68,15 @@ pub struct FindingsReading {
 /// ```
 enum ParsedLinterLine {
     /// The line held one complete finding.
-    Found(LinterFinding),
+    Found(
+        /// The finding the line named.
+        LinterFinding,
+    ),
     /// The line could not be read as a finding.
-    Refused(&'static str),
+    Refused(
+        /// The sentence saying why the line names no finding.
+        &'static str,
+    ),
 }
 
 /// What:

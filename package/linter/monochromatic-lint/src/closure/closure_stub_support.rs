@@ -77,7 +77,31 @@ fn compile_stub() -> PathBuf {
 }
 
 /// What:
-///  A directory that holds a copy of the stub `cargo` and the answer files of one scenario.
+///  Put a link to the compiled stand-in at a scenario path.
+/// Why:
+///  A hard link keeps the path the program was started through,
+///  and writing an executable while a parallel test forks can fail with "text file busy",
+///  so a copy is made only when the file system refuses the link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkStub(destination: Path): void;
+/// ```
+fn link_stub(destination: &Path) {
+    // What: try the hard link first and fall back to a copy.
+    // Why: both keep the destination path, but only the link avoids writing executable text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { linkSync(stubCargo(), destination); } catch { copyFileSync(stubCargo(), destination); }
+    // ```
+    if std::fs::hard_link(stub_cargo(), destination).is_err() {
+        std::fs::copy(stub_cargo(), destination).expect("the stub is copied");
+    }
+}
+
+/// What:
+///  A directory that holds a copy of the stub `cargo` and `rustc` and the answer files of one scenario.
 /// Why:
 ///  The stub reads its answers from the directory it runs from,
 ///  so a scenario needs no environment variable and tests of one process cannot disturb each other.
@@ -117,11 +141,24 @@ pub(crate) fn scenario(files: &[(&str, &str)]) -> Scenario {
     ));
     std::fs::create_dir_all(&directory).expect("the scenario directory is created");
     let cargo: PathBuf = directory.join(stub_cargo().file_name().expect("the stub has a name"));
-    // A hard link, not a copy: writing an executable while a parallel test forks can fail with "text file busy".
-    // The program locates its scenario by the path it was started through, which a hard link keeps distinct.
-    if std::fs::hard_link(stub_cargo(), &cargo).is_err() {
-        std::fs::copy(stub_cargo(), &cargo).expect("the stub is copied");
-    }
+    // What: the cargo stand-in path of this scenario.
+    // Why: `MONOCHROMATIC_LINT_CARGO` and the scenario's own record are keyed to this path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cargo = join(directory, 'cargo'); linkStub(cargo);
+    // ```
+    link_stub(&cargo);
+    // What: a rustc stand-in beside cargo, named as the active compiler.
+    // Why: the target prerequisite asks `rustc` beside cargo for its sysroot and the target's library.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rustc = join(directory, 'rustc'); linkStub(rustc);
+    // ```
+    let rustc_name: &str = if cfg!(windows) { "rustc.exe" } else { "rustc" };
+    let rustc: PathBuf = directory.join(rustc_name);
+    link_stub(&rustc);
     for (name, text) in files {
         std::fs::write(directory.join(name), text).expect("an answer file is written");
     }

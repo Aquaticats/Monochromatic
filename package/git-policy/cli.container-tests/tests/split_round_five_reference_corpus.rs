@@ -1,8 +1,7 @@
 //! What:
 //!  The Rust port compared against the committed split round five corpus.
 //! Why:
-//!  The corpus was captured from the live TypeScript implementation before the
-//!  Rust port,
+//!  The corpus was captured from the live TypeScript implementation before the Rust port,
 //!  and every named round five test and captured rejection path runs here.
 //!
 //! In TS you'd write (pseudocode):

@@ -176,7 +176,10 @@ pub trait TestBaseLayers {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TestBaseError {
     /// A verification refusal raised by the base image helpers.
-    Verification(NativeVerificationError),
+    Verification(
+        /// The refusal with its class name and sentence.
+        NativeVerificationError,
+    ),
     /// A filesystem error that is not a verification refusal.
     Io {
         /// The operating system's message.
@@ -342,7 +345,7 @@ impl TestBaseLocations {
 
     /// Directory the lock search starts in.
     pub fn lock_search_start(&self) -> PathBuf {
-        return self.package_directory.join("bin");
+        return self.package_directory.clone();
     }
 
     /// Directory under which one build context is made.
@@ -351,8 +354,7 @@ impl TestBaseLocations {
     }
 }
 
-/// Run one request through a test base layer and apply the TypeScript
-/// `runCommand` refusal rule.
+/// Run one request through a test base layer and apply the TypeScript `runCommand` refusal rule.
 ///
 /// What:
 ///  returns a nonzero exit as a `NativeVerificationError` unless `allow_failure` is true,

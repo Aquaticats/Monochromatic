@@ -67,6 +67,37 @@ export class RecordingEnvironmentError extends Error {
 }
 
 /**
+ Raised when an interruption stops a recording or replay.
+
+ The recording environment removes the container it started and the caller
+ removes the staging folder before this error reaches the replay report.
+
+ @example
+ ```ts
+ throw new RecordingInterruptedError('replay was interrupted by SIGINT',);
+ ```
+ */
+export class RecordingInterruptedError extends Error {
+  /**
+   Builds the error with its own name.
+
+   @param message - what was interrupted
+
+   @param options - optional error cause
+   */
+  constructor(
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(
+      message,
+      options,
+    );
+    this.name = 'RecordingInterruptedError';
+  }
+}
+
+/**
  What kind of container requirement one recording lacked.
  */
 export type ContainerRequirementKind =

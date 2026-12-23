@@ -1,28 +1,40 @@
-//! What one rented gate's call answers: the whole gate's status and one line
-//! for each of the three checks, read from the checks' own log marks.
+//! What one rented gate's call answers:
+//! the whole gate's status and one line
+//! for each of the checks,
+//! read from the checks' own log marks.
 
+/// Import the check mark constants and the task names the check lines are read from.
 use crate::remote_verdict_script_constants::{
     CHECK_END_MARK,
     CHECK_TASK_PACKAGE_PREFIX,
     RENTED_GATE_CHECK_TASKS,
 };
+/// Import the JavaScript-compatible number printer and trimmer for the printed check lines.
 use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     trim_javascript_whitespace,
 };
+/// Import the timed line reader that keeps each log line's time beside its text.
 use crate::rented_options_log_lines::timed_lines_of;
 
 /// One check's answer as its mark spells it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct CheckMark {
+    /// The check's name with its package prefix removed.
     name: String,
+    /// The status word the check wrote after its end mark,
+    /// absent when the mark carried none.
     status: Option<String>,
 }
 
 /// One check's printed line and whether the gate counts it as passed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct AnswerLine {
+    /// The line the gate prints for this check,
+    /// ending in the red suffix when it did not pass.
     line: String,
+    /// Whether the gate counts this check as passed,
+    /// which is true only for status zero.
     passed: bool,
 }
 
@@ -45,12 +57,14 @@ fn is_status_word(word: &str) -> bool {
     return true;
 }
 
-/// The name one check's mark carries: the task without its package prefix.
+/// The name one check's mark carries:
+/// the task without its package prefix.
 fn check_source_name_of(task: &str) -> String {
     return task.replace(CHECK_TASK_PACKAGE_PREFIX, "");
 }
 
-/// Every answer one run's checks left, in machine order.
+/// Every answer one run's checks left,
+/// in machine order.
 fn check_marks_of(checks_text: &str) -> Vec<CheckMark> {
     let mut marks: Vec<CheckMark> = Vec::new();
     for line in timed_lines_of(checks_text) {
@@ -119,16 +133,18 @@ fn answer_line_of(
     };
 }
 
-/// The answer lines of all three checks and whether every one passed.
+/// The answer lines of every check and whether every one passed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChecksAnswerLines {
-    /// The lines to print, in script order.
+    /// The lines to print,
+    /// in script order.
     pub lines: Vec<String>,
     /// Whether every check answered zero.
     pub every_check_passed: bool,
 }
 
-/// Every check's answer as the call prints it, in the order the script starts them.
+/// Every check's answer as the call prints it,
+/// in the order the script starts them.
 pub fn checks_answer_lines_of(
     checks_text: &str,
     checks_deadline_seconds: f64,
@@ -156,7 +172,8 @@ pub fn checks_answer_lines_of(
     };
 }
 
-/// The status one whole gate's call ends with: zero only when every part passed.
+/// The status one whole gate's call ends with:
+/// zero only when every part passed.
 pub fn gate_verdict_of(
     gate_run_status: i32,
     controls_ran: bool,

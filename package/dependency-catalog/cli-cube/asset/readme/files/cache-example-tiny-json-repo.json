@@ -1,0 +1,13 @@
+{
+  "languages": {
+    "value": {
+      "TypeScript": 8000,
+      "JavaScript": 2000
+    },
+    "fetchedAt": 9999999999999
+  },
+  "pushed_at": {
+    "value": "2025-01-01T00:00:00Z",
+    "fetchedAt": 9999999999999
+  }
+}

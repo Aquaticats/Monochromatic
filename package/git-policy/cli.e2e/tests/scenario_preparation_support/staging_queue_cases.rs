@@ -3,6 +3,11 @@
 //! Why:
 //!  The TypeScript unit test pins order,
 //!  error propagation and release of the next turn after a staging command throws.
+//!  The tests run on one thread,
+//!  as the TypeScript did:
+//!  a task that says it started goes on until the queue makes it wait,
+//!  so the commands stand in the queue in the order they were spawned.
+//!  On several threads a later command could enter the queue first.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -76,7 +81,7 @@ fn order_of(order: &Arc<Mutex<Vec<String>>>) -> Vec<String> {
 ///  Replay the captured case where the first command throws and releases the second.
 /// Why:
 ///  Covers error propagation and the next staging turn after a failed command.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 async fn first_throws_releases_second() {
     let root: Value = fixture();
     let expected: &Value = case_named(&root, "first-throws");
@@ -128,7 +133,7 @@ async fn first_throws_releases_second() {
 ///  Replay the captured case where a held first command queues later commands.
 /// Why:
 ///  Covers strict one-at-a-time order and waiting until the first command settles.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 async fn held_first_queues_later_commands() {
     let root: Value = fixture();
     let expected: &Value = case_named(&root, "held-first-queues-later-commands");
@@ -197,7 +202,7 @@ async fn held_first_queues_later_commands() {
 ///  Replay the captured case where a middle command throws and releases the third.
 /// Why:
 ///  Covers queue liveness after a failure and each command's own result.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 async fn middle_throws_releases_third() {
     let root: Value = fixture();
     let expected: &Value = case_named(&root, "middle-throws-releases-third");

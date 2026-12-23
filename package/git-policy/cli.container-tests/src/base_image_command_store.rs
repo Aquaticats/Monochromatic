@@ -79,6 +79,21 @@ use crate::base_image_command_resolver::resolve_base_image;
 /// import { runLimitArguments } from './container-limits.ts';
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight_types::DiskWeightOptions;
+/// Import the container limit record and its started-container flag builder.
+///
+/// What:
+///     `ContainerLimits` holds the parsed CPU,
+///     memory,
+///     process and disk bounds,
+///     and `run_limit_arguments` writes those bounds as podman's limit flags.
+/// Why:
+///     `run_limit_arguments_for` below takes `ContainerLimits` and appends `run_limit_arguments` to a pull command,
+///     so the store states the bounds once for every started container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runLimitArguments, type ContainerLimits } from './container-limits.ts';
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
     run_limit_arguments,
@@ -123,6 +138,16 @@ use std::io::Write;
 /// ```
 use serde::Serialize;
 
+/// What:
+///  `RESOLVER_IMAGE_NAME` is the base image name the host resolver looks up,
+///  before a content-addressed tag is derived from the pulled copy.
+/// Why:
+///  `resolve_base_image(RESOLVER_IMAGE_NAME, false)` asks for the CachyOS image by this one spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESOLVER_IMAGE_NAME = 'git-policy-cli-native-test-base';
+/// ```
 pub const RESOLVER_IMAGE_NAME: &str = "git-policy-cli-native-test-base";
 
 /// What:

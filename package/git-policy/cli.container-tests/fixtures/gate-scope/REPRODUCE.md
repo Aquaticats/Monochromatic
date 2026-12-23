@@ -1,14 +1,12 @@
 # Reproducing the gate scope fixtures
 
-The fixtures were captured from the TypeScript tree at commit
-`2d62fe86f14607f7458401a242d814985ab8f450`.
+The fixtures were captured from the TypeScript tree at commit `2d62fe86f14607f7458401a242d814985ab8f450`.
 
 ## Capture steps
 
 1. Create a scratch folder under `$HOME/temp/agent` with mode `700`.
 2. For pure cases,
-   import the TypeScript modules with
-   `node --input-type=module-typescript --no-warnings`
+   import the TypeScript modules with `node --input-type=module-typescript --no-warnings`
    and write each operation's JSON result.
    For local stamp cases,
    run one Node child per fixed time zone with `TZ` set.
@@ -24,7 +22,8 @@ The fixtures were captured from the TypeScript tree at commit
 4. For replaced image cases,
    write a disposable fake `podman` in the scratch folder and record its argument arrays.
 5. Run the whole capture into two separate output folders with separate scratch folders.
-   Compare them with `diff -r`; both runs must be byte identical.
+   Compare them with `diff -r`;
+   both runs must be byte identical.
 6. Copy one run's JSON files into this folder.
    The capture generator stays in scratch and is not committed.
 
@@ -65,6 +64,5 @@ console.log("unit fixtures match");
 
 The CLI,
 filesystem,
-retention and runner cases need the disposable fake programs and scratch
-folders described in the capture steps;
+retention and runner cases need the disposable fake programs and scratch folders described in the capture steps;
 the reference outputs are the JSON expected values in this folder.

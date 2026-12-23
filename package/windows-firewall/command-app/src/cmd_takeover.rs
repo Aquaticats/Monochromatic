@@ -124,6 +124,9 @@ use wfwc_rule_core::screen::{
     takeover_no_older_screen,
     takeover_nonterminal_screen,
     takeover_offer_screen,
+    takeover_put_back_declined_screen,
+    takeover_put_back_nonterminal_screen,
+    takeover_put_back_screen,
     takeover_refusal_screen,
     takeover_unreadable_screen,
 };
@@ -145,80 +148,107 @@ pub fn offer_takeover(
     state: &SetupState,
     yes: bool,
 ) -> SetupOffer {
-    // `match` turns a failed plan read into the plain failed screen.
-    let plan = match env.takeover_plan() {
-        Ok(value) => value,
-        Err(message) => {
-            let screen: Screen = takeover_failed_screen(message.as_str());
+    // `current_state` is read again after putting the older version back.
+    let mut current_state: SetupState = state.clone();
+    loop {
+        // `match` turns a failed plan read into the plain failed screen.
+        let plan = match env.takeover_plan() {
+            Ok(value) => value,
+            Err(message) => {
+                let screen: Screen = takeover_failed_screen(message.as_str());
+                show_screen(env, &screen);
+                return SetupOffer::Exit {
+                    code: 1,
+                };
+            }
+        };
+        let offer: OlderTakeover = to_older_takeover(&plan);
+        if !offer.problems.is_empty() {
+            let screen: Screen = takeover_refusal_screen(&offer);
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
             };
         }
-    };
-    let offer: OlderTakeover = to_older_takeover(&plan);
-    if !offer.problems.is_empty() {
-        let screen: Screen = takeover_refusal_screen(&offer);
-        show_screen(env, &screen);
-        return SetupOffer::Exit {
-            code: 1,
+        if !offer.unreadable.is_empty() {
+            let elevated: bool = env.is_elevated();
+            let screen: Screen = takeover_unreadable_screen(&offer, elevated);
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        if !offer.trusted || !offer.older {
+            let screen: Screen = takeover_no_older_screen();
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        let folder: WindowsPath = env.install_folder();
+        // `takeover_service_fingerprint` reads the checked bytes of the service program beside wfwc.
+        let service_fingerprint: FileFingerprint = match env.takeover_service_fingerprint() {
+            Ok(value) => value,
+            Err(message) => {
+                let screen: Screen = takeover_failed_screen(message.as_str());
+                show_screen(env, &screen);
+                return SetupOffer::Exit {
+                    code: 1,
+                };
+            }
         };
-    }
-    if !offer.unreadable.is_empty() {
+        let setup_plan: SetupPlan =
+            plan_takeover_setup(&current_state, &folder, offer.clone(), service_fingerprint);
         let elevated: bool = env.is_elevated();
-        let screen: Screen = takeover_unreadable_screen(&offer, elevated);
-        show_screen(env, &screen);
-        return SetupOffer::Exit {
-            code: 1,
+        let offer_screen: Screen = if offer.rolling_back {
+            takeover_put_back_screen(elevated)
+        } else {
+            takeover_offer_screen(&setup_plan, elevated)
         };
-    }
-    if !offer.trusted || !offer.older {
-        let screen: Screen = takeover_no_older_screen();
-        show_screen(env, &screen);
-        return SetupOffer::Exit {
-            code: 1,
-        };
-    }
-    let folder: WindowsPath = env.install_folder();
-    // `takeover_service_fingerprint` reads the checked bytes of the service program beside wfwc.
-    let service_fingerprint: FileFingerprint = match env.takeover_service_fingerprint() {
-        Ok(value) => value,
-        Err(message) => {
-            let screen: Screen = takeover_failed_screen(message.as_str());
+        if !env.is_terminal() {
+            // `Screen::new` drops the question because a script without a terminal is never asked.
+            let lines_only: Screen = Screen::new(offer_screen.lines.clone(), None);
+            show_screen(env, &lines_only);
+            if has_firewall_step(setup_plan.steps.as_slice()) {
+                let firewall_note: Screen = firewall_needs_a_terminal_screen();
+                show_screen(env, &firewall_note);
+            }
+            if !yes {
+                let note: Screen = if offer.rolling_back {
+                    takeover_put_back_nonterminal_screen()
+                } else {
+                    takeover_nonterminal_screen()
+                };
+                show_screen(env, &note);
+                return SetupOffer::Exit {
+                    code: 1,
+                };
+            }
+            let steps: Vec<SetupStep> = steps_without_firewall(setup_plan.steps.as_slice());
+            let result: SetupOffer = perform_and_report(env, steps.as_slice());
+            if result == SetupOffer::Continue && offer.rolling_back {
+                current_state = env.inspect_setup().unwrap_or(current_state);
+                continue;
+            }
+            return result;
+        }
+        if !confirm_screen(env, &offer_screen, yes) {
+            let screen: Screen = if offer.rolling_back {
+                takeover_put_back_declined_screen()
+            } else {
+                takeover_declined_screen()
+            };
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
             };
         }
-    };
-    let setup_plan: SetupPlan = plan_takeover_setup(state, &folder, offer, service_fingerprint);
-    let elevated: bool = env.is_elevated();
-    let offer_screen: Screen = takeover_offer_screen(&setup_plan, elevated);
-    if !env.is_terminal() {
-        // `Screen::new` drops the question because a script without a terminal is never asked.
-        let lines_only: Screen = Screen::new(offer_screen.lines.clone(), None);
-        show_screen(env, &lines_only);
-        if has_firewall_step(setup_plan.steps.as_slice()) {
-            let firewall_note: Screen = firewall_needs_a_terminal_screen();
-            show_screen(env, &firewall_note);
+        let steps: Vec<SetupStep> = steps_after_firewall_question(env, setup_plan.steps.as_slice());
+        let result: SetupOffer = perform_and_report(env, steps.as_slice());
+        if result == SetupOffer::Continue && offer.rolling_back {
+            current_state = env.inspect_setup().unwrap_or(current_state);
+            continue;
         }
-        if !yes {
-            let note: Screen = takeover_nonterminal_screen();
-            show_screen(env, &note);
-            return SetupOffer::Exit {
-                code: 1,
-            };
-        }
-        let steps: Vec<SetupStep> = steps_without_firewall(setup_plan.steps.as_slice());
-        return perform_and_report(env, steps.as_slice());
+        return result;
     }
-    if !confirm_screen(env, &offer_screen, yes) {
-        let screen: Screen = takeover_declined_screen();
-        show_screen(env, &screen);
-        return SetupOffer::Exit {
-            code: 1,
-        };
-    }
-    let steps: Vec<SetupStep> = steps_after_firewall_question(env, setup_plan.steps.as_slice());
-    return perform_and_report(env, steps.as_slice());
 }

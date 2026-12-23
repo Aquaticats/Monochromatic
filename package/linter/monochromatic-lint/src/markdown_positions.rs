@@ -10,6 +10,10 @@
 
 /// Import the common diagnostic wire span.
 use crate::diagnostic::Span;
+/// Count the position queries a test build answers,
+/// so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 /// Import the parser's CR,
 ///  LF and CRLF boundary iterator instead of inventing another newline grammar.
 use satteri_arena::line_ending_iter;
@@ -172,6 +176,8 @@ impl MarkdownPositions {
         requested_offset: usize,
         length: usize,
     ) -> Span {
+        #[cfg(test)]
+        counted_work::note_span_query();
         let offset: usize = requested_offset.min(self.length);
         // What: `count` is how many line starts lie at or before `offset`.
         let count = starts_at_or_before(self.starts.as_slice(), offset);

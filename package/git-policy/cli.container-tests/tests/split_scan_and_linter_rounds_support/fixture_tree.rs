@@ -1,8 +1,7 @@
 //! What:
 //!  Disposable fixture-tree helpers for the split scan and linter corpus.
 //! Why:
-//!  Every tree case copies its committed base and overlay into a folder of its
-//!  own,
+//!  Every tree case copies its committed base and overlay into a folder of its own,
 //!  strips `.fixture` from sample names and applies the recorded removals,
 //!  directories,
 //!  unreadable modes and symbolic links.

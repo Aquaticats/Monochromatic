@@ -127,6 +127,7 @@ export function predefinedAttempt({
     vcpus: type.vcpus,
   },);
   return {
+    architecture: type.architecture ?? 'X86_64',
     bootDiskType: ((priceRow === NO_PRICE_ROW)
       ? bootDiskTypeForMachineType(type.name,)
       : priceRow.bootDiskType),
@@ -211,6 +212,7 @@ export function customAttempts({
   const machineType = `${custom.vmType}-custom-${String(custom.vcpus,)}-${String(memoryMiB,)}`;
   return zones.map(function oneCustomZoneAttempt(zone,): GcloudCreateAttempt {
     return {
+      architecture: 'X86_64',
       bootDiskType: bootDiskTypeForMachineType(machineType,),
       custom,
       machineType,

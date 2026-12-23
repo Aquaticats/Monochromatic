@@ -13,8 +13,7 @@
 ///     `adjacent_expectations`,
 /// `prepared_content_expectation`,
 ///     `PreparedBarrierExpectations`,
-/// `PreparedArrivalEntry` and `AdjacentRun`
-///     are this module's public surface.
+/// `PreparedArrivalEntry` and `AdjacentRun` are this module's public surface.
 /// Why:
 ///     The captured cases call the same operations the parent will connect to the preparation module.
 ///
@@ -71,8 +70,7 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 ///     `AdjacentEditContent`,
 /// `AdjacentPlacement`,
 ///     `FIRST_AGENT_LABEL`,
-/// `SECOND_AGENT_LABEL` and `SHARED_PATH`
-///     describe the intended content the checks must receive.
+/// `SECOND_AGENT_LABEL` and `SHARED_PATH` describe the intended content the checks must receive.
 /// Why:
 ///     The spy verifies the exact labels,
 /// path and intended text handed to the preparation helper.

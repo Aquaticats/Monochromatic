@@ -27,7 +27,16 @@ use crate::crate_loop_reading_shapes::{
 /// Import the use and stop records.
 use crate::crate_loop_use_shapes::{Unfollowed, Use};
 
-// Up to three example names, with an ellipsis when more exist.
+/// What:
+///  join up to the first three names with commas,
+///  and append `, ...` when more than three exist.
+/// Why:
+///  a loop line names a few example members so one long loop does not wrap across the whole report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')}, ...`;
+/// ```
 fn first_few(names: &[String]) -> String {
     if names.len() <= 3 {
         return names.join(", ");
@@ -35,7 +44,19 @@ fn first_few(names: &[String]) -> String {
     return format!("{}, ...", names[..3].join(", "));
 }
 
-// One use as a printed line.
+/// What:
+///  format one use as its indented report line:
+///  the using file,
+///  an arrow,
+///  the used file and the item's name in parentheses.
+/// Why:
+///  each mutual-pair line lists its uses,
+///  and a reader finds the file that writes each use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `    ${from} -> ${to} (${item})`;
+/// ```
 fn use_line(use_item: &Use) -> String {
     return format!(
         "    {} -> {} ({})",
@@ -43,7 +64,17 @@ fn use_line(use_item: &Use) -> String {
     );
 }
 
-// One unfollowed use as a printed line.
+/// What:
+///  format one unfollowed use as its indented report line:
+///  the using file,
+///  the written path and the stop's kind text in parentheses.
+/// Why:
+///  the reader sees which written path could not be followed to a defining file and why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `  ${from}: ${written} (${kind})`;
+/// ```
 fn unfollowed_line(stop: &Unfollowed) -> String {
     return format!(
         "  {}: {} ({})",
@@ -53,7 +84,20 @@ fn unfollowed_line(stop: &Unfollowed) -> String {
     );
 }
 
-// The lines counting what the reading read and could not follow.
+/// What:
+///  build the report's opening lines:
+///  the command's one-line purpose,
+///  the count of files read (release,
+///  test-only and unreached),
+///  the count of paths and uses followed and left out,
+///  then either the sentence that every use was followed or the count per stop kind and one line per stop.
+/// Why:
+///  the counts and the unfollowed uses are the first thing a reader checks before the loops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lines.push('split:loops: ...'); lines.push(`read ${n} source files: ...`); ...;
+/// ```
 fn counted_lines(reading: &LoopsReading) -> Vec<String> {
     let mut kinds: Vec<(String, usize)> = Vec::new();
     for stop in &reading.unfollowed {
@@ -114,7 +158,20 @@ fn counted_lines(reading: &LoopsReading) -> Vec<String> {
     return lines;
 }
 
-// The lines naming every loop between files.
+/// What:
+///  build the lines naming every loop between files:
+///  a count line with how many loops and how many distinct files they hold,
+///  then one numbered line per loop with its size,
+///  inside-use count and a few file names.
+/// Why:
+///  the reader plans the untangling from these loops,
+///  largest first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lines.push(`loops between files: ${loops.length} of two or more, holding ${held.size} ...`);
+/// loops.forEach((l, i) => lines.push(`  file loop ${i + 1}: ${l.size} files and ${l.usesInside} uses; ${firstFew(l.files)}`));
+/// ```
 fn file_loop_lines(reading: &LoopsReading) -> Vec<String> {
     let mut held: Vec<String> = Vec::new();
     for loop_record in &reading.file_loops {
@@ -143,7 +200,18 @@ fn file_loop_lines(reading: &LoopsReading) -> Vec<String> {
     return lines;
 }
 
-// The lines naming every loop between target folders.
+/// What:
+///  build the lines naming every loop between target folders:
+///  a count line with how many loops and how many distinct folders they hold,
+///  then one numbered line per loop with its crates and a few folder names.
+/// Why:
+///  a loop that survives placing every file is the remaining work a group-level move must end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lines.push(`loops between target folders: ...`);
+/// loops.forEach((l, i) => lines.push(`  folder loop ${i + 1}: ${l.size} folders of ${l.crates.join(', ')}; ...`));
+/// ```
 fn folder_loop_lines(reading: &LoopsReading) -> Vec<String> {
     let mut held: Vec<String> = Vec::new();
     for loop_record in &reading.folder_loops {
@@ -172,7 +240,18 @@ fn folder_loop_lines(reading: &LoopsReading) -> Vec<String> {
     return lines;
 }
 
-// The lines about the group level.
+/// What:
+///  build the lines about the group level:
+///  one sentence naming the group file when the group data does not stand,
+///  otherwise a count line and one numbered line per group loop with its groups.
+/// Why:
+///  the reader learns which file the group level was read from and what it left ungrouped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!stands) return [`loops between groups: the group data does not stand at ${file}, ...`];
+/// lines.push(`loops between groups: ${groupLoops.length} ...`);
+/// ```
 fn group_lines(reading: &LoopsReading) -> Vec<String> {
     if !reading.groups.stands {
         return vec![format!(
@@ -198,7 +277,18 @@ fn group_lines(reading: &LoopsReading) -> Vec<String> {
     return lines;
 }
 
-// A count of uses with the verb that agrees with it.
+/// What:
+///  spell a count of uses with the verb that agrees with it:
+///  `1 use runs` for one,
+///  `N uses run` otherwise.
+/// Why:
+///  a pair line states the uses each way after the move,
+///  and the singular and plural words must agree with the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// count === 1 ? '1 use runs' : `${count} uses run`;
+/// ```
 fn uses_running(count: usize) -> String {
     if count == 1 {
         return "1 use runs".to_string();
@@ -206,7 +296,18 @@ fn uses_running(count: usize) -> String {
     return format!("{count} uses run");
 }
 
-// The lines of one mutual pair of target folders.
+/// What:
+///  build one mutual folder pair's lines:
+///  its number and two folder ids with what ends it,
+///  then a line per direction with its use count and one indented line per use.
+/// Why:
+///  the pair section states what ends each pair and which uses run each way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lines.push(`folder pair ${at + 1} of ${total}: ${pair.first} and ${pair.second}: ${ending}`);
+/// lines.push(`  ${pair.first} -> ${pair.second}: ${n} uses`); ...
+/// ```
 fn pair_lines(pair: &FolderPair, at: usize, total: usize) -> Vec<String> {
     let ending: String = match pair.ends {
         PairEnds::Code => match pair.why {
@@ -272,7 +373,20 @@ fn pair_lines(pair: &FolderPair, at: usize, total: usize) -> Vec<String> {
     return lines;
 }
 
-// The lines of every mutual pair of target folders.
+/// What:
+///  build the mutual-pair section:
+///  one count line splitting the pairs into those ended by code
+///  (by a file loop or by every file of a folder moving) and those ended by a row,
+///  then one pair's lines per pair.
+/// Why:
+///  the section is the report's plan,
+///  so its count states how much work each ending needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lines.push(`pairs of target folders that use each other: ${total}; CODE ends ${byCode} ...`);
+/// reading.pairs.forEach((pair, at) => lines.push(...pairLines(pair, at, total)));
+/// ```
 fn pair_section_lines(reading: &LoopsReading) -> Vec<String> {
     let by_code: usize = reading
         .pairs
@@ -299,7 +413,16 @@ fn pair_section_lines(reading: &LoopsReading) -> Vec<String> {
     return lines;
 }
 
-// Keep the type names reachable for callers of the shapes.
+/// What:
+///  `_LOOP_TYPES` is a constant tuple of two do-nothing closures that name the `FileLoop` and `FolderLoop` types.
+/// Why:
+///  it keeps those two shape imports in use while this module builds no value of them directly;
+///  no report line reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOOP_TYPES: [void, void] = [() => {}, () => {}];
+/// ```
 const _LOOP_TYPES: (fn(&FileLoop), fn(&FolderLoop)) = (|_| {}, |_| {});
 
 /// Every line the command prints,

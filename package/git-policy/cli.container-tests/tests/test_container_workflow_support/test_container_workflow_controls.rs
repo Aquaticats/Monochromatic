@@ -6,8 +6,7 @@
 //!  these controls prove live output,
 //!  descendant cancellation,
 //!  capped stream reads,
-//!  closed local environments and preparation rejection without a real
-//!  container engine or service.
+//!  closed local environments and preparation rejection without a real container engine or service.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

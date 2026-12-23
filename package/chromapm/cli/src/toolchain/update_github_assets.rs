@@ -18,6 +18,7 @@
 //! export function pickAsset(assets: Asset[], platform: string, hint?: string, repo: string, tag: string): Asset | undefined
 //! ```
 
+/// The glibc variant narrowing for the repository's oldest supported glibc.
 mod glibc_variants;
 
 /// Imports `Value` from `serde_json`.

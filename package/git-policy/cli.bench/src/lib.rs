@@ -2,8 +2,7 @@
 //!
 //! Compares adjacent wrapper and native Git calls.
 //! The program name and service words come from the linked wrapper.
-//! See the accepted comparison and removal protocol in
-//! `doc/planning/git-policy-cli-typescript-to-rust.md`.
+//! See the accepted comparison and removal protocol in `doc/planning/git-policy-cli-typescript-to-rust.md`.
 
 /// What:
 ///  The pure order statistics and paired-round calculations of one scenario.
@@ -74,7 +73,9 @@ pub mod latency_recording;
 /// What:
 ///  The shared failure type of the service measurement port.
 /// Why:
-///  Custom messages, command failures, I/O and sample-set rejections stay distinguishable.
+///  Custom messages,
+///  command failures,
+///  I/O and sample-set rejections stay distinguishable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,7 +86,10 @@ pub mod measure_git_error;
 /// What:
 ///  One captured command run through the shared program watcher.
 /// Why:
-///  Git, signing, copy, eviction and service commands cross no shell.
+///  Git,
+///  signing,
+///  copy,
+///  eviction and service commands cross no shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,7 +142,9 @@ pub mod measure_git_timestamp;
 pub mod measure_git_scenarios;
 
 /// What:
-///  Git processes, fixtures, signing setup and timed samples.
+///  Git processes,
+///  fixtures,
+///  signing setup and timed samples.
 /// Why:
 ///  Direct and wrapped runs share one environment and command builder.
 ///
@@ -162,7 +168,9 @@ pub mod measure_git_shape;
 /// What:
 ///  Paired direct-versus-wrapped sampling for one scenario.
 /// Why:
-///  Alternating rounds, preparation, failures and report construction stay testable.
+///  Alternating rounds,
+///  preparation,
+///  failures and report construction stay testable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,7 +179,8 @@ pub mod measure_git_shape;
 pub mod measure_git_measure;
 
 /// What:
-///  Tracked files, new files and local rules edits for commit samples.
+///  Tracked files,
+///  new files and local rules edits for commit samples.
 /// Why:
 ///  Commit samples edit the requested file count with injected random text.
 ///
@@ -204,7 +213,8 @@ pub mod measure_git_evidence;
 pub mod measure_git_scratch;
 
 /// What:
-///  The scratch root with the wrapper copy, home and tool links.
+///  The scratch root with the wrapper copy,
+///  home and tool links.
 /// Why:
 ///  Samples run a stable copied wrapper inside a private fixture tree.
 ///
@@ -215,7 +225,8 @@ pub mod measure_git_scratch;
 pub mod measure_git_root;
 
 /// What:
-///  Commit service startup, listening wait and stop.
+///  Commit service startup,
+///  listening wait and stop.
 /// Why:
 ///  Each wrapped commit repository gets one service in the run's runtime directory.
 ///
@@ -264,7 +275,11 @@ mod measure_git_signed_pair;
 /// What:
 ///  The latency program's orchestration with injected clocks and random sources.
 /// Why:
-///  Fixtures, services, scenarios, evidence, cleanup and document stay testable.
+///  Fixtures,
+///  services,
+///  scenarios,
+///  evidence,
+///  cleanup and document stay testable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

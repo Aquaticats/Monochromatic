@@ -117,8 +117,8 @@ The late stuck-write notice this page measured is mended and recorded in
 
 Inside a machine that holds this worktree's tree and build folder,
 with the environment the rented action sets
-(`bin/native-rented-machine-command.ts`,
-`actionScriptOf`):
+(`package/git-policy/cli.container-tests/src/remote_machine_script.rs`,
+`action_script_of`):
 
 ```sh
 # package/git-policy/cli: the module as threads of one process, on one processor
@@ -126,4 +126,4 @@ taskset --cpu-list 0 cargo test --locked --offline --features test-only-switches
 ```
 
 The same module through the package's own task needs no cap and is green:
-`mise run //package/git-policy/cli:native:rented:test -- <the round's label> 'landing::service_land'`.
+`pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <the round's label> 'landing::service_land'`.

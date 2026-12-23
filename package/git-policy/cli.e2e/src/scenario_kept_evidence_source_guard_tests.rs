@@ -277,3 +277,17 @@ fn fault_points_match_rust_list_and_reject_change() {
     let changed: String = FAULT_POINTS_SOURCE.replace("\"after-intent\"", "\"after-other\"");
     assert_ne!(fault_points_of_rust(changed.as_str()), expected);
 }
+
+/// Check that the comment of the fault variable says both halves of what a release build does with it.
+///
+/// The wrapper's own rule
+/// (`no_document_says_a_marker_is_compiled_into_the_release_tests.rs`) reads its own sources only,
+/// because the gate's copy of the tree leaves this crate out.
+#[test]
+fn the_fault_variable_says_what_a_release_build_holds() {
+    let source: &str = include_str!("concurrent_service_model.rs");
+    let words: String = source.replace("\n///", "");
+    assert!(words.contains("stands in the release executable"));
+    assert!(words.contains("the read of the variable does not"));
+    assert!(!words.contains("compiled into the release executable"));
+}

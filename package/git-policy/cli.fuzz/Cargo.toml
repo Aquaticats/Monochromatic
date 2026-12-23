@@ -24,7 +24,7 @@ git-policy-cli-mutation = { path = "../cli.mutation", version = "=0.0.0" }
 # Existing repository libFuzzer harness; no structured-generator crate is needed because
 # every generator here builds values through the subject's own types.
 libfuzzer-sys = { workspace = true, features = ["arbitrary-derive"] }
-monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.135" }
+monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.136" }
 # Two modules the crate split's round 11 lifted out of the program: the fuzz crate reads a process's birth identity and
 # its start time, so it names the program watch library beside the program.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
@@ -34,7 +34,7 @@ monochromatic-dependent-version-bump-check = { path = "../../dependent-version-b
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
 # The finding model and the two results of one in-process run, which the Markdown policy reads
 # (`markdown_linter_output::interpret_embedded_run`); the same feature selection as the subject, so one build of it.
-monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.35", default-features = false }
+monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.36", default-features = false }
 
 # Library target hosting the shared generators and invariants used by every fuzz target
 # and by the generator controls that `cargo test --lib` runs.

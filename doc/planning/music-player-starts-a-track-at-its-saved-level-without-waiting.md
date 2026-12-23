@@ -1,0 +1,405 @@
+# The music player starts a track at its saved level without waiting
+
+Status:
+confirmed by the owner on 2026-12-22 ("Yes,
+build it,
+and smooth out the level change so it's max 1dB/s"),
+being built.
+It covers problem 3 of the music player review of 2026-12-18
+(`Music player review.html`,
+rechecked on 2026-12-22):
+"Android plays each track at full level until its gain arrives".
+
+## What the owner decided on 2026-12-22
+
+- On how long a start may wait for its saved gain:
+  "The cache should be designed to coorperate with what we want to do -
+  there should be essentially no situations where we click on a track but the peak cache haven't arrived.
+  No delay,
+  even if it's the edge case of the edge case."
+- On a quiet track's first play,
+  where the measurement says the level may rise:
+  "Raise it at once".
+- On which apps take their gains from memory:
+  "Both apps",
+  from a table built once in the shared `truepeak-core` crate.
+- On which gains stay in memory:
+  "Every track,
+  preferring what can start next,
+  evicting at memory bonds."
+- On caching in general:
+  "We're supposed to measure and cache on disk and cache in memory aggressively and only evict what doesn't fit."
+- On the memory limit:
+  "Add a setting to the music player to allow users to tune the mem limit",
+  set with "Minus and plus buttons,
+  plus allow putting in a number."
+- On a gain that arrives after the start:
+  "smooth out the level change so it's max 1dB/s".
+
+An older decision stands:
+on a cache miss the measured gain is applied mid-song when it lands
+(`doc/handover/music-player-android-port.md:1133`).
+
+## What happens today
+
+Android:
+
+- `RustEngine.load` sets the gain to 1.0 before the new file is open
+  (`package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/RustEngine.kt:805`).
+  The audio callback reads that value at once,
+  so the track still playing jumps to full level.
+- The saved gain is looked up only after the native load,
+  and is applied when the answer returns to the main thread.
+- A track that cannot be looked up plays at 1.0 throughout (`RustEngine.kt:894`).
+  A failed measurement already answers the ceiling gain,
+  0.891 (-1 dB),
+  in `package/music-player/android-app/rust/src/service_jni_support.rs`.
+
+Desktop:
+
+- `Controller::prepare_peak_for_path` asks the cache actor for the gain
+  and waits for the reply with no time limit
+  (`package/music-player/desktop-app/src/peakcache_handle.rs:158`).
+- `Controller::lookup_visible_tracks` waits for the actor in the same way when the visible rows change
+  (`package/music-player/desktop-app/src/controller_measures.rs:112`).
+- The controller's thread also fills the audio ring,
+  which holds one second of sound.
+- An unmeasured track already starts at -1 dB.
+
+How long these waits get has not been measured.
+
+## The rule
+
+A start reads its gain from memory and never waits for the cache.
+When the gain is not there,
+the track starts at -1 dB with no delay,
+and the level moves to the gain when it arrives,
+by at most 1 dB per second.
+No path plays a track at full level unless its measurement says so.
+
+## The table of gains
+
+One table in `truepeak-core`,
+used by both apps.
+It holds the gain of each measured track and nothing else of the cache:
+an 8-byte key made from the track's path or address,
+and the 4-byte gain.
+The key is there so that a changed track list can never give a track another track's gain.
+4,500 tracks take about 54 KB,
+and a million about 12 MB.
+
+- Written by the cache actor alone,
+  read by anyone without a lock and without a message to the actor.
+  Snapshots are swapped with `arc-swap`,
+  which `search-core` already uses for the Search index.
+- Filled as soon as the cache unlocks,
+  in this order:
+  the saved track,
+  the folder being played,
+  the open page,
+  Search results on screen,
+  then the rest of the library in slices,
+  so that other requests to the actor are answered in between.
+- Kept current:
+  every new measurement replaces its entry,
+  and a file that was replaced or removed drops it.
+- Bounded by the owner's cap for this part,
+  `min(100 MB, total memory / 128)`,
+  as a share set in `cache_budget.rs`.
+  At the bound the entries that cannot start next leave first.
+- A locked cache leaves the table empty.
+  It never records "unmeasured" for a track it could not look up.
+
+The desktop sweep already reads every page's decisions after a folder loads
+(`package/music-player/desktop-app/src/measure/page_peek.rs`),
+so filling the table there reads nothing more.
+Android reads the library's records once in the background after each launch.
+The cache design measured one read of 4,500 tracks at 13 ms on a hard drive and 22 ms on an SD card
+(`doc/planning/music-player-peak-cache-privacy-design.md:497`).
+It has not been measured on a phone.
+
+## The cache itself in memory
+
+Both apps also hold the cache's own records in memory:
+`Library::preload` runs at idle,
+after the first screen and the gains of the tracks that can start next.
+Neither app calls it today.
+
+- One read serves both:
+  the rest of the table is filled from the records `preload` brought in.
+- Later page reads,
+  Search results and the analysis then find their records in memory.
+- `preload` reads nothing today when the records do not all fit.
+  It changes to hold as many as fit.
+
+## The memory limit is a setting
+
+Settings on both apps lets people change the cap for the table and the cache together
+(`package/music-player/design/decisions.md`,
+D144).
+Automatic is the default and is the cap named in the section on the table.
+A change applies while the app runs:
+`truepeak-core` takes a new cap for an open cache and its table,
+evicts what no longer fits,
+and `preload` fills what a higher cap allows.
+
+## How a late gain is applied
+
+The level moves in even steps of decibels,
+sample frame by sample frame,
+at 1 dB per second of played sound,
+up or down,
+until it reaches the measured gain.
+One piece of code in `truepeak-core` does it for both apps.
+
+- It runs only for a gain that arrives during a track.
+  A new track begins at its own starting gain at once.
+- It does not touch the volume control.
+- It stands still while playback is paused,
+  and goes on from where it was after a seek.
+- A loud track takes longer to come down:
+  one that peaks at +3 dBTP starts 3 dB over the ceiling and stays over it for up to 3 seconds after its gain arrives.
+  The owner's limit of 1 dB per second sets this.
+
+## How a start works on Android
+
+1.  `load` reads the table.
+    It does not touch the gain of the track still playing.
+2.  On a miss it asks for the gain while the file opens,
+    without delaying anything:
+    the cache first,
+    and a measurement when the cache has nothing.
+    An answer that is there by the native load is used.
+    Quick skips through unmeasured tracks may each start a measurement.
+    That is fine:
+    each result is saved,
+    and the analysis would do the same work later.
+3.  The starting gain travels with the load:
+    `nativeEngineLoad`,
+    `Engine::load` and `Command::Load` each take it.
+    The worker stores it after it closes the old output and before it starts the new one.
+4.  A gain that arrives after the native load goes through the same command queue as the load.
+    Written directly,
+    as today,
+    it could land before the worker handles the load,
+    and the load's starting gain would then overwrite it.
+5.  A start that had its gain asks nothing more,
+    so its level does not change during the song.
+6.  When the new file cannot be opened,
+    the track that stays loaded gets its own gain from the table.
+
+The table is filled and read in the native service,
+so starts from the notification,
+a headset or a car work without the app's window.
+
+## How a start works on desktop
+
+1.  `prepare_peak_for_path` reads the table on the controller's thread.
+2.  A miss starts the measuring thread as today,
+    and that thread asks the cache before it measures.
+3.  Lookups for visible rows answer by message,
+    so scrolling does not make the controller's thread wait either.
+
+The other waits on the actor stay as they are:
+opening a folder,
+restoring the saved session and quitting.
+None of them is a start of a track.
+
+## What can still start at -1 dB and change once
+
+- A start before the table has its entry after launch.
+  On Android the lookup during the file open covers part of this.
+- A track that has not been measured yet.
+  This is the large case:
+  the first analysis of a new library,
+  or of a cache that had to start again.
+- A track whose entry was evicted at the memory bound.
+
+None of them delays the start.
+On desktop the change is heard up to a second after the gain arrives,
+because samples already in the ring are not changed.
+
+## What this change leaves out
+
+- A lower start for unmeasured tracks (problem 5).
+  Until then,
+  an unmeasured track that peaks over full scale still passes the ceiling until it is measured.
+- Moving the next track to the front of the analysis.
+  The analysis already measures every new file right after a library loads.
+- Drawing the shuffle pick early,
+  which a table of every track makes unnecessary.
+- A release.
+
+## Checks
+
+- The table:
+  a read while the actor is held busy returns at once,
+  a new measurement replaces an entry,
+  a replaced file misses,
+  and at the bound the tracks that can start next are the ones kept.
+- The late change:
+  no second of sound moves by more than 1 dB,
+  up or down and at every sample rate,
+  it ends exactly at the measured gain,
+  and a new track is not affected by the change of the one before.
+- `preload`:
+  a page read after it touches no file,
+  and records that do not all fit are held as far as they fit.
+- Android worker:
+  a load's starting gain is in force before the first new sample,
+  the old track's gain is unchanged until then,
+  and a later gain sent after the load wins.
+- Android Kotlin:
+  a gain in the table,
+  a gain that arrives while the file opens,
+  no gain,
+  a failed lookup,
+  a failed open,
+  and a second tap while the first is still opening.
+- Desktop:
+  a start and a scroll both finish while the cache actor is held busy.
+- Each guard is removed once to show that its test fails.
+- On an emulator,
+  and on the owner's phone when it is attached:
+  the gain in force at each start,
+  the time from launch until the table is filled,
+  and the time until the first row can be tapped.
+
+## What the emulator showed on 2026-12-23
+
+A private copy of the Pixel 9 Pro Fold AVD,
+40 invented tracks of known true peak,
+the app built from `4386d6ec1b0` of the branch `feat/music-player-track-starts-at-its-saved-level`.
+
+- Starts of measured tracks by tap,
+  next,
+  previous,
+  end of track,
+  Search,
+  shuffle,
+  notification and media keys all took their gain from the table,
+  and each gain was the one the file's true peak asks for.
+- From the tap command's end to the start line:
+  52 to 81 ms with the gain in the table (5 runs),
+  63 to 148 ms without one (7 runs).
+- A late gain,
+  measured from the recorded output in windows of 100 ms:
+  +0.999914 dB per second for a quiet file and -1.000022 for a loud one.
+- Ten quick skips through measured tracks:
+  ten starts from the table.
+  Through unmeasured ones:
+  nine at the ceiling gain and one from the cache while the file opened.
+- A replaced file started at its new gain after a rescan,
+  and at the old one again once it was put back.
+- After a force stop,
+  five launches:
+  the table was filled 1203 to 3224 ms after the launch,
+  and the earliest tap a script could make found no gain in four of them.
+- The first Play by media key after the process was gone resumed nothing,
+  in every try:
+  the sealed saved track was read 4 to 12 ms before the cache unlocked.
+  It dates from `c31335dacfc` (2026-12-19).
+
+### What the desktop app played on the same day
+
+The release build of the branch in a headless compositor,
+recorded from a private PipeWire null sink,
+five runs of each.
+
+- Measured tracks started at their own level and stayed there:
+  0.7130007 for a loud file in every window of 100 ms,
+  1.000 within 0.03 dB for a quiet one.
+- Unmeasured ones started at 0.89125 and moved at +1.004 (median) and -1.000 dB per second,
+  from 1.3 to 1.6 s after the click,
+  which is how long the probe of a long file takes.
+- Skips by click,
+  next,
+  previous and at the end of a track,
+  with the same and with another sample rate,
+  changed no track's level up to its last sample.
+- From the click to the first sample:
+  18 to 27 ms in the median.
+- After a restart,
+  the earliest click a script could make started at its own level in ten of ten launches,
+  508 to 796 ms after the launch.
+- A seek during a level change jumped by 0.80 to 1.87 dB,
+  because the level went on from the audio decoded ahead and not from what was heard.
+  With that mended (`8a27f75db8a`),
+  50 seeks during a change left a step of 0.020 to 0.053 dB,
+  which is the change going on through the short silence of the seek,
+  and it went on at 1.000 dB per second;
+  40 seeks at a settled level changed nothing.
+- A restored track whose gain arrived while it waited paused began at that gain in 11 of 11 plays.
+  Played before the gain arrived,
+  it began at the ceiling gain and moved at 1 dB per second.
+- A seek back over a staged track no longer leaves the old track at the ceiling gain:
+  in ten of ten it moved to its own.
+
+### What the emulator showed about the memory setting
+
+Same AVD copy,
+4 GiB of memory,
+40 invented tracks.
+
+- With 1 MB saved,
+  three launches of three applied the limit 2 to 3 ms before the cache service was created,
+  and the table filled afterwards.
+- Automatic was 30 MB,
+  which is 3912 MB divided by 128;
+  9999 typed became 3912.
+- A limit changed from 30 to 16 MB while a track played loaded nothing and moved no level in the log,
+  and the next starts took their gain from the table.
+  The sound itself was not recorded.
+
+### What the emulator showed about the first start after a launch
+
+A copy of the same AVD,
+34 invented tracks,
+all measured,
+the app built from `adb68890c98`.
+
+- The first Play by media key with the process gone resumed the saved track in 20 of 20 tries:
+  350 to 425 ms after the key following a force stop,
+  460 to 725 ms following a background kill.
+- All 20 began at the ceiling gain:
+  the table was filled 7 to 30 ms after the start.
+- Of 20 taps made as early as a script could after a launch,
+  13 began at the ceiling gain,
+  3 with a gain from the cache while the file opened and 4 from the table.
+  In 12 of the 13 the table was filled before the track started,
+  but only the beginning of the load had looked into it.
+- The wait for a slow unlock never happened there:
+  the cache was unlocked 5 to 70 ms before the Play request was answered.
+  Tests on the host cover it.
+
+So a start looks into the table once more just before it plays,
+and the saved session keeps the gain of the saved track.
+
+The two gaps after a launch are being mended by opening the cache with the process.
+An emulator's times are not a phone's,
+and it has no hardware keystore,
+headset or speaker.
+
+## Records to correct with the change
+
+- `doc/decision/music-player-android-port.md:210` says a first play is measured before it starts.
+  The June decision replaced that;
+  the line's December date is a formatting pass (`8d49befd870`).
+- The player's READMEs where they describe the start of a track.
+
+## Reviews of this design
+
+Both read the version of 2026-12-22 that held only the tracks that can start next (`f292c6a740e`).
+
+- Claude Sonnet read it against the code.
+  It found the starts that version missed,
+  that Android's page reply carries no gain,
+  and that a gain per track is simpler.
+- The advisor tool,
+  answered by `claude-fable-5-2`,
+  asked for the lookup during the file open,
+  for dropped entries when a file changes,
+  and for the early shuffle pick and the measuring ahead to go.
+
+Both are from the vendor of the model that wrote the design.
+No reader from another vendor has seen it.

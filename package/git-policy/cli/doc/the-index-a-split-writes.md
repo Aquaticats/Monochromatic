@@ -3,8 +3,8 @@
 Unapproved and non-final:
 this page records what one module of the folder mover answers,
 and the owner declares completion.
-The module is `package/git-policy/cli/bin/native-one-index-per-target-folder.ts`,
-and the round after this one has the tool call it.
+The module is `package/git-policy/cli.container-tests/src/module_index_one_index_per_target_folder.rs`,
+and the mover calls it from `package/git-policy/cli.container-tests/src/source_move_index_split_folder_indexes.rs`.
 
 Round 7 of the crate split moves every source file of the program crate into the target folders the placement data names,
 as the section "How round 7 runs:

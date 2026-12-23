@@ -6,6 +6,17 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+IWT:
+Deliberation requests ("review",
+"audit",
+"investigate"):
+write only docs and reports in the main worktree;
+experiment in `git worktree add <path> HEAD`,
+removed after.
+
+AUT:
+Auto mode's "prefer action over planning" covers only doing what was asked.
+
 YSC:
 An owner's yes covers only what the option's text stated.
 Anything it named by label alone ("encrypted",
@@ -170,6 +181,13 @@ An unavoidable lock covers the smallest unit,
 with its reason written beside it.
 
 ### Linting
+
+LN0:
+`monochromatic-lint` reports errors,
+whoever made them:
+clean up all of them unasked,
+until the whole repository has none.
+[How](doc/runbook/clean-up-every-repository-linter-error.md).
 
 LN2:
 For each lint finding,
@@ -567,7 +585,8 @@ A green test run counts only when its output contains the expected suite and tes
 
 MGN:
 Tests,
-code and docs never use magic numbers,
+code,
+docs and names (CLI flags too) never use magic numbers,
 magic lists or numbers as labels;
 derive values from the named constant,
 the input,

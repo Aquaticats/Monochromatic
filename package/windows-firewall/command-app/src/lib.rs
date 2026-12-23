@@ -69,6 +69,17 @@
 //! ```
 
 /// What:
+///     `mod cmd_doctor_older` declares the older-wfwc doctor cause and check.
+/// Why:
+///     The one cause and its dependent-check reason live in a sibling file under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as cmd_doctor_older from './cmd_doctor_older.ts';
+/// ```
+mod cmd_doctor_older;
+
+/// What:
 ///     `mod app` declares the command dispatcher.
 /// Why:
 ///     The library entry point runs the same dispatcher the binary uses.
@@ -320,6 +331,13 @@ mod allow_block_tests;
 #[cfg(test)]
 #[path = "cli_tests.rs"]
 mod cli_tests;
+/// What:
+///     `mod doctor_older_tests` declares the `wfwc doctor` controls around an older wfwc.
+/// Why:
+///     These controls prove one cause is first and dependent checks stay not checked with its reason.
+#[cfg(test)]
+#[path = "doctor_older_tests.rs"]
+mod doctor_older_tests;
 /// What:
 ///     `mod doctor_tests` declares the `wfwc doctor` controls for every check,
 ///     its endings and the exit codes.

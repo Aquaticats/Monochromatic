@@ -4,8 +4,11 @@
 //! package root,
 //! stand-in links,
 //! answers and clean environment;
-//! the real library entry runs with the shared
-//! supervisor and the native stand-in binary.
+//! the real library entry runs with the shared supervisor and the native stand-in binary.
+
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
 
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 use git_policy_cli_e2e::check_guest_settling_environment::CheckGuestSettlingEnvironment;
@@ -197,6 +200,10 @@ fn case_environments(
             }
         }
     }
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        case_dir.join("home").as_path(),
+        provider_records_dir.as_deref(),
+    );
     let environment: CheckGuestSettlingEnvironment = CheckGuestSettlingEnvironment {
         backend_word,
         provider_records_dir,

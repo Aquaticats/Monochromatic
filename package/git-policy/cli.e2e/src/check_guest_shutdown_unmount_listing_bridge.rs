@@ -2,8 +2,7 @@
 //!  A typed bridge from the shared injectable `ProgramRunner` to the shared
 //!  `RemoteMachineProgramRunner` that the machine-listing question uses.
 //! Why:
-//!  The shutdown-unmount driver asks the shared machine-listing module whether
-//!  its guest name stands,
+//!  The shutdown-unmount driver asks the shared machine-listing module whether its guest name stands,
 //!  while every step of the driver runs through one `ProgramRunner`.
 //!  This adapter lets the listing module keep owning the three listing answers
 //!  and their refusal text without copying that logic.
@@ -51,11 +50,23 @@ use git_policy_cli_container_tests::guest_execution_program_runner::{
 /// ```
 use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRequest;
 
+/// Import the shared command outcome record.
+/// What:
+///     `CommandOutcome` holds the status,
+///     both streams,
+///     the timeout flag and any start problem of one command,
+///     the type the machine-listing module reads.
+/// Why:
+///     The bridge's `run_command` answers one of these so the listing module judges the host query's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface CommandOutcome { status: number; stdout: string; stderr: string; timedOut: boolean; startProblem?: string }
+/// ```
 use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
 /// Import the shared remote-machine runner trait and its outcome record.
 /// What:
-///     `RemoteMachineProgramRunner` is the injected command boundary the
-///     listing module accepts,
+///     `RemoteMachineProgramRunner` is the injected command boundary the listing module accepts,
 ///     and `CommandOutcome` is the status,
 ///     streams,
 ///     timeout flag and start problem it answers with.
@@ -86,8 +97,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// What:
 ///  One borrowed `ProgramRunner` presented as a `RemoteMachineProgramRunner`.
 /// Why:
-///  The shared listing module asks one host command and judges its status and
-///  output,
+///  The shared listing module asks one host command and judges its status and output,
 ///  while the driver owns its runner and its environment.
 ///
 /// In TS you'd write (pseudocode):
@@ -107,10 +117,22 @@ pub struct ProgramRunnerRemoteMachine<'runner, Runner: ProgramRunner> {
     pub runner: &'runner mut Runner,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> RemoteMachineProgramRunner for ProgramRunnerRemoteMachine<'_, Runner>` gives the bridge
+///     its one method:
+///     `run_command` asks the borrowed runner one host query and copies the outcome into the listing
+///     module's `CommandOutcome`.
+/// Why:
+///     The shared machine-listing module can then run unchanged over the driver's one runner,
+///     and a failed start or timeout stays an answer rather than an unhandled refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ProgramRunnerRemoteMachine { runCommand(program, args, timeout) { ... } }
+/// ```
 impl<Runner: ProgramRunner> RemoteMachineProgramRunner for ProgramRunnerRemoteMachine<'_, Runner> {
     /// What:
-    ///  Run one host query through the borrowed runner and answer the listing
-    ///  module's outcome record.
+    ///  Run one host query through the borrowed runner and answer the listing module's outcome record.
     /// Why:
     ///  A failed start or a timed-out query must stay an answer with a status
     ///  and problem rather than an unhandled refusal,

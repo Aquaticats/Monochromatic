@@ -14,22 +14,93 @@
 
 /// Import anonymous URL derivation for the configured remote URL.
 use crate::rented_commit_address::AnonymousRemoteUrl;
+/// What:
+///  `anonymous_remote_url_of` turns one configured remote URL into the credential-free URL a rented machine may fetch.
+///  Its sibling sending the configured URL unchanged would carry userinfo and query to the machine.
+/// Why:
+///  the fetch answer hands the machine only the URL this function accepted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anonymous = anonymousRemoteUrlOf(configured);
+/// ```
 use crate::rented_commit_address::anonymous_remote_url_of;
 /// Import the refusal type raised for an unpushed commit or missing head.
 use crate::rented_commit_error::RentedMachineError;
 /// Import the Git query seam for setting lookup.
 use crate::rented_commit_git_query::GitQueries;
+/// What:
+///  `git_setting_of` reads one Git configuration key and answers nothing when it is absent or empty.
+///  Its sibling listing the whole configuration would not tell an absent key from an empty one.
+/// Why:
+///  the remote's URL is read by its own key,
+///  and a remote without a URL takes the archive path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const configured = await gitSettingOf({ root, key: `remote.${remote}.url` });
+/// ```
 use crate::rented_commit_git_query::git_setting_of;
 /// Import head commit reading,
 /// remote refs reading and publication check.
 use crate::rented_commit_published::RemoteRefsAnswer;
+/// What:
+///  `head_commit_of` asks Git for the full hash HEAD names and refuses anything that is not one.
+///  Its sibling reading the ref file would miss a packed or detached HEAD.
+/// Why:
+///  every answer this module gives names the full hash the machine checks before building.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commit = await headCommitOf({ root });
+/// ```
 use crate::rented_commit_published::head_commit_of;
+/// What:
+///  `is_published_at_remote_of` answers whether the refs the remote listed prove the commit reached it.
+///  Its sibling comparing local branches would call an unpushed commit pushed.
+/// Why:
+///  an unpushed commit is refused with the push command instead of renting a machine that cannot fetch it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pushed = await isPublishedAtRemoteOf({ root, remote, commit, shas });
+/// ```
 use crate::rented_commit_published::is_published_at_remote_of;
+/// What:
+///  `remote_refs_of` asks the remote for its refs with a promptless `git ls-remote`.
+///  Its sibling running it with a credential prompt could hang a call with no terminal.
+/// Why:
+///  its answer separates a remote that did not answer from one that answered without the commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refs = await remoteRefsOf({ root, remote });
+/// ```
 use crate::rented_commit_published::remote_refs_of;
 /// Import remote name lookup,
 /// branch lookup and the plain push command.
 use crate::rented_commit_remote::branch_holding_of;
+/// What:
+///  `push_command_of` builds the plain `git push` sentence a refusal hands a person.
+///  Its sibling naming a bare remote without a branch would push the wrong ref.
+/// Why:
+///  the refusal names a command that pushes the very commit the machine was waiting for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const command = pushCommandOf({ remote, commit, branch });
+/// ```
 use crate::rented_commit_remote::push_command_of;
+/// What:
+///  `remote_name_of` follows Git's push order to name the remote a repository pushes to.
+///  Its sibling reading only `origin` would miss a branch's own `pushRemote`.
+/// Why:
+///  the publication question is asked of the remote Git would push the commit to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const remote = await remoteNameOf({ root });
+/// ```
 use crate::rented_commit_remote::remote_name_of;
 
 /// One commit a machine can fetch from its anonymous remote:

@@ -47,10 +47,12 @@ fn plan_before() -> OlderTakeover {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -184,6 +186,62 @@ fn still_working_lines_name_the_last_thing_or_starting() {
         &starting,
         "Taking the older version's place, still starting",
     );
+    let put_back_starting: Screen = takeover_put_back_starting_screen();
+    assert_screen_matches_section(
+        &put_back_starting,
+        "Putting the older version back, starting",
+    );
+    let put_back_still: Screen = takeover_still_working_screen(None, true);
+    assert_screen_matches_section(
+        &put_back_still,
+        "Putting the older version back, still working",
+    );
+}
+
+/// Putting the older version back finished is a success naming the looked-up state.
+#[test]
+fn put_back_done_screen_names_the_looked_up_state() {
+    let screen: Screen = takeover_put_back_done_screen(OlderVersionState::RunningAgain);
+    assert_screen_matches_section(
+        &screen,
+        "Taking the older version's place, after putting the older version back",
+    );
+    let stopped: Screen = takeover_put_back_done_screen(OlderVersionState::NotRunning);
+    assert_screen_matches_section(
+        &stopped,
+        "Taking the older version's place, after putting the older version back when it was stopped",
+    );
+    let failed_running: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::NotRunning, true);
+    assert_screen_matches_section(
+        &failed_running,
+        "Taking the older version's place, put back failed and older not running",
+    );
+    let failed_stopped: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::RunningAgain, false);
+    assert_screen_matches_section(
+        &failed_stopped,
+        "Taking the older version's place, put back failed and older was stopped",
+    );
+    let failed_other: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::AnotherProgram, true);
+    assert_screen_matches_section(
+        &failed_other,
+        "Taking the older version's place, put back failed and another program runs",
+    );
+    let failed_unknown: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::CouldNotCheck, false);
+    assert_screen_matches_section(
+        &failed_unknown,
+        "Taking the older version's place, put back failed and service could not be checked",
+    );
+}
+
+/// A first setup heartbeat says it is setting up,
+/// not taking an older version's place.
+#[test]
+fn setup_still_working_names_setup() {
+    assert_screen_matches_section(&setup_still_working_screen(), "Setup, still working");
 }
 
 /// A setup step run during take-over reuses the setup step label.

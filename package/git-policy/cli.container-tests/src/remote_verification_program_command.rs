@@ -18,6 +18,18 @@
 /// import { spawn } from 'node:child_process';
 /// ```
 use std::os::unix::process::ExitStatusExt;
+/// What:
+///  `Command` builds a child process from a program path and its arguments,
+///  and `Stdio` says where the child's three standard streams point.
+///  Their siblings `Child` (a started process this module never keeps) and `exit` (ends this process) are not wanted.
+/// Why:
+///  the shared supervisor needs a prepared child with its stdin closed to a null device,
+///  and the outcome's own exit status is what the caller reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::{
     Command,
     Stdio,
@@ -37,8 +49,7 @@ use std::time::Duration;
 ///  `output_watched_within`,
 ///  `WatchTerms`,
 ///  `Cadence`,
-///  `StepBound` and `is_ceiling` are the shared
-///  supervisor's bounded one-shot run and its stop reason.
+///  `StepBound` and `is_ceiling` are the shared supervisor's bounded one-shot run and its stop reason.
 /// Why:
 ///  program control uses the repository's supervisor only and tells a deadline stop from a failed start.
 ///
@@ -47,8 +58,46 @@ use std::time::Duration;
 /// import { spawnWatched, StepBound, isCeiling } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
 use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::output_watched_within;
+/// What:
+///  `Cadence` is how often the watch wakes to look at the child it started.
+///  Its sibling a fixed millisecond number would repeat every caller's choice here.
+/// Why:
+///  the standard cadence is the one every watched program in this workspace uses,
+///  so a host command wakes at the same rate as the rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cadence = { first: 10, then: 100 };
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
+/// What:
+///  `WatchTerms` is the record of one watch's limits and notices:
+///  its total bound,
+///  cadence,
+///  notice sink,
+///  connected window and message text.
+///  Its sibling a bare duration would lose the notice and window fields the supervisor reads.
+/// Why:
+///  this module fills every field of one watch in a single value,
+///  sending notices to a sink so a watched host command prints none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const terms = { limit, cadence, notices, onALanding: false, connectedWindow, windowVariable, messagePrefix };
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+/// What:
+///  `StepBound` is the kind of stop a watch uses,
+///  and `is_ceiling` tells a stop the bound reached from a failed start.
+///  Their siblings the error kinds alone would not say whether the child ran too long.
+/// Why:
+///  the caller turns a ceiling stop into a deadline refusal and any other error into a start refusal,
+///  two different sentences the gate prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type StepBound } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::{
     StepBound,
     is_ceiling,
@@ -67,7 +116,27 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 /// const defaultDeadline = 120_000;
 /// ```
 use crate::gate_profile_constants::CAPTURE_LIMIT_BYTES;
+/// What:
+///  `signal_name` maps a Unix signal number to the Node signal name such as `SIGTERM`.
+///  Its sibling formatting the bare number would disagree with the TypeScript refusal text.
+/// Why:
+///  a failed command's refusal quotes the same signal word the gate's TypeScript runner printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from './gate-profile-signal-name.ts';
+/// ```
 use crate::gate_profile_signal_name::signal_name;
+/// What:
+///  `HOST_COMMAND_TIMEOUT_MS` is the gate's default bound in milliseconds for one host command.
+///  Its sibling a local constant would drift from the bound the production operations use.
+/// Why:
+///  a request that names no deadline gets the same default bound as the operations built from this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOST_COMMAND_TIMEOUT_MS } from './guest-options-bounds.ts';
+/// ```
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// What:
 ///  `RemoteVerdictError` is the refusal type of the gate program's operations.
@@ -147,6 +216,16 @@ pub trait ProgramCommandOutput {
 #[derive(Debug, Default)]
 pub struct ProcessProgramOutput;
 
+/// What:
+///  `impl ProgramCommandOutput for ProcessProgramOutput` makes the terminal sink usable wherever the trait is asked for.
+///  Its sibling a free function would not fit the trait object the run function takes.
+/// Why:
+///  the production entry point passes this value as the `dyn ProgramCommandOutput` the shared runner writes uncaptured bytes to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ProcessProgramOutput implements ProgramCommandOutput { ... }
+/// ```
 impl ProgramCommandOutput for ProcessProgramOutput {
     /// Forward one stream to the matching process stream.
     fn streamed(
@@ -154,6 +233,15 @@ impl ProgramCommandOutput for ProcessProgramOutput {
         standard_output: bool,
         bytes: &[u8],
     ) {
+        /// What:
+        ///  `Write` is the trait that gives a stream its `write_all` method.
+        /// Why:
+        ///  the child's uncaptured bytes are handed to this process's streams whole.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// process.stdout.write(bytes);
+        /// ```
         use std::io::Write;
         if standard_output {
             let _written = std::io::stdout().write_all(bytes);

@@ -16,6 +16,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },
@@ -25,7 +26,7 @@
     "@monochromatic-dev/named-error-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.98",
+  "version": "0.0.101",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

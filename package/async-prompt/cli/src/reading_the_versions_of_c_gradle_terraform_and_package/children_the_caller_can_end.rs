@@ -17,8 +17,10 @@
 /// Import the shared ownership pointer.
 /// What:
 /// `Arc` is a reference-counted pointer that lets several values own one allocation across threads.
-/// Its siblings are `Rc`, which is neither thread-safe nor shared across threads,
-/// and `Box`, which has one owner.
+/// Its siblings are `Rc`,
+/// which is neither thread-safe nor shared across threads,
+/// and `Box`,
+/// which has one owner.
 /// Why:
 /// The caller keeps one clone of the switch while each running reader holds another.
 ///
@@ -48,8 +50,10 @@ use std::sync::{
 /// Import the time span type.
 /// What:
 /// `Duration` is a length of time held as whole seconds and nanoseconds.
-/// Its siblings are `Instant`, a point on the monotonic clock,
-/// and `SystemTime`, a point on the wall clock.
+/// Its siblings are `Instant`,
+/// a point on the monotonic clock,
+/// and `SystemTime`,
+/// a point on the wall clock.
 /// Why:
 /// A waiting reader sleeps at most one poll interval and wakes early when the switch ends.
 ///
@@ -295,7 +299,8 @@ impl ChildCancellation {
 }
 
 /// What:
-/// Builds a switch with no child ended yet, as `ChildCancellation::new` does.
+/// Builds a switch with no child ended yet,
+/// as `ChildCancellation::new` does.
 /// Why:
 /// A value that can be made with no arguments follows Rust's `Default` convention.
 ///

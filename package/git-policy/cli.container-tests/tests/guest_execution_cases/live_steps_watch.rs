@@ -6,7 +6,14 @@ use git_policy_cli_container_tests::guest_execution_live_steps::{
     LiveSignalBackend,
     LiveSteps,
 };
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use serde_json::Value;
+use std::fs;
+use std::process::{
+    Command,
+    Stdio,
+};
+use std::time::Duration;
 
 /// Recording backend for the watch-count case.
 ///
@@ -141,4 +148,45 @@ fn live_steps_watch_case_matches_captured_reading() {
         let actual: Value = check_watch_case(test_case);
         assert_eq!(actual, test_case["expected"], "watch record");
     }
+}
+
+#[test]
+fn live_steps_watch_installs_each_signal_handler_before_and_after_a_step_starts() {
+    let scratch = support::fresh_case("watch-kept");
+    let record_path = scratch.path().join("watch-kept");
+    let mut command: Command = Command::new(env!("CARGO_BIN_EXE_guest_execution_live_step_probe"));
+    command
+        .arg("--mode")
+        .arg("watch-kept")
+        .arg("--record")
+        .arg(record_path.as_path())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", scratch.path())
+        .env("XDG_RUNTIME_DIR", scratch.path())
+        .stdin(Stdio::null());
+    let output = output_of_within_bound(&mut command, Duration::from_secs(10))
+        .expect("the watch probe starts and ends");
+    assert!(
+        output.status.success(),
+        "the watch probe exits zero: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let text: String =
+        fs::read_to_string(record_path.as_path()).expect("the watch record is written");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(
+        lines.len(),
+        2,
+        "the record holds the counts before and after the start"
+    );
+    let expected: &str = "SIGHUP=1,SIGINT=1,SIGTERM=1";
+    assert_eq!(
+        lines[0], expected,
+        "before the step starts every watched signal has a handler"
+    );
+    assert_eq!(
+        lines[1], expected,
+        "after the step starts every watched signal still has a handler"
+    );
 }

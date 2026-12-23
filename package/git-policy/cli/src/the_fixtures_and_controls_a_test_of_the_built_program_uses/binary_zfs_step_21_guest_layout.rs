@@ -93,7 +93,7 @@ pub(super) fn guest() -> bool {
         );
         return false;
     };
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "these arms run only in the guest {name}");
@@ -130,13 +130,18 @@ pub(super) fn make_the_layout(
         ],
     );
     std::fs::create_dir_all(checkout).expect("the checkout's mount point");
-    // The design requires a not-shared immediate parent, which its boot unit sets; this arm sets it for the checkout alone.
+    // The route requires a shared checkout mount, which its boot unit sets; this arm sets it for the checkout alone.
     let mut mount: Command = Command::new("/usr/bin/mount");
-    mount.args(["--make-private", checkout.to_str().expect("a text path")]);
+    mount.args(["--make-shared", checkout.to_str().expect("a text path")]);
     // What: `output_of_within_bound` runs the mount under `COMMAND_CEILING`.
     // Why:  a mount that never answers fails this layout by name instead of holding the suite.
-    let _private: Output =
-        output_of_within_bound(&mut mount, COMMAND_CEILING).expect("the private mount starts");
+    let shared: Output =
+        output_of_within_bound(&mut mount, COMMAND_CEILING).expect("the shared mount starts");
+    assert!(
+        shared.status.success(),
+        "the checkout's mount is made shared: {}",
+        String::from_utf8_lossy(shared.stderr.as_slice())
+    );
     zfs_ok(
         sbin,
         &[

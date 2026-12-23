@@ -320,6 +320,14 @@ if none can do it,
 run it locally anyway:
 work never waits for room.
 
+RNT:
+Destroy anything rented (machine,
+GPU,
+cloud service) as soon as it is idle,
+and rent again when work is ready:
+idle time is billed,
+and a spot machine's reclaim risk rises with time.
+
 BG1:
 Conserve every resource,
 free ones too:
@@ -1153,6 +1161,13 @@ with its reason written beside it.
 
 ### Linting
 
+LN0:
+`monochromatic-lint` reports errors,
+whoever made them:
+clean up all of them unasked,
+until the whole repository has none.
+[How](doc/runbook/clean-up-every-repository-linter-error.md).
+
 LN2:
 For each lint finding,
 name the rule's intent and write code that satisfies it and suits the codebase.
@@ -1549,7 +1564,8 @@ A green test run counts only when its output contains the expected suite and tes
 
 MGN:
 Tests,
-code and docs never use magic numbers,
+code,
+docs and names (CLI flags too) never use magic numbers,
 magic lists or numbers as labels;
 derive values from the named constant,
 the input,
