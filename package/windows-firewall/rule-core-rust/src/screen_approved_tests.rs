@@ -219,6 +219,7 @@ fn approved_rules_list_and_hint_match_the_file() {
     let list: RulesList = RulesList {
         entries,
         notices: StatusNotices::all_good(),
+        left_alone_count: 0,
     };
     let screens: Vec<Screen> = vec![rules_list_screen(&list, NOW), rules_search_hint_screen()];
     assert_steps_match(&screens, &approved_steps("6"));
@@ -258,6 +259,8 @@ fn approved_two_same_named_rules_and_delete_match_the_file() {
     let list: RuleChoiceList = RuleChoiceList {
         name: "File sharing".to_string(),
         choices: vec![home_rule, public_rule.clone()],
+        left_alone_reasons: Vec::new(),
+        folders_left_alone: Vec::new(),
     };
     let deletion: RuleDeletion = RuleDeletion {
         rule: public_rule,

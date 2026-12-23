@@ -111,6 +111,12 @@ fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
     ));
     assert!(text.contains("An older wfwc rule stays in Windows Firewall."));
     assert!(text.contains("The running wfwc program goes when the PC next starts."));
+    assert!(
+        joined.contains(
+            "Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\\SOFTWARE\\wfwc."
+        ),
+        "text: {text}"
+    );
 }
 
 /// What:
@@ -193,6 +199,12 @@ fn uninstall_done_with_kept_file_decisions_leaves_out_folder_watch() {
     let joined: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(
         joined.contains("Your 2 decisions stay in Windows Firewall and work on without wfwc."),
+        "text: {text}"
+    );
+    assert!(
+        joined.contains(
+            "Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\\SOFTWARE\\wfwc."
+        ),
         "text: {text}"
     );
     assert!(!text.contains("nobody covers new programs in a folder any more"));

@@ -55,6 +55,12 @@ mod duration_confirmation;
 ///     Emphasis and width layout happen here before any screen words are joined.
 mod layout;
 /// What:
+///     `screen::left_alone` builds the summary,
+///     folder and full-list screens for rules the take-over left alone.
+/// Why:
+///     The person finds those rules in the rules list and search screens in one voice.
+mod left_alone;
+/// What:
 ///     `screen::outcomes` builds screens after an answer:
 ///     permission,
 ///     done and failure.
@@ -302,6 +308,21 @@ pub use layout::{
     RenderOptions,
     Span,
     SpanKind,
+};
+/// What:
+///     The left-alone summary,
+///     folder builders and full-list builder re-exported here.
+/// Why:
+///     Callers import every left-alone screen and its shown positions from the one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { leftAloneNoneScreen, leftAloneScreen, leftAloneShownIndices } from './left_alone.ts';
+/// ```
+pub use left_alone::{
+    left_alone_none_screen,
+    left_alone_screen,
+    left_alone_shown_indices,
 };
 /// What:
 ///     The outcome screen builders re-exported here.
@@ -592,6 +613,9 @@ pub use values::{
     FolderAllowRequest,
     FolderBlockRequest,
     FolderSummary,
+    LeftAloneFolder,
+    LeftAloneList,
+    LeftAloneRuleRow,
     OpenPortRequest,
     OtherRuleChange,
     OwnAnswerDeletion,
@@ -675,6 +699,11 @@ mod format_tests;
 #[cfg(test)]
 #[path = "screen_further_tests.rs"]
 mod further_tests;
+/// Left-alone screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_left_alone_tests.rs"]
+mod left_alone_tests;
 /// Screen question controls,
 /// compiled only for a test run.
 #[cfg(test)]

@@ -17,6 +17,16 @@
 //! ```
 
 /// What:
+///     `crate::left_alone::LeftAloneReason` names why one older rule or folder stayed unchanged.
+/// Why:
+///     A screen value carries the plain reason kind instead of the report's inside wording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftAloneReason } from '../left_alone.ts';
+/// ```
+use crate::left_alone::LeftAloneReason;
+/// What:
 ///     `crate::rule::{ Action, Direction, Expiry, Networks, Rule }` are the stored rule pieces the screen values describe.
 /// Why:
 ///     Rules shown to a person keep the crate's action,
@@ -273,7 +283,7 @@ pub struct RuleEntry {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RulesList = { entries: RuleEntry[]; notices: StatusNotices };
+/// type RulesList = { entries: RuleEntry[]; notices: StatusNotices; left_alone_count: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RulesList {
@@ -282,6 +292,10 @@ pub struct RulesList {
     pub entries: Vec<RuleEntry>,
     /// Notices shown before the list when the service or log is missing.
     pub notices: StatusNotices,
+    /// How many older `wfwc` rules and folders the take-over left alone;
+    /// `usize` matches list counts,
+    /// where `u32` would need casting at the screen.
+    pub left_alone_count: usize,
 }
 
 /// Default rules list has no entries and healthy notices.
@@ -291,6 +305,7 @@ impl Default for RulesList {
         return Self {
             entries: Vec::new(),
             notices: StatusNotices::all_good(),
+            left_alone_count: 0,
         };
     }
 }
@@ -347,7 +362,7 @@ pub struct RuleChoice {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RuleChoiceList = { name: string; choices: RuleChoice[] };
+/// type RuleChoiceList = { name: string; choices: RuleChoice[]; left_alone_reasons: (LeftAloneReason | undefined)[]; folders_left_alone: LeftAloneFolder[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuleChoiceList {
@@ -357,6 +372,69 @@ pub struct RuleChoiceList {
     /// The matching rules,
     /// in the order shown.
     pub choices: Vec<RuleChoice>,
+    /// One optional left-alone reason per choice in the same order;
+    /// a shorter list means those choices have none.
+    #[serde(default)]
+    pub left_alone_reasons: Vec<Option<LeftAloneReason>>,
+    /// Older folders the take-over left alone that the words also matched.
+    #[serde(default)]
+    pub folders_left_alone: Vec<LeftAloneFolder>,
+}
+
+/// What:
+///     `LeftAloneFolder` is one older folder rule the take-over left alone,
+///     with the reason kind for its sentence.
+/// Why:
+///     Searching says why the folder stayed,
+///     the same way it says why a rule stayed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LeftAloneFolder = { path: WindowsPath; reason: LeftAloneReason };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LeftAloneFolder {
+    /// The folder path the older rule watched.
+    pub path: WindowsPath,
+    /// Why the folder stayed as it was.
+    pub reason: LeftAloneReason,
+}
+
+/// What:
+///     `LeftAloneRuleRow` is one rule the take-over left alone,
+///     described by what it does and its target.
+/// Why:
+///     The list shows a rule as everywhere else in wfwc,
+///     never by the older program's inside name,
+///     with the reason kind kept beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LeftAloneRuleRow = { choice: RuleChoice; reason: LeftAloneReason };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LeftAloneRuleRow {
+    /// What the rule does and which program or port it covers.
+    pub choice: RuleChoice,
+    /// Why this wfwc left the rule as it was.
+    pub reason: LeftAloneReason,
+}
+
+/// What:
+///     `LeftAloneList` holds every rule and folder the take-over left alone.
+/// Why:
+///     `wfwc rules left alone` lists both in one screen and lets the person change or delete a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LeftAloneList = { rules: LeftAloneRuleRow[]; folders: LeftAloneFolder[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, Default)]
+pub struct LeftAloneList {
+    /// Older rules left alone that still exist in Windows.
+    pub rules: Vec<LeftAloneRuleRow>,
+    /// Older folders left alone.
+    pub folders: Vec<LeftAloneFolder>,
 }
 
 /// What:

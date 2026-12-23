@@ -456,6 +456,7 @@ fn first_run_wfwc_offers_setup_and_after_yes_shows_the_list() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -497,6 +498,7 @@ fn first_run_with_a_command_goes_on_after_setup() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -544,6 +546,7 @@ fn first_run_with_a_block_opens_one_permission_window() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -592,6 +595,7 @@ fn first_run_declining_the_block_closes_the_raised_part() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -718,6 +722,7 @@ fn recording_off_says_so_first_and_only_bare_wfwc_offers_after_its_list() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     let (code2, output2) = run_words(&mut bare, &[]);
     assert_eq!(code2, 0);
@@ -756,6 +761,7 @@ fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
         on_path: true,
         firewall_on: false,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
@@ -790,6 +796,7 @@ fn firewall_only_as_one_question_switches_it_on_after_yes() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0, "output: {output}");
@@ -942,6 +949,7 @@ fn setup_yes_never_switches_the_firewall_on_by_itself() {
         on_path: true,
         firewall_on: false,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     let (code, output) = run_words(&mut env, &["--yes"]);
     assert_eq!(code, 1);
@@ -980,6 +988,7 @@ fn firewall_step_is_listed_and_performed_after_yes() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0, "output: {output}");

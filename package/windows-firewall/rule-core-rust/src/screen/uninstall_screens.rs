@@ -464,6 +464,9 @@ pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
                 "  Your {kept_word} in Windows Firewall and {work_word} on without wfwc."
             )));
         }
+        lines.push(Line::plain(
+            "  Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\\SOFTWARE\\wfwc.",
+        ));
     } else if summary.deleted > 0 {
         let deleted_word: String = format_plural(
             summary.deleted,

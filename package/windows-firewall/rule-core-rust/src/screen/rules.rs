@@ -27,6 +27,21 @@ use crate::rule::{
     Direction,
 };
 /// What:
+///     `crate::screen::left_alone::{ left_alone_folder_rows, left_alone_folders_screen, left_alone_summary_lines }`
+///     write the summary and folder sections about rules the take-over left alone.
+/// Why:
+///     Keeping those lines in one module lets `wfwc rules` and its search show the same sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { leftAloneFolderRows, leftAloneFoldersScreen, leftAloneSummaryLines } from './left_alone.ts';
+/// ```
+use crate::screen::left_alone::{
+    left_alone_folder_section,
+    left_alone_folders_screen,
+    left_alone_summary_lines,
+};
+/// What:
 ///     `crate::screen::question::{ confirmation_question, rule_action_question, rule_choice_question }`
 ///     build the questions a rules screen ends with.
 /// Why:
@@ -214,6 +229,12 @@ pub fn rules_list_screen(
         for empty_line in rules_empty_lines() {
             lines.push(empty_line);
         }
+        if list.left_alone_count > 0 {
+            lines.push(Line::empty());
+            for summary_line in left_alone_summary_lines(list.left_alone_count) {
+                lines.push(summary_line);
+            }
+        }
         return Screen::new(lines, None);
     }
     // `Vec::new()` starts the answered-by flags empty; `bool` says whether nobody answered one answer.
@@ -277,6 +298,12 @@ pub fn rules_list_screen(
             "",
         ));
     }
+    if list.left_alone_count > 0 {
+        lines.push(Line::empty());
+        for summary_line in left_alone_summary_lines(list.left_alone_count) {
+            lines.push(summary_line);
+        }
+    }
     lines.push(Line::empty());
     return Screen::new(lines, Some(rule_choice_question(total_shown)));
 }
@@ -291,13 +318,21 @@ pub fn rules_list_screen(
 /// function ruleChoicesScreen(list: RuleChoiceList): Screen
 /// ```
 pub fn rule_choices_screen(list: &RuleChoiceList) -> Screen {
+    if list.choices.is_empty() && !list.folders_left_alone.is_empty() {
+        return left_alone_folders_screen(&list.folders_left_alone);
+    }
     let mut lines: Vec<Line> = Vec::new();
     let count: usize = list.choices.len();
     let count_text: String = count_word(count);
     let noun: &str = if count == 1 { "rule" } else { "rules" };
     let verb: &str = if count == 1 { "is" } else { "are" };
     let rule_name: String = sanitize_external(&list.name);
-    let first_sentence: String = format!("  {count_text} {noun} {verb} named \"{rule_name}\".");
+    // An inside name is hidden, so the heading starts with no quoted name.
+    let first_sentence: String = if list.name.trim().is_empty() {
+        format!("  {count_text} {noun} {verb} listed below.")
+    } else {
+        format!("  {count_text} {noun} {verb} named \"{rule_name}\".")
+    };
     let mut windows_count: usize = 0;
     for choice in &list.choices {
         if choice.came_with_windows {
@@ -323,8 +358,14 @@ pub fn rule_choices_screen(list: &RuleChoiceList) -> Screen {
     };
     lines.push(Line::plain(&heading));
     lines.push(Line::empty());
-    for row_line in rule_choice_rows(&list.choices) {
+    for row_line in rule_choice_rows(&list.choices, &list.left_alone_reasons) {
         lines.push(row_line);
+    }
+    if !list.folders_left_alone.is_empty() {
+        lines.push(Line::empty());
+        for folder_line in left_alone_folder_section(&list.folders_left_alone) {
+            lines.push(folder_line);
+        }
     }
     lines.push(Line::empty());
     return Screen::new(lines, Some(rule_choice_question(count)));

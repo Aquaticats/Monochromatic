@@ -234,19 +234,19 @@ pub fn repair_data_folder_at(
     state: &Path,
 ) -> Result<RepairReport, String> {
     if is_reparse_point(folder)? {
-        let parent: &Path = folder.parent().unwrap_or_else(|| return Path::new("."));
-        let base: String = folder
-            .file_name()
-            .map(|name| return name.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let mut target_name: String = format!("{base}.untrusted");
-        let mut counter: u32 = 1;
-        while parent.join(target_name.as_str()).exists() {
-            target_name = format!("{base}.untrusted-{counter}");
-            counter = counter.saturating_add(1);
-        }
-        std::fs::rename(folder, parent.join(target_name.as_str()))
-            .map_err(|error| return format!("cannot move the data folder link aside: {error}"))?;
+        let target_name: String = move_data_path_aside(folder, "link")?;
+        std::fs::create_dir_all(folder)
+            .map_err(|error| return format!("cannot create {}: {error}", folder.display()))?;
+        apply_system_admin_dacl(folder)?;
+        return Ok(RepairReport {
+            repaired: true,
+            renamed: vec![target_name],
+        });
+    }
+    if let Ok(metadata) = std::fs::symlink_metadata(folder)
+        && !metadata.is_dir()
+    {
+        let target_name: String = move_data_path_aside(folder, "file")?;
         std::fs::create_dir_all(folder)
             .map_err(|error| return format!("cannot create {}: {error}", folder.display()))?;
         apply_system_admin_dacl(folder)?;
@@ -297,6 +297,35 @@ pub fn repair_data_folder_at(
         repaired: true,
         renamed,
     });
+}
+
+/// What:
+///     `move_data_path_aside` renames a link or file at the data folder path to an unused `.untrusted` sibling.
+/// Why:
+///     Install must put any ordinary user's path aside untouched and still make its own folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveDataPathAside(folder: string, kind: string): string
+/// ```
+fn move_data_path_aside(
+    folder: &Path,
+    kind: &str,
+) -> Result<String, String> {
+    let parent: &Path = folder.parent().unwrap_or_else(|| return Path::new("."));
+    let base: String = folder
+        .file_name()
+        .map(|name| return name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut target_name: String = format!("{base}.untrusted");
+    let mut counter: u32 = 1;
+    while parent.join(target_name.as_str()).exists() {
+        target_name = format!("{base}.untrusted-{counter}");
+        counter = counter.saturating_add(1);
+    }
+    std::fs::rename(folder, parent.join(target_name.as_str()))
+        .map_err(|error| return format!("cannot move the data path {kind} aside: {error}"))?;
+    return Ok(target_name);
 }
 
 /// What:

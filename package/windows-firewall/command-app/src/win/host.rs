@@ -107,6 +107,7 @@ use wfwc_service_messages::{
     Request,
     ServiceStateView,
     StoppedView,
+    TakeoverKeptView,
 };
 /// What:
 ///     `wfwc_windows_access::{ FirewallRule, boot_id, firewall_rules, now_unix_seconds }`
@@ -406,6 +407,21 @@ impl Environment for WindowsHost {
         // `match` maps the service reply to the answers view or its failure.
         return match answer {
             ReadAnswer::Value(Reply::Answers {
+                list,
+            }) => ReadAnswer::Value(list),
+            ReadAnswer::Value(Reply::Refused {
+                reason,
+            }) => ReadAnswer::Refused(reason),
+            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
+            _ => ReadAnswer::NoAnswer,
+        };
+    }
+    /// Reads the older rules and folders the take-over left alone from the service.
+    fn service_takeover_kept(&mut self) -> ReadAnswer<TakeoverKeptView> {
+        let answer = pipe_client::send_read(&Request::ReadTakeoverKept);
+        // `match` maps the service reply to the kept view or its failure.
+        return match answer {
+            ReadAnswer::Value(Reply::TakeoverKept {
                 list,
             }) => ReadAnswer::Value(list),
             ReadAnswer::Value(Reply::Refused {

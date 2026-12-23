@@ -123,6 +123,7 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                 .unwrap_or(false),
             firewall_on: !firewall_still_off,
             firewall_kept_off_by_policy: after_empty.local_rules_overruled,
+            adopted_decisions: 0,
         });
     }
     if let Err(error) = std::fs::create_dir_all(folder.as_path()) {
@@ -218,7 +219,7 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
     if let Err(message) = crate::win::installed_apps::write_install_entry(folder.as_path()) {
         return Err(format!("cannot write the Installed apps entry: {message}"));
     }
-    let _adopted: usize = crate::win::kept_answers::adopt_kept_answers();
+    let adopted: usize = crate::win::kept_answers::adopt_kept_answers();
     let probe_after = setup_system::service_probe();
     let after_firewall =
         wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
@@ -246,6 +247,7 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
             .unwrap_or(false),
         firewall_on: !firewall_still_off,
         firewall_kept_off_by_policy: after_firewall.local_rules_overruled,
+        adopted_decisions: adopted,
     };
     return Ok(holds);
 }

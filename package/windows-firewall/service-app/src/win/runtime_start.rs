@@ -143,6 +143,7 @@ pub fn run_runtime(
         return refused_connections_recorded();
     })?;
     let mut core: ServiceCore = ServiceCore::new(data);
+    core.takeover_kept = crate::win::takeover_report_reader::load_takeover_kept();
     core.set_recording(recording);
     let day: String = runtime_files::now_local_day();
     core.reset_day_if_needed(&day);

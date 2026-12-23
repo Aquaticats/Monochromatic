@@ -65,6 +65,11 @@ use crate::takeover_programs::ProgramDecision;
 /// ```
 use crate::takeover_report::KeptRuleReport;
 /// What:
+///     `crate::takeover_stored_rule::StoredFirewallRule` is the plain JSON copy of one older Windows rule.
+/// Why:
+///     The report carries each kept rule's exact properties so a later change removes its reason.
+use crate::takeover_stored_rule::StoredFirewallRule;
+/// What:
 ///     `Action, Direction, Networks, WindowsPath, WindowsRule` provide the answer,
 ///     target and Windows-rule values takeover plans with.
 /// Why:
@@ -370,6 +375,7 @@ pub fn apply_coverage(
                 name: rule.name.clone(),
                 program: rule.application_name.clone(),
                 reason,
+                rule: Some(StoredFirewallRule::from(rule)),
             });
         } else {
             result.old_rules_to_remove.push(rule.clone());

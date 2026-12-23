@@ -25,6 +25,7 @@ fn request_channel_classification_keeps_confirmation_on_the_changing_pipe() {
     assert!(!Request::ReadState.is_changing());
     assert!(!Request::ReadStopped.is_changing());
     assert!(!Request::ReadAnswers.is_changing());
+    assert!(!Request::ReadTakeoverKept.is_changing());
 }
 
 /// A last-change view from an older service without the outcome part deserializes

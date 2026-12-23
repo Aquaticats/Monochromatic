@@ -28,6 +28,16 @@ use serde::{
     Serialize,
 };
 /// What:
+///     `wfwc_rule_core::left_alone::LeftAloneReason` names why one older rule or folder stayed unchanged.
+/// Why:
+///     The read reply carries the plain reason kind and the command's screens write its sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftAloneReason } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::left_alone::LeftAloneReason;
+/// What:
 ///     `wfwc_rule_core::{ Direction, PortProtocol, ResolvedWord, Rule, WindowsPath }`
 ///     are the stored answer and the lookup result values every message carries.
 /// Why:
@@ -111,6 +121,8 @@ pub enum Request {
     ReadStopped,
     /// Read the stored answers with remaining time and folder program counts.
     ReadAnswers,
+    /// Read the rules and folders the take-over left alone from its trusted report.
+    ReadTakeoverKept,
     /// Turn one typed word into programs or a folder.
     ResolveWord {
         /// The word the person typed.
@@ -564,6 +576,69 @@ pub struct ServiceStateView {
 }
 
 /// What:
+///     `KeptRuleView` is one older rule the take-over left alone,
+///     with the rule as it was then.
+/// Why:
+///     Matching the exact rule as left means a changed or deleted rule shows no reason,
+///     and one with the same name for another program never gets a wrong one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KeptRuleView = { name: string; program: string; reason: LeftAloneReason; rule: OtherRule | null };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct KeptRuleView {
+    /// The rule's display name in Windows.
+    pub name: String,
+    /// The program path the rule names,
+    /// or empty for a rule without one.
+    pub program: String,
+    /// Why the take-over left the rule alone.
+    pub reason: LeftAloneReason,
+    /// The rule exactly as the take-over left it,
+    /// or `None` for a report written before this field existed.
+    #[serde(default)]
+    pub rule: Option<OtherRule>,
+}
+
+/// What:
+///     `KeptFolderView` is one older folder rule the take-over left alone.
+/// Why:
+///     Searching a folder path shows why the folder stayed,
+///     without the folder having a Windows rule to match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KeptFolderView = { id: string; root: string; reason: LeftAloneReason };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct KeptFolderView {
+    /// The older folder rule's id.
+    pub id: String,
+    /// The folder path the older rule watched.
+    pub root: String,
+    /// Why the take-over left the folder alone.
+    pub reason: LeftAloneReason,
+}
+
+/// What:
+///     `TakeoverKeptView` is every rule and folder the take-over left alone that still exists.
+/// Why:
+///     One read reply feeds both the count sentence at the end of `wfwc rules` and the list of all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TakeoverKeptView = { rules: KeptRuleView[]; folders: KeptFolderView[] };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TakeoverKeptView {
+    /// Older rules left alone that still exist in Windows.
+    pub rules: Vec<KeptRuleView>,
+    /// Older folders left alone.
+    pub folders: Vec<KeptFolderView>,
+}
+
+/// What:
 ///     `OtherRule` is every property of one Windows Firewall rule made by Windows or another program,
 ///     as plain serializable values.
 ///     Its sibling is the rule's display name alone,
@@ -698,6 +773,11 @@ pub enum Reply {
     Answers {
         /// The answer views.
         list: AnswersView,
+    },
+    /// The rules and folders the take-over left alone.
+    TakeoverKept {
+        /// The kept rules and folders from the trusted report.
+        list: TakeoverKeptView,
     },
     /// The lookup result for one typed word.
     Resolved {

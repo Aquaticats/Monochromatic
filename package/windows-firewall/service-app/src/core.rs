@@ -113,6 +113,7 @@ use wfwc_service_messages::{
     Request,
     ServiceStateView,
     StoppedView,
+    TakeoverKeptView,
     UndecidedEvent,
 };
 /// What:
@@ -159,6 +160,9 @@ pub struct ServiceCore {
     /// Watch roots queued by recent Windows folder notices,
     /// waiting for one scan each.
     pub notice_checks: Vec<WindowsPath>,
+    /// The rules and folders the take-over left alone,
+    /// as the read channel hands their reasons to the signed-in person.
+    pub takeover_kept: TakeoverKeptView,
 }
 
 /// Building and reading the core's state.
@@ -181,6 +185,7 @@ impl ServiceCore {
             pending_permission: None,
             quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
+            takeover_kept: TakeoverKeptView::default(),
         };
     }
 
@@ -502,6 +507,11 @@ impl ServiceCore {
             Request::ReadAnswers => {
                 return Reply::Answers {
                     list: self.answers_view(now_unix_seconds, current_boot_id),
+                };
+            }
+            Request::ReadTakeoverKept => {
+                return Reply::TakeoverKept {
+                    list: self.takeover_kept.clone(),
                 };
             }
             Request::ResolveWord {
