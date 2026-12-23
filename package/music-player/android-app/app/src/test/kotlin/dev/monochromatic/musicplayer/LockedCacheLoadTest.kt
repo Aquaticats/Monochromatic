@@ -170,6 +170,12 @@ class LockedCacheLoadTest {
         )
     }
 
+    /** A cache service that does not exist yet reports locked without creating one. */
+    @Test
+    fun anAbsentCacheServiceReportsLockedAtOnce() {
+        assertEquals(SelectionOpen.Locked, openSelectionNow(context, byteArrayOf(1)))
+    }
+
     /** A locked ledger read reports locked, leaves the file untouched, and plans nothing. */
     @Test
     fun aLockedLedgerReadKeepsTheStoredLedgerAndPlansNothing() {
