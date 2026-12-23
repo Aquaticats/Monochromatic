@@ -396,7 +396,7 @@ impl ActorState {
         // ```
         for (path, measured) in gain_updates {
             match measured {
-                Some((measured_gain, kind)) => self.record_ranked_gain(&path, measured_gain, kind, false),
+                Some((measured_gain, kind)) => self.gain_ranking.record(&mut self.gains, &path, measured_gain, kind, false),
                 None => self.forget_gain(&path),
             }
         }

@@ -81,6 +81,15 @@ impl Worker {
         );
     }
 
+    /// Convert an optional shared write failure into its desktop notice.
+    fn notice_option(
+        &self,
+        failure: Option<WriteFailure>,
+    ) -> Option<FolderWriteFailureNotice> {
+        let notice_failure = failure?;
+        return Some(self.notice(notice_failure));
+    }
+
     /// Convert one shared facts flush result into the desktop result.
     fn facts_result(
         &self,
@@ -88,7 +97,7 @@ impl Worker {
     ) -> FlushResult {
         return FlushResult {
             written: result.written,
-            failure: result.failure.map(|failure| return self.notice(failure)),
+            failure: self.notice_option(result.failure),
             kept: result.kept,
         };
     }
@@ -208,7 +217,7 @@ impl Worker {
                     self.library.write_listening_state(state);
                 let result = ListeningFlushResult {
                     written: shared_result.written,
-                    failure: shared_result.failure.map(|failure| return self.notice(failure)),
+                    failure: self.notice_option(shared_result.failure),
                     kept: shared_result.kept,
                 };
                 let _ = self.events.send(MusicFolderEvent::ListeningWritten(result));

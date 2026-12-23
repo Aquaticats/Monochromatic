@@ -216,9 +216,8 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
         // A directory entry already says whether it is a regular file, so only a symlink needs the extra `stat`
         // that `Path::is_file` makes; on a cold disk cache that call cost about a hundred microseconds per file.
         if file_type.is_dir() {
-            if path
-                .file_name()
-                .is_some_and(|name| return name == crate::music_folder_cache::CACHE_FOLDER_NAME)
+            if let Some(name) = path.file_name()
+                && name == crate::music_folder_cache::CACHE_FOLDER_NAME
             {
                 continue;
             }
