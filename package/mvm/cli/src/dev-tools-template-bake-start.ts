@@ -28,6 +28,36 @@ import {
  */
 const SYSTEMD_RUN_ENV = { LC_ALL: 'C', } as const;
 
+/**
+ Slice the transient bake unit runs in: the user slice this machine's agent
+ automation allows transient units to enter.
+ */
+const BAKE_UNIT_SLICE = 'agent.slice';
+
+/**
+ Processor share the bake unit gets: the bake guest itself has 4 vCPUs, and
+ the 443-second Server Core bake ran in this share.
+ */
+const BAKE_UNIT_CPU_QUOTA = '400%';
+
+/**
+ Memory the bake unit gets: the host work is Node and `qemu-img convert`, while
+ the bake guest has its own 6 GiB allocation, as the measured bakes showed.
+ */
+const BAKE_UNIT_MEMORY_MAX = '4G';
+
+/**
+ Task limit of the bake unit: Node and its `qemu-img convert` child need far
+ fewer, as the measured bakes showed.
+ */
+const BAKE_UNIT_TASKS_MAX = '1024';
+
+/**
+ Whole-unit deadline in seconds: the install script has a thirty-minute
+ timeout, and the measured bakes finished in 443 and 345 seconds.
+ */
+const BAKE_UNIT_RUNTIME_MAX_SEC = '1800';
+
 //endregion Constants
 
 //region Shapes
@@ -173,9 +203,14 @@ export async function startDevToolsTemplateBake({
    */
   const args = [
     '--user',
+    `--slice=${BAKE_UNIT_SLICE}`,
     `--unit=${unitName}`,
     '--collect',
     '--expand-environment=no',
+    `--property=CPUQuota=${BAKE_UNIT_CPU_QUOTA}`,
+    `--property=MemoryMax=${BAKE_UNIT_MEMORY_MAX}`,
+    `--property=TasksMax=${BAKE_UNIT_TASKS_MAX}`,
+    `--property=RuntimeMaxSec=${BAKE_UNIT_RUNTIME_MAX_SEC}`,
     ...passedEnvironment,
     process.execPath,
     entry,
