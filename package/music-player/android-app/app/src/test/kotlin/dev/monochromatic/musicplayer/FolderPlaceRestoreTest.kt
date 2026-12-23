@@ -139,14 +139,25 @@ class FolderPlaceRestoreTest {
     )
 
     /** Runs one restore with the given answer of the folder. */
-    private fun restore(read: StoredSessionRead, answer: CompletableDeferred<FolderPlace?>) = runBlocking {
+    private fun restore(
+        read: StoredSessionRead,
+        answer: CompletableDeferred<FolderPlace?>,
+        requestsAtStart: Int = controller.requestNumber,
+    ) = runBlocking {
         val open: (ByteArray) -> SelectionOpen = {
             keyStoreAsked += 1
             if (opens) SelectionOpen.Opened("$IN_APP\nApp.flac".toByteArray()) else SelectionOpen.Locked
         }
         keeper.awaiting = true
         FolderPlaceRestore(controller, keeper, walkEnded = { true }, graceMillis = SHORT_GRACE_MILLIS).apply(
-            FolderPlaceQuestion(folder = FOLDER, read = read, answer = answer, openNow = open, awaitOpen = { open(it) }),
+            FolderPlaceQuestion(
+                folder = FOLDER,
+                read = read,
+                answer = answer,
+                openNow = open,
+                awaitOpen = { open(it) },
+                requestNumber = requestsAtStart,
+            ),
         )
     }
 
@@ -196,6 +207,33 @@ class FolderPlaceRestoreTest {
         controller.selectIndex(1)
         restore(appPlace(writtenAt = 10L), answered(folderPlace))
         assertEquals(listOf(IN_APP to false), engine.loads)
+    }
+
+    @Test(timeout = 10_000L)
+    fun aChoiceThatAReopenedLibraryClearedStillWins() {
+        val requestsAtStart: Int = controller.requestNumber
+        controller.selectIndex(1)
+        controller.openLibrary(listOf(Track(IN_FOLDER, "Folder.flac"), Track(IN_APP, "App.flac")))
+        val loadsBefore: Int = engine.loads.size
+        restore(appPlace(writtenAt = 10L), answered(folderPlace), requestsAtStart)
+        assertEquals("nothing is loaded over the choice", loadsBefore, engine.loads.size)
+    }
+
+    @Test(timeout = 10_000L)
+    fun aTrackTheWalkHasNotListedYetWaitsForIt() {
+        runBlocking {
+            keeper.awaiting = true
+            FolderPlaceRestore(controller, keeper, walkEnded = { false }).apply(
+                FolderPlaceQuestion(
+                    folder = FOLDER,
+                    read = appPlace(writtenAt = 10L),
+                    answer = answered(folderPlace.copy(trackUri = "$FOLDER/document/later", path = "Later.flac")),
+                    openNow = { SelectionOpen.Unusable },
+                    awaitOpen = { SelectionOpen.Unusable },
+                ),
+            )
+        }
+        assertTrue(controller.hasPendingSavedSelection())
     }
 
     @Test(timeout = 10_000L)

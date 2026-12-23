@@ -117,7 +117,8 @@ class LastPlaceKeeperTest {
     fun aRestoredPlaceIsNotWrittenBackAndKeepsTheFoldersTime() {
         keeper.restored(FIRST, positionSecs = 12.0, writtenAtNanos = 50L)
         assertEquals(50L, save(FIRST, position = 12.0, playing = false))
-        assertEquals(emptyList<Triple<String, Double, Long>>(), written)
+        save(FIRST, position = 13.0, playing = false)
+        assertEquals("loading it was no change of track", emptyList<Triple<String, Double, Long>>(), written)
     }
 
     @Test

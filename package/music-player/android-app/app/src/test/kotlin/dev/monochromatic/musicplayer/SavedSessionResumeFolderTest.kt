@@ -43,6 +43,15 @@ import org.junit.Assert.assertEquals
 // ```
 import org.junit.Test
 
+// What:     The music folder's last track and position.
+// Why:      The stand-in source answers with one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
 // What:     Names the runner of a test class.
 // Why:      Delivering writes log lines, which need a stand-in Android.
 //
@@ -73,6 +82,58 @@ import dev.monochromatic.musicplayer.core.Resumption
 /** A headset or notification play request starts with the folder's place. */
 @RunWith(RobolectricTestRunner::class)
 class SavedSessionResumeFolderTest {
+    /** A folder source whose answer makes the controller take a newer request first when asked to. */
+    private fun source(beforeAnswer: () -> Unit): SavedSessionSource = object : SavedSessionSource {
+        override fun read(): StoredSessionRead = StoredSessionRead(Session(), sealedSelection = null)
+
+        override fun openNow(sealed: ByteArray): SelectionOpen = SelectionOpen.Unusable
+
+        override suspend fun openAwaitingUnlock(sealed: ByteArray): SelectionOpen = SelectionOpen.Unusable
+
+        override fun hasChosenFolder(): Boolean = true
+
+        override suspend fun chooseOfFolder(read: StoredSessionRead): RestoreOutcome {
+            beforeAnswer()
+            return RestoreOutcome(
+                session = Session(selected = "content://invented/folder", positionSecs = 8.0),
+                keepStoredSelection = false,
+                folderPlace = FolderPlace(null, "Folder.flac", positionSecs = 8.0, writtenAtNanos = 3L),
+            )
+        }
+    }
+
+    @Test(timeout = 10_000L)
+    fun aNewerRequestWinsOverTheFoldersLateAnswer() {
+        val controller = PlayerController(ReportingAudioEngine()).apply {
+            beginLoad()
+            finishLoad(listOf(Track("content://invented/other", "Other.flac")), Session())
+        }
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source { controller.selectIndex(0) },
+            onMain = { it.run() },
+        )
+        val answer: Resumption = resume.answerAsync(startPlayback = true).get(5L, TimeUnit.SECONDS)
+        assertEquals(Resumption.NothingSaved, answer)
+    }
+
+    @Test(timeout = 10_000L)
+    fun theKeeperHearsOfTheFoldersPlaceBeforeItIsPlayed() {
+        val heard: MutableList<Long> = mutableListOf()
+        val controller = PlayerController(ReportingAudioEngine()).apply {
+            beginLoad()
+            finishLoad(listOf(Track("content://invented/folder", "Folder.flac")), Session())
+        }
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source { },
+            onMain = { it.run() },
+            onFolderPlace = { _, _, atNanos -> heard.add(atNanos) },
+        )
+        resume.answerAsync(startPlayback = true).get(5L, TimeUnit.SECONDS)
+        assertEquals(listOf(3L), heard)
+    }
+
     @Test(timeout = 10_000L)
     fun aPlayRequestResumesThePlaceOfTheChosenFolder() {
         val controller = PlayerController(ReportingAudioEngine()).apply {

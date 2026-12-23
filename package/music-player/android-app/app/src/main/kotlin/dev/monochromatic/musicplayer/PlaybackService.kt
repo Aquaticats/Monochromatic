@@ -883,7 +883,7 @@ class PlaybackService : MediaSessionService() {
          * Defines save session behavior for this music-player component; the TypeScript-oriented notes above
          * explain its call shape and effects.
          */
-        fun saveSession() = this@PlaybackService.saveSession(leavingFront = true)
+        fun saveSession(leavingFront: Boolean = true) = this@PlaybackService.saveSession(leavingFront = leavingFront)
     }
 
     // What:     `override fun onCreate() { ... }` overrides the service lifecycle hook

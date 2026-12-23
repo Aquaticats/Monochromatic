@@ -287,9 +287,8 @@ internal class FolderPlaceRestore(
         /** Address of the track to restore. */
         val uri: String = session.selected ?: return outcome
         /** Whether the person asked for something since the start began. */
-        val chosenMeanwhile: Boolean = controller.requestNumber != question.requestNumber ||
-            controller.loadedUriSnapshot() != null ||
-            controller.uiState.currentIndex != null
+        // A library opened anew clears the selection, so only the request count still tells of such a choice.
+        val chosenMeanwhile: Boolean = controller.requestNumber != question.requestNumber
         if (chosenMeanwhile) {
             return outcome
         }

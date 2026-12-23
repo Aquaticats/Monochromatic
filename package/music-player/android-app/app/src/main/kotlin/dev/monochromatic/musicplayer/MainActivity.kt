@@ -1365,7 +1365,15 @@ class MainActivity : ComponentActivity() {
         // ```ts
         // this.binder?.saveSession();
         // ```
-        binder?.saveSession()
+        // What:     `isChangingConfigurations` is true while Android stops the activity only to build it again, as
+        //           after turning or unfolding the phone.
+        // Why:      The app has not left the front then, so the music folder is not written for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.binder?.saveSession({ leavingFront: !this.isChangingConfigurations });
+        // ```
+        binder?.saveSession(leavingFront = !isChangingConfigurations)
     }
 
     // What:     `override fun onDestroy() { ... }` overrides the final lifecycle hook, called
