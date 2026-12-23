@@ -175,7 +175,12 @@ export function closureRunJudgementOf({ answer, }: { readonly answer: ClosurePro
    The findings the linter printed, or why its output cannot be read.
    */
   const read = findingsOrReason({ answer, },);
-  if (!read.present) return { problem: read.reason, warnings: 0, };
+  if (!read.present) {
+    return {
+      problem: read.reason,
+      warnings: 0,
+    };
+  }
   /**
    Every finding the linter printed for the closure rule.
    */
@@ -240,7 +245,12 @@ export function closureRunJudgementOf({ answer, }: { readonly answer: ClosurePro
     status: answer.status,
     findings: read.findings,
   },);
-  if (statusProblem !== '') return { problem: statusProblem, warnings: 0, };
+  if (statusProblem !== '') {
+    return {
+      problem: statusProblem,
+      warnings: 0,
+    };
+  }
   /**
    The closure rule's warning findings, which do not turn the check red.
    */
@@ -249,7 +259,10 @@ export function closureRunJudgementOf({ answer, }: { readonly answer: ClosurePro
       return (finding.severity === WARNING_SEVERITY) && (!isClosureRuleGapLine(finding.message,));
     },)
     .length;
-  return { problem: '', warnings, };
+  return {
+    problem: '',
+    warnings,
+  };
 }
 
 /**
@@ -265,7 +278,11 @@ export function closureRunJudgementOf({ answer, }: { readonly answer: ClosurePro
  ```
  */
 export function closureRunProblemOf({ answer, }: { readonly answer: ClosureProgramAnswer; },): string {
-  return closureRunJudgementOf({ answer, },).problem;
+  /**
+   The judgement of this answer.
+   */
+  const judgement = closureRunJudgementOf({ answer, },);
+  return judgement.problem;
 }
 
 /**
