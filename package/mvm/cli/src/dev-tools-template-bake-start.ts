@@ -15,6 +15,7 @@ import {
 
 import { VM_PREFIX, } from './config.ts';
 import { DEV_TOOLS_LOCK_ROOT_ENV, } from './dev-tools-image.ts';
+import { LOWEST_PRIORITY_OF_A_BAKE_UNIT, } from './priority-of-an-image-bake.ts';
 
 //region Constants
 
@@ -191,6 +192,7 @@ export async function startDevToolsTemplateBake({
     '--user',
     `--unit=${DEV_TOOLS_TEMPLATE_BAKE_UNIT}`,
     '--collect',
+    ...LOWEST_PRIORITY_OF_A_BAKE_UNIT,
     '--expand-environment=no',
     ...passedEnvironment,
     `--setenv=${DEV_TOOLS_LOCK_ROOT_ENV}=${root}`,

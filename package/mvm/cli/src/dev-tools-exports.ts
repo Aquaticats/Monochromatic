@@ -53,3 +53,8 @@ export {
   podmanImagePlainFallbackLine,
 } from './backend/podman/dev-tools-image-bake-start.ts';
 export { podmanDevToolsReleasesPathOf, } from './backend/podman/dev-tools-image.ts';
+export { podmanImageNamed, } from './backend/podman/image-of-a-name.ts';
+export {
+  LOWEST_CPU_SHARES,
+  LOWEST_PRIORITY_OF_A_BAKE_UNIT,
+} from './priority-of-an-image-bake.ts';

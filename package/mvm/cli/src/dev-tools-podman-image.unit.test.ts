@@ -65,6 +65,10 @@ await copyFile(
 process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
 
 const {
+  DEFAULT_IMAGE,
+  LOWEST_CPU_SHARES,
+  LOWEST_PRIORITY_OF_A_BAKE_UNIT,
+  PLAIN_UBUNTU_IMAGE_NAME,
   containerfileOf,
   devToolsRecipeOf,
   ensureDefaultPodmanImage,
@@ -76,6 +80,7 @@ const {
   PODMAN_DEV_TOOLS_LABEL,
   podmanCreate,
   podmanDevToolsImagesOf,
+  podmanImageNamed,
   podmanImagePlainFallbackLine,
   updatePodmanDevToolsImage,
 } = await import('../dist/final/node/index.mjs');
@@ -333,6 +338,8 @@ await describe({
         expect(unitCall.length,).toBeGreaterThan(0,);
         expect(unitCall,).toContain('--collect',);
         expect(unitCall,).toContain('bake-dev-tools-image',);
+        for (const property of LOWEST_PRIORITY_OF_A_BAKE_UNIT)
+          expect(unitCall,).toContain(property,);
         expect(unitCall,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${LOCK_ROOT}`,);
         /**
          One-line fallback sentence the create logs.
@@ -348,11 +355,24 @@ await describe({
           },).length,
         ).toBe(1,);
         expect(await ensureDefaultPodmanImage(),).toBe(current,);
+        /**
+         The one build, whose steps run in groups of their own beside the unit and so need the weight themselves.
+         */
+        const builds = (await podmanCalls()).filter(function build(args,) {
+          return args[0] === 'build';
+        },);
+        expect(builds.length,).toBe(1,);
+        expect((builds[0] ?? []).join(' ',),).toContain(`--cpu-shares ${LOWEST_CPU_SHARES}`,);
+        expect(await podmanImageNamed('',),).toBe(current,);
+        expect(await podmanImageNamed(DEFAULT_IMAGE,),).toBe(current,);
+        expect(await podmanImageNamed(PLAIN_UBUNTU_IMAGE_NAME,),).toBe(PODMAN_BASE_IMAGE,);
+        expect(await podmanImageNamed('docker.io/library/alpine:3',),).toBe('docker.io/library/alpine:3',);
+        await podmanCreate({ image: PLAIN_UBUNTU_IMAGE_NAME, name: 'plain-by-name', },);
         expect(
-          (await podmanCalls()).filter(function build(args,) {
-            return args[0] === 'build';
-          },).length,
-        ).toBe(1,);
+          (await podmanCalls()).some(function createsFromTheBaseImage(args,) {
+            return args.includes('create',) && args.includes(PODMAN_BASE_IMAGE,);
+          },),
+        ).toBe(true,);
         await podmanCreate({ image: '', name: 'dev-tools-default', },);
         expect(
           await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),

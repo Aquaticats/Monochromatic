@@ -27,6 +27,7 @@ import {
 import { writeDevToolsReleasesFile, } from '../../dev-tools-template-releases.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
+import { LOWEST_CPU_SHARES, } from '../../priority-of-an-image-bake.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -233,6 +234,8 @@ export async function ensurePodmanDevToolsImage({
   const built = await runPodman({
     args: [
       'build',
+      '--cpu-shares',
+      LOWEST_CPU_SHARES,
       '--tag',
       reference,
       '--label',
