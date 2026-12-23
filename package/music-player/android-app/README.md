@@ -402,6 +402,12 @@ logs `PeakSweepService keeps the stored ledger because the cache stayed locked` 
 and leaves the ledger file untouched.
 A gain lookup before the library views register waits for unlock on `Dispatchers.IO` and then reads the cache,
 so a measured track starts at its saved level while its file opens.
+A gain that arrives before a loaded track's first sample has been heard becomes the level that track starts at,
+also after a seek or rebuilt output before that first sample;
+once a sample has been heard a late gain moves by at most 1 dB per second,
+and a rebuilt output continues from the level that was heard.
+A new load clears the heard state after the old output closed,
+so the old track's level never changes through the load of the next.
 
 `SavedSessionResumeLockedTest`,
 `LibraryLoadSessionTest`,

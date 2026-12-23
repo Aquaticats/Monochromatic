@@ -1103,22 +1103,18 @@ fn reconfigure_output(
     // state.prod = null;
     // ```
     state.prod = None;
-    // What:     `let mut callback_gain = CallbackGain::for_output(rate, channels, control.norm_level(),
-    //           control.norm_gain());` builds the new callback's own gain state from the level the old
-    //           callback last published and the target the worker stored.
-    // Why:      A new load stored its starting gain in both slots, while a seek leaves a movement in
-    //           progress, so a rebuilt output for the same track keeps the level where it was.
+    // What:     `let mut callback_gain = control.norm.callback_for_output(rate, channels);` builds the new
+    //           callback's own gain state from the level the old callback last published, the target the
+    //           worker stored and whether the track has been heard.
+    // Why:      A new load stored its starting gain in both slots and cleared heard, while a seek leaves a
+    //           movement or an unseen start in progress, so a rebuilt output either resumes at the heard
+    //           level or snaps to a gain that arrived before the track's first sample.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let callbackGain = CallbackGain.forOutput(rate, channels, control.normLevel(), control.normGain());
+    // let callbackGain = control.norm.callbackForOutput(rate, channels);
     // ```
-    let mut callback_gain = CallbackGain::for_output(
-        rate,
-        channels,
-        control.norm_level(),
-        control.norm_gain(),
-    );
+    let mut callback_gain = control.norm.callback_for_output(rate, channels);
     // What:     `let capacity = ((rate as usize) * (channels as usize)).max(MIN_RING);`.
     //           `rate as usize` and `channels as usize` CAST the `u32`/`u16` to `usize`
     //           (pointer-wide) so the multiply produces a `usize` length. `.max(MIN_RING)`
@@ -1823,37 +1819,20 @@ fn audio_callback(
     // const volume = control.volume();
     // ```
     let volume = control.volume();
-    // What:     `let target_gain = control.norm_gain();` atomically reads the target normalization
-    //           gain the worker stored for this track.
-    // Why:      A late measurement updates this target and the callback's gain state moves toward it.
+    // What:     `control.norm.process_block(gain_state, &mut out[..popped], volume);` scales each whole popped
+    //           frame by the current level times the volume, snaps when the track is unheard or moves the level
+    //           at most one decibel per played second toward the target, publishes the new level and marks the
+    //           track heard once a whole frame played.
+    // Why:      The callback runs one host-tested path over the shared gain state, so this path allocates
+    //           nothing, takes no lock, and logs nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const targetGain = control.normGain();
-    // ```
-    let target_gain = control.norm_gain();
-    // What:     `gain_state.process_block(&mut out[..popped], volume, target_gain);` scales each
-    //           whole popped frame by the current level times the volume and moves the level at
-    //           most one decibel per played second toward the target.
-    // Why:      The callback owns the late gain state by value, so this path allocates nothing,
-    //           takes no lock, and logs nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // gainState.processBlock(out.subarray(0, popped), volume, targetGain);
-    // ```
-    gain_state.process_block(&mut out[..popped], volume, target_gain);
-    // What:     `control.norm_level_bits.store(gain_state.current_gain().to_bits(), Ordering::Relaxed);`
-    //           publishes the level the next frame will use.
-    // Why:      A seek rebuilds the output for the same track and seeds its new callback from this value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.normLevelBits, 0, f32ToBits(gainState.currentGain()));
+    // control.norm.processBlock(gainState, out.subarray(0, popped), volume);
     // ```
     control
-        .norm_level_bits
-        .store(gain_state.current_gain().to_bits(), Ordering::Relaxed);
+        .norm
+        .process_block(gain_state, &mut out[..popped], volume);
     // What:     `for sample in &mut out[..popped] { *sample = (*sample).clamp(-1.0, 1.0); }` visits
     //           every popped sample through a mutable reference (`&mut`) and hard-limits it to the
     //           valid output range. `*sample` dereferences the borrow to read and write the `f32`.

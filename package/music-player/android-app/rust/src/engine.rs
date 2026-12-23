@@ -195,20 +195,22 @@ use crate::engine_worker;
 use crate::error::PlayerError;
 
 /// What:
-///      `use truepeak_core::CEILING;`.
-///  Imports the shared -1 dBTP linear ceiling from the true-peak core crate.
-///  Its sibling constants are the dB helpers `DBTP_SCALE` and `DB_BASE` inside that crate's gain module;
-///  only the ceiling gain is needed here.
+///      `use crate::engine_worker_late_gain::TrackGain;`
+///           brings the shared normalization gain value into the control block.
+///  It holds the target,
+///  the last published level and the heard flag in atomic cells.
+///  Its sibling a set of loose fields here would repeat the same stores in Android-only code
+///  that host tests cannot reach.
 /// Why:
-///       A new load without a saved gain starts at this ceiling instead of full level,
-///      and the control block
-///           initializes its gain slot to the same value.
+///       The control block owns one `TrackGain` so the worker and the realtime callback share
+///  the gain state without a lock,
+///  and the host nextest run drives the same gain pipeline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CEILING } from "truepeak-core";
+/// import { TrackGain } from "./engine_worker_late_gain";
 /// ```
-use truepeak_core::CEILING;
+use crate::engine_worker_late_gain::TrackGain;
 
 /// What:
 ///      `pub(crate) const MILLIS_PER_SEC: f64 = 1000.0;`.
@@ -250,7 +252,7 @@ pub(crate) const MILLIS_PER_SEC: f64 = 1000.0;
 /// class Control {
 ///   playing: SharedBool; volumeBits: SharedU32; rate: SharedU32; channels: SharedU32;
 ///   startFrame: SharedU64; framesPlayed: SharedU64; durationMs: SharedU64;
-///   decodeDone: SharedBool; ended: SharedBool; normGainBits: SharedU32;
+///   decodeDone: SharedBool; ended: SharedBool; norm: TrackGain;
 /// }
 /// ```
 pub(crate) struct Control {
@@ -387,34 +389,22 @@ pub(crate) struct Control {
     /// ```
     pub(crate) ended: AtomicBool,
     /// What:
-    ///      `pub(crate) norm_gain_bits: AtomicU32`.
-    ///  The per-track true-peak normalization gain,
-    ///  stored (like `volume_bits`) as the RAW BITS of an `f32` inside an `AtomicU32`,
-    ///  since `f32` itself has no atomic form.
+    ///      `pub(crate) norm: TrackGain` is the loaded track's normalization gain state:
+    ///  its target,
+    ///  the level the callback last published and the heard flag,
+    ///  each in an atomic cell.
+    ///  Its sibling would be separate fields on this block,
+    ///  which only Android compiles and so no host test could drive;
+    ///  one `TrackGain` keeps those three cells host-testable.
     /// Why:
-    ///       The callback multiplies each sample by this gain alongside the user volume,
-    ///           so loud and quiet tracks come out at a matched loudness.
+    ///       The worker and the realtime callback share this gain without a lock,
+    ///  and a rebuilt output reads all three values to decide whether to slide or start at a gain.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// normGainBits: SharedU32; // raw bits of an f32 normalization gain
+    /// norm: TrackGain;
     /// ```
-    pub(crate) norm_gain_bits: AtomicU32,
-    /// What:
-    ///      `pub(crate) norm_level_bits: AtomicU32`.
-    ///  The linear gain the realtime callback applies right now,
-    ///  stored as the RAW BITS of an `f32` like `norm_gain_bits`.
-    ///  The sibling of this cell `norm_gain_bits` holds the target the level moves toward;
-    ///  a plain `f32` field cannot be written by the callback while the worker reads it.
-    /// Why:
-    ///       A seek rebuilds the output for the same track and must keep the level where it was,
-    ///  so the worker seeds the new callback from this published level and the current target.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// normLevelBits: SharedU32; // raw bits of an f32 normalization level
-    /// ```
-    pub(crate) norm_level_bits: AtomicU32,
+    pub(crate) norm: TrackGain,
     /// What:
     ///      `pub(crate) failed_load: AtomicU64`.
     ///  The 1-based sequence number of the most recent `Command::Load` whose
@@ -563,28 +553,16 @@ impl Control {
             // ended: makeSharedBool(false),
             // ```
             ended: AtomicBool::new(false),
-            // What:     `norm_gain_bits: AtomicU32::new(CEILING.to_bits())`. Wrapper
-            //           constructor: an `AtomicU32` initialized to the raw bits of the shared
-            //           ceiling `CEILING` (see `volume_bits` for the `.to_bits()` trick).
-            // Why:      No track ever plays at full level before its measurement; until a load stores its
-            //           starting gain the slot holds -1 dBTP.
+            // What:     `norm: TrackGain::new()`. Wrapper constructor: builds the three atomic
+            //           cells holding the ceiling target, the ceiling level and an unheard flag.
+            // Why:      No track ever plays at full level before its measurement, and the first
+            //           load's starting gain replaces both slots.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // normGainBits: makeSharedU32(f32ToBits(CEILING)),
+            // norm: TrackGain.new(),
             // ```
-            norm_gain_bits: AtomicU32::new(CEILING.to_bits()),
-            // What:     `norm_level_bits: AtomicU32::new(CEILING.to_bits())`. Wrapper
-            //           constructor: an `AtomicU32` initialized to the raw bits of the ceiling
-            //           `CEILING`, the same starting level as the target above.
-            // Why:      The callback publishes the level it has reached here; before any track
-            //           plays the level is the unmeasured ceiling.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // normLevelBits: makeSharedU32(f32ToBits(CEILING)),
-            // ```
-            norm_level_bits: AtomicU32::new(CEILING.to_bits()),
+            norm: TrackGain::new(),
             // What:     `failed_load: AtomicU64::new(0)`. Wrapper constructor: an atomic counter
             //           starting at 0.
             // Why:      No load has failed yet.
@@ -629,56 +607,6 @@ impl Control {
         // return bitsToF32(Atomics.load(this.volumeBits, 0));
         // ```
         return f32::from_bits(self.volume_bits.load(Ordering::Relaxed));
-    }
-
-    /// What:
-    ///      `pub(crate) fn norm_gain(&self) -> f32`.
-    ///  The same shape as `volume`:
-    ///  a read-only-borrow (`&self`) reader returning an `f32`.
-    /// Why:
-    ///       Hand the callback the normalization gain as a usable float.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// normGain(): number { ... }
-    /// ```
-    pub(crate) fn norm_gain(&self) -> f32 {
-        // What:     `f32::from_bits(self.norm_gain_bits.load(Ordering::Relaxed))`. Same
-        //           two-step as in `volume`: `.load(Ordering::Relaxed)` atomically reads
-        //           the `u32` bits, `f32::from_bits` reinterprets them as the float. Tail
-        //           expression, so it is the return value.
-        // Why:      Return the normalization gain as a float the callback can multiply by.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return bitsToF32(Atomics.load(this.normGainBits, 0));
-        // ```
-        return f32::from_bits(self.norm_gain_bits.load(Ordering::Relaxed));
-    }
-
-    /// What:
-    ///      `pub(crate) fn norm_level(&self) -> f32`.
-    ///  The same shape as `volume` and `norm_gain`:
-    ///  a read-only-borrow (`&self`) reader returning an `f32`.
-    /// Why:
-    ///       A rebuilt output for the same track seeds its gain state from the level the callback last
-    ///  published.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// normLevel(): number { ... }
-    /// ```
-    pub(crate) fn norm_level(&self) -> f32 {
-        // What:     `f32::from_bits(self.norm_level_bits.load(Ordering::Relaxed))` atomically reads
-        //           the stored level bits and reinterprets them as the `f32` gain the callback applies.
-        //           Tail expression, so it is the return value.
-        // Why:      The worker reads the level to seed the next callback after a seek rebuild.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return bitsToF32(Atomics.load(this.normLevelBits, 0));
-        // ```
-        return f32::from_bits(self.norm_level_bits.load(Ordering::Relaxed));
     }
 }
 

@@ -557,68 +557,51 @@ impl LoadOutput for NativeLoadOutput<'_> {
 /// ```
 impl NormalizationGainTarget for Control {
     /// What:
-    ///      `fn store_normalization_gain(&self, gain: f32)` stores the gain's raw bits atomically.
+    ///      `fn store_normalization_gain(&self, gain: f32)` stores the gain as the track's target only.
     /// Why:
-    ///       The realtime callback reads this slot on every audio buffer.
+    ///       The realtime callback reads this slot on every audio buffer and moves toward a late gain at most
+    ///       one decibel per second once a sample has been heard.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// storeNormalizationGain(gain: number): void { Atomics.store(this.normGainBits, 0, f32ToBits(gain)); }
+    /// storeNormalizationGain(gain: number): void { this.norm.storeNormalizationGain(gain); }
     /// ```
     fn store_normalization_gain(
         &self,
         gain: f32,
     ) {
-        // What:     `self.norm_gain_bits.store(gain.to_bits(), Ordering::Relaxed);` reinterprets the `f32` as
-        //           raw `u32` bits and writes them atomically.
-        // Why:      `f32` has no atomic form, and a single scalar gain needs no stronger ordering.
+        // What:     `self.norm.store_normalization_gain(gain);` delegates to the shared track gain's target store.
+        // Why:      The control block keeps the gain state in one host-tested value.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Atomics.store(this.normGainBits, 0, f32ToBits(gain));
+        // this.norm.storeNormalizationGain(gain);
         // ```
-        self.norm_gain_bits
-            .store(gain.to_bits(), Ordering::Relaxed);
+        self.norm.store_normalization_gain(gain);
     }
 
     /// What:
     ///      `fn store_track_starting_gain(&self, gain: f32)` stores the new track's starting gain as both
-    ///      the published level and the target in raw bits.
+    ///      the published level and the target and clears the heard flag.
     /// Why:
-    ///       A new track starts at its own level at once,
-    ///      and a rebuilt output reads the published level
-    ///  to seed the callback.
+    ///       A new track starts at its own level at once and has not been heard yet,
+    ///      so a gain arriving before its first sample becomes its starting level.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// storeTrackStartingGain(gain: number): void {
-    ///   Atomics.store(this.normLevelBits, 0, f32ToBits(gain));
-    ///   Atomics.store(this.normGainBits, 0, f32ToBits(gain));
-    /// }
+    /// storeTrackStartingGain(gain: number): void { this.norm.storeTrackStartingGain(gain); }
     /// ```
     fn store_track_starting_gain(
         &self,
         gain: f32,
     ) {
-        // What:     `self.norm_level_bits.store(gain.to_bits(), Ordering::Relaxed);` writes the current
-        //           level, so a seek rebuild after this load sees the same level.
-        // Why:      Reset the published level before the target so a concurrent rebuild reads one consistent
-        //           starting gain.
+        // What:     `self.norm.store_track_starting_gain(gain);` writes both slots and clears the heard flag.
+        // Why:      The new track starts at its own gain and its first arriving gain snaps instead of sliding.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Atomics.store(this.normLevelBits, 0, f32ToBits(gain));
+        // this.norm.storeTrackStartingGain(gain);
         // ```
-        self.norm_level_bits
-            .store(gain.to_bits(), Ordering::Relaxed);
-        // What:     `self.norm_gain_bits.store(gain.to_bits(), Ordering::Relaxed);` writes the target.
-        // Why:      The target equals the starting gain, so the callback begins with no movement.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Atomics.store(this.normGainBits, 0, f32ToBits(gain));
-        // ```
-        self.norm_gain_bits
-            .store(gain.to_bits(), Ordering::Relaxed);
+        self.norm.store_track_starting_gain(gain);
     }
 }
