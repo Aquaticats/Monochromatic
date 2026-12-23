@@ -334,6 +334,12 @@ five runs of each.
   it began at the ceiling gain and moved at 1 dB per second.
 - A seek back over a staged track no longer leaves the old track at the ceiling gain:
   in ten of ten it moved to its own.
+- A long loud track played at its estimate,
+  0.45 dB below its exact gain.
+  That is the sampling of long tracks with its margin
+  ([the shared core](../../package/music-player/truepeak-core/README.md)):
+  the background pass measures every track exactly except the selected one,
+  and this library held no other.
 
 ### What the emulator showed about the memory setting
 
