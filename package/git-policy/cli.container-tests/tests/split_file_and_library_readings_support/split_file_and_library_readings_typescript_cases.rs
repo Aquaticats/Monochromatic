@@ -1,8 +1,7 @@
 //! What:
 //!  TypeScript unit-test cases preserved by name over the captured corpus.
 //! Why:
-//!  Each named TypeScript control maps to the captured cases that cover its
-//!  round outputs.
+//!  Each named TypeScript control maps to the captured cases that cover its round outputs.
 //!  Helper-level cases already covered by `split_lifted_path_claims` stay in
 //!  that group.
 //!
@@ -14,8 +13,7 @@
 use crate::support::check_case;
 
 /// TypeScript case:
-/// round 3 reads not done when a lifted package's file-loop list tolerates a
-/// use,
+/// round 3 reads not done when a lifted package's file-loop list tolerates a use,
 /// and names the package and that entry
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
@@ -24,8 +22,7 @@ fn split_file_and_library_readings_typescript_round_three_package_loop_tolerated
 }
 
 /// TypeScript case:
-/// round 9 reads not done when a lifted package's folder-rule list tolerates a
-/// finding,
+/// round 9 reads not done when a lifted package's folder-rule list tolerates a finding,
 /// and names the package
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
@@ -65,8 +62,7 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_no_package()
 }
 
 /// TypeScript case:
-/// both lines read not done when no package stands and the plan's list is
-/// missing,
+/// both lines read not done when no package stands and the plan's list is missing,
 /// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
@@ -76,8 +72,7 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_no_package_l
 }
 
 /// TypeScript case:
-/// both lines read not done when the plan's list is missing and a lifted
-/// package tolerates a loop and a finding,
+/// both lines read not done when the plan's list is missing and a lifted package tolerates a loop and a finding,
 /// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
@@ -87,8 +82,7 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_lis
 }
 
 /// TypeScript case:
-/// both lines read not done when the plan's list is not JSON and a lifted
-/// package tolerates a loop and a finding,
+/// both lines read not done when the plan's list is not JSON and a lifted package tolerates a loop and a finding,
 /// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
@@ -120,8 +114,7 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_lis
 }
 
 /// TypeScript case:
-/// both lines read not done when the plan's list is a directory and a lifted
-/// package tolerates a loop and a finding,
+/// both lines read not done when the plan's list is a directory and a lifted package tolerates a loop and a finding,
 /// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
@@ -131,8 +124,7 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_lis
 }
 
 /// TypeScript case:
-/// every library the plan lifts reads lifted in a tree where its files have
-/// left the program crate
+/// every library the plan lifts reads lifted in a tree where its files have left the program crate
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_every_library_reads_lifted() {
@@ -141,8 +133,7 @@ fn split_file_and_library_readings_typescript_every_library_reads_lifted() {
 }
 
 /// TypeScript case:
-/// round 13 reads done beside round 11 when every library has left the program
-/// crate
+/// round 13 reads done beside round 11 when every library has left the program crate
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_round_eleven_done_beside_round_thirteen() {
@@ -150,8 +141,7 @@ fn split_file_and_library_readings_typescript_round_eleven_done_beside_round_thi
 }
 
 /// TypeScript case:
-/// a manifest that stands while the library keeps its file in the program
-/// crate does not read lifted
+/// a manifest that stands while the library keeps its file in the program crate does not read lifted
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_manifest_ahead_does_not_read_lifted() {
@@ -160,8 +150,7 @@ fn split_file_and_library_readings_typescript_manifest_ahead_does_not_read_lifte
 }
 
 /// TypeScript case:
-/// round 10 does not read done while the test-folders library keeps its file
-/// in the program crate
+/// round 10 does not read done while the test-folders library keeps its file in the program crate
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_test_folders_file_still_standing() {
@@ -198,8 +187,7 @@ fn split_file_and_library_readings_typescript_program_names_unnamed_crate() {
 }
 
 /// TypeScript case:
-/// one library lifted while the others keep their files in the program crate
-/// reads not done and names them
+/// one library lifted while the others keep their files in the program crate reads not done and names them
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_one_of_three_lifted_names_others() {
@@ -208,8 +196,7 @@ fn split_file_and_library_readings_typescript_one_of_three_lifted_names_others()
 }
 
 /// TypeScript case:
-/// rounds 10 and 11 do not read done when the list of lifted libraries is
-/// missing or not JSON
+/// rounds 10 and 11 do not read done when the list of lifted libraries is missing or not JSON
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_unreadable_lifted_list() {
@@ -247,8 +234,7 @@ fn split_file_and_library_readings_typescript_every_placed_file_stands() {
 }
 
 /// TypeScript case:
-/// a placed file written one folder over keeps both lines not done and names
-/// the path it expected
+/// a placed file written one folder over keeps both lines not done and names the path it expected
 /// (`the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_placed_file_one_folder_over() {

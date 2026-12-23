@@ -1,9 +1,7 @@
 //! What:
-//!  Shared readers and disposable case builders for the removal-lineage
-//!  reference fixtures and CLI tests.
+//!  Shared readers and disposable case builders for the removal-lineage reference fixtures and CLI tests.
 //! Why:
-//!  Both the library replay and the real binary tests need the same temporary
-//!  environment,
+//!  Both the library replay and the real binary tests need the same temporary environment,
 //!  stand-in links,
 //!  config materialization and path normalization.
 

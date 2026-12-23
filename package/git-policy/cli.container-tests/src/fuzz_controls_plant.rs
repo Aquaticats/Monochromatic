@@ -25,7 +25,8 @@ use serde::Serialize;
 /// What:
 ///  `fmt` supplies `Display` and `Formatter` for the refusal sentence.
 /// Why:
-///  The TypeScript error message names the plant, match count and file text.
+///  The TypeScript error message names the plant,
+///  match count and file text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,7 +39,8 @@ use std::fmt;
 ///  the crate most planted defects edit.
 ///  Its sibling `DEPENDENT_VERSION_CRATE` names the other planted crate.
 /// Why:
-///  The table, markdown and dependent-version modules all name this same package folder.
+///  The table,
+///  markdown and dependent-version modules all name this same package folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,8 +74,9 @@ pub const STARTING_AND_WATCHING_PROGRAMS_CRATE: &str =
 
 /// What:
 ///  `PlantEdit` holds one source text to find and the replacement text.
-///  Both fields are `&'static str`, borrowed from the static table instead of an owned
-///  `String`, because every table row lives for the whole program.
+///  Both fields are `&'static str`,
+///  borrowed from the static table instead of an owned `String`,
+///  because every table row lives for the whole program.
 /// Why:
 ///  The table stays a constant and a failed match still reports the same text in its refusal.
 ///
@@ -116,15 +119,16 @@ pub struct Plant {
     pub crate_name: &'static str,
     /// The source file's own name without `.rs`.
     pub module: &'static str,
-    /// The ordered edits, each of which must match exactly once.
+    /// The ordered edits,
+    /// each of which must match exactly once.
     pub edits: &'static [PlantEdit],
 }
 
 /// What:
 ///  `PlantedEditError` is the typed refusal when a plant edit matches zero,
 ///  several or a negative split count of occurrences.
-///  The count is `i64` because JavaScript's split of an empty separator on empty text
-///  gives `-1`, while a small `u64` cannot hold that answer.
+///  The count is `i64` because JavaScript's split of an empty separator on empty text gives `-1`,
+///  while a small `u64` cannot hold that answer.
 /// Why:
 ///  Callers inspect the count and plant while the sentence stays equal to TypeScript.
 ///
@@ -150,9 +154,20 @@ pub enum PlantedEditError {
     },
 }
 
+/// What:
+///  `impl PlantedEditError` names a refused plant edit `NativeVerificationError` and builds its sentence.
+/// Why:
+///  the captured run prints that class name and the occurrence-count sentence for a plant whose text
+///  did not stand exactly once in its file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl PlantedEditError {
     /// What:
-    ///  Return `NativeVerificationError`, the TypeScript error class name.
+    ///  Return `NativeVerificationError`,
+    ///  the TypeScript error class name.
     /// Why:
     ///  The capture checks the error name beside its message.
     ///
@@ -165,6 +180,16 @@ impl PlantedEditError {
     }
 }
 
+/// What:
+///  `impl Display for PlantedEditError` writes the exact TypeScript refusal sentence naming the plant,
+///  the file and how many times the text stood.
+/// Why:
+///  the captured output compares this sentence word for word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for PlantedEditError {
     /// What:
     ///  Write the exact TypeScript refusal sentence.
@@ -201,6 +226,15 @@ impl fmt::Display for PlantedEditError {
     }
 }
 
+/// What:
+///  `impl Error for PlantedEditError` makes the plant edit refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  applying a plant's edits answers `Result<_, PlantedEditError>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for PlantedEditError {}
 
 /// What:
@@ -328,10 +362,13 @@ fn split_occurrences(
 
 /// What:
 ///  `replacement_text` expands a JavaScript replacement string for one match.
-///  It handles `$$`, `$&`, ``$` `` and `$'` and leaves other dollar spellings literal.
+///  It handles `$$`,
+///  `$&`,
+///  ``$` `` and `$'` and leaves other dollar spellings literal.
 ///  Its sibling a plain insertion would keep those markers unexpanded.
 /// Why:
-///  TypeScript calls `text.replace(from, to)`, which expands those four patterns.
+///  TypeScript calls `text.replace(from, to)`,
+///  which expands those four patterns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -540,7 +577,8 @@ fn replace_unique(
 /// What:
 ///  `apply_plant_edit` applies one edit after requiring its text to occur exactly once.
 /// Why:
-///  A stale or ambiguous needle becomes a typed refusal naming the plant, count and file.
+///  A stale or ambiguous needle becomes a typed refusal naming the plant,
+///  count and file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

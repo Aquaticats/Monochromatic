@@ -93,8 +93,22 @@ pub enum ScopeAccountingRead {
     /// held no figure or counter,
     /// or the reading lost a part of the one it would replace.
     NotRead,
-    /// The figures held at the moment of the reading.
-    Sample(Box<ScopeAccountingSample>),
+    /// The figures held at the moment of the reading,
+    /// on the heap because the record is many fields wide and the enum is returned by value.
+    Sample(
+        /// What:
+        ///     `Box<ScopeAccountingSample>` is a uniquely owned pointer to the reading's figures on the heap.
+        ///     Its siblings `Rc<ScopeAccountingSample>` and `Arc<ScopeAccountingSample>` are shared pointers and would allow several owners.
+        /// Why:
+        ///     the sample is the enum's only large variant,
+        ///     so boxing it keeps every `ScopeAccountingRead` value one pointer wide while the figures have one owner.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// { kind: 'sample'; sample: ScopeAccountingSample }
+        /// ```
+        Box<ScopeAccountingSample>,
+    ),
 }
 
 /// Whether text is a non-empty run of decimal digits.

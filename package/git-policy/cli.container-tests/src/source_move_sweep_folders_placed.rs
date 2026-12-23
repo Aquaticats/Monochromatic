@@ -36,7 +36,8 @@ use std::path::{
     PathBuf,
 };
 
-/// Read the group file's record, answering none when no file stands there.
+/// Read the group file's record,
+/// answering none when no file stands there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,8 +66,7 @@ pub fn group_record_or_nothing(
     };
 }
 
-/// Whether every file the data places for one folder already stands at its
-/// target,
+/// Whether every file the data places for one folder already stands at its target,
 /// or every source is gone and the folder has nothing left to place.
 ///
 /// In TS you'd write (pseudocode):
@@ -107,7 +107,8 @@ pub fn already_at_its_target(
     return Ok(true);
 }
 
-/// Every folder a move may put a file in, as paths under `src/`.
+/// Every folder a move may put a file in,
+/// as paths under `src/`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,7 +200,8 @@ pub fn row_folders_of(
     return folders.into_iter().collect();
 }
 
-/// The folders a move puts files in, from the data's folder targets.
+/// The folders a move puts files in,
+/// from the data's folder targets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

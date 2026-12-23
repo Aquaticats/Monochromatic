@@ -1,7 +1,10 @@
 //! What:
-//!  Shared state records for one scenario service's processes, logs and exit notices.
+//!  Shared state records for one scenario service's processes,
+//!  logs and exit notices.
 //! Why:
-//!  The lifecycle module keeps one process, log marker, exit flag and disposable flag behind a lock.
+//!  The lifecycle module keeps one process,
+//!  log marker,
+//!  exit flag and disposable flag behind a lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -203,7 +206,8 @@ impl ProcessExit {
 }
 
 /// What:
-///  One running process's pid, pin and exit notice.
+///  One running process's pid,
+///  pin and exit notice.
 /// Why:
 ///  Every lifecycle method reads one consistent record and never signals a different process.
 ///
@@ -223,7 +227,9 @@ pub(crate) struct RunningService {
 /// What:
 ///  The mutable lifecycle state shared by every scenario service call.
 /// Why:
-///  Public methods take `&self`, so the current process, log parts and disposal flag live behind a lock.
+///  Public methods take `&self`,
+///  so the current process,
+///  log parts and disposal flag live behind a lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,7 +241,8 @@ pub(crate) struct ServiceState {
     pub instance: String,
     /// The socket path chosen by `bind`.
     pub socket: Option<PathBuf>,
-    /// The current process, absent before the first launch.
+    /// The current process,
+    /// absent before the first launch.
     pub current: Option<Arc<RunningService>>,
     /// Every launched process's log marker and capture in launch order.
     pub log_parts: Vec<Arc<ProcessLog>>,
@@ -246,7 +253,8 @@ pub(crate) struct ServiceState {
 /// What:
 ///  Send one signal through a running process's pidfd pin.
 /// Why:
-///  A signal by number could reach a process that reused the number; the pin names this child for good.
+///  A signal by number could reach a process that reused the number;
+///  the pin names this child for good.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

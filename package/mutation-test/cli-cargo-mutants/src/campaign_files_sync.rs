@@ -91,7 +91,8 @@ const OPTION_END: &str = "--";
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ProgramResult {
-    /// Exit status, or one when a signal ended the program.
+    /// Exit status,
+    /// or one when a signal ended the program.
     pub status: i32,
     /// Captured standard error text.
     pub stderr: String,
@@ -128,6 +129,15 @@ pub enum SyncRunFailure {
     },
 }
 
+/// What:
+///  `impl SyncRunFailure` renders a runner failure as JavaScript `String(error)`.
+/// Why:
+///  The wrapper diagnostic embeds the cause with its JavaScript class name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error);
+/// ```
 impl SyncRunFailure {
     /// What:
     ///  `js_string(&self) -> String` renders the failure as JavaScript `String(error)`.
@@ -158,7 +168,9 @@ impl SyncRunFailure {
 ///  `sync_command(path: &str) -> Command` builds the exact direct `sync` invocation for one path.
 /// Why:
 ///  Arguments are passed as separate operands with no shell,
-///  and the path follows `--` so it can hold spaces, quotes, newlines or a leading hyphen.
+///  and the path follows `--` so it can hold spaces,
+///  quotes,
+///  newlines or a leading hyphen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -323,7 +335,9 @@ fn finish_sync(
 /// What:
 ///  `sync_written_path_with_runner(path, runner)` syncs one path through an injected runner.
 /// Why:
-///  Tests inject success, status, spawn and stall outcomes without starting a stand-in program.
+///  Tests inject success,
+///  status,
+///  spawn and stall outcomes without starting a stand-in program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -29,6 +29,15 @@ pub struct ClaimHooks<'a> {
     pub after_publishing: Option<&'a mut dyn FnMut() -> Result<(), CampaignFilesError>>,
 }
 
+/// What:
+///  `impl ClaimHooks` builds hooks that pause nowhere.
+/// Why:
+///  Production claim calls take the same path as tests without an injected pause.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// {};
+/// ```
 impl<'a> ClaimHooks<'a> {
     /// What:
     ///  `none()` builds hooks that do nothing.

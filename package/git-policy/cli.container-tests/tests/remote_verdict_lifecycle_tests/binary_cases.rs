@@ -1,5 +1,7 @@
-//! The runnable rented gate binary: clap flags and the negative paths decided
-//! before any provider, machine folder or Git query is reached.
+//! The runnable rented gate binary:
+//! clap flags and the negative paths decided
+//! before any provider,
+//! machine folder or Git query is reached.
 
 use std::fs;
 use std::path::Path;

@@ -37,6 +37,11 @@ use crate::concurrent_catalog_scenario_types::{
 /// import type { ScenarioRepository } from './repository-fixture.ts';
 /// ```
 use crate::concurrent_repository_model::ScenarioRepository;
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper and real-Git checks;
+/// its sibling the production supervisor would spawn real programs.
+/// Why:
+/// the shared-file workloads start their commits and tip reads through this trait.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import real-Git checked output and worktree read/write helpers.
 /// What:
@@ -51,6 +56,11 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// import { readWorktree, writeWorktree } from './worker-fixture.ts';
 /// ```
 use crate::concurrent_worker_repository::real_git_output;
+/// What:
+/// `read_worktree` reads one file's bytes from the worktree without recording a write,
+/// and `write_worktree` stages replacement bytes and records them in the ledger.
+/// Why:
+/// the workloads read the base bytes before they write each agent's edit.
 use crate::concurrent_worker_worktree::{
     read_worktree,
     write_worktree,
@@ -160,6 +170,11 @@ use crate::scenario_claim_settlement::settle_service_work;
 /// import { splitLines } from './content-fixture.ts';
 /// ```
 use crate::trace_replay_content::split_lines;
+/// What:
+/// `SeededRandom` supplies the seeded draws
+/// and `SeededRandomError` is the rejection type an out-of-range integer draw answers.
+/// Why:
+/// the workloads draw their line and offset decisions and word their refusals through this pair.
 use crate::seeded_random::{
     SeededRandom,
     SeededRandomError,
@@ -175,6 +190,11 @@ use crate::seeded_random::{
 /// await service.restart();
 /// ```
 use super::SharedEditsService;
+/// What:
+/// `AdjacentArrivalChecks` is the adjacent-edit expectation adapter
+/// and `SharedHunkArrivalChecks` is the hunk expectation adapter.
+/// Why:
+/// the adjacent-edit workload and the hunk workload each pass their own adapter into the shared checks.
 use super::workload_shared_edits_arrival_checks::{
     AdjacentArrivalChecks,
     SharedHunkArrivalChecks,

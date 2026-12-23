@@ -38,8 +38,7 @@ use serde::Serialize;
 /// Import the shared judgement constants and token/name helpers.
 /// What:
 ///     `KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH` is the accepted pruning word,
-///     `is_kept_reference_name` checks kept names and
-///     `subject_carries_one_of_attempt_tokens` checks the agent token.
+///     `is_kept_reference_name` checks kept names and `subject_carries_one_of_attempt_tokens` checks the agent token.
 /// Why:
 ///     The judge reuses the same constants and helpers as its sibling modules.
 ///
@@ -49,6 +48,18 @@ use serde::Serialize;
 /// import { isKeptReferenceName, subjectCarriesOneOfAttemptTokens } from './scenario-kept-reference-judge-fixture.ts';
 /// ```
 use crate::scenario_kept_evidence_constants::KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH;
+/// What:
+///  `is_kept_reference_name` says whether one name is a kept reference name,
+///  and `subject_carries_one_of_attempt_tokens` says whether one subject word holds one of the attempt tokens.
+///  Its sibling `KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH` above is the accepted pruning word tests compare against.
+/// Why:
+///  the judge below reuses the same token and name rules its sibling modules use,
+///  so a kept reference is judged the same way everywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isKeptReferenceName, subjectCarriesOneOfAttemptTokens } from './scenario-kept-reference-judge-fixture.ts';
+/// ```
 use crate::scenario_kept_evidence_names_and_tokens::{
     is_kept_reference_name,
     subject_carries_one_of_attempt_tokens,
@@ -58,8 +69,7 @@ use crate::scenario_kept_evidence_names_and_tokens::{
 /// What:
 ///     `KeptReferenceRead` is one reference read,
 ///     `PrunedKeptReference` is one pruning record,
-///     `KeptReferenceVerdictInput` carries the observation and
-///     `KeptReferenceExpectation` is the result item.
+///     `KeptReferenceVerdictInput` carries the observation and `KeptReferenceExpectation` is the result item.
 /// Why:
 ///     The judge consumes and returns these shared records rather than parallel shapes.
 ///

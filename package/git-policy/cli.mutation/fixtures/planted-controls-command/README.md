@@ -2,8 +2,7 @@
 
 ## What this corpus fixes
 
-`command.json` holds the captured behavior of
-`package/git-policy/cli/bin/native-planted-controls-only.ts`
+`command.json` holds the captured behavior of `package/git-policy/cli/bin/native-planted-controls-only.ts`
 at source commit `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
 Each case names its inputs,
 its inert Podman stand-in scenario,
@@ -26,8 +25,7 @@ proof reuse from a campaign directory and its pass-one directory,
 the run decision line,
 a passing run that writes the results list and proof record,
 and a refused control run that leaves no proof.
-The decision and record rules below that boundary come from the
-`planted_evidence_*`,
+The decision and record rules below that boundary come from the `planted_evidence_*`,
 `planted_guards_*` and `planted_units_*` modules and their own fixtures.
 
 The capture used inert offline stand-ins in a named disposable workspace.
@@ -117,8 +115,7 @@ The capture applied only these transformations:
 
 - The disposable case root became `<root>` in streams,
   file texts and calls.
-- A disposable context path ending in
-  `/monochromatic-git-policy-cli-planted-<suffix>` became `<context>`.
+- A disposable context path ending in `/monochromatic-git-policy-cli-planted-<suffix>` became `<context>`.
 - The random suffix after `native-mutation-planted-` became `<random>` in paths,
   files and calls.
 - The captured TypeScript harness identity became `<harness>` in expected values.

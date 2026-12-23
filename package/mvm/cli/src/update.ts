@@ -21,6 +21,7 @@ import {
 } from './registry.ts';
 import { updatePodmanDevToolsImage, } from './backend/podman/default-image.ts';
 import { refreshTemplate, } from './template.ts';
+import { refreshWindowsDevToolsTemplate, } from './windows-dev-tools-template.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -112,7 +113,7 @@ export async function update(): Promise<void> {
    Whether any selected image is a Windows image, which alone uses the virtio-win ISO.
    */
   const refreshesWindows = selectedEntries.some(function isWindows([, spec,],) {
-    return spec.osFamily === 'windows';
+    return (spec.osFamily === 'windows') && (spec.devToolsLayer !== true);
   },);
   if (refreshesWindows) {
     rl.info(`refreshing cached virtio-win ISO: ${VIRTIO_WIN_FILENAME}`,);
@@ -123,6 +124,12 @@ export async function update(): Promise<void> {
   }
 
   for (const [name, spec,] of selectedEntries) {
+    if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)) {
+      rl.info(`refreshing the Windows dev tools layer for ${name} when its digest changed...`,);
+      // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
+      rl.info(`dev tools template for ${name} is ${await refreshWindowsDevToolsTemplate({ spec, },)}`,);
+      continue;
+    }
     rl.info(`refreshing cached base image for ${name}: ${spec.fileName}`,);
     // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
     await refreshImage(spec,);

@@ -1,6 +1,11 @@
 //! What:
 //! Reads the value of one code-backed tool-version segment through the code written for that tool:
-//! `rust`, `python`, `c`, `java`, `gradle`, `terraform` and `package`.
+//! `rust`,
+//! `python`,
+//! `c`,
+//! `java`,
+//! `gradle`,
+//! `terraform` and `package`.
 //! Why:
 //! The design's section "Segments and where their values come from" names these tools as needing
 //! code beside their configuration entry because one command cannot give what Starship shows.
@@ -31,10 +36,13 @@ use std::path::Path;
 /// Import the time span type.
 /// What:
 /// `Duration` is a length of time held as whole seconds and nanoseconds.
-/// Its siblings are `Instant`, a point on the monotonic clock,
-/// and `SystemTime`, a point on the wall clock.
+/// Its siblings are `Instant`,
+/// a point on the monotonic clock,
+/// and `SystemTime`,
+/// a point on the wall clock.
 /// Why:
-/// Two readers take a `Duration` time limit, and this file passes `Duration::MAX` so no chosen limit applies.
+/// Two readers take a `Duration` time limit,
+/// and this file passes `Duration::MAX` so no chosen limit applies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,7 +117,8 @@ use crate::reading_the_tool_versions_of_rust_python_and_java::reading_the_python
 /// ```
 use crate::reading_the_tool_versions_of_rust_python_and_java::reading_the_rust_version::read_rust_tool_version;
 
-/// Import the command runner shared by the Rust, Python and Java readers.
+/// Import the command runner shared by the Rust,
+/// Python and Java readers.
 /// What:
 /// `ToolCommands` starts each tool command with the snapshot environment and keeps it reachable for cancellation.
 /// Why:
@@ -235,7 +244,8 @@ use crate::running_a_prompt_worker::a_segment_result_after_its_rewrites::text_af
 use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_terminal::visible;
 
 /// What:
-/// `NO_TIME_LIMIT` is `Duration::MAX`, the largest span a `Duration` can hold.
+/// `NO_TIME_LIMIT` is `Duration::MAX`,
+/// the largest span a `Duration` can hold.
 /// Its sibling `Duration::ZERO` stands for no wait and `Duration::from_millis` for a chosen wait;
 /// `Duration::MAX` is used here because it never falls before any elapsed time the reader measures.
 /// Why:
@@ -350,7 +360,8 @@ pub fn code_backed_entry_is_switched_on(
 /// `Option<String>` is either the owned result text or nothing when the reader gave no value;
 /// its siblings are `Result<String, Error>` for a failure with a reason and a plain `String` unable to say "no value".
 /// Why:
-/// The worker only needs the final result text, including the configured rewrite and visible names.
+/// The worker only needs the final result text,
+/// including the configured rewrite and visible names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

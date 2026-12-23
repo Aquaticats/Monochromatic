@@ -1,8 +1,7 @@
 //! What:
 //!  Captured-corpus readers,
 //!  fake package-tree setup,
-//!  environment builders and file-record helpers for the managed-Git-lock
-//!  reference test.
+//!  environment builders and file-record helpers for the managed-Git-lock reference test.
 //! Why:
 //!  The corpus test compares complete outcomes,
 //!  outputs,
@@ -15,8 +14,7 @@
 
 /// What:
 ///  The driver output trait the recording sink implements.
-///  `DriverOutput` receives each complete line as it is written (sibling
-///  `String` would only hold a final buffer).
+///  `DriverOutput` receives each complete line as it is written (sibling `String` would only hold a final buffer).
 /// Why:
 ///  The corpus test compares the driver's exact standard output and error.
 ///
@@ -28,8 +26,7 @@ use git_policy_cli_e2e::check_guest_git_lock_output::DriverOutput;
 
 /// What:
 ///  The wrapper snapshot entry table the fake package tree mirrors.
-///  `CRATE_ENTRIES` is an ordered static table (sibling hard-coded file lists
-///  would drift from the snapshot copy).
+///  `CRATE_ENTRIES` is an ordered static table (sibling hard-coded file lists would drift from the snapshot copy).
 /// Why:
 ///  The captured `run` and `all` cases copy fixed placeholder entries.
 ///
@@ -41,8 +38,7 @@ use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 
 /// What:
 ///  The ordered map type for environment variables.
-///  `BTreeMap` owns names and values in sorted order (sibling `HashMap` is
-///  unordered).
+///  `BTreeMap` owns names and values in sorted order (sibling `HashMap` is unordered).
 /// Why:
 ///  The driver and runner receive the same variable map.
 ///
@@ -54,11 +50,9 @@ use std::collections::BTreeMap;
 
 /// What:
 ///  The filesystem calls that build the fake package tree and inspect paths.
-///  These borrow paths and read metadata (sibling `String` paths would lose
-///  path handling).
+///  These borrow paths and read metadata (sibling `String` paths would lose path handling).
 /// Why:
-///  The driver's snapshot copy reads the fake tree and assertions read file
-///  metadata.
+///  The driver's snapshot copy reads the fake tree and assertions read file metadata.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,8 +62,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 /// What:
 ///  The borrowed and owned path types for fixture folders.
-///  `Path` reads paths and `PathBuf` owns joined paths (sibling `String`
-///  would lose path handling).
+///  `Path` reads paths and `PathBuf` owns joined paths (sibling `String` would lose path handling).
 /// Why:
 ///  The fixture root,
 ///  fake package root and case directories are paths.

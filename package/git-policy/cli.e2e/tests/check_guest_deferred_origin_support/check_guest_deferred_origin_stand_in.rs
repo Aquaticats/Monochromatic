@@ -3,8 +3,7 @@
 //! Why:
 //!  The fixture environment has one fixed PATH folder holding `node`,
 //!  `mvm` and `tar` as links to the one inert native stand-in executable.
-//!  No guest or
-//!  external runner is reached.
+//!  No guest or external runner is reached.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

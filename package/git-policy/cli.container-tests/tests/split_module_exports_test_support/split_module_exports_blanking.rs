@@ -2,10 +2,8 @@
 //!  A line-preserving blanking adapter over the existing character,
 //!  comment and literal readers.
 //! Why:
-//!  The assigned TypeScript suite checks the blanked code text that the inline
-//!  module reader expects,
-//!  while the readers that find comments and literals already live in the
-//!  crate-loop modules.
+//!  The assigned TypeScript suite checks the blanked code text that the inline module reader expects,
+//!  while the readers that find comments and literals already live in the crate-loop modules.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

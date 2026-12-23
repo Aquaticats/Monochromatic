@@ -30,6 +30,10 @@ import {
   pullFromVm,
   pushToVm,
 } from './host-guest-file-transfer.ts';
+import {
+  isCommandAboutWhatABackendKeeps,
+  runACommandAboutWhatABackendKeeps,
+} from './commands-about-what-a-backend-keeps.ts';
 import { leftoverLine, } from './leftover-removal.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -44,6 +48,7 @@ import {
   runOneShotInAMachine,
 } from './run-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
+import { runWindowsDevToolsBakeFromEnvironment, } from './windows-dev-tools-template-background-bake.ts';
 
 
 
@@ -137,6 +142,10 @@ async function dispatch(): Promise<void> {
         ...args.argv,
       ],
     },);
+    return;
+  }
+  if (args.cmd === 'bakeWindowsDevTools') {
+    await runWindowsDevToolsBakeFromEnvironment();
     return;
   }
   /**
@@ -266,36 +275,12 @@ async function dispatch(): Promise<void> {
       console.log('nothing here was removed',);
     }
   }
-  else if (args.cmd === 'removeTemplate') {
-    if (backend.removeTemplate === undefined) {
-      throw new Error(
-        `the ${kind} backend keeps no run-commit template of its own, so there is nothing to remove; a kept template lives on gcloud, libvirt or beam, which each leftovers line names`,
-      );
-    }
-    await backend.removeTemplate({ name: args.name, },);
-  }
-  else if (args.cmd === 'removeNetwork') {
-    if (backend.removeNetwork === undefined) {
-      throw new Error(
-        `the ${kind} backend keeps no Cloud Router and Cloud NAT pair of its own, so there is nothing to remove; a kept pair lives on gcloud, which each leftovers line names`,
-      );
-    }
-    await backend.removeNetwork({ name: args.name, },);
-  }
-  else if (args.cmd === 'removeImage') {
-    if (backend.removeImage === undefined) {
-      throw new Error(
-        `the ${kind} backend stores no image of its own, so there is nothing to remove; a stored dev-tools image lives on a cloud backend whose leftovers line names it`,
-      );
-    }
-    await backend.removeImage({ name: args.name, },);
-  }
-  else if (args.cmd === 'bakeStoredImage') {
-    if (backend.bakeStoredImage === undefined) {
-      throw new Error(`the ${kind} backend stores no dev-tools image of its own, so there is nothing to bake`,);
-    }
-    await backend.bakeStoredImage();
-  }
+  else if (isCommandAboutWhatABackendKeeps(args,))
+    await runACommandAboutWhatABackendKeeps({
+      args,
+      backend,
+      kind,
+    },);
   else if (args.cmd
     === 'update')
     await backend.update();

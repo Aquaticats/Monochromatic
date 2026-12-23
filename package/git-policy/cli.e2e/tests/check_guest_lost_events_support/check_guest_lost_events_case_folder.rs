@@ -1,6 +1,5 @@
 //! Disposable case folders,
-//! fixed environments and inert stand-in links for
-//! the lost-event tests.
+//! fixed environments and inert stand-in links for the lost-event tests.
 
 use crate::support::valid_controls;
 use std::collections::BTreeMap;

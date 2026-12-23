@@ -12,7 +12,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-
 import type { ReadonlyDeep, } from 'type-fest';
 
 //region Shapes
@@ -21,18 +20,18 @@ import type { ReadonlyDeep, } from 'type-fest';
  One image row in the stand-in's state.
  */
 type FakeImage = {
-  readonly Created: number;
-  readonly RepoTags: readonly string[];
+  Created: number;
+  RepoTags: string[];
 };
 
 /**
  One container row in the stand-in's state.
  */
 type FakeContainer = {
-  readonly Image: string;
-  readonly Labels: Readonly<Record<string, string>>;
-  readonly Names: readonly string[];
-  readonly State: string;
+  Image: string;
+  Labels: Record<string, string>;
+  Names: string[];
+  State: string;
 };
 
 /**
@@ -91,9 +90,10 @@ async function readState(): Promise<FakeState> {
     if (isState(parsed,))
       return parsed;
   }
-  catch (error: unknown) {
+  catch (error) {
     // The first command of a test makes the state file.
-    if (!(Error.isError(error,))) throw error;
+    if (!(Error.isError(error,)))
+      throw error;
   }
   return {
     builds: [],
@@ -248,7 +248,7 @@ async function run(args: readonly string[],): Promise<number> {
      */
     const name = args[2] ?? '';
     state.containers = state.containers
-      .filter(function kept(container,) {
+      .filter(function kept(container: ReadonlyDeep<FakeContainer>,) {
         return !container.Names
           .includes(name,);
       },);
@@ -287,7 +287,7 @@ function imageIndex({
   readonly state: ReadonlyDeep<FakeState>;
 },): number {
   return state.images
-    .findIndex(function named(image,) {
+    .findIndex(function named(image: ReadonlyDeep<FakeImage>,) {
       return image.RepoTags
         .includes(reference,);
     },);
@@ -351,7 +351,7 @@ function psOf({
   state,
 }: {
   readonly args: readonly string[];
-  readonly state: ReadonlyDeep<FakeState>;
+  readonly state: FakeState;
 },): number {
   /**
    Filter values given as `--filter <value>`.
@@ -365,7 +365,7 @@ function psOf({
    Rows matching every filter.
    */
   const rows = state.containers
-    .filter(function matches(container,) {
+    .filter(function matches(container: ReadonlyDeep<FakeContainer>,) {
       return filters.every(function one(filter,) {
         if (filter === 'label=mvm=true')
           return container.Labels
@@ -442,9 +442,5 @@ async function createOf({
 
 //endregion Commands
 
-await run(process.argv
-  .slice(2,),)
-  .then(function finish(status,) {
-    process.exitCode = status;
-    return status;
-  },);
+process.exitCode = await run(process.argv
+  .slice(2,),);

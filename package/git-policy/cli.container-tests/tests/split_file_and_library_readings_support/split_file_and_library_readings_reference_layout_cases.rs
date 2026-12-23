@@ -1,8 +1,7 @@
 //! What:
 //!  Captured layout allow-list round cases replayed against the Rust port.
 //! Why:
-//!  Every round three and round nine case keeps its own named test over the
-//!  committed TypeScript oracle.
+//!  Every round three and round nine case keeps its own named test over the committed TypeScript oracle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

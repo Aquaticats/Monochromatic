@@ -1,8 +1,7 @@
 //! What:
 //!  The ProgramRunner implementation of the inert recording runner.
 //! Why:
-//!  Every step command and host query of the driver passes this recorded
-//!  boundary without starting a real program.
+//!  Every step command and host query of the driver passes this recorded boundary without starting a real program.
 
 use super::check_guest_checkout_boot_runner_support::RecordingRunner;
 use git_policy_cli_container_tests::guest_execution_program_runner::{

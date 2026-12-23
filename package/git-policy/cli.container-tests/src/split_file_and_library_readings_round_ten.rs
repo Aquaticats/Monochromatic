@@ -5,10 +5,8 @@
 //!  The library has left the program crate when its manifest,
 //!  source,
 //!  placed files and program dependencies read lifted,
-//!  and a lifted-library decision that cannot be read keeps the round not
-//!  done beside the library's own reading.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
+//!  and a lifted-library decision that cannot be read keeps the round not done beside the library's own reading.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,8 +44,7 @@ use std::path::Path;
 ///  `refactor/git-policy-cli-split-test-folders-library`:
 ///  step nine's library lift.
 /// Why:
-///  Done means the test-folders library has left the program crate and the
-///  plan's lifted-library list was read.
+///  Done means the test-folders library has left the program crate and the plan's lifted-library list was read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,6 +1,6 @@
 /**
- A disposable runner for the tests of the music-player release step programs (`music-player-release-plan.ts`,
- `music-player-release-checksums.ts` and `music-player-release-attached-files.ts`): a working folder, the runner files a
+ A disposable runner for the tests of the music-player release step programs (`music-player-release-detect.ts`,
+ `music-player-release-plan.ts`, `music-player-release-checksums.ts` and `music-player-release-attached-files.ts`): a working folder, the runner files a
  step appends to, and a stand-in `git` that answers from a script.
 
  The stand-in `git` is a stand-in: it prints what this fixture was told to print and records the argument vector it was
@@ -63,7 +63,27 @@ const argv = process.argv.slice(2);
 appendFileSync(process.env.${GIT_RECORDS_VARIABLE}, \`\${JSON.stringify(argv)}\\n\`);
 const command = argv[0];
 const statusOf = (name) => (typeof answers[name] === 'number' ? answers[name] : 0);
-if (command === 'cat-file') process.exit(statusOf('catFile'));
+if (command === 'cat-file') {
+  const requested = argv[2] ?? '';
+  if (requested.endsWith('^{commit}')) {
+    process.exit(typeof answers.catFileCommit === 'number' ? answers.catFileCommit : statusOf('catFile'));
+  }
+  if (requested.includes(':') && typeof answers.catFileManifest === 'number') process.exit(answers.catFileManifest);
+  process.exit(statusOf('catFile'));
+}
+if (command === 'show') {
+  if (statusOf('showStatus') !== 0) {
+    process.stderr.write('stand-in git: the manifest could not be read\\n');
+    process.exit(statusOf('showStatus'));
+  }
+  process.stdout.write(answers.show ?? '');
+  process.exit(0);
+}
+if (command === 'ls-remote') {
+  if (statusOf('lsRemoteStatus') !== 0) process.exit(statusOf('lsRemoteStatus'));
+  process.stdout.write(answers.lsRemote ?? '');
+  process.exit(0);
+}
 if (command === 'fetch') {
   if (statusOf('fetch') !== 0) process.stderr.write('stand-in git: the fetch was refused\\n');
   process.exit(statusOf('fetch'));
@@ -89,9 +109,33 @@ export type GitAnswers = {
    */
   readonly catFile?: number;
   /**
-   Status of `fetch`, which says whether `main` could be fetched; absent means 0.
+   Status of a `cat-file -e` question about the event's `before` commit, which overrides `catFile` when present.
+   */
+  readonly catFileCommit?: number;
+  /**
+   Status of a `cat-file -e` question about a file in the `before` commit, which overrides `catFile` when present.
+   */
+  readonly catFileManifest?: number;
+  /**
+   Status of `fetch`, which says whether the commit or `main` could be fetched; absent means 0.
    */
   readonly fetch?: number;
+  /**
+   Text of the manifest `show` prints for the `before` commit; absent means no text.
+   */
+  readonly show?: string;
+  /**
+   Status of `show`; absent means 0.
+   */
+  readonly showStatus?: number;
+  /**
+   Text `ls-remote --tags` prints, which holds the tag line when the tag exists; absent means nothing.
+   */
+  readonly lsRemote?: string;
+  /**
+   Status of `ls-remote`; absent means 0.
+   */
+  readonly lsRemoteStatus?: number;
   /**
    Status of `diff`, which says whether the comparison could be made; absent means 0.
    */
@@ -166,6 +210,10 @@ export type ReleaseStepFixture = {
     readonly program: string;
     readonly env: Readonly<Record<string, string>>
   },) => Promise<ReleaseStepRun>;
+  /**
+   The environment a program run gets, for a test that starts a stand-in program of its own with it.
+   */
+  readonly environmentOf: (env: Readonly<Record<string, string>>,) => Readonly<Record<string, string>>;
   /**
    Removes the fixture when a `await using` scope ends.
    */
@@ -329,6 +377,32 @@ export async function createReleaseStepFixture(): Promise<ReleaseStepFixture> {
       'github-step-summary',
     ),
   };
+  /**
+   Builds the child's whole environment from nothing, so nothing of the developer's is inherited.
+
+   @param env - The step's own variables, which win over the runner's
+
+   @returns The environment of one run
+
+   @example
+   ```ts
+   const env = environmentOf({ REF: MAIN_REF, },);
+   ```
+   */
+  function environmentOf(
+    env: Readonly<Record<string, string>>,
+  ): Readonly<Record<string, string>> {
+    return {
+      PATH: `${programs}:/usr/bin:/bin`,
+      HOME: home,
+      XDG_RUNTIME_DIR: runtime,
+      GITHUB_OUTPUT: runnerFiles.output,
+      GITHUB_STEP_SUMMARY: runnerFiles.summary,
+      [GIT_ANSWERS_VARIABLE]: answersFile,
+      [GIT_RECORDS_VARIABLE]: recordsFile,
+      ...env,
+    };
+  }
   return {
     work,
     programs,
@@ -382,16 +456,7 @@ export async function createReleaseStepFixture(): Promise<ReleaseStepFixture> {
       /**
        The child's whole environment, built from nothing so nothing of the developer's is inherited.
        */
-      const environment = {
-        PATH: `${programs}:/usr/bin:/bin`,
-        HOME: home,
-        XDG_RUNTIME_DIR: runtime,
-        GITHUB_OUTPUT: runnerFiles.output,
-        GITHUB_STEP_SUMMARY: runnerFiles.summary,
-        [GIT_ANSWERS_VARIABLE]: answersFile,
-        [GIT_RECORDS_VARIABLE]: recordsFile,
-        ...env,
-      };
+      const environment = environmentOf(env,);
       /**
        What the program printed and its status.
        */
@@ -422,6 +487,7 @@ export async function createReleaseStepFixture(): Promise<ReleaseStepFixture> {
           },),
       };
     },
+    environmentOf,
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         root,

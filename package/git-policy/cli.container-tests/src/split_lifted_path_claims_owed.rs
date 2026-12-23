@@ -1,12 +1,9 @@
 //! What:
-//!  The paths one lifted library's package owes and the paths no file stands
-//!  at.
+//!  The paths one lifted library's package owes and the paths no file stands at.
 //! Why:
-//!  Round eleven reads that a lift wrote each of its files where its placement
-//!  names it,
+//!  Round eleven reads that a lift wrote each of its files where its placement names it,
 //!  and this joins the expected-set reading with the missing-file probe.
-//!  Captured from
-//!  `the-crate-split-rounds-left-the-paths-a-lift-owes.ts`.
+//!  Captured from `the-crate-split-rounds-left-the-paths-a-lift-owes.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -94,8 +91,7 @@ pub struct PathsALiftOwesInput<'a, 'p> {
 }
 
 /// What:
-///  Read the paths one lifted library's package owes and the ones no file
-///  stands at.
+///  Read the paths one lifted library's package owes and the ones no file stands at.
 /// Why:
 ///  A tree whose shelf file could not be read answers an empty expected set,
 ///  and otherwise the expected set is compared with the files on disk.

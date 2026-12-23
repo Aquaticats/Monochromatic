@@ -1,10 +1,8 @@
 //! What:
 //!  The answer of one release smoke route and the text a refusal quotes,
-//!  plus the bounded one-shot start the archive check uses to unpack with
-//!  `tar`.
+//!  plus the bounded one-shot start the archive check uses to unpack with `tar`.
 //! Why:
-//!  The TypeScript release smoke command runs each route without a shell and
-//!  records a status,
+//!  The TypeScript release smoke command runs each route without a shell and records a status,
 //!  both output streams,
 //!  a timeout flag and a start problem;
 //!  its checks and archive diagnostics read that same record.
@@ -22,10 +20,8 @@
 ///  The sibling shape is calling `std::process::Command::output` directly,
 ///  which has no ceiling and no output bound.
 /// Why:
-///  The repository requires program control to use
-///  `starting-and-watching-programs/core-rust`,
-///  and this is that library's
-///  bounded one-shot entry.
+///  The repository requires program control to use `starting-and-watching-programs/core-rust`,
+///  and this is that library's bounded one-shot entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,8 +35,7 @@ use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_
 ///  notice cadence,
 ///  notice sink and the variable and prefix its notices use.
 ///  The sibling types are `StepBound` and `Cadence`,
-///  which do not carry the
-///  whole watch configuration.
+///  which do not carry the whole watch configuration.
 /// Why:
 ///  `output_watched_within` needs these terms even when notices go to a sink
 ///  and the only active bound is the step's ceiling.
@@ -57,8 +52,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 ///  the siblings `LeaveRunning` and `Unbounded` describe a write that cannot be ended.
 /// Why:
 ///  Every release smoke route has a deadline,
-///  and `is_ceiling` distinguishes a
-///  step the ceiling ended from a child the kernel refused to start.
+///  and `is_ceiling` distinguishes a step the ceiling ended from a child the kernel refused to start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,15 +64,12 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 };
 
 /// What:
-///  Imports the standard process builder and base time type used to start a
-///  route and state its deadline.
+///  Imports the standard process builder and base time type used to start a route and state its deadline.
 ///  `Command` is the input the library starts;
-///  `Duration` is the unit of the
-///  step bound,
+///  `Duration` is the unit of the step bound,
 ///  where `u64` milliseconds would be a bare number.
 /// Why:
-///  The library takes a prepared `std::process::Command` and a `Duration`
-///  ceiling,
+///  The library takes a prepared `std::process::Command` and a `Duration` ceiling,
 ///  and this runner builds both from the program,
 ///  arguments and deadline it is given.
 ///
@@ -91,12 +82,12 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Import the duration type the runner converts the caller's millisecond deadline into for the watch library.
 use std::time::Duration;
 
 /// What:
 ///  The directory the release smoke step names in notices,
-///  which is not a
-///  user variable in the TypeScript but is required by the watch library.
+///  which is not a user variable in the TypeScript but is required by the watch library.
 /// Why:
 ///  `WatchTerms` asks every caller for the variable its timeout notice names;
 ///  this constant keeps that spelling in one place.
@@ -110,12 +101,10 @@ const DEADLINE_VARIABLE: &str = "NATIVE_RELEASE_SMOKE_DEADLINE";
 /// What:
 ///  The text prefix the shared watcher would print before a notice.
 ///  Its sibling choice would be the program path,
-///  which is not stable across
-///  machines.
+///  which is not stable across machines.
 /// Why:
 ///  Notices are sent to `std::io::sink` here,
-///  yet `WatchTerms` still requires
-///  a prefix so the library names no program of its own.
+///  yet `WatchTerms` still requires a prefix so the library names no program of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,13 +115,10 @@ const MESSAGE_PREFIX: &str = "native-release-smoke";
 /// What:
 ///  `CommandOutcome` is the status,
 ///  both captured streams,
-///  whether a deadline
-///  stopped the route,
+///  whether a deadline stopped the route,
 ///  and a failed-start sentence.
-///  `String` owns the captured bytes decoded as text instead of borrowing a
-///  temporary `&str`,
-///  and `i32` is Node's exit code width rather than a smaller
-///  `u8` that cannot hold `-1`.
+///  `String` owns the captured bytes decoded as text instead of borrowing a temporary `&str`,
+///  and `i32` is Node's exit code width rather than a smaller `u8` that cannot hold `-1`.
 /// Why:
 ///  The captured TypeScript checks read these fields to decide pass or refusal,
 ///  and their refusal text quotes them.
@@ -167,14 +153,11 @@ pub struct CommandOutcome {
 ///  `answer_text_of` quotes one route's answer:
 ///  a start problem first,
 ///  then the trimmed standard output,
-///  then the trimmed standard error joined with
-///  `" | "`.
+///  then the trimmed standard error joined with `" | "`.
 ///  Its sibling shape would print the raw fields separately,
-///  which would lose
-///  the empty-answer sentence the checks assert.
+///  which would lose the empty-answer sentence the checks assert.
 /// Why:
-///  Every refusal reason and archive unpacking message includes this exact
-///  summary.
+///  Every refusal reason and archive unpacking message includes this exact summary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,16 +199,13 @@ pub fn answer_text_of(outcome: &CommandOutcome) -> String {
 /// What:
 ///  `run_command` starts one program directly,
 ///  without a shell,
-///  waits up to
-///  `deadline`,
+///  waits up to `deadline`,
 ///  and turns every ending into a `CommandOutcome`.
 ///  The sibling alternative is `Command::output`,
-///  which waits forever and
-///  keeps no bounded output files.
+///  which waits forever and keeps no bounded output files.
 /// Why:
 ///  Archive extraction uses the runner's own `tar`,
-///  and every route has a
-///  deadline instead of an unbounded wait.
+///  and every route has a deadline instead of an unbounded wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

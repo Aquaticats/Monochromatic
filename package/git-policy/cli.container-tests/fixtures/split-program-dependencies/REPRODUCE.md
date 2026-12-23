@@ -2,8 +2,7 @@
 
 Status:
 unapproved and non-final.
-The capture ran from the repository root at source commit
-`dd1ed45fcae` with Node `v26.15.1`.
+The capture ran from the repository root at source commit `dd1ed45fcae` with Node `v26.15.1`.
 
 The steps that produced this corpus were:
 
@@ -17,8 +16,7 @@ The steps that produced this corpus were:
 5. Run the same capture a second time into a separate fresh output folder.
 6. Compare the two folders with `diff --recursive`.
    Both captures matched byte for byte.
-7. Copy one capture into
-   `package/git-policy/cli.container-tests/fixtures/split-program-dependencies`
+7. Copy one capture into `package/git-policy/cli.container-tests/fixtures/split-program-dependencies`
    and add this page and `README.md`.
 
 The capture started no service,

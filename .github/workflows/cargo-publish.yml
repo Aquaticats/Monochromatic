@@ -481,7 +481,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/forbidden-strings/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -834,7 +834,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-nested-wayland-session/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -1303,7 +1303,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-search-shadow/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -1649,7 +1649,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-chromapm/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -1990,7 +1990,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-pnpm-shadow/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -2332,7 +2332,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-before-enter/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -2342,9 +2342,10 @@ jobs:
           --target "$SHA"
 
   # monochromatic-async-prompt: draws a shell prompt whose segments arrive on their own
-  # (package/async-prompt/cli/README.md). It builds the four Linux archives (gnu and static musl on both
-  # architectures; its PowerShell on Windows hook is not built yet, so there is no Windows archive) and creates
-  # one immutable release per version, shaped like the pnpm-shadow release. It has no C dependency.
+  # (package/async-prompt/cli/README.md). It builds four Linux archives (gnu and static musl on both
+  # architectures) and two Windows archives (MSVC on both architectures), and creates one immutable release per
+  # version, shaped like the pnpm-shadow release and, for its .zip files, the forbidden-strings release.
+  # It has no C dependency.
 
   ap-publish-crate:
     needs: detect
@@ -2471,12 +2472,23 @@ jobs:
         - target: aarch64-unknown-linux-musl
           runner: ubuntu-24.04-arm
           needs_musl: true
+        # Windows builds run natively too, so each .exe can be smoke-run where it is built.
+        - target: x86_64-pc-windows-msvc
+          runner: windows-latest
+        - target: aarch64-pc-windows-msvc
+          runner: windows-11-arm
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       id-token: write
       attestations: write
     steps:
+    # Tracked files of this repository have paths longer than Windows' default limit
+    # (doc/troubleshooting/depot-windows-long-path-checkout.md).
+    - name: Let Git write long paths (Windows)
+      if: ${{ runner.os == 'Windows' }}
+      run: git config --global core.longpaths true
+
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -2541,6 +2553,24 @@ jobs:
         fi
         printf '%s names no interpreter and needs no shared library\n' "$BIN_PATH"
 
+    # A .exe that imports the Visual C++ runtime does not start on a Windows machine without Microsoft's
+    # redistributable. These runners have it, so the smoke run cannot catch that; the import table names
+    # each DLL in plain ASCII. package/async-prompt/cli/.cargo/config.toml links the runtime into the .exe.
+    - name: Check the Windows binary needs no Visual C++ runtime
+      if: ${{ runner.os == 'Windows' }}
+      shell: bash
+      env:
+        BIN_PATH: package/async-prompt/cli/target/${{ matrix.target }}/release/async-prompt.exe
+      run: |
+        set -euo pipefail
+        test -f "$BIN_PATH"
+        if grep --text --ignore-case --extended-regexp --quiet 'vcruntime[0-9_]*\.dll' "$BIN_PATH"
+        then
+          echo "::error::${BIN_PATH} imports the Visual C++ runtime, so it needs the redistributable" >&2
+          exit 1
+        fi
+        printf '%s imports no Visual C++ runtime\n' "$BIN_PATH"
+
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
     # before anything is packaged. Output format: `<bin name> <version>` (clap); the
@@ -2571,13 +2601,25 @@ jobs:
         set -euo pipefail
         crate='monochromatic-async-prompt'
         bin='async-prompt'
+        ext=''
+        case "$TARGET" in
+          *windows*) ext='.exe' ;;
+        esac
         stage_dir="${crate}-${VERSION}-${TARGET}"
         mkdir -p "dist/${stage_dir}/LICENSES"
-        cp "package/async-prompt/cli/target/${TARGET}/release/${bin}" "dist/${stage_dir}/"
+        cp "package/async-prompt/cli/target/${TARGET}/release/${bin}${ext}" "dist/${stage_dir}/"
         cp package/async-prompt/cli/README.md "dist/${stage_dir}/"
         cp package/async-prompt/cli/LICENSES/*.txt "dist/${stage_dir}/LICENSES/"
-        archive="${stage_dir}.tar.gz"
-        (cd dist && tar czf "${archive}" "${stage_dir}")
+        case "$TARGET" in
+          *windows*)
+            archive="${stage_dir}.zip"
+            (cd dist && 7z a "${archive}" "${stage_dir}" >/dev/null)
+            ;;
+          *)
+            archive="${stage_dir}.tar.gz"
+            (cd dist && tar czf "${archive}" "${stage_dir}")
+            ;;
+        esac
         archive_path="dist/${archive}"
         echo "archive_path=${archive_path}" >> "$GITHUB_OUTPUT"
         echo "archive_name=${archive}" >> "$GITHUB_OUTPUT"
@@ -2596,13 +2638,24 @@ jobs:
         crate='monochromatic-async-prompt'
         bin='async-prompt'
         stage_dir="${crate}-${VERSION}-${TARGET}"
-        check_dir=$(mktemp -d)
-        tar xzf "$ARCHIVE_PATH" -C "$check_dir"
-        for member in "${bin}" README.md LICENSES/LGPL-3.0-or-later.txt LICENSES/GPL-3.0-or-later.txt; do
+        # A relative folder, because 7z is a Windows program and does not read Git Bash's /tmp paths.
+        check_dir="check-${TARGET}"
+        mkdir "$check_dir"
+        program="$bin"
+        case "$TARGET" in
+          *windows*)
+            program="${bin}.exe"
+            7z x "$ARCHIVE_PATH" "-o${check_dir}" >/dev/null
+            ;;
+          *)
+            tar xzf "$ARCHIVE_PATH" -C "$check_dir"
+            ;;
+        esac
+        for member in "${program}" README.md LICENSES/LGPL-3.0-or-later.txt LICENSES/GPL-3.0-or-later.txt; do
           test -f "${check_dir}/${stage_dir}/${member}"
         done
-        test -x "${check_dir}/${stage_dir}/${bin}"
-        got=$("${check_dir}/${stage_dir}/${bin}" --version)
+        test -x "${check_dir}/${stage_dir}/${program}"
+        got=$("${check_dir}/${stage_dir}/${program}" --version)
         printf 'extracted binary: %s\n' "$got"
         [ "$got" = "${bin} ${VERSION}" ]
 
@@ -2656,8 +2709,11 @@ jobs:
           x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
           test -f "${crate}-${VERSION}-${target}.tar.gz"
         done
-        test "$(ls | wc --lines)" -eq 4
-        sha256sum -- *.tar.gz > "${crate}-${VERSION}-sha256sums.txt"
+        for target in x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
+          test -f "${crate}-${VERSION}-${target}.zip"
+        done
+        test "$(ls | wc --lines)" -eq 6
+        sha256sum -- *.tar.gz *.zip > "${crate}-${VERSION}-sha256sums.txt"
         cat "${crate}-${VERSION}-sha256sums.txt"
 
     - name: Create GitHub release with all archives
@@ -2673,13 +2729,13 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-async-prompt/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "async-prompt v${VERSION}" \
-          --notes "monochromatic-async-prompt v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --notes "monochromatic-async-prompt v${VERSION}. ${crates_io_note}. Linux (x86_64 and aarch64, gnu and static musl, as .tar.gz) and Windows (x86_64 and aarch64, as .zip). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-lint: the repository's Rust, Markdown and MDX linter
@@ -2950,7 +3006,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-lint/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -3257,7 +3313,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-git-policy-cli/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -3868,7 +3924,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-file-enforcer-cli/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -4214,7 +4270,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-cargo-shadow/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \

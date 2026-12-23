@@ -1,11 +1,9 @@
 //! What:
-//!  An inert native stand-in program for the managed-Git-lock guest driver's
-//!  tests.
+//!  An inert native stand-in program for the managed-Git-lock guest driver's tests.
 //! Why:
 //!  The captured TypeScript cases used Node stand-ins for `mvm`,
 //!  `tar` and `node`;
-//!  a native helper records the same calls and replays the same answers
-//!  without Node or shell programs,
+//!  a native helper records the same calls and replays the same answers without Node or shell programs,
 //!  and starts no guest,
 //!  VM,
 //!  container or network action.
@@ -18,11 +16,9 @@
 
 /// What:
 ///  The ordered map of per-program call counters.
-///  `BTreeMap` serializes in sorted program order (sibling `HashMap` would
-///  write an unstable counter file).
+///  `BTreeMap` serializes in sorted program order (sibling `HashMap` would write an unstable counter file).
 /// Why:
-///  Each call of a program takes the next scripted answer and repeats the
-///  last one.
+///  Each call of a program takes the next scripted answer and repeats the last one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,8 +28,7 @@ use std::collections::BTreeMap;
 
 /// What:
 ///  The filesystem calls that read answers and record calls.
-///  They take borrowed paths and append bytes (sibling `File` alone would
-///  need separate open and close steps).
+///  They take borrowed paths and append bytes (sibling `File` alone would need separate open and close steps).
 /// Why:
 ///  The stand-in only touches files inside its disposable case folder.
 ///
@@ -48,6 +43,19 @@ use std::fs::{
     set_permissions,
     write,
 };
+/// Import the two Unix file traits that set modes from numbers.
+///
+/// What:
+///     `OpenOptionsExt` sets a file's mode as it is opened,
+///     and `PermissionsExt` sets it after the file exists;
+///     their sibling the plain permissions type would take only the read-only flag.
+/// Why:
+///     the stand-in writes its state files owner-only the way the captures show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(path, text, { mode: 0o600 });
+/// ```
 use std::os::unix::fs::{
     OpenOptionsExt,
     PermissionsExt,
@@ -107,6 +115,18 @@ use std::process::exit;
 /// JSON.parse(readFileSync(path, 'utf8')); JSON.stringify({ program, args });
 /// ```
 use serde::Serialize;
+/// Import the parsed JSON value the scripted answers are read into.
+///
+/// What:
+///     `Value` is a parsed JSON value of any shape;
+///     its sibling a typed struct would refuse an answers file with another shape.
+/// Why:
+///     the stand-in reads its scripted answers without one fixed schema.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(answersPath, 'utf8'));
+/// ```
 use serde_json::Value;
 
 /// What:

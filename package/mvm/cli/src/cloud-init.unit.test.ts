@@ -178,8 +178,13 @@ await describe({
               GUEST_AGENT_DROP_IN_PATH,
             );
             expect(userDataFor(UNCONFINED_GUEST,),).not.toContain('/usr/bin/env');
-            expect(dropInLinesFor(UNCONFINED_GUEST,),).toContain(
-              '- systemctl enable --now qemu-guest-agent',
+            expect(
+              dropInLinesFor(UNCONFINED_GUEST,).some(function enablesAgent(line,) {
+                return line.includes('systemctl enable --now qemu-guest-agent',);
+              },),
+            ).toBe(true,);
+            expect(userDataFor(UNCONFINED_GUEST,),).toContain(
+              'ConditionPathExists=/run/mvm-bake-ready',
             );
           },
         },),
@@ -275,6 +280,9 @@ await describe({
             },);
             expect(userData,).toContain('/bin/sh /root/mvm-machine-traces-removal.sh',);
             expect(userData.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',),).toBeLessThan(
+              userData.indexOf('systemctl enable --now qemu-guest-agent',),
+            );
+            expect(userData.indexOf('rm --force /etc/systemd/system/qemu-guest-agent.service.d/mvm-bake-gate.conf',),).toBeLessThan(
               userData.indexOf('systemctl enable --now qemu-guest-agent',),
             );
           },

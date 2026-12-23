@@ -2,8 +2,7 @@
 //!  Snapshots a disposable fixture tree and normalizes its root and commit hashes.
 //! Why:
 //!  Captured outcomes hold file bytes,
-//!  link targets and directory entries with only
-//!  the fixture root and forty-character commit hashes normalized.
+//!  link targets and directory entries with only the fixture root and forty-character commit hashes normalized.
 
 /// Import filesystem operations.
 use std::fs;

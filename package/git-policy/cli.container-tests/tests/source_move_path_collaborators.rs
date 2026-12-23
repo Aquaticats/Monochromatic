@@ -108,7 +108,8 @@ fn write_file(
     fs::write(full, text).expect("fixture file is written");
 }
 
-/// The new-text pass calls widening, parent dropping and crate-root text at their points.
+/// The new-text pass calls widening,
+/// parent dropping and crate-root text at their points.
 #[test]
 fn new_text_calls_each_collaborator_and_keeps_its_result() {
     let temp: tempfile::TempDir = fixture_dir();

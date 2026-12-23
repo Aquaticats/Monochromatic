@@ -1,8 +1,7 @@
 //! What:
 //!  Real Git repository setup and fact reads for scenario preparation controls.
 //! Why:
-//!  Positive cases execute real Git in disposable repositories and check exact
-//!  heads,
+//!  Positive cases execute real Git in disposable repositories and check exact heads,
 //!  messages,
 //!  staged index blobs and tracked file lists.
 //!

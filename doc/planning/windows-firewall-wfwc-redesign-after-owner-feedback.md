@@ -56,7 +56,10 @@ service 3046 and 724.
   playing with gcloud to find what is wrong with it was one of the pointers in the feedback.
 - Comments keep the full repository rule (owner's answer "Keep the full rule").
 - Designs are shown to the owner as asciinema recordings
-  (owner, 2026-12-22: "When bringing the design to me, use asciinema.").
+  (owner,
+  2026-12-22:
+  "When bringing the design to me,
+  use asciinema.").
 - No code until a design is chosen.
 - Round 1:
   [brief and alternatives](windows-firewall-wfwc-design-round-2026-12-22/brief.md).

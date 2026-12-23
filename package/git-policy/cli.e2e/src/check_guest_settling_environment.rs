@@ -1,8 +1,7 @@
 //! What:
 //!  The host environment values the settling-command driver reads:
 //!  the backend word,
-//!  the virtual provider record folder override and the home
-//!  folder.
+//!  the virtual provider record folder override and the home folder.
 //! Why:
 //!  The TypeScript driver reads `MVM_BACKEND`,
 //!  `MVM_PROVIDER_RECORDS_DIR` and `homedir()`;
@@ -29,12 +28,10 @@ use std::path::PathBuf;
 
 /// What:
 ///  The environment inputs one settling-command run reads.
-///  Each field is optional because an unset variable differs from an empty
-///  one,
+///  Each field is optional because an unset variable differs from an empty one,
 ///  as `process.env` reports it.
 /// Why:
-///  Tests replay captured cases with separate environments and production
-///  reads this process's own values once.
+///  Tests replay captured cases with separate environments and production reads this process's own values once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,6 +49,20 @@ pub struct CheckGuestSettlingEnvironment {
     pub home: Option<PathBuf>,
 }
 
+/// What:
+///     `impl CheckGuestSettlingEnvironment` gives the environment record its readers:
+///     `from_process` reads `MVM_BACKEND`,
+///     `MVM_PROVIDER_RECORDS_DIR` and the home folder once,
+///     `with_values` builds an explicit record for a disposable case and `provider_records_directory` answers the
+///     record folder those three values name.
+/// Why:
+///     One record carries the three variables from the executable or a test to every lookup,
+///     so no step reads the process environment itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CheckGuestSettlingEnvironment { static fromProcess() {} }
+/// ```
 impl CheckGuestSettlingEnvironment {
     /// Read this process's environment once into the typed record.
     ///

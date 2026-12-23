@@ -21,6 +21,16 @@ use crate::module_index_text_units::compare_utf16;
 pub use crate::remote_branch_mask_text::mask_machine_text;
 /// Import the shared ASCII word-character test.
 use crate::remote_branch_mask_text::is_word_character;
+/// Answers the failed test name one nextest status line carries,
+/// or nothing when the line is not a status line.
+///
+/// What:
+///  only a line beginning with whitespace counts,
+///  whose status word is `FAIL`,
+///  `TIMEOUT` or a `SIG` word before a bracketed duration;
+///  the name follows the duration and the optional progress parenthesis.
+/// Why:
+///  the masked step log names each newly failing test the way the TypeScript task printed it.
 fn nextest_failure_name(line: &str) -> Option<String> {
     // What: `trimmed` is the line without leading whitespace.
     // Why:  the pattern starts with at least one whitespace character.

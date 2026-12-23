@@ -1,23 +1,31 @@
 //! One assertion helper per captured fixture suite for the Rust module scanner tests.
 
+/// Import Cargo target parsing for the target fixture cases.
 use crate::rust_module_cargo_targets::parse_cargo_targets;
+/// Import module declaration scanning for the declaration fixture cases.
 use crate::rust_module_declarations::module_declarations;
+/// Import the excluded mutant kinds and argument builder fixture cases.
 use crate::rust_module_excluded_mutants::{
     EXCLUDED_MUTANT_KINDS,
     exclusion_arguments,
 };
+/// Import referenced-name and root re-export scanning for their fixture cases.
 use crate::rust_module_scan::{
     referenced_names,
     root_reexports,
 };
+/// Import the insertion-ordered name set used by referenced-name cases.
 use crate::rust_module_string_set::StringSet;
+/// Import the target module scanner for file-backed crate cases.
 use crate::rust_module_target_scan::scan_target_modules;
+/// Import the test-scope functions and result type for their fixture cases.
 use crate::rust_module_test_scope::{
     TestScope,
     reaching_modules,
     scope_filterset,
     test_scope,
 };
+/// Import the shared fixture copy and assertion helpers.
 use crate::rust_module_test_support::{
     FixtureCrate,
     assert_error_case,
@@ -30,9 +38,13 @@ use crate::rust_module_test_support::{
     read_fixture_json,
     string_list,
 };
+/// Import Rust tokenization for source-text fixture cases.
 use crate::rust_module_tokens::tokenize_rust;
+/// Import the generic JSON value type read from fixture files.
 use serde_json::Value;
+/// Import ordered maps for re-export fixture comparisons.
 use std::collections::BTreeMap;
+/// Import the path type for disposable crate directories.
 use std::path::Path;
 
 /// Assert one token fixture case.

@@ -1,17 +1,19 @@
 //! Check the actual archive contract against the captured TypeScript comparisons.
-//! A Cargo executable missing from the archive makes cargo-binstall reject the
-//! whole release. Keep the workflow job, release registry and tool lock in sync.
+//! A Cargo executable missing from the archive makes cargo-binstall reject the whole release.
+//! Keep the workflow job,
+//! release registry and tool lock in sync.
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The release job is a shell program embedded in the workflow. The reference
-/// reads exactly these markers and the argument after each standalone --bin.
+/// The release job is a shell program embedded in the workflow.
+/// The reference reads exactly these markers and the argument after each standalone --bin.
 const BUILD: &str = "  gpc-build-binary:";
 const NEXT: &str = "  gpc-create-release:";
 
-/// Inputs of one comparison. Both live and recorded cases go through this path.
+/// Inputs of one comparison.
+/// Both live and recorded cases go through this path.
 struct Inputs {
     manifest: String,
     workflow: String,
@@ -19,7 +21,8 @@ struct Inputs {
     lock: Value,
 }
 
-/// Resolve from the test crate, independently of where nextest was invoked.
+/// Resolve from the test crate,
+/// independently of where nextest was invoked.
 fn root() -> PathBuf {
     return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
 }
@@ -42,7 +45,8 @@ fn inputs(paths: &Value) -> Inputs {
     };
 }
 
-/// Cargo permits names in any order. Reject empty declarations explicitly,
+/// Cargo permits names in any order.
+/// Reject empty declarations explicitly,
 /// even if every other list is missing too.
 fn manifest_bins(text: &str) -> Result<Vec<String>, String> {
     let value: toml::Value = toml::from_str(text).map_err(|error| return error.to_string())?;
@@ -63,7 +67,8 @@ fn manifest_bins(text: &str) -> Result<Vec<String>, String> {
     return Ok(names);
 }
 
-/// Retain duplicated words. An extra build or packaging line is a disagreement.
+/// Retain duplicated words.
+/// An extra build or packaging line is a disagreement.
 fn workflow_bins(text: &str) -> Result<(Vec<String>, Vec<String>), String> {
     let job = text
         .split_once(BUILD)
@@ -102,8 +107,9 @@ fn workflow_bins(text: &str) -> Result<(Vec<String>, Vec<String>), String> {
     return Ok((built, packaged));
 }
 
-/// A missing registry entry acts as an empty list, just as the TypeScript
-/// comparison treats an omitted field. A malformed list must never pass.
+/// A missing registry entry acts as an empty list,
+/// just as the TypeScript comparison treats an omitted field.
+/// A malformed list must never pass.
 fn listed(value: &Value) -> Result<Vec<String>, String> {
     if value.is_null() {
         return Ok(Vec::new());

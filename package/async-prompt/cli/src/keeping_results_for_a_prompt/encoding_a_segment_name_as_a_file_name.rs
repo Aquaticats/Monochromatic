@@ -9,7 +9,9 @@
 //! Every byte becomes two lowercase hexadecimal digits,
 //! an `x` starts the encoded text so even an empty name has a component,
 //! and long text is split into fixed-size components nested as folders.
-//! No component can be `.`, `..`, empty or longer than one file name allows,
+//! No component can be `.`,
+//! `..`,
+//! empty or longer than one file name allows,
 //! and the original name comes back exactly from the relative path.
 //!
 //! In TS you'd write (pseudocode):

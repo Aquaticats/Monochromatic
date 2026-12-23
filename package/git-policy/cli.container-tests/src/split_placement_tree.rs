@@ -1,6 +1,5 @@
 //! What:
-//!  The public surface of the split placement tree facts and placement data
-//!  reading.
+//!  The public surface of the split placement tree facts and placement data reading.
 //! Why:
 //!  Follow-up placement rules import one facade for the walked tree facts,
 //!  each source folder's files,

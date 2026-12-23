@@ -1,6 +1,5 @@
 //! What:
-//!  The capabilities the shared one-shot supervisor currently provides to the
-//!  release smoke runners.
+//!  The capabilities the shared one-shot supervisor currently provides to the release smoke runners.
 //! Why:
 //!  The TypeScript runners keep partial output on a deadline,
 //!  stop a child at a streaming capture limit,
@@ -26,8 +25,7 @@
 ///  caller can assert the whole capability record at once;
 ///  the sibling shape is a free text note that no code can branch on.
 /// Why:
-///  The gaps are visible in the type system and can be asserted by the fixture
-///  tests without reading a comment,
+///  The gaps are visible in the type system and can be asserted by the fixture tests without reading a comment,
 ///  and when the supervisor gains one behavior this record changes in one place.
 ///
 /// In TS you'd write (pseudocode):
@@ -54,8 +52,7 @@ pub struct ReleaseSmokeRunnerSupport {
 /// What:
 ///  `SHARED_RUNNER_SUPPORT` records what `starting-and-watching-programs` offers
 ///  today through its one-shot `output_watched_within` entry.
-///  All four values are false because that entry returns an error without
-///  output on a ceiling stop,
+///  All four values are false because that entry returns an error without output on a ceiling stop,
 ///  has no streaming byte ceiling,
 ///  and returns separate streams after the child ends.
 /// Why:

@@ -35,6 +35,66 @@ const GIT_POLICY_SRC = join(
 );
 
 /**
+ Collects the non-empty runs enclosed by one quote character.
+
+ @param quote - quote character enclosing each run
+
+ @param text - source text to scan
+
+ @returns each run's text in order
+
+ @example
+ ```ts
+ quotedRunsOf({ quote: '"', text: '"a", "b"' }); // ['a', 'b']
+ ```
+ */
+function quotedRunsOf({
+  quote,
+  text,
+}: {
+  readonly quote: string;
+  readonly text: string;
+},): readonly string[] {
+  /**
+   Runs found inside pairs of quote characters.
+   */
+  const runs: string[] = [];
+  let index = text.indexOf(quote,);
+  while (index >= 0) {
+    /**
+     Offset of the closing quote for this run.
+     */
+    const closeAt = text.indexOf(quote, index + 1,);
+    if (closeAt === (-1))
+      break;
+    if (closeAt > (index + 1))
+      runs.push(text.slice(index + 1, closeAt,),);
+    index = text.indexOf(quote, closeAt + 1,);
+  }
+  return runs;
+}
+
+/**
+ Whether every character of a string is a decimal digit.
+
+ @param text - text to check
+
+ @returns whether text holds only digits
+
+ @example
+ ```ts
+ isDigitsOf('123'); // true
+ ```
+ */
+function isDigitsOf(text: string,): boolean {
+  for (const digit of text) {
+    if ((digit < '0') || (digit > '9'))
+      return false;
+  }
+  return text.length > 0;
+}
+
+/**
  Reads one `pub const NAME: &str = "value";` from a Rust source file.
 
  @param file - absolute path of the Rust source
@@ -54,12 +114,26 @@ async function rustStringOf(file: string, name: string,): Promise<string> {
    */
   const text = await readFile(file, 'utf8',);
   /**
-   Match of the constant declaration.
+   Declaration prefix before the value's opening quote.
    */
-  const match = new RegExp(`pub const ${name}: &str =\\s*"([^"]+)";`, 'su',).exec(text,);
-  if ((match === null) || (match[1] === undefined))
+  const declaration = `pub const ${name}: &str =`;
+  /**
+   Offset of the declaration in the source.
+   */
+  const at = text.indexOf(declaration,);
+  if (at === (-1))
     throw new Error(`no constant ${name} in ${file}`,);
-  return match[1];
+  /**
+   Text after the declaration's equals sign, leading whitespace removed.
+   */
+  const afterEquals = text.slice(at + declaration.length,).trimStart();
+  /**
+   Offset of the closing quote after the opening one.
+   */
+  const closeAt = afterEquals.startsWith('"',) ? afterEquals.indexOf('"', 1,) : -1;
+  if ((closeAt <= 1) || (afterEquals[closeAt + 1] !== ';'))
+    throw new Error(`no constant ${name} in ${file}`,);
+  return afterEquals.slice(1, closeAt,);
 }
 
 /**
@@ -82,14 +156,47 @@ async function rustStringsOf(file: string, name: string,): Promise<readonly stri
    */
   const text = await readFile(file, 'utf8',);
   /**
-   Match of the array declaration and its body.
+   Declaration prefix before the array's length digits.
    */
-  const match = new RegExp(`pub const ${name}: \\[&str; \\d+\\] = \\[(.*?)\\];`, 'su',).exec(text,);
-  if ((match === null) || (match[1] === undefined))
+  const prefix = `pub const ${name}: [&str; `;
+  /**
+   Offset of the declaration in the source.
+   */
+  const at = text.indexOf(prefix,);
+  if (at === (-1))
     throw new Error(`no string array ${name} in ${file}`,);
-  return [...match[1].matchAll(/"([^"]+)"/gu,)].map(function valueOf(entry,) {
-    return entry[1] ?? '';
-  },);
+  /**
+   Text after the array's length prefix.
+   */
+  const afterPrefix = text.slice(at + prefix.length,);
+  /**
+   Offset of the closing bracket after the array length.
+   */
+  const bracketAt = afterPrefix.indexOf(']',);
+  /**
+   Length digits between the type prefix and its closing bracket.
+   */
+  const digits = (bracketAt === (-1)) ? '' : afterPrefix.slice(0, bracketAt,);
+  const lengthIsMissing = (bracketAt <= 0) || (!isDigitsOf(digits,));
+  if (lengthIsMissing)
+    throw new Error(`no string array ${name} in ${file}`,);
+  /**
+   Text right after the length's closing bracket.
+   */
+  const afterLength = afterPrefix.slice(bracketAt,);
+  if (!afterLength.startsWith('] = [',))
+    throw new Error(`no string array ${name} in ${file}`,);
+  /**
+   Offset where the array body starts.
+   */
+  const bodyStart = bracketAt + '] = ['.length;
+  /**
+   Offset of the next `];` ending the array body.
+   */
+  const bodyEnd = afterPrefix.indexOf('];', bodyStart,);
+  if (bodyEnd === (-1))
+    throw new Error(`no string array ${name} in ${file}`,);
+  return quotedRunsOf({ quote: '"', text: afterPrefix.slice(bodyStart, bodyEnd,), },);
 }
 
 /**
@@ -112,14 +219,26 @@ async function typescriptStringsOf(file: string, name: string,): Promise<readonl
    */
   const text = await readFile(file, 'utf8',);
   /**
-   Match of the array declaration and its body.
+   Declaration prefix before the array body.
    */
-  const match = new RegExp(`export const ${name}: readonly string\\[\\] = \\[(.*?)\\];`, 'su',).exec(text,);
-  if ((match === null) || (match[1] === undefined))
+  const prefix = `export const ${name}: readonly string[] = [`;
+  /**
+   Offset of the declaration in the source.
+   */
+  const at = text.indexOf(prefix,);
+  if (at === (-1))
     throw new Error(`no string array ${name} in ${file}`,);
-  return [...match[1].matchAll(/'([^']+)'/gu,)].map(function valueOf(entry,) {
-    return entry[1] ?? '';
-  },);
+  /**
+   Offset where the array body starts.
+   */
+  const bodyStart = at + prefix.length;
+  /**
+   Offset of the next `];` ending the array body.
+   */
+  const bodyEnd = text.indexOf('];', bodyStart,);
+  if (bodyEnd === (-1))
+    throw new Error(`no string array ${name} in ${file}`,);
+  return quotedRunsOf({ quote: "'", text: text.slice(bodyStart, bodyEnd,), },);
 }
 
 await describe({

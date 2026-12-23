@@ -4,8 +4,7 @@
 //! Why:
 //!  The shared crate-split readers key source walks by `PathBuf`,
 //!  while the older declaration reader keys strings,
-//!  so one small conversion serves every lifted path reading without
-//!  copying either reader.
+//!  so one small conversion serves every lifted path reading without copying either reader.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,6 +27,18 @@ use std::path::{
     PathBuf,
 };
 
+/// Import the map shape that names each declared file's declaring files.
+///
+/// What:
+///     `DeclaredFilesByFile` is a map from each source file to the files declaring it;
+///     its sibling a plain `Vec` would lose which file each declaration came from.
+/// Why:
+///     a file declared under two `#[path]` names is looked up by its file path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DeclaredFilesByFile } from './split-lifted-path-claims-types.ts';
+/// ```
 use crate::split_lifted_path_claims_types::DeclaredFilesByFile;
 
 /// What:
@@ -51,8 +62,7 @@ pub fn tree_sources_from_inputs(sources: &InputCrateSources) -> TreeCrateSources
 /// What:
 ///  Convert one lifted library's own sources into the tree facts' source record.
 /// Why:
-///  A package's own declarations are read from the same walk helper
-///  the program crate's declarations use.
+///  A package's own declarations are read from the same walk helper the program crate's declarations use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,7 +76,20 @@ pub fn tree_sources_from_lifted(own_package: &LiftedLibrarySources) -> TreeCrate
     );
 }
 
-// Convert paths and their text map into the string-keyed tree source record.
+/// Convert paths and their text map into the string-keyed tree source record.
+///
+/// What:
+///     turns each path into its lossy text and keys each source text by its path text;
+///     its sibling handing the path buffers on would make the tree record hold two key types.
+/// Why:
+///     the placement tree and declaration reader read one string-keyed source walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function treeSourcesFromParts(files: string[], sources: string[], texts: Map<string, string>): TreeCrateSources {
+///   return { files: [...files], sources: [...sources], texts: new Map(texts) };
+/// }
+/// ```
 fn tree_sources_from_parts(
     files: &[PathBuf],
     sources: &[PathBuf],

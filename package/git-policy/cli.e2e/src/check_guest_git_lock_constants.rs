@@ -14,8 +14,7 @@
 /// What:
 ///  Where the crate is unpacked and built inside the guest,
 ///  which every account may traverse.
-///  `&'static str` is baked into the executable (sibling `String` would allocate
-///  one copy for a constant word).
+///  `&'static str` is baked into the executable (sibling `String` would allocate one copy for a constant word).
 /// Why:
 ///  The build script unpacks the archive there and the arm runs from its package folder.
 ///
@@ -191,8 +190,7 @@ pub const RETURNED_WITHOUT_RUNNING_WORD: &str = "the lock arm returned without r
 /// What:
 ///  The lines a run must find in the guest's arm log,
 ///  one per arm it performed.
-///  An array of borrowed static words (sibling `Vec<String>` would allocate on
-///  every read).
+///  An array of borrowed static words (sibling `Vec<String>` would allocate on every read).
 /// Why:
 ///  The guest script greps each marker and the host refuses a pulled log lacking one.
 ///

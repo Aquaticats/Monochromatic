@@ -11,9 +11,37 @@
 //! // package/git-policy/cli/bin/native-planted-controls-obligation.ts: validatePlanted, earlierPassOwes
 //! ```
 
+/// What:
+/// `Write` is the trait that lets a diagnostic writer take the manifest refusal text;
+/// its sibling a plain return value would make every caller print itself.
+/// Why:
+/// the validation reads a directory's manifest and lets the reader write its refusal detail.
 use std::io::Write;
+/// What:
+/// `UnitState` is the reported state of one unit a proof lookup inspects;
+/// its sibling a bare string would allow an unknown state.
+/// Why:
+/// the validation checks whether the obligation's exact invocation is still running in this state.
 use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+/// What:
+/// `join_path` joins two path parts the way the captured JavaScript code spells them;
+/// its sibling `Path::join` would use the platform separator.
+/// Why:
+/// the validation builds the pass-one directory path with the captured separator.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
+/// What:
+/// `Manifested`,
+/// `PASS_ONE_DIRECTORY_NAME`,
+/// `PlantedObligation`,
+/// `StartEvidence`,
+/// `manifested_into` and `start_evidence_of`
+/// are the manifest read results,
+/// the pass-one folder name,
+/// the obligation record,
+/// the start evidence and the readers that answer them;
+/// their sibling the raw manifest JSON would keep untyped fields.
+/// Why:
+/// the validation reads each campaign and pass-one directory's manifest and start evidence through these helpers.
 use crate::planted_evidence_manifest::{
     Manifested,
     PASS_ONE_DIRECTORY_NAME,
@@ -22,9 +50,30 @@ use crate::planted_evidence_manifest::{
     manifested_into,
     start_evidence_of,
 };
+/// What:
+/// `passing_planted_controls_into` looks up the proof record that validated one obligation;
+/// its sibling a single lookup would miss a record published just before the unit ended.
+/// Why:
+/// the validation looks for a proving record on each side of a unit inspection.
 use crate::planted_evidence_proof::passing_planted_controls_into;
+/// What:
+/// `is_invocation_running` answers whether one exact invocation is still the running invocation of a unit state;
+/// its sibling a state-only check would accept a different invocation of the same unit.
+/// Why:
+/// the validation matches its obligation against the exact running invocation through it.
 use crate::planted_evidence_unit_state::is_invocation_running;
+/// What:
+/// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
+/// filesystem and parse failures;
+/// its sibling a plain `String` would lose the error class name.
+/// Why:
+/// the validation answers its refusals in this error type.
 use crate::planted_evidence_error::PlantedEvidenceError;
+/// What:
+/// `Validation` is the typed record of one directory's obligation state;
+/// its sibling a bare boolean would lose which obligation failed and why.
+/// Why:
+/// the validation returns one of these records for each directory it checks.
 use crate::planted_evidence_obligation::Validation;
 
 /// Look for a record that proves one obligation.

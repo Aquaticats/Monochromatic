@@ -182,8 +182,12 @@ pub struct ScreenState {
     /// Length and peak of each library path,
     /// as the engine has reported them.
     pub measures: HashMap<std::path::PathBuf, TrackMeasure>,
-    /// What: A shared reference to the path of the inspected file, separate from playback and selection.
-    /// Why: The worker and the window share one identity per opening, even on a second visit to the same path.
+    /// What:
+    /// A shared reference to the path of the inspected file,
+    /// separate from playback and selection.
+    /// Why:
+    /// The worker and the window share one identity per opening,
+    /// even on a second visit to the same path.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

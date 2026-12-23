@@ -36,8 +36,7 @@ use std::path::{
 ///  Why one of the four rounds could not read its tree.
 /// Why:
 ///  A source read,
-///  the standing-package walk and the lifted-library readings each name their
-///  own refusal;
+///  the standing-package walk and the lifted-library readings each name their own refusal;
 ///  keeping the arms apart preserves the captured class name and evidence.
 ///
 /// In TS you'd write (pseudocode):
@@ -51,13 +50,23 @@ use std::path::{
 pub enum SplitFileAndLibraryReadingsError {
     /// A source,
     /// allow list or manifest read refused the tree.
-    Inputs(SplitPlacementInputsError),
+    Inputs(
+        /// The shared file read refusal naming the path and its sentence.
+        SplitPlacementInputsError,
+    ),
     /// The standing lifted package reader refused a manifest.
-    LiftedCrateNames(LiftedCrateNamesError),
+    LiftedCrateNames(
+        /// The refusal naming the manifest or crate name that could not be read.
+        LiftedCrateNamesError,
+    ),
     /// The lifted library readings refused the placement or manifest.
-    LiftPathClaims(LiftPathClaimsError),
+    LiftPathClaims(
+        /// The refusal naming the lifted library path or manifest that could not be read.
+        LiftPathClaimsError,
+    ),
 }
 
+/// The inherent methods naming and printing the refusal of each round.
 impl SplitFileAndLibraryReadingsError {
     /// What:
     ///  The TypeScript error class name this refusal stands for.

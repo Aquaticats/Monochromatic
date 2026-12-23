@@ -1,10 +1,10 @@
 //! What:
-//!  The restricted fields one Rust text declares, with the type each belongs to.
+//!  The restricted fields one Rust text declares,
+//!  with the type each belongs to.
 //! Why:
 //!  A field reached through a widened value takes the visibility the type ends with,
 //!  and a type that keeps a narrower visibility keeps its fields.
-//!  Captured from `restrictedFieldsOf` in
-//!  `native-source-folder-move-widening-the-visibility.ts`.
+//!  Captured from `restrictedFieldsOf` in `native-source-folder-move-widening-the-visibility.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,7 +17,29 @@ use crate::source_placement_text_lines::lines_of;
 use crate::source_move_visibility_types::RestrictedField;
 /// Import whitespace and visibility scanners.
 use crate::source_move_visibility_rust_scanner::identifier_end;
+/// What:
+///  `narrow_visibility_end` is the end of one narrow `pub(...)` visibility at one place,
+///  or none when none begins there.
+///  Its sibling `whitespace_end` is the end of the whitespace after it.
+/// Why:
+///  a restricted field's visibility is read to decide whether a move widens it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const end = narrowVisibilityEnd({ text, at });
+/// ```
 use crate::source_move_visibility_rust_scanner::narrow_visibility_end;
+/// What:
+///  `whitespace_end` is the end of one or more whitespace characters at one place,
+///  or none when none stands there.
+///  Its sibling `narrow_visibility_end` is the end of a narrow visibility.
+/// Why:
+///  the field reader skips the spaces between a visibility and the field name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const end = whitespaceEnd({ text, at });
+/// ```
 use crate::source_move_visibility_rust_scanner::whitespace_end;
 
 /// One type declaration a line opens.

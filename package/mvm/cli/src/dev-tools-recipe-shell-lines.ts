@@ -187,7 +187,8 @@ export function devToolsRecipeTemplateOf(pins: DevToolsRecipePins,): string {
   /**
    Toolchain's own executable folder.
    */
-  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust.release}-x86_64-unknown-linux-gnu/bin`;
+  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust
+    .release}-x86_64-unknown-linux-gnu/bin`;
   /**
    Every line of the script, in order.
    */
@@ -205,10 +206,13 @@ export function devToolsRecipeTemplateOf(pins: DevToolsRecipePins,): string {
     'rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm /opt/mvm-dev-tools/pants /opt/mvm-dev-tools/linter /opt/mvm-dev-tools/podman /opt/mvm-dev-tools/git /opt/mvm-dev-tools/git-lfs /opt/mvm-dev-tools/openssh /opt/mvm-dev-tools/rustup /opt/mvm-dev-tools/rustup-cargo /opt/mvm-dev-tools/cargo-nextest /opt/mvm-dev-tools/bin',
     'rm --force /opt/mvm-dev-tools/manifest',
     ...packagesLinesOf(DEV_TOOLS_PACKAGES,),
-    `echo ${quotedWord(`mvm dev tools: installing node ${pins.node.release}`,)}`,
+    `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
+      .release}`,)}`,
     `mkdir --parents ${DEV_TOOLS_NODE_DIR}`,
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.node.url}`,
-    String.raw`printf '%s  %s\n' ${pins.node.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
+    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.node
+      .url}`,
+    String.raw`printf '%s  %s\n' ${pins.node
+      .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
     `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_NODE_DIR} --strip-components=1`,
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
     ...archiveInstallLinesOf({

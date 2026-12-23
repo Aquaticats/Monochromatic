@@ -10,16 +10,19 @@
 //! ```
 
 #[path = "source_move_allowlist_common.rs"]
-/// Outcome, JSON and disposable-folder helpers.
+/// Outcome,
+/// JSON and disposable-folder helpers.
 mod common;
 #[path = "source_move_allowlist_parse.rs"]
 /// Parsing helpers for the captured JSON requests.
 mod parse;
 #[path = "source_move_allowlist_dispatch_io.rs"]
-/// Dispatch of graph, reconciliation and planning requests.
+/// Dispatch of graph,
+/// reconciliation and planning requests.
 mod dispatch_io;
 #[path = "source_move_allowlist_dispatch.rs"]
-/// Dispatch of allow-list line, proof and folder requests.
+/// Dispatch of allow-list line,
+/// proof and folder requests.
 mod dispatch;
 
 /// Import JSON values for fixture reading.
@@ -38,7 +41,8 @@ fn fixture_root() -> PathBuf {
         .join("fixtures/source-move-allowlist");
 }
 
-/// The parsed corpus, read once per test process.
+/// The parsed corpus,
+/// read once per test process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -27,8 +27,8 @@ use git_policy_cli_container_tests::fresh_build_command::parse_build_fresh_words
 /// Import the rented action words and builders.
 ///
 /// What:
-///     `RentedAction`, `cargo_words_of` and `action_words_line_of`
-///     build the cargo lines the local BUILD tasks repeat.
+///     `RentedAction`,
+///     `cargo_words_of` and `action_words_line_of` build the cargo lines the local BUILD tasks repeat.
 /// Why:
 ///     the BUILD targets and the rented actions must name one cargo line.
 ///
@@ -60,8 +60,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 ///
 /// What:
 ///     `fs` reads the package `BUILD`,
-///     `Path`/`PathBuf` name its path and
-///     `Command`/`Stdio` start the binary with null input;
+///     `Path`/`PathBuf` name its path and `Command`/`Stdio` start the binary with null input;
 ///     their siblings are the fresh-build fixture helpers.
 /// Why:
 ///     the task-order test reads the real committed BUILD file.
@@ -99,8 +98,7 @@ use std::time::Duration;
 /// What:
 ///     `read_fixture`,
 ///     `strings`,
-///     `scratch_dir` and `assert_fixed_message`
-///     read captured cases and create one disposable root;
+///     `scratch_dir` and `assert_fixed_message` read captured cases and create one disposable root;
 ///     their siblings serve the build-step replay.
 /// Why:
 ///     both captured documents use the same JSON reader.
@@ -294,7 +292,8 @@ fn cli_rejections_match_captured_cases() {
 }
 
 /// Translate only the captured Node program and script.
-/// The profile, argument order and each proof's position still come from TypeScript.
+/// The profile,
+/// argument order and each proof's position still come from TypeScript.
 fn compiled_words(captured: &Value) -> Vec<String> {
     let words: Vec<String> = strings(captured);
     let [program, script, arguments @ ..] = words.as_slice() else {
@@ -522,7 +521,8 @@ fn guest_archive_selects_the_same_targets_as_the_btrfs_host_task() {
 /// What:
 ///  Checks the container step target runs the test container program name.
 /// Why:
-///  the gate's second step must invoke the container runner, not another binary.
+///  the gate's second step must invoke the container runner,
+///  not another binary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -205,7 +205,8 @@ fn owner_claim_release_tombstone_and_next_generations() {
     assert_eq!(tombstone, "cargo-mutants owner-claim v1\nreleased\n");
 }
 
-/// A native child holds the claim until killed, then the next generation is taken over.
+/// A native child holds the claim until killed,
+/// then the next generation is taken over.
 #[test]
 fn owner_claim_refuses_live_child_and_takes_over_after_kill() {
     let root = disposable_root();

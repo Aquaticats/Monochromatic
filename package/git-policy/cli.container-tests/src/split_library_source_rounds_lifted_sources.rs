@@ -1,13 +1,10 @@
 //! What:
 //!  The sources of the libraries the plan lifts,
-//!  read from their own
-//!  `package/<job>/core-rust/src` folders with the shared crate-split readers.
+//!  read from their own `package/<job>/core-rust/src` folders with the shared crate-split readers.
 //! Why:
-//!  A lifted package is read only when its manifest declares a package and its
-//!  source folder stands,
+//!  A lifted package is read only when its manifest declares a package and its source folder stands,
 //!  and links in a `uses` folder are never followed.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,20 +34,68 @@ use std::path::{
     PathBuf,
 };
 
-// The folder inside a crate that holds only links to the folders its code uses.
+/// The folder inside a crate that holds only links to the folders its code uses.
+///
+/// What:
+///     the name of the `uses` folder,
+///     the one folder of a crate whose files are links;
+///     its sibling a crate's other folders hold the code itself.
+/// Why:
+///     the walk refuses a file standing under this folder,
+///     so a link is never followed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const usesFolder = 'uses';
+/// ```
 const USES_FOLDER: &str = "uses";
-// The suffix every Rust source carries.
+/// The suffix every Rust source carries.
+///
+/// What:
+///     `.rs`,
+///     the ending that marks a file as a Rust source;
+///     its siblings `.toml` or no ending name a manifest or another file kind.
+/// Why:
+///     the reader keeps only files with this ending and drops it from a module name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rustEnding = '.rs';
+/// ```
 const RUST_ENDING: &str = ".rs";
-// The manifest file every Cargo package publishes itself with.
+/// The manifest file every Cargo package publishes itself with.
+///
+/// What:
+///     `Cargo.toml`,
+///     the file naming a Cargo package and its targets;
+///     its sibling `Cargo.lock` holds the resolved versions,
+///     not the package declaration.
+/// Why:
+///     a lifted package is read only when this file stands in its folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const manifestFile = 'Cargo.toml';
+/// ```
 const MANIFEST_FILE: &str = "Cargo.toml";
-// The path separator an absolute tree path is written with.
+/// The path separator an absolute tree path is written with.
+///
+/// What:
+///     the `/` character joining the segments of an absolute path;
+///     its sibling `std::path::MAIN_SEPARATOR` is the platform's own separator.
+/// Why:
+///     the `uses` folder check reads the path text the walk already spells with `/`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderSeparator = '/';
+/// ```
 const FOLDER_SEPARATOR: char = '/';
 
 /// What:
 ///  One lifted library's sources as the split's rounds take them.
 /// Why:
-///  A package whose folder or manifest does not stand answers empty files and
-///  texts rather than a refusal,
+///  A package whose folder or manifest does not stand answers empty files and texts rather than a refusal,
 ///  which is the state of a lift not yet made.
 ///
 /// In TS you'd write (pseudocode):
@@ -97,7 +142,22 @@ pub struct LiftedLibraryFile {
     pub text: String,
 }
 
-// Whether one file stands under the direct `uses/` folder of a crate source folder.
+/// Whether one file stands under the direct `uses/` folder of a crate source folder.
+///
+/// What:
+///     answers whether the file's path text starts with the source folder,
+///     then `uses`,
+///     then `/`;
+///     its sibling a check for any `uses` segment would also refuse a nested folder of that name.
+/// Why:
+///     the walk must skip the links in a crate's direct `uses` folder and read every other file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standsInLinksFolder({ sourceFolder, file }: { sourceFolder: string; file: string }): boolean {
+///   return file.startsWith(`${sourceFolder}/uses/`);
+/// }
+/// ```
 fn stands_in_links_folder(
     source_folder: &Path,
     file: &Path,
@@ -115,8 +175,7 @@ fn stands_in_links_folder(
 ///  in the order the plan lifts them.
 /// Why:
 ///  The decision names the libraries,
-///  and a package folder that does not stand answers no file rather than a
-///  refusal.
+///  and a package folder that does not stand answers no file rather than a refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +239,7 @@ pub fn read_lifted_library_sources(
 /// What:
 ///  Every source of every lifted library with its library and text.
 /// Why:
-///  A real file under the direct `uses` folder is left out while a nested one
-///  stays,
+///  A real file under the direct `uses` folder is left out while a nested one stays,
 ///  as the TypeScript filter does.
 ///
 /// In TS you'd write (pseudocode):

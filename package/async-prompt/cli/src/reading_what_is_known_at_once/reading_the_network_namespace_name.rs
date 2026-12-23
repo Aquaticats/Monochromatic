@@ -236,7 +236,8 @@ pub fn read_network_namespace_name(machine: &MachineThePromptRunsOn) -> Option<S
 /// What:
 /// Finds the name of the current process's network namespace on a non-Unix system.
 /// Why:
-/// Linux network namespaces have no Windows equivalent, so the marker is absent there.
+/// Linux network namespaces have no Windows equivalent,
+/// so the marker is absent there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

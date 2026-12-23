@@ -1,10 +1,8 @@
 //! What:
-//!  Shared helpers for the split file and library readings reference corpus
-//!  tests.
+//!  Shared helpers for the split file and library readings reference corpus tests.
 //! Why:
 //!  Each case materializes a disposable tree,
-//!  runs one public round operation and compares the normalized TypeScript
-//!  oracle.
+//!  runs one public round operation and compares the normalized TypeScript oracle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

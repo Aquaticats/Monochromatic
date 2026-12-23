@@ -267,9 +267,11 @@ export async function devToolsPinsOf({ root, }: { readonly root: string; },): Pr
     },
     linter: pins.linter,
     nextest: {
-      release: pins.nextest.release,
+      release: pins.nextest
+        .release,
       sha256: NEXTEST_TARBALL_SHA256,
-      url: pins.nextest.url,
+      url: pins.nextest
+        .url,
     },
     node: pins.node,
     openssh: {
@@ -285,8 +287,10 @@ export async function devToolsPinsOf({ root, }: { readonly root: string; },): Pr
     },
     pnpm: pins.pnpm,
     rust: {
-      components: pins.rust.components,
-      release: pins.rust.release,
+      components: pins.rust
+        .components,
+      release: pins.rust
+        .release,
     },
     rustupInit: {
       release: RUSTUP_INIT_RELEASE,

@@ -3,8 +3,8 @@
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Draws a shell prompt in bash,
-zsh,
-fish and PowerShell on Linux,
+zsh and fish on Linux,
+and in PowerShell on Linux and Windows,
 in place of Starship.
 The prompt appears at once with every segment whose value is known at once.
 A slow segment runs in one worker,
@@ -49,6 +49,9 @@ The second row holds `shell` and `character`.
 
 The recordings use the bash hook loaded from `~/.bashrc`,
 the way [Install](#install) says.
+They run in a container,
+which the prompt marks with `⬢ [podman]`;
+outside of one there is no such mark.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
@@ -63,11 +66,6 @@ and a slow `checks` segment fills in later from its configuration:
 <img src="asset/readme/slow-segment-fills-in-animated-light.svg" width="824" height="200" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
-
-**Known issue**:
-when a slow result arrives just as the next prompt appears,
-the earlier prompt's result can replace the old prompt row and leave one fewer prompt row on screen
-([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186)).
 
 Moving into a Git repository under `~/Projects` with a merge in progress shows its folder,
 branch `main`,
@@ -103,10 +101,25 @@ and laying out a late result at the old window width.
 ## Install
 
 Take the archive for your computer from the
-[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-async-prompt)
-and put `async-prompt` into a folder on your `PATH`.
-There are archives for Linux on x86-64 and ARM;
-those with `musl` in the name run on any distribution.
+[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-async-prompt),
+unpack it
+and put the program into a folder on your `PATH`:
+
+- Linux on x86-64 or ARM64:
+  the `.tar.gz` whose name holds `linux`,
+  with the program `async-prompt`.
+  Those with `musl` in the name run on any distribution.
+- Windows on x86-64 or ARM64:
+  the `.zip` whose name holds `windows`,
+  with the program `async-prompt.exe`.
+  It needs no Microsoft Visual C++ Redistributable.
+  The hook needs PowerShell 7 or newer:
+  in Windows PowerShell 5.1,
+  which Windows ships,
+  it leaves your prompt as it was and says so.
+
+Nothing updates it for you:
+replace the program with the one from a newer release.
 It is not on crates.io yet.
 
 Add the line for your shell to its start file yourself.
@@ -138,10 +151,12 @@ Fish:
 async-prompt init fish | source
 ```
 
-PowerShell on Linux:
+PowerShell,
+on Linux and Windows,
+in the file that `$PROFILE` names:
 
 ```powershell
-# ~/.config/powershell/Microsoft.PowerShell_profile.ps1
+# the file $PROFILE names
 Invoke-Expression (async-prompt init pwsh | Out-String)
 ```
 
@@ -682,3 +697,5 @@ Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
 The PowerShell on Windows hook is built and tested on Windows x86-64 with PowerShell 7.7.1.
+The package's tests also passed once on Windows ARM64 with PowerShell 7.6.11,
+on 2026-12-23.

@@ -54,6 +54,9 @@ import {
 import {
   stagedCommandFilesOf,
 } from './staged-command-files.ts';
+import {
+  checkVideoScenarioSentences,
+} from './video-sentences.ts';
 
 export {
   describeReplayResult,
@@ -102,6 +105,17 @@ function committedCastPathOf(scenarioPath: string,): string {
     0,
     -README_SCENARIO_SUFFIX.length,
   )}.cast`;
+}
+
+/**
+ Whether a scenario path names a Windows desktop video scenario.
+
+ @param scenarioPath - repository-relative scenario path
+
+ @returns whether the scenario sits in `asset/readme/videos`
+ */
+function isVideoScenarioPath(scenarioPath: string,): boolean {
+  return scenarioPath.includes('/asset/readme/videos/',);
 }
 
 /**
@@ -161,7 +175,12 @@ export async function replayRecordings(
           unreplayableResult({
             packagePath: pkg.packagePath,
             scenarioPath,
-            castPath: committedCastPathOf(scenarioPath,),
+            castPath: isVideoScenarioPath(scenarioPath,)
+              ? `${scenarioPath.slice(
+                0,
+                -README_SCENARIO_SUFFIX.length,
+              )}.mp4`
+              : committedCastPathOf(scenarioPath,),
             reason: 'replay was interrupted before this package was checked',
           },),
         ),);
@@ -169,66 +188,72 @@ export async function replayRecordings(
       continue;
     }
     /**
-     Manifest loaded for this package, or its failure text.
+     Recorder scenario paths in this package, excluding video scenarios.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- packages are read and built one at a time.
-    const loaded = await manifestOrFailure(pkg.packageDirectory,);
-    if (loaded.manifest === undefined) {
-      /**
-       Manifest failure reason reported for every scenario in the package.
-       */
-      const reason = loaded.failure ?? 'recordings manifest could not be read';
-      for (const scenarioPath of pkg.scenarioPaths) {
-        pendingResults.push(Promise.resolve(
-          unreplayableResult({
-            packagePath: pkg.packagePath,
-            scenarioPath,
-            castPath: committedCastPathOf(scenarioPath,),
-            reason,
-          },),
-        ),);
-      }
-      continue;
-    }
+    const recordingPaths = pkg.scenarioPaths
+      .filter(function notVideo(scenarioPath,): boolean {
+        return !isVideoScenarioPath(scenarioPath,);
+      },);
+    /**
+     Failure text that makes every recorder scenario in this package unreplayable.
+     */
+    let failureReason = '';
+    /**
+     Manifest loaded for this package.
+     */
+    const loaded = recordingPaths.length === 0
+      ? undefined
+      // oxlint-disable-next-line eslint/no-await-in-loop -- packages are read and built one at a time.
+      : await manifestOrFailure(pkg.packageDirectory,);
+    if ((loaded !== undefined) && (loaded.manifest === undefined))
+      failureReason = loaded.failure ?? 'recordings manifest could not be read';
     /**
      Manifest read for this package.
      */
-    const { manifest, } = loaded;
+    const manifest = loaded?.manifest;
     /**
      Container paths of the command files this package stages.
      */
     let stagedCommandFiles: readonly string[] = [];
-    try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each package's staged command files are read before its replays.
-      stagedCommandFiles = await stagedCommandFilesOf({
-        manifest,
-        packageDirectory: pkg.packageDirectory,
-      },);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- package builds run one after another because a build uses every processor.
-      await buildPackageProgram({
-        manifest,
-        repositoryRoot,
-        ...signal === undefined ? {} : { signal, },
-      },);
+    if (manifest !== undefined) {
+      try {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each package's staged command files are read before its replays.
+        stagedCommandFiles = await stagedCommandFilesOf({
+          manifest,
+          packageDirectory: pkg.packageDirectory,
+        },);
+        // oxlint-disable-next-line eslint/no-await-in-loop -- package builds run one after another because a build uses every processor.
+        await buildPackageProgram({
+          manifest,
+          repositoryRoot,
+          ...signal === undefined ? {} : { signal, },
+        },);
+      }
+      catch (error) {
+        failureReason = caughtValueText(error,);
+      }
     }
-    catch (error) {
-      /**
-       Build failure reason reported for every scenario in the package.
-       */
-      const reason = caughtValueText(error,);
-      for (const scenarioPath of pkg.scenarioPaths) {
+    for (const scenarioPath of pkg.scenarioPaths) {
+      if (isVideoScenarioPath(scenarioPath,)) {
+        pendingResults.push(checkVideoScenarioSentences({
+          repositoryRoot,
+          scenarioPath,
+        },),);
+        continue;
+      }
+      if ((failureReason !== '') || (manifest === undefined)) {
         pendingResults.push(Promise.resolve(
           unreplayableResult({
             packagePath: pkg.packagePath,
             scenarioPath,
             castPath: committedCastPathOf(scenarioPath,),
-            reason,
+            reason: failureReason === ''
+              ? 'recordings manifest could not be read'
+              : failureReason,
           },),
         ),);
+        continue;
       }
-      continue;
-    }
-    for (const scenarioPath of pkg.scenarioPaths) {
       pendingResults.push(limit({
         fn: replayOneScenario,
         args: [{

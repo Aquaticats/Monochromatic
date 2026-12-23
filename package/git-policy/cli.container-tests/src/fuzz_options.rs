@@ -226,6 +226,17 @@ pub enum FuzzOptionsError {
     },
 }
 
+/// What:
+///  `impl FuzzOptionsError` names and explains each option refusal:
+///  `name` gives the TypeScript class name and `message` the sentence without it.
+/// Why:
+///  the captured output prints both,
+///  and the corpus compares them for each refused option word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl FuzzOptionsError {
     /// What:
     ///  Return the TypeScript error class name for this refusal.
@@ -241,6 +252,15 @@ impl FuzzOptionsError {
     }
 }
 
+/// What:
+///  `impl Display for FuzzOptionsError` writes the exact sentence for the error kind.
+/// Why:
+///  a caller or test comparing the message prints the error with `{}`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for FuzzOptionsError {
     /// What:
     ///  Write the exact TypeScript rejection sentence for this error kind.
@@ -283,6 +303,15 @@ impl fmt::Display for FuzzOptionsError {
     }
 }
 
+/// What:
+///  `impl Error for FuzzOptionsError` makes the option refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  option parsing answers `Result<_, FuzzOptionsError>` and the fuzz command lifts it into its own refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for FuzzOptionsError {}
 
 /// What:

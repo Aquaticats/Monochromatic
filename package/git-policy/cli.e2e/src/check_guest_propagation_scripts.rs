@@ -9,8 +9,7 @@
 /// What:
 ///     `OPEN_ZFS_PATH` is the adoption fixture's OpenZFS 2.4.4 path string.
 /// Why:
-///     The propagation run script prepends the Rust toolchain bin folder to
-///     this same path.
+///     The propagation run script prepends the Rust toolchain bin folder to this same path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,8 +55,7 @@ use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 /// What:
 ///  The build job count the guest compile uses.
 /// Why:
-///  Two jobs fit the guest's memory and swap where one job outlasted the
-///  shared bound on a loaded host.
+///  Two jobs fit the guest's memory and swap where one job outlasted the shared bound on a loaded host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,8 +64,7 @@ use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 const BUILD_JOBS: &str = "2";
 
 /// What:
-///  The script that unpacks and compiles the wrapper's library tests in the
-///  guest.
+///  The script that unpacks and compiles the wrapper's library tests in the guest.
 /// Why:
 ///  The build step starts this script detached and waits on its log.
 ///
@@ -115,8 +112,7 @@ pub fn build_script() -> String {
 }
 
 /// What:
-///  The script that runs the propagation arm and copies its evidence logs to
-///  the shared folder.
+///  The script that runs the propagation arm and copies its evidence logs to the shared folder.
 /// Why:
 ///  The run step starts this script detached and pulls the evidence afterward.
 ///

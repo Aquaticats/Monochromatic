@@ -56,7 +56,8 @@ fn length_token_counts_named_and_numbered_groups() {
     assert_eq!(bash("echo hello", numbered), "echo [5]");
 }
 
-/// An optional group that took no part still writes a decimal count, which is zero.
+/// An optional group that took no part still writes a decimal count,
+/// which is zero.
 #[test]
 fn length_token_writes_zero_for_a_group_that_did_not_take_part() {
     let rules = r#"{"rules":[{"name":"count","when":"^echo","rewrite":{"replace":"^echo (?<maybe>a)?(?<rest>.*)$","with":"echo ${len:maybe}:${len:rest}"}}]}"#;
@@ -64,7 +65,9 @@ fn length_token_writes_zero_for_a_group_that_did_not_take_part() {
     assert_eq!(bash("echo ab", rules), "echo 1:1");
 }
 
-/// The count is Unicode scalar values, as the pattern's `.` counts them, not bytes.
+/// The count is Unicode scalar values,
+/// as the pattern's `.` counts them,
+/// not bytes.
 #[test]
 fn length_token_counts_unicode_scalar_values_not_bytes() {
     let rules = r#"{"rules":[{"name":"count","when":"^echo","rewrite":{"replace":"^echo (?<word>.*)$","with":"echo ${len:word}"}}]}"#;
@@ -91,7 +94,8 @@ fn a_length_token_naming_a_missing_group_turns_the_rule_off() {
     drop(home);
 }
 
-/// A hostile group name is refused like any other missing group, never accepted or fatal.
+/// A hostile group name is refused like any other missing group,
+/// never accepted or fatal.
 #[test]
 fn length_token_refuses_hostile_group_names() {
     let hostile: [&str; 6] = [

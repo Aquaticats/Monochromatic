@@ -84,14 +84,14 @@ The capture driver stayed in the run's scratch folder and is not committed.
 
 ## Determinism and normalization
 
-Each capture ran twice into separate output folders and the two folders compared
-byte for byte with `diff -r`.
+Each capture ran twice into separate output folders and the two folders compared byte for byte with `diff -r`.
 Output files are `JSON.stringify(value, null, 2)` plus one newline.
 
 Only these fields were normalized:
 
 - Every occurrence of a case's root directory is `<root>`.
-- In `allowed-signers`, the generated public key's base64 text is `<base64>`.
+- In `allowed-signers`,
+  the generated public key's base64 text is `<base64>`.
   Private and public key bytes are not recorded.
 - Signing key files record only kind and nonzero size.
 - Installed tool program bytes are excluded.

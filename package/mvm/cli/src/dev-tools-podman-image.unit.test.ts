@@ -14,6 +14,7 @@
  */
 
 import {
+  chmod,
   copyFile,
   mkdir,
   mkdtemp,
@@ -21,6 +22,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -63,21 +65,81 @@ await copyFile(
 process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
 
 const {
+  DEFAULT_IMAGE,
+  DEV_TOOLS_BUILD_MEMORY,
+  LOWEST_CPU_SHARES,
+  LOWEST_PRIORITY_OF_A_BAKE_UNIT,
+  PLAIN_UBUNTU_IMAGE_NAME,
   containerfileOf,
   devToolsRecipeOf,
   ensureDefaultPodmanImage,
+  ensurePodmanDevToolsImage,
   listPodmanDevToolsImages,
   PODMAN_BASE_IMAGE,
+  PODMAN_DEV_TOOLS_BAKE_UNIT,
   PODMAN_DEV_TOOLS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_LABEL,
   podmanCreate,
   podmanDevToolsImagesOf,
+  podmanImageNamed,
+  podmanImagePlainFallbackLine,
   updatePodmanDevToolsImage,
 } = await import('../dist/final/node/index.mjs');
+
+/**
+ Folder holding the stand-in `systemd-run` executable.
+ */
+const FAKE_BIN = join(home, 'bin',);
+await mkdir(FAKE_BIN, { recursive: true, },);
+/**
+ Log of stand-in systemd-run calls.
+ */
+const SYSTEMD_RUN_LOG = join(home, 'systemd-run-calls.jsonl',);
+await writeFile(
+  join(FAKE_BIN, 'systemd-run',),
+  `#!${process.execPath}
+const { appendFileSync } = require('node:fs');
+appendFileSync(${JSON.stringify(SYSTEMD_RUN_LOG,)}, JSON.stringify(process.argv.slice(2)) + '\\n');
+`,
+);
+await chmod(join(FAKE_BIN, 'systemd-run',), 0o700,);
+process.env.PATH = `${FAKE_BIN}:${process.env.PATH ?? ''}`;
 
 //endregion Disposable home and stand-ins
 
 //region Helpers
+
+/**
+ Reads one file's text, or a fallback when the read fails.
+
+ @param fallback - text to answer when the file cannot be read
+
+ @param path - file path to read
+
+ @returns the file's text, or the fallback
+
+ @example
+ ```ts
+ await textOr({ fallback: '', path: '/x/calls.jsonl' });
+ ```
+ */
+async function textOr({
+  fallback,
+  path,
+}: {
+  readonly fallback: string;
+  readonly path: string;
+},): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    // A stand-in that wrote no file yet answers with the fallback text.
+    if (Error.isError(error,))
+      return fallback;
+    throw error;
+  }
+}
 
 /**
  Reads the stand-in's recorded invocations.
@@ -93,9 +155,7 @@ async function podmanCalls(): Promise<readonly (readonly string[])[]> {
   /**
    Calls log text, empty before the first call.
    */
-  const text = await readFile(join(PODMAN_STATE, 'calls.jsonl',), 'utf8',).catch(function empty() {
-    return '';
-  },);
+  const text = await textOr({ fallback: '', path: join(PODMAN_STATE, 'calls.jsonl',), },);
   return text.split('\n',)
     .filter(function kept(line,) {
       return line !== '';
@@ -103,6 +163,69 @@ async function podmanCalls(): Promise<readonly (readonly string[])[]> {
     .map(function parsed(line,) {
       return JSON.parse(line,) as readonly string[];
     },);
+}
+
+/**
+ Reads the recorded stand-in systemd-run calls.
+
+ @returns argument arrays, one per start
+
+ @example
+ ```ts
+ const calls = await systemdRunCalls();
+ ```
+ */
+async function systemdRunCalls(): Promise<readonly (readonly string[])[]> {
+  /**
+   Log text, empty before the first start.
+   */
+  const text = await textOr({ fallback: '', path: SYSTEMD_RUN_LOG, },);
+  return text.split('\n',)
+    .filter(function kept(line,) {
+      return line !== '';
+    },)
+    .map(function parsed(line,) {
+      return JSON.parse(line,) as readonly string[];
+    },);
+}
+
+/**
+ Waits for one recorded stand-in systemd-run start naming a unit.
+
+ @param unit - unit name to find
+
+ @returns its arguments, or empty when none arrived before the deadline
+
+ @example
+ ```ts
+ const call = await unitCallOf('mvm-podman-dev-tools-image-bake');
+ ```
+ */
+async function unitCallOf(unit: string,): Promise<readonly string[]> {
+  /**
+   When this wait gives up unless the start arrived first.
+   */
+  const deadline = Date.now() + 2_000;
+  while (Date.now() < deadline) {
+    /**
+     Recorded calls so far.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
+    const calls = await systemdRunCalls();
+    /**
+     Call naming the unit, if one was recorded.
+     */
+    const found = calls.find(function namesUnit(args,) {
+      return args.some(function unitArgument(arg,) {
+        return arg === `--unit=${unit}`;
+      },);
+    },);
+    if (found !== undefined)
+      return found;
+    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
+    await wait(20,);
+  }
+  return [];
 }
 
 /**
@@ -119,8 +242,9 @@ async function fakeImages(): Promise<readonly { RepoTags: string[] }[]> {
   /**
    State text written by the stand-in.
    */
-  const text = await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',).catch(function empty() {
-    return '{"builds":[],"containers":[],"images":[]}';
+  const text = await textOr({
+    fallback: '{"builds":[],"containers":[],"images":[]}',
+    path: join(PODMAN_STATE, 'state.json',),
   },);
   return (JSON.parse(text,) as { images: { RepoTags: string[] }[] }).images;
 }
@@ -187,10 +311,11 @@ await describe({
           text.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),
         );
         expect(text,).toContain('rm --force /root/mvm-dev-tools-recipe.sh /root/mvm-machine-traces-removal.sh',);
+        expect(text,).not.toContain('dd if=/dev/zero',);
       },
     },),
     it({
-      name: 'builds on first use, reuses the digest image, falls back without a lock, and prunes only unused old images',
+      name: 'uses the plain image and starts a unit when none stands, reuses the newest image for another lock, falls back without a lock, and prunes only unused old images in update',
       fn: async () => {
         await writeFakeState({},);
         /**
@@ -198,29 +323,84 @@ await describe({
          */
         const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
         /**
-         Reference the first build must produce.
+         Reference the background build must produce.
          */
         const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+        expect(await ensureDefaultPodmanImage(),).toBe(PODMAN_BASE_IMAGE,);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(0,);
+        /**
+         The recorded unit start that bakes beside the create.
+         */
+        const unitCall = await unitCallOf(PODMAN_DEV_TOOLS_BAKE_UNIT,);
+        expect(unitCall.length,).toBeGreaterThan(0,);
+        expect(unitCall,).toContain('--collect',);
+        expect(unitCall,).toContain('bake-dev-tools-image',);
+        for (const property of LOWEST_PRIORITY_OF_A_BAKE_UNIT)
+          expect(unitCall,).toContain(property,);
+        expect(unitCall,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${LOCK_ROOT}`,);
+        /**
+         One-line fallback sentence the create logs.
+         */
+        const line = podmanImagePlainFallbackLine({ root: LOCK_ROOT, started: true, },);
+        expect(line,).not.toContain('\n',);
+        expect(line,).toContain(PODMAN_BASE_IMAGE,);
+        expect(line,).toContain(PODMAN_DEV_TOOLS_BAKE_UNIT,);
+        await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(1,);
         expect(await ensureDefaultPodmanImage(),).toBe(current,);
         /**
-         Builds after first use.
+         The one build, whose steps run in groups of their own beside the unit and so need the weight themselves.
          */
-        const builtCount = (await podmanCalls()).filter(function build(args,) {
+        const builds = (await podmanCalls()).filter(function build(args,) {
           return args[0] === 'build';
-        },).length;
-        expect(builtCount,).toBe(1,);
-        expect(await ensureDefaultPodmanImage(),).toBe(current,);
-        /**
-         Builds after the second selection, which reuses the image.
-         */
-        const buildCountAfterReuse = (await podmanCalls()).filter(function build(args,) {
-          return args[0] === 'build';
-        },).length;
-        expect(buildCountAfterReuse,).toBe(builtCount,);
+        },);
+        expect(builds.length,).toBe(1,);
+        expect((builds[0] ?? []).join(' ',),).toContain(`--cpu-shares ${LOWEST_CPU_SHARES}`,);
+        expect(builds[0],).toContain(`--memory=${DEV_TOOLS_BUILD_MEMORY}`,);
+        expect(await podmanImageNamed('',),).toBe(current,);
+        expect(await podmanImageNamed(DEFAULT_IMAGE,),).toBe(current,);
+        expect(await podmanImageNamed(PLAIN_UBUNTU_IMAGE_NAME,),).toBe(PODMAN_BASE_IMAGE,);
+        expect(await podmanImageNamed('docker.io/library/alpine:3',),).toBe('docker.io/library/alpine:3',);
+        await podmanCreate({ image: PLAIN_UBUNTU_IMAGE_NAME, name: 'plain-by-name', },);
+        expect(
+          (await podmanCalls()).some(function createsFromTheBaseImage(args,) {
+            return args.includes('create',) && args.includes(PODMAN_BASE_IMAGE,);
+          },),
+        ).toBe(true,);
         await podmanCreate({ image: '', name: 'dev-tools-default', },);
         expect(
           await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),
         ).toContain(current,);
+
+        /**
+         Second lock root whose Node release differs; the standing image is reused.
+         */
+        const lockB = join(home, 'lock-b',);
+        await mkdir(lockB, { recursive: true, },);
+        /**
+         Parsed copy of the lock.
+         */
+        const lockText = JSON.parse(await readFile(join(LOCK_ROOT, 'chromapm.lock.json',), 'utf8',),) as {
+          tools: { node: { version: string } };
+        };
+        lockText.tools.node.version = '99.0.0';
+        await writeFile(join(lockB, 'chromapm.lock.json',), JSON.stringify(lockText,),);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockB;
+        expect(await ensureDefaultPodmanImage(),).toBe(current,);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(1,);
 
         /**
          Folder with no lock above it for the plain fallback.

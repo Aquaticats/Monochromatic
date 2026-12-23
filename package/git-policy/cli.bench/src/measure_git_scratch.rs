@@ -88,7 +88,8 @@ const SCAN_INTERVAL_MILLISECONDS: u64 = 50;
 ///  `Holder` names one process that touches the scratch tree:
 ///  its process number,
 ///  command line and the first link or descriptor that lies inside.
-///       `pid` is a signed integer (siblings `u32`, `i32`) because the reference process table prints signed numbers.
+///       `pid` is a signed integer (siblings `u32`,
+///  `i32`) because the reference process table prints signed numbers.
 /// Why:
 ///  a failed removal names every remaining holder.
 ///
@@ -369,7 +370,8 @@ fn command_of(pid: i32) -> String {
 }
 
 /// What:
-///  List every process other than this one that touches the tree, in process-number order.
+///  List every process other than this one that touches the tree,
+///  in process-number order.
 /// Why:
 ///  cleanup waits until the list is empty and reports whoever remains.
 ///

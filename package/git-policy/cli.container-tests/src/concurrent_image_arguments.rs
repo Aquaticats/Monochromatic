@@ -66,6 +66,20 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_optio
     ParseContainerLimitOptionsInput,
     parse_container_limit_options,
 };
+/// Import the shared container limit record.
+///
+/// What:
+///     `ContainerLimits` is the parsed CPU,
+///     memory,
+///     process and disk bounds one container runs under;
+///     its sibling `ParseContainerLimitOptionsInput` is the input the shared parser reads.
+/// Why:
+///     the parsed options of every concurrent image subcommand carry these limits into the actions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ContainerLimits } from './container-limits.ts';
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
 
 /// Import the runner's typed refusal.
@@ -203,11 +217,23 @@ pub struct ConcurrentImageSubcommandOptions {
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum ConcurrentImageClapCommand {
     /// Build or find the derived end-to-end base image.
-    Base(ConcurrentImageSubcommandOptions),
+    Base(
+        /// The options read for the `base` subcommand:
+        /// the shared limits and the leftover words.
+        ConcurrentImageSubcommandOptions,
+    ),
     /// Compile the wrapper and link it into the native suite image.
-    Image(ConcurrentImageSubcommandOptions),
+    Image(
+        /// The options read for the `image` subcommand:
+        /// the shared limits and the leftover words.
+        ConcurrentImageSubcommandOptions,
+    ),
     /// Run the suite in the native image.
-    Run(ConcurrentImageSubcommandOptions),
+    Run(
+        /// The options read for the `run` subcommand:
+        /// the shared limits and the leftover words.
+        ConcurrentImageSubcommandOptions,
+    ),
 }
 
 /// One parsed command line of the concurrent image runner.

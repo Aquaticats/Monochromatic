@@ -5,22 +5,183 @@
 //!  add and batch suites read fixed guest folders and compiler logs,
 //!  and one build job with a swap file keeps the build inside the guest.
 
+/// Import the resolved adoption guest target.
+///
+/// What:
+///     `AdoptionGuestTarget` pairs the backend record with the script words resolved for it;
+///     its sibling a bare `GuestBackend` lacks the words the build script reads.
+/// Why:
+///     the build pushes the snapshot to the target's backend and reads the target's words in the script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AdoptionGuestTarget } from './check-guest-adoption-backend.ts';
+/// ```
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// Import the detached-step starter this build runs through.
+///
+/// What:
+///     `detached_step` starts one script that outlives its start command and waits for its status line;
+///     its sibling `guest_script` would hold the host command open through the whole build.
+/// Why:
+///     the crate build outlives the host command's time bound and must run detached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { detachedStep } from './check-guest-adoption-detached.ts';
+/// ```
 use crate::check_guest_adoption_detached::detached_step;
+/// Import the build's guest folder and timeout fixture values.
+///
+/// What:
+///     `BUILD_FINISH_MARGIN_MILLISECONDS` is the host's extra wait past the build's own bound,
+///     `CRATE_BUILD_TIMEOUT_MILLISECONDS` the cold build's bound,
+///     and `CRATE_DIRECTORY` where the crate is unpacked in the guest;
+///     their sibling literals here would drift from the adoption fixture.
+/// Why:
+///     the build script unpacks into that folder and the step is bounded by those timeouts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   BUILD_FINISH_MARGIN_MILLISECONDS, CRATE_BUILD_TIMEOUT_MILLISECONDS, CRATE_DIRECTORY,
+/// } from './check-guest-adoption-fixture.ts';
+/// ```
 use crate::check_guest_adoption_fixture::{
     BUILD_FINISH_MARGIN_MILLISECONDS,
     CRATE_BUILD_TIMEOUT_MILLISECONDS,
     CRATE_DIRECTORY,
 };
+/// Import the snapshot pusher that copies the checkout into the guest.
+///
+/// What:
+///     `push_worktree_snapshot` archives the worktree at the package folder and hands it to the guest's shared folder;
+///     its sibling running a host copy would need the guest's filesystem present on the host.
+/// Why:
+///     the guest builds the pushed checkout rather than its own copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushWorktreeSnapshot } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::push_worktree_snapshot;
+/// Import the injectable process boundary the guest commands run through.
+///
+/// What:
+///     `ProgramRunner` is the trait whose real implementation starts host processes and whose fake records them;
+///     its sibling calling the operating system directly would make the build untestable without a guest.
+/// Why:
+///     the build passes a runner through its snapshot push and detached step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the swap-file size the guest build uses.
+///
+/// What:
+///     `SWAP_GIBIBYTES` is the size in gibibytes of the swap file the guest makes before building;
+///     its sibling a literal here would drift from the shared bounds the other guest drivers read.
+/// Why:
+///     the build script's `fallocate` line sizes the swap file from this bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SWAP_GIBIBYTES } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
+/// Import the record of a guest's name and log folder.
+///
+/// What:
+///     `GuestFacts` holds the guest's `mvm` name and the host log folder its commands write to;
+///     its sibling passing the two strings separately would let them drift apart.
+/// Why:
+///     the snapshot push and the detached step read the guest facts from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestFacts } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the record of the guest name and log folder this run chose.
+///
+/// What:
+///     `GuestChosen` holds the guest's name and the folder its host logs go in;
+///     its sibling passing the two strings separately would let them drift apart.
+/// Why:
+///     the build's snapshot push and detached step read the guest name and log folder from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the refusal type this build answers on a failed step.
+///
+/// What:
+///     `GuestScriptRefusal` carries the refusal's class name and its sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the build's errors leave this function in that shared type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the quoting helper for one single-quoted shell word.
+///
+/// What:
+///     `shell_quote` quotes one text as one single-quoted shell word;
+///     its sibling raw interpolation would let a space in the folder path split the word.
+/// Why:
+///     the script pastes the crate folder,
+///     compiler log and Rust toolchain words into shell commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
+/// Import the shared-folder preparation state the detached step hands on.
+///
+/// What:
+///     `PreparedGuests` records which guests already have a shared folder so it is made once;
+///     its sibling passing a fresh value each step would re-create the folder.
+/// Why:
+///     the detached step makes the guest's shared folder only once through this state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedGuests } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// Import the reader of the repository's pinned rented-machine tool versions.
+///
+/// What:
+///     `repository_rented_machine_pins` reads the Rust toolchain pin from the repository's pins record;
+///     its sibling a hard-coded toolchain here would drift from what the repository pins.
+/// Why:
+///     the build script installs the pinned Rust toolchain in the guest before compiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryRentedMachinePins } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
+/// Import the borrowed filesystem path type for the package folder.
+///
+/// What:
+///     `Path` is a borrowed filesystem path whose owned sibling is `PathBuf`;
+///     its sibling a `String` would keep the platform separator in the path text.
+/// Why:
+///     the snapshot push only lends the package folder path to the archiver.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::Path;
 
 /// Which checkout and compiler log one build uses.

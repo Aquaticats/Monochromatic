@@ -19,8 +19,7 @@
 ///     `fixture`,
 /// `expected_repository_options`,
 /// `run_case`,
-/// `normalized_ledger` and `check_files`
-///     build the disposable repository and compare normalized records.
+/// `normalized_ledger` and `check_files` build the disposable repository and compare normalized records.
 /// Why:
 ///     Every control uses the same concrete repository layout and normalization.
 ///

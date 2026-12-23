@@ -10,21 +10,28 @@
 //! // const standInGit of stand-in-install-programs-for-tests.ts
 //! ```
 
+/// Import the fixture's stand-in helpers:
+/// the exit status,
+/// the lock record text and the call recorder the stand-in shares with its siblings.
 use super::{
     exit_with_status,
     lock_record_text,
     record_call,
 };
+/// Import the Unix permission extension the stand-in uses to tell an executable `git` in `PATH` from other entries.
 use std::os::unix::fs::PermissionsExt;
+/// Import the owned path type:
+/// the real Git found on `PATH` is handed back as a path the caller keeps.
 use std::path::PathBuf;
+/// Import the command and exit-code types:
+/// forwarded commands are started through `Command` and the stand-in ends with `ExitCode`.
 use std::process::{
     Command,
     ExitCode,
 };
 
 /// What:
-///  `find_real_git` finds the first executable `git` on `PATH` outside the
-///  stand-in's own symlink.
+///  `find_real_git` finds the first executable `git` on `PATH` outside the stand-in's own symlink.
 /// Why:
 ///  The stand-in forwards non-version commands to the real Git after itself.
 ///
@@ -67,12 +74,10 @@ fn find_real_git() -> Option<PathBuf> {
 }
 
 /// What:
-///  `run_git_stand_in` answers version queries and forwards every other call
-///  to the real Git.
+///  `run_git_stand_in` answers version queries and forwards every other call to the real Git.
 /// Why:
 ///  The fixture commit,
-///  diff and common-directory queries stay real while the wrapper version line
-///  is scripted.
+///  diff and common-directory queries stay real while the wrapper version line is scripted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

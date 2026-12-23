@@ -3,18 +3,15 @@
 //!  markers,
 //!  paths and time bounds the propagation guest driver uses.
 //! Why:
-//!  The TypeScript driver keeps them at the top of
-//!  `e2e/propagation-step-guest.ts`,
-//!  and the shared adoption fixture already owns the reused time bounds and
-//!  marker helper.
+//!  The TypeScript driver keeps them at the top of `e2e/propagation-step-guest.ts`,
+//!  and the shared adoption fixture already owns the reused time bounds and marker helper.
 
 /// Import the reused adoption time bounds and marker helper.
 /// What:
 ///     These four constants and `owned_markers` are the values the TypeScript
 ///     propagation driver imports from `adoption-guest-arms/adoption-fixture.ts`.
 /// Why:
-///     The propagation driver must keep those shared bounds without copying
-///     their numbers into a second fixture.
+///     The propagation driver must keep those shared bounds without copying their numbers into a second fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,12 +27,10 @@ use crate::check_guest_adoption_fixture::{
 
 /// Import the shared lexical path resolver.
 /// What:
-///     `resolve_path` makes an absolute path and removes `.` and `..`
-///     without touching the filesystem,
+///     `resolve_path` makes an absolute path and removes `.` and `..` without touching the filesystem,
 ///     matching Node's `path.resolve`.
 /// Why:
-///     The TypeScript default log folder is resolved from the driver's own
-///     folder,
+///     The TypeScript default log folder is resolved from the driver's own folder,
 ///     so the Rust default resolves the sibling wrapper target path.
 ///
 /// In TS you'd write (pseudocode):
@@ -48,8 +43,7 @@ use git_policy_cli_container_tests::release_smoke_paths::resolve_path;
 /// What:
 ///     `GuestScriptRefusal` carries the refusal class and sentence.
 /// Why:
-///     The default log folder resolver returns an I/O failure as a plain
-///     refusal.
+///     The default log folder resolver returns an I/O failure as a plain refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +81,7 @@ pub const DEFAULT_GUEST_NAME: &str = "zfs-r6-propagation";
 ///  The log folder name a run uses when the command line names none.
 /// Why:
 ///  The operator page starts the driver with `--name zfs-r6-propagation`,
-///  and the default log folder sits under the wrapper package's target
-///  folder.
+///  and the default log folder sits under the wrapper package's target folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,8 +191,7 @@ pub const PULL_ARM_LOG: &str = "host-pull-propagation-arm.log";
 /// What:
 ///  How many times the package's build bound the driver's build gets.
 /// Why:
-///  A fresh extract recompiles workspace crates and one build took over forty
-///  minutes on a loaded host.
+///  A fresh extract recompiles workspace crates and one build took over forty minutes on a loaded host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,8 +289,7 @@ pub fn expected_markers() -> Vec<String> {
 /// What:
 ///  The default log folder beside the wrapper package's target folder.
 /// Why:
-///  The TypeScript driver resolves `../target/propagation-guest-logs` from its
-///  own e2e folder,
+///  The TypeScript driver resolves `../target/propagation-guest-logs` from its own e2e folder,
 ///  which is the same sibling path from this sidecar crate.
 ///
 /// In TS you'd write (pseudocode):

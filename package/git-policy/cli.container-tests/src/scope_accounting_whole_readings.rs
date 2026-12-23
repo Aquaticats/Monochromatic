@@ -2,8 +2,7 @@
 //!  Which parts of one control-group reading were answered,
 //!  and whether a new reading answers every part of the one it would replace.
 //! Why:
-//!  A control group is made file by file and gives its files up one at a time while
-//!  its directory goes;
+//!  A control group is made file by file and gives its files up one at a time while its directory goes;
 //!  a reading taken during that loss must not replace the whole reading before it,
 //!  or a check judged on it would be told no bound of its own failed it.
 //!  The rule is separate from the reader so both the scope reader and the watch use one answer.

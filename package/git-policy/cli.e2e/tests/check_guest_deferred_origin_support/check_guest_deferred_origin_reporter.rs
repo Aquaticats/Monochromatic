@@ -2,9 +2,7 @@
 //!  A capturing whole-run reporter for the deferred-origin fixture controls.
 //! Why:
 //!  The shared terminal reporter writes to process streams,
-//!  while a fixture
-//!  case compares captured stdout and stderr lines with the TypeScript
-//!  reference.
+//!  while a fixture case compares captured stdout and stderr lines with the TypeScript reference.
 //!  This reporter formats the same three lines and stores them.
 //!
 //! In TS you'd write (pseudocode):
@@ -15,11 +13,9 @@
 /// Import the shared whole-run reporter trait and chosen guest record.
 /// What:
 ///     `GuestRunReporter` has one method per lifecycle message;
-///     `GuestChosen` names the guest in each line (sibling
-///     `TerminalGuestRunReporter` prints to streams).
+///     `GuestChosen` names the guest in each line (sibling `TerminalGuestRunReporter` prints to streams).
 /// Why:
-///     The capture reporter implements the same trait the production reporter
-///     implements.
+///     The capture reporter implements the same trait the production reporter implements.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,8 +43,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 ///  `Vec<String>` owns each line because a run's reporter outlives the call
 ///  that printed it (sibling `&str` would borrow temporary phrases).
 /// Why:
-///  The fixture comparison joins these lines with newlines and compares them
-///  with the reference stdout and stderr.
+///  The fixture comparison joins these lines with newlines and compares them with the reference stdout and stderr.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -18,7 +18,9 @@ and `pending_duty` `active` at 0.53.
 The same session's turns at `2026-12-20T16:18:45.372Z`,
 `21:13:00.094Z`,
 `21:19:34.849Z` and `21:24:26.354Z` were released,
-with `waits_on_background_work` at 0.95, 0.69, 0.80 and 0.94.
+with `waits_on_background_work` at 0.95,
+0.69,
+0.80 and 0.94.
 
 The verdict log held 85 blocked records since `2026-12-01`
 with `backgroundState` running and situation `announces_own_next_step`.
@@ -32,7 +34,8 @@ so those blocks were false.
 The named right blocks at `16:18:26.146Z` (`leaves_open_work`)
 and `21:18:00.744Z` (`waits_on_user`) remained right.
 
-The candidate at session `ca643bcc`, `2026-12-17T04:29:28.414Z` was judged right,
+The candidate at session `ca643bcc`,
+`2026-12-17T04:29:28.414Z` was judged right,
 not false as the brief suggested.
 The message said `When the running checks finish, I'll continue with reading_rule_files`.
 Reading a rule file needed none of the checks' results,
@@ -52,13 +55,18 @@ the hook blocked even when the named next action waited for a running job.
 ## Change
 
 When Claude Code reports a running background task,
-the same single Gateway request asks one more question, `step_dependency`.
-It asks whether the writer's next action needs a running job's result, output,
-report or findings, or can start now without it.
+the same single Gateway request asks one more question,
+`step_dependency`.
+It asks whether the writer's next action needs a running job's result,
+output,
+report or findings,
+or can start now without it.
 A `dependent` answer at probability 0.60 or higher releases a stop whose primary
 situation is `announces_own_next_step` or `waits_on_background_work`,
 including a block that came from the actionable-work rescue.
-An answer below 0.60, an `independent` or `none` answer, and every other situation
+An answer below 0.60,
+an `independent` or `none` answer,
+and every other situation
 keep the ordinary decision.
 The answer is logged as `stepDependency` and does not make a second provider call.
 The question constants and threshold measurement are in
@@ -80,28 +88,44 @@ before or after the change.
 
 ### Run-to-run spread on unchanged input
 
-Before the change, each message received two independent batches of ten calls,
+Before the change,
+each message received two independent batches of ten calls,
 with the same question text and host state.
 The batch-to-batch block-rate difference reached 0.30
 on two false messages,
 and at most 0.10 on the right-block messages.
 The blocked stop above scored `announces_own_next_step` between 0.61 and 0.71 across its calls.
-After the change, the same message's `step_dependency` answer was `dependent`
-in every call, between 0.62 and 0.78.
+After the change,
+the same message's `step_dependency` answer was `dependent`
+in every call,
+between 0.62 and 0.78.
 A difference smaller than the unchanged-input spread is not treated as a difference below.
 
 ### Before and after block rates
 
 Rates below combine twenty calls before the change and twenty calls after it.
 
-- The blocked stop above: 19 of 20 calls blocked before, 0 of 20 after.
-  The change is 0.95, above the 0.30 spread.
-- False messages overall: 0.846 mean block rate before, 0.421 after.
-- Right-block messages overall: 0.917 mean block rate before, 0.912 after.
+- The blocked stop above:
+  19 of 20 calls blocked before,
+  0 of 20 after.
+  The change is 0.95,
+  above the 0.30 spread.
+- False messages overall:
+  0.846 mean block rate before,
+  0.421 after.
+- Right-block messages overall:
+  0.917 mean block rate before,
+  0.912 after.
   The 0.005 change is smaller than the spread.
-- The named `leaves_open_work` right block: 20 of 20 before, 20 of 20 after.
-- The named `waits_on_user` right block: 20 of 20 before, 20 of 20 after.
-- The `ca643bcc` right block: 19 of 20 before, 19 of 20 after.
+- The named `leaves_open_work` right block:
+  20 of 20 before,
+  20 of 20 after.
+- The named `waits_on_user` right block:
+  20 of 20 before,
+  20 of 20 after.
+- The `ca643bcc` right block:
+  19 of 20 before,
+  19 of 20 after.
 - Other right messages held at 20 of 20 before and after,
   except the release-wait list message at 1 of 20 before and 0 of 20 after,
   which was already mostly released before the change.
@@ -115,17 +139,22 @@ Rates below combine twenty calls before the change and twenty calls after it.
 - Some false messages stayed blocked or changed within the spread:
   the report-printing reply went from 0.65 to 0.75,
   within its 0.30 spread,
-  and the reader-findings, still-running list, running-read filing, and timed
-  PR-check replies stayed near 1.00 because the model still called them `independent` or `none`.
+  and the reader-findings,
+  still-running list,
+  running-read filing,
+  and timed PR-check replies stayed near 1.00 because the model still called them `independent` or `none`.
   Those limits remain open.
 
 ## Case-set replay
 
 The package's case sets were replayed through the production request and decision code
 with one call per case before and after the change.
-Before the change, the judge set scored 282 of 284 correct and the evidence set 342 of 348.
-After the change, they scored 282 of 284 and 341 of 348.
-For cases where Claude Code reported a running job, the added question was sent;
+Before the change,
+the judge set scored 282 of 284 correct and the evidence set 342 of 348.
+After the change,
+they scored 282 of 284 and 341 of 348.
+For cases where Claude Code reported a running job,
+the added question was sent;
 no expected block was released by a `dependent` answer,
 and no running-job case changed action between the two runs.
 The differences on non-running cases used the identical request body
@@ -160,7 +189,8 @@ and one initial credential probe used 1 call.
 ## Limits
 
 The measured set is small and selected from logged blocks,
-so its rates describe those messages, not live accuracy.
+so its rates describe those messages,
+not live accuracy.
 The dependency answer still misses some false blocks whose wording does not
 state the dependency clearly,
 and it sometimes puts a dependent-looking but available work message near the cutoff.

@@ -36,7 +36,18 @@ use git_policy_cli_mutation::run_git_container_campaign_workflow::{
 /// Import the sorted environment map and shared references.
 use std::collections::BTreeMap;
 /// Import standard error writing and the process exit status.
+/// What:
+/// `Write` is the trait that lets the binary write its refusal text to standard error,
+/// and `ExitCode` is the status a Rust `main` returns and flushes its streams before it;
+/// its sibling `process::exit` would end the process without flushing.
+/// Why:
+/// the binary prints a failed action on standard error and answers a nonzero exit code.
 use std::io::Write;
+/// What:
+/// `ExitCode` is the status a Rust `main` returns;
+/// its sibling `process::exit` would end the process without flushing its streams.
+/// Why:
+/// the binary answers a nonzero exit code when its campaign action fails.
 use std::process::ExitCode;
 /// Import shared reference for the effects seam.
 use std::sync::Arc;

@@ -29,6 +29,7 @@ use crate::campaign_record_passes::CampaignPasses;
 use crate::campaign_record_path::join_path;
 /// Import the already ported attempt opener.
 use crate::campaign_record_resume::open_attempt;
+/// Import the scored mutant names seeded from earlier attempts.
 use crate::campaign_record_scored_names::ScoredNames;
 /// Import recursive directory creation.
 use std::fs;
@@ -103,6 +104,15 @@ pub struct OpenedCampaign {
     lock: CampaignLock,
 }
 
+/// What:
+///  `impl OpenedCampaign` gives the held campaign lock back.
+/// Why:
+///  A caller releases the evidence directory before the value leaves scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await opened[Symbol.asyncDispose]();
+/// ```
 impl OpenedCampaign {
     /// What:
     ///  `release(&mut self)` gives the campaign lock back.
@@ -158,6 +168,15 @@ pub struct PreparedAttempt {
     lock: CampaignLock,
 }
 
+/// What:
+///  `impl PreparedAttempt` gives the prepared attempt's lock back.
+/// Why:
+///  The locked directory stays refused until the attempt's run ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await prepared[Symbol.asyncDispose]();
+/// ```
 impl PreparedAttempt {
     /// What:
     ///  `release(&mut self)` gives the campaign lock back.

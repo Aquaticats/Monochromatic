@@ -4,10 +4,9 @@
 //!  one ZFS binding recipe step,
 //!  and the checkout snapshot pushed into the guest.
 //! Why:
-//!  The TypeScript module `mvm-guest-host-command.ts` gives every driver one
-//!  host command shape, one recipe step wrapper and one snapshot push.
-//!  The command runner is injected so tests replay answers while production
-//!  uses the shared supervisor.
+//!  The TypeScript module `mvm-guest-host-command.ts` gives every driver one host command shape,
+//!  one recipe step wrapper and one snapshot push.
+//!  The command runner is injected so tests replay answers while production uses the shared supervisor.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,34 +15,22 @@
 //! await pushWorktreeSnapshot({ chosen });
 //! ```
 
-// Import the runner seam and the bounded step helpers.
-// Why: Host commands and recipe steps all run through the same injectable runner.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { runRequiredStepCommand, runVisibleStepCommand } from './mvm-guest-step-command.ts';
-// ```
+/// Import the injectable runner trait:
+/// host commands,
+/// recipe steps and the snapshot push all run through it.
 use crate::guest_execution_program_runner::ProgramRunner;
 
-// Import the step helper functions over the runner.
-// Why: They build the typed requests and preserve the captured refusals.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { runRequiredStepCommand } from './mvm-guest-step-command.ts';
-// ```
+/// Import the two step helpers:
+/// one refuses on a nonzero exit,
+/// the other only records the outcome.
 use crate::guest_execution_step_commands::{
     run_required_step_command,
     run_visible_step_command,
 };
 
-// Import the recipe request builders and failure sentence.
-// Why: The recipe's argument order and refusal wording are already captured.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { guestRecipePath, recipeStepRequest, recipeWords, recipeFailure } from './mvm-guest-recipe-step.ts';
-// ```
+/// Import the recipe path,
+/// argument words,
+/// request builder and failure sentence so one recipe step is built the captured way.
 use crate::guest_options_recipe_step::{
     guest_recipe_argument_words_for,
     guest_recipe_path,
@@ -51,79 +38,41 @@ use crate::guest_options_recipe_step::{
     recipe_step_request_for_chosen,
 };
 
-// Import the backend record, guest facts and log-folder models.
-// Why: They are the existing typed models every host helper reads.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestBackend } from './mvm-guest-backend.ts';
-// import type { GuestFacts, GuestLogFolder } from './mvm-guest-guest-facts.ts';
-// ```
+/// Import the backend record:
+/// a recipe step names the backend it prepares for.
 use crate::guest_options_backend::GuestBackend;
+/// Import the guest facts and log folder records each host helper reads its guest name,
+/// timeout and log directory from.
 use crate::guest_options_guest_facts::{
     GuestFacts,
     GuestLogFolder,
 };
 
-// Import the bounds each host command uses.
-// Why: A logged step has one bound and a recipe step has its own longer bound.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { HOST_COMMAND_TIMEOUT_MS, RECIPE_STEP_TIMEOUT_MS } from './mvm-guest-bounds.ts';
-// ```
+/// Import the two captured bounds:
+/// a logged host command's bound and a recipe step's longer one.
 use crate::guest_options_bounds::{
     HOST_COMMAND_TIMEOUT_MS,
     RECIPE_STEP_TIMEOUT_MS,
 };
 
-// Import the quiet request and step request models.
-// Why: They are the typed commands the runner accepts.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestQuietCommandRequest, GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
-// ```
+/// Import the quiet and logged step request records the runner accepts.
 use crate::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
 
-// Import the guest driver refusal type.
-// Why: A failed required step or recipe step returns that refusal.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// throw new GuestDriverError(message);
-// ```
+/// Import the guest driver refusal type a failed required or recipe step answers with.
 use crate::guest_script_refusal::GuestScriptRefusal;
 
-// Import the Node-compatible log path join.
-// Why: Log names are joined with the captured POSIX rules.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { join } from 'node:path';
-// ```
+/// Import the POSIX path join so log names are joined the captured way.
 use crate::guest_script_host_paths::join_posix;
 
-// Import the existing snapshot entry list and tree copy helper.
-// Why: The snapshot list is owned by the snapshot module and must not be repeated here.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { copyWrapperSnapshot } from './native-wrapper-snapshot.ts';
-// ```
+/// Import the tree copy helper and the wrapper snapshot entry list the snapshot push does not repeat.
 use crate::fuzz_options_copy_entry::copy_tree;
+/// Import the wrapper snapshot entry list so the snapshot push copies the one captured list and never repeats it here.
 use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
 
-// Import filesystem removal, creation and permissions.
-// Why: The snapshot folder is replaced and given its owner-only mode.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { mkdir, rm } from 'node:fs/promises';
-// ```
+/// Import the filesystem calls that replace the snapshot folder and its owner-only mode.
 use std::fs::{
     Permissions,
     create_dir_all,
@@ -133,22 +82,12 @@ use std::fs::{
     symlink_metadata,
 };
 
-// Import the Unix permission mode constructor.
-// Why: The snapshot folder mode is set explicitly, independent of the umask.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// mkdir(context, { recursive: true, mode: FOLDER_MODE });
-// ```
+/// Import the permission-mode constructor so the snapshot folder mode is set independent of the umask.
 use std::os::unix::fs::PermissionsExt;
 
-// Import `Path` and `PathBuf` for the snapshot folders.
-// Why: The snapshot list and copy helper operate on filesystem paths.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { join } from 'node:path';
-// ```
+/// Import both path types:
+/// the borrowed path reads a snapshot entry's metadata,
+/// while the owned path builds the snapshot folders.
 use std::path::{
     Path,
     PathBuf,
@@ -225,7 +164,8 @@ pub fn recipe<Runner: ProgramRunner>(
     return Ok(());
 }
 
-/// Remove an old snapshot folder or file, ignoring an absent path.
+/// Remove an old snapshot folder or file,
+/// ignoring an absent path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,7 +228,8 @@ fn copy_the_wrapper_snapshot(
     return Ok(());
 }
 
-/// Push this checkout into a guest as one archive, ready for the guest to build.
+/// Push this checkout into a guest as one archive,
+/// ready for the guest to build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

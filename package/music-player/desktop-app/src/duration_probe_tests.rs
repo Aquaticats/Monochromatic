@@ -17,8 +17,10 @@ fn fixture(name: &str) -> PathBuf {
         .join(name);
 }
 
-/// What: Check the popup's stream information against the playback decoder.
-/// Why: A file can have a different channel layout from the audio device.
+/// What:
+/// Check the popup's stream information against the playback decoder.
+/// Why:
+/// A file can have a different channel layout from the audio device.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

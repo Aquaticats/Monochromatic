@@ -24,6 +24,10 @@ use crate::concurrent_catalog_scenario_outcome::{
     ALL_COMMITS_SUCCEED_NAME,
     all_succeeded,
 };
+/// What:
+/// `Expectations` is the named expectation list a workload answers.
+/// Why:
+/// the checker below judges a run and returns its expectations in this list.
 use crate::concurrent_catalog_scenario_types::Expectations;
 
 /// Import the ledger and attempt records.
@@ -38,6 +42,10 @@ use crate::concurrent_catalog_scenario_types::Expectations;
 /// import type { AttemptRecord, WorkloadLedger } from './ledger-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+/// `AttemptMode` names how an attempt selected its content and `AttemptRecord` is the ledger's record of one finished attempt.
+/// Why:
+/// the checker reads the recorded attempts and their modes to reach its verdict.
 use crate::concurrent_report_ledger_model::{
     AttemptMode,
     AttemptRecord,
@@ -68,8 +76,21 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import { settleServiceWork } from './service-settle-fixture.ts';
 /// ```
 use crate::concurrent_worker_attempt_launch::start_attempt;
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit.
+/// Why:
+/// the checker's scenarios launch worker commits through this boundary.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads.
+/// Why:
+/// the checker reads worktree,
+/// branch and environments through it.
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
+/// What:
+/// `settle_service_work` waits until a repository's outstanding service work has settled.
+/// Why:
+/// the checker waits for settlement after each scenario before it judges the ledger.
 use crate::scenario_claim_settlement::settle_service_work;
 
 /// Import the worktree writer.
@@ -97,6 +118,10 @@ use crate::concurrent_worker_worktree::write_worktree;
 /// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
 use crate::seeded_random::SeededRandom;
+/// What:
+/// `synthesize_text` builds deterministic file bytes from a seeded source.
+/// Why:
+/// the checker's scenario files carry synthesized bytes sized from the case.
 use crate::trace_replay_content::synthesize_text;
 
 /// Import the real-Git checked command helper.

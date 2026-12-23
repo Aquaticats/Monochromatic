@@ -24,8 +24,7 @@
 use crate::commit_invariants_observation::ExpectationObservation;
 /// Import the scenario expectation helpers.
 /// What:
-///     `ALL_COMMITS_SUCCEED_NAME` names the success expectation and
-///     `all_succeeded` builds it from attempt records.
+///     `ALL_COMMITS_SUCCEED_NAME` names the success expectation and `all_succeeded` builds it from attempt records.
 /// Why:
 ///     Both baseline workloads require every attempt to exit zero.
 ///
@@ -52,8 +51,7 @@ use crate::concurrent_catalog_scenario_outcome::{
 use crate::concurrent_report_ledger::WorkloadLedger;
 /// Import the attempt mode enum and finished attempt record.
 /// What:
-///     `AttemptMode` selects explicit or index commit arguments and
-///     `AttemptRecord` is the finished ledger attempt.
+///     `AttemptMode` selects explicit or index commit arguments and `AttemptRecord` is the finished ledger attempt.
 /// Why:
 ///     The explicit baseline starts three explicit attempts and the index baseline one index attempt.
 ///
@@ -109,8 +107,7 @@ use crate::concurrent_worker_worktree::{
 /// Import the attempt launcher and wrapper command helper.
 /// What:
 ///     `start_attempt` launches one commit attempt,
-///     `StartedAttempt::finish` records it in the ledger and
-///     `run_wrapper` runs one auxiliary wrapper command.
+///     `StartedAttempt::finish` records it in the ledger and `run_wrapper` runs one auxiliary wrapper command.
 /// Why:
 ///     Baseline workloads perform their commits and staging through the worker boundary.
 ///

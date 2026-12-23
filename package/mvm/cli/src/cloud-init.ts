@@ -3,6 +3,7 @@ import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  templateBootcmd,
   templateRuncmd,
   vmAutologin,
 } from './cloud-init-init-systems.ts';
@@ -139,9 +140,15 @@ export function templateUserData(
     machineTraces,
     name,
   }: {
-    readonly devTools?: { readonly script: string; readonly scriptPath: string };
+    readonly devTools?: {
+      readonly script: string;
+      readonly scriptPath: string
+    };
     readonly guest: GuestConfig;
-    readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
+    readonly machineTraces?: {
+      readonly script: string;
+      readonly scriptPath: string
+    };
     readonly name: string;
   },
 ): string {
@@ -157,7 +164,7 @@ users:
     shell: ${linux.shell}
 packages:
   - qemu-guest-agent
-${templateRuncmd({
+${templateBootcmd({ initSystem: linux.initSystem, },)}${templateRuncmd({
     ...(devTools === undefined ? {} : { devTools, }),
     guestAgentIsSelinuxConfined: linux.guestAgentIsSelinuxConfined === true,
     initSystem: linux.initSystem,
@@ -209,9 +216,15 @@ export async function createSeedIso({
   template = false,
   vmDir,
 }: {
-  readonly devTools?: { readonly script: string; readonly scriptPath: string };
+  readonly devTools?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
   readonly guest: GuestConfig;
-  readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
+  readonly machineTraces?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
   readonly name: string;
   readonly sharedMount?: boolean;
   readonly template?: boolean;

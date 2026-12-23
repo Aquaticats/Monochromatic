@@ -222,7 +222,8 @@ pub fn print_source_folder_report<R: MoveReportView>(
     return Ok(());
 }
 
-/// Prints the split indexes, removed paths and target folders of a dry run.
+/// Prints the split indexes,
+/// removed paths and target folders of a dry run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

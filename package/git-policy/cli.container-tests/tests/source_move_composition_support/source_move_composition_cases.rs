@@ -2,7 +2,8 @@
 //!  Runs one captured source-move-composition case and compares its normalized outcome.
 //! Why:
 //!  Every captured case exercises a real Git fixture under a sterile HOME and runtime directory,
-//!  with the production formatter, Git and check implementations.
+//!  with the production formatter,
+//!  Git and check implementations.
 
 /// Import collections for the sterile environment map and block map.
 use std::collections::BTreeMap;

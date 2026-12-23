@@ -96,24 +96,30 @@ export function gitBuildLinesOf(pins: DevToolsRecipePins,): readonly string[] {
    */
   const sourceFolder = releaseFolderOf({
     base: '/root/git',
-    release: pins.git.release,
+    release: pins.git
+      .release,
   },);
   /**
    Make arguments shared by build and install.
    */
   const makeWords = `make --jobs="$(nproc)" prefix=${DEV_TOOLS_GIT_PREFIX} NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1`;
   return [
-    `echo ${quotedWord(`mvm dev tools: building git ${pins.git.release}`,)}`,
+    `echo ${quotedWord(`mvm dev tools: building git ${pins.git
+      .release}`,)}`,
     `rm --recursive --force ${sourceFolder}`,
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.git.url}`,
-    `printf '%s  %s\\n' ${pins.git.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
+    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.git
+      .url}`,
+    `printf '%s  %s\\n' ${pins.git
+      .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
     `tar --extract --xz --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory /root`,
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
     `( cd ${sourceFolder} && ${makeWords} all && ${makeWords} install )`,
     `rm --recursive --force ${sourceFolder}`,
     'mkdir --parents /usr/local/share/man',
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.gitManpages.url}`,
-    `printf '%s  %s\\n' ${pins.gitManpages.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
+    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.gitManpages
+      .url}`,
+    `printf '%s  %s\\n' ${pins.gitManpages
+      .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
     `tar --extract --xz --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory /usr/local/share/man`,
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
   ];
@@ -137,13 +143,17 @@ export function gitLfsLinesOf(pins: DevToolsRecipePins,): readonly string[] {
    */
   const sourceFolder = releaseFolderOf({
     base: '/root/git-lfs',
-    release: pins.gitLfs.release,
+    release: pins.gitLfs
+      .release,
   },);
   return [
-    `echo ${quotedWord(`mvm dev tools: installing git-lfs ${pins.gitLfs.release}`,)}`,
+    `echo ${quotedWord(`mvm dev tools: installing git-lfs ${pins.gitLfs
+      .release}`,)}`,
     `rm --recursive --force ${sourceFolder}`,
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.gitLfs.url}`,
-    `printf '%s  %s\\n' ${pins.gitLfs.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
+    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.gitLfs
+      .url}`,
+    `printf '%s  %s\\n' ${pins.gitLfs
+      .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
     `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory /root`,
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
     `mkdir --parents ${DEV_TOOLS_GIT_LFS_PREFIX}`,
@@ -170,17 +180,21 @@ export function opensshBuildLinesOf(pins: DevToolsRecipePins,): readonly string[
    */
   const sourceFolder = releaseFolderOf({
     base: '/root/openssh',
-    release: pins.openssh.release,
+    release: pins.openssh
+      .release,
   },);
   /**
    Privilege separation directory inside the prefix.
    */
   const privsep = `${DEV_TOOLS_OPENSSH_PREFIX}/var/empty`;
   return [
-    `echo ${quotedWord(`mvm dev tools: building OpenSSH ${pins.openssh.release}`,)}`,
+    `echo ${quotedWord(`mvm dev tools: building OpenSSH ${pins.openssh
+      .release}`,)}`,
     `rm --recursive --force ${sourceFolder}`,
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.openssh.url}`,
-    `printf '%s  %s\\n' ${pins.openssh.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
+    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.openssh
+      .url}`,
+    `printf '%s  %s\\n' ${pins.openssh
+      .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
     `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory /root`,
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
     `( cd ${sourceFolder} && ./configure --prefix=${DEV_TOOLS_OPENSSH_PREFIX} --with-privsep-path=${privsep} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth && make --jobs="$(nproc)" && make install-nokeys )`,
@@ -205,21 +219,29 @@ export function rustLinesOf(pins: DevToolsRecipePins,): readonly string[] {
   /**
    Toolchain components as repeated `--component` flags.
    */
-  const componentFlags = pins.rust.components
+  const componentFlags = pins.rust
+    .components
     .map(function componentFlag(component: string,): string {
       return ` --component ${quotedWord(component,)}`;
     },)
     .join('',);
   return [
-    `echo ${quotedWord(`mvm dev tools: installing rustup ${pins.rustupInit.release}`,)}`,
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_RUSTUP_INIT_PATH} ${pins.rustupInit.url}`,
-    String.raw`printf '%s  %s\n' ${pins.rustupInit.sha256} ${DEV_TOOLS_RUSTUP_INIT_PATH} | sha256sum --check --strict -`,
+    `echo ${quotedWord(`mvm dev tools: installing rustup ${pins.rustupInit
+      .release}`,)}`,
+    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_RUSTUP_INIT_PATH} ${pins.rustupInit
+      .url}`,
+    String.raw`printf '%s  %s\n' ${pins.rustupInit
+      .sha256} ${DEV_TOOLS_RUSTUP_INIT_PATH} | sha256sum --check --strict -`,
     `chmod 0755 ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
-    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_INIT_PATH} --yes --profile minimal --default-toolchain ${quotedWord(pins.rust.release,)} --no-modify-path`,
+    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_INIT_PATH} --yes --profile minimal --default-toolchain ${quotedWord(pins.rust
+      .release,)} --no-modify-path`,
     `rm --force ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
-    `echo ${quotedWord(`mvm dev tools: installing Rust ${pins.rust.release}`,)}`,
-    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup toolchain install ${quotedWord(pins.rust.release,)} --profile minimal${componentFlags} --no-self-update`,
-    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup default ${quotedWord(pins.rust.release,)} >/dev/null`,
+    `echo ${quotedWord(`mvm dev tools: installing Rust ${pins.rust
+      .release}`,)}`,
+    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup toolchain install ${quotedWord(pins.rust
+      .release,)} --profile minimal${componentFlags} --no-self-update`,
+    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup default ${quotedWord(pins.rust
+      .release,)} >/dev/null`,
   ];
 }
 
@@ -240,7 +262,8 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
   /**
    Toolchain's own executable folder.
    */
-  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust.release}-x86_64-unknown-linux-gnu/bin`;
+  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust
+    .release}-x86_64-unknown-linux-gnu/bin`;
   return [
     'mkdir --parents /usr/local/bin /usr/local/sbin /usr/local/lib/podman',
     'link_tool() {',
@@ -370,17 +393,28 @@ export function manifestLinesOf(pins: DevToolsRecipePins,): readonly string[] {
   return [
     '{',
     String.raw`  printf '%s\n' 'digest=${DEV_TOOLS_DIGEST_PLACEHOLDER}'`,
-    String.raw`  printf '%s\n' ${quotedWord(`node=${pins.node.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pnpm=${pins.pnpm.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pants=${pins.pants.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`monochromatic-lint=${pins.linter.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`cargo-nextest=${pins.nextest.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rust=${pins.rust.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rustup-init=${pins.rustupInit.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`podman=${pins.podman.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git=${pins.git.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git-lfs=${pins.gitLfs.release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`openssh=${pins.openssh.release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`node=${pins.node
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`pnpm=${pins.pnpm
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`pants=${pins.pants
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`monochromatic-lint=${pins.linter
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`cargo-nextest=${pins.nextest
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`rust=${pins.rust
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`rustup-init=${pins.rustupInit
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`podman=${pins.podman
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`git=${pins.git
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`git-lfs=${pins.gitLfs
+      .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`openssh=${pins.openssh
+      .release}`,)}`,
     String.raw`  printf '%s\n' ${quotedWord(`packages=${DEV_TOOLS_PACKAGES.join(' ',)}`,)}`,
     `} > ${DEV_TOOLS_MANIFEST_PATH}`,
     `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,

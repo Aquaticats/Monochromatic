@@ -5,8 +5,7 @@
 //!  shared folder,
 //!  answers,
 //!  call record and fixed `PATH` of inert native stand-ins,
-//!  and the workspace can drive either the reusable library entry or the
-//!  actual binary.
+//!  and the workspace can drive either the reusable library entry or the actual binary.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,11 +32,9 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the reusable driver entry point.
 /// What:
-///     `run_driver` is the same function the runnable binary calls after
-///     clap collects its raw words.
+///     `run_driver` is the same function the runnable binary calls after clap collects its raw words.
 /// Why:
-///     Case replay tests the whole driver body with a disposable package tree
-///     without copying the checkout's sources.
+///     Case replay tests the whole driver body with a disposable package tree without copying the checkout's sources.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,8 +97,7 @@ use std::path::{
 
 /// Import the JSON value type for the case input.
 /// What:
-///     `Value` carries the captured input object and its answers and shared
-///     files.
+///     `Value` carries the captured input object and its answers and shared files.
 /// Why:
 ///     The materializer reads every case directly from the committed corpus.
 ///
@@ -113,8 +109,7 @@ use serde_json::Value;
 
 /// Import the temporary directory builder.
 /// What:
-///     `TempDir` owns a disposable folder under the build directory and
-///     removes it when dropped,
+///     `TempDir` owns a disposable folder under the build directory and removes it when dropped,
 ///     and `Builder::tempdir_in` creates it there rather than under `/tmp`.
 /// Why:
 ///     Repository rules keep scratch inside the build directory.
@@ -130,8 +125,7 @@ use tempfile::TempDir;
 ///  files,
 ///  arguments and controlled environment.
 /// Why:
-///  Both the library replay and the binary caller test start from the same
-///  materialized case.
+///  Both the library replay and the binary caller test start from the same materialized case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,8 +178,7 @@ pub struct CaseWorkspace {
     ///  Both entries read `MVM_BACKEND`,
     ///  `CHECK_HOME`,
     ///  `HOME`,
-    ///  `PATH` and the
-    ///  stand-in files from this one controlled record.
+    ///  `PATH` and the stand-in files from this one controlled record.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -216,8 +209,7 @@ pub struct CaseWorkspace {
     /// What:
     ///  The disposable package-shaped tree the snapshot push copies.
     /// Why:
-    ///  The run step copies snapshot entries from this tree instead of the
-    ///  checkout's 50 MiB sources.
+    ///  The run step copies snapshot entries from this tree instead of the checkout's 50 MiB sources.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -245,8 +237,7 @@ fn materialize_word(
 /// What:
 ///  Write one shared-folder input file with an explicit mode.
 /// Why:
-///  The case's shared files are fixture inputs and never inherit the process
-///  umask.
+///  The case's shared files are fixture inputs and never inherit the process umask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -428,8 +419,7 @@ pub fn workspace_from_case(case: &Value) -> CaseWorkspace {
 ///  A reporter that records the whole-run lifecycle lines in memory.
 /// Why:
 ///  Library tests compare the exact kept,
-///  no-destroyed-guest and destruction-also-failed lines without touching the
-///  process's real streams.
+///  no-destroyed-guest and destruction-also-failed lines without touching the process's real streams.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

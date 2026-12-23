@@ -31,6 +31,7 @@ use crate::remote_branch_cleanup::{
 };
 /// Import the backend resolution and backend record.
 use crate::guest_options_backend::GuestBackend;
+/// Import the backend resolver that turns the run's backend word and environment into the backend record the rented steps read.
 use crate::guest_options_backend_resolution::resolve_guest_backend;
 /// Import the branch steps before machines run.
 use crate::remote_branch_branching::{
@@ -70,6 +71,8 @@ use crate::remote_branch_worktree::{
 use crate::release_smoke_paths::resolve_path;
 /// Import filesystem path helpers.
 use std::path::Path;
+/// Import the owned path type the settings path,
+/// the made worktree path and the log paths the branch check keeps are built as.
 use std::path::PathBuf;
 
 /// Folders below a worktree where the rented tasks and this check keep logs.

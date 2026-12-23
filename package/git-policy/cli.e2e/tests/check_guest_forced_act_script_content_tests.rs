@@ -1,14 +1,11 @@
 //! Source guard holding the arm scripts to the pushed-binary facts.
 //!
 //! What:
-//!  Checks the libtest helper's declared paths and both arm script sources
-//!  against the pushed binary launch,
+//!  Checks the libtest helper's declared paths and both arm script sources against the pushed binary launch,
 //!  archive unpack,
-//!  SKIPPED refusal and
-//!  marker greps.
+//!  SKIPPED refusal and marker greps.
 //! Why:
-//!  A script that compiles in the guest or drops a refusal passes a run no arm
-//!  performed.
+//!  A script that compiles in the guest or drops a refusal passes a run no arm performed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

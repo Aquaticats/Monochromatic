@@ -59,6 +59,8 @@ mod the_parts_step;
 /// The install of every selected tool,
 /// and the steps that follow it.
 mod the_sync_itself;
+/// The recovery of a killed install and the newest-only rule applied to an older repository tool.
+mod recovering_a_killed_install;
 /// What one sync did,
 /// the warning for a replaced version,
 /// and the sentence for a version a killed install left unfinished,

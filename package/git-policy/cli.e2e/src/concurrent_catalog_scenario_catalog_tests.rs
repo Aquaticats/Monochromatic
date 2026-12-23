@@ -1,5 +1,7 @@
 //! What:
-//!  Captured-fixture controls for the real catalog, validation, selection and skip matrix.
+//!  Captured-fixture controls for the real catalog,
+//!  validation,
+//!  selection and skip matrix.
 //! Why:
 //!  Catalog metadata and Git constraints must match the TypeScript oracle and saved reports.
 //!

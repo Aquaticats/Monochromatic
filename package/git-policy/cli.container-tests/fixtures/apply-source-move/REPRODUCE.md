@@ -1,7 +1,6 @@
 # Reproducing the apply source move command fixtures
 
-The capture ran from the repository root at source commit
-`b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
+The capture ran from the repository root at source commit `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
 A Node process started each live TypeScript command against two separate disposable copies of a base fixture
 under `${HOME}/temp/agent`,
 with a temporary Node stand-in `git` first on `PATH`,

@@ -41,6 +41,18 @@ use std::collections::BTreeMap;
 /// process.cwd(); process.exitCode;
 /// ```
 use std::path::PathBuf;
+/// Import the process status type.
+///
+/// What:
+///     `ExitCode` is the status a program returns from `main`;
+///     its sibling `std::process::exit` ends the process at once and skips destructors.
+/// Why:
+///     `main` answers the image command's own status as the process status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = status;
+/// ```
 use std::process::ExitCode;
 
 /// Import the actions request and callable runner.

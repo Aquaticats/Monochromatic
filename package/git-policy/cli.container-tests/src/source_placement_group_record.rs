@@ -2,8 +2,7 @@
 //!  Pure records of the group file the placement reading consumes.
 //! Why:
 //!  The target-folder path rules read each shelf's kind,
-//!  each library's lift state and each row's
-//!  `stands_under` and `what_it_holds` sentences.
+//!  each library's lift state and each row's `stands_under` and `what_it_holds` sentences.
 //!  Reading and validating the group file is owned by the group-record module,
 //!  so this file carries only the record shapes the placement cycle takes as input.
 //!  Captured from `the-group-of-each-target-folder-what-the-record-holds.ts`.

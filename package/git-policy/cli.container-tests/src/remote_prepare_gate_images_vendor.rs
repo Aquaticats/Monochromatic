@@ -1,8 +1,7 @@
 //! What:
 //!  Vendor the locked Cargo dependencies into a build context and write the offline mapping.
 //! Why:
-//!  The gate image has no network and reads registry sources from `/work/vendor` through
-//!  `.cargo/config.toml`.
+//!  The gate image has no network and reads registry sources from `/work/vendor` through `.cargo/config.toml`.
 //!  Captured from `package/git-policy/cli/bin/native-scanner-snapshot.ts`.
 //!
 //! In TS you'd write (pseudocode):

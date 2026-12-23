@@ -48,11 +48,13 @@ pub enum SplitScanAndLinterRoundsError {
     /// ```ts
     /// { name: 'Error', code: 'EACCES', path: string, message: string }
     /// ```
-    Read(SplitPlacementInputsError),
+    Read(
+        /// The refusal naming the path and I/O kind of the failed read.
+        SplitPlacementInputsError,
+    ),
     /// What:
     ///  The linter command could not start,
-    ///  ended at its deadline or ran out of
-    ///  capture room.
+    ///  ended at its deadline or ran out of capture room.
     /// Why:
     ///  The shared process supervisor reports those as its typed command error,
     ///  which round two propagates rather than turning into a reading.
@@ -61,9 +63,14 @@ pub enum SplitScanAndLinterRoundsError {
     /// ```ts
     /// throw new NativeVerificationError(message);
     /// ```
-    Command(BaseImageCommandError),
+    Command(
+        /// The refusal naming the linter command that could not start or finish.
+        BaseImageCommandError,
+    ),
 }
 
+/// The inherent methods that name,
+/// print and describe the refusal.
 impl SplitScanAndLinterRoundsError {
     /// What:
     ///  The stable TypeScript error class name of this refusal.
@@ -85,8 +92,7 @@ impl SplitScanAndLinterRoundsError {
     /// What:
     ///  The diagnostic sentence of this refusal.
     /// Why:
-    ///  Tests and printed lines compare the sentence without matching private
-    ///  fields.
+    ///  Tests and printed lines compare the sentence without matching private fields.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -103,8 +109,7 @@ impl SplitScanAndLinterRoundsError {
     ///  The Node error code of a failed read,
     ///  when this refusal has one.
     /// Why:
-    ///  The corpus records the stable code beside the normalized operating
-    ///  system sentence.
+    ///  The corpus records the stable code beside the normalized operating system sentence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -160,8 +165,7 @@ impl SplitScanAndLinterRoundsError {
     ///  The I/O kind of a failed read,
     ///  when this refusal has one.
     /// Why:
-    ///  Callers can treat a missing file apart from a permission failure
-    ///  without reading `Display` text.
+    ///  Callers can treat a missing file apart from a permission failure without reading `Display` text.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

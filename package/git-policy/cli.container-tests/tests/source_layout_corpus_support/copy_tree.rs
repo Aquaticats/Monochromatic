@@ -5,7 +5,8 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-/// Copy one fixture tree, stripping the `.fixture` suffix from sample sources.
+/// Copy one fixture tree,
+/// stripping the `.fixture` suffix from sample sources.
 pub fn copy_fixture_tree(
     from: &Path,
     to: &Path,

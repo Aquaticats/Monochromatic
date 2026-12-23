@@ -1,10 +1,8 @@
 # Reproducing the split library code uses fixtures
 
-The capture ran from the repository root at source commit
-`66113721af6f77512e14ffd87a215a8da8c31e95`.
+The capture ran from the repository root at source commit `66113721af6f77512e14ffd87a215a8da8c31e95`.
 A Node process imported the three live TypeScript modules and wrote every case into fresh
-disposable output directories under
-`${HOME}/temp/agent/port-split-library-code-uses-for-git-6360-scratch`.
+disposable output directories under `${HOME}/temp/agent/port-split-library-code-uses-for-git-6360-scratch`.
 The capture ran twice into two separate output directories.
 `diff -r` reported no difference.
 

@@ -1,9 +1,7 @@
 //! What:
-//!  The Rust port compared against the committed split library source rounds
-//!  corpus.
+//!  The Rust port compared against the committed split library source rounds corpus.
 //! Why:
-//!  The corpus was captured from the live TypeScript implementation before the
-//!  Rust port,
+//!  The corpus was captured from the live TypeScript implementation before the Rust port,
 //!  and every named round test and captured rejection path runs here.
 //!
 //! In TS you'd write (pseudocode):

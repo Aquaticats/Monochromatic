@@ -32,7 +32,7 @@ pub enum StandardInput {
     /// Connect `/dev/null`.
     Null,
     /// Write these bytes into an anonymous file and connect it.
-    Bytes(Vec<u8>),
+    Bytes(/** Exact bytes copied into the anonymous input file. */ Vec<u8>),
 }
 
 /// What:

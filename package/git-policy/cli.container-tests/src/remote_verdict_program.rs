@@ -1,14 +1,25 @@
-//! The gate's own run on a rented machine: PID-namespace controls, base
-//! image, compile inside the test image, suite, and Clippy, each with a step
-//! line, ending zero only when every step passed.
+//! The gate's own run on a rented machine:
+//! PID-namespace controls,
+//! base image,
+//! compile inside the test image,
+//! suite,
+//! and Clippy,
+//! each with a step line,
+//! ending zero only when every step passed.
 
+/// Import the borrowed and owned path siblings:
+/// `Path` reads the crate and scratch bases,
+/// while `PathBuf` owns the scratch folders the run makes.
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// Import the console trait the program prints its stage lines through.
 use crate::remote_verdict_console::RemoteGateConsole;
+/// Import the gate's refusal type the program answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the argument and identity builders the program passes to podman.
 use crate::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
     fixture_root_arguments,
@@ -16,10 +27,12 @@ use crate::remote_verdict_program_bounds::{
     gate_image_tag_of,
     gate_run_id_of,
 };
+/// Import the scratch root path and test image repository name the program uses.
 use crate::remote_verdict_script_constants::{
     GATE_SCRATCH_ROOT_PATH,
     NATIVE_TEST_IMAGE_REPOSITORY,
 };
+/// Import the program operations trait and its answer records that every step runs through.
 use crate::remote_verdict_program_operations::{
     BuiltImage,
     ClippyToolchain,
@@ -29,6 +42,8 @@ use crate::remote_verdict_program_operations::{
     RemoteGateProgramOperations,
     SyscallProfile,
 };
+/// Import the step deadline,
+/// the step report and the step runner that prints each stage line.
 use crate::remote_verdict_step::{
     RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
     StepReport,
@@ -38,7 +53,8 @@ use crate::remote_verdict_step::{
 /// The folder this program's scratch folders are made in.
 pub const GATE_SCRATCH_ROOT: &str = GATE_SCRATCH_ROOT_PATH;
 
-/// The crate's own folder, one level above this crate's manifest directory.
+/// The crate's own folder,
+/// one level above this crate's manifest directory.
 pub fn crate_directory() -> PathBuf {
     let manifest_directory: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
     let Some(parent) = manifest_directory.parent() else {
@@ -56,7 +72,8 @@ pub fn default_log_dir_of(crate_directory: &Path) -> String {
         .into_owned();
 }
 
-/// One scratch folder of the run's own, named `run-<suffix>` under `base`.
+/// One scratch folder of the run's own,
+/// named `run-<suffix>` under `base`.
 pub fn scratch_folder_of(base: Option<&Path>) -> Result<PathBuf, RemoteVerdictError> {
     let root: PathBuf = match base {
         Some(given) => given.to_path_buf(),
@@ -86,7 +103,8 @@ fn child_scratch_of(
 /// The environment one gate program reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateProgramEnvironment {
-    /// The value of `GIT_POLICY_NATIVE_IMAGE_TAG`, absent when unset.
+    /// The value of `GIT_POLICY_NATIVE_IMAGE_TAG`,
+    /// absent when unset.
     pub image_tag: Option<String>,
 }
 
@@ -178,7 +196,8 @@ fn clippy_step_of<Ops: RemoteGateProgramOperations + ?Sized>(
     );
 }
 
-/// The gate's whole run on this machine, from the first control to Clippy's status.
+/// The gate's whole run on this machine,
+/// from the first control to Clippy's status.
 pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     operations: &Ops,
     environment: &GateProgramEnvironment,

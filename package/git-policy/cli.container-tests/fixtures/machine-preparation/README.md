@@ -13,8 +13,7 @@ worktree snapshot,
 gate snapshot,
 gate scripts,
 gate preparation,
-gate image bounds and PID-namespace control words at commit
-`2d62fe86f14607f7458401a242d814985ab8f450`.
+gate image bounds and PID-namespace control words at commit `2d62fe86f14607f7458401a242d814985ab8f450`.
 
 The captured source files are listed with their SHA-256 digests in `index.json`.
 They are:
@@ -90,7 +89,8 @@ See `REPRODUCE.md` for the pure-text recheck and the disposable filesystem layou
 
 On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
 so its task `lint.oxlint` was removed.
-`scripts.json` was edited over its parsed JSON, not recaptured:
+`scripts.json` was edited over its parsed JSON,
+not recaptured:
 `constants.gateScript.RENTED_GATE_CHECK_TASKS` lost its third task,
 the expected scripts in `gateScriptCases` lost the `lint.oxlint` subshell line,
 and the expected scripts in `checksScriptCases` lost that line and its `CHECKS-END: lint.oxlint` grep.
@@ -109,8 +109,7 @@ put in by a script over the parsed JSON.
 - The snapshot list text is recorded as written and the stand-in `tar` creates no archive.
   The logs created by the two host steps are recorded as empty files with mode `384`.
 - `trackedNamesOf` on a folder outside a repository records Git's own refusal message from this host's Git.
-- The disk-weight cases record both the host's default answer and the answer with
-  `CONTAINER_LIMIT_DISK_WEIGHT=off`.
+- The disk-weight cases record both the host's default answer and the answer with `CONTAINER_LIMIT_DISK_WEIGHT=off`.
   The Rust replay injects the shared engine's disk-weight options instead of reading the host's cgroup state.
 - `runningAsRoot` is process-dependent and is not recorded.
 - Live provider,

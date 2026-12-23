@@ -4,8 +4,7 @@
 //!  Invocation arguments and nextest status levels,
 //!  stderr capture,
 //!  nonzero exits,
-//!  signal endings and deadline stops are compared with the TypeScript
-//!  capture.
+//!  signal endings and deadline stops are compared with the TypeScript capture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,8 +66,7 @@ use git_policy_cli_container_tests::smoke_execution_host_control_records::{
 use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
 /// What:
 ///  Imports the shared runner support record.
-///  The sibling comment would let a deadline case assume partial output is
-///  available;
+///  The sibling comment would let a deadline case assume partial output is available;
 ///  the typed record names the gap.
 /// Why:
 ///  The partial-output deadline case asserts the known supervisor gap.
@@ -165,8 +163,7 @@ fn expected_ending(value: &Value) -> HostControlEnding {
 }
 
 /// What:
-///  `captured_host_control_run_cases_match` replays every captured run case
-///  through the native stand-in.
+///  `captured_host_control_run_cases_match` replays every captured run case through the native stand-in.
 /// Why:
 ///  Arguments,
 ///  environment,

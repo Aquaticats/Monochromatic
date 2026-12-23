@@ -33,7 +33,8 @@ use crate::measure_git_command::{
 /// ```
 use crate::measure_git_error::MeasureGitError;
 /// What:
-///  `MonotonicClock`, `TimedSetting` and `timed` ask the wrapper its service status question.
+///  `MonotonicClock`,
+///  `TimedSetting` and `timed` ask the wrapper its service status question.
 /// Why:
 ///  the check runs through the same wrapped timed runner as commit samples.
 ///
@@ -47,7 +48,8 @@ use crate::measure_git_git::{
     timed,
 };
 /// What:
-///  `Path` and `PathBuf` name the scratch root, repositories and key files.
+///  `Path` and `PathBuf` name the scratch root,
+///  repositories and key files.
 /// Why:
 ///  signing and status checks read and write only the run's scratch tree.
 ///

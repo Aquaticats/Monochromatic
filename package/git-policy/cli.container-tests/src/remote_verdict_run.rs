@@ -1,14 +1,22 @@
-//! The steps one rented gate's call makes on the machine: gate preparation,
-//! the gate or checks script, and copying one machine file onto the host.
+//! The steps one rented gate's call makes on the machine:
+//! gate preparation,
+//! the gate or checks script,
+//! and copying one machine file onto the host.
 
+/// Import the guest backend record that spells the machine's `mvm` words and shared folder.
 use crate::guest_options_backend::GuestBackend;
+/// Import the host command bound the machine file pull runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the guest facts record naming the guest and log folder each step works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the POSIX path helpers that take a log file's base name and join its host path.
 use crate::guest_script_host_paths::{
     basename_posix,
     join_posix,
 };
+/// Import the gate's refusal type the steps answer with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the machine operations trait and its request and answer records every step calls.
 use crate::remote_verdict_machine_operations::{
     GateScriptRequest,
     HostCommandAnswer,
@@ -16,12 +24,15 @@ use crate::remote_verdict_machine_operations::{
     RemoteGateMachineOperations,
     RunInMachineRequest,
 };
+/// Import the action,
+/// preparation and snapshot timeouts and archive name the steps run under.
 use crate::remote_verdict_script_constants::{
     CHECKS_ACTION_TIMEOUT_MS,
     GATE_ACTION_TIMEOUT_MS,
     GATE_PREPARE_TIMEOUT_MS,
     GATE_SNAPSHOT_ARCHIVE,
 };
+/// Import the fetched commit record that the gate or checks script checks out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
 
 /// The log name the gate preparation writes inside the shared folder.
@@ -170,7 +181,9 @@ pub fn pull_machine_file_once<Machine: RemoteGateMachineOperations + ?Sized>(
     return Ok(Some(String::from_utf8_lossy(bytes.as_slice()).into_owned()));
 }
 
-/// Copy one file out of the machine into a unique host path, read it, and remove the copy.
+/// Copy one file out of the machine into a unique host path,
+/// read it,
+/// and remove the copy.
 pub fn read_machine_file<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
     chosen: &GuestFacts,
@@ -181,7 +194,8 @@ pub fn read_machine_file<Machine: RemoteGateMachineOperations + ?Sized>(
     return Ok(pulled.unwrap_or_default());
 }
 
-/// Copy one log out of the machine, trying its pull once more when the first fails.
+/// Copy one log out of the machine,
+/// trying its pull once more when the first fails.
 pub fn pull_machine_log_file<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
     chosen: &GuestFacts,

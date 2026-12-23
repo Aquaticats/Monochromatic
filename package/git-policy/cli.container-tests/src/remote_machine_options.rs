@@ -1,21 +1,31 @@
 //! Options and account wrapping for one rented machine call.
 
+/// Import the guest backend record whose word is stripped before the call's own words are read.
 use crate::guest_options_backend::GuestBackend;
+/// Import the rented machine refusal type a bad command line answers with.
 use crate::remote_machine_error::RentedMachineError;
+/// Import the account name a machine's commands are wrapped to run as.
 use crate::remote_machine_layout::RENTED_MACHINE_ACCOUNT;
+/// Import the borrowed path type the default log folder is built from.
 use std::path::Path;
 
 /// What one command line asks for:
 /// an action or destroy.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RentedStep {
+    /// The wrapper's check action.
     Check,
+    /// The Clippy lint action run under the locked toolchain.
     Clippy,
+    /// The full nextest test action.
     Test,
+    /// The test action limited to one already built test binary.
     TestBinary,
+    /// End the round's machines instead of running an action.
     Destroy,
 }
 
+/// Reads and prints a step's word and decides whether it takes name filters and which action it runs.
 impl RentedStep {
     /// The step's word on the command line.
     pub fn as_str(self) -> &'static str {
@@ -70,8 +80,12 @@ pub const ACTION_TIMEOUT_MS: i64 = 2_400_000;
 /// What one command line asks for.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RentedOptions {
+    /// Which step the command line asks for.
     pub step: RentedStep,
+    /// The machine name the command line names.
     pub name: String,
+    /// The words after the machine name that filter the tests,
+    /// empty for steps that take none.
     pub filter_words: Vec<String>,
 }
 
@@ -95,6 +109,16 @@ pub fn worktree_root() -> String {
     return root.to_string_lossy().into_owned();
 }
 
+/// What:
+///  `fn without_the_backend_word` answers the argument words with the `--backend` word and the value after it dropped.
+/// Why:
+///  the backend word is read separately,
+///  so the words handed to the backend's own command must not repeat it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutTheBackendWord(words: string[]): string[] { const at = words.indexOf('--backend'); return at < 0 ? words : [...words.slice(0, at), ...words.slice(at + 2)]; }
+/// ```
 fn without_the_backend_word(words: &[String]) -> Vec<String> {
     let Some(at) = words.iter().position(|word| return word == "--backend") else {
         return words.to_vec();

@@ -2,7 +2,8 @@
 //!  One captured command run for the latency benchmark,
 //!  started and awaited through the shared program watcher.
 //! Why:
-//!  The benchmark's Git commands, stand-ins and cleanup calls share one argument-array runner
+//!  The benchmark's Git commands,
+//!  stand-ins and cleanup calls share one argument-array runner
 //!  with the reference error messages and no shell interpretation.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,7 +42,9 @@ use std::os::unix::process::ExitStatusExt;
 /// ```
 use std::path::PathBuf;
 /// What:
-///  `Command` and `Stdio` describe the program, its arguments, environment and standard input.
+///  `Command` and `Stdio` describe the program,
+///  its arguments,
+///  environment and standard input.
 /// Why:
 ///  Arguments cross no shell and the command runs with only the variables its caller names.
 ///
@@ -90,7 +93,8 @@ pub struct RunRequest {
 ///  `CommandOutcome` keeps the finish status,
 ///  signal,
 ///  captured standard output and captured standard error of one command.
-///       `status` and `signal` are optional signed integers (siblings `u32`, `i32`) because either is absent on the other ending.
+///       `status` and `signal` are optional signed integers (siblings `u32`,
+///  `i32`) because either is absent on the other ending.
 /// Why:
 ///  Callers read status and stderr for samples and setup failures.
 ///
@@ -168,7 +172,10 @@ fn signal_name(signal: Option<i32>) -> String {
 /// What:
 ///  Run one captured command and return its outcome or a reference failure.
 /// Why:
-///  The benchmark's Git, signing, copy, eviction and service checks share one runner.
+///  The benchmark's Git,
+///  signing,
+///  copy,
+///  eviction and service checks share one runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

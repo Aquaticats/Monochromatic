@@ -247,8 +247,7 @@ fn push_branch_suffix_and_id_match_captured_cases() {
 ///  Compare every branch-aware pushRecordNames case.
 /// Why:
 ///  Current branch exact and claimed names are listed,
-///  wrong branch and
-///  legacy suffix-less names are excluded,
+///  wrong branch and legacy suffix-less names are excluded,
 ///  and state order is preserved.
 ///
 /// In TS you'd write (pseudocode):
@@ -328,8 +327,7 @@ fn work_record_placements_match_captured_cases() {
 /// What:
 ///  Check branch-tip reading and rejected missing reference case.
 /// Why:
-///  Surrounding whitespace trims like JavaScript and a missing loose ref
-///  reports NotFound.
+///  Surrounding whitespace trims like JavaScript and a missing loose ref reports NotFound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -362,8 +360,7 @@ fn read_branch_tip_matches_captured_cases() {
 ///  Check wrong-branch rejection and legacy-id placement compatibility.
 /// Why:
 ///  A topic record is visible only for topic,
-///  while generic placement lookup
-///  still reads a legacy push-<oid> id when asked for it explicitly.
+///  while generic placement lookup still reads a legacy push-<oid> id when asked for it explicitly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

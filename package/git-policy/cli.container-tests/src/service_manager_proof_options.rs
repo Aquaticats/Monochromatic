@@ -1,19 +1,47 @@
 //! What:
 //!  The command-line pair readers of both service-manager proof commands.
 //! Why:
-//!  Both TypeScript entries read option/value pairs with the last occurrence
-//!  winning,
+//!  Both TypeScript entries read option/value pairs with the last occurrence winning,
 //!  refuse only when a required option is absent,
-//!  and print one exact
-//!  usage sentence on refusal.
+//!  and print one exact usage sentence on refusal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function options({ argv }) { const given = new Map(); for (let index = 0; index < argv.length; index += 2) given.set(...); ... }
 //! ```
 
+/// What:
+///  `parse_javascript_number` reads a number by JavaScript's rules.
+///  Its sibling `str::parse` would accept and refuse different spellings.
+/// Why:
+///  the `--units` and `--probe-deadline` words are converted the way the proof's TypeScript form converted them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const units = Number(text);
+/// ```
 use crate::rented_options_javascript_text::parse_javascript_number;
+/// What:
+///  `ServiceManagerProofError` is the refusal both option readers return.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  a missing required option or a non-numeric count surfaces as this typed refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(usage);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `BTreeMap` is a sorted map from option word to its value.
+///  Its sibling `HashMap` would iterate the given options in no stated order.
+/// Why:
+///  both readers collect the pairs of a command line into one map where a repeated option overwrites the earlier value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const given = new Map<string, string>();
+/// ```
 use std::collections::BTreeMap;
 
 /// The option naming the gate image a proof machine starts from.
@@ -42,8 +70,7 @@ pub const INSTALL_PROOF_USAGE: &str = "Usage: pants --no-pantsd run //package/gi
 /// Why:
 ///  The image,
 ///  installed wrapper,
-///  unit count and probe deadline all reach
-///  machine or scenario steps.
+///  unit count and probe deadline all reach machine or scenario steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,8 +133,7 @@ fn option_pairs(argv: &[String]) -> BTreeMap<String, String> {
 ///  `reload_proof_options` reads the reload proof command line.
 /// Why:
 ///  The proof starts a container,
-///  so missing required options end the run before
-///  any machine exists with the exact usage sentence.
+///  so missing required options end the run before any machine exists with the exact usage sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +169,7 @@ pub fn reload_proof_options(argv: &[String]) -> Result<ReloadProofOptions, Servi
 /// What:
 ///  `install_proof_options` reads the install proof command line.
 /// Why:
-///  The installed proof refuses missing required options with the exact usage
-///  text the TypeScript unit test locks.
+///  The installed proof refuses missing required options with the exact usage text the TypeScript unit test locks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

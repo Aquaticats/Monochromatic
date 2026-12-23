@@ -5,17 +5,29 @@
  @module
  */
 
+import { rm, } from 'node:fs/promises';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+import {
+  devToolsReleaseDiffLineOf,
+  devToolsReleaseRowsFromLock,
+  readDevToolsReleasesFile,
+  writeDevToolsReleasesFile,
+} from '../../dev-tools-template-releases.ts';
 import { isRecord, } from '../gcloud/record-fields.ts';
 import { NO_LOCK_ROOT } from '../run-commit/run-commit-work-needs.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
 import {
   ensurePodmanDevToolsImage,
   PODMAN_DEV_TOOLS_IMAGE_NAME,
+  podmanDevToolsReleasesPathOf,
 } from './dev-tools-image.ts';
+import {
+  podmanImagePlainFallbackLine,
+  startPodmanDevToolsImageBake,
+} from './dev-tools-image-bake-start.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -128,7 +140,8 @@ export function podmanDevToolsImagesOf(stdout: string,): readonly PodmanDevTools
   ) {
     if (a.created !== b.created)
       return b.created - a.created;
-    return b.reference.localeCompare(a.reference,);
+    return b.reference
+      .localeCompare(a.reference,);
   },);
 }
 
@@ -207,14 +220,90 @@ export async function ensureDefaultPodmanImage(): Promise<string> {
    */
   const [newest] = existing;
   if (newest !== undefined) {
-    rl.info(`using podman dev-tools image ${newest.reference}`,);
+    /**
+     Digest the chosen image's reference carries.
+     */
+    const digest = newest.reference
+      .slice(newest.reference
+        .indexOf(':',)
+        + 1,);
+    /**
+     Release rows the caller's lock and the chosen image name.
+     */
+    const [currentReleases, templateReleases,] = await Promise.all([
+      devToolsReleaseRowsFromLock({ root, },),
+      readDevToolsReleasesFile({ path: podmanDevToolsReleasesPathOf(digest,), },),
+    ],);
+    rl.info(devToolsReleaseDiffLineOf({
+      currentReleases,
+      lockRoot: root,
+      templatePath: newest.reference,
+      templateReleases,
+      what: 'image',
+    },),);
     return newest.reference;
   }
   /**
-   First-use build of the current recipe's image.
+   Whether the background build unit started.
+   */
+  const started = await startPodmanDevToolsImageBake({
+    rl,
+    root,
+  },);
+  rl.info(podmanImagePlainFallbackLine({
+    root,
+    started,
+  },),);
+  return PODMAN_BASE_IMAGE;
+}
+
+/**
+ Bakes the Podman dev-tools image for the lock this process reads, unless any
+ dev-tools image already stands. Started in a transient user unit by a create
+ that found none, never by the create itself.
+
+ @throws Error when the lock cannot be read or the build fails
+
+ @example
+ ```ts
+ await bakePodmanDevToolsImage();
+ ```
+ */
+export async function bakePodmanDevToolsImage(): Promise<void> {
+  /**
+   Logger scoped to this call.
+   */
+  const rl = tagged({
+    tag: bakePodmanDevToolsImage.name,
+    l,
+  },);
+  /**
+   Folder holding the lock this build reads, or the sentinel when none is found.
+   */
+  const root = await devToolsLockRoot();
+  if (root === NO_LOCK_ROOT) {
+    rl.info(NO_LOCK_PODMAN_IMAGE_NOTE,);
+    return;
+  }
+  /**
+   Dev-tools images already built, whatever digest they carry.
+   */
+  const existing = await listPodmanDevToolsImages();
+  if (existing.length > 0) {
+    rl.info(`a dev-tools Podman image already stands at ${existing[0]
+      ?.reference
+      ?? ''}, so no build runs`,);
+    return;
+  }
+  /**
+   Recipe the new image is built for.
+   */
+  const recipe = await devToolsRecipeOf({ root, },);
+  /**
+   Reference the build makes.
    */
   const built = await ensurePodmanDevToolsImage({ root, },);
-  return built.reference;
+  rl.info(`built the Podman dev-tools image ${built.reference} for digest ${recipe.digest}`,);
 }
 
 //endregion Choosing
@@ -240,7 +329,10 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
   /**
    Logger scoped to this check.
    */
-  const rl = tagged({ tag: podmanImageInUse.name, l, },);
+  const rl = tagged({
+    tag: podmanImageInUse.name,
+    l,
+  },);
   /**
    Containers Podman lists for the reference.
    */
@@ -260,7 +352,8 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
   /**
    Trimmed listing text.
    */
-  const text = answer.stdout.trim();
+  const text = answer.stdout
+    .trim();
   if (text === '')
     return false;
   try {
@@ -295,7 +388,10 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
   /**
    Logger scoped to this call.
    */
-  const rl = tagged({ tag: updatePodmanDevToolsImage.name, l, },);
+  const rl = tagged({
+    tag: updatePodmanDevToolsImage.name,
+    l,
+  },);
   /**
    Folder holding the repository's lock file, or the absent sentinel.
    */
@@ -324,6 +420,10 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
   }
   else {
     rl.info(`podman dev-tools image ${currentReference} is already built`,);
+    await writeDevToolsReleasesFile({
+      path: podmanDevToolsReleasesPathOf(recipe.digest,),
+      root,
+    },);
   }
   /**
    Dev-tools images after the build, one of which is current.
@@ -337,10 +437,10 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
       rl.info(`kept ${entry.reference} because a container uses it or that could not be read`,);
       continue;
     }
-    // oxlint-disable-next-line no-await-in-loop -- one old image at a time
     /**
      What `podman image rm` answered for the old image.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one old image at a time
     const removed = await runPodman({
       args: [
         'image',
@@ -353,6 +453,14 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
       rl.info(`kept ${entry.reference}, because podman image rm refused: ${`${removed.stderr}${removed.stdout}`.trim()}`,);
       continue;
     }
+    // oxlint-disable-next-line no-await-in-loop -- one old image at a time
+    await rm(
+      podmanDevToolsReleasesPathOf(entry.reference
+        .slice(entry.reference
+          .indexOf(':',)
+          + 1,),),
+      { force: true, },
+    );
     rl.info(`removed the old podman dev-tools image ${entry.reference}: no container names it`,);
   }
   return currentReference;

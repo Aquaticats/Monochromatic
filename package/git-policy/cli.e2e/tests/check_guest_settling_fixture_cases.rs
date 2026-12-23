@@ -1,5 +1,4 @@
-//! Replay every captured TypeScript case through the Rust library entry and
-//! the native stand-in programs.
+//! Replay every captured TypeScript case through the Rust library entry and the native stand-in programs.
 
 mod check_guest_settling_fixture_support;
 
@@ -9,8 +8,7 @@ use check_guest_settling_fixture_support::{
 };
 use serde_json::Value;
 
-/// The captured corpus is non-empty and each case's observed record matches
-/// the TypeScript capture.
+/// The captured corpus is non-empty and each case's observed record matches the TypeScript capture.
 #[test]
 fn settling_command_cases_match_captured_records() {
     let cases: Vec<Value> = fixture_cases();

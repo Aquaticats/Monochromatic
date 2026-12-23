@@ -3,8 +3,7 @@
 //! Why:
 //!  The command reads the lock diff,
 //!  the common Git directory,
-//!  and the installed wrapper's version lines through Git with the promptless
-//!  settings and the captured bound.
+//!  and the installed wrapper's version lines through Git with the promptless settings and the captured bound.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -75,11 +74,9 @@ use std::path::Path;
 use std::time::Duration;
 
 /// What:
-///  `ask_git_with` runs one bounded `git -C <repository> <args>` query and
-///  returns its standard output.
+///  `ask_git_with` runs one bounded `git -C <repository> <args>` query and returns its standard output.
 /// Why:
-///  The install's lock diff and common-directory queries share one Git request
-///  shape with promptless settings.
+///  The install's lock diff and common-directory queries share one Git request shape with promptless settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +153,7 @@ pub fn ask_git_with(
 }
 
 /// What:
-///  `lock_diff_from_commit_with` asks Git for the lockfile's difference from
-///  the commit the checkout points at.
+///  `lock_diff_from_commit_with` asks Git for the lockfile's difference from the commit the checkout points at.
 /// Why:
 ///  The diff is both the review surface and what a lock commit would record.
 ///
@@ -206,11 +202,9 @@ pub fn lock_diff_from_commit_with(
 }
 
 /// What:
-///  `git_common_directory_with` asks Git for one checkout's absolute common Git
-///  directory.
+///  `git_common_directory_with` asks Git for one checkout's absolute common Git directory.
 /// Why:
-///  A linked worktree shares the timing record beside the main checkout's
-///  common directory.
+///  A linked worktree shares the timing record beside the main checkout's common directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,8 +271,7 @@ pub fn git_common_directory_with(
 /// What:
 ///  `git_version_command_with` runs one Git version command inside the checkout.
 /// Why:
-///  The installed release is checked with `git --version` and the root-mode
-///  words from inside the repository.
+///  The installed release is checked with `git --version` and the root-mode words from inside the repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

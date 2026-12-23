@@ -56,7 +56,8 @@ fn without_level(
     return path.to_string();
 }
 
-/// The reference link target rule the capture used, kept as a test stand-in.
+/// The reference link target rule the capture used,
+/// kept as a test stand-in.
 pub struct ReferenceLinkTargets;
 
 impl LinkTargetAfterMove for ReferenceLinkTargets {
