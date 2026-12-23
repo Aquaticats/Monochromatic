@@ -30,7 +30,6 @@ use std::time::{
 };
 use truepeak_core::Decision;
 use truepeak_core::DecisionKind;
-use truepeak_core::appended_records::ListeningState;
 use truepeak_core::facts_of_a_library::{
     FolderLook,
     ObservedFile,
@@ -139,19 +138,6 @@ fn seed_cache(
             ..
         } => assert!(result.failure.is_none(), "seed flush failed"),
         other => panic!("seed flush failed: {other:?}"),
-    }
-    let state = ListeningState {
-        path: observed
-            .first()
-            .map(|entry| return entry.path.clone())
-            .unwrap_or_default(),
-        position_secs: 0.0,
-        written_at_nanos: 1,
-    };
-    library.write_listening_state(state).expect("seed listening");
-    match wait_worker_event(&library) {
-        MusicFolderEvent::ListeningWritten(result) => assert!(result.failure.is_none()),
-        other => panic!("seed listening failed: {other:?}"),
     }
 }
 

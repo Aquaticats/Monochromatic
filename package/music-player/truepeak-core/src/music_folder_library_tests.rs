@@ -413,6 +413,27 @@ fn listening_state_is_written_only_on_the_call_and_rewritten_after_half() {
 }
 
 #[test]
+fn equal_listening_state_is_not_written_again_and_a_clock_set_back_still_increases_the_time() {
+    let cache = InMemoryCache::new();
+    let app = InMemoryApp::new(7);
+    let (mut library, _) = open_library(&cache, &app);
+    let first = library.write_listening_state(state(b"A/1.flac", 2.0, TIME_B));
+    assert!(first.failure.is_none());
+    let before = cache.names();
+    let writes_before = app.note_writes();
+    let same = library.write_listening_state(state(b"A/1.flac", 2.4, TIME_B));
+    assert!(same.failure.is_none());
+    assert!(same.written.is_empty(), "an equal place does not write");
+    assert_eq!(cache.names(), before);
+    assert_eq!(app.note_writes(), writes_before);
+    let second = library.write_listening_state(state(b"A/2.flac", 1.0, TIME_A));
+    assert!(second.failure.is_none());
+    let reopened = open_library(&cache, &app).1.last_listening_state.expect("state");
+    assert_eq!(reopened.path, b"A/2.flac".to_vec());
+    assert!(reopened.written_at_nanos > TIME_B, "the clock set back was raised above the earlier write");
+}
+
+#[test]
 fn every_write_step_can_fail_or_stop_and_recover_without_a_new_number() {
     let steps = [
         Fault::CreateTemp,

@@ -126,6 +126,7 @@ impl Session {
                 selected: stored.selected,
                 selected_sealed: stored.selected_sealed,
                 position_secs: stored.position_secs,
+                position_written_at_nanos: stored.position_written_at_nanos,
                 volume: stored.volume,
                 playback_mode,
                 track_rows_template: stored.track_rows_template,

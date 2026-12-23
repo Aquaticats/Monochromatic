@@ -136,8 +136,9 @@ impl Controller {
                     self.emit_no_track();
                 }
                 self.emit(Update::Playing(false));
-                if loaded && position > 0.0 && self.queue.current_index() == Some(index) {
-                    self.seek(position);
+                let safe_position: f64 = self.restore_position(position);
+                if loaded && safe_position > 0.0 && self.queue.current_index() == Some(index) {
+                    self.seek(safe_position);
                 }
                 self.emit_reconciled();
                 if let Some(run) = self.restore_run.as_mut() {

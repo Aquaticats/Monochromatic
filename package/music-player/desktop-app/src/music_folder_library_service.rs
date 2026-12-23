@@ -226,10 +226,12 @@ impl MusicFolderLibrary {
                 launch_list: worker.opened_entries(shared_answer.launch_list),
                 levels: worker.opened_levels(shared_answer.levels),
                 last_listening_state: match shared_answer.last_listening_state {
-                    Some(state) => Some(ListeningState {
-                        path: worker.to_opened_path(&state.path).unwrap_or_default(),
-                        position_secs: state.position_secs,
-                        written_at_nanos: state.written_at_nanos,
+                    Some(state) => worker.to_opened_path(&state.path).map(|path| {
+                        return ListeningState {
+                            path,
+                            position_secs: state.position_secs,
+                            written_at_nanos: state.written_at_nanos,
+                        };
                     }),
                     None => None,
                 },

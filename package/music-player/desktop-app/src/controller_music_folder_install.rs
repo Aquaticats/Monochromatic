@@ -6,6 +6,70 @@ use super::*;
 
 /// Methods the controller gains for installing cached rows.
 impl Controller {
+    /// Choose the track and position a restore takes from the music folder or the session.
+    /// Why:
+    /// the music folder holds the track of this device,
+    /// while the session position counts only when it is newer and belongs to the same track.
+    pub(crate) fn choose_restored_place(
+        &self,
+        root: &Path,
+        answer: &OpenAnswer,
+        selected: Option<PathBuf>,
+        position: f64,
+        place: &SessionPlace,
+    ) -> (Option<PathBuf>, f64) {
+        if let Some(state) = answer.last_listening_state.as_ref() {
+            let track: PathBuf = path_from_below_root(root, &state.path);
+            let saved_matches: bool = place.same_library(root)
+                && place.saved_track(root).as_ref() == Some(&track);
+            let session_is_newer: bool = saved_matches
+                && place.written_at_nanos
+                    .map(i128::from)
+                    .unwrap_or(0)
+                    > state.written_at_nanos;
+            let chosen_position: f64 = if session_is_newer {
+                place.position_secs
+            } else {
+                state.position_secs
+            };
+            return (Some(track), chosen_position);
+        }
+        if place.written_at_nanos.is_some() {
+            let saved_matches: bool = place.same_library(root)
+                && match (place.saved_track(root), selected.as_ref()) {
+                    (Some(saved), Some(chosen)) => {
+                        let chosen_abs: PathBuf = if chosen.is_relative() {
+                            root.join(chosen)
+                        } else {
+                            chosen.clone()
+                        };
+                        saved == chosen_abs
+                    }
+                    (_, None) => true,
+                    _ => false,
+                };
+            if !saved_matches {
+                return (selected, 0.0);
+            }
+        }
+        return (selected, position);
+    }
+
+    /// A position that still lies inside the loaded track.
+    /// Why:
+    /// a saved position past the end starts the track from its beginning instead of failing to seek.
+    pub(crate) fn restore_position(&self, position: f64) -> f64 {
+        if !position.is_finite() || position <= 0.0 {
+            return 0.0;
+        }
+        if let Some(spec) = self.spec.as_ref()
+            && position >= spec.duration_secs
+        {
+            return 0.0;
+        }
+        return position;
+    }
+
     /// Show a cached restore's list and restore its track before any walk.
     pub(crate) fn install_cached_restore(
         &mut self,
@@ -46,8 +110,9 @@ impl Controller {
                     self.emit_no_track();
                 }
                 self.emit(Update::Playing(false));
-                if loaded && position > 0.0 && self.queue.current_index() == Some(index) {
-                    self.seek(position);
+                let safe_position: f64 = self.restore_position(position);
+                if loaded && safe_position > 0.0 && self.queue.current_index() == Some(index) {
+                    self.seek(safe_position);
                 }
             }
             None => {
@@ -67,6 +132,7 @@ impl Controller {
         answer: &OpenAnswer,
         select: Option<PathBuf>,
         play: bool,
+        place: &SessionPlace,
     ) {
         self.remember_levels(root, &answer.levels);
         let mut paths: Vec<PathBuf> = absolute_paths(root, &answer.launch_list);
@@ -89,7 +155,41 @@ impl Controller {
                 }
             },
             None => {
-                if play && self.queue.current_path().is_some() {
+                if let Some(state) = answer.last_listening_state.as_ref() {
+                    let track: PathBuf = path_from_below_root(root, &state.path);
+                    let (chosen, position) = self.choose_restored_place(
+                        root,
+                        answer,
+                        Some(track.clone()),
+                        state.position_secs,
+                        place,
+                    );
+                    let _ = chosen;
+                    let found: Option<usize> = match crate::walk_order::locate(self.queue.tracks(), root, &track) {
+                        Ok(index) => Some(index),
+                        Err(_) => self.queue.position_of_path(&track),
+                    };
+                    match found {
+                        Some(index) => {
+                            self.queue.restore_index_preserving_page(index);
+                            let loaded: bool = self.load_current();
+                            if !loaded {
+                                self.emit_no_track();
+                            }
+                            let safe_position: f64 = self.restore_position(position);
+                            if loaded && safe_position > 0.0 && self.queue.current_index() == Some(index) {
+                                self.seek(safe_position);
+                            }
+                            self.emit(Update::Playing(play && loaded));
+                            self.playing = play && loaded;
+                        }
+                        None => {
+                            self.queue.clear_selection();
+                            self.emit_no_track();
+                            self.set_playing(false);
+                        }
+                    }
+                } else if play && self.queue.current_path().is_some() {
                     let ok = self.load_current();
                     self.set_playing(ok);
                 } else {

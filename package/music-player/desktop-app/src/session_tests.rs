@@ -11,6 +11,7 @@ fn current_json_round_trip_preserves_fields() {
         selected: Some(PathBuf::from("/music/Artist/01.flac")),
         selected_sealed: None,
         position_secs: 12.5,
+        position_written_at_nanos: Some(1_700_000_000_000_000_000),
         volume: 0.7,
         playback_mode: PlaybackMode::ShufflePage,
         track_rows_template: Some("$mi(title)$".to_string()),

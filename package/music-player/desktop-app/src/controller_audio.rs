@@ -365,6 +365,10 @@ impl Controller {
         stored: Session,
     ) -> Session {
         let position_secs = self.audible_secs();
+        let position_written_at_nanos: Option<u64> = Some(
+            crate::controller_listening_state::now_ns_u64()
+                .max(stored.position_written_at_nanos.unwrap_or(0)),
+        );
         // What:     `Session { ... }`. Build the record from the Source Root + state.
         //           `self.source_root.clone()` copies the owned root option;
         //           `self.queue.current_path().cloned()` is the Selected Track's path (or
@@ -399,6 +403,7 @@ impl Controller {
             selected,
             selected_sealed,
             position_secs,
+            position_written_at_nanos,
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
             track_rows_template: stored.track_rows_template,
@@ -422,7 +427,8 @@ impl Controller {
     /// ```ts
     /// saveSession(): void { try { this.currentSession().save(); } catch (e) { console.error(e); } }
     /// ```
-    pub(crate) fn save_session(&self) {
+    pub(crate) fn save_session(&mut self) {
+        self.flush_listening_state_now();
         // What:     `if let Err(e) = self.current_session().save() { ... }`. `save` returns
         //           `io::Result<()>`; the `if let Err(e)` runs the body only on the error
         //           variant, binding the error to `e`.

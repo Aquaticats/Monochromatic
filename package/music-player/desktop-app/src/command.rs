@@ -497,6 +497,16 @@ pub enum Command {
     /// ```
     Quit,
     /// What:
+    /// `WindowLostFront` says the window stopped being the front window.
+    /// Why:
+    /// the last track and position are written when the app loses the front.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "windowLostFront" }
+    /// ```
+    WindowLostFront,
+    /// What:
     ///      `SweepReport(SweepReport)` carries one report from a background sweep or re-analysis.
     /// Why:
     ///       Sweep threads cannot reach the update callback,

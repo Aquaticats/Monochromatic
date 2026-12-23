@@ -580,6 +580,7 @@ impl Controller {
         path: &Path,
     ) {
         let duration_secs: f64 = self.install_source_silently(source, path);
+        self.note_loaded_track(path);
         // What:     `self.emit_now_playing(path, duration_secs);`. Tell the UI which track plays and put the seek bar at zero.
         // Why:      The same announcement is made when a track that was queued behind the audible one
         //           becomes audible (`cross_track_boundary`).

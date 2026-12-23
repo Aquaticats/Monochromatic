@@ -61,6 +61,10 @@ pub struct Session {
     pub selected_sealed: Option<String>,
     /// Resume position in seconds.
     pub position_secs: f64,
+    /// Time the saved position and track were written in nanoseconds since the Unix epoch,
+    /// when this record came from a new save.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position_written_at_nanos: Option<u64>,
     /// Output gain from zero to one.
     pub volume: f32,
     /// Single selected completion and transport behavior.
@@ -110,6 +114,9 @@ pub(super) struct StoredSession {
     pub(super) selected_sealed: Option<String>,
     /// Current resume position.
     pub(super) position_secs: f64,
+    /// Time the position was written,
+    /// when the record carries one.
+    pub(super) position_written_at_nanos: Option<u64>,
     /// Current output gain.
     pub(super) volume: f32,
     /// Current wire text when it is a string.
@@ -156,6 +163,7 @@ impl Default for StoredSession {
             selected: None,
             selected_sealed: None,
             position_secs: 0.0,
+            position_written_at_nanos: None,
             volume: 1.0,
             playback_mode: None,
             shuffle: None,
@@ -179,6 +187,7 @@ impl Default for Session {
             selected: None,
             selected_sealed: None,
             position_secs: 0.0,
+            position_written_at_nanos: None,
             volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
             track_rows_template: None,
