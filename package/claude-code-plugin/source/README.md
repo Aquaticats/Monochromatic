@@ -13,7 +13,7 @@ The recordings use an invented parent session mapping in `~/.claude/spawn-result
 and labelled stand-ins for `terminal-exec` and `claude` under `~/stand-in`.
 The stand-in terminal writes the window it opens and the child's answer to `~/stand-in/window.log`;
 the child stand-in answers only the invented tasks,
-writes the change each task names,
+makes any file change a task asks for,
 and writes the spawn state fields the `claude-spawn` plugin's hooks write.
 The spawn identifier is different on every launch.
 
