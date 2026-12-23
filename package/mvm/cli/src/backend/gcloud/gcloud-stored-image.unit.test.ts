@@ -1101,8 +1101,12 @@ await describe({
         expect((await gcloudCalls({ state, },)).some(function isDelete(call,) {
           return (call[0] === 'compute') && (call[1] === 'images') && (call[2] === 'delete');
         },),).toBe(false,);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
   ],
 },);
