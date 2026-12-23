@@ -281,3 +281,88 @@ fn undo_of_own_rule_names_restored_duration() {
         "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back and stays until you change it. Type y to do it, or press Enter to leave it:",
     );
 }
+
+/// The new undo sentences appear in the fixture file as whole wrapped screens.
+#[test]
+fn undo_sentences_match_further_sections() {
+    let cases: Vec<(UndoConfirmation, &str)> = vec![
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::ProgramBlocked {
+                    path: path(r"C:\Apps\app5.exe"),
+                },
+                after: UndoAfter::NobodyDecided {
+                    windows_allows: false,
+                },
+            },
+            "Undo a blocked program where nobody decided and Windows blocks",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::ProgramBlocked {
+                    path: path(r"C:\Apps\app5.exe"),
+                },
+                after: UndoAfter::NobodyDecided {
+                    windows_allows: true,
+                },
+            },
+            "Undo a blocked program where nobody decided and Windows allows",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::ProgramBlocked {
+                    path: path(r"C:\Apps\ace.exe"),
+                },
+                after: UndoAfter::EarlierDecision {
+                    action: Action::Allow,
+                    expiry: Some(Expiry::At {
+                        unix_seconds: NOW + 720,
+                    }),
+                },
+            },
+            "Undo a blocked program with an earlier decision for 12 more minutes",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::ProgramBlocked {
+                    path: path(r"C:\Apps\ace.exe"),
+                },
+                after: UndoAfter::NotRecorded,
+            },
+            "Undo an older record without the outcome part",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::RuleChanged {
+                    name: None,
+                    rule: rule_choice(
+                        Action::Allow,
+                        Direction::Outgoing,
+                        Networks {
+                            domain: false,
+                            private: true,
+                            public: false,
+                        },
+                        443,
+                        Some(r"C:\Apps\ace.exe"),
+                    ),
+                },
+                after: UndoAfter::EarlierDecision {
+                    action: Action::Allow,
+                    expiry: Some(Expiry::At {
+                        unix_seconds: NOW + 720,
+                    }),
+                },
+            },
+            "Undo a changed answer with its restored duration",
+        ),
+    ];
+    for (undo, section_name) in cases {
+        assert_wrapped_screen_matches_section(&undo_confirmation_screen(&undo, NOW), section_name);
+    }
+}

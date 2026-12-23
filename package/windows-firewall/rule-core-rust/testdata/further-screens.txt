@@ -607,3 +607,32 @@
   With no other answer, it can use the internet, like any program you did not decide on.
 
   Type y to do it, or press Enter to leave it: 
+
+=== Undo a blocked program where nobody decided and Windows blocks
+  9 seconds ago you blocked app5.exe. After this, nobody has decided about it, and Windows blocks programs from going out by default on this PC.
+  C:\Apps\app5.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a blocked program where nobody decided and Windows allows
+  9 seconds ago you blocked app5.exe. After this, nobody has decided about it, and Windows lets programs go out by default on this PC.
+  C:\Apps\app5.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a blocked program with an earlier decision for 12 more minutes
+  9 seconds ago you blocked ace.exe. Your earlier decision comes back: it will be allowed again for 12 more minutes.
+  C:\Apps\ace.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo an older record without the outcome part
+  9 seconds ago you blocked ace.exe. Your decision is taken back; then an earlier decision of yours applies, or nobody has decided and Windows decides as usual.
+  C:\Apps\ace.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a changed answer with its restored duration
+  9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before for 12 more minutes.
+
+  Type y to do it, or press Enter to leave it: 
