@@ -112,7 +112,7 @@ pub fn unmounted_entry_step(fault_word: &str) -> Result<MigrationStep, GuestScri
     commands.extend([
         String::from("  cd /root"),
         format!("  zfs mount {MIGRATION_CHECKOUT_DATASET}"),
-        format!("  mount --make-rprivate {MIGRATION_CHECKOUT}"),
+        format!("  mount --make-rshared {MIGRATION_CHECKOUT}"),
         String::from("}"),
         String::from("red() {"),
         String::from("  printf '%s\\n' \"$1\""),
