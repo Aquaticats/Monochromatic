@@ -5,6 +5,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
+import { FolderWriteNoticeSettingsLine } from "folder_write_failure_notice.slint";
 
 // One row of the Templates section: the template's name, the line it currently yields and its leading icon.
 export struct SettingsTemplateRow {
@@ -263,6 +264,12 @@ export component SettingsPage inherits Rectangle {
     in property <string> auto-play-text: "";
     // The Settings-only broken-keystore line, or empty when that notice does not show.
     in property <string> keystore-notice: "";
+    // The one line for a folder that cannot be written, or empty while the folder can be written.
+    in property <string> folder-write-notice: "";
+    // The help page address the line's Learn more action hands to its callback.
+    in property <string> folder-write-notice-help-url: "";
+    // Fired with the help page address when the line's Learn more action is pressed.
+    callback folder-write-notice-learn-more(string);
     // Fires when the switch row is clicked, or Space or Enter is pressed on it; the host flips and saves the setting.
     callback toggle-auto-play();
     callback invert-changed(bool);
@@ -560,6 +567,14 @@ export component SettingsPage inherits Rectangle {
                 width: root.width;
                 spacing: 0px;
                 padding-bottom: 18px;
+
+                // The one line for a folder that cannot be written: the same title and link as the notice, no warning sign.
+                if root.folder-write-notice != "" : FolderWriteNoticeSettingsLine {
+                    width: parent.width;
+                    line: root.folder-write-notice;
+                    help-url: root.folder-write-notice-help-url;
+                    learn-more(url) => { root.folder-write-notice-learn-more(url); }
+                }
 
                 // The Settings-only broken-keystore notice: a full-width warning card above the list, with a warning
                 // glyph and its text, so the state shows by shape and colour rather than colour alone.

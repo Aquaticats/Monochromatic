@@ -456,7 +456,7 @@ fn the_one_call_function_gathers_and_decides() {
     let notice = folder_write_failure_notice(&folder, &error, false);
     assert_eq!(notice.situation, FolderWriteFailureSituation::AnythingElse);
     assert!(
-        notice.text.ends_with("The system's reason:\nPermission denied."),
+        notice.text.ends_with("The system's reason: Permission denied."),
         "the notice ends with the system reason; got {:?}",
         notice.text
     );
@@ -610,7 +610,7 @@ fn a_missing_folder_does_not_guess_a_cause() {
     let notice = decide_folder_write_failure(&gathered);
     assert_eq!(notice.situation, FolderWriteFailureSituation::AnythingElse);
     assert!(
-        notice.text.ends_with("The system's reason:\nPermission denied."),
+        notice.text.ends_with("The system's reason: Permission denied."),
         "the notice ends with the system reason; got {:?}",
         notice.text
     );
