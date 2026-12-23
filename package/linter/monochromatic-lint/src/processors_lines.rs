@@ -125,23 +125,20 @@ pub(crate) fn newline(
     // Borrow the indexed suffix; range syntax is a checked byte slice, not TS string indexing.
     let suffix: &str = &source[offset..];
     let bytes: &[u8] = suffix.as_bytes();
-    let mut scanned: usize = 0;
     for (index, byte) in bytes.iter().enumerate() {
-        scanned = index + 1;
         if *byte == b'\r' {
             let length: usize = if bytes.get(index + 1) == Some(&b'\n') { 2 } else { 1 };
-            scanned += length - 1;
             #[cfg(test)]
-            counted_work::note_newline_scan_bytes(scanned);
+            counted_work::note_newline_scan_bytes(index + length);
             return &suffix[index..index + length];
         }
         if *byte == b'\n' {
             #[cfg(test)]
-            counted_work::note_newline_scan_bytes(scanned);
+            counted_work::note_newline_scan_bytes(index + 1);
             return &suffix[index..index + 1];
         }
     }
     #[cfg(test)]
-    counted_work::note_newline_scan_bytes(scanned);
+    counted_work::note_newline_scan_bytes(bytes.len());
     return "\n";
 }
