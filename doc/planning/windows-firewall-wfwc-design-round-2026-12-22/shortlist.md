@@ -71,8 +71,10 @@ Given 2026-12-22, after the recordings were shown.
 - 2026-12-22, whether `wfwc setup` may switch Windows Firewall on when it is off: "Setup asks first (Recommended)".
   There is no command for it, and `wfwc` never switches it off.
 - 2026-12-22: "There should be a doctor command."
-  Read as `wfwc doctor`: it checks that everything works, changes nothing,
-  and names the command that mends each trouble it finds.
+  Asked whether it only tells or also mends: "Follow what our git wrapper's doctor command does."
+  That one reports and never writes, prints the command that mends a thing and runs none,
+  takes no options, and exits 0 when nothing is wrong, 1 when it found something, 2 when it could not check
+  (`package/git-policy/cli/SPEC.md`, "Doctor").
 
 - "We're not going to keep a changelog. One step undo within 1min is fine."
   So there is no list of past changes and no `undo --list`;
