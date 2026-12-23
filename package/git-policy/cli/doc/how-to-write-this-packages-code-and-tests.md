@@ -1903,8 +1903,9 @@ keeps them under `/opt/btrfs-modules/<a release from uname -r>` and loads them w
 when Beam changes its kernel the next preparation builds that release's folder,
 and a release with no source or digest stops the preparation nonzero naming the release and source,
 never leaving a plain directory.
-Every action that makes a machine asks for 8 vCPUs and 16 GiB on libvirt and OVHcloud and 4 vCPUs and 16 GiB on Beam,
-Google Cloud and the virtual provider,
+Every action that makes a machine asks for 8 vCPUs and 16 GiB on libvirt,
+OVHcloud,
+Google Cloud and the virtual provider and 4 vCPUs and 16 GiB on Beam,
 as the gate does
 (`gate_machine_size_words` in `package/git-policy/cli.container-tests/src/rented_options_machine_size.rs`),
 because a whole-library run had 8,952 MiB in use at its highest
@@ -3007,8 +3008,9 @@ whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
 for a round that wants to mend one check.
 
 A call asks for the size its work needs,
-eight vCPUs and sixteen gibibytes on OVHcloud and libvirt and four vCPUs and sixteen gibibytes on Beam,
-Google Cloud and the virtual provider:
+eight vCPUs and sixteen gibibytes on OVHcloud,
+libvirt,
+Google Cloud and the virtual provider and four vCPUs and sixteen gibibytes on Beam:
 OVHcloud through the catalogue flavor `c3-16-flex`,
 which `--flavor <size>` may replace
 (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with the whole hour each is billed at),
@@ -3017,10 +3019,11 @@ Google Cloud,
 the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`
 (`gate_machine_size_words` in `package/git-policy/cli.container-tests/src/rented_options_machine_size.rs`).
 Beam's account limits concurrent vCPUs,
-Google Cloud's global CPU quota is close to Beam's plan,
-and the virtual provider may land on Beam,
-so those three ask for four;
-libvirt asks for eight.
+so it asks for four;
+Google Cloud's `CPUS_ALL_REGIONS` quota allows 32 processors at once where Beam's allows 30 (read on 2026-12-23),
+so Google Cloud asks for eight;
+and the virtual provider shares Google Cloud's eight because it may land there;
+libvirt and OVHcloud ask for eight.
 `--flavor` on Beam,
 Google Cloud,
 the virtual provider or libvirt is refused before anything reaches a provider,
@@ -3179,7 +3182,8 @@ with `crun: open io.weight for writing: No such file or directory`.
   They exist because that machine is shared with every other round;
   a rented machine is this run's alone,
   so only the gate's own container bounds are passed,
-  and they are the ones this workstation measured.
+  with the processor count read from the rented machine and the suite's memory bound following its test threads,
+  and every other measure is the workstation's.
 - The gate's own verdict line.
   That line is the gate's systemd unit writing its exit status as the log's last line
   (`package/git-policy/cli.container-tests/src/gate_scope_unit.rs`),

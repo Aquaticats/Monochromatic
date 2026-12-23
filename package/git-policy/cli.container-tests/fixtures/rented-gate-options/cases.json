@@ -39,7 +39,7 @@
         "defaultOvhFlavor": "c3-16-flex",
         "vcpus": 8,
         "beamVcpus": 4,
-        "gcloudVcpus": 4,
+        "gcloudVcpus": 8,
         "memoryGib": 16,
         "guestImage": "Ubuntu 26.04",
         "gcloudGuestImage": "ubuntu-2404-lts-amd64",
@@ -1178,7 +1178,7 @@
         "kind": "gcloud"
       },
       "expected": {
-        "value": 4
+        "value": 8
       }
     },
     {
@@ -1192,7 +1192,7 @@
       "expected": {
         "value": [
           "--vcpus",
-          "4",
+          "8",
           "--memory",
           "16"
         ]
@@ -1208,7 +1208,7 @@
         "ovhFlavor": ""
       },
       "expected": {
-        "value": "4 vCPUs and 16 GiB"
+        "value": "8 vCPUs and 16 GiB"
       }
     },
     {
@@ -1262,7 +1262,7 @@
         "kind": "local-beam-gcloud"
       },
       "expected": {
-        "value": 4
+        "value": 8
       }
     },
     {
@@ -1276,7 +1276,7 @@
       "expected": {
         "value": [
           "--vcpus",
-          "4",
+          "8",
           "--memory",
           "16"
         ]
@@ -1292,7 +1292,7 @@
         "ovhFlavor": ""
       },
       "expected": {
-        "value": "4 vCPUs and 16 GiB"
+        "value": "8 vCPUs and 16 GiB"
       }
     },
     {
@@ -1481,7 +1481,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "--flavor names a size in a provider's catalogue, and backend 'gcloud' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend gcloud sizes --vcpus 4 --memory 16"
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'gcloud' has no catalogue of named sizes: drop --flavor, so this gate asks for 8 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend gcloud sizes --vcpus 8 --memory 16"
       }
     },
     {
@@ -1495,7 +1495,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "--flavor names a size in a provider's catalogue, and backend 'local-beam-gcloud' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend local-beam-gcloud sizes --vcpus 4 --memory 16"
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'local-beam-gcloud' has no catalogue of named sizes: drop --flavor, so this gate asks for 8 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend local-beam-gcloud sizes --vcpus 8 --memory 16"
       }
     },
     {
@@ -1540,7 +1540,7 @@
       "expected": {
         "value": [
           "--vcpus",
-          "4",
+          "8",
           "--memory",
           "16"
         ]
@@ -1574,7 +1574,7 @@
       "expected": {
         "value": [
           "--vcpus",
-          "4",
+          "8",
           "--memory",
           "16"
         ]

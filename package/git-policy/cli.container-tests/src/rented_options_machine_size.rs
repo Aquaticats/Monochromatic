@@ -1,8 +1,10 @@
 //! What:
 //!  The machine size a rented gate asks for and the refusal a backend without named sizes gives `--flavor`.
 //! Why:
-//!  The gate needs eight vCPUs and sixteen GiB on OVHcloud and libvirt,
-//!  four vCPUs and sixteen GiB on Beam and Google Cloud,
+//!  The gate needs eight vCPUs and sixteen GiB on OVHcloud,
+//!  libvirt,
+//!  Google Cloud and the virtual provider,
+//!  four vCPUs and sixteen GiB on Beam,
 //!  and only OVHcloud accepts a catalogue flavor.
 //!
 //! In TS you'd write (pseudocode):
@@ -52,15 +54,17 @@ pub const RENTED_GATE_VCPUS: u32 = 8;
 /// ```
 pub const RENTED_GATE_BEAM_VCPUS: u32 = 4;
 /// What:
-///  `RENTED_GATE_GCLOUD_VCPUS` is four vCPUs for Google Cloud and the virtual provider.
+///  `RENTED_GATE_GCLOUD_VCPUS` is eight vCPUs for Google Cloud and the virtual provider.
 /// Why:
-///  Google Cloud's global quota is close to Beam's plan.
+///  Google allows 32 processors at once under `CPUS_ALL_REGIONS` (read on 2026-12-23),
+///  where Beam allows 30,
+///  so Google Cloud takes the gate's full eight and has its own constant rather than Beam's four.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const RENTED_GATE_GCLOUD_VCPUS = RENTED_GATE_BEAM_VCPUS;
+/// export const RENTED_GATE_GCLOUD_VCPUS = 8;
 /// ```
-pub const RENTED_GATE_GCLOUD_VCPUS: u32 = RENTED_GATE_BEAM_VCPUS;
+pub const RENTED_GATE_GCLOUD_VCPUS: u32 = 8;
 /// What:
 ///  `RENTED_GATE_MEMORY_GIB` is sixteen GiB requested for every machine.
 /// Why:
@@ -75,8 +79,9 @@ pub const RENTED_GATE_MEMORY_GIB: u32 = 16;
 /// What:
 ///  `gate_machine_vcpus_of` returns the vCPU floor for a backend kind.
 /// Why:
-///  Beam,
-///  Google Cloud and the virtual provider ask four;
+///  Beam asks four;
+///  Google Cloud,
+///  the virtual provider,
 ///  libvirt and OVHcloud ask eight.
 ///
 /// In TS you'd write (pseudocode):
