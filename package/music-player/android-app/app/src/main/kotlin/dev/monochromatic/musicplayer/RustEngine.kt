@@ -453,6 +453,12 @@ class RustEngine(context: Context) : AudioEngine {
     /** Whether no track is loaded, so position and duration read zero; set by `unload`, cleared by `load`. */
     private var unloaded: Boolean = false
 
+    /** Track the native engine holds, named when its sound output stays away. */
+    private var engineUri: String? = null
+
+    /** The native count of outputs that stayed away, as last seen. */
+    private var outputFailuresSeen: Long = 0L
+
     /** Generation of the track whose known gain [knownGainValue] describes, or -1 when none does. */
     private var knownGainGeneration: Int = -1
 
@@ -1154,6 +1160,7 @@ class RustEngine(context: Context) : AudioEngine {
         Log.i(LOG_TAG, "track start gain source=$gainSource gain=$startGain")
         // The worker opens and decodes the file after this call returns; a failure there is read in `poll`.
         queuedLoads.queued(load.uri)
+        engineUri = load.uri
         loadedGeneration = generation
         load.seekSec?.let { seconds -> NativeBridge.nativeEngineSeek(handle, seconds) }
         // What:     `resolved.lateGain?.let {...}` queues a cache answer that differs from the saved gain through the
@@ -1909,6 +1916,24 @@ class RustEngine(context: Context) : AudioEngine {
             if (failedUri != null) {
                 Log.w(LOG_TAG, "the engine worker could not decode ${failedUri.substringAfterLast('/')}")
                 onLoadFailed?.invoke(failedUri, LoadFailure.UNREADABLE)
+            }
+            // What:     `val outputFailures: Long = ...` reads the engine's count; a higher one than seen is news.
+            // Why:      The engine tries a lost output again by itself and counts only when it stays away.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (count > this.outputFailuresSeen) this.onLoadFailed?.(uri, "noOutput");
+            // ```
+            /** How many times the sound output has stayed away. */
+            val outputFailures: Long = NativeBridge.nativeEngineOutputFailures(handle)
+            if (outputFailures > outputFailuresSeen) {
+                outputFailuresSeen = outputFailures
+                /** Track that has no output to sound through. */
+                val silentUri: String? = engineUri
+                if (silentUri != null) {
+                    Log.w(LOG_TAG, "no sound output for ${silentUri.substringAfterLast('/')}")
+                    onLoadFailed?.invoke(silentUri, LoadFailure.NO_OUTPUT)
+                }
             }
         }
     }

@@ -912,6 +912,41 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     return engine_ref.failed_load() as jlong;
 }
 
+/// What:
+///     `Java_..._nativeEngineOutputFailures` answers how many times the output stayed away long enough to be told.
+///     `extern "system"` uses the calling convention Java expects,
+///     `<'local>` names how long the call's
+///     Java references live,
+///     and `jlong` is Java's 64-bit `Long` (its sibling `jint` is 32-bit).
+/// Why:
+///     Kotlin compares the number with the one it saw last and reports a new one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nativeEngineOutputFailures(handle: bigint): bigint
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailures<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jlong {
+    // A released engine has no output to report on.
+    if handle == 0 {
+        return 0;
+    }
+    // What:     `unsafe { &*(handle as *const engine::Engine) }` turns the number Kotlin holds back into a
+    //           read-only reference to the engine it stands for.
+    // Why:      Kotlin passes the handle it got from `nativeEngineCreate` and has not released.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engine = handleTable.get(handle);
+    // ```
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.output_failures() as jlong;
+}
+
 // What:     `#[unsafe(no_mangle)]`: keep the symbol name for JVM lookup.
 // Why:      Same as the other JNI entry points.
 //

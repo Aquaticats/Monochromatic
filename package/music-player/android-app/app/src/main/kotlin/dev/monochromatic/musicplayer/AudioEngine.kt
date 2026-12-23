@@ -364,12 +364,12 @@ interface AudioEngine {
 }
 
 // What:     `enum class LoadFailure` lists why a requested track did not start.
-// Why:      The two causes need different advice: an unreadable file is gone or damaged, a stalled open is worth a
-//           retry.
+// Why:      The causes need different advice: an unreadable file is gone or damaged, a stalled open is worth a
+//           retry, and a missing sound output says nothing against the file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type LoadFailure = "unreadable" | "timedOut";
+// type LoadFailure = "unreadable" | "timedOut" | "noOutput";
 // ```
 /** Why a requested track could not be loaded. */
 enum class LoadFailure {
@@ -378,6 +378,9 @@ enum class LoadFailure {
 
     /** The media provider did not answer within the time limit. */
     TIMED_OUT,
+
+    /** The sound output could not be opened; the track stays loaded at its position. */
+    NO_OUTPUT,
 }
 
 // What:     `internal class PendingLoad(...)` is the state of one load whose descriptor is still opening.

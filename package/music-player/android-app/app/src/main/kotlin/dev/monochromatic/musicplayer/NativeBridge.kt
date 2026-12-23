@@ -834,6 +834,18 @@ object NativeBridge {
      */
     external fun nativeEngineFailedLoad(handle: Long): Long
 
+    // What:     `external fun nativeEngineOutputFailures(handle: Long): Long` is a function written in Rust, taking
+    //           the engine `handle` and returning a `Long`.
+    // Why:      A sound output the device takes away is opened again by the engine; when it stays away the engine
+    //           counts one more, and the poller reports it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeEngineOutputFailures(handle: bigint): bigint;
+    // ```
+    /** How many times the sound output stayed away long enough to be told. */
+    external fun nativeEngineOutputFailures(handle: Long): Long
+
     // What:     `external fun nativeEnginePlayWhenReady(handle: Long): Boolean` is a JNI native
     //           function taking the `handle` and returning a `Boolean`.
     // Why:      Query the engine's intended play state ("should play once ready"), the value the
