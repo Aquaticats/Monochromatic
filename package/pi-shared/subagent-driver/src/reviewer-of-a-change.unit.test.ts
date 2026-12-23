@@ -25,6 +25,7 @@ import {
   briefFileOfAReview,
   changeNameOfBranch,
   diffFileOfAReview,
+  membershipOfSelection,
   poolNamed,
   reproductionsFolderOfAReview,
   reviewFileOfAReview,
@@ -125,17 +126,20 @@ await describe({
       name: poolNamed.name,
       children: [
         it({
-          name: 'puts the reviewer\'s provider and model on a pool of their own that takes no default run, which is what makes a review run where the project says it does',
+          name: 'puts the reviewer on the virtual selection, which holds no slot in any pool, so no pool\'s room makes a review wait',
           fn: async () => {
             /**
              The membership the reviewer's own provider and model name.
              */
-            const membership = poolNamed({
+            const membership = membershipOfSelection({
               provider: REVIEWING_PROVIDER,
               model: REVIEWING_MODEL,
             },);
-            expect(membership.holds,).toBe('a-pool',);
-            expect((membership.holds === 'a-pool') ? membership.pool.takesDefaultRuns : true,).toBe(false,);
+            expect(membership.holds,).toBe('a-virtual-selection',);
+            expect(poolNamed({
+              provider: REVIEWING_PROVIDER,
+              model: REVIEWING_MODEL,
+            },).holds,).toBe('no-pool',);
           },
         },),
       ],
