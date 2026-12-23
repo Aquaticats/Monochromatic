@@ -247,16 +247,7 @@ impl Worker {
                 let _ = self.events.send(MusicFolderEvent::Levels(self.current_levels()));
             }
             Request::LastListening => {
-                let state = match self.library.last_listening_state().cloned() {
-                    Some(state) => self.to_opened_path(&state.path).map(|path| {
-                        return ListeningState {
-                            path,
-                            position_secs: state.position_secs,
-                            written_at_nanos: state.written_at_nanos,
-                        };
-                    }),
-                    None => None,
-                };
+                let state = self.opened_listening_state(self.library.last_listening_state().cloned());
                 let _ = self.events.send(MusicFolderEvent::LastListening(state));
             }
             Request::WriterNumber => {
