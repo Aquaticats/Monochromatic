@@ -309,7 +309,7 @@ fn elevated_setup_checks_its_folder_and_step_count() {
     };
     assert!(validate_elevated_action(&wrong_folder, &folder).is_some());
     let too_many = ElevatedAction::Setup {
-        steps: vec![SetupStep::InstallService; 6],
+        steps: vec![SetupStep::InstallService; 7],
     };
     assert!(validate_elevated_action(&too_many, &folder).is_some());
     let text = encode_elevated_action(&good).expect("encodes");

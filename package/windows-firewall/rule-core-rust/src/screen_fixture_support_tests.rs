@@ -100,7 +100,8 @@ pub(super) fn stopped_entry(
     return StoppedEntry {
         program,
         last_refused_at_unix_seconds,
-        port_count: 1,
+        ports: Vec::new(),
+        ports_truncated: false,
         blocked_by_rule: None,
     };
 }

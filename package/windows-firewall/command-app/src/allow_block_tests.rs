@@ -447,3 +447,53 @@ fn other_rules_error_does_not_break_an_allow() {
     assert_eq!(code, 0);
     assert!(output.contains("Done."));
 }
+
+#[test]
+fn a_program_found_in_path_is_allowed() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::NoMatch);
+    env.path_programs.insert(
+        "curl.exe".to_string(),
+        FakeEnvironment::program(r"C:\Windows\System32\curl.exe", None, None, 0),
+    );
+    env.change_answers.push_back(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+    });
+    let (code, output) = run_words(&mut env, &["allow", "curl.exe"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(output.contains("C:\\Windows\\System32\\curl.exe"));
+    assert!(output.contains("Done."));
+}
+
+#[test]
+fn deleting_a_block_says_it_may_use_the_internet_when_windows_allows_by_default() {
+    let mut env = FakeEnvironment::new().with_inputs(&["1", "d", "y"]);
+    env.firewall.outbound_allows_without_rule = true;
+    env.service_answers_answer = ReadAnswer::Value(wfwc_service_messages::AnswersView {
+        now_unix_seconds: 1_000_000,
+        current_boot_id: 7,
+        answers: vec![wfwc_service_messages::AnswerView {
+            rule: Rule::new(
+                "id1",
+                Action::Block,
+                wfwc_rule_core::Target::Program {
+                    path: WindowsPath::new(r"C:\Games\cargo.exe"),
+                    signer: None,
+                    limit: None,
+                },
+                wfwc_rule_core::Expiry::Forever,
+            ),
+            remaining: wfwc_service_messages::Remaining::Forever,
+            folder_program_count: None,
+        }],
+    });
+    env.change_answers.push_back(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+    });
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("It can use the internet"),
+        "output: {output}"
+    );
+}

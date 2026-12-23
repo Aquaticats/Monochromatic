@@ -79,6 +79,16 @@ pub mod cli;
 ///     The dispatcher calls one function for both commands.
 pub mod cmd_allow_block;
 /// What:
+///     `mod cmd_doctor` declares `wfwc doctor`.
+/// Why:
+///     Doctor reports every check and changes nothing.
+pub mod cmd_doctor;
+/// What:
+///     `mod cmd_doctor_rules` declares doctor checks over stored answers and rules.
+/// Why:
+///     These checks live in a sibling file under the line limit.
+pub mod cmd_doctor_rules;
+/// What:
 ///     `mod cmd_open` declares `wfwc open`.
 /// Why:
 ///     Opening a port has its own waiting-program and blocking-rule lookup.
@@ -182,13 +192,20 @@ pub mod stopped_build;
 #[path = "allow_block_tests.rs"]
 mod allow_block_tests;
 /// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+#[cfg(test)]
+#[path = "cli_tests.rs"]
+mod cli_tests;
+/// What:
 ///     `mod cli_tests` declares Command line parsing,
 ///     help and confirmation controls.
 /// Why:
 ///     These controls cover the branch these tests reach.
 #[cfg(test)]
-#[path = "cli_tests.rs"]
-mod cli_tests;
+#[path = "doctor_tests.rs"]
+mod doctor_tests;
 /// What:
 ///     `mod fake_environment_tests` declares the scripted fake and its helpers.
 /// Why:

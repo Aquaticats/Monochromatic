@@ -1,92 +1,66 @@
 //! What:
-//!     `wfwc setup`:
-//!     saying what is wrong,
+//!     Offering setup when the background service cannot do its work,
 //!     asking once,
-//!     repairing it and saying what holds at the end.
+//!     and reporting what holds after it ran.
 //! Why:
-//!     A new PC becomes ready with one command,
-//!     and an older wfwc is recognized and left alone.
+//!     Setup is no command of its own:
+//!     every command offers it when needed,
+//!     and bare wfwc offers repairs after its list.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function runSetup(env: Environment, yes: boolean): number
+//! export function offerSetup(env: Environment, state: SetupState, reason: string, yes: boolean): SetupOffer
 //! ```
 
 /// What:
-///     `crate::environment::Environment` is the machine access setup works through.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Setup observes,
-///     plans and repairs through one trait that Linux tests fake.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Environment } from './environment.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::environment::{
     Environment,
     SetupOutcome,
 };
 /// What:
-///     `crate::output::{ confirm_screen, show_screen }` print and ask through the environment.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Setup asks once and shows its plan and outcome.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { confirmScreen, showScreen } from './output.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::output::{
     confirm_screen,
     show_screen,
 };
 /// What:
-///     `crate::setup_plan::{ SetupState, older_version_installed, plan_setup }` decides the steps.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Setup changes nothing about an older version and repairs only what is wrong.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupState, olderVersionInstalled, planSetup } from './setup_plan.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::setup_plan::{
     SetupState,
     older_version_installed,
     plan_setup,
 };
 /// What:
-///     `wfwc_rule_core::{ SetupHolds, SetupPlan, SetupStep, WindowsPath }` are the setup values.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     The pure planner and the screen builders take these shared values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupHolds, SetupPlan, SetupStep, WindowsPath } from 'wfwc_rule_core';
-/// ```
+///     This file keeps its documentation beside the code.
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     `wfwc_rule_core::screen::{ Screen, change_failed_screen, permission_window_screen,
-///     setup_holds_screen, setup_older_version_screen, setup_plan_screen }` are the setup screens.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Every word of setup comes from the one screen place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Screen, ... } from 'wfwc_rule_core';
-/// ```
+///     This file keeps its documentation beside the code.
 use wfwc_rule_core::screen::{
     Screen,
     change_failed_screen,
-    firewall_kept_off_screen,
-    permission_window_screen,
+    setup_declined_again_screen,
     setup_holds_screen,
+    setup_needs_administrator_screen,
+    setup_nonterminal_screen,
+    setup_offer_screen,
     setup_older_version_screen,
-    setup_plan_screen,
     switch_firewall_confirmation_screen,
 };
 /// What:
-///     This import brings the names below into this file.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     The file uses those names directly.
+///     This file keeps its documentation beside the code.
 use wfwc_rule_core::screen::{
     SetupHolds,
     SetupPlan,
@@ -94,15 +68,25 @@ use wfwc_rule_core::screen::{
 };
 
 /// What:
+///     `SetupOffer` is what offering setup ended in.
+/// Why:
+///     A command goes on after successful setup and stops after a decline or failure.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SetupOffer {
+    /// Setup finished and the command goes on.
+    Continue,
+    /// The command ends with this exit code.
+    Exit {
+        /// The exit code the command ends with.
+        code: i32,
+    },
+}
+
+/// What:
 ///     `all_hold` says whether every setup item holds after setup ran.
 /// Why:
-///     Setup exits 0 only when every item holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function allHold(holds: SetupHolds): boolean
-/// ```
-fn all_hold(holds: &SetupHolds) -> bool {
+///     Setup counts as done only when every item holds or policy keeps the firewall off.
+pub fn all_hold(holds: &SetupHolds) -> bool {
     return holds.programs_present
         && holds.service_installed
         && holds.service_running
@@ -112,86 +96,146 @@ fn all_hold(holds: &SetupHolds) -> bool {
 }
 
 /// What:
-///     `run_setup` inspects the PC,
-///     shows the plan,
-///     asks once and runs the raised setup,
-///     then says what holds.
+///     `service_setup_reason` says why setup is offered first,
+///     or nothing when the service works.
 /// Why:
-///     Setup repairs each wrong item and never claims an item that did not hold.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runSetup(env: Environment, yes: boolean): number
-/// ```
-pub fn run_setup(
-    env: &mut dyn Environment,
-    yes: bool,
-) -> i32 {
-    let inspected: Result<SetupState, String> = env.inspect_setup();
-    let state: SetupState = match inspected {
-        Ok(value) => value,
-        Err(message) => {
-            let screen: Screen = change_failed_screen(message.as_str());
-            show_screen(env, &screen);
-            return 1;
-        }
-    };
-    if older_version_installed(&state) {
-        let screen: Screen = setup_older_version_screen();
-        show_screen(env, &screen);
-        return 1;
+///     Missing,
+///     stopped,
+///     older or newer background parts stop every command before it can do its work.
+pub fn service_setup_reason(state: &SetupState) -> Option<&'static str> {
+    if older_version_installed(state) {
+        return Some("An older version of wfwc is installed on this PC.");
     }
-    if state.firewall_off && state.firewall_kept_off_by_policy {
-        let policy: Screen = firewall_kept_off_screen();
-        show_screen(env, &policy);
+    if !state.service_installed {
+        return Some("The background part of wfwc is not installed yet.");
+    }
+    if !state.service_running {
+        return Some("The background part of wfwc is not running.");
+    }
+    if !state.programs_present {
+        return Some("This is a newer wfwc than the one installed.");
+    }
+    return None;
+}
+
+/// What:
+///     `has_other_missing` says whether something besides the service is missing while it works.
+/// Why:
+///     Every command says that first and only bare wfwc offers to mend it.
+pub fn has_other_missing(state: &SetupState) -> bool {
+    return !state.recording
+        || !state.on_path
+        || state.firewall_off
+        || state.firewall_kept_off_by_policy;
+}
+
+/// What:
+///     `show_older_version` shows the older-version screen and changes nothing.
+/// Why:
+///     Taking over an older version is piece 7,
+///     so this build recognizes it and stops.
+pub fn show_older_version(env: &mut dyn Environment) -> i32 {
+    let screen: Screen = setup_older_version_screen();
+    show_screen(env, &screen);
+    return 1;
+}
+
+/// What:
+///     `offer_setup` shows the reason and steps,
+///     asks once,
+///     asks about the firewall separately and performs setup.
+/// Why:
+///     A first run from Downloads,
+///     a repair and a newer program all reach the service through this one offer.
+pub fn offer_setup(
+    env: &mut dyn Environment,
+    state: &SetupState,
+    reason: &str,
+    yes: bool,
+) -> SetupOffer {
+    if older_version_installed(state) {
+        let code: i32 = show_older_version(env);
+        return SetupOffer::Exit {
+            code,
+        };
     }
     let folder: WindowsPath = env.install_folder();
-    let plan: SetupPlan = plan_setup(&state, &folder);
-    let plan_screen: Screen = setup_plan_screen(&plan);
+    let plan: SetupPlan = plan_setup(state, &folder);
     if plan.steps.is_empty() {
-        show_screen(env, &plan_screen);
-        return 0;
+        return SetupOffer::Continue;
     }
-    if !confirm_screen(env, &plan_screen, yes) {
-        return 1;
+    let has_firewall: bool = plan
+        .steps
+        .iter()
+        .any(|step| return matches!(step, SetupStep::SwitchOnFirewall));
+    if !env.is_terminal() {
+        let offer: Screen = setup_offer_screen(reason, &plan);
+        show_screen(env, &offer);
+        let note: Screen = setup_nonterminal_screen(has_firewall);
+        show_screen(env, &note);
+        if !yes {
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        let mut steps: Vec<SetupStep> = plan.steps.clone();
+        steps.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
+        return perform_and_report(env, steps.as_slice());
+    }
+    let offer: Screen = setup_offer_screen(reason, &plan);
+    if !confirm_screen(env, &offer, yes) {
+        let screen: Screen = setup_declined_again_screen();
+        show_screen(env, &screen);
+        return SetupOffer::Exit {
+            code: 1,
+        };
     }
     let mut steps: Vec<SetupStep> = plan.steps.clone();
-    if steps
-        .iter()
-        .any(|step| return matches!(step, SetupStep::SwitchOnFirewall))
-    {
+    if has_firewall {
         let firewall_screen: Screen = switch_firewall_confirmation_screen();
-        if confirm_screen(env, &firewall_screen, yes) {
-            // The firewall step stays in the list.
-        } else {
+        if !confirm_screen(env, &firewall_screen, yes) {
             steps.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
-            if steps.is_empty() {
-                return 0;
-            }
         }
     }
     if !env.is_elevated() {
-        let permission: Screen = permission_window_screen();
-        show_screen(env, &permission);
+        let screen: Screen = setup_needs_administrator_screen();
+        show_screen(env, &screen);
     }
-    let performed: SetupOutcome = env.perform_setup(steps.as_slice());
+    return perform_and_report(env, steps.as_slice());
+}
+
+/// What:
+///     `perform_and_report` runs the confirmed steps and shows what holds.
+/// Why:
+///     Failed or partial setup stops with code 1 and shows Windows' message or what does not hold.
+fn perform_and_report(
+    env: &mut dyn Environment,
+    steps: &[SetupStep],
+) -> SetupOffer {
+    let performed: SetupOutcome = env.perform_setup(steps);
     let holds: SetupHolds = match performed {
         SetupOutcome::Done(value) => value,
         SetupOutcome::PermissionDenied => {
             let screen: Screen = wfwc_rule_core::screen::permission_denied_screen();
             show_screen(env, &screen);
-            return 1;
+            return SetupOffer::Exit {
+                code: 1,
+            };
         }
         SetupOutcome::Failed(message) => {
             let screen: Screen = change_failed_screen(message.as_str());
             show_screen(env, &screen);
-            return 1;
+            return SetupOffer::Exit {
+                code: 1,
+            };
         }
     };
     let holds_screen: Screen = setup_holds_screen(&holds);
     show_screen(env, &holds_screen);
     if all_hold(&holds) {
-        return 0;
+        return SetupOffer::Continue;
     }
-    return 1;
+    return SetupOffer::Exit {
+        code: 1,
+    };
 }

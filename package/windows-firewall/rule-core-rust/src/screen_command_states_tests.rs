@@ -22,7 +22,8 @@ fn command_state_screens_match_the_file() {
     );
 }
 
-/// The progress, ports and left-out screens match the file.
+/// The progress,
+/// ports and left-out screens match the file.
 #[test]
 fn command_progress_and_stopped_notes_match_the_file() {
     assert_screen_matches_section(
@@ -32,7 +33,7 @@ fn command_progress_and_stopped_notes_match_the_file() {
     let svchost: ProgramMatch =
         program_match(r"C:\Windows\System32\svchost.exe", None, None, 91, true);
     let mut ports_entry: StoppedEntry = stopped_entry(svchost, None);
-    ports_entry.port_count = 3;
+    ports_entry.ports = Vec::from([445, 5353, 5355]);
     let ports_list: StoppedList = StoppedList {
         entries: vec![ports_entry],
         notices: StatusNotices::all_good(),
@@ -78,7 +79,8 @@ fn allowed_but_refused_screen_matches_the_file() {
     );
 }
 
-/// The yes-required, empty-search and empty-word screens match the file.
+/// The yes-required,
+/// empty-search and empty-word screens match the file.
 #[test]
 fn command_input_screens_match_the_file() {
     assert_screen_matches_section(
@@ -92,7 +94,9 @@ fn command_input_screens_match_the_file() {
     assert_screen_matches_section(&empty_word_screen(), "An empty word was typed");
 }
 
-/// The setup older-version, ready, plan and outcome screens match the file.
+/// The setup older-version,
+/// ready,
+/// plan and outcome screens match the file.
 #[test]
 fn setup_screens_match_the_file() {
     assert_screen_matches_section(

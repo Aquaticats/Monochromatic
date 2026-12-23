@@ -399,6 +399,9 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                 }
             }
             ScreenSetupStep::SwitchOnFirewall => {}
+            ScreenSetupStep::TakeOverOlder => {
+                return Err("taking over an older wfwc is not built yet".to_string());
+            }
             ScreenSetupStep::PutOnPath {
                 ..
             } => {

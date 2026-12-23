@@ -267,6 +267,27 @@ pub enum ConfirmedChange {
 }
 
 /// What:
+///     `FolderPresence` says whether a decided folder is there,
+///     gone,
+///     or on a drive that is not plugged in.
+/// Why:
+///     Doctor tells a missing folder from an unplugged drive whose rules are harmless.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderPresence = 'present' | 'missing' | 'drive_not_there';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FolderPresence {
+    /// The folder is there now.
+    Present,
+    /// The folder is not there and its drive is.
+    Missing,
+    /// The folder's drive is not plugged in.
+    DriveNotThere,
+}
+
+/// What:
 ///     `FirewallReport` is what the PC's Windows Firewall says about the network it is on.
 /// Why:
 ///     Every command must say plainly when nothing decided in wfwc has any effect,
@@ -433,11 +454,21 @@ pub trait Environment {
     );
     /// Reads the firewall state for the networks this PC is on.
     fn firewall_report(&mut self) -> Result<FirewallReport, String>;
-    /// Finds a program by the word typed in the folder list PATH names, the way a terminal does.
+    /// Finds a program by the word typed in the folder list PATH names,
+    /// the way a terminal does.
     fn find_program_on_path(
         &mut self,
         word: &str,
     ) -> Option<wfwc_rule_core::ProgramMatch>;
+    /// Says whether one decided folder is there,
+    /// missing,
+    /// or on a drive that is not plugged in.
+    fn folder_presence(
+        &mut self,
+        path: &WindowsPath,
+    ) -> FolderPresence;
+    /// Says whether ordinary users cannot change the programs in the install folder.
+    fn install_folder_protected(&mut self) -> Result<bool, String>;
 
     /// Applies one confirmed change through the raised part and the service.
     fn perform_change(

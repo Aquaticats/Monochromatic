@@ -54,7 +54,6 @@ use crate::screen::layout::{
 use crate::screen::rows::{
     max_index_digits,
     numbered_prefix,
-    program_file_name,
     sanitized_path,
 };
 /// What:
@@ -197,43 +196,6 @@ pub(crate) fn blocked_where_text(target: &Target) -> String {
             ..
         } => {
             return format!("port {port}");
-        }
-    }
-}
-
-/// What:
-///     `rule_target_text` writes the target column of one rule row:
-///     product or file name for a program,
-///     folder path for a folder,
-///     or `port N, your home network` for visitors.
-/// Why:
-///     The rules list shows a readable target for every kind of stored rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ruleTargetText(entry: RuleEntry): string
-/// ```
-fn rule_target_text(entry: &RuleEntry) -> String {
-    // `match` on a borrow of the target extracts its fields without moving the rule.
-    match &entry.rule.target {
-        Target::Program {
-            path,
-            ..
-        } => {
-            let file_name: String = program_file_name(path);
-            let product: Option<&str> = entry.product_name.as_deref();
-            return crate::screen::rows::name_with_product(&file_name, product);
-        }
-        Target::Folder {
-            path,
-        } => {
-            return sanitized_path(path);
-        }
-        Target::Port {
-            port,
-            ..
-        } => {
-            return format!("port {port}, your home network");
         }
     }
 }
@@ -434,7 +396,7 @@ pub(crate) fn rule_rows(
         };
         parts.push(RowParts {
             action: rule_action_text(entry),
-            target: rule_target_text(entry),
+            target: crate::screen::rule_choices::rule_target_text(entry),
             detail: rule_detail_text(entry, now_unix_seconds),
             location,
             update: rule_update_text(entry),

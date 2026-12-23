@@ -61,11 +61,11 @@ const EXAMPLES: &str = "  wfwc                    see what Windows stopped
   wfwc open <port>        let friends at home reach a server on this PC
   wfwc rules [words]      see what you decided, or find a rule
   wfwc undo               take back your last change, for one minute
-  wfwc setup              install or repair the background part
   wfwc doctor             check that everything works, and say what to do if not
 
-<what> is a number from the list last shown, a file name, a full path, or a folder.
-Enter alone changes nothing; a change needs y. Add --yes to do a change without asking when output is not a terminal.
+<what> is a number from the last list, a file name, a full path, or a folder.
+Enter alone changes nothing; a change needs y.
+Add --yes to do a change without asking when output is not a terminal.
 
 Examples:
   wfwc allow 1
@@ -86,6 +86,7 @@ Examples:
 #[derive(Debug, Parser)]
 #[command(
     name = "wfwc",
+    long_about = None,
     about = "See what Windows stopped and decide what may use the internet.\n\n",
     after_help = EXAMPLES,
     disable_version_flag = true,
@@ -125,14 +126,15 @@ pub struct CliArgs {
 /// type CommandArgs =
 ///   | { kind: 'allow'; what: string } | { kind: 'block'; what: string }
 ///   | { kind: 'open'; port: string } | { kind: 'rules'; words: string[] }
-///   | { kind: 'undo' } | { kind: 'setup' };
+///   | { kind: 'undo' } | { kind: 'doctor' };
 /// ```
 #[derive(Debug, Subcommand)]
 pub enum CommandArgs {
     /// Let a program or folder use the internet.
     #[command(
-        about = "Let a program or folder use the internet.",
-        help_template = "{about}\n\nUsage: wfwc allow <what>\n\n<what> is a number from the list last shown, a file name, a full path, or a folder.\nThe full path is shown before the change, and a change needs y.\n\nExamples:\n  wfwc allow 1\n  wfwc allow cargo\n  wfwc allow \"C:\\Program Files\\Adobe\"\n\nAdd --yes to do the change without asking when output is not a terminal."
+        long_about = None,
+    about = "Let a program or folder use the internet.",
+        help_template = "{about}\n\nUsage: wfwc allow <what>\n\n<what> is a number from the last list, a file name, a full path, or a folder.\nThe full path is shown before the change, and a change needs y.\n\nExamples:\n  wfwc allow 1\n  wfwc allow cargo\n  wfwc allow \"C:\\Program Files\\Adobe\"\n\nAdd --yes to do the change without asking when output is not a terminal."
     )]
     Allow {
         /// A number from the last list,
@@ -143,8 +145,9 @@ pub enum CommandArgs {
     },
     /// Keep a program or folder off the internet.
     #[command(
-        about = "Keep a program or folder off the internet.",
-        help_template = "{about}\n\nUsage: wfwc block <what>\n\n<what> is a number from the list last shown, a file name, a full path, or a folder.\nThe full path is shown before the change, and a change needs y.\n\nExamples:\n  wfwc block 2\n  wfwc block blender\n  wfwc block \"C:\\Games\\Some Game\"\n\nAdd --yes to do the change without asking when output is not a terminal."
+        long_about = None,
+    about = "Keep a program or folder off the internet.",
+        help_template = "{about}\n\nUsage: wfwc block <what>\n\n<what> is a number from the last list, a file name, a full path, or a folder.\nThe full path is shown before the change, and a change needs y.\n\nExamples:\n  wfwc block 2\n  wfwc block blender\n  wfwc block \"C:\\Games\\Some Game\"\n\nAdd --yes to do the change without asking when output is not a terminal."
     )]
     Block {
         /// A number from the last list,
@@ -155,7 +158,8 @@ pub enum CommandArgs {
     },
     /// Let friends at home reach a server on this PC.
     #[command(
-        about = "Let friends at home reach a server on this PC.",
+        long_about = None,
+    about = "Let friends at home reach a server on this PC.",
         help_template = "{about}\n\nUsage: wfwc open <port>\n\nThe port number is from 1 to 65535.\nThe waiting program and any rule that blocks visitors are shown before the change, and a change needs y.\n\nExamples:\n  wfwc open 25565\n  wfwc open 80\n\nAdd --yes to do the change without asking when output is not a terminal."
     )]
     Open {
@@ -166,7 +170,8 @@ pub enum CommandArgs {
     /// See what you decided,
     /// or find a rule on this PC to change or delete.
     #[command(
-        about = "See what you decided, or find a rule on this PC to change or delete.",
+        long_about = None,
+    about = "See what you decided, or find a rule on this PC to change or delete.",
         help_template = "{about}\n\nUsage: wfwc rules [words]\n\nWith no words, lists what you decided and asks for a number.\nWith words, finds rules of Windows or another program whose name has every word.\n\nExamples:\n  wfwc rules\n  wfwc rules file sharing\n  wfwc rules Test block refused.exe"
     )]
     Rules {
@@ -174,21 +179,19 @@ pub enum CommandArgs {
         #[arg(num_args = 0..)]
         words: Vec<String>,
     },
-    /// Take back your last change. It works for one minute.
+    /// Take back your last change.
+    /// It works for one minute.
     #[command(
-        about = "Take back your last change. It works for one minute.",
+        long_about = None,
+    about = "Take back your last change. It works for one minute.",
         help_template = "{about}\n\nUsage: wfwc undo\n\nThe last change is shown before it is taken back, and a change needs y.\n\nAdd --yes to do it without asking when output is not a terminal."
     )]
     Undo,
-    /// Install the background part, or repair it.
+    /// Check that everything works,
+    /// and say what to do if not.
     #[command(
-        about = "Install the background part, or repair it.",
-        help_template = "{about}\n\nUsage: wfwc setup\n\nSetup says what it will do, asks once, and says what holds at the end.\n\nAdd --yes to do it without asking when output is not a terminal."
-    )]
-    Setup,
-    /// Check that everything works, and say what to do if not.
-    #[command(
-        about = "Check that everything works, and say what to do if not.",
+        long_about = None,
+    about = "Check that everything works, and say what to do if not.",
         help_template = "{about}\n\nUsage: wfwc doctor\n\nDoctor looks and changes nothing, needs no raised rights, and opens no permission window.\nIt prints every check, what trouble means, and the exact command that mends it."
     )]
     Doctor,
@@ -243,7 +246,7 @@ pub enum ParsedLine {
 /// ```ts
 /// const COMMAND_NAMES = ['allow', 'block', 'open', 'rules', 'undo', 'setup'];
 /// ```
-const COMMAND_NAMES: [&str; 7] = ["allow", "block", "open", "rules", "undo", "setup", "doctor"];
+const COMMAND_NAMES: [&str; 6] = ["allow", "block", "open", "rules", "undo", "doctor"];
 
 /// What:
 ///     `edit_distance` counts the single-character changes between two words.
@@ -398,6 +401,16 @@ pub fn parse_command_line(
     args: &[String],
     color: bool,
 ) -> ParsedLine {
+    if args.iter().any(|word| return word == "doctor")
+        && (args.len() > 2 || args.iter().any(|word| return word == "--yes"))
+    {
+        return ParsedLine::Text {
+            text: "wfwc doctor takes no options and no words.
+"
+            .to_string(),
+            exit: 2,
+        };
+    }
     let mut command = CliArgs::command();
     if !color {
         command = command.color(clap::ColorChoice::Never);
@@ -411,6 +424,17 @@ pub fn parse_command_line(
             // `match` handles the constructed arguments or a clap error.
             match built {
                 Ok(value) => {
+                    let doctor: bool = matches!(value.command, Some(CommandArgs::Doctor));
+                    if doctor
+                        && (value.yes
+                            || args.len() > 1
+                                && args.iter().skip(1).any(|word| return word != "doctor"))
+                    {
+                        return ParsedLine::Text {
+                            text: "wfwc doctor takes no options and no words.\n".to_string(),
+                            exit: 2,
+                        };
+                    }
                     // `ParsedLine::Command(value)` returns the ready command line.
                     return ParsedLine::Command(value);
                 }
@@ -433,6 +457,15 @@ pub fn parse_command_line(
                 };
             }
             if kind == ErrorKind::InvalidSubcommand {
+                if let Some(typed) = args.get(1)
+                    && typed.eq_ignore_ascii_case("setup")
+                {
+                    let screen: Screen = wfwc_rule_core::screen::no_setup_command_screen();
+                    return ParsedLine::Screen {
+                        screen,
+                        exit: 2,
+                    };
+                }
                 let suggestion: Option<(String, String)> = typed_suggestion(args);
                 if let Some((typed, full)) = suggestion {
                     let screen: Screen = unknown_command_screen(typed.as_str(), full.as_str());

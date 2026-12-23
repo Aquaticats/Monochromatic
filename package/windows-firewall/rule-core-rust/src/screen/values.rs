@@ -127,7 +127,7 @@ impl Default for StatusNotices {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; port_count: number; blocked_by_rule?: string };
+/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; ports: number[]; ports_truncated: boolean; blocked_by_rule?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedEntry {
@@ -139,9 +139,11 @@ pub struct StoppedEntry {
     /// `i64` matches stored rule times and can name times before 1970,
     /// where `u32` could not.
     pub last_refused_at_unix_seconds: Option<i64>,
-    /// How many distinct ports this entry covers;
-    /// one incoming entry covers every port the program was refused on.
-    pub port_count: u32,
+    /// The distinct ports this entry covers;
+    /// one incoming entry names the ports a visitor was refused on.
+    pub ports: Vec<u16>,
+    /// Whether more distinct ports were refused than `ports` holds.
+    pub ports_truncated: bool,
     /// The name of the rule that stopped this program,
     /// when one rule is known.
     pub blocked_by_rule: Option<String>,
@@ -418,6 +420,9 @@ pub struct OpenPortRequest {
     /// The rule blocking visitors on that port,
     /// when one exists.
     pub blocking_rule: Option<BlockingRule>,
+    /// The rule that blocks the waiting program itself,
+    /// when one exists.
+    pub blocked_program_rule: Option<BlockingRule>,
 }
 
 /// What:

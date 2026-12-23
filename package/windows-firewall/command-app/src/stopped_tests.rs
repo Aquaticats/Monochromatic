@@ -1,6 +1,7 @@
 //! Controls for plain `wfwc` and every service state around the stopped list.
 
 use wfwc_rule_core::{
+    Action,
     Direction,
     WindowsPath,
 };
@@ -81,7 +82,7 @@ fn stopped_list_warns_when_refusals_are_not_recorded() {
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
     assert!(output.contains("Windows is not recording what it stops"));
-    assert!(output.contains("wfwc setup"));
+    assert!(output.contains("Type wfwc, it offers to repair this."));
     assert!(output.contains("Nothing was stopped today."));
 }
 
@@ -92,7 +93,7 @@ fn stopped_list_reports_a_missing_or_silent_service() {
     let (code, output) = run_words(&mut missing, &[]);
     assert_eq!(code, 1);
     assert!(output.contains("The background part of wfwc is not running."));
-    assert!(output.contains("wfwc setup"));
+    assert!(output.contains("Type wfwc, it offers to repair this."));
 
     let mut refused = FakeEnvironment::new();
     refused.service_state_answer = ReadAnswer::Refused("no state today".to_string());
@@ -121,7 +122,8 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         direction: Direction::Outgoing,
         port: 443,
         protocol: RefusalProtocol::Tcp,
-        port_count: 1,
+        ports: Vec::from([443]),
+        ports_truncated: false,
         refused_count: 90,
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
@@ -131,7 +133,8 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         direction: Direction::Incoming,
         port: 445,
         protocol: RefusalProtocol::Udp,
-        port_count: 1,
+        ports: Vec::from([443]),
+        ports_truncated: false,
         refused_count: 1,
         last_time: "2026-12-22T18:16:00Z".to_string(),
         remote_address: "203.0.113.8".to_string(),
@@ -176,7 +179,8 @@ fn stopped_list_shows_port_count_and_how_many_were_left_out() {
         direction: Direction::Incoming,
         port: 445,
         protocol: RefusalProtocol::Tcp,
-        port_count: 3,
+        ports: Vec::from([445, 5353, 5355]),
+        ports_truncated: false,
         refused_count: 5,
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
@@ -189,7 +193,10 @@ fn stopped_list_shows_port_count_and_how_many_were_left_out() {
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
-    assert!(output.contains("on 3 ports"), "output: {output}");
+    assert!(
+        output.contains("on ports 445, 5353, 5355"),
+        "output: {output}"
+    );
     assert!(
         output.contains("5 programs were left out because the list is full."),
         "output: {output}"
@@ -205,5 +212,34 @@ fn still_searching_progress_screen_names_the_found_count() {
             .contains("Still searching ... 12 programs found so far."),
         "output: {}",
         env.output
+    );
+}
+
+#[test]
+fn stopped_list_names_the_rule_that_blocked_it_when_windows_allows_by_default() {
+    let mut env = FakeEnvironment::new();
+    env.firewall.outbound_allows_without_rule = true;
+    let mut rule = FakeEnvironment::other_rule("Test block refused.exe", Action::Block, "");
+    rule.application_name = r"C:\wfwc-test\blocked\refused.exe".to_string();
+    env.all_other_rules = Ok(vec![rule]);
+    env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        entries: vec![FakeEnvironment::stopped_row(
+            r"C:\wfwc-test\blocked\refused.exe",
+            4,
+            "2026-12-22T18:15:00Z",
+        )],
+        left_out_count: 0,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("Stopped today, because a rule blocks them:"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("blocked by \"Test block refused.exe\""),
+        "output: {output}"
     );
 }

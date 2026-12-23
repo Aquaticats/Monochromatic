@@ -58,17 +58,17 @@ fn first_stopped_and_rules_rows_match_as_whole_text_at_60_70_and_90() {
     let stopped_60: String = [
         "    1  cargo.exe                   655 times, last 2 minutes",
         "                                   ago",
-        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin",
+        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
     ]
     .join("\n");
     let stopped_70: String = [
         "    1  cargo.exe                   655 times, last 2 minutes ago",
-        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin",
+        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
     ]
     .join("\n");
     let stopped_90: String = [
         "    1  cargo.exe                   655 times, last 2 minutes ago",
-        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin",
+        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
     ]
     .join("\n");
     assert_eq!(first_row_block(&stopped_screen, 60), stopped_60);

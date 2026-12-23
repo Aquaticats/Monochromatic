@@ -289,7 +289,8 @@ pub fn validate_elevated_action(
                     SetupStep::InstallService
                     | SetupStep::StartService
                     | SetupStep::SwitchOnRecording
-                    | SetupStep::SwitchOnFirewall => {}
+                    | SetupStep::SwitchOnFirewall
+                    | SetupStep::TakeOverOlder => {}
                 }
             }
             return None;

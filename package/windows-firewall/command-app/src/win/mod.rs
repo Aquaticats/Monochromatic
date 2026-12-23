@@ -25,6 +25,11 @@ pub mod console;
 ///     Every change is confirmed as data and sent by a raised copy of wfwc.
 pub mod elevation;
 /// What:
+///     `pub mod elevation_apply` declares turning a confirmed change into service requests.
+/// Why:
+///     The raised part and an already raised prompt share one sender.
+pub mod elevation_apply;
+/// What:
 ///     `pub mod host` declares the Windows `Environment` implementation.
 /// Why:
 ///     The same command dispatcher runs against this host on Windows.

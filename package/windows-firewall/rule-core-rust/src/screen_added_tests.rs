@@ -248,6 +248,7 @@ fn lasting_answer_in_rules_list_shows_no_duration() {
         "  What you decided:",
         "",
         "    1  allowed   cargo.exe",
+        "                 C:\\Games\\cargo.exe",
         "",
         "  Type a number to change or delete one, or press Enter to leave: ",
     ]

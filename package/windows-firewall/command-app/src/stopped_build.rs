@@ -92,8 +92,10 @@ struct StoppedRow {
     path: WindowsPath,
     /// The summed refusal count.
     count: u32,
-    /// How many distinct ports this program's rows cover.
-    port_count: u32,
+    /// The distinct ports this program's rows cover.
+    ports: Vec<u16>,
+    /// Whether more ports were covered than the list holds.
+    ports_truncated: bool,
     /// The name of one rule that blocks this program.
     blocked_by_rule: Option<String>,
     /// The newest refusal time in Unix seconds,
@@ -134,7 +136,8 @@ fn add_refused_row(
     rows: &mut Vec<StoppedRow>,
     path: &WindowsPath,
     count: u32,
-    port_count: u32,
+    ports: &[u16],
+    ports_truncated: bool,
     blocked_by_rule: Option<String>,
     last_time: &str,
 ) {
@@ -143,7 +146,12 @@ fn add_refused_row(
     for row in rows.iter_mut() {
         if row.path == *path {
             row.count = row.count.saturating_add(count);
-            row.port_count = row.port_count.saturating_add(port_count);
+            for port in ports {
+                if !row.ports.contains(port) && row.ports.len() < 16 {
+                    row.ports.push(*port);
+                }
+            }
+            row.ports_truncated = row.ports_truncated || ports_truncated;
             if row.blocked_by_rule.is_none() {
                 row.blocked_by_rule = blocked_by_rule.clone();
             }
@@ -160,7 +168,8 @@ fn add_refused_row(
     rows.push(StoppedRow {
         path: path.clone(),
         count,
-        port_count: port_count.max(1),
+        ports: ports.to_vec(),
+        ports_truncated,
         blocked_by_rule,
         last_seconds: parsed,
     });
@@ -241,11 +250,18 @@ pub fn build_stopped_list(
                 break;
             }
         }
+        let (ports, ports_truncated): (&[u16], bool) =
+            if entry.direction == wfwc_rule_core::Direction::Incoming {
+                (entry.ports.as_slice(), entry.ports_truncated)
+            } else {
+                (&[], false)
+            };
         add_refused_row(
             &mut rows,
             &entry.program,
             entry.refused_count,
-            entry.port_count,
+            ports,
+            ports_truncated,
             block_rule,
             entry.last_time.as_str(),
         );
@@ -269,7 +285,8 @@ pub fn build_stopped_list(
         screen_entries.push(StoppedEntry {
             program,
             last_refused_at_unix_seconds: row.last_seconds,
-            port_count: row.port_count,
+            ports: row.ports.clone(),
+            ports_truncated: row.ports_truncated,
             blocked_by_rule,
         });
         refused.push(RefusedProgram {

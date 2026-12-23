@@ -153,6 +153,7 @@ fn further_already_holds_conflict_and_open_port_match_the_file() {
         port: 25565,
         waiting_program: None,
         blocking_rule: None,
+        blocked_program_rule: None,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&request),

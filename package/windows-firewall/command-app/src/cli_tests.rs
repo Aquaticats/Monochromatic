@@ -41,7 +41,7 @@ fn help_lists_every_command_and_forbids_jargon() {
         }
         _ => panic!("--help should print text and exit 0"),
     };
-    for command in ["allow", "block", "open", "rules", "undo", "setup"] {
+    for command in ["allow", "block", "open", "rules", "undo", "doctor"] {
         assert!(
             text.contains(command),
             "the help page lists {command}: {text}"
@@ -65,6 +65,27 @@ fn help_lists_every_command_and_forbids_jargon() {
         !text.contains("COM"),
         "the help page never names COM: {text}"
     );
+    assert!(text.lines().count() <= 24, "help fits a window: {text}");
+    for line in text.lines() {
+        assert!(
+            wfwc_rule_core::screen::display_width(line) <= 80,
+            "help line fits 80 columns: {line}"
+        );
+    }
+    match parse_words(&words(&["setup"]), false) {
+        ParsedLine::Screen {
+            screen,
+            exit,
+        } => {
+            assert_eq!(exit, 2);
+            let rendered = wfwc_rule_core::screen::render_screen(
+                &screen,
+                wfwc_rule_core::screen::RenderOptions::plain(80),
+            );
+            assert!(rendered.contains("Type wfwc"));
+        }
+        _ => panic!("setup is no longer a command"),
+    }
     let command_help = parse_words(&words(&["open", "--help"]), false);
     match command_help {
         ParsedLine::Text {
@@ -91,7 +112,7 @@ fn every_command_word_parses() {
         (vec!["rules"], true),
         (vec!["rules", "file", "sharing"], true),
         (vec!["undo"], true),
-        (vec!["setup"], true),
+        (vec!["doctor"], true),
     ];
     for (input, parsed) in cases {
         let result = parse_words(&words(&input), false);
@@ -137,6 +158,7 @@ fn questions_take_every_listed_answer_and_enter_leaves() {
         port: 25565,
         waiting_program: None,
         blocking_rule: None,
+        blocked_program_rule: None,
     });
     let question = screen.question.as_ref().expect("confirmation asks");
     assert_eq!(question.interpret(""), Some(AnswerMeaning::Leave));
@@ -153,6 +175,7 @@ fn ask_question_reasks_after_a_mistyped_answer_and_leaves_on_eof() {
         port: 25565,
         waiting_program: None,
         blocking_rule: None,
+        blocked_program_rule: None,
     });
     let meaning = ask_question(&mut env, &screen);
     assert_eq!(meaning, AnswerMeaning::Confirm);
@@ -168,6 +191,7 @@ fn confirm_screen_obeys_enter_yes_and_non_terminal_rules() {
         port: 25565,
         waiting_program: None,
         blocking_rule: None,
+        blocked_program_rule: None,
     });
     let mut enter_env = FakeEnvironment::new().with_input("");
     assert!(!confirm_screen(&mut enter_env, &screen, false));
@@ -245,4 +269,17 @@ fn hostile_names_never_emit_control_characters() {
     );
     assert!(!output.contains('\r'));
     assert!(output.contains("bad\\nname"), "newline is visible text");
+}
+
+#[test]
+fn a_question_prompt_does_not_end_with_a_newline_in_a_terminal() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    let change = wfwc_rule_core::screen::ProgramChange {
+        action: wfwc_rule_core::Action::Allow,
+        program: FakeEnvironment::program(r"C:\Games\a.exe", None, None, 0),
+        blocked_folder: None,
+    };
+    let question_screen = wfwc_rule_core::screen::program_change_confirmation_screen(&change);
+    crate::output::show_screen(&mut env, &question_screen);
+    assert!(!env.output.ends_with('\n'));
 }

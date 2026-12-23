@@ -68,6 +68,13 @@ pub struct FakeEnvironment {
     pub firewall: crate::environment::FirewallReport,
     /// Programs this fake finds on PATH by word.
     pub path_programs: BTreeMap<String, ProgramMatch>,
+    /// When set,
+    /// reading the firewall state fails with this message.
+    pub firewall_error: Option<String>,
+    /// Folder presence answers by path text.
+    pub folder_presences: BTreeMap<String, crate::environment::FolderPresence>,
+    /// Answer of the install folder protection check.
+    pub install_folder_protected: Result<bool, String>,
     pub service_answers_answer: ReadAnswer<AnswersView>,
     pub service_resolve_answer: ReadAnswer<ResolvedWord>,
     pub setup_state: Result<SetupState, String>,
@@ -104,8 +111,16 @@ impl FakeEnvironment {
             answers: Vec::new(),
         };
         return Self {
-            firewall: crate::environment::FirewallReport::default(),
+            firewall: crate::environment::FirewallReport {
+                off_networks: Vec::new(),
+                kept_off_by_policy: false,
+                outbound_allows_without_rule: false,
+                local_rules_overruled: false,
+            },
             path_programs: BTreeMap::new(),
+            firewall_error: None,
+            folder_presences: BTreeMap::new(),
+            install_folder_protected: Ok(true),
             output: String::new(),
             inputs: VecDeque::new(),
             terminal: true,
@@ -228,7 +243,8 @@ impl FakeEnvironment {
             direction: wfwc_rule_core::Direction::Outgoing,
             port: 443,
             protocol: wfwc_service_messages::RefusalProtocol::Tcp,
-            port_count: 1,
+            ports: Vec::from([443]),
+            ports_truncated: false,
             refused_count: count,
             last_time: last_time.to_string(),
             remote_address: "203.0.113.7".to_string(),
@@ -361,6 +377,9 @@ impl Environment for FakeEnvironment {
         return self.boot_id;
     }
     fn firewall_report(&mut self) -> Result<crate::environment::FirewallReport, String> {
+        if let Some(message) = &self.firewall_error {
+            return Err(message.clone());
+        }
         return Ok(self.firewall.clone());
     }
     fn find_program_on_path(
@@ -368,6 +387,19 @@ impl Environment for FakeEnvironment {
         word: &str,
     ) -> Option<ProgramMatch> {
         return self.path_programs.get(word).cloned();
+    }
+    fn folder_presence(
+        &mut self,
+        path: &WindowsPath,
+    ) -> crate::environment::FolderPresence {
+        return self
+            .folder_presences
+            .get(path.as_str())
+            .copied()
+            .unwrap_or(crate::environment::FolderPresence::Present);
+    }
+    fn install_folder_protected(&mut self) -> Result<bool, String> {
+        return self.install_folder_protected.clone();
     }
     fn show_still_searching(
         &mut self,

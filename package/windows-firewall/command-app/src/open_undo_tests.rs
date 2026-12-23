@@ -305,3 +305,23 @@ fn undo_port_restores_rule_name_line() {
     assert!(output.contains("30 seconds ago you let in visitors on port 25565."));
     assert!(output.contains("The rule \"Java\" comes back."));
 }
+
+#[test]
+fn open_port_names_a_block_on_the_waiting_program_and_wfwc_allow() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.listening = Some(FakeEnvironment::program(
+        r"C:\Program Files\Java\bin\java.exe",
+        None,
+        None,
+        0,
+    ));
+    let mut rule = FakeEnvironment::other_rule("Block Java", Action::Block, "");
+    rule.application_name = r"C:\Program Files\Java\bin\java.exe".to_string();
+    rule.direction = wfwc_rule_core::Direction::Outgoing;
+    env.all_other_rules = Ok(vec![rule]);
+    let (code, output) = run_words(&mut env, &["open", "25565"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("a block wins"), "output: {output}");
+    assert!(output.contains("wfwc allow java.exe"), "output: {output}");
+    assert!(env.last_change.is_none());
+}

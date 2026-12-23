@@ -295,84 +295,34 @@ impl Environment for WindowsHost {
     }
     /// Reads the firewall state for the networks this PC is on.
     fn firewall_report(&mut self) -> Result<crate::environment::FirewallReport, String> {
-        let state = wfwc_windows_access::firewall_policy_state()
-            .map_err(|error| return error.to_string())?;
-        let mut off: Vec<String> = Vec::new();
-        if state.active_domain && !state.domain_enabled {
-            off.push("your domain network".to_string());
-        }
-        if state.active_private && !state.private_enabled {
-            off.push("your home network".to_string());
-        }
-        if state.active_public && !state.public_enabled {
-            off.push("a public network".to_string());
-        }
-        return Ok(crate::environment::FirewallReport {
-            off_networks: off,
-            kept_off_by_policy: state.local_rules_overruled,
-            outbound_allows_without_rule: state.outbound_allows_without_rule,
-            local_rules_overruled: state.local_rules_overruled,
-        });
+        return crate::win::host_programs::firewall_report();
     }
     /// Finds a program by the word typed in the folder list PATH names.
     fn find_program_on_path(
         &mut self,
         word: &str,
     ) -> Option<ProgramMatch> {
-        let path_value: std::ffi::OsString = std::env::var_os("PATH")?;
-        let text: String = path_value.to_string_lossy().into_owned();
-        for folder in text.split(';') {
-            let clean: &str = folder.trim().trim_matches('"');
-            if clean.is_empty() {
-                continue;
-            }
-            let candidate: std::path::PathBuf = std::path::Path::new(clean).join(word);
-            if candidate.is_file() {
-                let path: WindowsPath = WindowsPath::new(candidate.to_string_lossy().as_ref());
-                let details = crate::win::host_programs::describe_program(&path);
-                return Some(ProgramMatch {
-                    path,
-                    product_name: details.product_name,
-                    signer: details.signer,
-                    source: wfwc_rule_core::ProgramSource::GivenPath,
-                    refused_count: 0,
-                    runs_many_services: false,
-                });
-            }
-            if !word.contains('.') {
-                let with_exe: std::path::PathBuf =
-                    std::path::Path::new(clean).join(format!("{word}.exe"));
-                if with_exe.is_file() {
-                    let path: WindowsPath = WindowsPath::new(with_exe.to_string_lossy().as_ref());
-                    let details = crate::win::host_programs::describe_program(&path);
-                    return Some(ProgramMatch {
-                        path,
-                        product_name: details.product_name,
-                        signer: details.signer,
-                        source: wfwc_rule_core::ProgramSource::GivenPath,
-                        refused_count: 0,
-                        runs_many_services: false,
-                    });
-                }
-            }
-        }
-        return None;
+        return crate::win::host_programs::find_program_on_path(word);
+    }
+    /// Says whether one decided folder is there,
+    /// missing,
+    /// or on a drive that is not plugged in.
+    fn folder_presence(
+        &mut self,
+        path: &WindowsPath,
+    ) -> crate::environment::FolderPresence {
+        return crate::win::host_programs::folder_presence(path);
+    }
+    /// Says whether ordinary users cannot change the programs in the install folder.
+    fn install_folder_protected(&mut self) -> Result<bool, String> {
+        return crate::win::host_programs::install_folder_protected();
     }
     /// Shows the still-searching screen with how many programs were found so far.
     fn show_still_searching(
         &mut self,
         found: u32,
     ) {
-        if !console::is_terminal() {
-            return;
-        }
-        let screen = wfwc_rule_core::screen::still_searching_found_screen(found);
-        let color: bool = console::color_enabled();
-        let text: String = wfwc_rule_core::screen::render_screen(
-            &screen,
-            wfwc_rule_core::screen::RenderOptions::new(console::terminal_width(), color),
-        );
-        console::write_progress_line(text.trim_end_matches('\n'));
+        crate::win::host_programs::show_still_searching(found);
     }
     /// Applies one confirmed change through the raised part and the service.
     fn perform_change(
@@ -399,7 +349,7 @@ impl Environment for WindowsHost {
         &mut self,
         steps: &[SetupStep],
     ) -> SetupOutcome {
-        if elevation::is_elevated() {
+        if elevation::is_elevated() || steps.is_empty() {
             // `match` maps the direct setup result into the outcome kinds.
             return match windows_setup::perform_setup_steps(steps) {
                 Ok(holds) => SetupOutcome::Done(holds),

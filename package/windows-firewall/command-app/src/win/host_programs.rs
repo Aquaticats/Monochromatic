@@ -67,7 +67,7 @@ pub(super) fn describe_program(path: &WindowsPath) -> ProgramDescription {
 /// Why:
 ///     A large folder takes seconds and the person needs to know where it looks.
 pub(super) fn folder_program_count(
-    env: &mut dyn Environment,
+    _env: &mut dyn Environment,
     path: &WindowsPath,
 ) -> Result<usize, String> {
     let folder: std::path::PathBuf = std::path::PathBuf::from(path.as_str());
@@ -125,4 +125,144 @@ pub(super) fn listening_program(port: u16) -> Option<ProgramMatch> {
         });
     }
     return None;
+}
+
+/// What:
+///     `firewall_report` reads the firewall state for the active networks.
+/// Why:
+///     Every command warns plainly when the firewall is off or policy overrules local rules.
+pub(super) fn firewall_report() -> Result<crate::environment::FirewallReport, String> {
+    let state =
+        wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
+    let mut off: Vec<String> = Vec::new();
+    if state.active_domain && !state.domain_enabled {
+        off.push("your domain network".to_string());
+    }
+    if state.active_private && !state.private_enabled {
+        off.push("your home network".to_string());
+    }
+    if state.active_public && !state.public_enabled {
+        off.push("a public network".to_string());
+    }
+    return Ok(crate::environment::FirewallReport {
+        off_networks: off,
+        kept_off_by_policy: state.local_rules_overruled,
+        outbound_allows_without_rule: state.outbound_allows_without_rule,
+        local_rules_overruled: state.local_rules_overruled,
+    });
+}
+
+/// What:
+///     `find_program_on_path` finds a program by word in the PATH folders.
+/// Why:
+///     A typed word can be found the way a terminal finds it.
+pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::ProgramMatch> {
+    let path_value: std::ffi::OsString = std::env::var_os("PATH")?;
+    let text: String = path_value.to_string_lossy().into_owned();
+    for folder in text.split(';') {
+        let clean: &str = folder.trim().trim_matches('"');
+        if clean.is_empty() {
+            continue;
+        }
+        let candidate: std::path::PathBuf = std::path::Path::new(clean).join(word);
+        if candidate.is_file() {
+            let path: WindowsPath = WindowsPath::new(candidate.to_string_lossy().as_ref());
+            let details = crate::win::host_programs::describe_program(&path);
+            return Some(ProgramMatch {
+                path,
+                product_name: details.product_name,
+                signer: details.signer,
+                source: wfwc_rule_core::ProgramSource::GivenPath,
+                refused_count: 0,
+                runs_many_services: false,
+            });
+        }
+        if !word.contains('.') {
+            let with_exe: std::path::PathBuf =
+                std::path::Path::new(clean).join(format!("{word}.exe"));
+            if with_exe.is_file() {
+                let path: WindowsPath = WindowsPath::new(with_exe.to_string_lossy().as_ref());
+                let details = crate::win::host_programs::describe_program(&path);
+                return Some(ProgramMatch {
+                    path,
+                    product_name: details.product_name,
+                    signer: details.signer,
+                    source: wfwc_rule_core::ProgramSource::GivenPath,
+                    refused_count: 0,
+                    runs_many_services: false,
+                });
+            }
+        }
+    }
+    return None;
+}
+
+/// What:
+///     `folder_presence` says whether a decided folder is present,
+///     missing or on an unplugged drive.
+/// Why:
+///     Doctor tells a missing folder from a drive that is not plugged in.
+pub(super) fn folder_presence(
+    path: &wfwc_rule_core::WindowsPath
+) -> crate::environment::FolderPresence {
+    if std::path::Path::new(path.as_str()).is_dir() {
+        return crate::environment::FolderPresence::Present;
+    }
+    let text: &str = path.as_str();
+    let drive_root: String = if text.len() >= 2 && text.as_bytes()[1] == b':' {
+        format!("{}:\\", &text[..1])
+    } else {
+        "C:\\".to_string()
+    };
+    if std::path::Path::new(drive_root.as_str()).exists() {
+        return crate::environment::FolderPresence::Missing;
+    }
+    return crate::environment::FolderPresence::DriveNotThere;
+}
+
+/// What:
+///     `install_folder_protected` reads whether ordinary users can change the install folder.
+/// Why:
+///     Doctor reports a writable install folder as trouble.
+pub(super) fn install_folder_protected() -> Result<bool, String> {
+    let folder: WindowsPath = crate::win::setup::install_folder();
+    if !std::path::Path::new(folder.as_str()).is_dir() {
+        return Err("the install folder is not there".to_string());
+    }
+    let output = std::process::Command::new("icacls.exe")
+        .arg(folder.as_str())
+        .output()
+        .map_err(|error| return format!("cannot read the folder permissions: {error}"))?;
+    if !output.status.success() {
+        return Err("cannot read the folder permissions".to_string());
+    }
+    let text: String = String::from_utf8_lossy(output.stdout.as_slice()).to_string();
+    for line in text.lines() {
+        let lower: String = line.to_lowercase();
+        if (lower.contains("users:")
+            || lower.contains("everyone:")
+            || lower.contains("authenticated users:"))
+            && (line.contains("(F)") || line.contains("(M)") || line.contains("(W)"))
+        {
+            return Ok(false);
+        }
+    }
+    return Ok(true);
+}
+
+/// What:
+///     `show_still_searching` writes the progress line in place on a terminal.
+/// Why:
+///     A long folder search shows how many programs it found so far on one line.
+pub(super) fn show_still_searching(found: u32) {
+    if !crate::win::console::is_terminal() {
+        return;
+    }
+    let screen = wfwc_rule_core::screen::still_searching_found_screen(found);
+    let color: bool = crate::win::console::color_enabled();
+    let text: String = wfwc_rule_core::screen::render_screen(
+        &screen,
+        wfwc_rule_core::screen::RenderOptions::new(crate::win::console::terminal_width(), color),
+    );
+    crate::win::console::write_progress_line(text.trim_end_matches('\n'));
 }

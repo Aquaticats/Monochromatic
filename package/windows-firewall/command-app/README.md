@@ -20,13 +20,46 @@ with their decisions kept apart from everything that touches Windows.
   or finds a rule of Windows or another program to change or delete.
 - `wfwc undo` takes back your last change,
   for one minute.
-- `wfwc setup` installs or repairs the background part,
-  the recording of refusals and the PATH entry.
+- `wfwc doctor` checks that everything works and says what to do if not;
+  it changes nothing and needs no raised rights.
 
 `<what>` is a number from the list last shown,
 a file name,
-a full program path or a folder.
+a full path or a folder.
 Programs and folders go through the same commands and the same list.
+
+## Setting up on first run
+
+There is no `setup` command.
+When the background service is missing,
+stopped,
+or another version than this `wfwc`,
+any command offers to set it up first:
+one sentence why,
+the steps,
+and one question.
+After `y` and success it goes on with what was typed.
+Enter leaves everything unchanged and says `wfwc` will offer this again,
+with exit code 1.
+`wfwc doctor` never offers setup.
+
+Setup puts the programs into `C:\Program Files\wfwc`,
+which ordinary users cannot write to,
+installs and starts the service,
+remembers what Windows stops,
+puts `wfwc` on the path,
+and offers to switch Windows Firewall on when it is off.
+Switching the firewall on is one step the person may decline while the rest still happens.
+A policy of whoever manages the PC that keeps the firewall off is never offered.
+When the service works and something else is missing,
+every command says so in its first line,
+and only bare `wfwc` offers to mend it after its list.
+
+An older `wfwc` on the PC shares the service name,
+folder,
+file names and data folder,
+so setup stops before changing anything and says that the older one goes on working.
+Taking it over comes in a later piece.
 
 ## What the person can rely on
 
@@ -44,44 +77,45 @@ Programs and folders go through the same commands and the same list.
   and checks it again.
 - A "no" in that window means nothing was changed.
 - In an already raised prompt no window opens.
-- `wfwc setup` puts the programs in `C:\Program Files\wfwc`,
-  which ordinary users cannot write to,
-  installs and starts the service,
-  switches on recording of refused connections,
-  puts `wfwc` on PATH,
-  and repairs each when wrong.
-  It says what it will do,
-  asks once,
-  and says what holds at the end.
-- An older version of wfwc is recognized and left alone;
-  taking it over is piece 7.
 - Rules of Windows and other programs can be found,
   changed and deleted;
   it asks first and names whose rule it is.
 - Names and paths from other programs' files are escaped so no control character or direction mark reaches the terminal.
 - A mistyped command or word gets the nearest real one.
+- When Windows Firewall is off for the network the PC is on,
+  or a policy overrules local rules,
+  every command says so first because nothing decided here has any effect.
+- Doctor reports every check in the same order with its name and result,
+  puts what trouble means and the command that mends it under that line,
+  and ends with one sentence on how the PC stands.
 
 ## When output is not a terminal
 
 - No colours and no questions.
 - A change needs `--yes`,
   and without it the command says so and exits 1.
+- `--yes` never switches Windows Firewall on by itself;
+  it says how.
 - Exit codes:
   0 for done or nothing to change,
-  1 for nothing changed or a failure,
-  2 for a mistyped command line.
+  1 for nothing changed,
+  a failure,
+  or doctor finding trouble,
+  2 for a mistyped command line or doctor unable to check.
 
 ## Limits
 
 - It runs on Windows only,
   as a signed-in person;
-  the background service must be installed by `wfwc setup`.
+  the background service is installed by the offered setup.
 - The stopped list reads only today's refusals that Windows recorded while refusal recording was on.
 - Undo works for one minute after a change.
 - A rule owned by a company policy cannot be changed here;
   the command says so.
 - Setup does not take over an older wfwc version;
   it only says one is installed.
+- Doctor does not write or fix anything;
+  it only prints the commands that mend what it finds.
 - The raised permission window comes from Windows and is shown on its own screen.
 
 ## Building and testing

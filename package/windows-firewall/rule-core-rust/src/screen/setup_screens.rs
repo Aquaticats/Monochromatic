@@ -88,9 +88,9 @@ use crate::screen::rows::{
 /// ```
 pub fn setup_older_version_screen() -> Screen {
     let lines: Vec<Line> = Vec::from([
-        Line::plain("  An older version of wfwc is installed on this PC."),
-        Line::plain("  This build leaves it alone and changes nothing."),
-        Line::plain("  Remove the older version first if you want to replace it."),
+        Line::plain("  An older wfwc is installed on this PC."),
+        Line::plain("  It goes on working, and nothing was changed."),
+        Line::plain("  Taking over its folders and programs comes in a later version."),
     ]);
     return Screen::new(lines, None);
 }
@@ -124,6 +124,9 @@ fn setup_step_label(step: &SetupStep) -> String {
             return "make the word wfwc work in every terminal".to_string();
         }
         SetupStep::SwitchOnFirewall => return "switch on Windows Firewall".to_string(),
+        SetupStep::TakeOverOlder => {
+            return "take over the folders and programs of the older wfwc".to_string();
+        }
     }
 }
 
@@ -144,7 +147,7 @@ pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
     }
     // `Vec::new()` starts the plan lines empty before the heading and numbered steps.
     let mut lines: Vec<Line> = Vec::new();
-    lines.push(Line::plain("  wfwc setup will:"));
+    lines.push(Line::plain("  wfwc will:"));
     lines.push(Line::empty());
     let max_digits: usize = max_index_digits(plan.steps.len());
     for (zero_based, step) in plan.steps.iter().enumerate() {
@@ -265,8 +268,83 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
         lines.push(Line::plain(
             "  Windows Firewall is still off, so nothing decided in wfwc has an effect until it is on.",
         ));
+        lines.push(Line::plain("  To switch it on, run wfwc in a terminal."));
+    }
+    return Screen::new(lines, None);
+}
+/// What:
+///     `setup_offer_screen` gives one sentence why setup is offered,
+///     then the same steps and question.
+/// Why:
+///     Any command offers setup first when the background service cannot do its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupOfferScreen(reason: string, plan: SetupPlan): Screen
+/// ```
+pub fn setup_offer_screen(
+    reason: &str,
+    plan: &SetupPlan,
+) -> Screen {
+    let base: Screen = setup_plan_screen(plan);
+    let mut lines: Vec<Line> = Vec::from([Line::plain(&format!("  {reason}"))]);
+    for line in base.lines {
+        lines.push(line);
+    }
+    return Screen::new(lines, base.question.clone());
+}
+
+/// What:
+///     `setup_declined_again_screen` says nothing changed and wfwc will offer setup again.
+/// Why:
+///     Enter at the offer leaves everything unchanged and no answer is remembered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupDeclinedAgainScreen(): Screen
+/// ```
+pub fn setup_declined_again_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  Nothing was changed."),
+        Line::plain("  wfwc will offer this again."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `setup_needs_administrator_screen` says setting up needs an administrator before the permission window.
+/// Why:
+///     A person without raised rights is told before Windows asks for permission.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupNeedsAdministratorScreen(): Screen
+/// ```
+pub fn setup_needs_administrator_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([Line::plain(
+        "  Setting up needs an administrator. Windows asks for permission next.",
+    )]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `setup_nonterminal_screen` says what is missing and that wfwc --yes does it without a terminal.
+/// Why:
+///     Without a terminal nothing is asked,
+///     and --yes never switches Windows Firewall on by itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupNonterminalScreen(has_firewall_step: bool): Screen
+/// ```
+pub fn setup_nonterminal_screen(has_firewall_step: bool) -> Screen {
+    let mut lines: Vec<Line> = Vec::from([
+        Line::plain("  Nothing was asked because this is not a terminal."),
+        Line::plain("  wfwc --yes sets up what is missing."),
+    ]);
+    if has_firewall_step {
         lines.push(Line::plain(
-            "  To switch it on, run wfwc setup in a terminal.",
+            "  --yes does not switch Windows Firewall on. Run wfwc in a terminal to switch it on.",
         ));
     }
     return Screen::new(lines, None);

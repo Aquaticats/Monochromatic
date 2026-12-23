@@ -1,0 +1,308 @@
+//! What:
+//!     `wfwc doctor`:
+//!     reports every check in the same order and changes nothing.
+//! Why:
+//!     A person can see what is wrong,
+//!     what it means and the exact command that mends it,
+//!     without doctor writing anything.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function runDoctor(env: Environment): number
+//! ```
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use crate::cmd_doctor_rules::{
+    check_allowed_blocked,
+    check_firewall,
+    check_folders,
+    check_older,
+    check_rules,
+    check_service,
+};
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use crate::environment::{
+    Environment,
+    ReadAnswer,
+};
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use crate::output::show_screen;
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use crate::setup_plan::SetupState;
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use wfwc_rule_core::WindowsPath;
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use wfwc_rule_core::screen::{
+    DoctorCheck,
+    DoctorReport,
+    DoctorResult,
+    Screen,
+    doctor_screen,
+};
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use wfwc_service_messages::{
+    AnswerView,
+    AnswersView,
+    OtherRule,
+};
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+pub(super) fn fine(
+    name: &str,
+    reason: &str,
+) -> DoctorCheck {
+    return DoctorCheck {
+        name: name.to_string(),
+        result: DoctorResult::Fine,
+        reason: reason.to_string(),
+        details: Vec::new(),
+    };
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+pub(super) fn trouble(
+    name: &str,
+    reason: &str,
+    details: Vec<String>,
+) -> DoctorCheck {
+    return DoctorCheck {
+        name: name.to_string(),
+        result: DoctorResult::Trouble,
+        reason: reason.to_string(),
+        details,
+    };
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+pub(super) fn unknown(
+    name: &str,
+    reason: &str,
+) -> DoctorCheck {
+    return DoctorCheck {
+        name: name.to_string(),
+        result: DoctorResult::CouldNotCheck,
+        reason: reason.to_string(),
+        details: Vec::new(),
+    };
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+fn check_programs(
+    env: &mut dyn Environment,
+    state: &Option<SetupState>,
+    inspect_error: &Option<String>,
+) -> DoctorCheck {
+    let Some(current) = state else {
+        return unknown(
+            "Programs folder",
+            inspect_error
+                .as_deref()
+                .unwrap_or("setup state could not be read"),
+        );
+    };
+    let folder: WindowsPath = env.install_folder();
+    if !current.programs_present {
+        return trouble(
+            "Programs folder",
+            &format!("the programs are not in {}", folder.as_str()),
+            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+        );
+    }
+    match env.install_folder_protected() {
+        Ok(true) => return fine("Programs folder", "others cannot change the programs"),
+        Ok(false) => {
+            return trouble(
+                "Programs folder",
+                "ordinary users can change the programs",
+                Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+            );
+        }
+        Err(message) => return unknown("Programs folder", message.as_str()),
+    }
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+fn check_recording(
+    env: &mut dyn Environment,
+    state: &Option<SetupState>,
+    inspect_error: &Option<String>,
+) -> DoctorCheck {
+    let Some(current) = state else {
+        return unknown(
+            "What Windows stops",
+            inspect_error
+                .as_deref()
+                .unwrap_or("setup state could not be read"),
+        );
+    };
+    if !current.recording {
+        return trouble(
+            "What Windows stops",
+            "Windows is not recording what it stops",
+            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+        );
+    }
+    let stopped = env.service_stopped();
+    match stopped {
+        ReadAnswer::Value(_) => return fine("What Windows stops", "recorded and can be read"),
+        ReadAnswer::Refused(reason) => {
+            return unknown(
+                "What Windows stops",
+                &format!("cannot read the stopped list: {reason}"),
+            );
+        }
+        ReadAnswer::NoAnswer => return unknown("What Windows stops", "the service did not answer"),
+    }
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+fn check_path(
+    state: &Option<SetupState>,
+    inspect_error: &Option<String>,
+) -> DoctorCheck {
+    let Some(current) = state else {
+        return unknown(
+            "The word wfwc",
+            inspect_error
+                .as_deref()
+                .unwrap_or("setup state could not be read"),
+        );
+    };
+    if !current.on_path {
+        return trouble(
+            "The word wfwc",
+            "wfwc does not work in every terminal",
+            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+        );
+    }
+    return fine("The word wfwc", "works in every terminal");
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+pub(super) fn answers_or_unknown(
+    env: &mut dyn Environment
+) -> Result<(AnswersView, Vec<OtherRule>), String> {
+    let answers: AnswersView = match env.service_answers() {
+        ReadAnswer::Value(value) => value,
+        ReadAnswer::Refused(reason) => return Err(reason),
+        ReadAnswer::NoAnswer => return Err("the service did not answer".to_string()),
+    };
+    let rules: Vec<OtherRule> = env.all_other_rules()?;
+    return Ok((answers, rules));
+}
+
+/// What:
+///     `run_doctor` runs every check in fixed order and returns 0,
+///     1 or 2.
+/// Why:
+///     Doctor never offers setup and writes nothing;
+///     trouble outranks could-not-check for the exit code.
+pub fn run_doctor(env: &mut dyn Environment) -> i32 {
+    let inspected = env.inspect_setup();
+    let (state, inspect_error): (Option<SetupState>, Option<String>) = match inspected {
+        Ok(value) => (Some(value), None),
+        Err(message) => (None, Some(message)),
+    };
+    let checks: Vec<DoctorCheck> = vec![
+        check_firewall(env),
+        check_service(env, &state, &inspect_error),
+        check_programs(env, &state, &inspect_error),
+        check_recording(env, &state, &inspect_error),
+        check_path(&state, &inspect_error),
+        check_rules(env),
+        check_folders(env),
+        check_allowed_blocked(env),
+        check_older(&state, &inspect_error),
+    ];
+    let mut troubles: usize = 0;
+    let mut unknowns: usize = 0;
+    for check in &checks {
+        match check.result {
+            DoctorResult::Trouble => troubles += 1,
+            DoctorResult::CouldNotCheck => unknowns += 1,
+            DoctorResult::Fine => {}
+        }
+    }
+    let last_line: String = if troubles > 0 {
+        if troubles == 1 {
+            "1 thing needs something.".to_string()
+        } else {
+            format!("{troubles} things need something.")
+        }
+    } else if unknowns > 0 {
+        if unknowns == 1 {
+            "1 check could not be checked.".to_string()
+        } else {
+            format!("{unknowns} checks could not be checked.")
+        }
+    } else {
+        "Nothing is wrong.".to_string()
+    };
+    let report: DoctorReport = DoctorReport {
+        checks,
+        last_line,
+    };
+    let screen: Screen = doctor_screen(&report);
+    show_screen(env, &screen);
+    if troubles > 0 {
+        return 1;
+    }
+    if unknowns > 0 {
+        return 2;
+    }
+    return 0;
+}
+
+/// What:
+///     `answer_views` is used only by tests to build fake answers.
+/// Why:
+///     Doctor tests need one place to shape answer views.
+pub fn answer_views(views: Vec<AnswerView>) -> AnswersView {
+    return AnswersView {
+        now_unix_seconds: 1_000_000,
+        current_boot_id: 7,
+        answers: views,
+    };
+}

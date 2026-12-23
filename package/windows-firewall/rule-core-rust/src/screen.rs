@@ -38,6 +38,11 @@ mod command_states;
 ///     Setup and duration screens take plain records like every other screen.
 mod command_values;
 /// What:
+///     `screen::doctor_screen` builds the doctor report screen.
+/// Why:
+///     Doctor's words come from the one screen place like every other word.
+mod doctor_screen;
+/// What:
 ///     `screen::duration_confirmation` builds the screen that confirms a new rule duration.
 /// Why:
 ///     Changing how long an answer lasts asks once with both durations named.
@@ -172,11 +177,14 @@ pub use command_states::{
     empty_word_screen,
     firewall_off_screen,
     firewall_policy_screen,
+    no_setup_command_screen,
     not_as_seen_screen,
+    open_port_blocked_program_screen,
     other_rules_empty_screen,
     service_not_answering_screen,
     still_searching_found_screen,
     still_searching_screen,
+    terminal_word_missing_screen,
     yes_required_screen,
 };
 /// What:
@@ -189,11 +197,19 @@ pub use command_states::{
 /// export { OwnDurationChange, SetupHolds, SetupPlan, SetupStep } from './command_values.ts';
 /// ```
 pub use command_values::{
+    DoctorCheck,
+    DoctorReport,
+    DoctorResult,
     OwnDurationChange,
     SetupHolds,
     SetupPlan,
     SetupStep,
 };
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+pub use doctor_screen::doctor_screen;
 /// What:
 ///     The duration confirmation builder re-exported here.
 /// Why:
@@ -336,11 +352,19 @@ pub use rules::{
 /// ```
 pub use setup_screens::{
     firewall_kept_off_screen,
+    setup_declined_again_screen,
     setup_holds_screen,
+    setup_needs_administrator_screen,
+    setup_nonterminal_screen,
+    setup_offer_screen,
     setup_older_version_screen,
     setup_plan_screen,
     switch_firewall_confirmation_screen,
 };
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
 pub use stopped::{
     missing_path_screen,
     no_match_screen,
@@ -558,6 +582,10 @@ mod approved_tests;
 #[cfg(test)]
 #[path = "screen_command_states_tests.rs"]
 mod command_states_tests;
+/// Extra later screen controls.
+#[cfg(test)]
+#[path = "screen_extra_tests.rs"]
+mod extra_tests;
 /// Shared helpers for the screen test files,
 /// compiled only for a test run.
 #[cfg(test)]

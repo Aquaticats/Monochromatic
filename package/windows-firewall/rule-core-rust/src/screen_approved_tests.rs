@@ -74,6 +74,7 @@ fn approved_open_port_matches_the_file() {
             name: "Java".to_string(),
             came_with_windows: true,
         }),
+        blocked_program_rule: None,
     };
     let screens: Vec<Screen> = vec![
         open_port_confirmation_screen(&request),

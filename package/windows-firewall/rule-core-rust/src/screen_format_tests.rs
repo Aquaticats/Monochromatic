@@ -57,8 +57,7 @@ fn widths_wrap_prose_and_keep_long_paths_whole() {
     };
     let stopped: Screen = stopped_list_screen(&list, NOW);
     let narrow: String = stopped.render(RenderOptions::plain(MIN_SCREEN_WIDTH));
-    let folder: String = parent_text(long_path);
-    let expected_folder_line: String = format!("       {folder}");
+    let expected_folder_line: String = format!("       {long_path}");
     let mut folder_line_found: bool = false;
     for line in narrow.split('\n') {
         if line == expected_folder_line {

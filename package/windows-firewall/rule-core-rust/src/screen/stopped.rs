@@ -155,7 +155,7 @@ fn service_notice_lines() -> Vec<Line> {
     return Vec::from([
         Line::new(first_spans),
         Line::new(second_spans),
-        command_line("  To start it:  ", "wfwc setup", ""),
+        Line::plain("  Type wfwc, it offers to repair this."),
     ]);
 }
 
@@ -175,7 +175,7 @@ fn refusal_notice_lines() -> Vec<Line> {
     )]);
     return Vec::from([
         Line::new(warning_spans),
-        command_line("  To switch that on:  ", "wfwc setup", ""),
+        Line::plain("  Type wfwc, it offers to repair this."),
     ]);
 }
 

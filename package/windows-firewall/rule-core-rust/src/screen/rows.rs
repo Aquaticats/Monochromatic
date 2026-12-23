@@ -240,8 +240,26 @@ pub(crate) fn stopped_rows(
         let mut value_parts: Vec<String> = Vec::new();
         let count_phrase: String = format_count(entry.program.refused_count);
         value_parts.push(count_phrase);
-        if entry.port_count > 1 {
-            value_parts.push(format!("on {} ports", entry.port_count));
+        if !entry.ports.is_empty() {
+            let mut parts: Vec<String> = Vec::new();
+            for port in &entry.ports {
+                parts.push(port.to_string());
+            }
+            let list: String = parts.join(", ");
+            let suffix: &str = if entry.ports_truncated {
+                " and more"
+            } else {
+                ""
+            };
+            let word: &str = if entry.ports.len() == 1 && !entry.ports_truncated {
+                "port"
+            } else {
+                "ports"
+            };
+            value_parts.push(format!("on {word} {list}{suffix}"));
+            if let Some(first) = entry.ports.first() {
+                value_parts.push(format!("open it with wfwc open {first}"));
+            }
         }
         if let Some(rule_name) = &entry.blocked_by_rule {
             let clean_rule: String = sanitize_external(rule_name);

@@ -1,7 +1,8 @@
 //! What:
 //!     Running the parsed command line against an environment.
 //! Why:
-//!     One dispatcher covers the seven commands and every answer clap produces.
+//!     One dispatcher covers the seven commands and every answer clap produces,
+//!     and offers setup first when the background service cannot work.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -9,14 +10,9 @@
 //! ```
 
 /// What:
-///     `crate::cli::{ CliArgs, CommandArgs, ParsedLine, parse_command_line }` are the parsed command line.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     The dispatcher reads one parsed value and runs its command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CliArgs, CommandArgs, ParsedLine, parseCommandLine } from './cli.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::cli::{
     CliArgs,
     CommandArgs,
@@ -24,143 +20,123 @@ use crate::cli::{
     parse_command_line,
 };
 /// What:
-///     `crate::cmd_allow_block::run_allow_or_block` runs allow and block.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Both commands share one word lookup and one confirmation path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runAllowOrBlock } from './cmd_allow_block.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::cmd_allow_block::run_allow_or_block;
 /// What:
-///     `crate::cmd_open::run_open` runs `wfwc open`.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Opening a port reads its waiting program and blocking rule through this one command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runOpen } from './cmd_open.ts';
-/// ```
+///     This file keeps its documentation beside the code.
+use crate::cmd_doctor::run_doctor;
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
 use crate::cmd_open::run_open;
 /// What:
-///     `crate::cmd_rules_list::run_rules_list` lists the person's own answers.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     `wfwc rules` with no words only reads the service's answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runRulesList } from './cmd_rules_list.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::cmd_rules_list::run_rules_list;
 /// What:
-///     `crate::cmd_rules_search::run_rules_search` finds rules of Windows and other programs.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Words after `wfwc rules` search every rule on the PC.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runRulesSearch } from './cmd_rules_search.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::cmd_rules_search::run_rules_search;
 /// What:
-///     `crate::cmd_setup::run_setup` runs `wfwc setup`.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Setup plans repairs and reports what holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runSetup } from './cmd_setup.ts';
-/// ```
-use crate::cmd_setup::run_setup;
+///     This file keeps its documentation beside the code.
+use crate::cmd_setup::{
+    SetupOffer,
+    has_other_missing,
+    offer_setup,
+    service_setup_reason,
+};
 /// What:
-///     `crate::cmd_stopped::run_stopped` runs plain `wfwc`.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Plain `wfwc` shows today's stopped list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runStopped } from './cmd_stopped.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::cmd_stopped::run_stopped;
 /// What:
-///     `crate::cmd_undo::run_undo` runs `wfwc undo`.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Undo reads the saved last change and takes it back within a minute.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runUndo } from './cmd_undo.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::cmd_undo::run_undo;
 /// What:
-///     `crate::environment::Environment` is the machine and terminal every command works through.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     The dispatcher takes one trait so Linux tests run every command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Environment } from './environment.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::environment::{
     Environment,
     FirewallReport,
 };
 /// What:
-///     `crate::output::show_screen` writes one screen through the environment.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     A mistyped command's screen is rendered through the same output path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { showScreen } from './output.ts';
-/// ```
+///     This file keeps its documentation beside the code.
 use crate::output::show_screen;
 /// What:
-///     `wfwc_rule_core::Action` says whether a program command allows or blocks.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Allow and block share one command path that differs only by this action.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Action } from 'wfwc_rule_core';
-/// ```
+///     This file keeps its documentation beside the code.
 use wfwc_rule_core::Action;
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use wfwc_rule_core::screen::{
+    Screen,
+    firewall_off_screen,
+    firewall_policy_screen,
+    refusals_not_recorded_screen,
+    setup_nonterminal_screen,
+    terminal_word_missing_screen,
+};
 
 /// What:
-///     `dispatch_command` runs one parsed command against the environment.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     Every command has one arm and no command is silently ignored.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function dispatchCommand(cli: CliArgs, env: Environment): number
-/// ```
-fn show_firewall_notice(env: &mut dyn Environment) {
-    let report: FirewallReport = match env.firewall_report() {
-        Ok(value) => value,
-        Err(_) => return,
-    };
-    if !report.off_networks.is_empty() {
-        let networks: String = report.off_networks.join(", ");
-        let screen = wfwc_rule_core::screen::firewall_off_screen(
+///     This file keeps its documentation beside the code.
+fn show_missing_notices(
+    env: &mut dyn Environment,
+    state: &crate::setup_plan::SetupState,
+) {
+    let report: FirewallReport = env.firewall_report().unwrap_or_default();
+    if !report.off_networks.is_empty() || state.firewall_off {
+        let networks: String = if report.off_networks.is_empty() {
+            "a network this PC is on".to_string()
+        } else {
+            report.off_networks.join(", ")
+        };
+        let screen: Screen = firewall_off_screen(
             networks.as_str(),
-            report.kept_off_by_policy,
+            report.kept_off_by_policy || state.firewall_kept_off_by_policy,
         );
         show_screen(env, &screen);
-        return;
+    } else if report.local_rules_overruled {
+        let screen: Screen = firewall_policy_screen();
+        show_screen(env, &screen);
     }
-    if report.local_rules_overruled {
-        let screen = wfwc_rule_core::screen::firewall_policy_screen();
+    if !state.recording {
+        let screen: Screen = refusals_not_recorded_screen();
+        show_screen(env, &screen);
+    }
+    if !state.on_path {
+        let screen: Screen = terminal_word_missing_screen();
         show_screen(env, &screen);
     }
 }
 
-pub fn dispatch_command(
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+fn dispatch_command(
     cli: CliArgs,
     env: &mut dyn Environment,
 ) -> i32 {
-    show_firewall_notice(env);
     // `match` runs the one chosen command or the stopped list when none was typed.
     match cli.command {
         None => return run_stopped(env),
@@ -183,32 +159,20 @@ pub fn dispatch_command(
             return run_rules_search(env, joined.as_str(), cli.yes);
         }
         Some(CommandArgs::Undo) => return run_undo(env, cli.yes),
-        Some(CommandArgs::Setup) => return run_setup(env, cli.yes),
-        Some(CommandArgs::Doctor) => return 0,
+        Some(CommandArgs::Doctor) => return run_doctor(env),
     }
 }
 
 /// What:
-///     `run_command_line` reads raw command words and runs the command they name.
+///     This item carries the names and behaviour this file uses.
 /// Why:
-///     The program entry point and Linux tests both call this one function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runCommandLine(args: string[], color: boolean, env: Environment): number {
-///   const parsed = parseCommandLine(args, color);
-///   if (parsed.Text) { env.writeText(parsed.text); return parsed.exit; }
-///   if (parsed.Screen) { showScreen(env, parsed.screen); return parsed.exit; }
-///   return dispatchCommand(parsed.args, env);
-/// }
-/// ```
+///     This file keeps its documentation beside the code.
 pub fn run_command_line(
     args: &[String],
     color: bool,
     env: &mut dyn Environment,
 ) -> i32 {
     let parsed: ParsedLine = parse_command_line(args, color);
-    // `match` prints help or a mistyped-command screen or runs a parsed command.
     match parsed {
         ParsedLine::Text {
             text,
@@ -224,6 +188,41 @@ pub fn run_command_line(
             show_screen(env, &screen);
             return exit;
         }
-        ParsedLine::Command(cli) => return dispatch_command(cli, env),
+        ParsedLine::Command(cli) => {
+            if matches!(cli.command, Some(CommandArgs::Doctor)) {
+                return run_doctor(env);
+            }
+            let state = env.inspect_setup().ok();
+            if let Some(current) = state {
+                if let Some(reason) = service_setup_reason(&current) {
+                    match offer_setup(env, &current, reason, cli.yes) {
+                        SetupOffer::Continue => {}
+                        SetupOffer::Exit {
+                            code,
+                        } => return code,
+                    }
+                } else {
+                    let missing: bool = has_other_missing(&current);
+                    if missing {
+                        show_missing_notices(env, &current);
+                        if !env.is_terminal() {
+                            let note: Screen = setup_nonterminal_screen(false);
+                            show_screen(env, &note);
+                        }
+                    }
+                    if cli.command.is_none() && missing {
+                        let _list_code: i32 = run_stopped(env);
+                        let reason: &str = "Some things wfwc needs are missing.";
+                        return match offer_setup(env, &current, reason, cli.yes) {
+                            SetupOffer::Continue => 0,
+                            SetupOffer::Exit {
+                                code,
+                            } => code,
+                        };
+                    }
+                }
+            }
+            return dispatch_command(cli, env);
+        }
     }
 }

@@ -114,7 +114,7 @@ fn rules_list_shows_own_answers_and_hint_after_enter() {
     assert_eq!(code, 0);
     assert!(output.contains("What you decided:"));
     assert!(output.contains("267 programs"));
-    assert!(output.contains("Cargo"));
+    assert!(output.contains("cargo.exe"));
     assert!(output.contains("visitors  port 25565"));
     assert!(output.contains("wfwc rules file sharing"));
     assert_eq!(
@@ -405,30 +405,7 @@ fn other_rule_change_asks_with_its_name_and_shows_every_answer() {
 }
 
 #[test]
-fn setup_recognizes_an_older_version_and_changes_nothing() {
-    let mut env = FakeEnvironment::new();
-    env.setup_state = Ok(crate::setup_plan::SetupState {
-        older_version: true,
-        ..crate::setup_plan::SetupState::default()
-    });
-    let (code, output) = run_words(&mut env, &["setup"]);
-    assert_eq!(code, 1);
-    assert!(output.contains("An older version of wfwc is installed on this PC."));
-    assert!(output.contains("changes nothing"));
-    assert!(env.setup_steps_seen.is_empty());
-}
-
-#[test]
-fn setup_with_nothing_wrong_says_everything_holds() {
-    let mut env = FakeEnvironment::new();
-    let (code, output) = run_words(&mut env, &["setup"]);
-    assert_eq!(code, 0);
-    assert!(output.contains("Everything is already set up."));
-    assert!(env.setup_steps_seen.is_empty());
-}
-
-#[test]
-fn setup_plans_asks_once_and_reports_what_holds() {
+fn first_run_wfwc_offers_setup_and_after_yes_shows_the_list() {
     let mut env = FakeEnvironment::new().with_input("y");
     env.setup_state = Ok(crate::setup_plan::SetupState {
         older_version: false,
@@ -440,67 +417,136 @@ fn setup_plans_asks_once_and_reports_what_holds() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
     });
-    let (code, output) = run_words(&mut env, &["setup"]);
-    assert_eq!(code, 0);
-    assert!(output.contains("wfwc setup will:"));
-    assert!(output.contains("1  put the programs in C:\\Program Files\\wfwc"));
-    assert!(output.contains("2  install the background service"));
-    assert!(output.contains("3  start the background service"));
-    assert!(output.contains("4  switch on recording of refused connections"));
-    assert!(output.contains("5  put C:\\Program Files\\wfwc on the PATH"));
-    assert!(output.contains("Type y to do it"));
-    assert!(output.contains("wfwc is set up."));
-    assert_eq!(env.setup_steps_seen.len(), 1);
-    assert_eq!(env.setup_steps_seen[0].len(), 5);
-}
-
-#[test]
-fn setup_enter_or_non_terminal_without_yes_changes_nothing_and_partial_holds_exit_one() {
-    let mut enter_env = FakeEnvironment::new().with_input("");
-    enter_env.setup_state = Ok(crate::setup_plan::SetupState {
-        older_version: false,
-        programs_present: false,
-        service_installed: true,
-        service_running: true,
-        recording: true,
-        on_path: true,
-        firewall_off: false,
-        firewall_kept_off_by_policy: false,
-    });
-    let (code, output) = run_words(&mut enter_env, &["setup"]);
-    assert_eq!(code, 1);
-    assert!(output.contains("Nothing was changed."));
-    assert!(enter_env.setup_steps_seen.is_empty());
-
-    let mut pipe = FakeEnvironment::new();
-    pipe.terminal = false;
-    pipe.setup_state = enter_env.setup_state.clone();
-    let (code2, output2) = run_words(&mut pipe, &["setup"]);
-    assert_eq!(code2, 1);
-    assert!(output2.contains("add  --yes  to the command"));
-
-    let mut partial = FakeEnvironment::new().with_input("y");
-    partial.setup_state = enter_env.setup_state.clone();
-    partial.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
         programs_present: true,
         service_installed: true,
         service_running: true,
-        recording: false,
+        recording: true,
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
     });
-    let (code3, output3) = run_words(&mut partial, &["setup"]);
-    assert_eq!(code3, 1);
-    assert!(output3.contains("not everything holds"));
-    assert!(output3.contains("Refused connections are not recorded."));
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(output.contains("The background part of wfwc is not installed yet."));
+    assert!(output.contains("1  put the programs in C:\\Program Files\\wfwc"));
+    assert!(output.contains("2  install the background service"));
+    assert!(output.contains("3  start the background service"));
+    assert!(output.contains("4  remember what Windows stops, so wfwc can list it"));
+    assert!(output.contains("5  make the word wfwc work in every terminal"));
+    assert!(output.contains("Type y to do it"));
+    assert!(output.contains("wfwc is set up."));
+    assert!(output.contains("Nothing was stopped today."));
+    assert_eq!(env.setup_steps_seen.len(), 1);
 }
 
 #[test]
-fn setup_permission_denied_and_failed_have_their_screens() {
-    let mut denied = FakeEnvironment::new().with_input("y");
-    denied.setup_state = Ok(crate::setup_plan::SetupState {
+fn first_run_with_a_command_goes_on_after_setup() {
+    let path = r"C:\Windows\System32\curl.exe";
+    let mut env = FakeEnvironment::new().with_inputs(&["y", "y"]);
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: false,
+        on_path: false,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
+    });
+    env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    env.change_answers.push_back(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+    });
+    let (code, output) = run_words(&mut env, &["block", "curl.exe"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("wfwc is set up."));
+    assert!(output.contains("curl.exe will not be able to use the internet."));
+    assert!(output.contains("Done."));
+}
+
+#[test]
+fn first_run_declined_says_nothing_changed_and_will_offer_again() {
+    let mut env = FakeEnvironment::new().with_input("");
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: false,
+        on_path: false,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 1);
+    assert!(output.contains("Nothing was changed."));
+    assert!(output.contains("wfwc will offer this again."));
+    assert!(env.setup_steps_seen.is_empty());
+}
+
+#[test]
+fn first_run_nonterminal_says_yes_sets_it_up() {
+    let mut env = FakeEnvironment::new();
+    env.terminal = false;
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: false,
+        on_path: false,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 1);
+    assert!(output.contains("Nothing was asked because this is not a terminal."));
+    assert!(output.contains("wfwc --yes sets up what is missing."));
+    assert!(env.setup_steps_seen.is_empty());
+}
+
+#[test]
+fn older_version_stops_setup_and_changes_nothing() {
+    let mut env = FakeEnvironment::new();
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: true,
+        ..crate::setup_plan::SetupState::default()
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 1);
+    assert!(output.contains("An older wfwc is installed on this PC."));
+    assert!(output.contains("It goes on working, and nothing was changed."));
+    assert!(env.setup_steps_seen.is_empty());
+}
+
+#[test]
+fn second_start_offers_nothing_when_all_works() {
+    let mut env = FakeEnvironment::new();
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(!output.contains("wfwc will:"));
+    assert!(!output.contains("The background part of wfwc"));
+    assert!(output.contains("Nothing was stopped today."));
+}
+
+#[test]
+fn recording_off_says_so_first_and_only_bare_wfwc_offers_after_its_list() {
+    let mut rules = FakeEnvironment::new();
+    rules.setup_state = Ok(crate::setup_plan::SetupState {
         older_version: false,
         programs_present: true,
         service_installed: true,
@@ -510,23 +556,88 @@ fn setup_permission_denied_and_failed_have_their_screens() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
     });
-    denied.setup_outcome = SetupOutcome::PermissionDenied;
-    let (code, output) = run_words(&mut denied, &["setup"]);
+    let (code, output) = run_words(&mut rules, &["rules"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Windows is not recording what it stops"));
+    assert!(output.contains("Type wfwc, it offers to repair this."));
+    assert!(!output.contains("wfwc will:"));
+
+    let mut bare = FakeEnvironment::new().with_input("y");
+    bare.setup_state = rules.setup_state.clone();
+    bare.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
+    });
+    let (code2, output2) = run_words(&mut bare, &[]);
+    assert_eq!(code2, 0);
+    assert!(output2.contains("Nothing was stopped today."));
+    assert!(output2.contains("wfwc will:"));
+    assert!(output2.contains("1  remember what Windows stops, so wfwc can list it"));
+    assert_eq!(bare.setup_steps_seen.len(), 1);
+}
+
+#[test]
+fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
+    let mut env = FakeEnvironment::new().with_inputs(&["y", ""]);
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: false,
+        firewall_kept_off_by_policy: false,
+    });
+    let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
-    assert!(output.contains("You did not give permission"));
+    assert!(output.contains("switch on Windows Firewall"));
+    assert!(
+        output.contains("Windows Firewall is off"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("rest of setup still happens"),
+        "output: {output}"
+    );
+    assert!(output.contains("Windows Firewall is still off"));
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    assert!(env.setup_steps_seen[0].is_empty());
+}
 
-    let mut failed = FakeEnvironment::new().with_input("y");
-    failed.setup_state = denied.setup_state.clone();
-    failed.setup_outcome = SetupOutcome::Failed("cannot copy files".to_string());
-    let (code2, output2) = run_words(&mut failed, &["setup"]);
-    assert_eq!(code2, 1);
-    assert!(output2.contains("cannot copy files"));
-
-    let mut inspect_error = FakeEnvironment::new();
-    inspect_error.setup_state = Err("cannot read PATH".to_string());
-    let (code3, output3) = run_words(&mut inspect_error, &["setup"]);
-    assert_eq!(code3, 1);
-    assert!(output3.contains("cannot read PATH"));
+#[test]
+fn firewall_off_by_policy_is_not_offered() {
+    let mut env = FakeEnvironment::new();
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: true,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(output.contains("policy"));
+    assert!(!output.contains("switch on Windows Firewall"));
 }
 
 #[test]
@@ -610,9 +721,9 @@ fn a_second_setup_keeps_all_answers() {
         remaining: Remaining::Forever,
         folder_program_count: None,
     }]));
-    let (code, output) = run_words(&mut env, &["setup"]);
+    let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
-    assert!(output.contains("Everything is already set up."));
+    assert!(!output.contains("wfwc will:"));
     let kept = env.service_answers_answer.clone();
     match kept {
         ReadAnswer::Value(view) => assert_eq!(view.answers.len(), 1),
@@ -621,4 +732,72 @@ fn a_second_setup_keeps_all_answers() {
     let (code_again, output_again) = run_words(&mut env, &["rules"]);
     assert_eq!(code_again, 0);
     assert!(output_again.contains("cargo.exe"), "output: {output_again}");
+}
+
+#[test]
+fn setup_yes_never_switches_the_firewall_on_by_itself() {
+    let mut env = FakeEnvironment::new();
+    env.terminal = false;
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: false,
+        firewall_kept_off_by_policy: false,
+    });
+    let (code, output) = run_words(&mut env, &["--yes"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("--yes does not switch Windows Firewall on"),
+        "output: {output}"
+    );
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    assert!(env.setup_steps_seen[0].is_empty());
+    assert!(
+        output.contains("run wfwc in a terminal"),
+        "output: {output}"
+    );
+}
+
+#[test]
+fn firewall_step_is_listed_and_performed_after_yes() {
+    let mut env = FakeEnvironment::new().with_inputs(&["y", "y"]);
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(output.contains("1  switch on Windows Firewall"));
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    assert!(env.setup_steps_seen[0].contains(&SetupStep::SwitchOnFirewall));
 }

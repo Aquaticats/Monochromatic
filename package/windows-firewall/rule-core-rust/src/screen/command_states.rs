@@ -170,7 +170,7 @@ pub fn not_as_seen_screen() -> Screen {
 pub fn service_not_answering_screen() -> Screen {
     let lines: Vec<Line> = Vec::from([
         Line::plain("  The background part of wfwc did not answer."),
-        command_line("  To start or repair it:  ", "wfwc setup", ""),
+        Line::plain("  Type wfwc, it offers to repair this."),
     ]);
     return Screen::new(lines, None);
 }
@@ -285,7 +285,7 @@ pub fn firewall_off_screen(
         Line::plain(&format!(
             "  Windows Firewall is off for {safe}, so nothing decided here has any effect."
         )),
-        Line::plain("  To switch it on, run wfwc setup."),
+        Line::plain("  Type wfwc, it offers to repair this."),
     ]);
     return Screen::new(lines, None);
 }
@@ -304,5 +304,70 @@ pub fn firewall_policy_screen() -> Screen {
     let lines: Vec<Line> = Vec::from([Line::plain(
         "  A policy of whoever manages this PC overrules the rules here, so nothing decided here has any effect.",
     )]);
+    return Screen::new(lines, None);
+}
+/// What:
+///     `terminal_word_missing_screen` says the word wfwc does not work in every terminal.
+/// Why:
+///     A missing PATH entry is something bare `wfwc` offers to repair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function terminalWordMissingScreen(): Screen
+/// ```
+pub fn terminal_word_missing_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  The word wfwc does not work in every terminal."),
+        Line::plain("  Type wfwc, it offers to repair this."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `no_setup_command_screen` answers a typed `setup` command with what to type instead.
+/// Why:
+///     Setup is offered by wfwc itself and is no command of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noSetupCommandScreen(): Screen
+/// ```
+pub fn no_setup_command_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  There is no setup command."),
+        Line::plain("  Type wfwc; it offers to set up what is needed."),
+    ]);
+    return Screen::new(lines, None);
+}
+/// What:
+///     `open_port_blocked_program_screen` says a block on the waiting program wins and names wfwc allow.
+/// Why:
+///     A block will stop visitors too,
+///     so opening the port cannot let them in until the program is allowed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openPortBlockedProgramScreen(program: ProgramMatch, ruleName: string): Screen
+/// ```
+pub fn open_port_blocked_program_screen(
+    program: &ProgramMatch,
+    rule_name: &str,
+) -> Screen {
+    let name: String = program_display_name(program);
+    let rule_text: String = sanitize_external(rule_name);
+    let file_name: String = crate::screen::rows::program_file_name(&program.path);
+    let lines: Vec<Line> = Vec::from([
+        Line::plain(&format!(
+            "  {name} is waiting for visitors, but a block wins over an open port."
+        )),
+        Line::plain(&format!(
+            "  A rule named \"{rule_text}\" blocks it in both directions."
+        )),
+        command_line(
+            "  Allow it first:  ",
+            &format!("wfwc allow {file_name}"),
+            "",
+        ),
+    ]);
     return Screen::new(lines, None);
 }
