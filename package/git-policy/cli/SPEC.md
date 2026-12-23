@@ -25286,8 +25286,7 @@ owner,
 group and every permission bit the file had,
 the set-user-id,
 set-group-id and sticky bits included,
-is exchanged with the copy through `renameat2(RENAME_EXCHANGE)` on Linux or `renamex_np(RENAME_SWAP)` on
-macOS,
+is exchanged with the copy through `renameat2(RENAME_EXCHANGE)` on Linux or `renamex_np(RENAME_SWAP)` on macOS,
 and is kept only when the file the exchange displaced still has the identity,
 attributes and exact bytes the inspection read;
 an edit saved between the last look and the exchange is exchanged back and kept,
