@@ -132,7 +132,7 @@ use wfwc_rule_core::screen::{
     setup_needs_administrator_screen,
     setup_nonterminal_screen,
     setup_offer_screen,
-    switch_firewall_confirmation_screen,
+    switch_firewall_confirmation_screen_for,
     takeover_declined_screen,
     takeover_done_screen,
     takeover_interrupted_screen,
@@ -293,7 +293,15 @@ pub(crate) fn steps_after_firewall_question(
         // Nothing to ask about, or the single step was already the question.
         return steps.to_vec();
     }
-    let firewall_screen: Screen = switch_firewall_confirmation_screen();
+    let report = env.firewall_report().unwrap_or_default();
+    let networks: String = if report.all_networks_off {
+        String::new()
+    } else if report.off_networks.is_empty() {
+        "a network this PC is on".to_string()
+    } else {
+        report.off_networks.join(", ")
+    };
+    let firewall_screen: Screen = switch_firewall_confirmation_screen_for(networks.as_str());
     let meaning = ask_question(env, &firewall_screen);
     // Equality on the answer meaning: only `Confirm` keeps the firewall step.
     if meaning == wfwc_rule_core::screen::AnswerMeaning::Confirm {

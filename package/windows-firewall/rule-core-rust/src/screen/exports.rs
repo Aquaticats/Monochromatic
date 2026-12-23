@@ -336,6 +336,7 @@ pub use super::setup_screens::{
     setup_plan_screen,
     setup_step_label,
     switch_firewall_confirmation_screen,
+    switch_firewall_confirmation_screen_for,
 };
 /// What:
 ///     `super::stopped` builders for stopped programs,

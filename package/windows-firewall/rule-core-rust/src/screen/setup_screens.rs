@@ -79,6 +79,16 @@ use crate::screen::rows::{
     numbered_prefix,
 };
 /// What:
+///     `crate::screen::text::sanitize_external` escapes control characters in network names.
+/// Why:
+///     The firewall confirmation names off networks in plain text safe for the terminal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sanitizeExternal } from './text.ts';
+/// ```
+use crate::screen::text::sanitize_external;
+/// What:
 ///     `crate::screen::text::{ display_width, format_plural }` measure columns and speak a count in the right number.
 /// Why:
 ///     A wrapped step continues under its own number,
@@ -204,10 +214,31 @@ pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
 /// function switchFirewallConfirmationScreen(): Screen
 /// ```
 pub fn switch_firewall_confirmation_screen() -> Screen {
+    return switch_firewall_confirmation_screen_for("");
+}
+
+/// What:
+///     `switch_firewall_confirmation_screen_for` asks whether to switch on Windows Firewall,
+///     naming the off networks only when they differ.
+/// Why:
+///     When every network is off the sentence omits network names,
+///     and a partly off firewall names every off profile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function switchFirewallConfirmationScreenFor(networks: string): Screen
+/// ```
+pub fn switch_firewall_confirmation_screen_for(networks: &str) -> Screen {
+    let safe: String = sanitize_external(networks);
+    let opening: String = if safe.is_empty() {
+        "Windows Firewall is off.".to_string()
+    } else {
+        format!("Windows Firewall is off for {safe}.")
+    };
     let lines: Vec<Line> = Vec::from([
-        Line::plain(
-            "  Windows Firewall is off for a network this PC is on. Switching it on may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them. The rest of setup still happens if you leave it off.",
-        ),
+        Line::plain(&format!(
+            "  {opening} Switching it on may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them. The rest of setup still happens if you leave it off."
+        )),
         Line::empty(),
     ]);
     return Screen::new(lines, Some(confirmation_question()));

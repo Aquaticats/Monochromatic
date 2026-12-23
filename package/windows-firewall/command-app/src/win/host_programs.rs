@@ -271,7 +271,7 @@ pub(super) fn firewall_report() -> Result<crate::environment::FirewallReport, St
         crate::firewall_network_text::all_networks_off(domain_off, private_off, public_off);
     let mut off: Vec<String> = Vec::new();
     if let Some(text) =
-        crate::firewall_network_text::off_networks_text(domain_off, private_off, public_off)
+        crate::firewall_network_text::profile_phrase(domain_off, private_off, public_off)
     {
         off.push(text);
     }

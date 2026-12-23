@@ -100,7 +100,13 @@ fn setup_offer_and_firewall_screens_say_what_happens() {
     assert!(offer.contains("switch on Windows Firewall"));
     assert!(offer.contains("programs Windows blocks by default"));
     let firewall_question: String = plain_text(&switch_firewall_confirmation_screen(), 80);
+    assert!(firewall_question.contains("Windows Firewall is off. Switching"));
     assert!(firewall_question.contains("leave it off"));
+    let partial_question: String = plain_text(
+        &crate::screen::switch_firewall_confirmation_screen_for("your work and home networks"),
+        80,
+    );
+    assert!(partial_question.contains("Windows Firewall is off for your work and home networks."));
     assert!(plain_text(&setup_declined_again_screen(), 80).contains("wfwc will offer this again."));
     assert!(
         plain_text(&setup_needs_administrator_screen(), 80)
