@@ -1,0 +1,19 @@
+{
+  "command": "mvm",
+  "entry": "dist/readme-cli.mjs",
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/mvm/cli/src/cli.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--no-codeSplitting",
+        "--file",
+        "package/mvm/cli/dist/readme-cli.mjs"
+      ]
+    }
+  ]
+}

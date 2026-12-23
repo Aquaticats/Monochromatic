@@ -8,6 +8,53 @@ stop,
 or snapshot lifecycle.
 Clone replaces snapshot needs.
 
+## What it does
+
+The recordings type `mvm --backend beam` on an invented machine named `dev-01`.
+They answer the Beam provider with a labelled stand-in `beam` command
+and read a dated copy of Beam's published price list written in the invented home,
+which stands in for the list the command otherwise refreshes over the network;
+their answers and prices are sample data,
+and no account,
+key or real machine is used.
+
+Create a Beam machine,
+list it,
+run a command in it,
+and destroy it:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/create-exec-destroy-still-light.svg">
+<img src="asset/readme/create-exec-destroy-animated-light.svg" width="1024" height="354" alt="Terminal recording: mvm creates a Beam machine, lists it, runs a command in it, and destroys it, leaving an empty list.">
+</picture>
+</a>
+
+**Known issue**:
+the line that starts with `logger file sink:` in the create and destroy output is an internal notice.
+It appears when a command starts in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The `mvm` progress lines carry timestamps and the backend's function tag,
+and `mvm --backend beam exec` prints the guest command's output on standard output
+and `mvm`'s own lines on standard error.
+
+Print what a Beam create would take and what an hour costs:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/sizes.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sizes-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/sizes-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sizes-still-light.svg">
+<img src="asset/readme/sizes-animated-light.svg" width="1024" height="508" alt="Terminal recording: mvm --backend beam sizes prints the price of the spot, shared and performance tiers for the four-vCPU, 8 GiB default machine and marks spot as the tier a create would take.">
+</picture>
+</a>
+
 ## Backends
 
 mvm selects a backend per invocation with `--backend <kind>` (or the `MVM_BACKEND` env var),
