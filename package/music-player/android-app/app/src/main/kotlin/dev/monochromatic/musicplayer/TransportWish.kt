@@ -88,6 +88,7 @@ internal class TransportWish(
             return
         }
         resumeOnFocusGain = false
+        /** The load still opening its file, if any. */
         val load: PendingLoad? = opening()
         if (load != null) {
             load.play = true

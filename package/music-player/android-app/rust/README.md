@@ -57,6 +57,60 @@ Run the tasks from `package/music-player/android-app`:
 Run `prepare:android` once on a new machine to provision the NDK that `build:native` derives `ANDROID_NDK_HOME` from.
 `opus` bundles libopus and builds it from source with cmake.
 
+## A lost output
+
+A disconnected stream calls its data function no more.
+Its error callback raises a flag,
+and the worker closes the stream and opens another
+(`src/engine_worker_lost_output.rs`).
+The read end of the sample ring comes back to the worker when a stream closes
+(`src/engine_worker_ring_handover.rs`),
+so the new stream goes on with the next sample and nothing is decoded again;
+only what AAudio itself still buffered is lost.
+
+A track that plays stays silent for the settle time before the output is opened,
+so the pause that follows pulled headphones arrives first.
+The play wish is written only by the engine's caller,
+so a later load,
+seek or retry never overwrites a pause.
+An output that would not open is tried again with growing waits while the track is to play,
+and at once at play,
+seek and load.
+When it stays away the app is told,
+pauses,
+and keeps the track at its position.
+The settle time and the waits are chosen values,
+not measured ones.
+
+### Steps for a phone
+
+1.  Play a track over wired headphones,
+    pull the plug.
+    It pauses,
+    and nothing comes from the loudspeaker,
+    not even briefly.
+    Press Play:
+    it goes on from the same place through the loudspeaker.
+2.  Do the same with Bluetooth headphones switched off.
+3.  Play over the loudspeaker,
+    then connect Bluetooth headphones,
+    or plug headphones in.
+    After about a second it goes on over the headphones at the same place,
+    with the same volume.
+4.  Pause,
+    connect headphones,
+    wait,
+    press Play.
+    Nothing sounds before Play,
+    and Play starts at the paused place.
+5.  During a call,
+    tap another track,
+    then end the call.
+    Tap pause instead during the call:
+    nothing starts when the call ends.
+6.  In `logcat`,
+    filter for `the output was disconnected` to see that the callback fired.
+
 ## Lint and test
 
 - `pants --no-pantsd export-codegen //package/music-player/android-app:lint.clippy` runs Clippy over every Android-native target for both ABIs;
@@ -97,11 +151,12 @@ A test that cannot run on the host is named there with its reason.
 - Opening and starting the AAudio stream (`src/engine_worker_aaudio_output.rs`),
   what AAudio refuses,
   and whether the callback keeps up without a dropout.
-- What happens when the system disconnects the stream,
-  as when headphones are unplugged.
-  [Android then asks the app to close the stream and open another](https://developer.android.com/ndk/guides/audio/aaudio/aaudio#disconnected-audio-stream),
-  and the engine registers no error callback to learn of it;
-  a load or a seek opens a new stream.
+- That the system reports a disconnected stream,
+  as when headphones are unplugged or Bluetooth headphones connect,
+  through the error callback
+  ([Android then asks the app to close the stream and open another](https://developer.android.com/ndk/guides/audio/aaudio/aaudio#disconnected-audio-stream)),
+  and that the pause for pulled headphones arrives before the settle time is over.
+  The steps are under "Steps for a phone".
 - The output latency measurement (`src/output.rs`).
 - The JNI entries (`src/engine_jni.rs`) and reading a `content://` descriptor.
 - The decoders as built for Android.
