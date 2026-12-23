@@ -172,10 +172,10 @@ and how each piece is shown to work.
   in after it,
   not on a public network,
   and not after `wfwc undo` or after deleting the rule.
-  Found on the way,
-  being mended on `fix/windows-firewall-name-waiting-services`:
-  for a program of the system account `wfwc open` said that nothing was waiting,
-  because an ordinary person may not ask Windows for the name of such a program.
+  A program that Windows runs in the background is named too,
+  with the service it belongs to,
+  because the service of `wfwc` may ask Windows for it and an ordinary person may not.
+  That nothing is waiting is said only when nothing is.
 - The commands are written on branch `feat/windows-firewall-commands` and ran on Windows Server 2025 in a raised console.
   They are being mended after looking at their pictures:
   they said "Done" while Windows Firewall was switched off,
