@@ -18,6 +18,7 @@ import type { Parser, } from '@optique/core/parser';
 import { BACKEND_FLAG, } from './backend/registry.ts';
 import type { VirtualMachineNeed, } from './backend/machine-kind.ts';
 import type { DestroyReading, } from './backend/types.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
   createCmd,
   execCmd,
@@ -100,7 +101,13 @@ export type MvmArgs =
     }
     | { cmd: 'bakeStoredImage'; }
     | { cmd: 'bakeWindowsDevTools'; }
-    | { cmd: 'bakeDevToolsImage'; }
+    | {
+      cmd: 'bakeDevToolsImage';
+      /**
+       System the baked image prepares.
+       */
+      system: DevToolsSystem;
+    }
     | { cmd: 'bakeDevToolsTemplate'; }
     | {
       cmd: 'update';

@@ -64,7 +64,7 @@ export const podmanBackend: Backend = {
     return Promise.resolve(podmanSizes(args,),);
   },
   update: async function update(): Promise<void> {
-    await updatePodmanDevToolsImage();
+    await updatePodmanDevToolsImage({ system: 'ubuntu', },);
   },
 };
 
@@ -82,6 +82,7 @@ export {
   bakePodmanDevToolsImage,
   ensureDefaultPodmanImage,
   listPodmanDevToolsImages,
+  NO_LOCK_PODMAN_CACHYOS_IMAGE_NOTE,
   NO_LOCK_PODMAN_IMAGE_NOTE,
   PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE,
   type PodmanDevToolsImageEntry,
@@ -91,9 +92,13 @@ export {
 export {
   containerfileOf,
   ensurePodmanDevToolsImage,
-  podmanDevToolsReleasesPathOf,
+  PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_LABEL,
+  type PodmanCachyosImageOptions,
+  podmanBaseImageOf,
+  podmanDevToolsImageNameOf,
+  podmanDevToolsReleasesPathOf,
   type PodmanDevToolsImage,
 } from './dev-tools-image.ts';
 export {

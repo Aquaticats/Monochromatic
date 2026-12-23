@@ -9,6 +9,7 @@
  @module
  */
 
+import type { DevToolsSystem, } from '../dev-tools-recipe-systems.ts';
 import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
 import type { NetworkMode, } from '../network-mode.ts';
@@ -447,8 +448,10 @@ export type Backend = {
 
   /**
    Bakes one local Podman dev-tools image in a backend that builds one.
+
+   @param args - system the image prepares
    */
-  readonly bakeDevToolsImage?: () => Promise<void>;
+  readonly bakeDevToolsImage?: (args: { readonly system: DevToolsSystem; },) => Promise<void>;
 
   /**
    Removes one kept Cloud Router and Cloud NAT pair mvm made, on backends that

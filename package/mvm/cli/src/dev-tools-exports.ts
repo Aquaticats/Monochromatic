@@ -31,6 +31,7 @@ export {
   type DevToolsRelease,
 } from './dev-tools-recipe-pins.ts';
 export {
+  DEV_TOOLS_SYSTEMS,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 export {
@@ -61,6 +62,8 @@ export {
 } from './dev-tools-template-releases.ts';
 export {
   PODMAN_DEV_TOOLS_BAKE_UNIT,
+  PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT,
+  podmanDevToolsBakeUnitOf,
   podmanImagePlainFallbackLine,
   startPodmanDevToolsImageBake,
 } from './backend/podman/dev-tools-image-bake-start.ts';
@@ -69,9 +72,9 @@ export {
   podmanDevToolsReleasesPathOf,
 } from './backend/podman/dev-tools-image.ts';
 export {
-  type PodmanCachyosImageOptions,
   podmanImageNamed,
 } from './backend/podman/image-of-a-name.ts';
+export { CACHYOS_IMAGE_NAME, } from './cachyos-image-name.ts';
 export { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 export {
   LOWEST_CPU_SHARES,
