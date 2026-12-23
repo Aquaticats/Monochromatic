@@ -102,7 +102,7 @@ pub(super) fn the_comparison_and_its_cleanup(
 ///   return reason === '' ? `the second clone could not be removed after the comparison (${cleaned.error})` : `${reason}; the second clone could not be removed after the comparison (${cleaned.error})`;
 /// }
 /// ```
-fn the_failure_and_its_cleanup(
+pub(super) fn the_failure_and_its_cleanup(
     reason: String,
     cleaned: Result<(), String>,
 ) -> String {
