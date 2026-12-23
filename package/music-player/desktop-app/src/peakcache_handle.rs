@@ -451,6 +451,48 @@ impl CacheHandle {
     }
 
     /// What:
+    ///     `pub(crate) fn add_rescan_listing(&self, pages)` queues one folder's walk listing from a rescan,
+    ///     marking new rows as changed so their locks rebuild.
+    /// Why:
+    ///     The rescan walk already read each file's size and time;
+    ///     sending them lets the actor compare listings without a stat per track.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// addRescanListing(pages: PageListingChunk[]): void { this.readTx.send({ kind: "addRescanListing", pages }); }
+    /// ```
+    pub(crate) fn add_rescan_listing(
+        &self,
+        pages: Vec<crate::peakcache::pages::PageListingChunk>,
+    ) {
+        let _ = self.read_tx.send(Read::AddRescanListing {
+            pages,
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn remove_listings(&self, paths)` queues the removal of catalog rows for paths a rescan no
+    ///     longer found.
+    /// Why:
+    ///     Removed tracks must drop their catalog rows and gain entries without any disk stat.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// removeListings(paths: string[]): void { if (paths.length > 0) this.readTx.send({ kind: "removeListings", paths: paths.slice() }); }
+    /// ```
+    pub(crate) fn remove_listings(
+        &self,
+        paths: &[PathBuf],
+    ) {
+        if paths.is_empty() {
+            return;
+        }
+        let _ = self.read_tx.send(Read::RemoveListings {
+            paths: paths.to_vec(),
+        });
+    }
+
+    /// What:
     ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` asks the actor to restat watched paths and
     ///     replace their catalog listings when changed.
     /// Why:

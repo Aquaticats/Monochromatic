@@ -1808,6 +1808,16 @@ without a new load);
 a replaced file leaves the list alone and is measured again when its size or modified time differs from the cache.
 Only "everything" walks and refreshes the whole library,
 and so does a set of more than 100,000 distinct paths.
+The rescan walk already reads each audio file's size and time for its folder listing,
+so it sends those listings to the cache actor as each folder completes;
+the actor compares them with its catalog,
+updates only changed or new rows,
+drops rows the walk no longer found,
+and marks those paths for lock renewal and a new measurement.
+No cached track is statted through the actor for an unchanged rescan,
+and a file changed in place while the app was not running is noticed by the walk's listing differing from the cache's recorded listing,
+it is measured again,
+and the same comparison catches it when a rescan follows lost watcher events.
 At most one refresh sweep runs;
 requests that arrive meanwhile merge into one follow-up that covers their union
 (`refresh_coalescer.rs`).
