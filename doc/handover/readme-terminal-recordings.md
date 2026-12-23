@@ -16,7 +16,6 @@ their `README.md`,
 
 - `package/config/opensnitch-ebpf-module-rebuild`.
 - `package/mutation-test/cli`.
-- `package/vmsync/cli`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -61,7 +60,8 @@ and may change `package/terminal-recording`.
 `package/repository-move/cli`,
 `package/wg/cli-quicker-exempt`,
 `package/cpu-temperature/cli`,
-`package/firewall/ivpn-ipv6-rule-repair` and `package/android-exempt-unused/cli`.
+`package/firewall/ivpn-ipv6-rule-repair`,
+`package/android-exempt-unused/cli` and `package/vmsync/cli`.
 
 ## When you change the output of a recorded tool
 
