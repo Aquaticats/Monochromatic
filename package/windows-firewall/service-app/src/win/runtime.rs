@@ -35,10 +35,7 @@ use std::sync::mpsc::{
 /// ```ts
 /// // Wall-clock deadlines for waits and timeouts.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// What:
 ///     `wfwc_rule_core::{ Target, WindowsPath }` are the answer target and Windows path type.
@@ -51,18 +48,8 @@ use std::time::{
 /// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     `wfwc_service_messages::{ Reply, ServiceStateView }` are reply values sent to waiting readers and clients.
-/// Why:
-///     Expired pop-up waits and queued undecided refusals answer through these values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Reply } from 'wfwc-service-messages';
-/// ```
-use wfwc_service_messages::Reply;
-/// What:
-///     `wfwc_windows_access::{ RefusedConnection, RefusedConnectionWatch, access, boot_id, firewall_rules, now_unix_seconds, refused_connections_recorded, set_refused_connections_recorded }`
-///     read and change the Windows state through the crate's wrappers.
+///     `wfwc_windows_access::{ apply_firewall_changes, firewall_rules, now_unix_seconds }`
+///     read and change the Windows firewall.
 /// Why:
 ///     The runtime is the only place that touches COM and the firewall.
 ///
@@ -71,13 +58,9 @@ use wfwc_service_messages::Reply;
 /// import { ... } from 'wfwc-windows-access';
 /// ```
 use wfwc_windows_access::{
-    RefusedConnection,
-    RefusedConnectionWatch,
     apply_firewall_changes,
-    boot_id,
     firewall_rules,
     now_unix_seconds,
-    refused_connections_recorded,
 };
 
 /// What:
@@ -121,17 +104,7 @@ use crate::reconcile::FirewallPlan;
 /// ```
 use crate::refusals::remove_ended_rules;
 /// What:
-///     `crate::state_store::{ read_service_state, write_service_state }` load and save the owned state file.
-/// Why:
-///     The runtime owns the state file and writes it atomically before and after changes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readServiceState, writeServiceState } from '../state_store';
-/// ```
-use crate::state_store::read_service_state;
-/// What:
-///     `crate::win::{ acl, eventlog, pipe, runtime_files, runtime_lookup, runtime_requests, watch::FolderWatcher }`
+///     `crate::win::{ eventlog, runtime_files, runtime_requests }`
 ///     are the Windows boundary pieces this runtime drives.
 /// Why:
 ///     The runtime separates filesystem observation,
@@ -139,17 +112,39 @@ use crate::state_store::read_service_state;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { acl, eventlog, pipe } from '.';
+/// import { eventlog } from '.';
 /// ```
 use crate::win::{
-    PipeJob,
-    acl,
     eventlog,
-    pipe,
     runtime_files,
     runtime_requests,
-    watch::FolderWatcher,
 };
+
+/// What:
+///     `crate::win::runtime_types::{ PendingChange, Runtime, RuntimeEvent }` are the runtime's event and state types.
+/// Why:
+///     The loop and its helper modules share these public types through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PendingChange, Runtime, RuntimeEvent } from './runtime_types';
+/// ```
+pub use crate::win::runtime_types::{
+    PendingChange,
+    Runtime,
+    RuntimeEvent,
+};
+
+/// What:
+///     `crate::win::runtime_start::run_runtime` builds the runtime and runs it.
+/// Why:
+///     Startup lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runRuntime } from './runtime_start';
+/// ```
+pub use crate::win::runtime_start::run_runtime;
 
 /// What:
 ///     `RECONCILE_INTERVAL_SECONDS` is how often the runtime compares its wanted rules with Windows.
@@ -171,223 +166,6 @@ const RECONCILE_INTERVAL_SECONDS: i64 = 60;
 /// const STOPPED_SAVE_INTERVAL_SECONDS = 5;
 /// ```
 const STOPPED_SAVE_INTERVAL_SECONDS: i64 = 5;
-/// What:
-///     `RuntimeEvent` is every wake-up the runtime loop handles.
-/// Why:
-///     One event type lets clients,
-///     notices,
-///     refusals and stop requests share one ordered loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RuntimeEvent = { kind: 'pipe'; job: PipeJob } | { kind: 'folder_notice'; path: string }
-///   | { kind: 'refusals'; connections: RefusedConnection[] } | { kind: 'refusal_watch_failed'; message: string }
-///   | { kind: 'stop' };
-/// ```
-pub enum RuntimeEvent {
-    /// One decoded pipe request with its reply sender.
-    Pipe {
-        /// The decoded request job waiting for its reply.
-        job: Box<PipeJob>,
-    },
-    /// One folder change notice carrying a path hint.
-    FolderNotice {
-        /// The path hint Windows reported.
-        path: String,
-    },
-    /// New refused connections read from Windows Security event 5157.
-    Refusals {
-        /// The refused connections read in one batch.
-        connections: Vec<RefusedConnection>,
-    },
-    /// The refusal watch could not continue.
-    RefusalWatchFailed {
-        /// The plain failure text for the event log.
-        message: String,
-    },
-    /// The service is stopping.
-    Stop,
-}
-
-/// What:
-///     `Waiter` is one pop-up reader waiting for an undecided refusal until a deadline.
-/// Why:
-///     A queued undecided event wakes one waiter,
-///     and an expired wait gets a `None` reply.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Waiter = { deadline: number; reply: Sender<Reply> };
-/// ```
-pub struct Waiter {
-    /// The instant after which this wait answers with no event.
-    pub deadline: Instant,
-    /// The sender for this waiter's one reply.
-    pub reply: Sender<Reply>,
-}
-
-/// What:
-///     `Runtime` holds the core,
-///     state file path,
-///     watcher,
-///     waiters and periodic bookkeeping.
-/// Why:
-///     All service state lives on the one runtime thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class Runtime { core: ServiceCore; statePath: string; sender: Sender; ... }
-/// ```
-pub struct Runtime {
-    /// The pure decision state.
-    pub core: ServiceCore,
-    /// The one state file the service owns.
-    pub state_path: std::path::PathBuf,
-    /// The event sender watcher notices and pipe jobs use.
-    pub sender: Sender<RuntimeEvent>,
-    /// The Windows start number read at start.
-    pub boot_id: u32,
-    /// The active folder watcher over current watch roots,
-    /// when one could start.
-    pub watcher: Option<FolderWatcher>,
-    /// The time of the last reconciliation attempt.
-    pub last_reconcile_unix: i64,
-    /// The time state was last written.
-    pub last_save_unix: i64,
-    /// Whether the persistent state changed since the last write.
-    pub dirty: bool,
-    /// Pop-up readers waiting for an undecided refusal.
-    pub waiters: Vec<Waiter>,
-}
-
-/// What:
-///     `run_runtime` checks the data folder and program folder,
-///     loads state,
-///     reconciles and runs the loop.
-/// Why:
-///     Every service start or console run goes through the same checks and event loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runRuntime(eventSender: Sender, eventReceiver: Receiver, ready: Sender | null): void
-/// ```
-pub fn run_runtime(
-    event_sender: Sender<RuntimeEvent>,
-    event_receiver: Receiver<RuntimeEvent>,
-    ready: Option<Sender<()>>,
-) -> Result<(), String> {
-    acl::ensure_data_folder()?;
-    acl::check_data_folder()?;
-    let exe: std::path::PathBuf = std::env::current_exe()
-        .map_err(|error| return format!("cannot find the program path: {error}"))?;
-    acl::check_program_folder_safe(exe.as_path())?;
-    let state_path: std::path::PathBuf = acl::state_file_path();
-    acl::check_state_file(state_path.as_path())?;
-    let data: ServiceData = if state_path.exists() {
-        read_service_state(state_path.as_path())
-            .map_err(|error| return format!("cannot read {}: {error}", state_path.display()))?
-    } else {
-        ServiceData::new()
-    };
-    let now: i64 = now_unix_seconds().map_err(|error| return error.to_string())?;
-    let current_boot: u32 = boot_id().map_err(|error| return error.to_string())?;
-    let recording: bool =
-        refused_connections_recorded().map_err(|error| return error.to_string())?;
-    let mut core: ServiceCore = ServiceCore::new(data);
-    core.set_recording(recording);
-    let day: String = runtime_files::now_local_day();
-    core.reset_day_if_needed(&day);
-    let mut runtime: Runtime = Runtime {
-        core,
-        state_path,
-        sender: event_sender.clone(),
-        boot_id: current_boot,
-        watcher: None,
-        last_reconcile_unix: now,
-        last_save_unix: 0,
-        dirty: true,
-        waiters: Vec::new(),
-    };
-    runtime.ensure_watcher();
-    runtime.sync_rules()?;
-    runtime.save_state_now()?;
-    runtime.record_recent_refusals()?;
-    pipe::start_pipe_server(
-        wfwc_service_messages::READ_PIPE_NAME,
-        false,
-        event_sender.clone(),
-    );
-    pipe::start_pipe_server(
-        wfwc_service_messages::CHANGE_PIPE_NAME,
-        true,
-        event_sender.clone(),
-    );
-    start_refusal_reader(event_sender);
-    if let Some(sender) = ready {
-        let _ = sender.send(());
-    }
-    runtime.run_loop(event_receiver);
-    return Ok(());
-}
-
-/// What:
-///     `start_refusal_reader` runs the Security event 5157 subscription on its own thread and sends batches.
-/// Why:
-///     The runtime loop stays free while the watch waits for new refused connections.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function startRefusalReader(sender: Sender): void
-/// ```
-fn start_refusal_reader(sender: Sender<RuntimeEvent>) {
-    let _thread = std::thread::spawn(move || {
-        let mut reported: bool = false;
-        loop {
-            let watch: RefusedConnectionWatch = match RefusedConnectionWatch::start() {
-                Ok(watch) => watch,
-                Err(error) => {
-                    if !reported {
-                        reported = true;
-                        if sender
-                            .send(RuntimeEvent::RefusalWatchFailed {
-                                message: format!(
-                                    "cannot watch the Security log for refused connections: {error}"
-                                ),
-                            })
-                            .is_err()
-                        {
-                            return;
-                        }
-                    }
-                    std::thread::sleep(Duration::from_secs(5));
-                    continue;
-                }
-            };
-            reported = false;
-            loop {
-                match watch.next_refused_connections(Duration::from_millis(500)) {
-                    Ok(list) => {
-                        if !list.is_empty()
-                            && sender
-                                .send(RuntimeEvent::Refusals {
-                                    connections: list,
-                                })
-                                .is_err()
-                        {
-                            return;
-                        }
-                    }
-                    Err(error) => {
-                        let _ = sender.send(RuntimeEvent::RefusalWatchFailed {
-                            message: format!("the Security log watch failed: {error}"),
-                        });
-                        break;
-                    }
-                }
-            }
-        }
-    });
-}
 
 /// The setup,
 /// reconciliation,
@@ -404,7 +182,7 @@ impl Runtime {
     /// ```ts
     /// runLoop(receiver: Receiver): void
     /// ```
-    fn run_loop(
+    pub(crate) fn run_loop(
         &mut self,
         receiver: Receiver<RuntimeEvent>,
     ) {
@@ -454,6 +232,23 @@ impl Runtime {
             RuntimeEvent::RefusalWatchFailed {
                 message,
             } => eventlog::error(&message),
+            RuntimeEvent::ChangeReady {
+                change,
+            } => runtime_requests::apply_ready_change(self, *change),
+            RuntimeEvent::FolderScanDone {
+                folder,
+                result,
+                signature_cache,
+                now_unix_seconds,
+            } => {
+                self.scan_in_progress = false;
+                if self.apply_folder_scan_done(&folder, result, signature_cache, now_unix_seconds)
+                    && let Err(error) = self.sync_rules()
+                {
+                    eventlog::error(&error);
+                }
+            }
+            RuntimeEvent::FoldersRescan => self.rescan_all_folders(),
         }
         return false;
     }
@@ -480,15 +275,26 @@ impl Runtime {
         };
         let day: String = runtime_files::now_local_day();
         self.core.reset_day_if_needed(&day);
+        if !self.refusals_seeded {
+            match self.record_recent_refusals() {
+                Ok(()) => self.refusals_seeded = true,
+                Err(error) => eventlog::error(&format!(
+                    "cannot read today's recent refusals yet: {error}; retrying"
+                )),
+            }
+        }
         let mut need_reconcile: bool = false;
         if remove_ended_rules(&mut self.core, now, self.boot_id) {
             self.dirty = true;
             need_reconcile = true;
         }
-        if let Some(folder) = self.core.next_folder_to_check(now)
-            && self.scan_folder(&folder, now)
+        if !self.scan_in_progress
+            && let Some(folder) = self.core.next_folder_to_check(now)
         {
-            need_reconcile = true;
+            self.start_folder_scan(folder, now);
+        }
+        if let Some(watcher) = &mut self.watcher {
+            watcher.rearm_missing();
         }
         if need_reconcile
             || now.saturating_sub(self.last_reconcile_unix) >= RECONCILE_INTERVAL_SECONDS
@@ -498,7 +304,6 @@ impl Runtime {
                 eventlog::error(&error);
             }
         }
-        self.expire_waiters();
         if self.dirty {
             let due: bool =
                 now.saturating_sub(self.last_save_unix) >= STOPPED_SAVE_INTERVAL_SECONDS;
@@ -506,6 +311,42 @@ impl Runtime {
                 eventlog::error(&error);
             }
         }
+    }
+
+    /// What:
+    ///     `start_folder_scan` starts one worker scan for a due folder and marks it in progress.
+    /// Why:
+    ///     Slow folder scans and signature checks run off the state thread while it keeps answering.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startFolderScan(folder: WindowsPath, now: number): void
+    /// ```
+    fn start_folder_scan(
+        &mut self,
+        folder: WindowsPath,
+        now_unix_seconds: i64,
+    ) {
+        self.scan_in_progress = true;
+        let mut worker_core: ServiceCore = self.core.clone();
+        let sender: Sender<RuntimeEvent> = self.sender.clone();
+        let scan_folder: WindowsPath = folder.clone();
+        let _worker = std::thread::spawn(move || {
+            let result = runtime_files::present_files_for_folder_with_progress(
+                &mut worker_core,
+                &scan_folder,
+                |_found| {},
+                &std::sync::atomic::AtomicBool::new(false),
+            );
+            let signature_cache: Vec<crate::data::SignatureCacheEntry> =
+                worker_core.data.signature_cache;
+            let _ = sender.send(RuntimeEvent::FolderScanDone {
+                folder: scan_folder,
+                result,
+                signature_cache,
+                now_unix_seconds,
+            });
+        });
     }
 
     /// What:

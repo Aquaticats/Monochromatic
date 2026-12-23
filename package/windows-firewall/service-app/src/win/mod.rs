@@ -55,6 +55,17 @@
 /// ```
 pub mod acl;
 /// What:
+///     `mod acl_data_folder` declares the data folder creation,
+///     repair and check functions.
+/// Why:
+///     The data folder rules live in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as acl_data_folder from './acl_data_folder';
+/// ```
+mod acl_data_folder;
+/// What:
 ///     `mod acl_inspect` declares the shared DACL reader used by the permission checks.
 /// Why:
 ///     The permission checks compare one path's descriptor entries through this file.
@@ -96,6 +107,17 @@ pub mod pipe;
 /// ```
 mod pipe_connection;
 /// What:
+///     `mod pipe_io` declares the overlapped time-limited pipe I/O helpers.
+/// Why:
+///     Connect,
+///     read and write use overlapped waits bounded by deadlines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_io from './pipe_io';
+/// ```
+mod pipe_io;
+/// What:
 ///     `pub mod runtime` declares the runtime event loop.
 /// Why:
 ///     The service and console entry both start it.
@@ -136,6 +158,16 @@ pub mod runtime_files;
 /// ```
 pub mod runtime_lookup;
 /// What:
+///     `mod runtime_reads` declares the read-channel request handling.
+/// Why:
+///     Read replies live in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_reads from './runtime_reads';
+/// ```
+mod runtime_reads;
+/// What:
 ///     `pub mod runtime_requests` declares request handling on the runtime thread.
 /// Why:
 ///     The runtime calls one entry for every decoded pipe request.
@@ -145,6 +177,36 @@ pub mod runtime_lookup;
 /// export * as runtime_requests from './runtime_requests';
 /// ```
 pub mod runtime_requests;
+/// What:
+///     `mod runtime_scan` declares the folder walker with progress and cancellation.
+/// Why:
+///     Slow folder searches run off the state thread and report progress.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_scan from './runtime_scan';
+/// ```
+mod runtime_scan;
+/// What:
+///     `mod runtime_start` declares the runtime startup functions.
+/// Why:
+///     Startup lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_start from './runtime_start';
+/// ```
+mod runtime_start;
+/// What:
+///     `mod runtime_types` declares the runtime event and state types.
+/// Why:
+///     These shared types live in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_types from './runtime_types';
+/// ```
+mod runtime_types;
 /// What:
 ///     `pub mod service` declares the command line and SCM entry.
 /// Why:

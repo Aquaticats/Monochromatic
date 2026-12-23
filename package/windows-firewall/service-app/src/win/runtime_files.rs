@@ -23,6 +23,19 @@
 /// ```
 use std::path::Path;
 /// What:
+///     `std::sync::atomic::AtomicBool` carries the client-left cancellation flag.
+/// Why:
+///     A scan stops before changing anything when its client left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared cancellation flag.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// What:
 ///     `std::time::UNIX_EPOCH` is the reference point for a file's modification time.
 /// Why:
 ///     The signature cache compares modification time in Unix seconds.
@@ -70,7 +83,6 @@ use wfwc_service_messages::SeenTarget;
 use wfwc_windows_access::{
     AccessError,
     path_text::plain_path_text,
-    program_files_in_folder,
     signature_company,
 };
 /// What:
@@ -192,10 +204,61 @@ pub fn present_files_for_folder(
     core: &mut ServiceCore,
     folder: &WindowsPath,
 ) -> Result<Vec<PresentFile>, String> {
-    let found = program_files_in_folder(Path::new(folder.as_str()))
-        .map_err(|error| return error.to_string())?;
+    let (files, _checked): (Vec<PresentFile>, Vec<WindowsPath>) =
+        present_files_for_folder_checked(core, folder)?;
+    return Ok(files);
+}
+
+/// What:
+///     `present_files_for_folder_checked` scans one folder,
+///     reads signatures only where an answer depends on them,
+///     and returns the paths that were looked at and found unsigned.
+/// Why:
+///     An unchecked file must not look the same as a file checked and found unsigned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function presentFilesForFolderChecked(core: ServiceCore, folder: WindowsPath): [PresentFile[], WindowsPath[]]
+/// ```
+pub fn present_files_for_folder_checked(
+    core: &mut ServiceCore,
+    folder: &WindowsPath,
+) -> Result<(Vec<PresentFile>, Vec<WindowsPath>), String> {
+    return present_files_for_folder_with_progress(
+        core,
+        folder,
+        |_found| {},
+        &AtomicBool::new(false),
+    );
+}
+
+/// What:
+///     `present_files_for_folder_with_progress` scans one folder with progress and cancellation,
+///     returning the files and the paths checked and found unsigned.
+/// Why:
+///     The initial folder scan runs off the state thread and reports found programs while it works.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function presentFilesForFolderWithProgress(core, folder, onProgress, cancelled): [PresentFile[], WindowsPath[]]
+/// ```
+pub fn present_files_for_folder_with_progress(
+    core: &mut ServiceCore,
+    folder: &WindowsPath,
+    on_progress: impl FnMut(u32),
+    cancelled: &AtomicBool,
+) -> Result<(Vec<PresentFile>, Vec<WindowsPath>), String> {
+    let scanned = crate::win::runtime_scan::scan_folder_with_progress(
+        Path::new(folder.as_str()),
+        on_progress,
+        cancelled,
+    )?;
+    if cancelled.load(Ordering::SeqCst) {
+        return Ok((Vec::new(), Vec::new()));
+    }
     let mut files: Vec<PresentFile> = Vec::new();
-    for item in found {
+    let mut checked_unsigned: Vec<WindowsPath> = Vec::new();
+    for item in scanned {
         let found_text: String = item.found_path.to_string_lossy().into_owned();
         let real_text: String = item.real_path.to_string_lossy().into_owned();
         let path: WindowsPath = WindowsPath::new(&found_text);
@@ -206,8 +269,14 @@ pub fn present_files_for_folder(
             let size: u64 = metadata.len();
             let modified: i64 = modified_seconds(&metadata);
             if let Some(cached) = core.cached_signature(&path, size, modified) {
+                if cached.is_none() {
+                    checked_unsigned.push(path.clone());
+                }
                 signer = cached;
             } else if let Ok(read) = signature_company(&item.found_path) {
+                if read.is_none() {
+                    checked_unsigned.push(path.clone());
+                }
                 signer = read;
                 core.store_signature(&path, size, modified, signer.clone());
             }
@@ -218,7 +287,7 @@ pub fn present_files_for_folder(
             signer,
         });
     }
-    return Ok(files);
+    return Ok((files, checked_unsigned));
 }
 
 /// What:
@@ -235,11 +304,30 @@ pub fn observe_target(
     core: &mut ServiceCore,
     seen: &SeenTarget,
 ) -> Result<(ObservedTarget, Option<Vec<PresentFile>>), String> {
+    return observe_target_with_progress(core, seen, |_found| {}, &AtomicBool::new(false));
+}
+
+/// What:
+///     `observe_target_with_progress` observes a change target with progress and cancellation.
+/// Why:
+///     Slow folder searches and signature reads run off the state thread and report found programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function observeTargetWithProgress(core, seen, onProgress, cancelled): [ObservedTarget, PresentFile[] | null]
+/// ```
+pub fn observe_target_with_progress(
+    core: &mut ServiceCore,
+    seen: &SeenTarget,
+    mut on_progress: impl FnMut(u32),
+    cancelled: &AtomicBool,
+) -> Result<(ObservedTarget, Option<Vec<PresentFile>>), String> {
     match seen {
         SeenTarget::Program {
             path,
             ..
         } => {
+            on_progress(0);
             let metadata = match std::fs::metadata(path.as_str()) {
                 Ok(metadata) if metadata.is_file() => metadata,
                 Ok(_) => return Ok((ObservedTarget::Missing, None)),
@@ -264,12 +352,16 @@ pub fn observe_target(
             if !is_folder {
                 return Ok((ObservedTarget::Missing, None));
             }
-            let scan: Option<Vec<PresentFile>> = present_files_for_folder(core, path).ok();
-            return Ok((ObservedTarget::Folder, scan));
+            let (files, _checked_unsigned): (Vec<PresentFile>, Vec<WindowsPath>) =
+                present_files_for_folder_with_progress(core, path, &mut on_progress, cancelled)?;
+            return Ok((ObservedTarget::Folder, Some(files)));
         }
         SeenTarget::Port {
             ..
-        } => return Ok((ObservedTarget::Port, None)),
+        } => {
+            on_progress(0);
+            return Ok((ObservedTarget::Port, None));
+        }
     }
 }
 

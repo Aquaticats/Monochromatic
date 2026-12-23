@@ -506,40 +506,58 @@ fn service_main() {
             run_runtime(event_sender, event_receiver, Some(ready_sender));
         let _ = done_sender.send(result);
     });
-    match ready_receiver.recv_timeout(Duration::from_secs(30)) {
-        Ok(()) => {
-            report_status(status_handle, SERVICE_RUNNING, ERROR_SUCCESS.0, 0);
-            let result: Result<(), String> = done_receiver.recv().unwrap_or_else(|_| {
-                return Err("the service runtime ended unexpectedly".to_string());
-            });
-            if let Err(message) = result {
-                error(&message);
+    let mut checkpoint: u32 = 1;
+    loop {
+        match ready_receiver.recv_timeout(Duration::from_secs(1)) {
+            Ok(()) => break,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                checkpoint = checkpoint.saturating_add(1);
+                report_status(
+                    status_handle,
+                    SERVICE_START_PENDING,
+                    ERROR_SUCCESS.0,
+                    checkpoint,
+                );
+                if let Ok(result) = done_receiver.try_recv() {
+                    match result {
+                        Err(message) => error(&message),
+                        Ok(()) => error("the service runtime ended before it was ready"),
+                    }
+                    report_status(
+                        status_handle,
+                        SERVICE_STOPPED,
+                        windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
+                        0,
+                    );
+                    return;
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                error("the service runtime ended before it was ready");
                 report_status(
                     status_handle,
                     SERVICE_STOPPED,
                     windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
                     0,
                 );
-            } else {
-                report_status(status_handle, SERVICE_STOPPED, ERROR_SUCCESS.0, 0);
+                return;
             }
         }
-        Err(_) => {
-            let result: Result<(), String> = done_receiver.recv().unwrap_or_else(|_| {
-                return Err("the service runtime ended before it was ready".to_string());
-            });
-            if let Err(message) = result {
-                error(&message);
-            } else {
-                error("the service runtime ended before it was ready");
-            }
-            report_status(
-                status_handle,
-                SERVICE_STOPPED,
-                windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
-                0,
-            );
-        }
+    }
+    report_status(status_handle, SERVICE_RUNNING, ERROR_SUCCESS.0, 0);
+    let result: Result<(), String> = done_receiver
+        .recv()
+        .unwrap_or_else(|_| return Err("the service runtime ended unexpectedly".to_string()));
+    if let Err(message) = result {
+        error(&message);
+        report_status(
+            status_handle,
+            SERVICE_STOPPED,
+            windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
+            0,
+        );
+    } else {
+        report_status(status_handle, SERVICE_STOPPED, ERROR_SUCCESS.0, 0);
     }
 }
 

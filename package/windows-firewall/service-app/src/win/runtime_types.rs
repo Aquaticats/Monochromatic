@@ -1,0 +1,133 @@
+//! What:
+//!     The runtime event,
+//!     pending change and runtime state types.
+//! Why:
+//!     The runtime loop stays under the repository line limit with these types in a sibling file.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export type RuntimeEvent = ...;
+//! export class Runtime { ... }
+//! ```
+
+/// What:
+///     `PendingChange` is one observed change waiting for the runtime thread to apply it.
+/// Why:
+///     Slow folder and signature reads finish on a worker and return here with progress already sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingChange = { request: Request; observed: ObservedTarget; folderScan: PresentFile[] | null; signatureCache: SignatureCacheEntry[]; reply: Sender<JobReply>; cancelled: AtomicBool };
+/// ```
+pub struct PendingChange {
+    /// The changing request the person sent.
+    pub request: wfwc_service_messages::Request,
+    /// What the worker observed for the target.
+    pub observed: crate::changes_types::ObservedTarget,
+    /// The folder scan when the target is a folder.
+    pub folder_scan: Option<Vec<wfwc_rule_core::PresentFile>>,
+    /// The signature cache rows the worker read.
+    pub signature_cache: Vec<crate::data::SignatureCacheEntry>,
+    /// The sender for the client's final reply.
+    pub reply: std::sync::mpsc::Sender<crate::win::pipe::JobReply>,
+    /// Whether the client left before the change began.
+    pub cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// The raw connected handle for checking the client is still there.
+    pub client_handle: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+/// What:
+///     `RuntimeEvent` is every wake-up the runtime loop handles.
+/// Why:
+///     One event type lets clients,
+///     notices,
+///     refusals and stop requests share one ordered loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuntimeEvent = { kind: 'pipe'; job: PipeJob } | { kind: 'folder_notice'; path: string }
+///   | { kind: 'refusals'; connections: RefusedConnection[] } | { kind: 'refusal_watch_failed'; message: string }
+///   | { kind: 'stop' };
+/// ```
+pub enum RuntimeEvent {
+    /// One decoded pipe request with its reply sender.
+    Pipe {
+        /// The decoded request job waiting for its reply.
+        job: Box<crate::win::pipe::PipeJob>,
+    },
+    /// One folder change notice carrying a path hint.
+    FolderNotice {
+        /// The path hint Windows reported.
+        path: String,
+    },
+    /// New refused connections read from Windows Security event 5157.
+    Refusals {
+        /// The refused connections read in one batch.
+        connections: Vec<wfwc_windows_access::RefusedConnection>,
+    },
+    /// The refusal watch could not continue.
+    RefusalWatchFailed {
+        /// The plain failure text for the event log.
+        message: String,
+    },
+    /// A worker finished observing a change and it is ready to apply on the runtime thread.
+    ChangeReady {
+        /// The observed change waiting for the runtime thread.
+        change: Box<PendingChange>,
+    },
+    /// A worker finished scanning one watched folder.
+    FolderScanDone {
+        /// The scanned folder root.
+        folder: wfwc_rule_core::WindowsPath,
+        /// The scan result or its error text.
+        result: Result<
+            (
+                Vec<wfwc_rule_core::PresentFile>,
+                Vec<wfwc_rule_core::WindowsPath>,
+            ),
+            String,
+        >,
+        /// The signature cache rows the worker read.
+        signature_cache: Vec<crate::data::SignatureCacheEntry>,
+        /// The Unix time the scan was started for.
+        now_unix_seconds: i64,
+    },
+    /// The folder watcher reported lost or failed notices and every folder should be checked.
+    FoldersRescan,
+    /// The service is stopping.
+    Stop,
+}
+/// What:
+///     `Runtime` holds the core,
+///     state file path,
+///     watcher,
+///     waiters and periodic bookkeeping.
+/// Why:
+///     All service state lives on the one runtime thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Runtime { core: ServiceCore; statePath: string; sender: Sender; ... }
+/// ```
+pub struct Runtime {
+    /// The pure decision state.
+    pub core: crate::core::ServiceCore,
+    /// The one state file the service owns.
+    pub state_path: std::path::PathBuf,
+    /// The event sender watcher notices and pipe jobs use.
+    pub sender: std::sync::mpsc::Sender<RuntimeEvent>,
+    /// The Windows start number read at start.
+    pub boot_id: u32,
+    /// The active folder watcher over current watch roots,
+    /// when one could start.
+    pub watcher: Option<crate::win::watch::FolderWatcher>,
+    /// The time of the last reconciliation attempt.
+    pub last_reconcile_unix: i64,
+    /// The time state was last written.
+    pub last_save_unix: i64,
+    /// Whether the persistent state changed since the last write.
+    pub dirty: bool,
+    /// Whether a folder scan worker is already running.
+    pub scan_in_progress: bool,
+    /// Whether today's recent refusals were already seeded from the log or state file.
+    pub refusals_seeded: bool,
+}

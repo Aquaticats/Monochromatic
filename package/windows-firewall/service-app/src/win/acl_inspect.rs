@@ -1,8 +1,10 @@
 //! What:
-//!     Reading one path's DACL and comparing its access entries against the allowed account list.
+//!     Reading one path's owner and DACL and judging every access entry.
 //! Why:
-//!     The data folder,
-//!     state file and program folder checks share one descriptor reader.
+//!     Only the system account,
+//!     administrators and TrustedInstaller may write the program folder,
+//!     ordinary users may read it,
+//!     and nothing but the system account and administrators may touch the data folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -10,7 +12,7 @@
 //! ```
 
 /// What:
-///     `std::path::Path` borrows the path whose DACL is read.
+///     `std::path::Path` borrows the path whose owner and DACL are read.
 /// Why:
 ///     The checks read a folder or file path without taking ownership.
 ///
@@ -23,17 +25,20 @@ use std::path::Path;
 /// What:
 ///     `crate::win::acl::WRITE_MASK` names every access right that grants writing.
 /// Why:
-///     The report treats an allow entry with one of these rights as a foreign writer.
+///     The report treats an allow entry with one of these rights as a write entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { WRITE_MASK } from './acl';
 /// ```
-use crate::win::acl::WRITE_MASK;
+use crate::win::acl::{
+    REPLACE_MASK,
+    WRITE_MASK,
+};
 /// What:
-///     `windows::Win32::Foundation::{ ERROR_SUCCESS, HLOCAL, LocalFree }` carry the error value and free the SIDs.
+///     `windows::Win32::Foundation::{ ERROR_SUCCESS, HLOCAL, LocalFree }` carry the error value and free allocations.
 /// Why:
-///     The descriptor and each SID allocation must be released after reading.
+///     The descriptor and each SID allocation are released after reading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,9 +51,9 @@ use windows::Win32::Foundation::{
 };
 /// What:
 ///     `windows::Win32::Security::Authorization::{ ConvertStringSidToSidW, GetNamedSecurityInfoW, SE_FILE_OBJECT }`
-///     convert the allowed SID text and read a path's DACL.
+///     convert SID text and read a path's owner and DACL.
 /// Why:
-///     Comparing ACE SIDs needs parsed allowed SIDs and the path's descriptor.
+///     Comparing SIDs needs parsed allowed SIDs and the path's descriptor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,10 +75,11 @@ use windows::Win32::Security::Authorization::{
 /// ```
 use windows::Win32::Security::SECURITY_DESCRIPTOR_CONTROL;
 /// What:
-///     `windows::Win32::Security::{ ACCESS_ALLOWED_ACE, ACL, ACL_SIZE_INFORMATION, AclSizeInformation, DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetAclInformation, GetSecurityDescriptorControl, PSECURITY_DESCRIPTOR, PSID, SE_DACL_PROTECTED }`
-///     walk a DACL's entries and compare each containing SID.
+///     `windows::Win32::Security::{ ACCESS_ALLOWED_ACE, ACL, ACL_SIZE_INFORMATION, AclSizeInformation, DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetAclInformation, GetSecurityDescriptorControl, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SE_DACL_PROTECTED }`
+///     walk a DACL's entries and compare each SID.
 /// Why:
-///     The report names whether the DACL is protected and which foreign accounts hold allow entries.
+///     The report names the owner class,
+///     protected state and every foreign write or allow entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,6 +95,7 @@ use windows::Win32::Security::{
     GetAce,
     GetAclInformation,
     GetSecurityDescriptorControl,
+    OWNER_SECURITY_INFORMATION,
     PSECURITY_DESCRIPTOR,
     PSID,
     SE_DACL_PROTECTED,
@@ -108,42 +115,103 @@ use windows::core::{
 };
 
 /// What:
-///     `ALLOWED_SID_TEXTS` names the accounts whose ACEs are allowed on the data and program folders.
+///     `PRIVILEGED_WRITE_SID_TEXTS` names the only accounts that may write the program folder or data folder.
 /// Why:
-///     Windows puts TrustedInstaller,
-///     creator owner and package-read ACEs on Program Files,
-///     while only SYSTEM,
-///     Administrators,
-///     TrustedInstaller and read-only built-ins may appear.
+///     SYSTEM,
+///     Administrators and TrustedInstaller are the only principals no ordinary user controls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ALLOWED_SID_TEXTS = ["S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464", "S-1-3-0", "S-1-5-32-545", "S-1-15-2-1", "S-1-15-2-2", "S-1-5-11"];
+/// const PRIVILEGED_WRITE_SID_TEXTS = ["S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"];
 /// ```
-const ALLOWED_SID_TEXTS: [&str; 8] = [
+const PRIVILEGED_WRITE_SID_TEXTS: [&str; 3] = [
     "S-1-5-18",
     "S-1-5-32-544",
     "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+];
+/// What:
+///     `PROGRAM_READER_SID_TEXTS` names read-only accounts allowed on the program folder.
+/// Why:
+///     Users,
+///     authenticated users,
+///     creator owner (inherit-only) and app packages may read programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROGRAM_READER_SID_TEXTS = ["S-1-3-0", "S-1-5-32-545", "S-1-15-2-1", "S-1-15-2-2", "S-1-5-11"];
+/// ```
+const PROGRAM_READER_SID_TEXTS: [&str; 5] = [
     "S-1-3-0",
     "S-1-5-32-545",
     "S-1-15-2-1",
     "S-1-15-2-2",
     "S-1-5-11",
 ];
+/// What:
+///     `CREATOR_OWNER_SID_TEXT` is the creator-owner SID.
+/// Why:
+///     Creator owner may appear only as an inherit-only entry on a program folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CREATOR_OWNER_SID_TEXT = "S-1-3-0";
+/// ```
+const CREATOR_OWNER_SID_TEXT: &str = "S-1-3-0";
+/// What:
+///     `INHERIT_ONLY_ACE_FLAG` is the ACE flag bit for entries that apply only to children.
+/// Why:
+///     Creator owner is allowed only when inherit-only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INHERIT_ONLY_ACE_FLAG = 0x08;
+/// ```
+const INHERIT_ONLY_ACE_FLAG: u8 = 0x08;
 
 /// What:
-///     `allowed_sids` converts the allowed SID texts into native SID pointers.
+///     `DaclReport` is what one path's owner and DACL allow.
+/// Why:
+///     The data folder,
+///     program folder,
+///     program file and parent checks all judge one report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DaclReport = { protected: boolean; owner_trusted: boolean; foreign_writer: boolean; foreign_allow: boolean; non_admin_allow: boolean; allowed_count: number };
+/// ```
+pub(super) struct DaclReport {
+    /// Whether the DACL blocks inheritance from the parent.
+    pub(super) protected: bool,
+    /// Whether the owner is SYSTEM,
+    /// Administrators or TrustedInstaller.
+    pub(super) owner_trusted: bool,
+    /// Whether a write allow entry names an account other than the privileged writers.
+    pub(super) foreign_writer: bool,
+    /// Whether an account outside the privileged writers may delete or re-permission the path.
+    pub(super) foreign_replacer: bool,
+    /// Whether an allow entry names an account not allowed on the program folder,
+    /// or an unknown ACE type appears.
+    pub(super) foreign_allow: bool,
+    /// Whether an allow entry names anyone other than SYSTEM,
+    /// Administrators or TrustedInstaller.
+    pub(super) non_admin_allow: bool,
+    /// Count of plain allow ACEs.
+    pub(super) allowed_count: u32,
+}
+
+/// What:
+///     `parse_sids` converts a list of SID texts into native SID pointers.
 /// Why:
 ///     Each ACE SID is compared against these pointers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function allowedSids(): PSID[]
+/// function parseSids(texts: string[]): PSID[]
 /// ```
-fn allowed_sids() -> Result<Vec<PSID>, String> {
+fn parse_sids(texts: &[&str]) -> Result<Vec<PSID>, String> {
     let mut sids: Vec<PSID> = Vec::new();
-    for text in ALLOWED_SID_TEXTS {
-        let wide: HSTRING = HSTRING::from(text);
+    for text in texts {
+        let wide: HSTRING = HSTRING::from(*text);
         let mut sid: PSID = PSID::default();
         // SAFETY: the SID text outlives the call and the returned SID is freed by the caller.
         if let Err(error) = unsafe { ConvertStringSidToSidW(PCWSTR(wide.as_ptr()), &mut sid) } {
@@ -154,10 +222,11 @@ fn allowed_sids() -> Result<Vec<PSID>, String> {
     }
     return Ok(sids);
 }
+
 /// What:
-///     `free_sids` releases every native SID returned by `allowed_sids`.
+///     `free_sids` releases every parsed SID once.
 /// Why:
-///     Each `ConvertStringSidToSidW` result is an allocation that must be freed once.
+///     Each `ConvertStringSidToSidW` result is an allocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,29 +240,35 @@ fn free_sids(sids: Vec<PSID>) {
         }
     }
 }
+
 /// What:
-///     `read_dacl` reads one path's DACL and returns its protected flag and ACE summary.
+///     `equals_any` says whether one SID equals any SID in a list.
 /// Why:
-///     Both the data-folder check and the program-folder check inspect the same descriptor.
+///     Owner and ACE checks compare SIDs against the allowed lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readDacl(path: string): { protected: boolean; unsafeAce: boolean; allowedAces: number }
+/// function equalsAny(sid: PSID, known: PSID[]): boolean
 /// ```
-pub(super) struct DaclReport {
-    /// Whether the DACL blocks inheritance from the parent.
-    pub(super) protected: bool,
-    /// Whether an allow ACE gives write access to anyone outside SYSTEM and Administrators.
-    pub(super) foreign_writer: bool,
-    /// Whether an allow ACE names anyone outside SYSTEM and Administrators.
-    pub(super) foreign_allow: bool,
-    /// Count of allow ACEs.
-    pub(super) allowed_count: u32,
+fn equals_any(
+    sid: PSID,
+    known: &[PSID],
+) -> bool {
+    for entry in known {
+        // SAFETY: both SIDs point at valid SID memory for the comparison.
+        if unsafe { EqualSid(sid, *entry) }.is_ok() {
+            return true;
+        }
+    }
+    return false;
 }
+
 /// What:
-///     `inspect_dacl` reads one path's DACL and reports its protected flag and entries.
+///     `inspect_dacl` reads one path's owner and DACL and reports its trust facts.
 /// Why:
-///     The checks compare ACE SIDs and write masks without changing the path.
+///     The checks compare owner,
+///     ACE SIDs,
+///     masks and ACE kinds without changing the path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,13 +278,14 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
     let wide: HSTRING = HSTRING::from(path.as_os_str());
     let mut descriptor: PSECURITY_DESCRIPTOR = PSECURITY_DESCRIPTOR::default();
     let mut dacl: *mut ACL = std::ptr::null_mut();
+    let mut owner: PSID = PSID::default();
     // SAFETY: the wide path outlives the call and the descriptor is freed below.
     let status = unsafe {
         GetNamedSecurityInfoW(
             PCWSTR(wide.as_ptr()),
             SE_FILE_OBJECT,
-            DACL_SECURITY_INFORMATION,
-            None,
+            DACL_SECURITY_INFORMATION | OWNER_SECURITY_INFORMATION,
+            Some(&mut owner),
             None,
             Some(&mut dacl),
             None,
@@ -218,7 +294,7 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
     };
     if status != ERROR_SUCCESS {
         return Err(format!(
-            "cannot read the ACL of {}: Windows error {}",
+            "cannot read the owner and ACL of {}: Windows error {}",
             path.display(),
             status.0
         ));
@@ -231,8 +307,8 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
             .is_ok();
     let protected: bool =
         control_ok && (SECURITY_DESCRIPTOR_CONTROL(control_raw).0 & SE_DACL_PROTECTED.0) != 0;
-    let allowed: Vec<PSID> = match allowed_sids() {
-        Ok(allowed) => allowed,
+    let privileged: Vec<PSID> = match parse_sids(&PRIVILEGED_WRITE_SID_TEXTS) {
+        Ok(sids) => sids,
         Err(error) => {
             // SAFETY: the descriptor came from GetNamedSecurityInfoW and is freed once.
             unsafe {
@@ -241,14 +317,43 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
             return Err(error);
         }
     };
+    let readers: Vec<PSID> = match parse_sids(&PROGRAM_READER_SID_TEXTS) {
+        Ok(sids) => sids,
+        Err(error) => {
+            free_sids(privileged);
+            // SAFETY: the descriptor came from GetNamedSecurityInfoW and is freed once.
+            unsafe {
+                let _ = LocalFree(Some(HLOCAL(descriptor.0)));
+            }
+            return Err(error);
+        }
+    };
+    let creator_owner: Vec<PSID> = match parse_sids(&[CREATOR_OWNER_SID_TEXT]) {
+        Ok(sids) => sids,
+        Err(error) => {
+            free_sids(privileged);
+            free_sids(readers);
+            // SAFETY: the descriptor came from GetNamedSecurityInfoW and is freed once.
+            unsafe {
+                let _ = LocalFree(Some(HLOCAL(descriptor.0)));
+            }
+            return Err(error);
+        }
+    };
+    let owner_trusted: bool = !owner.0.is_null() && equals_any(owner, privileged.as_slice());
     let mut report: DaclReport = DaclReport {
         protected,
+        owner_trusted,
         foreign_writer: false,
+        foreign_replacer: false,
         foreign_allow: false,
+        non_admin_allow: false,
         allowed_count: 0,
     };
     if dacl.is_null() {
-        free_sids(allowed);
+        free_sids(privileged);
+        free_sids(readers);
+        free_sids(creator_owner);
         // SAFETY: the descriptor came from GetNamedSecurityInfoW and is freed once.
         unsafe {
             let _ = LocalFree(Some(HLOCAL(descriptor.0)));
@@ -275,7 +380,13 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
             let ace: *const ACCESS_ALLOWED_ACE = ace_ptr.cast();
             // SAFETY: the ACE pointer is valid for this iteration.
             let header_type: u8 = unsafe { (*ace).Header.AceType };
+            // SAFETY: the ACE pointer is valid for this iteration.
+            let ace_flags: u8 = unsafe { (*ace).Header.AceFlags };
             if header_type != 0 {
+                // Known deny ACEs do not grant access; any other kind is not trusted.
+                if header_type != 1 {
+                    report.foreign_allow = true;
+                }
                 continue;
             }
             report.allowed_count = report.allowed_count.saturating_add(1);
@@ -283,19 +394,38 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
             let mask: u32 = unsafe { (*ace).Mask };
             // SAFETY: the allow ACE pointer is valid for this iteration.
             let sid: PSID = unsafe { PSID((&raw const (*ace).SidStart) as *mut std::ffi::c_void) };
-            let allowed_owner: bool = allowed.iter().any(|known| {
-                // SAFETY: both SIDs point at valid SID memory for the comparison.
-                return unsafe { EqualSid(sid, *known) }.is_ok();
-            });
-            if !allowed_owner {
-                report.foreign_allow = true;
-                if (mask & WRITE_MASK) != 0 {
-                    report.foreign_writer = true;
+            let is_privileged: bool = equals_any(sid, privileged.as_slice());
+            let is_creator_owner: bool = equals_any(sid, creator_owner.as_slice());
+            let is_reader: bool = equals_any(sid, readers.as_slice());
+            if !is_privileged {
+                report.non_admin_allow = true;
+            }
+            if (mask & WRITE_MASK) != 0
+                && !is_privileged
+                && !(is_creator_owner && (ace_flags & INHERIT_ONLY_ACE_FLAG) != 0)
+            {
+                report.foreign_writer = true;
+            }
+            if (mask & REPLACE_MASK) != 0
+                && !is_privileged
+                && !(is_creator_owner && (ace_flags & INHERIT_ONLY_ACE_FLAG) != 0)
+            {
+                report.foreign_replacer = true;
+            }
+            if !is_privileged {
+                if is_creator_owner {
+                    if (ace_flags & INHERIT_ONLY_ACE_FLAG) == 0 {
+                        report.foreign_allow = true;
+                    }
+                } else if !is_reader {
+                    report.foreign_allow = true;
                 }
             }
         }
     }
-    free_sids(allowed);
+    free_sids(privileged);
+    free_sids(readers);
+    free_sids(creator_owner);
     // SAFETY: the descriptor came from GetNamedSecurityInfoW and is freed once.
     unsafe {
         let _ = LocalFree(Some(HLOCAL(descriptor.0)));

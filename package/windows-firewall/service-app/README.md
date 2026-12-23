@@ -16,6 +16,15 @@ known program files,
 the wanted Windows rules,
 the owned rule names and the signature cache.
 
+An existing folder is trusted only when its owner is the system account,
+administrators or TrustedInstaller,
+its DACL is protected,
+and only those accounts may touch it;
+links and junctions are refused.
+Install repairs a wrong folder,
+takes it back with the protected owner and rights,
+drops its old state file and says so.
+
 ## What it does by itself
 
 - Removes answers whose time passed,
@@ -26,24 +35,37 @@ the owned rule names and the signature cache.
   A folder notice only names a place to look;
   a full check of each watched folder runs now and then,
   one folder at a time.
-  A folder on a missing drive keeps its rules.
+  A folder on a missing drive keeps its rules,
+  and its watch is armed again when the drive returns.
+  A watcher error or lost notices queues every folder for a check.
 - Follows program updates across version folders when the valid signer is the same,
-  and watches the place where version folders appear.
+  and treats a file checked and unsigned differently from one not checked.
 - Reads a file signature only where an answer depends on it and remembers it by path,
   size and change time.
 - Reconciles its own Windows rules after every change,
   at start and now and then,
   repairing its own removed or changed rules and leaving other programs' rules
   and older `wfwc` rules without an answer id alone.
+  Rules of others change only on request.
+  A change whose state cannot be saved is taken back on Windows too.
 - Counts today's failed connections per program,
-  direction and port from the log at start and as they arrive,
-  hides refusals an answer explains,
-  and lets a pop-up reader wait for one nobody decided on.
+  direction,
+  protocol and port from the log at start or from the state file,
+  never both.
+  Incoming scans of many ports of one program are one entry with a port count,
+  and the list stops at a fixed limit and reports how many rows were left out.
+  Only our own blocking answer that covers the port or address hides a refusal;
+  an allow answer never hides one.
+  An open question is kept inside the service,
+  never asked for `svchost.exe`,
+  never asked for refusals from before the start,
+  and only one question is open at a time.
 - Writes to the Windows event log only when it cannot do its work and otherwise stays quiet.
 
 ## The two channels
 
-Both are local named pipes that reject remote clients:
+Both are local named pipes that reject remote clients,
+and the first instance carries the first-instance flag so a pipe made first by another program is refused and logged.
 
 - `\\.\pipe\wfwc-read` for whoever is signed in at this PC,
   answering state,
@@ -59,8 +81,13 @@ Both are local named pipes that reject remote clients:
 
 Every message has a version,
 a four-mebibyte size limit and a ten-second time limit.
-A changing request carries what the person saw;
-when that no longer holds nothing changes and the reply says so.
+All connects,
+reads and writes are overlapped and bounded by the time limit,
+and one user may use only a few connection places.
+A slow folder search or signature read runs off the state thread,
+reports `still searching` with the number found so far,
+and keeps answering other clients;
+a client that leaves before the change begins leaves nothing changed.
 
 ## Installing
 
@@ -68,8 +95,11 @@ Told on its command line by an administrator,
 `wfwc-svc.exe` installs,
 starts,
 stops and removes itself as a Windows service,
-refusing to run from a folder ordinary users can write to and saying so otherwise.
-Windows restarts it after a failure.
+depends on the base filtering engine and the event log,
+refuses to run from a folder ordinary users can write to,
+and says so otherwise.
+Windows restarts it after a failure,
+and start reports progress until the runtime is up.
 
 The pure decision modules compile and run their branch tests on Linux:
 

@@ -20,7 +20,6 @@
 /// import type { Readable, Writable } from 'node:stream';
 /// ```
 use std::io::{
-    ErrorKind,
     Read,
     Write,
 };
@@ -33,7 +32,6 @@ use std::io::{
 /// ```ts
 /// // Worker thread sleep for pipe polling.
 /// ```
-use std::thread;
 /// What:
 ///     `std::time::{ Duration, Instant }` bound one connection's send and reply window.
 /// Why:
@@ -43,10 +41,7 @@ use std::thread;
 /// ```ts
 /// // Wall-clock deadlines for pipe I/O.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Instant;
 
 /// What:
 ///     `crate::win::pipe::ChannelKind` says whether a request arrived on the read or changing pipe.
@@ -58,6 +53,21 @@ use std::time::{
 /// import { ChannelKind } from './pipe';
 /// ```
 use crate::win::pipe::ChannelKind;
+/// What:
+///     `crate::win::pipe_io::{ client_user_key, connect_overlapped, read_overlapped, write_overlapped }`
+///     perform time-limited overlapped pipe operations.
+/// Why:
+///     Connect,
+///     read and write all stop at the connection deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clientUserKey, connectOverlapped, readOverlapped, writeOverlapped } from './pipe_io';
+/// ```
+use crate::win::pipe_io::{
+    read_overlapped,
+    write_overlapped,
+};
 /// What:
 ///     `wfwc_service_messages::{ PROTOCOL_VERSION, Reply, Request, ServerMessage, encode_server_message, write_frame }`
 ///     are the versioned reply values and framing helpers.
@@ -136,9 +146,9 @@ use windows::Win32::Security::{
 /// // Native Win32 pipe I/O calls.
 /// ```
 use windows::Win32::Storage::FileSystem::{
+    FILE_FLAG_FIRST_PIPE_INSTANCE,
+    FILE_FLAG_OVERLAPPED,
     PIPE_ACCESS_DUPLEX,
-    ReadFile,
-    WriteFile,
 };
 /// What:
 ///     `windows::Win32::System::Pipes::{ CreateNamedPipeW, ImpersonateNamedPipeClient, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT, PeekNamedPipe }`
@@ -160,7 +170,6 @@ use windows::Win32::System::Pipes::{
     PIPE_TYPE_BYTE,
     PIPE_UNLIMITED_INSTANCES,
     PIPE_WAIT,
-    PeekNamedPipe,
 };
 /// What:
 ///     `windows::Win32::System::Threading::{ GetCurrentThread, OpenThreadToken }` open the impersonated client token.
@@ -212,6 +221,7 @@ const PIPE_BUFFER_BYTES: u32 = 64 * 1024;
 pub(crate) fn create_pipe_instance(
     pipe_name: &str,
     sddl: &str,
+    first_instance: bool,
 ) -> Result<HANDLE, String> {
     let mut descriptor: PSECURITY_DESCRIPTOR = PSECURITY_DESCRIPTOR::default();
     let wide_sddl: HSTRING = HSTRING::from(sddl);
@@ -235,10 +245,18 @@ pub(crate) fn create_pipe_instance(
     let name: HSTRING = HSTRING::from(pipe_name);
     let mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
     // SAFETY: the name, attributes and descriptor all outlive the creation call.
+    let open_mode: windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES =
+        PIPE_ACCESS_DUPLEX
+            | FILE_FLAG_OVERLAPPED
+            | if first_instance {
+                FILE_FLAG_FIRST_PIPE_INSTANCE
+            } else {
+                windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0)
+            };
     let handle: HANDLE = unsafe {
         CreateNamedPipeW(
             PCWSTR(name.as_ptr()),
-            PIPE_ACCESS_DUPLEX,
+            open_mode,
             mode,
             PIPE_UNLIMITED_INSTANCES,
             PIPE_BUFFER_BYTES,
@@ -309,8 +327,63 @@ pub(crate) fn client_has_raised_rights(handle: HANDLE) -> bool {
 pub(crate) struct TimedPipe {
     /// The connected pipe instance owned by the worker.
     pub(crate) handle: HANDLE,
+    /// The event used for overlapped waits.
+    pub(crate) event: HANDLE,
     /// The instant after which reading or writing ends the connection.
     pub(crate) deadline: Instant,
+}
+
+/// The timed reading and writing operations of `TimedPipe`.
+impl TimedPipe {
+    /// What:
+    ///     `new` creates the wait event and starts one connection window.
+    /// Why:
+    ///     Every connection gets its own event whose lifetime matches its worker.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(handle: HANDLE, deadline: Instant): TimedPipe
+    /// ```
+    pub(crate) fn new(
+        handle: HANDLE,
+        deadline: Instant,
+    ) -> std::io::Result<Self> {
+        // SAFETY: creates one auto-reset event for this worker.
+        let event: HANDLE =
+            unsafe { windows::Win32::System::Threading::CreateEventW(None, false, false, None) }
+                .map_err(|error| return std::io::Error::other(error.message()))?;
+        return Ok(Self {
+            handle,
+            event,
+            deadline,
+        });
+    }
+}
+/// What:
+///     `impl Drop for TimedPipe` closes the connection's wait event once.
+/// Why:
+///     Each worker owns one event that must not leak.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// dispose(): void { CloseHandle(this.event); }
+/// ```
+impl Drop for TimedPipe {
+    /// What:
+    ///     `drop` closes the event handle.
+    /// Why:
+    ///     The worker creates one event per connection.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// drop(event: HANDLE): void
+    /// ```
+    fn drop(&mut self) {
+        // SAFETY: the event is owned by this TimedPipe and closed once.
+        unsafe {
+            let _ = CloseHandle(self.event);
+        }
+    }
 }
 /// What:
 ///     `impl Read for TimedPipe` waits for bytes with PeekNamedPipe and a short sleep until the deadline.
@@ -324,10 +397,9 @@ pub(crate) struct TimedPipe {
 /// ```
 impl Read for TimedPipe {
     /// What:
-    ///     `read` takes whatever bytes are already available,
-    ///     or times out at the deadline.
+    ///     `read` waits overlapped for bytes up to the deadline.
     /// Why:
-    ///     `read_frame` calls this through `read_exact` until the whole frame arrives.
+    ///     A client sending nothing ends at the deadline instead of holding a worker.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -337,56 +409,13 @@ impl Read for TimedPipe {
         &mut self,
         buffer: &mut [u8],
     ) -> std::io::Result<usize> {
-        if buffer.is_empty() {
-            return Ok(0);
-        }
-        loop {
-            if Instant::now() >= self.deadline {
-                return Err(std::io::Error::new(
-                    ErrorKind::TimedOut,
-                    "the client sent too little within the time limit",
-                ));
-            }
-            let mut available: u32 = 0;
-            // SAFETY: the handle is connected and the out parameter receives the byte count.
-            let peek =
-                unsafe { PeekNamedPipe(self.handle, None, 0, None, Some(&mut available), None) };
-            if let Err(error) = peek {
-                return Err(std::io::Error::other(format!(
-                    "the client connection failed: {error}"
-                )));
-            }
-            if available == 0 {
-                thread::sleep(Duration::from_millis(5));
-                continue;
-            }
-            let wanted: usize = std::cmp::min(available as usize, buffer.len());
-            let mut got: u32 = 0;
-            // SAFETY: the handle is connected and the slice has room for wanted bytes.
-            let read = unsafe {
-                ReadFile(
-                    self.handle,
-                    Some(&mut buffer[..wanted]),
-                    Some(&mut got),
-                    None,
-                )
-            };
-            if let Err(error) = read {
-                return Err(std::io::Error::other(format!(
-                    "the client connection failed: {error}"
-                )));
-            }
-            if got == 0 {
-                return Err(std::io::Error::from(ErrorKind::UnexpectedEof));
-            }
-            return Ok(got as usize);
-        }
+        return read_overlapped(self.handle, self.event, buffer, self.deadline);
     }
 }
 /// What:
-///     `impl Write for TimedPipe` writes bytes to the connected pipe while its deadline has not passed.
+///     `impl Write for TimedPipe` writes bytes up to the deadline.
 /// Why:
-///     `write_frame` sends the versioned reply through this writer.
+///     A client that never reads its reply cannot hold a worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -394,9 +423,9 @@ impl Read for TimedPipe {
 /// ```
 impl Write for TimedPipe {
     /// What:
-    ///     `write` sends one chunk of the reply and returns its byte count.
+    ///     `write` waits overlapped for one chunk of the reply.
     /// Why:
-    ///     `write_all` loops over chunks until the full frame is sent.
+    ///     `write_all` loops until the full frame is sent.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -406,27 +435,13 @@ impl Write for TimedPipe {
         &mut self,
         buffer: &[u8],
     ) -> std::io::Result<usize> {
-        if Instant::now() >= self.deadline {
-            return Err(std::io::Error::new(
-                ErrorKind::TimedOut,
-                "the client took too long to read its reply",
-            ));
-        }
-        let mut written: u32 = 0;
-        // SAFETY: the handle is connected and the slice is valid for the call.
-        let write = unsafe { WriteFile(self.handle, Some(buffer), Some(&mut written), None) };
-        if let Err(error) = write {
-            return Err(std::io::Error::other(format!(
-                "the client connection failed: {error}"
-            )));
-        }
-        return Ok(written as usize);
+        return write_overlapped(self.handle, self.event, buffer, self.deadline);
     }
 
     /// What:
-    ///     `flush` does nothing because each pipe write reaches the kernel immediately.
+    ///     `flush` does nothing because every write completes before returning.
     /// Why:
-    ///     `write_frame` flushes after its two writes and the pipe has no user-space buffer.
+    ///     The pipe has no user-space buffer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

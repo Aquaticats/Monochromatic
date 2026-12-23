@@ -18,10 +18,7 @@
 /// ```ts
 /// // Duration for the refusal query window.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// What:
 ///     `crate::paths::watch_roots_for_rule` lists the roots one program rule watches.
@@ -68,18 +65,16 @@ use crate::state_store::write_service_state;
 /// ```
 use crate::win::eventlog;
 /// What:
-///     `crate::win::runtime::{ Runtime, Waiter }` is the runtime state and one waiting pop-up reader.
+///     `crate::win::runtime::Runtime` is the runtime state the activity methods update.
 /// Why:
-///     Waiter expiry and event delivery update the runtime's waiter list.
+///     Folder,
+///     refusal and notification methods live beside the runtime type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Runtime, Waiter } from './runtime';
+/// import { Runtime } from './runtime';
 /// ```
-use crate::win::runtime::{
-    Runtime,
-    Waiter,
-};
+use crate::win::runtime::Runtime;
 /// What:
 ///     `crate::win::runtime_files` reads folder scans,
 ///     target observations and local dates.
@@ -125,16 +120,6 @@ use wfwc_rule_core::{
 /// ```ts
 /// import { Runtime } from './runtime';
 /// ```
-/// What:
-///     `wfwc_service_messages::Reply` is the reply value sent to an expired or woken waiter.
-/// Why:
-///     The waiter either receives a queued undecided event or a timeout reply.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Reply } from 'wfwc-service-messages';
-/// ```
-use wfwc_service_messages::Reply;
 /// What:
 ///     `wfwc_windows_access::{ RefusedConnection, now_unix_seconds, recent_refused_connections }`
 ///     read the current time and today's recent refusals.
@@ -211,30 +196,41 @@ const RECENT_REFUSAL_LIMIT: usize = 1000;
 /// waiter and notification methods of `Runtime`.
 impl Runtime {
     /// What:
-    ///     `scan_folder` scans one folder root once,
-    ///     updates present files and reports whether rules may differ.
+    ///     `apply_folder_scan_done` applies one finished worker scan to the core and reports rule changes.
     /// Why:
-    ///     A missing drive keeps its rules,
+    ///     A missing folder keeps its rules,
     ///     while a found change updates program answers and folder contents.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// scanFolder(folder: WindowsPath, now: number): boolean
+    /// applyFolderScanDone(folder: WindowsPath, result: Result, signatureCache: SignatureCacheEntry[], now: number): boolean
     /// ```
-    pub(crate) fn scan_folder(
+    pub(crate) fn apply_folder_scan_done(
         &mut self,
         folder: &WindowsPath,
+        result: Result<(Vec<PresentFile>, Vec<WindowsPath>), String>,
+        signature_cache: Vec<crate::data::SignatureCacheEntry>,
         now: i64,
     ) -> bool {
+        for entry in signature_cache {
+            let known: bool = self.core.data.signature_cache.iter().any(|existing| {
+                return existing.path == entry.path
+                    && existing.size == entry.size
+                    && existing.modified_seconds == entry.modified_seconds;
+            });
+            if !known {
+                self.core.data.signature_cache.push(entry);
+            }
+        }
         let before: Vec<PresentFile> = self.core.data.present.clone();
-        let files: Vec<PresentFile> =
-            match runtime_files::present_files_for_folder(&mut self.core, folder) {
-                Ok(files) => files,
-                Err(_) => {
-                    self.core.note_folder_unavailable(folder, now);
-                    return false;
-                }
-            };
+        let (files, checked_unsigned): (Vec<PresentFile>, Vec<WindowsPath>) = match result {
+            Ok(value) => value,
+            Err(error) => {
+                eventlog::error(&format!("cannot check folder {}: {error}", folder.as_str()));
+                self.core.note_folder_unavailable(folder, now);
+                return false;
+            }
+        };
         let folder_answer: bool = self.core.data.rules.iter().any(|rule| {
             return matches!(&rule.target, Target::Folder { path } if path == folder);
         });
@@ -246,8 +242,12 @@ impl Runtime {
             self.core.apply_folder_scan(folder, files.as_slice(), now);
         }
         if program_watch {
-            self.core
-                .apply_program_watch_scan(folder, files.as_slice(), now);
+            self.core.apply_program_watch_scan_checked(
+                folder,
+                files.as_slice(),
+                checked_unsigned.as_slice(),
+                now,
+            );
         }
         if !folder_answer && !program_watch {
             self.core.record_folder_checked(folder, now);
@@ -258,6 +258,23 @@ impl Runtime {
             self.dirty = true;
         }
         return changed;
+    }
+
+    /// What:
+    ///     `rescan_all_folders` queues a notice check for every watched root.
+    /// Why:
+    ///     When the watcher reports an error or lost notices,
+    ///     every folder is checked again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rescanAllFolders(): void
+    /// ```
+    pub(crate) fn rescan_all_folders(&mut self) {
+        let roots: Vec<WindowsPath> = all_watch_roots(self.core.data.rules.as_slice());
+        for root in roots {
+            self.core.note_folder_notice(&root);
+        }
     }
     /// What:
     ///     `handle_refusals` reads present signs,
@@ -284,7 +301,6 @@ impl Runtime {
             }
         };
         let mut present_changed: bool = false;
-        let mut queued: bool = false;
         for connection in &connections {
             if let Some(present) =
                 runtime_files::refusal_present_file(&mut self.core, connection.program.as_str())
@@ -292,18 +308,11 @@ impl Runtime {
                 self.core.update_present_file(present);
                 present_changed = true;
             }
-            match self
-                .core
-                .record_refusal(connection, day.as_str(), now, self.boot_id)
-            {
-                RefusalOutcome::Queued => queued = true,
-                RefusalOutcome::Explained | RefusalOutcome::Known => {}
-            }
+            let _outcome: RefusalOutcome =
+                self.core
+                    .record_refusal(connection, day.as_str(), now, self.boot_id);
         }
         self.dirty = true;
-        if queued {
-            self.deliver_queued_undecided();
-        }
         if present_changed && let Err(error) = self.sync_rules() {
             eventlog::error(&error);
         }
@@ -318,76 +327,30 @@ impl Runtime {
     /// recordRecentRefusals(): void
     /// ```
     pub(crate) fn record_recent_refusals(&mut self) -> Result<(), String> {
+        let day: String = runtime_files::now_local_day();
+        if self.core.data.stopped.day == day && !self.core.data.stopped.entries.is_empty() {
+            return Ok(());
+        }
         let within: Duration =
             Duration::from_secs(runtime_files::seconds_since_local_midnight().max(60));
         let recent = recent_refused_connections(within, RECENT_REFUSAL_LIMIT)
             .map_err(|error| return error.to_string())?;
-        let day: String = runtime_files::now_local_day();
         let now: i64 = now_unix_seconds().map_err(|error| return error.to_string())?;
         for connection in &recent {
             let _ = self
                 .core
-                .record_refusal(connection, day.as_str(), now, self.boot_id);
+                .record_log_refusal(connection, day.as_str(), now, self.boot_id);
         }
         self.dirty = true;
         return Ok(());
     }
-    /// What:
-    ///     `expire_waiters` answers every pop-up wait whose deadline passed with no event.
-    /// Why:
-    ///     A waiting reader is not left hanging after its requested timeout.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// expireWaiters(): void
-    /// ```
-    pub(crate) fn expire_waiters(&mut self) {
-        let now: Instant = Instant::now();
-        let mut kept: Vec<Waiter> = Vec::new();
-        for waiter in self.waiters.drain(..) {
-            if waiter.deadline <= now {
-                let _ = waiter.reply.send(Reply::Undecided {
-                    event: None,
-                });
-            } else {
-                kept.push(waiter);
-            }
-        }
-        self.waiters = kept;
-    }
 
-    /// What:
-    ///     `deliver_queued_undecided` gives the oldest queued event to the oldest live waiter.
-    /// Why:
-    ///     A new undecided refusal wakes a waiting pop-up reader at once.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// deliverQueuedUndecided(): void
-    /// ```
-    pub(crate) fn deliver_queued_undecided(&mut self) {
-        while !self.waiters.is_empty() {
-            let Some(event) = self.core.take_undecided() else {
-                return;
-            };
-            let waiter: Waiter = self.waiters.remove(0);
-            if waiter
-                .reply
-                .send(Reply::Undecided {
-                    event: Some(event.clone()),
-                })
-                .is_err()
-            {
-                self.core.undecided.insert(0, event);
-            }
-        }
-    }
     /// What:
     ///     `ensure_watcher` replaces the folder watcher when current rules change their watch roots.
     /// Why:
     ///     The service watches only folders its rules need and retries failed roots later.
     ///
-    /// In TS you'd write (pseudocode):
+    /// In TS you’d write (pseudocode):
     /// ```ts
     /// ensureWatcher(): void
     /// ```
