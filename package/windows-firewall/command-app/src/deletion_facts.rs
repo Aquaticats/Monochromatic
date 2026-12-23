@@ -259,6 +259,98 @@ pub(crate) fn other_incoming_allow_on_port(
 }
 
 /// What:
+///     `inner_folder_answers` lists the folder answers inside one folder with their actions and program counts.
+/// Why:
+///     A closer folder decision covers its programs instead of the outer folder decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function innerFolderAnswers(answers: AnswerView[], folder: WindowsPath):
+///   { path: WindowsPath; action: Action; count: number }[]
+/// ```
+fn inner_folder_answers<'a>(
+    answers: &'a [AnswerView],
+    folder: &WindowsPath,
+) -> Vec<(&'a WindowsPath, Action, usize)> {
+    // `Vec::new()` starts the borrowed folder entries empty.
+    let mut found: Vec<(&WindowsPath, Action, usize)> = Vec::new();
+    for view in answers {
+        if let Target::Folder {
+            path,
+        } = &view.rule.target
+            && path.is_in_folder(folder)
+        {
+            // `unwrap_or(0)` falls back to no programs when the service gave no count.
+            let count: usize = usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0);
+            found.push((path, view.rule.action, count));
+        }
+    }
+    return found;
+}
+
+/// What:
+///     `is_in_any_inner_folder` says whether a path lies inside a decided folder below the outer one.
+/// Why:
+///     A decided folder inside another decided folder is counted under the outer one only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isInAnyInnerFolder(path: WindowsPath, inner: { path: WindowsPath }[]): boolean
+/// ```
+fn is_in_any_inner_folder(
+    path: &WindowsPath,
+    inner: &[(&WindowsPath, Action, usize)],
+) -> bool {
+    return inner
+        .iter()
+        .any(|(folder, _, _)| return path.is_in_folder(folder));
+}
+
+/// What:
+///     `programs_with_own_decision_of_action` counts folder programs whose closer decision has the wanted action.
+/// Why:
+///     A closer allow keeps programs out of the blocked count while a closer block keeps them in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programsWithOwnDecisionOfAction(answers: AnswerView[], folder: WindowsPath,
+///   wanted: Action | null): number
+/// ```
+fn programs_with_own_decision_of_action(
+    answers: &[AnswerView],
+    folder: &WindowsPath,
+    wanted: Option<Action>,
+) -> usize {
+    let inner = inner_folder_answers(answers, folder);
+    // `Vec::new()` starts the borrowed program paths empty.
+    let mut programs: Vec<&WindowsPath> = Vec::new();
+    for view in answers {
+        if let Target::Program {
+            path,
+            ..
+        } = &view.rule.target
+            && path.is_in_folder(folder)
+            && !is_in_any_inner_folder(path, inner.as_slice())
+            && !programs.contains(&path)
+            && wanted.is_none_or(|action| return view.rule.action == action)
+        {
+            programs.push(path);
+        }
+    }
+    // `usize` is the count type that indexing and `len()` use, not `u32`.
+    let mut total: usize = programs.len();
+    for (path, action, count) in &inner {
+        // A decided folder inside another decided one is part of that one's number already.
+        if !is_in_any_inner_folder(path, inner.as_slice())
+            && wanted.is_none_or(|wanted_action| return *action == wanted_action)
+        {
+            total = total.saturating_add(*count);
+        }
+    }
+    return total;
+}
+
+/// What:
 ///     `programs_with_own_decision` counts the programs in a folder that do not follow a decision about that folder:
 ///     those decided on by themselves,
 ///     and those in a folder inside it that has a decision of its own.
@@ -279,44 +371,64 @@ pub(crate) fn programs_with_own_decision(
     answers: &[AnswerView],
     folder: &WindowsPath,
 ) -> usize {
-    // Each entry is a decided folder inside this one with the number of programs the service found in it.
-    let mut inner_folders: Vec<(&WindowsPath, usize)> = Vec::new();
+    return programs_with_own_decision_of_action(answers, folder, None);
+}
+
+/// What:
+///     `programs_with_own_allow_decision` counts folder programs whose closer decision allows them.
+/// Why:
+///     Allowing another program in a blocked folder leaves those programs allowed instead of blocked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programsWithOwnAllowDecision(answers: AnswerView[], folder: WindowsPath): number
+/// ```
+pub(crate) fn programs_with_own_allow_decision(
+    answers: &[AnswerView],
+    folder: &WindowsPath,
+) -> usize {
+    return programs_with_own_decision_of_action(answers, folder, Some(Action::Allow));
+}
+
+/// What:
+///     `program_in_own_allow_decision` says whether a program already sits under a closer allow decision.
+/// Why:
+///     That program is already outside the blocked count and must not be subtracted a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programInOwnAllowDecision(answers: AnswerView[], folder: WindowsPath,
+///   program: WindowsPath): boolean
+/// ```
+pub(crate) fn program_in_own_allow_decision(
+    answers: &[AnswerView],
+    folder: &WindowsPath,
+    program: &WindowsPath,
+) -> bool {
+    let inner = inner_folder_answers(answers, folder);
+    if is_in_any_inner_folder(program, inner.as_slice()) {
+        for (path, action, _) in &inner {
+            if *action == Action::Allow
+                && program.is_in_folder(path)
+                && !is_in_any_inner_folder(path, inner.as_slice())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
     for view in answers {
-        if let Target::Folder {
-            path,
-        } = &view.rule.target
-            && path.is_in_folder(folder)
+        if view.rule.action == Action::Allow
+            && let Target::Program {
+                path,
+                ..
+            } = &view.rule.target
+            && path == program
         {
-            let count: usize = usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0);
-            inner_folders.push((path, count));
+            return true;
         }
     }
-    let in_an_inner_folder = |path: &WindowsPath| -> bool {
-        return inner_folders
-            .iter()
-            .any(|(inner, _)| return path.is_in_folder(inner));
-    };
-    let mut total: usize = 0;
-    for (path, count) in &inner_folders {
-        // A decided folder inside another decided one is part of that one's number already.
-        if !in_an_inner_folder(path) {
-            total = total.saturating_add(*count);
-        }
-    }
-    let mut programs: Vec<&WindowsPath> = Vec::new();
-    for view in answers {
-        if let Target::Program {
-            path,
-            ..
-        } = &view.rule.target
-            && path.is_in_folder(folder)
-            && !in_an_inner_folder(path)
-            && !programs.contains(&path)
-        {
-            programs.push(path);
-        }
-    }
-    return total.saturating_add(programs.len());
+    return false;
 }
 
 /// What:
