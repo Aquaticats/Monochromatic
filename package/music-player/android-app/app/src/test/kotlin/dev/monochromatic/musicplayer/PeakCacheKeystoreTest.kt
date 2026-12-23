@@ -50,6 +50,15 @@ import java.io.File
 // ```
 import org.junit.After
 import org.junit.Assert.assertEquals
+// What:     `import org.junit.Assert.assertFalse` checks that nothing was written.
+// Why:      a passing failure of the keystore must not replace a good seal.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { expect } from "test";
+// ```
+import org.junit.Assert.assertFalse
+
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -241,6 +250,31 @@ class PeakCacheKeystoreTest {
         val nextAnswer: PeakKeystoreAnswer = PeakCacheKeystore.load(context, keyStore)
         assertTrue("the recreated key opens the new seal", nextAnswer is PeakKeystoreAnswer.Opened)
         assertTrue(loggedMessages().any { message -> message.contains("dropped lost_or_corrupt_wrapping_key") })
+    }
+
+    /** A key read that fails for a passing reason leaves the key and the stored seal alone, so a later start opens it. */
+    @Test
+    fun aPassingKeyReadFailureReplacesNeitherTheKeyNorTheSeal() {
+        /** Key store whose key wrote the stored seal and stays good behind the failure. */
+        val keyStore = ScriptedKeyStore()
+        assertTrue(PeakCacheKeystore.seal(context, LIBRARY_SECRET_BYTES, keyStore))
+        /** Failure of the system, which says nothing about the key. */
+        val failure = UnrecoverableKeyException("failed")
+        failure.initCause(androidKeyStoreException(SYSTEM_ERROR_CODE, "System error"))
+        keyStore.existingFailure = failure
+        /** Another secret, as a retry would bring it. */
+        val otherSecret = ByteArray(LIBRARY_SECRET_BYTES.size)
+        assertFalse("nothing is written", PeakCacheKeystore.seal(context, otherSecret, keyStore))
+        assertEquals("the key is not replaced", 0, keyStore.creates)
+        assertEquals("the key is not deleted", 0, keyStore.deletes)
+        keyStore.existingFailure = null
+        /** Answer of the next start, when the system answers again. */
+        val nextAnswer: PeakKeystoreAnswer = PeakCacheKeystore.load(context, keyStore)
+        assertTrue("the stored seal still opens", nextAnswer is PeakKeystoreAnswer.Opened)
+        assertTrue(
+            "it holds the secret it was made with",
+            (nextAnswer as PeakKeystoreAnswer.Opened).secret.contentEquals(LIBRARY_SECRET_BYTES),
+        )
     }
 
     /** The failure log names the framework exception class and its numeric keystore code. */

@@ -241,6 +241,9 @@ object PeakCacheKeystore {
                 } catch (expectedFailure: Exception) {
                     logFailure("delete lost wrapping key", expectedFailure)
                 }
+            } else {
+                Log.w(LOG_TAG, "seal written=false reason=key_read_failed")
+                return false
             }
         }
         if (key == null) {
