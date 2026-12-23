@@ -79,6 +79,7 @@ fn refused_recipe_step(
         step,
         &[],
         &backend,
+        &mut |_line: &str| {},
     )
     .expect_err("a refused recipe step fails");
     assert_eq!(error.name(), "GuestDriverError");
@@ -228,7 +229,8 @@ fn a_refused_create_step_holds_the_last_lines_its_mvm_wrote() {
     assert!(message.contains("mvm: try another region later"), "{message}");
 }
 
-/// The failed step's message masks an account name, a mail address and a project name.
+/// The failed step's message masks an account name,
+/// a mail address and a project name.
 #[test]
 fn a_refused_step_masks_provider_sensitive_values() {
     let message: String = refused_recipe_step(
@@ -243,6 +245,50 @@ fn a_refused_step_masks_provider_sensitive_values() {
     assert!(!message.contains("account operator "), "{message}");
     assert!(message.contains("<masked>"), "{message}");
     assert!(message.contains("bl..."), "{message}");
+}
+
+/// A long step's log lines reach the report while the step is still running.
+#[test]
+fn a_running_step_reports_log_lines_before_it_ends() {
+    let scratch: tempfile::TempDir = scratch_dir("streaming-log");
+    let log_path: PathBuf = scratch.path().join("mvm-create.log");
+    let log_text: String = log_path.to_string_lossy().into_owned();
+    let log_directory: String = scratch.path().to_string_lossy().into_owned();
+    let mut runner = CliRemoteMachineProgramRunner::new();
+    let mut reported: Vec<(String, Duration)> = Vec::new();
+    let started: Instant = Instant::now();
+    let mut on_line = |line: &str| {
+        reported.push((line.to_owned(), started.elapsed()));
+    };
+    let args: Vec<String> = vec![
+        String::from("-c"),
+        format!(
+            "printf 'mvm: waiting for room\\n' > '{}'; sleep 0.8; printf 'mvm: room found\\n' >> '{}'",
+            log_text, log_text
+        ),
+        String::from("sh"),
+        String::from("--log-dir"),
+        log_directory,
+    ];
+    let outcome: CommandOutcome =
+        runner.run_command_with_lines("sh", args.as_slice(), 5_000, &mut on_line);
+    let total: Duration = started.elapsed();
+    assert_eq!(outcome.status, 0, "{outcome:?}");
+    assert!(
+        reported
+            .iter()
+            .any(|(line, _)| return line == "mvm: waiting for room"),
+        "{reported:?}"
+    );
+    let first_at: Duration = reported
+        .iter()
+        .find(|(line, _)| return line == "mvm: waiting for room")
+        .expect("the first line was reported")
+        .1;
+    assert!(
+        first_at + Duration::from_millis(300) < total,
+        "first line at {first_at:?} of {total:?}"
+    );
 }
 
 /// Prepare and destroy refuse with the reason their stand-in wrote the same way.
