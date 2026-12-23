@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import process from 'node:process';
+
 /**
  Stand-in for `systemd-analyze timespan` in the README recordings: answers
  only the timer delay the daily update status entry converts, with the sample

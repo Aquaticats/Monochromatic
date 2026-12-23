@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import process from 'node:process';
+
 /**
  Stand-in for `systemctl --user show` in the README recordings: answers only
  the timer and service requests the daily update status entry makes, with
