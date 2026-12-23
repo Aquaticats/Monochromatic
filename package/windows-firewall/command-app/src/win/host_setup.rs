@@ -22,6 +22,12 @@ use crate::environment::{
     SetupOutcome,
 };
 /// What:
+///     `crate::win::elevation::{ RaisedSetup, SetupSessionStart, launch_for_change, launch_setup_session, send_change, stop }`
+///     start and use the raised part.
+/// Why:
+///     A session left waiting after setup takes the next confirmed change.
+use crate::setup_plan::has_takeover_step;
+/// What:
 ///     `crate::uninstall_types::UninstallOutcome` is the command-side removal outcome.
 /// Why:
 ///     A non-raised removal reports the same outcome kinds as every other removal.
@@ -31,6 +37,15 @@ use crate::uninstall_types::UninstallOutcome;
 ///     start and use the raised part.
 /// Why:
 ///     A session left waiting after setup takes the next confirmed change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RaisedSetup, SetupSessionStart, launchForChange, launchSetupSession, sendChange, stop } from './elevation.ts';
+/// ```
+/// What:
+///     This import brings the remaining names from the same elevation module.
+/// Why:
+///     The setup session types and launchers are used directly below.
 use crate::win::elevation::{
     RaisedSetup,
     SetupSessionStart,
@@ -84,6 +99,58 @@ pub fn perform_raised_change(
 }
 
 /// What:
+///     `perform_environment_setup` runs setup directly when already raised or through the raised part otherwise.
+/// Why:
+///     The two paths share progress painting and outcome kinds in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function performEnvironmentSetup(elevated: boolean, steps: SetupStep[], session: RaisedSetup | undefined): { outcome: SetupOutcome; session: RaisedSetup | undefined }
+/// ```
+pub fn perform_environment_setup(
+    elevated: bool,
+    steps: &[SetupStep],
+    session: Option<RaisedSetup>,
+) -> (SetupOutcome, Option<RaisedSetup>) {
+    if elevated || steps.is_empty() {
+        // `has_takeover_step` decides whether this direct run paints take-over progress.
+        let has_takeover: bool = crate::setup_plan::has_takeover_step(steps);
+        // `TakeoverProgressView::new` knows whether this console is a terminal.
+        let mut view: crate::takeover_progress_view::TakeoverProgressView =
+            crate::takeover_progress_view::TakeoverProgressView::new(
+                crate::win::console::is_terminal(),
+            );
+        if has_takeover {
+            // `paint_start` shows the starting line before the first service progress line.
+            crate::win::progress_console::paint_start(&view);
+        }
+        // `paint` forwards setup events or an idle heartbeat only when taking over.
+        let mut paint = |event: Option<crate::setup_run::SetupProgressEvent>| {
+            if !has_takeover {
+                return;
+            }
+            match event {
+                Some(progress_event) => {
+                    crate::win::progress_console::paint_event(&mut view, &progress_event);
+                }
+                None => {
+                    crate::win::progress_console::paint_heartbeat(&mut view);
+                }
+            }
+        };
+        // `match` maps the direct setup result into the outcome kinds.
+        let outcome: SetupOutcome = match crate::win::setup_execution::run_setup_with_heartbeat(
+            steps, &mut paint,
+        ) {
+            Ok(holds) => SetupOutcome::Done(holds),
+            Err(failure) => crate::setup_run::setup_outcome_from_failure(failure),
+        };
+        return (outcome, session);
+    }
+    return perform_raised_setup(steps, session);
+}
+
+/// What:
 ///     `perform_raised_setup` starts the raised setup part and keeps it waiting for the next change.
 /// Why:
 ///     One permission window covers setup and the change confirmed after it.
@@ -108,6 +175,7 @@ pub fn perform_raised_setup(
             crate::confirmed_check::ElevatedResult::Setup {
                 holds,
                 error,
+                ..
             } => match holds {
                 Some(value) => (SetupOutcome::Done(value), Some(started)),
                 None => {
@@ -128,8 +196,38 @@ pub fn perform_raised_setup(
                 )
             }
         },
+        SetupSessionStart::Ended {
+            result,
+        } => {
+            // `match` turns a take-over ending frame into its console outcome.
+            match result {
+                crate::confirmed_check::ElevatedResult::Setup {
+                    takeover: Some(takeover),
+                    ..
+                } => (
+                    crate::setup_run::setup_outcome_from_takeover_result(takeover),
+                    None,
+                ),
+                crate::confirmed_check::ElevatedResult::Setup {
+                    error,
+                    ..
+                } => {
+                    let message: String = error.unwrap_or_else(|| {
+                        return "setup did not report what holds".to_string();
+                    });
+                    (SetupOutcome::Failed(message), None)
+                }
+                _ => (SetupOutcome::TakeoverInterrupted, None),
+            }
+        }
         SetupSessionStart::Cancelled => (SetupOutcome::PermissionDenied, None),
-        SetupSessionStart::Failed(message) => (SetupOutcome::Failed(message), None),
+        SetupSessionStart::Failed(message) => {
+            if has_takeover_step(steps) && message.contains("did not answer") {
+                // `TakeoverInterrupted` says the raised part died before saying how it ended.
+                return (SetupOutcome::TakeoverInterrupted, None);
+            }
+            (SetupOutcome::Failed(message), None)
+        }
     };
 }
 

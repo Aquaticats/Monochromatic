@@ -31,6 +31,36 @@ use crate::takeover_plan::{
 /// import { sourceProgramFolder } from './setup_system.ts';
 /// ```
 use crate::win::setup_system::source_program_folder;
+/// What:
+///     `wfwc_rule_core::FileFingerprint` is the checked bytes of one program file.
+/// Why:
+///     The console sends these bytes so the raised part starts only that wfwc-svc.exe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::FileFingerprint;
+
+/// What:
+///     `service_program_fingerprint` reads the fingerprint of wfwc-svc.exe beside this wfwc.
+/// Why:
+///     The confirmed take-over step carries it so the raised part can refuse a swapped program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serviceProgramFingerprint(): FileFingerprint {
+///   const exe = path.join(sourceProgramFolder(), 'wfwc-svc.exe');
+///   return fingerprintFile(exe);
+/// }
+/// ```
+pub fn service_program_fingerprint() -> Result<FileFingerprint, String> {
+    // `source_program_folder` finds the folder holding wfwc-svc.exe beside this wfwc.
+    let folder: std::path::PathBuf = source_program_folder()?;
+    // `join` names the service program inside that folder.
+    let exe: std::path::PathBuf = folder.join("wfwc-svc.exe");
+    return wfwc_rule_core::fingerprint_file(exe.as_path());
+}
 
 /// What:
 ///     `read_takeover_plan` runs the service program's plan command and parses its output.

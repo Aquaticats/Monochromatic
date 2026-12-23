@@ -38,6 +38,20 @@ use crate::environment::{
     ConfirmedChange,
 };
 /// What:
+///     `crate::win::elevation_setup_session::{ SetupSessionStart, launch_setup_session }`
+///     start setup and read its progress frames.
+/// Why:
+///     Callers keep importing these from the elevation module while the reading lives in a sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SetupSessionStart, launchSetupSession } from './elevation_setup_session.ts';
+/// ```
+pub use crate::win::elevation_setup_session::{
+    SetupSessionStart,
+    launch_setup_session,
+};
+/// What:
 ///     `crate::win::elevation_apply::apply_confirmed_change` turns a change into service requests.
 /// Why:
 ///     The raised part and an already raised prompt share one request sender.
@@ -141,34 +155,34 @@ pub fn is_elevated() -> bool {
 /// ```
 pub struct RaisedSetup {
     /// The connected pipe the raised part reads its next request from.
-    stream: PipeStream,
+    pub(super) stream: PipeStream,
     /// The raised process handle,
     /// waited on when the session ends.
-    process: HANDLE,
+    pub(super) process: HANDLE,
 }
 
 /// What:
-///     `begin_exchange` creates the pipe and permission window,
-///     waits for the raised process to connect,
-///     sends one action and reads its answer.
+///     `OpenStart` is what creating the pipe and window produced:
+///     an open raised part,
+///     a cancelled window,
+///     or a launch failure.
 /// Why:
-///     Every raised start shares the one pipe setup and the one exchange.
+///     One place opens the pipe and sends the action,
+///     while callers read the answer or progress frames in their own way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ExchangeStart = { kind: 'done'; session: RaisedSetup; result: ElevatedResult } | { kind: 'cancelled' } | { kind: 'failed'; message: string };
+/// type OpenStart = { kind: 'opened'; session: RaisedSetup } | { kind: 'cancelled' } | { kind: 'failed'; message: string };
 /// ```
-enum ExchangeStart {
-    /// The raised part connected and answered.
-    Done {
-        /// The connected raised part.
-        session: RaisedSetup,
-        /// The answer to the first action.
-        result: ElevatedResult,
-    },
+pub(super) enum OpenStart {
+    /// The raised part connected and the action was sent.
+    Opened(
+        /// The connected raised part held open for its answer.
+        RaisedSetup,
+    ),
     /// Windows' permission window was answered No.
     Cancelled,
-    /// The pipe or the raised part failed.
+    /// The pipe or the raised part failed before the action went out.
     Failed(
         /// What failed.
         String,
@@ -203,7 +217,7 @@ fn write_message(
 /// ```ts
 /// function readMessage(stream: PipeStream): Result<ElevatedResult, string>
 /// ```
-fn read_message(stream: &mut PipeStream) -> Result<ElevatedResult, String> {
+pub(super) fn read_message(stream: &mut PipeStream) -> Result<ElevatedResult, String> {
     let bytes: Vec<u8> =
         read_frame(stream).map_err(|_| return "the raised part did not answer".to_string())?;
     let text: String = String::from_utf8(bytes).map_err(|_| {
@@ -240,7 +254,7 @@ fn close_process(process: HANDLE) {
 /// ```ts
 /// function finishSession(session: RaisedSetup): void
 /// ```
-fn finish_session(session: RaisedSetup) {
+pub(super) fn finish_session(session: RaisedSetup) {
     let RaisedSetup {
         stream,
         process,
@@ -251,39 +265,39 @@ fn finish_session(session: RaisedSetup) {
 }
 
 /// What:
-///     `start_raised` creates the pipe and the window,
-///     starts the raised copy and exchanges the first action and answer.
+///     `open_raised` creates the pipe and the window,
+///     starts the raised copy and sends the first action.
 /// Why:
-///     One launch path covers a direct change and the setup that keeps the raised part.
+///     Callers then read either one answer or a run of progress frames before the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startRaised(action: ElevatedAction): ExchangeStart
+/// function openRaised(action: ElevatedAction): OpenStart
 /// ```
-fn start_raised(action: &ElevatedAction) -> ExchangeStart {
+pub(super) fn open_raised(action: &ElevatedAction) -> OpenStart {
     let name: String = match random_pipe_name() {
         Ok(value) => value,
-        Err(message) => return ExchangeStart::Failed(message),
+        Err(message) => return OpenStart::Failed(message),
     };
     let server: HANDLE = match create_server_pipe(name.as_str()) {
         Ok(value) => value,
-        Err(message) => return ExchangeStart::Failed(message),
+        Err(message) => return OpenStart::Failed(message),
     };
     let process: HANDLE = match crate::win::elevation_launch::launch_process(name.as_str(), server)
     {
         Ok(value) => value,
         Err(message) => {
             if message == "cancelled" {
-                return ExchangeStart::Cancelled;
+                return OpenStart::Cancelled;
             }
-            return ExchangeStart::Failed(message);
+            return OpenStart::Failed(message);
         }
     };
     let stream: PipeStream = match accept_client(server, process) {
         Ok(value) => value,
         Err(message) => {
             close_process(process);
-            return ExchangeStart::Failed(message);
+            return OpenStart::Failed(message);
         }
     };
     let mut session: RaisedSetup = RaisedSetup {
@@ -292,22 +306,10 @@ fn start_raised(action: &ElevatedAction) -> ExchangeStart {
     };
     if let Err(message) = write_message(&mut session.stream, action) {
         finish_session(session);
-        return ExchangeStart::Failed(message);
+        return OpenStart::Failed(message);
     }
-    let result: Result<ElevatedResult, String> = read_message(&mut session.stream);
-    // `match` returns the live session or closes it and reports the failure.
-    match result {
-        Ok(value) => {
-            return ExchangeStart::Done {
-                session,
-                result: value,
-            };
-        }
-        Err(message) => {
-            finish_session(session);
-            return ExchangeStart::Failed(message);
-        }
-    }
+    // `OpenStart::Opened` hands the connected raised part to the caller for reading.
+    return OpenStart::Opened(session);
 }
 
 /// What:
@@ -362,100 +364,16 @@ pub fn stop(mut session: RaisedSetup) {
 /// function launchElevated(action: ElevatedAction): Result<ElevatedResult, string>
 /// ```
 pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String> {
-    // `match` closes the session on success or maps a cancelled or failed start.
-    return match start_raised(action) {
-        ExchangeStart::Done {
-            session,
-            result,
-        } => {
+    // `match` connects and reads one answer, closing the session on every path.
+    return match open_raised(action) {
+        OpenStart::Opened(mut session) => {
+            // `read_message` reads the one answer for a change or uninstall.
+            let result: Result<ElevatedResult, String> = read_message(&mut session.stream);
             finish_session(session);
-            Ok(result)
+            return result;
         }
-        ExchangeStart::Cancelled => Err("cancelled".to_string()),
-        ExchangeStart::Failed(message) => Err(message),
-    };
-}
-
-/// What:
-///     `SetupSessionStart` is what starting setup through the permission window produced:
-///     the raised part waiting after setup,
-///     the permission window answered No,
-///     or a plain launch error.
-/// Why:
-///     Setup reports a refused window separately from a step that failed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type SetupSessionStart = { kind: 'started'; session: RaisedSetup; result: ElevatedResult } | { kind: 'cancelled' } | { kind: 'failed'; message: string };
-/// ```
-pub enum SetupSessionStart {
-    /// The raised part ran setup and waits for the next confirmed change.
-    Started {
-        /// The raised part waiting after setup.
-        session: RaisedSetup,
-        /// What setup reported.
-        result: ElevatedResult,
-    },
-    /// Windows' permission window was answered No.
-    Cancelled,
-    /// Windows did not open the window or the raised part did not answer.
-    Failed(
-        /// What failed.
-        String,
-    ),
-}
-
-/// What:
-///     `launch_setup_session` opens the one window for the confirmed setup steps,
-///     reads what setup reported and keeps the raised part for the next change.
-/// Why:
-///     A first command on a new PC sets up and then changes in one raised part.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function launchSetupSession(steps: SetupStep[]): SetupSessionStart
-/// ```
-pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> SetupSessionStart {
-    let action: ElevatedAction = ElevatedAction::Setup {
-        steps: steps.to_vec(),
-    };
-    // `match` keeps the session only when setup reported what holds.
-    return match start_raised(&action) {
-        ExchangeStart::Cancelled => SetupSessionStart::Cancelled,
-        ExchangeStart::Failed(message) => SetupSessionStart::Failed(message),
-        ExchangeStart::Done {
-            session,
-            result,
-        } => {
-            // `match` reads the setup result or closes the session on a setup error.
-            match result {
-                ElevatedResult::Setup {
-                    holds,
-                    error,
-                } => match holds {
-                    Some(_) => SetupSessionStart::Started {
-                        session,
-                        result: ElevatedResult::Setup {
-                            holds,
-                            error,
-                        },
-                    },
-                    None => {
-                        finish_session(session);
-                        let message: String = error.unwrap_or_else(|| {
-                            return "setup did not report what holds".to_string();
-                        });
-                        SetupSessionStart::Failed(message)
-                    }
-                },
-                _ => {
-                    finish_session(session);
-                    SetupSessionStart::Failed(
-                        "the raised part gave an answer for another action".to_string(),
-                    )
-                }
-            }
-        }
+        OpenStart::Cancelled => Err("cancelled".to_string()),
+        OpenStart::Failed(message) => Err(message),
     };
 }
 

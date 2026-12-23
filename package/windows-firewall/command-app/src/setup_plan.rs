@@ -32,7 +32,18 @@ use serde::{
 /// ```ts
 /// import { SetupPlan, SetupStep } from 'wfwc_rule_core';
 /// ```
+use wfwc_rule_core::FileFingerprint;
+/// What:
+///     `wfwc_rule_core::screen::{ OlderTakeover, SetupPlan, SetupStep }` are the setup steps the screen lists.
+/// Why:
+///     The planner carries the seen take-over plan and the service fingerprint in its step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OlderTakeover, SetupPlan, SetupStep } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
+    OlderTakeover,
     SetupPlan,
     SetupStep,
 };
@@ -147,11 +158,13 @@ pub fn older_version_installed(state: &SetupState) -> bool {
 pub fn plan_takeover_setup(
     state: &SetupState,
     folder: &wfwc_rule_core::WindowsPath,
-    seen: wfwc_rule_core::screen::OlderTakeover,
+    seen: OlderTakeover,
+    service_fingerprint: FileFingerprint,
 ) -> SetupPlan {
-    // `Vec::new()` starts the plan with the takeover step and adds only other wrong items.
+    // `Vec::from` starts the plan with the take-over step carrying the seen plan and checked service bytes.
     let mut steps: Vec<SetupStep> = Vec::from([SetupStep::TakeOverOlder {
         plan: seen,
+        service_fingerprint,
     }]);
     if state.firewall_off && !state.firewall_kept_off_by_policy {
         steps.push(SetupStep::SwitchOnFirewall);
@@ -170,6 +183,65 @@ pub fn plan_takeover_setup(
     return SetupPlan {
         steps,
     };
+}
+
+/// What:
+///     `has_takeover_step` says whether the confirmed steps include taking over an older wfwc.
+/// Why:
+///     Setup decides from this whether to draw progress lines and how to read the ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasTakeoverStep(steps: SetupStep[]): boolean { return steps.some(s => s.kind === 'take_over_older'); }
+/// ```
+pub(crate) fn has_takeover_step(steps: &[SetupStep]) -> bool {
+    return steps
+        .iter()
+        .any(|step| return matches!(step, SetupStep::TakeOverOlder { .. }));
+}
+
+/// What:
+///     `takeover_plan_in_steps` borrows the plan the person saw when the steps include a take-over.
+/// Why:
+///     The done screen reads the kept and left-alone counts from that one plan value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPlanInSteps(steps: SetupStep[]): OlderTakeover | undefined { ... }
+/// ```
+pub(crate) fn takeover_plan_in_steps(steps: &[SetupStep]) -> Option<&OlderTakeover> {
+    for step in steps {
+        if let SetupStep::TakeOverOlder {
+            plan,
+            ..
+        } = step
+        {
+            return Some(plan);
+        }
+    }
+    return None;
+}
+
+/// What:
+///     `takeover_fingerprint_in_steps` borrows the service bytes the take-over step carries.
+/// Why:
+///     The console sends them as the one resource the raised part checks before starting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverFingerprintInSteps(steps: SetupStep[]): FileFingerprint | undefined { ... }
+/// ```
+pub fn takeover_fingerprint_in_steps(steps: &[SetupStep]) -> Option<&FileFingerprint> {
+    for step in steps {
+        if let SetupStep::TakeOverOlder {
+            service_fingerprint,
+            ..
+        } = step
+        {
+            return Some(service_fingerprint);
+        }
+    }
+    return None;
 }
 
 /// What:

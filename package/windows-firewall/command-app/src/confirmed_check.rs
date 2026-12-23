@@ -39,27 +39,46 @@ use serde::{
     Serialize,
 };
 /// What:
-///     This import brings the names below into this file.
+///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep, TakeoverResult, UninstallSummary }`
+///     are the setup and end values the raised part sends back.
 /// Why:
-///     The file uses those names directly.
-use wfwc_rule_core::screen::{
-    SetupHolds,
-    SetupStep,
-    UninstallSummary,
-};
-/// What:
-///     `wfwc_rule_core::{ SetupHolds, SetupStep, Target, WindowsPath }` are the setup and answer target values.
-/// Why:
-///     Validation checks setup folders and answer targets against the seen fact.
+///     The result frame carries either setup holds or how the take-over ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupHolds, SetupStep, Target, WindowsPath } from 'wfwc_rule_core';
+/// import { SetupHolds, SetupStep, TakeoverResult, UninstallSummary } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::{
+    SetupHolds,
+    SetupStep,
+    TakeoverResult,
+    UninstallSummary,
+};
+/// What:
+///     `wfwc_rule_core::{ TakeoverProgressLine, Target, WindowsPath }`
+///     are the progress line and answer target values.
+/// Why:
+///     Validation checks answer targets and progress frames carry one parsed service line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverProgressLine, Target, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
+    TakeoverProgressLine,
     Target,
     WindowsPath,
 };
+/// What:
+///     `crate::confirmed_check_setup::SetupResource` is the typed resource list for a take-over setup.
+/// Why:
+///     The raised part checks and carries these resources beside the setup steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupResource } from './confirmed_check_setup.ts';
+/// ```
+pub use crate::confirmed_check_setup::SetupResource;
 /// What:
 ///     `wfwc_service_messages::SeenTarget` is the fact a person saw before a change.
 /// Why:
@@ -83,7 +102,7 @@ use wfwc_service_messages::SeenTarget;
 /// ```ts
 /// type ElevatedAction =
 ///   | { kind: 'change'; change: ConfirmedChange }
-///   | { kind: 'setup'; steps: SetupStep[] }
+///   | { kind: 'setup'; steps: SetupStep[]; resources: SetupResource[] }
 ///   | { kind: 'stop' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -98,6 +117,8 @@ pub enum ElevatedAction {
     Setup {
         /// The steps setup will do.
         steps: Vec<SetupStep>,
+        /// The raised part needs from the console before it runs a take-over.
+        resources: Vec<SetupResource>,
     },
     /// No further change follows the setup that just ran.
     Stop,
@@ -113,15 +134,22 @@ pub enum ElevatedAction {
 
 /// What:
 ///     `ElevatedResult` is what the raised part reports back:
-///     the change answer or the setup holds or error.
+///     progress frames,
+///     the change answer,
+///     or the setup holds or error and take-over ending.
+///     Its sibling is a single final value,
+///     which could not count on while the work runs.
 /// Why:
-///     The unprivileged parent shows the outcome through the same screens as when already raised.
+///     The unprivileged parent shows progress and the outcome through the same screens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ElevatedResult =
 ///   | { kind: 'change'; answer: ChangeAnswer }
-///   | { kind: 'setup'; holds: SetupHolds | null; error: string | null };
+///   | { kind: 'progress'; line: TakeoverProgressLine }
+///   | { kind: 'heartbeat' }
+///   | { kind: 'setup_step_progress'; step: SetupStep; position: number; total: number }
+///   | { kind: 'setup'; holds: SetupHolds | null; error: string | null; takeover: TakeoverResult | null };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -131,8 +159,25 @@ pub enum ElevatedResult {
         /// The change answer.
         answer: ChangeAnswer,
     },
+    /// One service progress line the console should show.
+    Progress {
+        /// The parsed service progress line.
+        line: TakeoverProgressLine,
+    },
+    /// No progress arrived for a few seconds and the line should say it is still working.
+    Heartbeat,
+    /// One setup step beside the take-over runs now.
+    SetupStepProgress {
+        /// The setup step that runs now.
+        step: SetupStep,
+        /// Its one-based place in the confirmed steps.
+        position: usize,
+        /// How many confirmed steps there are.
+        total: usize,
+    },
     /// What setup reported:
-    /// what holds or a plain error.
+    /// what holds or a plain error,
+    /// and how the take-over ended when the steps included one.
     Setup {
         /// What holds after setup,
         /// when setup ran.
@@ -140,6 +185,10 @@ pub enum ElevatedResult {
         /// What went wrong,
         /// when setup failed before reporting holds.
         error: Option<String>,
+        /// How the take-over ended,
+        /// when the steps included taking over an older wfwc.
+        #[serde(default)]
+        takeover: Option<TakeoverResult>,
     },
     /// What removal reported:
     /// what stayed and what went,
@@ -326,45 +375,13 @@ pub fn validate_elevated_action(
         }
         ElevatedAction::Setup {
             steps,
+            resources,
         } => {
-            if steps.len() > 7 {
-                return Some("there are more setup steps than setup has".to_string());
-            }
-            for step in steps {
-                // `match` checks folder paths on the steps that carry one.
-                match step {
-                    SetupStep::PutPrograms {
-                        folder,
-                    }
-                    | SetupStep::ReplacePrograms {
-                        folder,
-                    }
-                    | SetupStep::PutOnPath {
-                        folder,
-                    } => {
-                        if folder != install_folder {
-                            return Some(
-                                "setup names a folder other than the wfwc folder".to_string(),
-                            );
-                        }
-                    }
-                    SetupStep::InstallService
-                    | SetupStep::StartService
-                    | SetupStep::SwitchOnRecording
-                    | SetupStep::SwitchOnFirewall
-                    | SetupStep::RegisterInstalledApp => {}
-                    SetupStep::TakeOverOlder {
-                        plan,
-                    } => {
-                        if !plan.trusted || !plan.older || !plan.problems.is_empty() {
-                            return Some(
-                                "taking over names a plan that was not trusted".to_string(),
-                            );
-                        }
-                    }
-                }
-            }
-            return None;
+            return crate::confirmed_check_setup::validate_setup_action(
+                steps.as_slice(),
+                resources.as_slice(),
+                install_folder,
+            );
         }
     }
 }

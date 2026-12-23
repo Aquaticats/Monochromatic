@@ -114,6 +114,25 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
 }
 
 /// What:
+///     `plan_matches_seen` says whether the plan read again is still the one the person saw.
+/// Why:
+///     The raised part refuses to start when any count,
+///     refusal or half-done mark changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planMatchesSeen(seen: OlderTakeover, current: OlderTakeover): boolean {
+///   return JSON.stringify(seen) === JSON.stringify(current);
+/// }
+/// ```
+pub fn plan_matches_seen(
+    seen: &OlderTakeover,
+    current: &OlderTakeover,
+) -> bool {
+    return seen == current;
+}
+
+/// What:
 ///     `parse_takeover_plan` reads the JSON text that `wfwc-svc.exe takeover-plan` printed.
 /// Why:
 ///     A missing or unreadable report becomes one plain error instead of a guessed plan.

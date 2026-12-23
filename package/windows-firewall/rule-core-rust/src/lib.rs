@@ -148,6 +148,27 @@ pub mod answer_name;
 /// ```
 pub mod answer_replacement;
 /// What:
+///     `mod file_fingerprint` declares the file `src/file_fingerprint.rs`,
+///     which fingerprints one program file's bytes.
+/// Why:
+///     The console and the raised part compare the service program by bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as file_fingerprint from './file_fingerprint.ts';
+/// ```
+pub mod file_fingerprint;
+/// What:
+///     `mod install_layout` declares the install marker file name and text this build owns.
+/// Why:
+///     Setup and take-over write the same marker into the install folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as install_layout from './install_layout.ts';
+/// ```
+pub mod install_layout;
+/// What:
 ///     `mod precedence` declares the file `src/precedence.rs`,
 ///     which returns the answers that apply for one present file.
 /// Why:
@@ -214,6 +235,16 @@ pub mod signature;
 /// export * as store from './store.ts';
 /// ```
 pub mod store;
+/// What:
+///     `mod takeover_progress` declares the JSON progress line reader and progress state.
+/// Why:
+///     Reading each line and knowing rollback words is pure and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_progress from './takeover_progress.ts';
+/// ```
+pub mod takeover_progress;
 /// What:
 ///     `mod update_following` declares the file `src/update_following.rs`,
 ///     which decides whether a stored program rule follows a moved program.
@@ -332,6 +363,31 @@ pub use answer_replacement::{
     put_answer,
 };
 /// What:
+///     The file fingerprint type,
+///     its byte and file functions,
+///     the JSON progress line reader and the progress state are exported here.
+/// Why:
+///     Commands and the service import these pure values from the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FileFingerprint, fingerprintBytes, fingerprintFile, TakeoverProgressLine, TakeoverProgressState, parseTakeoverProgressLine } from ...;
+/// ```
+pub use file_fingerprint::{
+    FileFingerprint,
+    fingerprint_bytes,
+    fingerprint_file,
+};
+/// What:
+///     The install marker file name and text exported at the crate root.
+/// Why:
+///     Setup and take-over share these two constants from one place.
+pub use install_layout::{
+    INSTALL_LAYOUT_MARKER_FILE,
+    INSTALL_LAYOUT_MARKER_TEXT,
+    KEPT_OLDER_SUFFIX,
+};
+/// What:
 ///     The precedence question exported for callers that only need which answers apply.
 /// Why:
 ///     The pop-up and `wfwc rules` can show all answers without reconciling Windows.
@@ -396,6 +452,16 @@ pub use store::{
     StoredRules,
     read_rules_file,
     write_rules_file,
+};
+/// What:
+///     The progress line,
+///     parser and state exported for the console and runner.
+/// Why:
+///     The console and runner read every service line through these one names.
+pub use takeover_progress::{
+    TakeoverProgressLine,
+    TakeoverProgressState,
+    parse_takeover_progress_line,
 };
 /// What:
 ///     `pub use` passes a name from a module on to users of the crate,

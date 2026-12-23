@@ -25,6 +25,29 @@ use wfwc_rule_core::screen::{
 use wfwc_windows_access::refused_connections_recorded;
 
 /// What:
+///     `crate::setup_plan::has_takeover_step` says whether this run includes taking over an older wfwc.
+/// Why:
+///     Progress lines for other setup steps appear only when a take-over runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hasTakeoverStep } from '../setup_plan.ts';
+/// ```
+use crate::setup_plan::has_takeover_step;
+/// What:
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the progress and failure shapes.
+/// Why:
+///     The runner forwards progress and keeps take-over endings separate from ordinary step failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
+/// ```
+use crate::setup_run::{
+    SetupProgressEvent,
+    SetupRunFailure,
+};
+/// What:
 ///     This import brings the names used in this file.
 /// Why:
 ///     The names are listed beside the code that uses them.
@@ -47,6 +70,16 @@ use crate::win::setup_registry;
 /// Why:
 ///     The names are listed beside the code that uses them.
 use crate::win::setup_system;
+/// What:
+///     `crate::win::takeover_run::run_takeover` runs the checked service takeover as the take-over step.
+/// Why:
+///     The step handler hands the service work to that one runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runTakeover } from './takeover_run.ts';
+/// ```
+use crate::win::takeover_run::run_takeover;
 
 /// What:
 ///     `perform_setup_steps` runs the confirmed setup steps and reports what holds after.
@@ -55,9 +88,12 @@ use crate::win::setup_system;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function performSetupSteps(steps: SetupStep[]): Result<SetupHolds, string>
+/// function performSetupSteps(steps: SetupStep[], progress: (event: SetupProgressEvent) => void): Result<SetupHolds, SetupRunFailure>
 /// ```
-pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds, String> {
+pub fn perform_setup_steps(
+    steps: &[ScreenSetupStep],
+    progress: &mut dyn FnMut(SetupProgressEvent),
+) -> Result<ScreenSetupHolds, SetupRunFailure> {
     let folder: PathBuf = folder_path();
     let probe_before = setup_system::service_probe();
     let mut service_was_running: bool = probe_before.running;
@@ -100,8 +136,10 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
             return lines.join("\n");
         };
     if steps.is_empty() {
-        let after_empty = wfwc_windows_access::firewall_policy_state()
-            .map_err(|error| return format!("cannot read Windows Firewall: {error}"))?;
+        // `map_err` wraps a firewall read failure as an ordinary setup failure message.
+        let after_empty = wfwc_windows_access::firewall_policy_state().map_err(|error| {
+            return SetupRunFailure::Message(format!("cannot read Windows Firewall: {error}"));
+        })?;
         let mut firewall_still_off: bool = false;
         for (active, enabled) in [
             (after_empty.active_domain, after_empty.domain_enabled),
@@ -126,14 +164,38 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
         });
     }
     if let Err(error) = std::fs::create_dir_all(folder.as_path()) {
-        return Err(failure(
+        // `SetupRunFailure::Message` carries the existing step failure lines.
+        return Err(SetupRunFailure::Message(failure(
             0,
             &steps[0],
             format!("cannot create the install folder: {error}").as_str(),
             &done,
-        ));
+        )));
     }
+    // `has_takeover` says whether step progress lines and take-over endings belong to this run.
+    let has_takeover: bool = has_takeover_step(steps);
     for (index, step) in steps.iter().enumerate() {
+        if let ScreenSetupStep::TakeOverOlder {
+            plan,
+            service_fingerprint,
+        } = step
+        {
+            // `run_takeover` checks the program and plan again and runs the service takeover.
+            if let Err(takeover_failure) = run_takeover(plan, service_fingerprint, progress) {
+                // `SetupRunFailure::Takeover` hands the take-over ending to the console.
+                return Err(SetupRunFailure::Takeover(takeover_failure));
+            }
+            done.push(index);
+            continue;
+        }
+        if has_takeover {
+            // `SetupProgressEvent::SetupStep` names the other setup step about to run.
+            progress(SetupProgressEvent::SetupStep {
+                step: step.clone(),
+                position: index + 1,
+                total: steps.len(),
+            });
+        }
         let result: Result<(), String> = match step {
             ScreenSetupStep::SwitchOnFirewall => wfwc_windows_access::switch_firewall_on()
                 .map_err(|error| return format!("cannot switch on Windows Firewall: {error}")),
@@ -148,28 +210,42 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                     service_was_running = false;
                     restart_after_copy = true;
                 }
-                let current: PathBuf = std::env::current_exe()
-                    .map_err(|error| return format!("cannot find the program path: {error}"))?;
-                let source_folder: PathBuf = setup_system::source_program_folder()?;
-                setup_system::copy_file_if_needed(
-                    current.as_path(),
-                    folder.join("wfwc.exe").as_path(),
-                )?;
-                setup_system::copy_file_if_needed(
-                    source_folder.join("wfwc-svc.exe").as_path(),
-                    folder.join("wfwc-svc.exe").as_path(),
-                )?;
-                setup_system::copy_file_if_needed(
-                    source_folder.join("wfwc-popup.exe").as_path(),
-                    folder.join("wfwc-popup.exe").as_path(),
-                )?;
-                setup_system::set_folder_permissions(folder.as_path())?;
-                std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT)
-                    .map_err(|error| return format!("cannot write the setup marker: {error}"))?;
+                // `copy_result` keeps a copy failure so the service still restarts afterwards.
+                let copy_result: Result<(), String> = (|| -> Result<(), String> {
+                    let current: PathBuf = std::env::current_exe().map_err(|error| {
+                        return format!("cannot find the program path: {error}");
+                    })?;
+                    let source_folder: PathBuf = setup_system::source_program_folder()?;
+                    setup_system::copy_file_if_needed(
+                        current.as_path(),
+                        folder.join("wfwc.exe").as_path(),
+                    )?;
+                    setup_system::copy_file_if_needed(
+                        source_folder.join("wfwc-svc.exe").as_path(),
+                        folder.join("wfwc-svc.exe").as_path(),
+                    )?;
+                    setup_system::copy_file_if_needed(
+                        source_folder.join("wfwc-popup.exe").as_path(),
+                        folder.join("wfwc-popup.exe").as_path(),
+                    )?;
+                    setup_system::set_folder_permissions(folder.as_path())?;
+                    std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT)
+                        .map_err(|error| return format!("cannot write the setup marker: {error}"))?;
+                    return Ok(());
+                })();
+                // `restart_after_copy` restarts even after a failed copy so a working wfwc stays running.
                 if restart_after_copy {
-                    setup_system::start_service_and_wait()?;
+                    let start_result = setup_system::start_service_and_wait();
+                    if let Err(start_error) = start_result {
+                        return Err(match copy_result {
+                            Err(copy_error) => {
+                                format!("{copy_error}; also cannot restart the service: {start_error}")
+                            }
+                            Ok(()) => start_error,
+                        });
+                    }
                 }
-                return Ok(());
+                return copy_result;
             })(),
             ScreenSetupStep::InstallService => run_service_command("install"),
             ScreenSetupStep::StartService => setup_system::start_service_and_wait(),
@@ -208,20 +284,38 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
             })(),
             ScreenSetupStep::TakeOverOlder {
                 ..
-            } => Err(wfwc_rule_core::screen::takeover_not_built_message()),
+            } => {
+                // `TakeOverOlder` is handled above; this phrase comes from rule-core if it is ever reached.
+                let skipped: String = wfwc_rule_core::screen::takeover_failure_phrase(None);
+                return Err(SetupRunFailure::Message(failure(
+                    index,
+                    step,
+                    skipped.as_str(),
+                    done.as_slice(),
+                )));
+            }
         };
         if let Err(message) = result {
-            return Err(failure(index, step, message.as_str(), done.as_slice()));
+            // `SetupRunFailure::Message` keeps the existing step failure lines.
+            return Err(SetupRunFailure::Message(failure(
+                index,
+                step,
+                message.as_str(),
+                done.as_slice(),
+            )));
         }
         done.push(index);
     }
     if let Err(message) = crate::win::installed_apps::write_install_entry(folder.as_path()) {
-        return Err(format!("cannot write the Installed apps entry: {message}"));
+        // `SetupRunFailure::Message` reports a failed installed-apps write.
+        return Err(SetupRunFailure::Message(format!(
+            "cannot write the Installed apps entry: {message}"
+        )));
     }
     let _adopted: usize = crate::win::kept_answers::adopt_kept_answers();
     let probe_after = setup_system::service_probe();
-    let after_firewall =
-        wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
+    let after_firewall = wfwc_windows_access::firewall_policy_state()
+        .map_err(|error| return SetupRunFailure::Message(error.to_string()))?;
     let mut firewall_still_off: bool = false;
     for (active, enabled) in [
         (after_firewall.active_domain, after_firewall.domain_enabled),

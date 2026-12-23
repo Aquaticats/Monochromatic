@@ -345,20 +345,19 @@ impl Environment for WindowsHost {
     fn takeover_plan(&mut self) -> Result<crate::takeover_plan::TakeoverPlan, String> {
         return crate::win::takeover_plan_command::read_takeover_plan();
     }
+    /// Reads the checked bytes of the service program beside wfwc.
+    fn takeover_service_fingerprint(&mut self) -> Result<wfwc_rule_core::FileFingerprint, String> {
+        return crate::win::takeover_plan_command::service_program_fingerprint();
+    }
     /// Runs the confirmed setup steps through the raised part when needed.
     fn perform_setup(
         &mut self,
         steps: &[SetupStep],
     ) -> SetupOutcome {
-        if elevation::is_elevated() || steps.is_empty() {
-            // `match` maps the direct setup result into the outcome kinds.
-            return match windows_setup::perform_setup_steps(steps) {
-                Ok(holds) => SetupOutcome::Done(holds),
-                Err(message) => SetupOutcome::Failed(message),
-            };
-        }
-        let (outcome, session) =
-            crate::win::host_setup::perform_raised_setup(steps, self.setup_session.take());
+        // `perform_environment_setup` runs raised or direct and keeps a waiting session.
+        let (outcome, session) = crate::win::host_setup::perform_environment_setup(
+            elevation::is_elevated(), steps, self.setup_session.take(),
+        );
         self.setup_session = session;
         return outcome;
     }

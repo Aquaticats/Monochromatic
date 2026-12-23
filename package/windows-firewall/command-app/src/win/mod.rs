@@ -14,6 +14,11 @@
 //! ```
 
 /// What:
+///     `pub mod child_job` declares the kill-on-close job for the raised part's child program.
+/// Why:
+///     A killed raised part leaves no second take-over running.
+pub mod child_job;
+/// What:
 ///     `pub mod console` declares terminal size,
 ///     colour and reading.
 /// Why:
@@ -29,6 +34,11 @@ pub mod elevation;
 /// Why:
 ///     The raised part and an already raised prompt share one sender.
 pub mod elevation_apply;
+/// What:
+///     `mod elevation_setup_session` declares reading the raised setup frames and progress.
+/// Why:
+///     The setup session reading lives in a sibling file under the line limit.
+mod elevation_setup_session;
 /// What:
 ///     `pub mod elevation_launch` declares opening the permission window for the raised copy.
 /// Why:
@@ -82,10 +92,20 @@ pub mod installed_apps;
 ///     Removal keeps lasting answers there and a later setup adopts them again.
 pub mod kept_answers;
 /// What:
+///     `pub mod locked_program` declares opening the checked service program without sharing writes.
+/// Why:
+///     No same-person program can swap wfwc-svc.exe before the raised part starts it.
+pub mod locked_program;
+/// What:
 ///     `pub mod pipe_client` declares the two local named-pipe calls.
 /// Why:
 ///     Looking reads the read channel and changes go to the change channel.
 pub mod pipe_client;
+/// What:
+///     `pub mod progress_console` declares drawing take-over progress on the console.
+/// Why:
+///     Raised and direct setup runs share one console rendering path.
+pub mod progress_console;
 /// What:
 ///     `pub mod setup` declares the install folder,
 ///     service,
@@ -93,6 +113,11 @@ pub mod pipe_client;
 /// Why:
 ///     Setup observes and repairs the five setup items on Windows.
 pub mod setup;
+/// What:
+///     `pub mod setup_execution` declares running setup in a worker thread with heartbeats.
+/// Why:
+///     An already elevated console keeps its progress line moving while the steps run.
+pub mod setup_execution;
 /// What:
 ///     `pub mod setup_registry` declares reading and writing the machine PATH.
 /// Why:
@@ -114,6 +139,11 @@ pub mod setup_system;
 /// Why:
 ///     The offer reads the plan through one child process before changing anything.
 pub mod takeover_plan_command;
+/// What:
+///     `pub mod takeover_run` declares the raised part's take-over runner and older-version lookup.
+/// Why:
+///     One place checks the plan and program and reports how the take-over ended.
+pub mod takeover_run;
 /// What:
 ///     `pub mod uninstall` declares the Windows removal work.
 /// Why:

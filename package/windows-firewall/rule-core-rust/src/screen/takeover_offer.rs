@@ -196,6 +196,7 @@ fn takeover_step_plan(steps: &[SetupStep]) -> Option<&OlderTakeover> {
         // `if let` returns the older plan carried by its one step kind.
         if let SetupStep::TakeOverOlder {
             plan,
+            ..
         } = step
         {
             // `Some(plan)` wraps the found plan reference.

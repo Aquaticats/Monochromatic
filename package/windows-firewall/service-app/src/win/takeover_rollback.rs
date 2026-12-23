@@ -183,7 +183,11 @@ pub(crate) fn rollback_journal(
     stop_new_service_if_running(program_folder.as_path())?;
     rollback_takeover_rules(journal, progress)?;
     restore_old_data_files(data_folder.as_path())?;
-    restore_binaries(program_folder.as_path(), journal.installed_command_binary)?;
+    restore_binaries(
+        program_folder.as_path(),
+        journal.installed_command_binary,
+        journal.installed_popup_binary,
+    )?;
     remove_staged_files(program_folder.as_path())?;
     restore_service_configuration(&journal.old_service_configuration)?;
     apply_old_data_acl(data_folder.as_path())?;

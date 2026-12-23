@@ -12,6 +12,16 @@
 //! ```
 
 /// What:
+///     `crate::file_fingerprint::FileFingerprint` is the checked bytes of the service program.
+/// Why:
+///     The raised part checks the wfwc-svc.exe it starts has the fingerprint the console saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint } from '../file_fingerprint.ts';
+/// ```
+use crate::file_fingerprint::FileFingerprint;
+/// What:
 ///     `crate::rule::{ Expiry, Rule }` are the stored answer and its expiry a duration change shows.
 /// Why:
 ///     The duration confirmation names the rule and both its old and new expiry.
@@ -100,6 +110,8 @@ pub enum SetupStep {
     TakeOverOlder {
         /// The numbers and kept counts the person confirmed.
         plan: OlderTakeover,
+        /// The bytes of the wfwc-svc.exe the console checked beside wfwc.
+        service_fingerprint: FileFingerprint,
     },
     /// Put or repair wfwc's entry in Installed apps in Windows settings.
     RegisterInstalledApp,

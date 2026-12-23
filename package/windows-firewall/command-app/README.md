@@ -89,8 +89,27 @@ and `wfwc doctor` reports it and names `wfwc`.
 No changes nothing,
 says the older `wfwc` goes on working and asks again on the next command.
 Without a terminal the screen says what `wfwc --yes` would do and nothing is changed.
-After yes the confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw.
-This build does not carry that step out yet and says so honestly without changing anything.
+After yes the confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw,
+the checked bytes of `wfwc-svc.exe` and the setup steps that follow it.
+The whole boosted run uses one Windows permission window.
+The raised part refuses when `takeover-plan` no longer matches the numbers the person saw,
+when the service program's bytes differ from the checked fingerprint,
+or when the service program cannot be locked read-only against replacement.
+The raised part runs `wfwc-svc.exe takeover --yes --progress json` from the locked program path,
+with no input and its output parsed line by line.
+With a terminal one line counts in place in the person's words,
+such as `Moving your rules: 1200 of 1906`,
+and a quiet step shows a still-working line after two seconds;
+without a terminal and with `--yes` the same progress prints as plain lines without a question.
+The done screen names what is kept,
+what is left alone and what the person can type now,
+then what was typed goes on.
+A failure names what failed and says whether the older version is running again,
+looked up from the service and the kept `.older-wfwc` file rather than assumed;
+when going back failed too the screen says what to do.
+Closing the terminal,
+pressing Ctrl+C or losing the raised part leaves the service journal resumable:
+the next offer recognises the half-done take-over and asks to go on.
 
 ## What the person can rely on
 
@@ -159,8 +178,8 @@ This build does not carry that step out yet and says so honestly without changin
   whether a command or the pop-up window made it.
 - A rule owned by a company policy cannot be changed here;
   the command says so.
-- Taking over an older wfwc is offered with its numbers,
-  but this build does not carry it out yet and says so.
+- Taking over an older wfwc runs in the same permission window as the rest of setup,
+  with one counting progress line on a terminal and plain lines in a script.
 - Doctor does not write or fix anything;
   it only prints the commands that mend what it finds.
 - The raised permission window comes from Windows and is shown on its own screen.

@@ -376,18 +376,40 @@ The answer and emphasis helpers are `Question::interpret`,
   in plain words with what to do and no question.
 - `takeover_declined_screen()`,
   `takeover_nonterminal_screen()`,
-  `takeover_not_built_screen()`,
   `takeover_no_older_screen()` and `takeover_failed_screen(detail)`:
   leaving the older version in place,
-  a non-terminal run,
-  the honest not-built message,
-  and planner failures.
+  a non-terminal run and planner failures.
+- `takeover_starting_screen()`,
+  `takeover_progress_screen(line, rolling_back)`,
+  `takeover_still_working_screen(last)`,
+  `setup_step_progress_screen(step, position, total)`,
+  `takeover_failure_phrase(what)`,
+  `takeover_done_screen(plan)`,
+  `takeover_run_failed_screen(report, plan)`,
+  `takeover_plan_changed_screen()`,
+  `takeover_service_changed_screen()` and
+  `takeover_interrupted_screen()`:
+  the running take-over's progress and heartbeat lines,
+  the done screen,
+  the failure screens with the looked-up older-version state,
+  and the refusals and interruption.
+- `TakeoverProgressLine` and `TakeoverProgressState`:
+  one parsed service progress line and the screen state that counts in place,
+  rolls back wording and produces heartbeats.
+- `OlderVersionState`,
+  `TakeoverFailureReport` and `TakeoverResult`:
+  the looked-up older-version state,
+  what failed and the ending the raised part reports back to the console.
+- `FileFingerprint`,
+  `fingerprint_bytes` and `fingerprint_file`:
+  the checked length and hash of a program file,
+  with `INSTALL_LAYOUT_MARKER_FILE` and `INSTALL_LAYOUT_MARKER_TEXT` naming the install marker.
 - `takeover_duration_phrase(rules)` and `classify_takeover_alerts(messages)`:
   the measured duration scaled to the rules at hand and the plain alert kinds.
 - `OlderTakeover` and `Alert`:
   the plain older-version plan value and the plain problem kinds.
-- `SetupStep::TakeOverOlder { plan }`:
-  the confirmed setup step that carries the numbers the person saw.
+- `SetupStep::TakeOverOlder { plan, service_fingerprint }`:
+  the confirmed setup step that carries the numbers and checked service bytes the person saw.
 - `permission_window_screen()`,
   `nothing_changed_screen()`,
   `permission_denied_screen()` and `change_failed_screen(message)`:

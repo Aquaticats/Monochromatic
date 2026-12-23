@@ -39,10 +39,33 @@ use crate::setup_plan::{
     plan_setup,
 };
 /// What:
+///     `crate::setup_plan::{ has_takeover_step, takeover_plan_in_steps }` read the confirmed take-over step.
+/// Why:
+///     Setup knows from the steps whether the person saw a take-over plan and how the run ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hasTakeoverStep, takeoverPlanInSteps } from './setup_plan.ts';
+/// ```
+use crate::setup_plan::{
+    has_takeover_step,
+    takeover_plan_in_steps,
+};
+/// What:
 ///     This item carries the names and behaviour this file uses.
 /// Why:
 ///     This file keeps its documentation beside the code.
 use wfwc_rule_core::WindowsPath;
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use wfwc_rule_core::screen::{
+    OlderTakeover,
+    SetupHolds,
+    SetupPlan,
+    SetupStep,
+};
 /// What:
 ///     This item carries the names and behaviour this file uses.
 /// Why:
@@ -57,15 +80,11 @@ use wfwc_rule_core::screen::{
     setup_nonterminal_screen,
     setup_offer_screen,
     switch_firewall_confirmation_screen,
-};
-/// What:
-///     This item carries the names and behaviour this file uses.
-/// Why:
-///     This file keeps its documentation beside the code.
-use wfwc_rule_core::screen::{
-    SetupHolds,
-    SetupPlan,
-    SetupStep,
+    takeover_done_screen,
+    takeover_interrupted_screen,
+    takeover_plan_changed_screen,
+    takeover_run_failed_screen,
+    takeover_service_changed_screen,
 };
 
 /// What:
@@ -253,32 +272,12 @@ pub(crate) fn perform_and_report(
     env: &mut dyn Environment,
     steps: &[SetupStep],
 ) -> SetupOffer {
-    // `Vec::new()` is not needed; a loop records whether one confirmed step is the takeover.
-    let mut has_takeover: bool = false;
-    for step in steps {
-        if matches!(step, SetupStep::TakeOverOlder { .. }) {
-            has_takeover = true;
-        }
-    }
-    if has_takeover {
-        // What:
-        //     The confirmed takeover step is not carried out by this build yet.
-        // Why:
-        //     Carrying it out is the next piece,
-        //     so this branch replaces the whole perform call and states that nothing changed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // showScreen(env, takeoverNotBuiltScreen());
-        // return { kind: 'exit', code: 1 };
-        // ```
-        let screen: Screen = wfwc_rule_core::screen::takeover_not_built_screen();
-        show_screen(env, &screen);
-        return SetupOffer::Exit {
-            code: 1,
-        };
-    }
+    // `takeover_plan_in_steps` keeps the plan the person saw when the steps include the take-over.
+    let takeover_plan: Option<OlderTakeover> = takeover_plan_in_steps(steps).cloned();
+    // `has_takeover_step` says whether progress and take-over end screens belong to this run.
+    let has_takeover: bool = has_takeover_step(steps);
     let performed: SetupOutcome = env.perform_setup(steps);
+    // `match` turns each raised outcome into the screen the person reads next.
     let holds: SetupHolds = match performed {
         SetupOutcome::Done(value) => value,
         SetupOutcome::PermissionDenied => {
@@ -299,9 +298,44 @@ pub(crate) fn perform_and_report(
                 code: 1,
             };
         }
+        SetupOutcome::TakeoverPlanChanged => {
+            let screen: Screen = takeover_plan_changed_screen();
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        SetupOutcome::TakeoverServiceChanged => {
+            let screen: Screen = takeover_service_changed_screen();
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        SetupOutcome::TakeoverInterrupted => {
+            let screen: Screen = takeover_interrupted_screen();
+            show_screen(env, &screen);
+            env.finish_setup();
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        SetupOutcome::TakeoverFailed {
+            report,
+        } => {
+            let screen: Screen = takeover_run_failed_screen(&report);
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
     };
     let holds_screen: Screen = setup_holds_screen(&holds);
     show_screen(env, &holds_screen);
+    if has_takeover && let Some(plan) = takeover_plan.as_ref() {
+        let done_screen: Screen = takeover_done_screen(plan);
+        show_screen(env, &done_screen);
+    }
     if all_hold(&holds) {
         let blank: Screen = wfwc_rule_core::screen::blank_line_screen();
         show_screen(env, &blank);

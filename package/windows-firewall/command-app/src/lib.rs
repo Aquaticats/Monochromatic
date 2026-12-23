@@ -78,6 +78,11 @@ pub mod change_flow;
 ///     Tests parse command lines directly through this module.
 pub mod cli;
 /// What:
+///     `pub mod cli_command` declares the seven command variants in their sibling file.
+/// Why:
+///     `cli.rs` stays under the line limit.
+pub mod cli_command;
+/// What:
 ///     `mod cmd_allow_block` declares allow and block.
 /// Why:
 ///     The dispatcher calls one function for both commands.
@@ -87,6 +92,11 @@ pub mod cmd_allow_block;
 /// Why:
 ///     Doctor reports every check and changes nothing.
 pub mod cmd_doctor;
+/// What:
+///     `pub mod cmd_doctor_checks` declares doctor checks kept in a sibling file.
+/// Why:
+///     `cmd_doctor.rs` stays under the line limit.
+pub mod cmd_doctor_checks;
 /// What:
 ///     `mod cmd_doctor_rules` declares doctor checks over stored answers and rules.
 /// Why:
@@ -168,6 +178,11 @@ pub mod confirm_question;
 ///     The raised part validates every confirmed change before acting.
 pub mod confirmed_check;
 /// What:
+///     `pub mod confirmed_check_setup` declares the setup step and take-over resource checks.
+/// Why:
+///     The raised data file shapes stay under the line limit with one sibling file.
+pub mod confirmed_check_setup;
+/// What:
 ///     `mod environment` declares the trait every command works through.
 /// Why:
 ///     The fake and the Windows host both implement this one trait.
@@ -203,6 +218,11 @@ pub mod saved;
 ///     The steps setup plans are pure and tested on Linux.
 pub mod setup_plan;
 /// What:
+///     `pub mod setup_run` declares the setup progress events and failure mappings.
+/// Why:
+///     The raised part and host share one mapping tested on Linux.
+pub mod setup_run;
+/// What:
 ///     `mod stopped_build` declares grouping refused rows into the stopped list.
 /// Why:
 ///     The service counts per port and `wfwc` shows one line per program.
@@ -212,6 +232,11 @@ pub mod stopped_build;
 /// Why:
 ///     Every command met by an older wfwc needs its counts and refusal reasons.
 pub mod takeover_plan;
+/// What:
+///     `pub mod takeover_progress_view` declares how progress frames become terminal or plain lines.
+/// Why:
+///     What the console writes while taking over is pure and tested on Linux.
+pub mod takeover_progress_view;
 /// What:
 ///     `mod uninstall_plan` declares the pure decisions of removing wfwc.
 /// Why:

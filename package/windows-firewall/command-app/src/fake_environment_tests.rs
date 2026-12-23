@@ -18,6 +18,7 @@ use wfwc_rule_core::screen::{
     SetupStep,
 };
 use wfwc_rule_core::{
+    FileFingerprint,
     ProgramMatch,
     RefusedProgram,
     ResolvedWord,
@@ -92,6 +93,8 @@ pub struct FakeEnvironment {
     pub setup_state: Result<SetupState, String>,
     /// What the fake returns for the takeover plan report.
     pub takeover_plan: Result<TakeoverPlan, String>,
+    /// The fingerprint returned for the wfwc-svc.exe beside wfwc.
+    pub takeover_service_fingerprint: Result<FileFingerprint, String>,
     pub setup_outcome: SetupOutcome,
     pub setup_steps_seen: Vec<Vec<SetupStep>>,
     pub new_ids: u64,
@@ -176,6 +179,10 @@ impl FakeEnvironment {
             service_answers_answer: ReadAnswer::Value(answers),
             service_resolve_answer: ReadAnswer::Value(ResolvedWord::NoMatch),
             takeover_plan: Ok(TakeoverPlan::default()),
+            takeover_service_fingerprint: Ok(FileFingerprint {
+                length: 3,
+                hash: 9,
+            }),
             setup_state: Ok(SetupState {
                 older_version: false,
                 programs_present: true,
@@ -471,6 +478,9 @@ impl Environment for FakeEnvironment {
     }
     fn takeover_plan(&mut self) -> Result<TakeoverPlan, String> {
         return self.takeover_plan.clone();
+    }
+    fn takeover_service_fingerprint(&mut self) -> Result<FileFingerprint, String> {
+        return self.takeover_service_fingerprint.clone();
     }
     fn perform_setup(
         &mut self,

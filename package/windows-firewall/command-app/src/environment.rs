@@ -107,24 +107,32 @@ use wfwc_rule_core::RefusedProgram;
 /// ```
 use wfwc_rule_core::ResolvedWord;
 /// What:
-///     This import brings the names below into this file.
+///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep, TakeoverFailureReport }` are the setup and failure values.
 /// Why:
-///     The file uses those names directly.
-use wfwc_rule_core::screen::{
-    SetupHolds,
-    SetupStep,
-};
-/// What:
-///     `wfwc_rule_core::{ Rule, SetupHolds, SetupStep, WindowsPath }`
-///     are the stored answer and setup values the commands exchange.
-/// Why:
-///     Commands build answers and setup plans through the rule core's own types.
+///     The setup outcome and the raised setup call carry these plain values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Rule, SetupHolds, SetupStep, WindowsPath } from 'wfwc_rule_core';
+/// import { SetupHolds, SetupStep, TakeoverFailureReport } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::{
+    SetupHolds,
+    SetupStep,
+    TakeoverFailureReport,
+};
+/// What:
+///     `wfwc_rule_core::{ FileFingerprint, Rule, WindowsPath }`
+///     are the fingerprint,
+///     stored answer and path values the commands exchange.
+/// Why:
+///     Commands build answers and take-over plans through the rule core's own types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint, Rule, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
+    FileFingerprint,
     Rule,
     WindowsPath,
 };
@@ -354,14 +362,23 @@ impl Default for FirewallReport {
 ///     `SetupOutcome` is what setup reported after the raised part ran:
 ///     what holds,
 ///     permission refused,
-///     or a plain failure.
+///     a plain failure,
+///     or how the take-over ended.
+///     Its sibling is a bare `SetupHolds`,
+///     which would lose a failed or refused take-over.
 /// Why:
-///     A cancelled permission window gets its own screen,
-///     distinct from a setup step that failed.
+///     A cancelled permission window and each take-over ending get their own screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SetupOutcome = { kind: 'done'; holds: SetupHolds } | { kind: 'permission_denied' } | { kind: 'failed'; message: string };
+/// type SetupOutcome =
+///   | { kind: 'done'; holds: SetupHolds }
+///   | { kind: 'permission_denied' }
+///   | { kind: 'failed'; message: string }
+///   | { kind: 'takeover_plan_changed' }
+///   | { kind: 'takeover_service_changed' }
+///   | { kind: 'takeover_interrupted' }
+///   | { kind: 'takeover_failed'; report: TakeoverFailureReport };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SetupOutcome {
@@ -377,6 +394,17 @@ pub enum SetupOutcome {
         /// What failed.
         String,
     ),
+    /// The raised part read a take-over plan that is not the one the person saw.
+    TakeoverPlanChanged,
+    /// The raised part found the service program is not the one the console checked.
+    TakeoverServiceChanged,
+    /// The raised part or the service stopped before saying whether the take-over finished.
+    TakeoverInterrupted,
+    /// The take-over failed and reported what failed and how the older version stands.
+    TakeoverFailed {
+        /// What failed and what the older-version lookup found.
+        report: TakeoverFailureReport,
+    },
 }
 
 /// What:
@@ -500,9 +528,11 @@ pub trait Environment {
     fn inspect_setup(&mut self) -> Result<SetupState, String>;
     /// Reads what taking over an older wfwc would keep and leave alone.
     fn takeover_plan(&mut self) -> Result<TakeoverPlan, String>;
+    /// Reads the fingerprint of the wfwc-svc.exe beside wfwc that the raised part will start.
+    fn takeover_service_fingerprint(&mut self) -> Result<FileFingerprint, String>;
     /// Runs the confirmed setup steps,
     /// through the raised part when needed,
-    /// and returns what holds after.
+    /// and returns what holds after or how the take-over ended.
     fn perform_setup(
         &mut self,
         steps: &[SetupStep],

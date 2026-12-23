@@ -26,6 +26,7 @@ fn sample_plan(offer: OlderTakeover) -> SetupPlan {
         steps: Vec::from([
             SetupStep::TakeOverOlder {
                 plan: offer,
+                service_fingerprint: crate::file_fingerprint::FileFingerprint::default(),
             },
             SetupStep::PutPrograms {
                 folder: path(r"C:\Program Files\wfwc"),
@@ -72,10 +73,6 @@ fn takeover_side_screens_match_the_file() {
     assert_screen_matches_section(
         &takeover_declined_screen(),
         "Leaving the older wfwc in place",
-    );
-    assert_screen_matches_section(
-        &takeover_not_built_screen(),
-        "Taking the older wfwc's place is not in this build yet",
     );
     assert_screen_matches_section(&takeover_no_older_screen(), "No older wfwc to take over");
     assert_screen_matches_section(
@@ -134,7 +131,6 @@ fn takeover_screens_hold_no_words_from_inside_the_program() {
         takeover_offer_screen(&plan, false),
         takeover_nonterminal_screen(),
         takeover_declined_screen(),
-        takeover_not_built_screen(),
         takeover_no_older_screen(),
         takeover_failed_screen("a rollback is in progress"),
     ]);

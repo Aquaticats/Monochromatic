@@ -2,10 +2,15 @@
 
 use wfwc_rule_core::screen::{
     OlderTakeover,
+    OlderVersionState,
     SetupStep,
+    TakeoverFailureReport,
 };
 
-use crate::environment::ReadAnswer;
+use crate::environment::{
+    ReadAnswer,
+    SetupOutcome,
+};
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,
@@ -143,23 +148,61 @@ fn no_changes_nothing_says_older_goes_on_and_asks_again() {
 }
 
 #[test]
-fn yes_records_the_seen_plan_and_says_this_build_cannot_yet() {
+fn yes_records_the_seen_plan_and_continues_with_what_was_typed() {
     let mut env = older_env(sample_plan()).with_inputs(&["y"]);
     env.terminal = true;
     let (code, output) = run_words(&mut env, &["rules"]);
-    assert_eq!(code, 1, "output: {output}");
+    assert_eq!(code, 0, "output: {output}");
+    assert_eq!(env.permission_windows, 1, "one permission window");
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    let steps: &Vec<SetupStep> = &env.setup_steps_seen[0];
+    assert_eq!(
+        steps[0],
+        SetupStep::TakeOverOlder {
+            plan: OlderTakeover {
+                trusted: true,
+                older: true,
+                half_done: false,
+                problems: Vec::new(),
+                unreadable: Vec::new(),
+                folders: 49,
+                folder_answers: 46,
+                single_programs: 6,
+                programs: 1856,
+                old_rules: 2009,
+                rules_kept: 153,
+            },
+            service_fingerprint: wfwc_rule_core::FileFingerprint {
+                length: 3,
+                hash: 9,
+            },
+        }
+    );
     assert!(
-        collapse(&output).contains("This build cannot take the older wfwc's place yet."),
+        collapse(&output).contains("The older wfwc has been taken over."),
         "output: {output}"
     );
-    assert!(output.contains("Nothing was changed."), "output: {output}");
     assert!(
-        output.contains("The older wfwc goes on working."),
+        collapse(&output).contains("Kept what you decided: 46 folders and 6 programs."),
         "output: {output}"
+    );
+    assert!(
+        collapse(&output).contains("Left alone: 153 rules it cannot take over, as they were."),
+        "output: {output}"
+    );
+    assert!(
+        collapse(&output).contains("Type wfwc to see what was stopped today."),
+        "output: {output}"
+    );
+    assert!(
+        collapse(&output).contains("Type wfwc doctor to check everything works."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("You have not decided anything yet."),
+        "the typed command goes on: {output}"
     );
     assert_plain_takeover_words(output.as_str());
-    assert!(env.setup_steps_seen.is_empty());
-    assert_eq!(env.permission_windows, 0);
 }
 
 #[test]
@@ -180,11 +223,23 @@ fn setup_plan_for_older_holds_the_step_the_person_saw() {
     let mut state: SetupState = older_state();
     state.recording = false;
     let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc");
-    let plan = crate::setup_plan::plan_takeover_setup(&state, &folder, offer.clone());
+    let plan = crate::setup_plan::plan_takeover_setup(
+        &state,
+        &folder,
+        offer.clone(),
+        wfwc_rule_core::FileFingerprint {
+            length: 3,
+            hash: 9,
+        },
+    );
     assert_eq!(
         plan.steps[0],
         SetupStep::TakeOverOlder {
-            plan: offer
+            plan: offer,
+            service_fingerprint: wfwc_rule_core::FileFingerprint {
+                length: 3,
+                hash: 9,
+            },
         }
     );
     assert!(plan.steps.contains(&SetupStep::SwitchOnRecording));
@@ -234,14 +289,18 @@ fn without_a_terminal_it_tells_what_yes_would_do_and_changes_nothing() {
 }
 
 #[test]
-fn without_a_terminal_yes_goes_ahead_but_this_build_says_it_cannot_yet() {
+fn without_a_terminal_yes_takes_over_with_plain_lines_and_no_question() {
     let mut env = older_env(sample_plan());
     env.terminal = false;
     let (code, output) = run_words(&mut env, &["rules", "--yes"]);
-    assert_eq!(code, 1, "output: {output}");
-    assert!(collapse(&output).contains("This build cannot take the older wfwc's place yet."));
-    assert!(env.setup_steps_seen.is_empty());
-    assert_eq!(env.permission_windows, 0);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(!output.contains("Type y to"), "no question: {output}");
+    assert!(
+        collapse(&output).contains("The older wfwc has been taken over."),
+        "output: {output}"
+    );
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    assert_eq!(env.permission_windows, 1);
 }
 
 #[test]
@@ -385,9 +444,22 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
             steps: Vec::from([
                 SetupStep::TakeOverOlder {
                     plan: offer.clone(),
+                    service_fingerprint: wfwc_rule_core::FileFingerprint {
+                        length: 3,
+                        hash: 9,
+                    },
                 },
                 SetupStep::PutOnPath {
                     folder: folder.clone(),
+                },
+            ]),
+            resources: Vec::from([
+                crate::confirmed_check::SetupResource::TakeoverPlan,
+                crate::confirmed_check::SetupResource::TakeoverService {
+                    fingerprint: wfwc_rule_core::FileFingerprint {
+                        length: 3,
+                        hash: 9,
+                    },
                 },
             ]),
         };
@@ -407,7 +479,20 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
                     trusted: false,
                     ..offer
                 },
+                service_fingerprint: wfwc_rule_core::FileFingerprint {
+                    length: 3,
+                    hash: 9,
+                },
             }]),
+            resources: Vec::from([
+                crate::confirmed_check::SetupResource::TakeoverPlan,
+                crate::confirmed_check::SetupResource::TakeoverService {
+                    fingerprint: wfwc_rule_core::FileFingerprint {
+                        length: 3,
+                        hash: 9,
+                    },
+                },
+            ]),
         };
     assert!(crate::confirmed_check::validate_elevated_action(&untrusted, &folder).is_some());
 }
@@ -465,4 +550,165 @@ fn the_offer_adds_the_missing_entry_in_installed_apps() {
         collapse(&output).contains("put wfwc in Installed apps in Windows settings"),
         "output: {output}"
     );
+}
+
+/// The raised part starts only the service program whose fingerprint the console read.
+#[test]
+fn unreadable_service_fingerprint_stops_before_the_question() {
+    let mut env = older_env(sample_plan());
+    env.takeover_service_fingerprint =
+        Err("cannot read the service program C:\\Program Files\\wfwc\\wfwc-svc.exe".to_string());
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1, "output: {output}");
+    assert!(
+        collapse(&output).contains("wfwc could not read what the older version has."),
+        "output: {output}"
+    );
+    assert!(!output.contains("Type y to"), "no question: {output}");
+    assert!(env.setup_steps_seen.is_empty());
+}
+
+/// A failed take-over says what failed and how the older version was looked up.
+#[test]
+fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
+    let cases: Vec<(TakeoverFailureReport, &str, &str)> = Vec::from([
+        (
+            TakeoverFailureReport {
+                detail: "moving your rules".to_string(),
+                going_back_failed: false,
+                older: OlderVersionState::RunningAgain,
+            },
+            "The older version is running again.",
+            "Type wfwc to try again.",
+        ),
+        (
+            TakeoverFailureReport {
+                detail: "starting the new background service".to_string(),
+                going_back_failed: false,
+                older: OlderVersionState::NotRunning,
+            },
+            "The older version is not running again.",
+            "wfwc-svc.exe takeover-rollback --yes",
+        ),
+        (
+            TakeoverFailureReport {
+                detail: "moving your rules".to_string(),
+                going_back_failed: true,
+                older: OlderVersionState::NotRunning,
+            },
+            "Putting the older version back failed too.",
+            "Ask an administrator to run wfwc-svc.exe takeover-rollback --yes",
+        ),
+    ]);
+    for (report, state_line, action) in cases {
+        let mut env = older_env(sample_plan()).with_inputs(&["y"]);
+        env.terminal = true;
+        env.setup_outcome = SetupOutcome::TakeoverFailed {
+            report,
+        };
+        let (code, output) = run_words(&mut env, &["rules"]);
+        assert_eq!(code, 1, "output: {output}");
+        assert!(
+            output.contains("Taking over the older wfwc failed."),
+            "{output}"
+        );
+        assert!(output.contains("What failed:"), "{output}");
+        assert!(collapse(&output).contains(state_line), "{output}");
+        assert!(collapse(&output).contains(action), "{output}");
+        assert!(
+            !output.contains("You have not decided anything yet."),
+            "no typed command continues: {output}"
+        );
+    }
+}
+
+/// Refusals from the raised part show their own plain screens and change nothing more.
+#[test]
+fn refused_or_interrupted_takeover_ends_on_its_own_screen() {
+    let cases: Vec<(SetupOutcome, &str)> = Vec::from([
+        (
+            SetupOutcome::TakeoverPlanChanged,
+            "What the older wfwc has changed since you saw it. Run wfwc again.",
+        ),
+        (
+            SetupOutcome::TakeoverServiceChanged,
+            "The wfwc-svc.exe beside wfwc changed before Windows gave permission. Run wfwc again.",
+        ),
+        (
+            SetupOutcome::TakeoverInterrupted,
+            "Taking the older version's place stopped before it finished.",
+        ),
+    ]);
+    for (outcome, expected) in cases {
+        let mut env = older_env(sample_plan()).with_inputs(&["y"]);
+        env.terminal = true;
+        env.setup_outcome = outcome;
+        let (code, output) = run_words(&mut env, &["rules"]);
+        assert_eq!(code, 1, "output: {output}");
+        assert!(collapse(&output).contains(expected), "output: {output}");
+        assert!(
+            !output.contains("You have not decided anything yet."),
+            "typed command stops: {output}"
+        );
+    }
+}
+
+/// The take-over runs first so every other step sees the new service,
+/// and a failure in the take-over leaves the older version restored.
+#[test]
+fn confirmed_takeover_runs_first_before_the_other_setup_steps() {
+    let mut env = older_env(sample_plan()).with_inputs(&["y"]);
+    env.terminal = true;
+    let mut state: SetupState = older_state();
+    state.recording = false;
+    state.on_path = false;
+    state.install_entry_present = false;
+    env.setup_state = Ok(state);
+    env.setup_outcome = SetupOutcome::TakeoverFailed {
+        report: TakeoverFailureReport {
+            detail: "moving your rules".to_string(),
+            going_back_failed: false,
+            older: OlderVersionState::RunningAgain,
+        },
+    };
+    let (code, _output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1);
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    let steps: &Vec<SetupStep> = &env.setup_steps_seen[0];
+    assert!(matches!(steps[0], SetupStep::TakeOverOlder { .. }));
+    assert!(steps.contains(&SetupStep::SwitchOnRecording));
+    assert!(
+        steps
+            .iter()
+            .any(|step| return matches!(step, SetupStep::PutOnPath { .. }))
+    );
+    assert!(steps.contains(&SetupStep::RegisterInstalledApp));
+}
+
+/// The raised part compares every plan fact the person saw before starting.
+#[test]
+fn plan_matches_seen_only_when_every_kept_number_is_the_same() {
+    let offer = OlderTakeover {
+        trusted: true,
+        older: true,
+        half_done: false,
+        problems: Vec::new(),
+        unreadable: Vec::new(),
+        folders: 49,
+        folder_answers: 46,
+        single_programs: 6,
+        programs: 1856,
+        old_rules: 2009,
+        rules_kept: 153,
+    };
+    assert!(crate::takeover_plan::plan_matches_seen(&offer, &offer));
+    let mut changed = offer.clone();
+    changed.folder_answers = 45;
+    assert!(!crate::takeover_plan::plan_matches_seen(&offer, &changed));
+    let mut half = offer.clone();
+    half.half_done = true;
+    assert!(!crate::takeover_plan::plan_matches_seen(&offer, &half));
+    let mut untrusted = offer.clone();
+    untrusted.trusted = false;
+    assert!(!crate::takeover_plan::plan_matches_seen(&offer, &untrusted));
 }

@@ -337,10 +337,15 @@ Old files are renamed with `.older-wfwc` appended and named in `old_files_kept`:
 `watches.json`,
 `policy-backup.json`,
 `logs`,
-`wfwc.exe` and `wfwc-svc.exe`.
+`wfwc.exe`,
+`wfwc-popup.exe` and `wfwc-svc.exe`.
 The new answers and rules live in `service-state.json`,
 the plan is copied to `takeover-report.json`,
 and the journal is `takeover-state.json`.
+The same phase stages and swaps `wfwc-popup.exe` beside `wfwc.exe`,
+tracked by the journal's `installed_popup_binary` flag so a rollback restores both.
+After the files are kept the program folder receives `wfwc.layout` containing `design-g`,
+and a rollback moves that marker aside with the other new files.
 
 `takeover-rollback` stops the new service only after the old program was kept,
 puts back the old rules before removing the new ones,
@@ -361,8 +366,8 @@ A killed rollback resumes on the next `takeover-rollback` or `takeover`.
   an untrusted record and folder without an older version are put aside first.
 - When `takeover-plan` returns `older: true` and `trusted: true`,
   `wfwc` shows its numbers and asks once.
-  The confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw;
-  carrying it out from there is the next piece.
+  The confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw,
+  and `wfwc` runs `takeover --yes --progress json` in the same raised setup run.
 - Roll back with `wfwc-svc.exe takeover-rollback --yes --progress json`,
   ending with `{"what":"rolled_back","count":1,"of":1}`.
 - A plan command example is

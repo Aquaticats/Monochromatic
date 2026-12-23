@@ -1,118 +1,44 @@
 //! What:
-//!     A small file fingerprint taken over one program file's bytes.
+//!     The shared file fingerprint of one program's bytes,
+//!     re-exported from rule-core so the service and the console use one hash.
 //! Why:
-//!     The takeover end checks that the program the service runs is the one it staged,
-//!     not an older program left at the same path.
+//!     The console checks the wfwc-svc.exe fingerprint and takeover checks staged and active programs with it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type FileFingerprint = { length: number; hash: number };
-//! export function fingerprintFile(path: string): FileFingerprint
+//! export { FileFingerprint, fingerprintBytes, fingerprintFile } from 'wfwc-rule-core';
 //! ```
 
 /// What:
-///     `Path` borrows the program file whose bytes are fingerprinted.
+///     `FileFingerprint` is the byte length and 64-bit hash of one program file.
 /// Why:
-///     The fingerprint reads one path without changing it.
+///     Takeover stores it in the journal and compares it at the end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import path from 'node:path';
+/// import { FileFingerprint } from 'wfwc-rule-core';
 /// ```
-use std::path::Path;
-
+pub use wfwc_rule_core::FileFingerprint;
 /// What:
-///     `Deserialize, Serialize` turn the fingerprint into journal JSON and read it back.
+///     `fingerprint_bytes` hashes one byte slice.
 /// Why:
-///     The fingerprint lives in the journal across a killed takeover or restart.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Deserialize, Serialize } from 'serde';
-/// ```
-use serde::{
-    Deserialize,
-    Serialize,
-};
-
-/// What:
-///     `FNV_OFFSET_BASIS` is the starting value of the 64-bit FNV-1a hash.
-/// Why:
-///     One deterministic number identifies a file's bytes without another crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FNV_OFFSET_BASIS = 0xcbf29ce484222325n;
-/// ```
-const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
-/// What:
-///     `FNV_PRIME` is the multiplier of the 64-bit FNV-1a hash.
-/// Why:
-///     The prime mixes every byte into the file fingerprint.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FNV_PRIME = 0x100000001b3n;
-/// ```
-const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
-
-/// What:
-///     `FileFingerprint` holds one file's byte length and 64-bit FNV-1a hash.
-/// Why:
-///     The final takeover check compares the active service program with the staged program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type FileFingerprint = { length: number; hash: number };
-/// ```
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-pub struct FileFingerprint {
-    /// The file's byte length.
-    pub length: u64,
-    /// The 64-bit FNV-1a hash of the file's bytes.
-    pub hash: u64,
-}
-
-/// What:
-///     `fingerprint_bytes` computes the fingerprint of one byte slice.
-/// Why:
-///     File and pure tests share one hash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fingerprintBytes(bytes: Uint8Array): FileFingerprint
-/// ```
-pub fn fingerprint_bytes(bytes: &[u8]) -> FileFingerprint {
-    let mut hash: u64 = FNV_OFFSET_BASIS;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(FNV_PRIME);
-    }
-    return FileFingerprint {
-        length: bytes.len() as u64,
-        hash,
-    };
-}
-
+///     The console and takeover hash the same bytes with one function.
+pub use wfwc_rule_core::fingerprint_bytes;
 /// What:
 ///     `fingerprint_file` reads one file and returns its fingerprint.
 /// Why:
-///     The active service program and the staged program are compared by bytes.
+///     Takeover hashes staged and active program files through one helper.
+pub use wfwc_rule_core::fingerprint_file;
+
+/// What:
+///     `mod tests` declares the sidecar fingerprint control kept beside this re-export.
+/// Why:
+///     The hash is pure and tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fingerprintFile(path: string): FileFingerprint
+/// // `takeover_fingerprint_tests.rs` beside `takeover_fingerprint.rs`.
 /// ```
-pub fn fingerprint_file(path: &Path) -> Result<FileFingerprint, String> {
-    let bytes: Vec<u8> = std::fs::read(path)
-        .map_err(|error| return format!("cannot read {}: {error}", path.display()))?;
-    return Ok(fingerprint_bytes(bytes.as_slice()));
-}
-
-/// What:
-///     `mod tests` declares the sidecar fingerprint controls.
-/// Why:
-///     The hash is pure and tested on Linux.
 #[cfg(test)]
 #[path = "takeover_fingerprint_tests.rs"]
 mod tests;

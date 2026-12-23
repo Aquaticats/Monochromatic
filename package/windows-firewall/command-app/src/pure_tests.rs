@@ -3,11 +3,18 @@
 //! time text,
 //! elevated data and filters.
 
-use wfwc_rule_core::screen::SetupStep;
+use wfwc_rule_core::screen::{
+    OlderTakeover,
+    SetupStep,
+    TakeoverFailureReport,
+    TakeoverResult,
+};
 use wfwc_rule_core::{
     Action,
     Expiry,
+    FileFingerprint,
     Rule,
+    TakeoverProgressLine,
     Target,
     WindowsPath,
 };
@@ -19,6 +26,7 @@ use wfwc_service_messages::{
 use crate::confirmed_check::{
     ElevatedAction,
     ElevatedResult,
+    SetupResource,
     decode_elevated_action,
     decode_elevated_result,
     encode_elevated_action,
@@ -274,6 +282,7 @@ fn simple_other(name: &str) -> OtherRule {
 fn elevated_setup_checks_its_folder_and_step_count() {
     let folder = WindowsPath::new(r"C:\Program Files\wfwc");
     let good = ElevatedAction::Setup {
+        resources: Vec::new(),
         steps: vec![
             SetupStep::PutPrograms {
                 folder: folder.clone(),
@@ -289,12 +298,14 @@ fn elevated_setup_checks_its_folder_and_step_count() {
     };
     assert_eq!(validate_elevated_action(&good, &folder), None);
     let wrong_folder = ElevatedAction::Setup {
+        resources: Vec::new(),
         steps: vec![SetupStep::PutPrograms {
             folder: WindowsPath::new(r"C:\Users\me"),
         }],
     };
     assert!(validate_elevated_action(&wrong_folder, &folder).is_some());
     let too_many = ElevatedAction::Setup {
+        resources: Vec::new(),
         steps: vec![SetupStep::InstallService; 8],
     };
     assert!(validate_elevated_action(&too_many, &folder).is_some());
@@ -312,6 +323,161 @@ fn elevated_setup_checks_its_folder_and_step_count() {
     assert_eq!(validate_elevated_action(&stop, &folder), None);
     let stop_text = encode_elevated_action(&stop).expect("encodes");
     assert_eq!(decode_elevated_action(stop_text.as_str()), Some(stop));
+}
+
+#[test]
+fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
+    let folder = WindowsPath::new(r"C:\Program Files\wfwc");
+    let offer = OlderTakeover {
+        trusted: true,
+        older: true,
+        half_done: false,
+        problems: Vec::new(),
+        unreadable: Vec::new(),
+        folders: 49,
+        folder_answers: 46,
+        single_programs: 6,
+        programs: 1856,
+        old_rules: 2009,
+        rules_kept: 153,
+    };
+    let fingerprint = FileFingerprint {
+        length: 10,
+        hash: 7,
+    };
+    let good = ElevatedAction::Setup {
+        steps: vec![SetupStep::TakeOverOlder {
+            plan: offer.clone(),
+            service_fingerprint: fingerprint.clone(),
+        }],
+        resources: vec![
+            SetupResource::TakeoverPlan,
+            SetupResource::TakeoverService {
+                fingerprint: fingerprint.clone(),
+            },
+        ],
+    };
+    assert_eq!(validate_elevated_action(&good, &folder), None);
+    let missing_resources = ElevatedAction::Setup {
+        steps: vec![SetupStep::TakeOverOlder {
+            plan: offer.clone(),
+            service_fingerprint: fingerprint.clone(),
+        }],
+        resources: Vec::new(),
+    };
+    assert!(validate_elevated_action(&missing_resources, &folder).is_some());
+    let empty_fingerprint = ElevatedAction::Setup {
+        steps: vec![SetupStep::TakeOverOlder {
+            plan: offer.clone(),
+            service_fingerprint: FileFingerprint::default(),
+        }],
+        resources: vec![
+            SetupResource::TakeoverPlan,
+            SetupResource::TakeoverService {
+                fingerprint: FileFingerprint::default(),
+            },
+        ],
+    };
+    assert!(validate_elevated_action(&empty_fingerprint, &folder).is_some());
+    let two_steps = ElevatedAction::Setup {
+        steps: vec![
+            SetupStep::TakeOverOlder {
+                plan: offer.clone(),
+                service_fingerprint: fingerprint.clone(),
+            },
+            SetupStep::TakeOverOlder {
+                plan: offer,
+                service_fingerprint: fingerprint,
+            },
+        ],
+        resources: vec![
+            SetupResource::TakeoverPlan,
+            SetupResource::TakeoverService {
+                fingerprint: FileFingerprint {
+                    length: 10,
+                    hash: 7,
+                },
+            },
+        ],
+    };
+    assert!(validate_elevated_action(&two_steps, &folder).is_some());
+    let progress = ElevatedResult::Progress {
+        line: TakeoverProgressLine {
+            what: "added".to_string(),
+            count: 1200,
+            of: 1906,
+        },
+    };
+    let text = encode_elevated_result(&progress).expect("encodes");
+    assert_eq!(decode_elevated_result(text.as_str()), Some(progress));
+    let heartbeat = ElevatedResult::Heartbeat;
+    assert_eq!(
+        decode_elevated_result(
+            encode_elevated_result(&heartbeat)
+                .expect("encodes")
+                .as_str()
+        ),
+        Some(heartbeat)
+    );
+    let failed = ElevatedResult::Setup {
+        holds: None,
+        error: None,
+        takeover: Some(TakeoverResult::Failed {
+            report: TakeoverFailureReport {
+                detail: "moving your rules".to_string(),
+                going_back_failed: false,
+                older: wfwc_rule_core::screen::OlderVersionState::RunningAgain,
+            },
+        }),
+    };
+    assert_eq!(
+        decode_elevated_result(encode_elevated_result(&failed).expect("encodes").as_str()),
+        Some(failed)
+    );
+    let wrong_service = ElevatedAction::Setup {
+        steps: vec![SetupStep::TakeOverOlder {
+            plan: offer_for_mismatch(),
+            service_fingerprint: FileFingerprint {
+                length: 10,
+                hash: 7,
+            },
+        }],
+        resources: vec![
+            SetupResource::TakeoverPlan,
+            SetupResource::TakeoverService {
+                fingerprint: FileFingerprint {
+                    length: 10,
+                    hash: 8,
+                },
+            },
+        ],
+    };
+    assert!(validate_elevated_action(&wrong_service, &folder).is_some());
+}
+
+/// What:
+///     `offer_for_mismatch` repeats a valid older take-over offer for resource mismatch tests.
+/// Why:
+///     The mismatch case reuses the offer while changing only the checked service bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function offerForMismatch(): OlderTakeover
+/// ```
+fn offer_for_mismatch() -> OlderTakeover {
+    return OlderTakeover {
+        trusted: true,
+        older: true,
+        half_done: false,
+        problems: Vec::new(),
+        unreadable: Vec::new(),
+        folders: 49,
+        folder_answers: 46,
+        single_programs: 6,
+        programs: 1856,
+        old_rules: 2009,
+        rules_kept: 153,
+    };
 }
 
 #[test]

@@ -1,0 +1,498 @@
+//! What:
+//!     The words shown while the older wfwc is taken over and at each way it ends:
+//!     the count that moves on one line,
+//!     the still-working line,
+//!     the done summary and the failure screens.
+//! Why:
+//!     Every word the person reads during the run comes from the one screen place in rule-core.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function takeoverProgressScreen(line: TakeoverProgressLine, rollingBack: boolean): Screen | undefined
+//! export function takeoverDoneScreen(plan: OlderTakeover): Screen
+//! ```
+
+/// What:
+///     `crate::screen::Screen` is the screen value these builders return.
+/// Why:
+///     Each line and end screen is rendered through the shared layout and sanitizing path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Screen } from '../screen.ts';
+/// ```
+use crate::screen::Screen;
+/// What:
+///     `crate::screen::command_values::{ OlderTakeover, SetupStep }` are the plan and step values screens read.
+/// Why:
+///     The done screen reads the plan counts and the setup-step line reads the step's label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OlderTakeover, SetupStep } from './command_values.ts';
+/// ```
+use crate::screen::command_values::{
+    OlderTakeover,
+    SetupStep,
+};
+/// What:
+///     `crate::screen::layout::Line` builds one logical screen line from spans.
+/// Why:
+///     Progress lines and outcome sentences wrap like every other screen line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Line } from './layout.ts';
+/// ```
+use crate::screen::layout::Line;
+/// What:
+///     `crate::screen::run_values::{ OlderVersionState, TakeoverFailureReport }` are the failure facts screens read.
+/// Why:
+///     The failure screen names what failed and how the older version stands from these plain values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OlderVersionState, TakeoverFailureReport } from './run_values.ts';
+/// ```
+use crate::screen::run_values::{
+    OlderVersionState,
+    TakeoverFailureReport,
+};
+/// What:
+///     `crate::screen::setup_screens::setup_step_label` writes one setup step in the person's words.
+/// Why:
+///     A setup step beside the take-over is named with the same words the offer used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { setupStepLabel } from './setup_screens.ts';
+/// ```
+use crate::screen::setup_screens::setup_step_label;
+/// What:
+///     `crate::screen::text::{ format_plural, sanitize_external }` speak counts and escape outside text.
+/// Why:
+///     The done screen counts folders and rules in speech and failure details stay on their line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatPlural, sanitizeExternal } from './text.ts';
+/// ```
+use crate::screen::text::{
+    format_plural,
+    sanitize_external,
+};
+/// What:
+///     `crate::takeover_progress::TakeoverProgressLine` is one JSON progress object the service printed.
+/// Why:
+///     Each screen reads the what word and the count and total from this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverProgressLine } from '../takeover_progress.ts';
+/// ```
+use crate::takeover_progress::TakeoverProgressLine;
+
+/// What:
+///     `takeover_starting_screen` says the console is waiting for the take-over to begin.
+/// Why:
+///     Before the service prints its first progress line the person still sees a line saying what happens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverStartingScreen(): Screen
+/// ```
+pub fn takeover_starting_screen() -> Screen {
+    // `Line::plain` holds the starting sentence that fits on one line.
+    let lines: Vec<Line> = Vec::from([Line::plain("  Taking the older version's place ...")]);
+    // `Screen::new` wraps the line without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_progress_text` gives the person's words for one progress line,
+///     without the indentation or wrapping.
+/// Why:
+///     The in-place line and its still-working variant share one wording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverProgressText(line: TakeoverProgressLine, rollingBack: boolean): string | undefined
+/// ```
+fn takeover_progress_text(
+    line: &TakeoverProgressLine,
+    rolling_back: bool,
+) -> Option<String> {
+    // `match` turns each service word and the rollback side into one sentence.
+    let text: String = match line.what.as_str() {
+        "prepared" => format!("Getting ready to take over: {} of {}", line.count, line.of),
+        "staged" => format!("Getting the new files ready: {} of {}", line.count, line.of),
+        "stopped" => format!("Pausing the older version: {} of {}", line.count, line.of),
+        "rules_applied" => format!("Putting your rules in place: {} of {}", line.count, line.of),
+        "binaries_swapped" => {
+            format!(
+                "Putting the new programs in place: {} of {}",
+                line.count, line.of
+            )
+        }
+        "service_configured" => {
+            format!("Setting up the new service: {} of {}", line.count, line.of)
+        }
+        "files_kept" => format!("Keeping the older files: {} of {}", line.count, line.of),
+        "done" => format!("Finishing the take-over: {} of {}", line.count, line.of),
+        "adding" | "added" => {
+            if rolling_back {
+                format!("Putting your old rules back: {} of {}", line.count, line.of)
+            } else {
+                format!("Moving your rules: {} of {}", line.count, line.of)
+            }
+        }
+        "removing" | "removed" => {
+            if rolling_back {
+                format!("Taking back the new rules: {} of {}", line.count, line.of)
+            } else {
+                format!("Taking away the old rules: {} of {}", line.count, line.of)
+            }
+        }
+        "rolling_back" => format!(
+            "Putting the older version back: {} of {}",
+            line.count, line.of
+        ),
+        "rolled_back" => format!("The older version is back: {} of {}", line.count, line.of),
+        "declined" => format!("Nothing was changed: {} of {}", line.count, line.of),
+        _ => {
+            // `None` says this service word has no words for a person in this build.
+            return None;
+        }
+    };
+    // `Some(text)` hands the sentence to the screen or heartbeat builder.
+    return Some(text);
+}
+
+/// What:
+///     `takeover_progress_screen` builds the one updating line for one progress event.
+/// Why:
+///     The console writes it in place so the count moves on without filling the terminal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverProgressScreen(line: TakeoverProgressLine, rollingBack: boolean): Screen | undefined {
+///   const text = takeoverProgressText(line, rollingBack);
+///   return text === undefined ? undefined : oneLineScreen('  ' + text);
+/// }
+/// ```
+pub fn takeover_progress_screen(
+    line: &TakeoverProgressLine,
+    rolling_back: bool,
+) -> Option<Screen> {
+    // What:
+    //     `takeover_progress_text(...)?` gives the text or returns `None` from this function at once.
+    //     `?` on an `Option` is Rust's early return for an absent value.
+    // Why:
+    //     A service word with no screen wording produces no progress screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = takeoverProgressText(line, rollingBack);
+    // if (text === undefined) return undefined;
+    // ```
+    let text: String = takeover_progress_text(line, rolling_back)?;
+    // `format!` indents the line the way every progress screen is indented.
+    let indented: String = format!("  {text}");
+    // `Vec::from([Line::plain(...)])` makes the single-line screen.
+    let lines: Vec<Line> = Vec::from([Line::plain(indented.as_str())]);
+    // `Some(Screen::new(...))` wraps the result as a present screen.
+    return Some(Screen::new(lines, None));
+}
+
+/// What:
+///     `takeover_still_working_screen` builds the line shown when no new progress arrived for a while.
+/// Why:
+///     The screen never stands still for more than a few seconds without saying what is being done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverStillWorkingScreen(last: TakeoverProgressLine | undefined, rollingBack: boolean): Screen
+/// ```
+pub fn takeover_still_working_screen(
+    last: Option<&TakeoverProgressLine>,
+    rolling_back: bool,
+) -> Screen {
+    // `match` repeats the last line with a reminder, or says it is still starting before any line.
+    let text: String = match last {
+        Some(line) => match takeover_progress_text(line, rolling_back) {
+            Some(found) => format!("{found} (still working)"),
+            None => "Still taking the older version's place ...".to_string(),
+        },
+        None => "Still taking the older version's place ...".to_string(),
+    };
+    // `format!` indents the still-working line like every progress line.
+    let indented: String = format!("  {text}");
+    // `Vec::from` builds the one-line screen from the indented text.
+    let lines: Vec<Line> = Vec::from([Line::plain(indented.as_str())]);
+    // `Screen::new` wraps the lines without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `setup_step_progress_screen` says which setup step beside the take-over runs now.
+/// Why:
+///     Other setup steps also get a line so a quiet wait there still says what is being done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupStepProgressScreen(step: SetupStep, position: number, total: number): Screen {
+///   const label = setupStepLabel(step);
+///   return oneLineScreen(`  Setting up: ${position} of ${total}: ${label}`);
+/// }
+/// ```
+pub fn setup_step_progress_screen(
+    step: &SetupStep,
+    position: usize,
+    total: usize,
+) -> Screen {
+    // `setup_step_label` gives the step the same plain words the offer listed.
+    let label: String = setup_step_label(step);
+    // `format!` joins the count and the step label into one updating line.
+    let text: String = format!("  Setting up: {position} of {total}: {label}");
+    // `Vec::from` builds the one-line screen from that text.
+    let lines: Vec<Line> = Vec::from([Line::plain(text.as_str())]);
+    // `Screen::new` wraps the line without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_failure_phrase` names in the person's words the step whose progress line came last.
+/// Why:
+///     A failed run reports what failed using the service's machine words without showing them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverFailurePhrase(last: TakeoverProgressLine | undefined): string
+/// ```
+pub fn takeover_failure_phrase(last: Option<&TakeoverProgressLine>) -> String {
+    // `match` picks the person's phrase for the last progress word or a safe general one.
+    let phrase: &str = match last.map(|line| return line.what.as_str()) {
+        Some("prepared") => "getting everything ready",
+        Some("staged") => "copying the new programs beside the old ones",
+        Some("stopped") => "stopping the older wfwc",
+        Some("rules_applied") | Some("adding") | Some("added") => "moving your rules",
+        Some("removing") | Some("removed") => "taking away the old rules",
+        Some("binaries_swapped") => "putting the new programs in place",
+        Some("service_configured") => "setting up the new background service",
+        Some("files_kept") => "starting the new background service",
+        Some("done") => "finishing the take-over",
+        Some("rolling_back") | Some("rolled_back") => "putting the older version back",
+        _ => "taking the older version's place",
+    };
+    // `to_string` gives the static phrase as an owned value for the failure report.
+    return phrase.to_string();
+}
+
+/// What:
+///     `takeover_reading_service_program_phrase` names checking the new service program before starting.
+/// Why:
+///     A failure before the take-over starts says what failed in words rule-core owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverReadingServiceProgramPhrase(): string
+/// ```
+pub fn takeover_reading_service_program_phrase() -> String {
+    // `to_string` turns the plain phrase into the owned detail the report carries.
+    return "checking the new service program".to_string();
+}
+
+/// What:
+///     `takeover_reading_plan_phrase` names reading the take-over plan again before starting.
+/// Why:
+///     A plan read failure says what failed in words rule-core owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverReadingPlanPhrase(): string
+/// ```
+pub fn takeover_reading_plan_phrase() -> String {
+    // `to_string` turns the plain phrase into the owned detail the report carries.
+    return "reading the take-over plan again".to_string();
+}
+
+/// What:
+///     `takeover_unfinished_phrase` names the last step when the service stopped without an outcome.
+/// Why:
+///     A child that ended without saying done still gets a plain failure sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverUnfinishedPhrase(): string
+/// ```
+pub fn takeover_unfinished_phrase() -> String {
+    // `to_string` turns the plain phrase into the owned detail the report carries.
+    return "finishing the take-over".to_string();
+}
+
+/// What:
+///     `takeover_rolled_back_detail` says a take-over cut off earlier was put back instead of going on.
+/// Why:
+///     The failure screen says what failed in the person's words without raw service text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverRolledBackDetail(): string
+/// ```
+pub fn takeover_rolled_back_detail() -> String {
+    // `to_string` turns the plain phrase into the owned detail the report carries.
+    return "the take-over that was cut off was put back before starting again".to_string();
+}
+
+/// What:
+///     `takeover_done_screen` says at the end what was kept,
+///     what was left alone and what the person can type now.
+/// Why:
+///     The person knows what the take-over did and what works next without reading the offer again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverDoneScreen(plan: OlderTakeover): Screen
+/// ```
+pub fn takeover_done_screen(plan: &OlderTakeover) -> Screen {
+    // `format_plural` speaks the kept folder count and its noun.
+    let folders: String = format_plural(plan.folder_answers, "folder", "folders");
+    // `format_plural` speaks the kept single-program count and its noun.
+    let programs: String = format_plural(plan.single_programs, "program", "programs");
+    // `format_plural` speaks the count of rules left as they were.
+    let rules: String = format_plural(plan.rules_kept, "rule", "rules");
+    // `Vec::from` holds the end screen lines in reading order.
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  The older wfwc has been taken over."),
+        Line::empty(),
+        Line::plain(&format!(
+            "  Kept what you decided:  {folders} and {programs}."
+        )),
+        Line::plain(&format!(
+            "  Left alone:             {rules} it cannot take over, as they were."
+        )),
+        Line::empty(),
+        Line::plain("  Type wfwc to see what was stopped today."),
+        Line::plain("  Type wfwc doctor to check everything works."),
+    ]);
+    // `Screen::new` wraps the lines without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_run_failed_screen` says what failed,
+///     whether the older version was looked up running again,
+///     and what to do when going back failed too.
+/// Why:
+///     A failed take-over never claims the older version came back unless the lookup found it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverRunFailedScreen(report: TakeoverFailureReport): Screen
+/// ```
+pub fn takeover_run_failed_screen(report: &TakeoverFailureReport) -> Screen {
+    // `sanitize_external` keeps outside error text from changing the screen's lines.
+    let detail: String = sanitize_external(report.detail.as_str());
+    // `Vec::from` starts with the failure heading and what failed.
+    let mut lines: Vec<Line> = Vec::from([
+        Line::plain("  Taking over the older wfwc failed."),
+        Line::plain(&format!("  What failed: {detail}")),
+    ]);
+    if report.going_back_failed {
+        lines.push(Line::plain("  Putting the older version back failed too."));
+    }
+    // `match` writes the honest state the lookup found for the older version.
+    match report.older {
+        OlderVersionState::RunningAgain => {
+            lines.push(Line::plain("  The older version is running again."));
+        }
+        OlderVersionState::NotRunning => {
+            lines.push(Line::plain("  The older version is not running again."));
+        }
+        OlderVersionState::AnotherProgram => {
+            lines.push(Line::plain(
+                "  The service is running another program, not the older version.",
+            ));
+        }
+        OlderVersionState::CouldNotCheck => {
+            lines.push(Line::plain(
+                "  wfwc could not check whether the older version is running again.",
+            ));
+        }
+    }
+    if report.going_back_failed {
+        lines.push(Line::plain(
+            "  Ask an administrator to run wfwc-svc.exe takeover-rollback --yes in an administrator terminal, then type wfwc again.",
+        ));
+    } else if report.older == OlderVersionState::RunningAgain {
+        lines.push(Line::plain("  Type wfwc to try again."));
+    } else {
+        lines.push(Line::plain(
+            "  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe takeover-rollback --yes.",
+        ));
+    }
+    // `Screen::new` wraps the lines without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_plan_changed_screen` refuses when `takeover-plan` no longer matches what the person saw.
+/// Why:
+///     The raised part compares the plan again before changing anything and says so plainly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPlanChangedScreen(): Screen
+/// ```
+pub fn takeover_plan_changed_screen() -> Screen {
+    // `Vec::from` holds the refusal lines.
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  wfwc will not take over the older version."),
+        Line::plain("  The older wfwc has changed since you saw it. Run wfwc again."),
+        Line::plain("  Nothing was changed."),
+    ]);
+    // `Screen::new` wraps the refusal without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_service_changed_screen` refuses when the service program changed before running.
+/// Why:
+///     The raised part runs only the wfwc-svc.exe whose fingerprint the console sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverServiceChangedScreen(): Screen
+/// ```
+pub fn takeover_service_changed_screen() -> Screen {
+    // `Vec::from` holds the refusal lines.
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  wfwc will not take over the older version."),
+        Line::plain(
+            "  The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again.",
+        ),
+        Line::plain("  Nothing was changed."),
+    ]);
+    // `Screen::new` wraps the refusal without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_interrupted_screen` says the run stopped before finishing and the next wfwc goes on.
+/// Why:
+///     A closed terminal,
+///     Ctrl+C or a raised part that ended must leave the person knowing the next run takes it up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverInterruptedScreen(): Screen
+/// ```
+pub fn takeover_interrupted_screen() -> Screen {
+    // `Vec::from` holds the interruption lines.
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  Taking the older version's place stopped before it finished."),
+        Line::plain("  Type wfwc to go on; it will say the take-over is half done."),
+    ]);
+    // `Screen::new` wraps the lines without a question.
+    return Screen::new(lines, None);
+}

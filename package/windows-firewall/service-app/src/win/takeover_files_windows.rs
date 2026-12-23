@@ -45,6 +45,7 @@ use crate::takeover_files::{
     OLD_LOGS_FOLDER,
     OLD_POLICY_BACKUP_FILE,
     OLD_WATCHES_FILE,
+    POPUP_PROGRAM_FILE,
     SERVICE_PROGRAM_FILE,
     kept_older_name,
 };
@@ -143,18 +144,36 @@ fn copy_synced(
 }
 
 /// What:
+///     `StagedBinaries` says which optional new programs were copied beside the old ones.
+///     Its sibling is a bare boolean,
+///     which could not tell the command and popup apart.
+/// Why:
+///     Swap and rollback know whether a new command and popup were staged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StagedBinaries = { installed_command: boolean; installed_popup: boolean };
+/// ```
+pub(crate) struct StagedBinaries {
+    /// Whether the new `wfwc.exe` was copied.
+    pub installed_command: bool,
+    /// Whether the new `wfwc-popup.exe` was copied.
+    pub installed_popup: bool,
+}
+
+/// What:
 ///     `stage_new_binaries` copies the new programs beside the old ones with `.new` names.
 /// Why:
 ///     Old service keeps running until the new programs and state are ready.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stageNewBinaries(sourceFolder: string, programFolder: string): boolean
+/// function stageNewBinaries(sourceFolder: string, programFolder: string): StagedBinaries
 /// ```
 pub(crate) fn stage_new_binaries(
     source_folder: &Path,
     program_folder: &Path,
-) -> Result<bool, String> {
+) -> Result<StagedBinaries, String> {
     let source_service: PathBuf = source_folder.join(SERVICE_PROGRAM_FILE);
     let target_service: PathBuf = program_folder.join(format!("{SERVICE_PROGRAM_FILE}.new"));
     if !source_service.is_file() {
@@ -166,11 +185,23 @@ pub(crate) fn stage_new_binaries(
     copy_synced(source_service.as_path(), target_service.as_path())?;
     let source_command: PathBuf = source_folder.join(COMMAND_PROGRAM_FILE);
     let target_command: PathBuf = program_folder.join(format!("{COMMAND_PROGRAM_FILE}.new"));
-    if source_command.is_file() {
+    let installed_command: bool = source_command.is_file();
+    if installed_command {
         copy_synced(source_command.as_path(), target_command.as_path())?;
-        return Ok(true);
     }
-    return Ok(false);
+    let source_popup: PathBuf = source_folder.join(POPUP_PROGRAM_FILE);
+    let target_popup: PathBuf = program_folder.join(format!("{POPUP_PROGRAM_FILE}.new"));
+    if !source_popup.is_file() {
+        return Err(format!(
+            "the new popup program {} is missing",
+            source_popup.display()
+        ));
+    }
+    copy_synced(source_popup.as_path(), target_popup.as_path())?;
+    return Ok(StagedBinaries {
+        installed_command,
+        installed_popup: true,
+    });
 }
 
 /// What:
@@ -236,9 +267,47 @@ fn swap_one_binary(
 pub(crate) fn swap_binaries(
     program_folder: &Path,
     installed_command: bool,
+    installed_popup: bool,
 ) -> Result<(), String> {
     swap_one_binary(program_folder, SERVICE_PROGRAM_FILE, true)?;
-    return swap_one_binary(program_folder, COMMAND_PROGRAM_FILE, installed_command);
+    swap_one_binary(program_folder, COMMAND_PROGRAM_FILE, installed_command)?;
+    return swap_one_binary(program_folder, POPUP_PROGRAM_FILE, installed_popup);
+}
+
+/// What:
+///     `write_layout_marker` writes this build's install marker into the program folder.
+/// Why:
+///     The next setup must recognize the taken-over folder as this build rather than an older version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeLayoutMarker(programFolder: string): void
+/// ```
+pub(crate) fn write_layout_marker(program_folder: &Path) -> Result<(), String> {
+    let marker: PathBuf = program_folder.join(wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE);
+    std::fs::write(marker.as_path(), wfwc_rule_core::INSTALL_LAYOUT_MARKER_TEXT).map_err(
+        |error| {
+            return format!(
+                "cannot write the setup marker {}: {error}",
+                marker.display()
+            );
+        },
+    )?;
+    return Ok(());
+}
+
+/// What:
+///     `move_layout_marker_aside` moves the install marker aside during rollback.
+/// Why:
+///     An older version must not look like this build after going back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveLayoutMarkerAside(programFolder: string): void
+/// ```
+fn move_layout_marker_aside(program_folder: &Path) -> Result<(), String> {
+    let marker: PathBuf = program_folder.join(wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE);
+    return move_aside(marker.as_path());
 }
 
 /// What:
@@ -338,9 +407,12 @@ fn restore_one_binary(
 pub(crate) fn restore_binaries(
     program_folder: &Path,
     had_new_command: bool,
+    had_new_popup: bool,
 ) -> Result<(), String> {
     restore_one_binary(program_folder, SERVICE_PROGRAM_FILE, true)?;
-    return restore_one_binary(program_folder, COMMAND_PROGRAM_FILE, had_new_command);
+    restore_one_binary(program_folder, COMMAND_PROGRAM_FILE, had_new_command)?;
+    restore_one_binary(program_folder, POPUP_PROGRAM_FILE, had_new_popup)?;
+    return move_layout_marker_aside(program_folder);
 }
 
 /// What:

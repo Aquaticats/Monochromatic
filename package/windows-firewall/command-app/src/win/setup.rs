@@ -94,7 +94,7 @@ use wfwc_windows_access::refused_connections_recorded;
 /// ```ts
 /// const MARKER_FILE = 'wfwc.layout';
 /// ```
-pub(super) const MARKER_FILE: &str = "wfwc.layout";
+pub(super) const MARKER_FILE: &str = wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE;
 /// What:
 ///     `MARKER_TEXT` identifies this design G command build's install.
 /// Why:
@@ -104,7 +104,7 @@ pub(super) const MARKER_FILE: &str = "wfwc.layout";
 /// ```ts
 /// const MARKER_TEXT = 'design-g';
 /// ```
-pub(super) const MARKER_TEXT: &str = "design-g";
+pub(super) const MARKER_TEXT: &str = wfwc_rule_core::INSTALL_LAYOUT_MARKER_TEXT;
 
 /// What:
 ///     `install_folder` returns the fixed folder under Program Files.
@@ -257,6 +257,25 @@ fn service_recording_flag() -> bool {
 }
 
 /// What:
+///     `takeover_is_unfinished` reads the service plan to see an interrupted take-over.
+/// Why:
+///     A marker written before an interruption must not hide that the offer has to go on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverIsUnfinished(): boolean {
+///   const plan = takeoverPlan();
+///   return plan.unfinished || plan.error?.includes('rollback is in progress');
+/// }
+/// ```
+fn takeover_is_unfinished() -> bool {
+    return match crate::win::takeover_plan_command::read_takeover_plan() {
+        Ok(plan) => plan.unfinished,
+        Err(message) => message.to_lowercase().contains("rollback is in progress"),
+    };
+}
+
+/// What:
 ///     `inspect_setup` observes the five setup items and any older version.
 /// Why:
 ///     The pure planner turns these facts into the steps to repair.
@@ -273,7 +292,9 @@ pub fn inspect_setup() -> Result<SetupState, String> {
     let any_file: bool = folder.join("wfwc.exe").exists()
         || folder.join("wfwc-svc.exe").exists()
         || folder.join("wfwc-popup.exe").exists();
-    let older: bool = !marker_ok && (any_file || probe.installed);
+    // `unfinished_takeover` keeps the half-done offer even after the marker was written.
+    let unfinished_takeover: bool = marker_ok && takeover_is_unfinished();
+    let older: bool = unfinished_takeover || (!marker_ok && (any_file || probe.installed));
     let on_path_older: bool = setup_registry::read_machine_path()
         .map(|(value, _)| return path_has_folder(value.as_str()))
         .unwrap_or(false);

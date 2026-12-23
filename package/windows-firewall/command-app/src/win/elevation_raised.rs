@@ -35,6 +35,20 @@ use crate::environment::{
     ConfirmedChange,
 };
 /// What:
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the worker's progress and failures.
+/// Why:
+///     The setup worker forwards progress and maps failure endings for the console.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
+/// ```
+use crate::setup_run::{
+    SetupProgressEvent,
+    SetupRunFailure,
+    takeover_result_from_failure,
+};
+/// What:
 ///     `crate::uninstall_types::UninstallOutcome` is what the Windows removal returned.
 /// Why:
 ///     The raised copy reports the removal summary or failure as structured data.
@@ -55,10 +69,44 @@ use crate::win::elevation_pipe::open_client_pipe;
 ///     Both sides exchange framed messages over this one stream.
 use crate::win::elevation_pipe_io::PipeStream;
 /// What:
+///     `std::sync::mpsc::{ Receiver, RecvTimeoutError, channel }` carries worker progress and results.
+/// Why:
+///     The raised main loop must keep sending heartbeats while the worker waits on the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: MessageChannel / queues.
+/// ```
+use std::sync::mpsc::{
+    Receiver,
+    RecvTimeoutError,
+    channel,
+};
+/// What:
+///     `std::time::Duration` sets how long the raised part waits before a heartbeat.
+/// Why:
+///     The progress line must never stand still for more than a few seconds without saying what is being done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Date.now() differences in milliseconds.
+/// ```
+use std::time::Duration;
+/// What:
 ///     `wfwc_rule_core::WindowsPath` is this crate's case-insensitive Windows path text.
 /// Why:
 ///     Validation checks setup steps against the fixed install folder.
 use wfwc_rule_core::WindowsPath;
+/// What:
+///     `wfwc_rule_core::screen::TakeoverResult` is the raised part's take-over ending value.
+/// Why:
+///     The worker sends an interrupted ending when it ends without a result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverResult } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::TakeoverResult;
 /// What:
 ///     `wfwc_service_messages::{ read_frame, write_frame }` are the shared framed message helpers.
 /// Why:
@@ -67,6 +115,42 @@ use wfwc_service_messages::{
     read_frame,
     write_frame,
 };
+
+/// What:
+///     `HEARTBEAT_SECONDS` is how long the raised part waits without a progress event before sending one.
+/// Why:
+///     The owner asked the line never to stand still for more than a few seconds without saying what is being done,
+///     and every measured service phase between rule events takes well under this wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HEARTBEAT_SECONDS = 2;
+/// ```
+const HEARTBEAT_SECONDS: u64 = 2;
+
+/// What:
+///     `WorkerMessage` is what the setup worker sends back to the raised main loop.
+///     Its sibling is a direct `ElevatedResult`,
+///     which would leave the main loop blocked while the worker runs.
+/// Why:
+///     The main loop can then send a heartbeat every `HEARTBEAT_SECONDS` while waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WorkerMessage = { kind: 'event'; event: SetupProgressEvent } | { kind: 'done'; result: ElevatedResult };
+/// ```
+enum WorkerMessage {
+    /// One progress event to forward to the console.
+    Event(
+        /// The event the worker reported.
+        SetupProgressEvent,
+    ),
+    /// The final setup result the worker produced.
+    Done(
+        /// The result frame to send to the console.
+        ElevatedResult,
+    ),
+}
 
 /// What:
 ///     `run_elevated_file` connects to the console's pipe,
@@ -120,16 +204,11 @@ pub fn run_elevated_file(
             }
             ElevatedAction::Setup {
                 steps,
+                ..
             } => {
-                let result: ElevatedResult = setup_result(steps.as_slice());
-                write_result(&mut stream, &result);
-                if matches!(
-                    result,
-                    ElevatedResult::Setup {
-                        error: Some(_),
-                        ..
-                    }
-                ) {
+                // `run_setup_worker` starts the worker and drives its progress and heartbeat frames.
+                let keep_open: bool = run_setup_worker(&mut stream, steps.as_slice());
+                if !keep_open {
                     return 0;
                 }
             }
@@ -149,26 +228,167 @@ pub fn run_elevated_file(
 }
 
 /// What:
-///     `setup_result` performs the confirmed setup steps and wraps what they reported.
+///     `run_setup_worker` runs one setup in a worker thread while forwarding progress and heartbeats.
 /// Why:
-///     The console reads what holds or the plain setup error.
+///     The main loop must stay able to write heartbeats and notice a closed console while the service works.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function setupResult(steps: SetupStep[]): ElevatedResult
+/// function runSetupWorker(stream: PipeStream, steps: SetupStep[]): boolean {
+///   const channel = new MessageChannel();
+///   startWorker(() => post(done(send(toSetupResult(steps)))));
+///   let succeeded = false;
+///   while (true) {
+///     const msg = receiveTimeout(2s);
+///     if (!msg) { if (!write(stream, heartbeat)) return false; continue; }
+///     if (msg.kind === 'event') { if (!write(stream, frame(msg.event))) return false; continue; }
+///     succeeded = msg.result.kind === 'setup' && msg.result.holds !== null;
+///     write(stream, msg.result); break;
+///   }
+///   return succeeded;
+/// }
 /// ```
-fn setup_result(steps: &[wfwc_rule_core::screen::SetupStep]) -> ElevatedResult {
-    let outcome: Result<wfwc_rule_core::screen::SetupHolds, String> =
-        crate::win::setup::perform_setup_steps(steps);
-    // `match` wraps the setup holds or its error as a setup result.
+fn run_setup_worker(
+    stream: &mut PipeStream,
+    steps: &[wfwc_rule_core::screen::SetupStep],
+) -> bool {
+    // `channel()` makes the queue from the worker thread to this main loop.
+    let (sender, receiver): (
+        std::sync::mpsc::Sender<WorkerMessage>,
+        Receiver<WorkerMessage>,
+    ) = channel();
+    // `steps.to_vec()` gives the worker its own steps that outlive this call.
+    let owned_steps: Vec<wfwc_rule_core::screen::SetupStep> = steps.to_vec();
+    // `spawn` starts the worker thread without panicking on failure.
+    let spawned = std::thread::Builder::new()
+        .name("wfwc-setup".to_string())
+        .spawn(move || {
+            // `progress` sends each setup event to the waiting main loop.
+            let mut progress = |event: SetupProgressEvent| {
+                let _ = sender.send(WorkerMessage::Event(event));
+            };
+            // `setup_result` runs the steps and wraps their ending.
+            let result: ElevatedResult = setup_result(&owned_steps, &mut progress);
+            let _ = sender.send(WorkerMessage::Done(result));
+        });
+    if spawned.is_err() {
+        // `Setup` with a plain error says setup could not start a worker thread.
+        let result: ElevatedResult = ElevatedResult::Setup {
+            holds: None,
+            error: Some("cannot start setup work".to_string()),
+            takeover: None,
+        };
+        let _ = write_result(stream, &result);
+        return false;
+    }
+    // `Heartbeat` as the first frame shows the starting line in the console at once.
+    if !write_result(stream, &ElevatedResult::Heartbeat) {
+        return false;
+    }
+    // `succeeded` says whether the raised part stays waiting for the next confirmed change.
+    let succeeded: bool = loop {
+        // `recv_timeout` waits for one worker message or the heartbeat interval.
+        match receiver.recv_timeout(Duration::from_secs(HEARTBEAT_SECONDS)) {
+            Ok(WorkerMessage::Event(event)) => {
+                // `progress_frame` turns the event into the pipe frame the console reads.
+                let frame: ElevatedResult = progress_frame(event);
+                if !write_result(stream, &frame) {
+                    return false;
+                }
+            }
+            Ok(WorkerMessage::Done(result)) => {
+                // `matches!` keeps the session open only when setup reported holds.
+                let keep_open: bool = matches!(
+                    result,
+                    ElevatedResult::Setup {
+                        holds: Some(_),
+                        ..
+                    }
+                );
+                let _ = write_result(stream, &result);
+                break keep_open;
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                // `Heartbeat` says the progress line is still working after a quiet wait.
+                if !write_result(stream, &ElevatedResult::Heartbeat) {
+                    return false;
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                // `Interrupted` says the worker ended without sending its final result.
+                let result: ElevatedResult = ElevatedResult::Setup {
+                    holds: None,
+                    error: None,
+                    takeover: Some(TakeoverResult::Interrupted),
+                };
+                let _ = write_result(stream, &result);
+                return false;
+            }
+        }
+    };
+    return succeeded;
+}
+
+/// What:
+///     `progress_frame` turns one setup progress event into its pipe frame value.
+/// Why:
+///     The console reads one typed frame kind per event and paints it through the same view.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function progressFrame(event: SetupProgressEvent): ElevatedResult { ... }
+/// ```
+fn progress_frame(event: SetupProgressEvent) -> ElevatedResult {
+    // `match` maps the two event kinds to their matching raised result frames.
+    return match event {
+        SetupProgressEvent::TakeoverLine(line) => ElevatedResult::Progress {
+            line,
+        },
+        SetupProgressEvent::SetupStep {
+            step,
+            position,
+            total,
+        } => ElevatedResult::SetupStepProgress {
+            step,
+            position,
+            total,
+        },
+    };
+}
+
+/// What:
+///     `setup_result` performs the confirmed setup steps and wraps what they reported.
+/// Why:
+///     The console reads what holds,
+///     a setup error,
+///     or how the take-over ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupResult(steps: SetupStep[], progress: (event: SetupProgressEvent) => void): ElevatedResult
+/// ```
+fn setup_result(
+    steps: &[wfwc_rule_core::screen::SetupStep],
+    progress: &mut dyn FnMut(SetupProgressEvent),
+) -> ElevatedResult {
+    // `perform_setup_steps` runs the steps and reports progress through the callback.
+    let outcome = crate::win::setup::perform_setup_steps(steps, progress);
+    // `match` wraps the setup holds, error or take-over ending as a setup result.
     return match outcome {
         Ok(holds) => ElevatedResult::Setup {
             holds: Some(holds),
             error: None,
+            takeover: None,
         },
-        Err(message) => ElevatedResult::Setup {
+        Err(SetupRunFailure::Message(message)) => ElevatedResult::Setup {
             holds: None,
             error: Some(message),
+            takeover: None,
+        },
+        Err(SetupRunFailure::Takeover(failure)) => ElevatedResult::Setup {
+            holds: None,
+            error: None,
+            takeover: Some(takeover_result_from_failure(failure)),
         },
     };
 }
@@ -226,20 +446,25 @@ fn uninstall_result(keep_decisions: bool) -> ElevatedResult {
 }
 
 /// What:
-///     `write_result` sends one framed result message to the console.
+///     `write_result` sends one framed result message to the console and says whether it went.
 /// Why:
-///     The console reads the raised answer from the same pipe.
+///     A closed console pipe tells the raised part to stop the child and end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeResult(stream: PipeStream, result: ElevatedResult): void
+/// function writeResult(stream: PipeStream, result: ElevatedResult): boolean
 /// ```
 fn write_result(
     stream: &mut PipeStream,
     result: &ElevatedResult,
-) {
-    let text: String = encode_elevated_result(result).unwrap_or_default();
-    let _ = write_frame(stream, text.as_bytes());
+) -> bool {
+    // `match` encodes the frame or reports failure without panicking.
+    let text: String = match encode_elevated_result(result) {
+        Ok(value) => value,
+        Err(_) => return false,
+    };
+    // `write_frame` sends the frame and reports whether the console pipe still works.
+    return write_frame(stream, text.as_bytes()).is_ok();
 }
 
 /// What:
@@ -260,6 +485,6 @@ fn refuse(
             reason: reason.to_string(),
         },
     };
-    write_result(stream, &result);
+    let _ = write_result(stream, &result);
     return 0;
 }

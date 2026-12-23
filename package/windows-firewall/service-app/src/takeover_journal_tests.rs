@@ -89,6 +89,7 @@ fn sample_journal(phase: TakeoverPhase) -> TakeoverJournal {
             failure_actions_on_non_crash_failures: true,
         },
         installed_command_binary: true,
+        installed_popup_binary: true,
         new_service_fingerprint: FileFingerprint {
             length: 10,
             hash: 7,

@@ -146,9 +146,11 @@ use crate::win::takeover_acl::{
 /// import { keep_old_data_files, stage_new_binaries, swap_binaries } from 'crate::win::takeover_files_windows';
 /// ```
 use crate::win::takeover_files_windows::{
+    StagedBinaries,
     keep_old_data_files,
     stage_new_binaries,
     swap_binaries,
+    write_layout_marker,
 };
 /// What:
 ///     `rollback_journal` restore the older version from the journal.
@@ -357,11 +359,13 @@ fn resume_forward(
             TakeoverPhase::Prepared => {
                 write_prepared_files(journal)?;
                 let target: PathBuf = PathBuf::from(journal.program_folder.as_str());
-                let installed: bool = stage_new_binaries(source_folder, target.as_path())?;
+                let staged_binaries: StagedBinaries =
+                    stage_new_binaries(source_folder, target.as_path())?;
                 journal.source_program_folder = source_folder.to_string_lossy().into_owned();
                 let staged: PathBuf = target.join(format!("{SERVICE_PROGRAM_FILE}.new"));
                 journal.new_service_fingerprint = fingerprint_file(staged.as_path())?;
-                journal.installed_command_binary = installed;
+                journal.installed_command_binary = staged_binaries.installed_command;
+                journal.installed_popup_binary = staged_binaries.installed_popup;
                 journal.phase = TakeoverPhase::Staged;
                 write_journal(journal_path, journal)?;
             }
@@ -388,7 +392,11 @@ fn resume_forward(
             }
             TakeoverPhase::RulesApplied => {
                 let target: PathBuf = PathBuf::from(journal.program_folder.as_str());
-                swap_binaries(target.as_path(), journal.installed_command_binary)?;
+                swap_binaries(
+                    target.as_path(),
+                    journal.installed_command_binary,
+                    journal.installed_popup_binary,
+                )?;
                 journal.phase = TakeoverPhase::BinariesSwapped;
                 write_journal(journal_path, journal)?;
             }
@@ -415,6 +423,7 @@ fn resume_forward(
                 keep_old_data_files(data.as_path())?;
                 apply_program_folder_acl(programs.as_path())?;
                 apply_new_data_acl(data.as_path())?;
+                write_layout_marker(programs.as_path())?;
                 write_prepared_files(journal)?;
                 apply_new_data_acl(data.as_path())?;
                 let binary: PathBuf = programs.join(SERVICE_PROGRAM_FILE);

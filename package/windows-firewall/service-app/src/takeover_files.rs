@@ -93,15 +93,25 @@ pub const SERVICE_PROGRAM_FILE: &str = "wfwc-svc.exe";
 /// ```
 pub const COMMAND_PROGRAM_FILE: &str = "wfwc.exe";
 /// What:
-///     `KEPT_OLDER_SUFFIX` is appended to every older file kept for going back.
+///     `POPUP_PROGRAM_FILE` is the pop-up program the new service starts for a question.
 /// Why:
-///     One fixed suffix makes every kept file easy to name and restore.
+///     Takeover puts it beside the service and command programs so setup completes in one window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const KEPT_OLDER_SUFFIX = ".older-wfwc";
+/// const POPUP_PROGRAM_FILE = "wfwc-popup.exe";
 /// ```
-pub const KEPT_OLDER_SUFFIX: &str = ".older-wfwc";
+pub const POPUP_PROGRAM_FILE: &str = "wfwc-popup.exe";
+/// What:
+///     `KEPT_OLDER_SUFFIX` is appended to every older file kept for going back.
+/// Why:
+///     One fixed suffix from rule-core makes every kept file easy for takeover and the console to name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KEPT_OLDER_SUFFIX = wfwcRuleCore.KEPT_OLDER_SUFFIX;
+/// ```
+pub const KEPT_OLDER_SUFFIX: &str = wfwc_rule_core::KEPT_OLDER_SUFFIX;
 
 /// What:
 ///     `OLD_DATA_FOLDER_SDDL` is the protected data folder ACL the older version wrote.

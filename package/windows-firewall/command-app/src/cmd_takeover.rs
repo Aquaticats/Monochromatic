@@ -77,6 +77,16 @@ use crate::setup_plan::{
 /// ```
 use crate::takeover_plan::to_older_takeover;
 /// What:
+///     `wfwc_rule_core::FileFingerprint` is the checked bytes of wfwc-svc.exe beside wfwc.
+/// Why:
+///     The confirmed step carries it so the raised part starts only that service program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::FileFingerprint;
+/// What:
 ///     `wfwc_rule_core::WindowsPath` is the case-insensitive Windows path type the install folder uses.
 /// Why:
 ///     The extra setup steps carry the install folder they repair.
@@ -163,11 +173,24 @@ pub fn offer_takeover(
         };
     }
     let folder: WindowsPath = env.install_folder();
-    let setup_plan: SetupPlan = plan_takeover_setup(state, &folder, offer);
+    // `takeover_service_fingerprint` reads the checked bytes of the service program beside wfwc.
+    let service_fingerprint: FileFingerprint = match env.takeover_service_fingerprint() {
+        Ok(value) => value,
+        Err(message) => {
+            let screen: Screen = takeover_failed_screen(message.as_str());
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+    };
+    let setup_plan: SetupPlan = plan_takeover_setup(state, &folder, offer, service_fingerprint);
     let elevated: bool = env.is_elevated();
     let offer_screen: Screen = takeover_offer_screen(&setup_plan, elevated);
     if !env.is_terminal() {
-        show_screen(env, &offer_screen);
+        // `Screen::new` drops the question because a script without a terminal is never asked.
+        let lines_only: Screen = Screen::new(offer_screen.lines.clone(), None);
+        show_screen(env, &lines_only);
         if has_firewall_step(setup_plan.steps.as_slice()) {
             let firewall_note: Screen = firewall_needs_a_terminal_screen();
             show_screen(env, &firewall_note);

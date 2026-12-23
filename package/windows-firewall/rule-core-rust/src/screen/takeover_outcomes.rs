@@ -134,38 +134,6 @@ pub fn takeover_declined_screen() -> Screen {
 }
 
 /// What:
-///     `takeover_not_built_screen` says honestly that this build cannot carry out a confirmed takeover.
-/// Why:
-///     Carrying it out is the next piece,
-///     so confirming says so and changes nothing rather than claiming success.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function takeoverNotBuiltScreen(): Screen
-/// ```
-pub fn takeover_not_built_screen() -> Screen {
-    let lines: Vec<Line> = Vec::from([
-        warning_line("  This build cannot take the older wfwc's place yet."),
-        Line::plain("  Nothing was changed."),
-        Line::plain("  The older wfwc goes on working."),
-    ]);
-    return Screen::new(lines, None);
-}
-
-/// What:
-///     `takeover_not_built_message` is the error text the confirmed step reports while the next piece is absent.
-/// Why:
-///     The setup step and the command show the same honest sentence in one named place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function takeoverNotBuiltMessage(): string
-/// ```
-pub fn takeover_not_built_message() -> String {
-    return "This build cannot take the older wfwc's place yet.".to_string();
-}
-
-/// What:
 ///     `takeover_doctor_unreadable_reason` is the doctor check's reason when the plan cannot be read.
 /// Why:
 ///     Doctor tells in plain words that the older version could not be read,

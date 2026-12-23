@@ -43,6 +43,7 @@ fn rollback_name_set_falls_back_to_journal_when_state_is_missing() {
             failure_actions_on_non_crash_failures: true,
         },
         installed_command_binary: false,
+        installed_popup_binary: false,
         new_service_fingerprint: FileFingerprint::default(),
         new_state: state,
         old_rules_removed: Vec::new(),

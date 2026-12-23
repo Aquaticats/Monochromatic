@@ -409,11 +409,6 @@
   The older wfwc goes on working.
   wfwc will ask again next time.
 
-=== Taking the older wfwc's place is not in this build yet
-  This build cannot take the older wfwc's place yet.
-  Nothing was changed.
-  The older wfwc goes on working.
-
 === Refusing the older watch list that others can change
   wfwc will not take over the older version.
 
@@ -463,3 +458,120 @@
   Try again from an administrator terminal, or ask an administrator to look at the older
   wfwc by hand.
   Nothing was changed.
+
+# Running the take-over of an older wfwc
+
+=== Taking the older version's place, starting
+  Taking the older version's place ...
+
+=== Taking the older version's place, prepared
+  Getting ready to take over: 1 of 8
+
+=== Taking the older version's place, staged
+  Getting the new files ready: 2 of 8
+
+=== Taking the older version's place, stopped
+  Pausing the older version: 3 of 8
+
+=== Taking the older version's place, rules applied
+  Putting your rules in place: 4 of 8
+
+=== Taking the older version's place, binaries swapped
+  Putting the new programs in place: 5 of 8
+
+=== Taking the older version's place, service configured
+  Setting up the new service: 6 of 8
+
+=== Taking the older version's place, files kept
+  Keeping the older files: 7 of 8
+
+=== Taking the older version's place, done phase
+  Finishing the take-over: 8 of 8
+
+=== Taking the older version's place, moving rules
+  Moving your rules: 0 of 1906
+
+=== Taking the older version's place, moved rules
+  Moving your rules: 1200 of 1906
+
+=== Taking the older version's place, taking away old rules
+  Taking away the old rules: 1856 of 1856
+
+=== Taking the older version's place, putting the older version back
+  Putting the older version back: 1 of 1
+
+=== Taking the older version's place, putting old rules back
+  Putting your old rules back: 120 of 153
+
+=== Taking the older version's place, taking back new rules
+  Taking back the new rules: 100 of 1906
+
+=== Taking the older version's place, older version is back
+  The older version is back: 1 of 1
+
+=== Taking the older version's place, still moving rules
+  Moving your rules: 1200 of 1906 (still working)
+
+=== Taking the older version's place, still starting
+  Still taking the older version's place ...
+
+=== Taking the older version's place, another setup step
+  Setting up: 2 of 4: remember what Windows stops, so wfwc can list it and ask about it
+
+=== Taking the older version's place, at the end
+  The older wfwc has been taken over.
+
+  Kept what you decided:  46 folders and 6 programs.
+  Left alone:             153 rules it cannot take over, as they were.
+
+  Type wfwc to see what was stopped today.
+  Type wfwc doctor to check everything works.
+
+=== Taking the older version's place, failed and older running again
+  Taking over the older wfwc failed.
+  What failed: moving your rules
+  The older version is running again.
+  Type wfwc to try again.
+
+=== Taking the older version's place, failed and older not running
+  Taking over the older wfwc failed.
+  What failed: starting the new background service
+  The older version is not running again.
+  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe
+  takeover-rollback --yes.
+
+=== Taking the older version's place, failed and going back failed too
+  Taking over the older wfwc failed.
+  What failed: moving your rules
+  Putting the older version back failed too.
+  The older version is not running again.
+  Ask an administrator to run wfwc-svc.exe takeover-rollback --yes in an administrator
+  terminal, then type wfwc again.
+
+=== Taking the older version's place, failed and another program runs
+  Taking over the older wfwc failed.
+  What failed: moving your rules
+  The service is running another program, not the older version.
+  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe
+  takeover-rollback --yes.
+
+=== Taking the older version's place, failed and the service could not be checked
+  Taking over the older wfwc failed.
+  What failed: moving your rules
+  wfwc could not check whether the older version is running again.
+  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe
+  takeover-rollback --yes.
+
+=== Taking the older version's place, plan changed
+  wfwc will not take over the older version.
+  The older wfwc has changed since you saw it. Run wfwc again.
+  Nothing was changed.
+
+=== Taking the older version's place, service program changed
+  wfwc will not take over the older version.
+  The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again.
+  Nothing was changed.
+
+=== Taking the older version's place, interrupted
+  Taking the older version's place stopped before it finished.
+  Type wfwc to go on; it will say the take-over is half done.
