@@ -10,7 +10,9 @@
  fallback order: smallest fitting type and zone first, then spot before standard.
  When no predefined type meets the floors, a custom E type is made at the floors
  (the cheapest measured average family), with the published 5% custom-machine
- premium named on the line.
+ premium named on the line. An option in a region whose router and public NAT
+ pair already stands comes first when its price is within the measured hourly
+ cost of keeping a new pair.
 
  @module
  */
@@ -50,6 +52,31 @@ export {
   type GcloudCustomType,
   type GcloudProvisioningModel,
 } from './create-size-types.ts';
+
+//region Constants
+
+/**
+ Cloud NAT gateway published price per hour for one VM assigned, from
+ `package/mvm/cli/doc/what-the-google-cloud-probe-measured.md` (Billed life,
+ "Cloud NAT Public NAT prices").
+ */
+const GCLOUD_NAT_GATEWAY_USD_PER_HOUR_PER_VM = 0.0014;
+
+/**
+ Published price per hour of the external IP a public Cloud NAT gateway uses,
+ from `package/mvm/cli/doc/what-the-google-cloud-probe-measured.md` (Billed
+ life, "Cloud NAT Public NAT prices").
+ */
+const GCLOUD_NAT_EXTERNAL_ADDRESS_USD_PER_HOUR = 0.005;
+
+/**
+ Published hourly price of keeping one public Cloud NAT gateway and its
+ external IP, the extra cost an option in a region without a standing pair pays.
+ */
+export const GCLOUD_NAT_PAIR_HOURLY_USD: number = GCLOUD_NAT_GATEWAY_USD_PER_HOUR_PER_VM
+  + GCLOUD_NAT_EXTERNAL_ADDRESS_USD_PER_HOUR;
+
+//endregion Constants
 
 //region Candidate ordering
 
@@ -184,6 +211,64 @@ export function gcloudOptionsOfAttempts({
     .map(function optionOf(entry,) {
       return entry.option;
     },);
+}
+
+/**
+ Orders priced options by their hourly price plus the hourly cost of making a
+ Cloud NAT pair when the region has none standing, keeping every unpriced option
+ after the priced ones in its existing order. Options in a region that already
+ has the pair therefore come first when their price is close enough.
+
+ @param options - already price-ordered options
+
+ @param standingPairRegions - regions with a standing pair, or undefined when
+ this route needs no pair
+
+ @returns options in effective hourly cost order
+
+ @example
+ ```ts
+ const ordered = orderGcloudOptionsByStandingNatPairs({ options, standingPairRegions: new Set(['us-central1']) });
+ ```
+ */
+export function orderGcloudOptionsByStandingNatPairs({
+  options,
+  standingPairRegions,
+}: {
+  readonly options: readonly GcloudCreateOption[];
+  readonly standingPairRegions?: ReadonlySet<string>;
+},): readonly GcloudCreateOption[] {
+  if (standingPairRegions === undefined)
+    return options;
+  return options.toSorted(function compareWithPairCost(left, right,) {
+    /**
+     Hourly price of the left option, when priced.
+     */
+    const leftPrice = left.priceUsdPerHour;
+    /**
+     Hourly price of the right option, when priced.
+     */
+    const rightPrice = right.priceUsdPerHour;
+    if ((leftPrice === undefined) && (rightPrice === undefined))
+      return 0;
+    if (leftPrice === undefined)
+      return 1;
+    if (rightPrice === undefined)
+      return -1;
+    /**
+     Effective hourly cost of the left option including a new pair when its
+     region has none standing.
+     */
+    const leftCost = leftPrice
+      + (standingPairRegions.has(left.attempt.region,) ? 0 : GCLOUD_NAT_PAIR_HOURLY_USD);
+    /**
+     Effective hourly cost of the right option including a new pair when its
+     region has none standing.
+     */
+    const rightCost = rightPrice
+      + (standingPairRegions.has(right.attempt.region,) ? 0 : GCLOUD_NAT_PAIR_HOURLY_USD);
+    return leftCost - rightCost;
+  },);
 }
 
 /**

@@ -2499,6 +2499,56 @@ await describe({
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
+          name: 'takes a slightly dearer option in a region whose NAT pair stands instead of creating a new pair',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+                ],
+                routers: [{
+                  name: 'mvm-iap-router-northamerica-northeast1',
+                  nats: [{
+                    autoNetworkTier: 'PREMIUM',
+                    enableEndpointIndependentMapping: false,
+                    endpointTypes: ['ENDPOINT_TYPE_VM',],
+                    name: 'mvm-iap-nat-northamerica-northeast1',
+                    natIpAllocateOption: 'AUTO_ONLY',
+                    sourceSubnetworkIpRangesToNat: 'ALL_SUBNETWORKS_ALL_IP_RANGES',
+                    type: 'PUBLIC',
+                  },],
+                  network: 'default',
+                  region: 'northamerica-northeast1',
+                },],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates[0]?.join(' ',),).toContain('--machine-type=e2-standard-4',);
+            expect(creates[0]?.join(' ',),).toContain('--zone=northamerica-northeast1-a',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.routers,).toHaveLength(1,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'routers', state, third: 'create', },),).toEqual([],);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
           name: 'tries the next priced option when one family and region quota is full in run-commit',
           fn: async () => {
             await using sandbox = await createSandbox({},);

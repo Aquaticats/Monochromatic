@@ -19,6 +19,7 @@ import {
   type GcloudRunCommitCandidate,
 } from './run-commit-machine-attempts.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
+import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import {
   removeRunCommitCandidateDisk,
   removeRunCommitInstance,
@@ -160,6 +161,37 @@ export async function createGcloudRunCommitMachine({
     rl,
     route: setup.route,
   },);
+  /**
+   Options ordered by effective hourly cost, keeping the kept template disk's
+   zone first when one exists and ordering the rest with standing NAT pairs.
+   */
+  const ordered = (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    ? orderGcloudOptionsByStandingNatPairs({
+      options: setup.ordered,
+      ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+    },)
+    : [
+      ...orderGcloudOptionsByStandingNatPairs({
+        options: setup.ordered
+          .filter(function inKeptZone(option,) {
+            return option.attempt
+              .zone
+              === setup.keptDisk
+                .zone;
+          },),
+        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+      },),
+      ...orderGcloudOptionsByStandingNatPairs({
+        options: setup.ordered
+          .filter(function outsideKeptZone(option,) {
+            return option.attempt
+              .zone
+              !== setup.keptDisk
+                .zone;
+          },),
+        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+      },),
+    ];
   await runGcloudRunCommitAttempts({
     abort,
     candidate,
@@ -169,7 +201,10 @@ export async function createGcloudRunCommitMachine({
     quotaWait,
     request,
     rl,
-    setup,
+    setup: {
+      ...setup,
+      ordered,
+    },
     state,
   },);
   /**

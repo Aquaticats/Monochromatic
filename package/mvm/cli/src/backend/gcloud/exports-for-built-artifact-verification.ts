@@ -83,7 +83,9 @@ export {
   isQuotaExceededRefusal,
   isZoneCapacityRefusal,
   kindOfGcloudCreateFailure,
+  optionQuotaRefusalOf,
   type GcloudCreateFailureKind,
+  type GcloudRegionQuotaRefusal,
 } from './failure.ts';
 /**
  Google Cloud record fields, exposed for built-artifact verification.
@@ -226,8 +228,10 @@ export {
   GCLOUD_CUSTOM_MACHINE_PREMIUM,
   GCLOUD_CUSTOM_VM_TYPE,
   GCLOUD_MEBIBYTES_PER_GIBIBYTE,
+  GCLOUD_NAT_PAIR_HOURLY_USD,
   gcloudOptionsOfAttempts,
   MODELS_TO_TRY,
+  orderGcloudOptionsByStandingNatPairs,
   type GcloudCreateAttempt,
   type GcloudCreateOption,
   type GcloudCreatePlan,

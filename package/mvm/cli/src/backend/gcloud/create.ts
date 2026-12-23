@@ -47,6 +47,7 @@ import { runGcloudCreateAttempts, } from './create-attempts.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
   chooseGcloudCreatePlan,
+  orderGcloudOptionsByStandingNatPairs,
   type GcloudProvisioningModel,
 } from './create-size.ts';
 import { resolveGcloudProject, } from './runner.ts';
@@ -223,6 +224,25 @@ export async function gcloudCreate({
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
+   Gate that checks each region's router and public NAT before a machine is made there.
+   */
+  const iapNatGate = await createGcloudIapNatGate({
+    project,
+    route,
+    rl,
+  },);
+  /**
+   Plan with options in effective hourly cost order, putting a region with a
+   standing NAT pair first when its price is close.
+   */
+  const orderedPlan = {
+    ...plan,
+    options: orderGcloudOptionsByStandingNatPairs({
+      options: plan.options,
+      ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+    },),
+  };
+  /**
    Stored-image listing this create read beside its plan, when it read one.
    */
   const storedListing = await storedListingPromise;
@@ -230,7 +250,7 @@ export async function gcloudCreate({
    Which image this create boots and whether a bake starts beside it.
    */
   const imageChoice = gcloudBootImageOf({
-    architecture: plan.options[0]
+    architecture: orderedPlan.options[0]
       ?.attempt
       .architecture
       ?? 'X86_64',
@@ -248,14 +268,6 @@ export async function gcloudCreate({
    */
   const labels = gcloudLabelsOf(name,);
   /**
-   Gate that checks each region's router and public NAT before a machine is made there.
-   */
-  const iapNatGate = await createGcloudIapNatGate({
-    project,
-    route,
-    rl,
-  },);
-  /**
    The machine this create made, with the line naming its size and price.
    */
   const made = await runGcloudCreateAttempts({
@@ -269,7 +281,7 @@ export async function gcloudCreate({
       }),
     labels,
     name,
-    plan,
+    plan: orderedPlan,
     project,
     publicKey,
     ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
