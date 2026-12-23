@@ -91,7 +91,13 @@ fn cases_document() -> Value {
     // ```ts
     // return JSON.parse(includeText);
     // ```
-    return serde_json::from_str(include_str!("../fixtures/btrfs-host-command/cases.json"))
+    // Only the program's name in the usage line is translated.
+    // The recorded text stays as the TypeScript printed it.
+    let named: String = include_str!("../fixtures/btrfs-host-command/cases.json").replace(
+        "usage: native-test-host-btrfs.ts ",
+        "usage: run_btrfs_host_tests ",
+    );
+    return serde_json::from_str(named.as_str())
         .expect("the btrfs host command fixtures are JSON");
 }
 

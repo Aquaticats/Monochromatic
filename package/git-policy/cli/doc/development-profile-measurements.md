@@ -19,7 +19,7 @@ on the branch `perf/git-policy-cli-build-tree-of-the-wrapper-package-is-measured
 Each round ran `cargo clean` first,
 then the builds an agent of this package runs:
 
-- `mise run //package/git-policy/cli:native:build`,
+- `pants --no-pantsd export-codegen //package/git-policy/cli:native.build`,
   which is `cargo build --locked --offline --bin monochromatic-git-policy-cli`.
 - the library test compile,
   `cargo nextest list --locked --offline --lib --message-format json`,
@@ -35,7 +35,7 @@ Every step ran in its own `systemd-run --user --scope` with `CPUQuota=600%`,
 `TasksMax=512` and `IOWeight=1`,
 and every run was a foreground command with a bound.
 
-The Clippy pass (`native:clippy`) is measured separately,
+The Clippy pass (`//package/git-policy/cli:native.clippy`) is measured separately,
 in the section "What the Clippy pass adds":
 it takes tens of minutes on a machine where other agents run the same runs,
 and its artifacts are metadata only,

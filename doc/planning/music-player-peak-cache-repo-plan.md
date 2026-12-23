@@ -284,6 +284,15 @@ overwriting the old `decisions.db` before deleting it,
 and comments and docs that still name `DecisionCache`.
 The historical section `What main still lacked (review of 2026-12-20)` records what the code showed for each then.
 
+## Owner rule of 2026-12-22: cache aggressively
+
+> "We're supposed to measure and cache on disk and cache in memory aggressively and only evict what doesn't fit."
+
+This settles the open item about holding the cache in memory at idle (`preload`):
+both apps call it,
+and a cache larger than its share of memory is held as far as it fits instead of not at all.
+The work is in [how a track starts at its saved level](music-player-starts-a-track-at-its-saved-level-without-waiting.md).
+
 ## 1. `truepeak-core`: the cache itself
 
 Replace the Turso-backed `DecisionCache` (`package/music-player/truepeak-core/src/cache.rs`) with the design's store.

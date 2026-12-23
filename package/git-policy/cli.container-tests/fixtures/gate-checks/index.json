@@ -131,8 +131,8 @@
   "fixtureFiles": [
     {
       "path": "checks-start.json",
-      "sha256": "c39ead35a44f16d58b70840b6ac4dcbeccf78b95f44e87136e3d27f2386f8958",
-      "bytes": 19733
+      "sha256": "92c53fe44f4261f21be1fa597dd1eee0089d386a5c8456b756b33d88f0049eb5",
+      "bytes": 19209
     },
     {
       "path": "command.json",
@@ -216,8 +216,8 @@
     },
     {
       "path": "pair.json",
-      "sha256": "75672b462f95507cf460cd6db981785c92e33c042945e952f7d43c0986591576",
-      "bytes": 5372
+      "sha256": "93c82e8ecd26ab832ed5e589c88176eccfd8dcb1c02cdca49abe1d06034531df",
+      "bytes": 5748
     },
     {
       "path": "pass-one.json",
@@ -226,8 +226,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "0cd4d89124fac6aa23bf5cdd1a6041664671c2a9bdb5db99812456480fae67d1",
-      "bytes": 5304
+      "sha256": "fff1097104728ba4cb706c43b6eaa917b87345c3a8b5e08431841382224159e9",
+      "bytes": 5806
     },
     {
       "path": "REPRODUCE.md",

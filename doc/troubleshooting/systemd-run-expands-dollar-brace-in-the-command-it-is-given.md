@@ -928,17 +928,18 @@ reads the vector and gives the crate directory all three forms.
 passes the switch after `--quiet`,
 so a check's own program and arguments are handed over as written.
 Its control,
-`hands a braced name, a whole bare name and a double dollar to the program unchanged`
-in `package/git-policy/cli/bin/native-capped-scope-command.unit.test.ts`,
+`captured_scope_arguments_match`
+in `package/git-policy/cli.container-tests/tests/bounded_check_command_cases/bounded_check_command_scope_cases.rs`,
 puts all three forms among the program's arguments and reads the vector.
 
-`package/git-policy/cli/bin/native-gate-unit.ts`,
-`gateUnitArguments`,
+`package/git-policy/cli.container-tests/src/gate_scope_unit.rs`,
+`gate_unit_arguments`,
 passes the switch after `--collect`.
 The earlier list did not hold it,
-although `bin/native-gate-start.ts` hands it a gate's whole vector.
+although `package/git-policy/cli.container-tests/src/gate_scope_start.rs` hands it a gate's whole vector.
 Its control,
-`switches the expansion off in front of the command it runs`,
+`unit_fixture_cases_match`
+in `package/git-policy/cli.container-tests/tests/gate_scope_corpus/gate_scope_unit_cases.rs`,
 holds the worktree and the log path with all three forms,
 and the test that compares the vector against the captured scratch launcher's
 names the one argument this command adds to that capture.
@@ -1055,11 +1056,11 @@ and none has a control here:
 each arm runs only inside a guest of its own,
 and starting one is not this round's work.
 
-- `package/git-policy/cli/e2e/start-probe-arms/green-arm.ts`,
+- `package/git-policy/cli.e2e/src/check_guest_start_probe_scripts_green.rs`,
 the arm that holds a refused remount.
-- `package/git-policy/cli/e2e/start-probe-arms/refusal-arms.ts`,
+- `package/git-policy/cli.e2e/src/check_guest_start_probe_scripts_refusals.rs`,
 the arm whose `/dev/zfs` is inaccessible.
-- `package/git-policy/cli/e2e/forced-act-guest-measurement.ts`,
+- `package/git-policy/cli.e2e/src/check_guest_forced_act_measurement.rs`,
 the `measure` helper of the mount-namespace measurement.
 
 The earlier list named the first of these as a place that builds an argument list.

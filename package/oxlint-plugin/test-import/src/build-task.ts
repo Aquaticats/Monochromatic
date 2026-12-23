@@ -66,9 +66,15 @@ export function targetNameOfLine({ line, }: {
    */
   const afterPrefix = line.slice(TARGET_NAME_PREFIX.length,);
   if (afterPrefix.endsWith('",',))
-    return afterPrefix.slice(0, -2,);
+    return afterPrefix.slice(
+      0,
+      -2,
+    );
   if (afterPrefix.endsWith('"',))
-    return afterPrefix.slice(0, -1,);
+    return afterPrefix.slice(
+      0,
+      -1,
+    );
   return '';
 }
 

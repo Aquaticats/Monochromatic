@@ -36,7 +36,12 @@ use crate::rented_commit_git_query::{
 /// Import ordered environment storage.
 use std::collections::BTreeMap;
 /// Import the process builder and status handling.
-use std::process::Command;
+use std::process::{
+    Command,
+    Stdio,
+};
+/// Import the open file handed to the landing command as its standard input.
+use std::fs::File;
 /// Import the deadline span type.
 use std::time::Duration;
 
@@ -298,6 +303,9 @@ pub struct LandingCommandRequest {
     pub program: String,
     /// The program arguments after its name.
     pub args: Vec<String>,
+    /// The landing settings file,
+    /// which the command reads from its standard input.
+    pub settings_path: String,
     /// The main checkout the command runs in.
     pub cwd: String,
     /// The environment the command runs with.
@@ -355,6 +363,26 @@ pub fn run_bounded_command(
     environment: &BranchEnvironment,
     deadline_milliseconds: u64,
 ) -> CommandOutcome {
+    return run_bounded_command_reading(
+        program,
+        args,
+        cwd,
+        environment,
+        deadline_milliseconds,
+        None,
+    );
+}
+
+/// `run_bounded_command` with a file as the program's standard input,
+/// when one is given.
+fn run_bounded_command_reading(
+    program: &str,
+    args: &[String],
+    cwd: &str,
+    environment: &BranchEnvironment,
+    deadline_milliseconds: u64,
+    standard_input: Option<File>,
+) -> CommandOutcome {
     // What: `Command::new` describes the child without starting it yet.
     // Why:  the shared runner attaches output capture and starts it.
     //
@@ -367,6 +395,16 @@ pub fn run_bounded_command(
         command.arg(argument);
     }
     command.current_dir(cwd);
+    // What: `Stdio::from` hands the open file to the child as its standard input.
+    // Why:  the landing command reads its settings from there and from nowhere else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stdio: [openSync(settingsPath), 'pipe', 'pipe']
+    // ```
+    if let Some(opened) = standard_input {
+        command.stdin(Stdio::from(opened));
+    }
     // What: `env_clear` removes inherited variables before the explicit map is applied.
     // Why:  Node's execFile with an `env` object replaces the child environment.
     //
@@ -624,19 +662,30 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
         &self,
         request: &LandingCommandRequest,
     ) -> Result<CommandOutcome, RemoteBranchError> {
-        // What: `run_bounded_command` runs the program and both its arguments.
-        // Why:  landing is one bounded command with captured output.
+        // What: `File::open` opens the settings the command reads from its standard input.
+        // Why:  landing is one bounded command with captured output,
+        //  and it takes no settings file as a word.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // runGateCommand({ program, args, deadlineMilliseconds: 10_800_000 });
         // ```
-        return Ok(run_bounded_command(
+        let settings: File = match File::open(request.settings_path.as_str()) {
+            Ok(opened) => opened,
+            Err(error) => {
+                return Err(RemoteBranchError::rented_machine(format!(
+                    "the landing settings file {} could not be opened: {error}",
+                    request.settings_path
+                )));
+            }
+        };
+        return Ok(run_bounded_command_reading(
             request.program.as_str(),
             request.args.as_slice(),
             request.cwd.as_str(),
             &request.environment,
             LANDING_DEADLINE_MILLISECONDS,
+            Some(settings),
         ));
     }
 }

@@ -71,8 +71,6 @@ fn fixture_value() -> Value {
         ("directChildDataset", Value::from(constants::DIRECT_CHILD_DATASET)),
         ("directChildMountpoint", Value::from(constants::DIRECT_CHILD_MOUNTPOINT)),
         ("directChildSlug", Value::from(constants::DIRECT_CHILD_SLUG)),
-        ("expectedChangeoverAfterMarkers", strings_to_value(constants::EXPECTED_CHANGEOVER_AFTER_MARKERS)),
-        ("expectedChangeoverBeforeMarkers", strings_to_value(constants::EXPECTED_CHANGEOVER_BEFORE_MARKERS)),
         ("expectedFailedBootMarkers", strings_to_value(constants::EXPECTED_FAILED_BOOT_MARKERS)),
         ("expectedHealthyBootMarkers", strings_to_value(constants::EXPECTED_HEALTHY_BOOT_MARKERS)),
         ("expectedSnapdirMarkers", strings_to_value(constants::EXPECTED_SNAPDIR_MARKERS)),

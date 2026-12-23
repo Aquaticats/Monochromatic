@@ -67,13 +67,13 @@ drwxr-xr-x 10 root root 4096 Dec  2 12:11 ~/git-policy-cli-rented/repository/nod
 ```
 
 - The shared preparation installs the toolchain as root and then `chown --recursive`s
-  `~/.cargo` and `~/.rustup` to the account
-  (`bin/native-rented-machine-prepare.ts`,
-  `prepareScriptOf`),
+  the account's home, which holds `~/.cargo` and `~/.rustup`, to the account
+  (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`,
+  `prepare_script_of`),
   which is why `.cargo` itself is the account's.
 - The gate's own script then runs `cargo fetch --locked` **as root**
-  (`bin/native-rented-gate-script.ts`,
-  `gateScriptOf`),
+  (`package/git-policy/cli.container-tests/src/remote_prepare_gate_scripts.rs`,
+  `gate_script_of`),
   and cargo unpacks each crate with the mode its archive carries:
   `fnv-1.0.7`'s `lib.rs` is `-rw-r-----`,
   readable by its owner and its group and by nobody else.
@@ -92,7 +92,8 @@ drwxr-xr-x 10 root root 4096 Dec  2 12:11 ~/git-policy-cli-rented/repository/nod
 
 ## The mend
 
-`bin/native-rented-gate-script.ts` hands the account's own work to the account through `runuser --user ubuntu --`:
+`package/git-policy/cli.container-tests/src/remote_prepare_gate_scripts.rs`
+hands the account's own work to the account through `runuser --user ubuntu --`:
 
 - the tree's folder is `chown`ed to the account before anything is unpacked,
   and the `tar --extract` is the account's;
@@ -109,8 +110,8 @@ what changes is who creates them.
 
 ## Verified workarounds
 
-The controls are `bin/native-rented-gate-script.unit.test.ts`'s
-`hands the account its own tree, its dependencies and its registry, and keeps only the engine for root`,
+The control is `gate_script_unit_invariants_hold` in
+`package/git-policy/cli.container-tests/tests/remote_prepare_script_terms_tests.rs`,
 which holds every one of those lines to `runuser --user ubuntu --` and the program's own line to no `runuser`,
 and `chown ubuntu:ubuntu` on the tree's folder.
 It was red before the mend:

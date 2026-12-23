@@ -342,7 +342,7 @@ impl TestBaseLocations {
 
     /// Directory the lock search starts in.
     pub fn lock_search_start(&self) -> PathBuf {
-        return self.package_directory.join("bin");
+        return self.package_directory.clone();
     }
 
     /// Directory under which one build context is made.

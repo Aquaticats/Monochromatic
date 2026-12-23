@@ -644,14 +644,27 @@ fn shipped_default_has_lines_the_account_mask_and_tool_entries() {
     let lines = &loaded.configuration.lines;
     assert!(!lines.is_empty());
     let first_start = &lines[0].start;
-    assert!(first_start.contains(&String::from("folder")));
+    assert_eq!(
+        first_start[..3],
+        [
+            String::from("username"),
+            String::from("hostname"),
+            String::from("folder"),
+        ]
+    );
     assert!(first_start.contains(&String::from("git-branch")));
     assert!(first_start.contains(&String::from("gcloud")));
     assert!(first_start.contains(&String::from("duration")));
     assert_eq!(lines[0].end, vec![String::from("clock")]);
     assert_eq!(
         lines[1].start,
-        vec![String::from("shell"), String::from("character")]
+        vec![
+            String::from("jobs"),
+            String::from("container"),
+            String::from("netns"),
+            String::from("shell"),
+            String::from("character"),
+        ]
     );
     let gcloud = loaded
         .configuration
@@ -791,7 +804,9 @@ fn shipped_default_has_lines_the_account_mask_and_tool_entries() {
 }
 
 /// What:
-/// Checks the account mask on texts of one, two, three and many characters,
+/// Checks the account mask on texts of one,
+/// two,
+/// three and many characters,
 /// including non-ASCII characters.
 /// Why:
 /// The owner chose the shape `b*(x20)m` for three or more characters,
@@ -839,7 +854,8 @@ fn the_account_mask_works_on_texts_of_one_two_three_and_many_characters() {
 }
 
 /// What:
-/// Checks a rewrite replaces every match and expands `$1`, `${name}` and `$$`.
+/// Checks a rewrite replaces every match and expands `$1`,
+/// `${name}` and `$$`.
 /// Why:
 /// The mask and a declared segment's rewrite depend on the same expansion rules.
 #[test]
@@ -1132,6 +1148,72 @@ fn a_wrong_account_pattern_hides_the_account_and_names_file_and_rule() {
     assert!(notices.contains(&file_text), "{notices}");
     assert!(notices.contains("gcloud"), "{notices}");
     assert!(!notices.contains(ACCOUNT), "{notices}");
+}
+
+/// What:
+/// Checks an account rewrite that matches but changes nothing hides the account as stars
+/// and names the file and rule.
+/// Why:
+/// A configuration cannot remove masking without saying so in a setting of its own,
+/// so a rewrite that leaves the account unchanged must fail closed like a broken rewrite.
+#[test]
+fn an_account_rewrite_that_changes_nothing_hides_the_account_and_names_file_and_rule() {
+    // What:
+    // The two rewrites match the account and put back exactly the text they matched.
+    // Why:
+    // One matches only the empty start and one puts back the whole match,
+    // and both would show the whole address without this guard.
+    let cases: [(&str, &str); 2] = [
+        (
+            "empty match",
+            r#"{"value":"account","replace":"^","with":""}"#,
+        ),
+        (
+            "whole match put back",
+            r#"{"value":"account","replace":".*","with":"$0"}"#,
+        ),
+    ];
+    for (label, rewrite) in cases {
+        // What:
+        // `format!` builds the configuration file text around the case's rewrite.
+        // Why:
+        // Both cases need the same loader and checks with only the rewrite changed.
+        let config: String = format!(r#"{{"segments":{{"gcloud":{{"rewrite":{rewrite}}}}}}}"#);
+        // What:
+        // `load` makes a disposable home with `prompt.jsonc` and returns the ready configuration.
+        // Why:
+        // The test reads the prepared masking state and its notices.
+        let (home, loaded): (TempDir, LoadedConfiguration) = load(&[("prompt.jsonc", &config)]);
+        // What:
+        // The notice must name the exact file path the loader read.
+        // Why:
+        // The person finds the rule by its file and segment.
+        let file_text: String = home
+            .path()
+            .join("config")
+            .join("monochromatic-dev")
+            .join("async-prompt")
+            .join("prompt.jsonc")
+            .display()
+            .to_string();
+        assert!(
+            matches!(
+                loaded.configuration.account_masking,
+                AccountMasking::FailClosed
+            ),
+            "{label}"
+        );
+        // What:
+        // `mask_account` must show one star for each character of the account.
+        // Why:
+        // The owner chose stars of the same length when a rewrite cannot mask.
+        let masked: String = loaded.configuration.mask_account(ACCOUNT);
+        assert_eq!(masked, MASK_STAR.repeat(ACCOUNT.chars().count()), "{label}");
+        let notices: String = notices_text(&loaded);
+        assert!(notices.contains(&file_text), "{label}: {notices}");
+        assert!(notices.contains("gcloud"), "{label}: {notices}");
+        assert!(!notices.contains(ACCOUNT), "{label}: {notices}");
+    }
 }
 
 /// What:
@@ -1669,7 +1751,8 @@ fn notices_name_the_file_and_rule_when_there_is_one() {
 /// What:
 /// A configuration that still names `cut` gets a notice and is otherwise read.
 /// Why:
-/// The setting was removed because segments wrap, while old files keep working with one notice.
+/// The setting was removed because segments wrap,
+/// while old files keep working with one notice.
 #[test]
 fn a_configuration_naming_cut_gets_a_notice_and_is_otherwise_read() {
     let config = r#"{

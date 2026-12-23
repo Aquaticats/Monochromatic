@@ -57,6 +57,25 @@ fn captured_cli_cases_match() {
             "{name}: pants calls"
         );
         assert_eq!(actual["gitCalls"], expected["gitCalls"], "{name}: git calls");
+        if name.contains("outlasts its deadline") {
+            let stops: &Vec<Value> = actual["systemctlCalls"]
+                .as_array()
+                .expect("systemctl calls list");
+            assert_eq!(stops.len(), 1, "{name}: one scope stop");
+            let stop_words: Vec<String> = stops[0]
+                .as_array()
+                .expect("stop words list")
+                .iter()
+                .map(|word| return word.as_str().expect("stop word text").to_owned())
+                .collect();
+            assert!(stop_words.iter().any(|word| return word == "--kill-whom=all"), "{name}: {stop_words:?}");
+            assert!(
+                stop_words
+                    .iter()
+                    .any(|word| return word.starts_with("gpc-check-package-hangs-")),
+                "{name}: {stop_words:?}"
+            );
+        }
     }
 }
 

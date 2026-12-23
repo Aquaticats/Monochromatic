@@ -1,5 +1,5 @@
 //! What:
-//!  Starting the TypeScript checks beside a gate as their own capped systemd unit.
+//!  Starting the Rust checks beside a gate as their own capped systemd unit.
 //! Why:
 //!  The launcher writes the start record before asking the manager for a unit,
 //!  so an answer never lies in a folder no record ties to a gate,

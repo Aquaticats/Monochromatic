@@ -16,9 +16,14 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// The steps the adoption guest driver knows,
 /// in the order its refusal lists them.
-pub const KNOWN_STEPS: [&str; 8] = [
+///
+/// `build-add` and `build-batch` build the wrapper's tests in a guest another recipe made:
+/// `package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts` starts them before its own arms.
+pub const KNOWN_STEPS: [&str; 10] = [
     "create",
     "prepare",
+    "build-add",
+    "build-batch",
     "run",
     "sweep",
     "delegation",

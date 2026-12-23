@@ -90,8 +90,11 @@ This page says in what order, and how each piece is shown to work.
   A second look at pictures: names, sentences and `doctor` are good, but setting up on the first run failed each time
   and said "nothing was changed" although programs and service were in place.
   That is mended: five first runs in a row worked from nothing, in about a second each.
-  The permission window of Windows is not checked yet.
-  `mvm` has a test machine with a desktop for it since `e0d9a09cd12`: the image `windows-desktop`.
+  The permission window of Windows was looked at on the image `windows-desktop` of `mvm` (on `main` since `e0d9a09cd12`):
+  one window for the first run together with the first change, and one for each later change.
+  Saying no or closing it changes nothing and says so. It calls `wfwc.exe` an app from an unknown publisher, because it is not signed.
+  Being mended after reading the code: how the console and its raised part talk to each other,
+  because the last change to that breaks the first run, and another program of the same person could step in between.
   `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
   It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
@@ -101,6 +104,21 @@ This page says in what order, and how each piece is shown to work.
   Shown in 100 of 100 starts, 99 of them within a second. It can be answered by touch and pen; a real finger was not shown.
   It asks only about programs going out; visitors stay in the list of `wfwc`.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
+- The service starts the window of piece 6 by itself, on branch `feat/windows-firewall-pop-up-in-service`.
+  Seen on the test machine: the question, two programs one after the other, asking again after 30 seconds,
+  and Windows' permission window where it is needed.
+  The branch was read and looked at, and is finished at `9062f34c738` until the parts are joined.
+  The permission window opens about 0.2 s after the click, and a 500 MB program seen for the first time no longer holds the service up:
+  it answers others within 0.12 s, while the question for that program itself comes after about 12 s.
+  When a person opens the notifications of Windows, they cover the window; it is there again when they close them.
+- Undo takes back only what the person changed, and counts the minute until the person typed `wfwc undo`.
+  Both are in the service on that branch; the command has to send that moment.
+- To do when the parts are joined:
+  - `wfwc undo` has to take back an answer given in the window too.
+    The command knows only its own last change today, so the service has to say what the last change was.
+  - `wfwc.exe` needs the hidden words `--confirm-popup-question <number>` with the exit codes 0 (answered), 2 (the person said no) and 3 (failed).
+  - Everything shown on Windows is shown again with the rights on `C:\` as Windows sets them,
+    also locking, signing out, an ordinary person and a full-screen program, which were shown before the last changes to the window's code.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.

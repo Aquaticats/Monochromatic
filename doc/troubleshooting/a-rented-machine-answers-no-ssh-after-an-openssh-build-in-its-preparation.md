@@ -38,7 +38,7 @@ and Ubuntu's own `sshd` re-executes that path for every connection it accepts.
 The step,
 as the module produced it at `64900dfe48`,
 which is `git show 64900dfe48:package/git-policy/cli/bin/native-rented-machine-prepare.ts`
-through its own `prepareScriptOf`:
+through its own `prepare_script_of`:
 
 ```sh
 # package/git-policy/cli/bin/native-rented-machine-prepare.ts, at 64900dfe48
@@ -175,7 +175,7 @@ so a machine prepared this way cannot be recovered by restarting `ssh.service` e
 The preparation builds the same release into `/opt/openssh` and writes nothing of the machine's own SSH:
 
 ```sh
-# package/git-policy/cli/bin/native-rented-machine-prepare.ts
+# package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs
 if test ! -x /opt/openssh/sbin/sshd; then
   echo "RENTED-MACHINE: building OpenSSH 10.6p2 into /opt/openssh"
   curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz
@@ -204,12 +204,13 @@ Three things make it a mend rather than a move:
   no copy and no restart of anything the machine's own SSH reads.
   A unit test holds the preparation's text to exactly one line naming `/usr/sbin/sshd`,
   the one that prints that file's version
-  (`bin/native-rented-machine.unit.test.ts`).
+  (`prepare_script_covers_the_machine_unit_terms` in
+  `package/git-policy/cli.container-tests/tests/remote_prepare_script_terms_tests.rs`).
 
 The controls are told where the release is,
 rather than the machine being told to start it.
 The action exports `CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh`
-(`bin/native-rented-machine-command.ts`),
+(`action_script_of` in `package/git-policy/cli.container-tests/src/remote_machine_script.rs`),
 and `program()` looks in that prefix's `bin` and `sbin` before the directories a distribution uses
 (`src/native/binary/binary_ssh_terminal_tests.rs`).
 

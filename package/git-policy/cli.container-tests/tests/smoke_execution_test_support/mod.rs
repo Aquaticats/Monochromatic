@@ -96,10 +96,14 @@ pub fn fixture_root() -> PathBuf {
 pub fn read_fixture(name: &str) -> Value {
     // `join` locates the named file inside the fixture folder.
     let path: PathBuf = fixture_root().join(name);
-    // `read` loads the fixture bytes or panics naming the path.
-    let bytes: Vec<u8> = fs::read(path.as_path()).expect("release smoke execution fixture is readable");
-    // `from_slice` parses the fixture JSON.
-    return serde_json::from_slice(bytes.as_slice()).expect("release smoke execution fixture is valid JSON");
+    // `read_to_string` loads the fixture text or panics naming the path.
+    let text: String =
+        fs::read_to_string(path.as_path()).expect("release smoke execution fixture is readable");
+    // Only the program's name in the usage line is translated.
+    // The recorded text stays as the TypeScript printed it.
+    let named: String = text.replace("usage: native-release-smoke.ts ", "usage: release_smoke ");
+    // `from_str` parses the fixture JSON.
+    return serde_json::from_str(named.as_str()).expect("release smoke execution fixture is valid JSON");
 }
 
 /// What:

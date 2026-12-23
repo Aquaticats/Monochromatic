@@ -2,7 +2,7 @@
 
 ## Symptom
 
-`mise run //package/git-policy/cli:native:test:host` runs `cargo nextest run --locked --offline --lib`,
+`pants --no-pantsd run //package/git-policy/cli:native.test.host` runs `cargo nextest run --locked --offline --lib`,
 which builds the test binary and then runs 6,271 tests from that one binary.
 When another command rebuilds the same crate into the same target directory while the suite is running,
 almost every test from that moment on fails in 3 to 5 ms with one line per test
@@ -143,9 +143,9 @@ because a filtered run of one test had rebuilt the same crate while the suite ra
 
   ```bash
   # terminal 1: the suite
-  mise run //package/git-policy/cli:native:test:host -- --no-fail-fast
+  pants --no-pantsd run //package/git-policy/cli:native.test.host -- --no-fail-fast
   # terminal 2, 20 s later: any rebuild of the same crate
-  mise run //package/git-policy/cli:native:test:host -- a_merge_in_progress_copies_its_entries_and_flushes_neither_copy
+  pants --no-pantsd run //package/git-policy/cli:native.test.host -- a_merge_in_progress_copies_its_entries_and_flushes_neither_copy
   ```
 
 - Failing catalog:
@@ -173,7 +173,7 @@ because a filtered run of one test had rebuilt the same crate while the suite ra
 
 ### A whole suite in the same target directory, run alone
 
-`mise run //package/git-policy/cli:native:test:host -- --no-fail-fast`
+`pants --no-pantsd run //package/git-policy/cli:native.test.host -- --no-fail-fast`
 with no other cargo command in the shared target directory:
 
 ```text
@@ -189,7 +189,7 @@ the only difference is that nothing rebuilt the binary while it ran.
 ## Losing the test list during a fresh build at 2026-12-13T20:48:51+00:00
 
 Codex ran `native:test:host` alongside the Git wrapper's `native:build`.
-The latter runs `cargo clean --package` in `package/git-policy/cli/bin/native-build-fresh-steps.ts`.
+The latter runs `cargo clean --package` in `package/git-policy/cli.container-tests/src/fresh_build_steps.rs`.
 Its log reported 561 removed files.
 Nextest reported `[double-spawn] failed to exec` with `No such file or directory (os error 2)` on `--list`.
 The listed directory was missing.
@@ -207,7 +207,7 @@ Owner review remains open.
 ## Verified workarounds
 
 1. **Give a suite a target directory of its own.**
-   `CARGO_TARGET_DIR=$HOME/temp/agent/<run>/target mise run //package/git-policy/cli:native:test:host`
+   `CARGO_TARGET_DIR=$HOME/temp/agent/<run>/target pants --no-pantsd run //package/git-policy/cli:native.test.host`
    compiles the crate and its dependencies once in that directory,
    and no other worktree's build can rewrite what it runs.
    The same crate built twice costs the compile twice,
@@ -215,7 +215,7 @@ Owner review remains open.
    and not the default.
    Does not change what is tested.
 2. **Use the container gate for a suite that others may build beside.**
-   `mise run //package/git-policy/cli:native:test:container` compiles inside its own image,
+   `pants --no-pantsd run //package/git-policy/cli:native.test.container` compiles inside its own image,
    so a host build cannot touch its binaries;
    its limits (2 GiB,
    two CPUs,

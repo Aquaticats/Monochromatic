@@ -103,19 +103,36 @@ pub const CHECK_PROGRAM_WORDS: [&str; 6] = [
 ];
 
 /// What:
-///  `RENTED_GATE_CHECK_TASKS` are the three check targets the gate starts.
+///  `RENTED_GATE_CHECK_TASKS` are the check targets the gate starts.
 /// Why:
-///  These match the package's recorded unit,
-///  type and lint tasks.
+///  These match the package's recorded unit and type tasks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RENTED_GATE_CHECK_TASKS = ['//package/git-policy/cli:test.unit', '//package/git-policy/cli:lint.types', '//package/git-policy/cli:lint.oxlint'];
+/// const RENTED_GATE_CHECK_TASKS = ['//package/git-policy/cli:test.unit', '//package/git-policy/cli:lint.types'];
 /// ```
-pub const RENTED_GATE_CHECK_TASKS: [&str; 3] = [
+pub const RENTED_GATE_CHECK_TASKS: [&str; 2] = [
     "//package/git-policy/cli:test.unit",
     "//package/git-policy/cli:lint.types",
-    "//package/git-policy/cli:lint.oxlint",
+];
+
+/// What:
+///  `RENTED_CHECK_CRATE_MANIFESTS` are the manifests whose locked crates the checks need.
+/// Why:
+///  The checks run Cargo offline,
+///  so a fresh machine has to hold every crate those manifests lock before the first check starts.
+///  `lint.types` checks the wrapper itself,
+///  and `test.unit` runs the tests of the other crates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RENTED_CHECK_CRATE_MANIFESTS = ['package/git-policy/cli/Cargo.toml', 'package/git-policy/cli.container-tests/Cargo.toml'];
+/// ```
+pub const RENTED_CHECK_CRATE_MANIFESTS: [&str; 4] = [
+    "package/git-policy/cli/Cargo.toml",
+    "package/git-policy/cli.container-tests/Cargo.toml",
+    "package/git-policy/cli.e2e/Cargo.toml",
+    "package/git-policy/cli.mutation/Cargo.toml",
 ];
 
 /// What:

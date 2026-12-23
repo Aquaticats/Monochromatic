@@ -82,8 +82,7 @@
         "input": {
           "tasks": [
             "//package/git-policy/cli:test.unit",
-            "//package/git-policy/cli:lint.types",
-            "//package/git-policy/cli:lint.oxlint"
+            "//package/git-policy/cli:lint.types"
           ]
         }
       },
@@ -96,10 +95,6 @@
           {
             "task": "//package/git-policy/cli:lint.types",
             "label": "package-git-policy-cli-lint-types"
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "label": "package-git-policy-cli-lint-oxlint"
           }
         ]
       }

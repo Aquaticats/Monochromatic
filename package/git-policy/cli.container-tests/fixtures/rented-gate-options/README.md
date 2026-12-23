@@ -132,3 +132,10 @@ The stored count parser accepts JavaScript number spellings such as
 `4.0`,
 `4e0` and `0x4`;
 the corpus locks that current behavior rather than narrowing it.
+
+## The default deadline of a check
+
+On 2026-12-22 the default went from 900 to 2,700 seconds,
+because the checks compile Rust on the rented machine now.
+A script changed the default in every case that names none.
+The case `deadline-900` names 900 itself and keeps it.

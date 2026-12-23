@@ -1,0 +1,10 @@
+//! The file the changed row sends to the second folder.
+use crate::testing::test_support::fixture;
+/// The alpha value.
+pub struct Alpha;
+/// The second item the braced list names.
+pub struct A2;
+/// Uses its own folder's sibling by `super::`, and the test support it links to.
+pub fn alpha() {
+    let _ = (fixture(), super::beta::Beta);
+}

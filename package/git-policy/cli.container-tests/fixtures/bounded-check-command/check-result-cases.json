@@ -3,8 +3,7 @@
   "typescriptFilesCommit": "db4f20a3f8911c6689e1e0a974721e3115a9655c",
   "recordedCheckTasks": [
     "//package/git-policy/cli:test.unit",
-    "//package/git-policy/cli:lint.types",
-    "//package/git-policy/cli:lint.oxlint"
+    "//package/git-policy/cli:lint.types"
   ],
   "labelCases": [
     {
@@ -402,9 +401,9 @@
       "expected": {
         "lines": [
           "//package/a:lint.types: exit 0",
-          "//package/a:lint.types: the type checker reports no count of the files it checked",
-          "//package/a:lint.types: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote",
-          "//package/a:lint.types: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none"
+          "//package/a:lint.types: cargo check reports no count of the files it checked",
+          "//package/a:lint.types: a passing cargo check prints a Checking line for each crate it checks and a Finished line naming the profile and its duration",
+          "//package/a:lint.types: cargo check --help lists no flag that reports a count of the files it checked, and lint.types passes only --all-targets --locked --offline"
         ],
         "passed": true
       }

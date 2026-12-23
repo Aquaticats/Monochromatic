@@ -24,8 +24,10 @@ measured 2026-11-29 with the pinned linter `0.5.2-alpha.31`.
 The rule's own message names the shape it asks for:
 one command per step,
 and the logic in a TypeScript program run by a `shell: node {0}` step or a repository task.
-So the checks live in `bin/native-release-smoke.ts`,
-the step names it once,
+So the checks live in the `release_smoke` binary of `package/git-policy/cli.container-tests`
+(`package/git-policy/cli.container-tests/src/bin/release_smoke.rs`),
+its routes and refusals in `package/git-policy/cli.container-tests/src/release_smoke_checks.rs`,
+the workflow step runs `cargo run --locked --quiet --manifest-path package/git-policy/cli.container-tests/Cargo.toml --bin release_smoke -- --binary ... --version "$VERSION"`,
 and no ratchet number was raised.
 
 ## The three routes, and what each proves
@@ -65,7 +67,8 @@ so the controls cover both.
 
 Both root-mode routes are held to the whole line when the call names the release,
 `monochromatic-git-policy-cli zfs-root <the release this job detected in Cargo.toml>`,
-which is exactly the line `native:install` compares (`rootModesVersionLine` in `bin/native-install-steps.ts`).
+which is exactly the line `//package/git-policy/cli:native.install` compares
+(`root_modes_version_line` in `package/git-policy/cli.container-tests/src/installation_release_version.rs`).
 The prefix alone,
 which is all the shell body checked,
 would pass a build that kept both selectors and named another release;
@@ -84,25 +87,22 @@ the folder around the executable is the packaging step's own promise
 and is not checked here,
 because a program that guessed the archive's name would fail an archive that is right.
 
-## The program imports nothing but `node:` and its own sources
+## The program needs nothing the release job does not install
 
 The release build's job installs no dependency:
 it checks out,
 adds the Rust target and builds the crate.
-So the program may not import a workspace package,
-and it does not.
-Its one shared runner is `bin/native-release-smoke-run.ts`,
-which says why it is a second runner beside the package's `bin/native-gate-run.ts`.
-`catalog-specifiers.yml` runs a program the same way on `ubuntu-24.04` with no Node setup before it,
-so the runner's own Node strips the types
-(`.github/actions/repo-tools-setup/action.yml`:
-type stripping needs Node 22.18 or later).
+The checks are the `release_smoke` binary of `package/git-policy/cli.container-tests`,
+which the job runs with `cargo run --locked --quiet --manifest-path package/git-policy/cli.container-tests/Cargo.toml --bin release_smoke`,
+and its one shared runner is `package/git-policy/cli.container-tests/src/release_smoke_running_a_command.rs`.
+Its one command runner starts no shell,
+and every route is read from standard output and standard error as text.
 
-Measured 2026-11-29:
+Measured 2026-11-29 on the TypeScript program of that time:
 the program and its sibling sources were copied to a folder under `${HOME}/temp/agent`
 holding no `node_modules` anywhere above it,
 and it answered every route of the released `0.6.1-alpha.55` x86-64 archive with exit 0 on `node v26.13.1`,
-the version this repository pins.
+the version this repository pinned then.
 
 ## Evidence against release 0.6.1-alpha.55
 
@@ -142,28 +142,31 @@ whose own runner is `ubuntu-24.04-arm`.
 
 ## The controls
 
-`bin/native-release-smoke-checks.unit.test.ts` passes a build that answers as the release did,
-and refuses one route at a time:
+`package/git-policy/cli.container-tests/src/release_smoke_checks_tests.rs`
+and `package/git-policy/cli.container-tests/src/release_smoke_checks_verdict_tests.rs`
+pass a build that answers as the release did,
+and refuse one route at a time:
 a help line without `git`,
 a help route that exits nonzero after printing the line,
 the ZED name answering the wrapper's own version,
 and the root modes' words answering the mode word with no version after it.
-It also passes a build that names the release the call expects,
-refuses a build whose root-mode routes carry another release's version after the mode word,
-passes a build unpacked from a staged release archive,
-refuses a path where no executable is,
-and holds the workflow's own step to running this program with `--version`.
-It reads the ZED name out of the wrapper's `ZEDLET_START_NAME`,
+They also pass a build that names the release the call expects,
+refuse a build whose root-mode routes carry another release's version after the mode word,
+pass a build unpacked from a staged release archive,
+refuse a path where no executable is,
+and hold the workflow's own step to running this program with `--version`.
+They read the ZED name out of the wrapper's `ZEDLET_START_NAME`,
 so a rename on either side fails there.
 
-`bin/native-release-smoke-archive.unit.test.ts` refuses an archive holding no executable,
+`package/git-policy/cli.container-tests/src/release_smoke_archive_tests.rs` refuses an archive holding no executable,
 one holding two,
 and a file that is no archive.
-`bin/native-release-smoke-arguments.unit.test.ts` refuses a call that names neither way in,
+`package/git-policy/cli.container-tests/src/release_smoke_arguments_tests.rs` refuses a call that names neither way in,
 both of them,
 an unknown option or a bare word.
 
-The stand-in those controls run is `bin/stand-in-wrapper-for-release-smoke-tests.ts`:
+The stand-in those controls run is
+`package/git-policy/cli.container-tests/src/bin/smoke_execution_recorded_answers.rs`:
 it answers from the JSON a control hands it,
 it says it is a stand-in,
 and every line it answers for the passing case is copied from the release named above.

@@ -2542,7 +2542,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   331 of the 2,405 Rust sources under `src` that are not test files import `std::os::unix`
   (`rg --files-with-matches 'std::os::unix' src --glob '*.rs' --glob '!*_tests.rs' --glob '!tests.rs'`,
   counted 2026-11-27),
-  and `src/worktree/mod.rs` declares `worktree_remove_clears_the_registration` for Linux alone
+  and `src/extra_working_folders_for_one_project/removing_a_linked_worktree/mod.rs` declares `worktree_remove_clears_the_registration` for Linux alone
   (`#[cfg(target_os = "linux")]`),
   while `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_around.rs`,
   which carries no gate,
@@ -2550,7 +2550,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   so a build for another target names an item the modules of that target do not provide.
   `rustup target list --installed` answers `x86_64-unknown-linux-gnu` alone on the machine this was written on,
   so no run here compiles the crate for another target:
-  `native:clippy:windows` is the one task that type-checks another target,
+  `native.clippy.windows` is the one task that type-checks another target,
   and its own comment says it needs `rustup target add x86_64-pc-windows-gnu` on the host,
   which this machine does not have,
   so that task was not run.
@@ -4384,7 +4384,7 @@ written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
 `doctor` prints the root-once commands and runs none,
 and `zfs-root shutdown-unmount` runs the pass the gate's `ExecStopPost` stops the machine with.
 The texts themselves are read by a real manager in a throwaway guest only:
-`e2e/zfs-step-19-guest.ts` writes the plan where systemd reads it,
+the checkout boot check (`pants --no-pantsd run //package/git-policy/cli:e2e.zfs-checkout-boot`) writes the plan where systemd reads it,
 has the guest's `systemd-analyze verify` parse each unit file,
 reads each drop-in back from the guest's manager,
 and reboots the guest to read what the boot made of it,
@@ -4550,7 +4550,7 @@ The staging check can report a retained folder even after the mount succeeds.
 
 The [timing decision](../../../doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
 records the worktree counts and the cost of a request that cannot finish.
-The `native:build:zfs-retry-measurement` task builds a separate binary for disposable fixtures.
+The `native.build.zfs-retry-measurement` task builds a separate binary for disposable fixtures.
 To read timing overrides,
 the build needs both `zfs-lost-event-nudge` and `test-only-switches`.
 It reads `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
@@ -4602,7 +4602,7 @@ in the order the design gives
 
 The proof is one guest arm
 (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs`,
-driven by `e2e/shutdown-unmount-guest.ts`):
+driven by `package/git-policy/cli.e2e/src/check_guest_checkout_boot_shutdown.rs`):
 an idle clone's mount is unmounted,
 a busy one's is kept and named,
 this boot's readiness is withdrawn before either,
@@ -4654,9 +4654,6 @@ because every root run and boot would make the checkout private again.
 No command opens `/dev/zfs` or writes a checkout for this,
 so nothing here runs on your machine,
 and the guest arm beside the folder proves the kernel half.
-The `changeover` arm of `e2e/zfs-step-19-guest.ts` rehearses replacing an older root copy,
-the shared checkout and a removal under a following copy,
-the next boot and the way back.
 Whether the provisional systemd trigger stays is the guest measurement the accepted design asks for,
 and this release ships neither the trigger nor its findings.
 
@@ -5315,7 +5312,7 @@ A clone-filled worktree is repaired at the add's end through the same repair a c
 so where the ZFS route serves an add,
 `pnpm install --offline --frozen-lockfile`,
 the Cargo prewarm and member clean,
-and the mise launchers' repair run there too.
+and the chromapm launchers' repair run there too.
 The end of that add then asks whether the slot still names the directory object the record holds:
 `src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` decides whether a watch set before the mount is blind,
 because a mount over the slot covers the directory object Git registered there,
@@ -7745,7 +7742,7 @@ Each of these still ends a commit with a nonzero status,
 with its cause;
 none is waited out or retried on the moved head yet:
 
-- A Git step the client starts shows no sign of work for its quiet window (`child_class.rs`:
+- A Git step the client starts shows no sign of work for its quiet window (`kinds_of_git_step.rs`:
   60 seconds for a quick query step,
    300 seconds for a bulk step;
   both unmeasured),
@@ -9320,7 +9317,7 @@ because nothing else can make it:
   so a repository with both lists leaves them to the service;
 - a service that takes no connection within its bound,
   or a look at the processes that gives no answer.
-  The request's look is made within 250 ms (`wait_ceilings.rs`,
+  The request's look is made within 250 ms (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
   `WARM_SCAN_CEILING`) and its connection within 250 ms (`WARM_REQUEST_CONNECT_CEILING`),
   so a process stuck in the kernel and a service whose queue of unaccepted connections is full,
   which is what a service stopped inside its own process leaves,
@@ -9449,7 +9446,7 @@ an object store or replacement base the environment moves away
 `GIT_REPLACE_REF_BASE`),
 and configuration keys that can change the output.
 Differential controls run real Git and the readers over the same command lines
-(`src/repo_read_*_tests.rs`,
+(`src/running_the_real_git_program/answering_questions_without_starting_git/` test modules,
 `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_budget_tests.rs`).
 
 Set `CLI_GIT_IN_PROCESS_READS=off` in the wrapper's environment to start Git for every one of these questions,
@@ -9509,7 +9506,7 @@ which tells a restarted host from a running one and never closes a race between 
 ### Latency requirements
 
 Two requirements bound the latency the wrapper adds,
-and `native:perf` enforces both:
+and `native.perf` enforces both:
 
 - A forwarded real Git command gains strictly less than `2,000 ms` (`SPEC.md`).
 - Every commit made through the wrapper must not add more than the larger of `5,000 ms` and twice the time the same commit
@@ -9527,7 +9524,7 @@ and `native:perf` enforces both:
   alternating with it,
   in the same repository and under the same conditions,
   and never compares a wrapper time with a read-only native Git query.
-  The `native:perf` judge holds each round to that round's own bound:
+  The `native.perf` judge holds each round to that round's own bound:
   it fails a commit round whose added time reaches `max(5,000 ms, 2 x native time)`,
   names the round and what real Git took in it,
   and leaves a round real Git needed 3 seconds for alone until it adds 6 seconds,
@@ -9689,7 +9686,7 @@ and why:
   mounting needs a privilege the gate does not give.
   `strace --inject` stands in for the errors and delays,
   and `binary_subvolume_tests.rs` and
-  `fs_kind_tests.rs` cover btrfs and the filesystem classification where the host offers them.
+  `src/linux_file_and_disk_calls/which_disk_a_folder_is_on/which_kind_of_disk_a_folder_is_on_tests.rs` cover btrfs and the filesystem classification where the host offers them.
   The gate's fixtures live on a tmpfs,
   which is a local file system with birth times,
   so none of the FUSE,
@@ -10034,7 +10031,7 @@ and the line says what the reset discards:
 `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_finish_commands.rs` holds the sentence,
 and the placement ladder's own incomplete-add report prints the same one.
 Every path in those commands is quoted the way a shell reads a word back
-(`src/worktree/shell_quote.rs`),
+(`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command.rs`),
 so a `$`,
 a backquote,
 a quote or a newline in a path expands nothing and splits nothing when the line is pasted into a shell.
@@ -10147,7 +10144,8 @@ and the command that finishes it says nothing about what its copy left out.
 The commands below run in the repository that holds the crate,
 [Aquaticat/Monochromatic][repository],
 from the repository top level.
-Every task runs through `pants --no-pantsd export-codegen`.
+Every task runs through `pants --no-pantsd`,
+with `export-codegen` for an `adhoc_tool` target and `run` for a `run_shell_command` target.
 
 ```sh
 # Run from the repository top level.
@@ -10169,9 +10167,9 @@ pants --no-pantsd run //package/git-policy/cli:native.ts-checks
 pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <version>
 ```
 
-- `native:check` type-checks every target.
-  `native:clippy` lints every target with warnings denied.
-  `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+- `native.check` type-checks every target.
+  `native.clippy` lints every target with warnings denied.
+  `native.build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
   The program at that path is the one this build compiled from this checkout's sources,
   or the task fails naming the path,
   and it leaves no older program there.
@@ -10181,10 +10179,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   because Cargo calls a unit fresh when none of its sources is newer than the state a build recorded,
   and a worktree or a build directory can arrive holding another checkout's state
   (`doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`).
-  `native:build:release` does the same for `target/release/monochromatic-git-policy-cli`.
+  `native.build.release` does the same for `target/release/monochromatic-git-policy-cli`.
   Both refuse a target directory Cargo resolves outside this package's own `target/`,
   because a program built elsewhere would leave the path its tasks name holding an earlier build's.
-- The five `native:rented:*` tasks run the crate's check,
+- The five `native.rented.*` tasks run the crate's check,
   its clippy,
   and the two test targets on a machine rented on OVHcloud instead of on the workstation,
   because one build of this crate holds 2.6 to 4.8 GiB
@@ -10193,8 +10191,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   "Demanding work goes to rented machines,
   the firewall is opened beforehand,
   and paused rounds resume by search").
-  `native:rented:test` runs the library's controls
-  and `native:rented:test:binary` the executable's,
+  `native.rented.test` runs the library's controls
+  and `native.rented.test.binary` the executable's,
   each repeating its own local task's cargo line word for word.
   The check and Clippy only compile,
   so with `--backend local-beam-gcloud` they rent a container and no machine:
@@ -10226,11 +10224,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   (`package/git-policy/cli.fuzz`) after that line,
   so a trait item or a record this crate moves leaves a round's own check red instead of a sidecar nobody can build:
   the sidecar's README holds the record,
-  and `native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops naming it;
+  and `sidecar_words_and_action_lines_match_the_flag_terms` and `sidecar_entries_and_manifest_match_the_snapshot_terms` in `package/git-policy/cli.container-tests/tests/remote_prepare_sidecar_terms_tests.rs` fail when the check action stops naming it;
   the machine keeps its build folder,
   so a second call compiles only what changed,
   a call refuses to make a second machine beside one of the round's prefix,
-  and `native:rented:destroy` ends every machine of that prefix:
+  and `native.rented.destroy` ends every machine of that prefix:
   it ends one name at a time,
   names the machine a failed step left and goes on to the names after it,
   and reads the listing again before it says nothing of the prefix is left.
@@ -10259,13 +10257,16 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   The six repository path crates and every registry crate keep none,
   and the gate's image and the guests' release builds set their own settings,
   so neither of those is reached by these two tables.
-- This package has no `rustfmt` check,
-  unlike the Rust packages that carry a `lint:rustfmt` task,
-  and its sources are not laid out as `cargo fmt` would write them:
+- This package formats with the root `rustfmt.toml` through its `format.rust` task
+  (`pants --no-pantsd export-codegen //package/git-policy/cli:format.rust`,
+  an `adhoc_tool` running `cargo fmt`),
+  unlike the Rust packages that carry a `lint.rustfmt` task.
+  Its sources were not laid out that way before:
   `cargo fmt --check` in the gate image reported 1975 files on 2026-11-19,
   on `main` as much as on any branch.
-  A review that runs it learns nothing about a change;
-  the checks this package keeps are the tasks listed here and the repository linter.
+  The checks this package keeps are the tasks listed here,
+  `format.rust`,
+  and the repository linter.
 - Every process a unit test starts dies with the test thread,
   however the test ends:
   start helpers with `spawn_owned` in `src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`,
@@ -10273,19 +10274,19 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
    (so what it starts dies with it) and kills the group when the thread's fixtures are removed,
    the moment a failing or panicking test unwinds (`a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends`).
   A shell loop that a failing push-progress test never ended ran for 87 minutes on 2026-11-03 before this.
-- `native:test:host` runs the unit tests and `native:test:binary:host` runs the tests that start the built executable,
+- `native.test.host` runs the unit tests and `native.test.binary.host` runs the tests that start the built executable,
   both against the host's Git while iterating.
   Both build with the Cargo feature `test-only-switches`,
   as the gate's image does,
   because a control arms its own `CLI_GIT_TEST_ONLY_*` variable and a build without that feature reads none of them;
-  `native:clippy:test-only-switches` lints that build,
-  and `native:clippy` lints the release's,
+  `native.clippy.test-only-switches` lints that build,
+  and `native.clippy` lints the release's,
   which holds no such read
   (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`).
 - The gate's tests keep their fixtures on a tmpfs the test container makes:
   `--tmpfs /work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777` and
   `--env CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures`
-  (`bin/native-gate-fixture-root.ts`),
+  (`package/git-policy/cli.container-tests/src/gate_manifest_fixture_root.rs`),
   `CLI_GIT_TEST_ROOT` being the variable both faces of the suite already read to move their fixture root.
   The root stays below the image's `/work` tree,
   where the root it replaces was,
@@ -10324,7 +10325,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
 - The controls that need a btrfs filesystem cannot run in the gate container,
   whose fixture root is that tmpfs and never a btrfs filesystem:
   each one prints `BTRFS CONTROL NOT RUN: <control> (<what its fixture root is on>)` and passes there.
-  `native:test:host:btrfs` is the other half of that bargain.
+  `native.test.host.btrfs` is the other half of that bargain.
   It points `CLI_GIT_TEST_ROOT` at `${HOME}/temp/agent/cli-git-btrfs-fixtures`
   (or at the directory that variable already names),
   unsets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`,
@@ -10332,8 +10333,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   so a control that cannot run fails the run with the filesystem it found instead of passing,
   a control that had nothing to check here names itself in the log,
   its last lines name each control that did nothing and count them
-  (`bin/native-test-host-btrfs.ts` prints them through `notRunControlLinesFromLinesOf` in
-  `bin/native-rented-gate-summary.ts`),
+  (`package/git-policy/cli.container-tests/src/bin/run_btrfs_host_tests.rs` prints them through
+  `not_run_control_lines_from_lines_of` in `package/git-policy/cli.container-tests/src/rented_options_not_run_controls.rs`),
   and no list of control names has to stay current.
   Selected by name,
   the same controls are the `btrfs_*` tests of the library and the binary-level controls that call
@@ -10341,14 +10342,15 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
 - The control that needs a real ZFS mount follows the same rule,
   under `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED`:
   the gate image sets it because its fixture root is that tmpfs and never a ZFS dataset,
-  `native:test:host:btrfs` sets it because its root is btrfs by definition,
+  `native.test.host.btrfs` sets it because its root is btrfs by definition,
   the four rented actions set it because the root a rented machine prepares is its own btrfs filesystem,
   never a ZFS dataset,
-  and `native:test:host` leaves it unset,
-  so on this ZFS host `fs_kind_tests::zfs_a_real_mount_answers_with_its_kind` reads a real dataset
+  and `native.test.host` leaves it unset,
+  so on this ZFS host `which_kind_of_disk_a_folder_is_on_tests::zfs_a_real_mount_answers_with_its_kind`
+  in `src/linux_file_and_disk_calls/which_disk_a_folder_is_on/` reads a real dataset
   and elsewhere an unacknowledged run fails it rather than passing a control that never ran.
   Two facts a person running it here meets:
-  `native:test:host` needs `cargo-nextest`,
+  `native.test.host` needs `cargo-nextest`,
   which this host does not install
   (`error: no such command: nextest`;
   `cargo test --lib -- fs_kind worktree_clone_domain ...` runs the same controls),
@@ -10407,7 +10409,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   The gate image sets neither,
   because this host allows both
   (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/root_namespace_test_support.rs`,
-  `src/native/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_walk_chain_tests.rs`).
+  `src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_walk_chain_tests.rs`).
 - A control that makes a file or folder whose name is not valid UTF-8 asks its own fixture root
   whether the name can be made there,
   and where it cannot it runs inside the same kind of namespace,
@@ -10426,13 +10428,13 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   "Cause A is answered by the controls themselves").
 - A wrapper release waits for that run,
   unless the version is an alpha:
-  `native:release` dispatches nothing until `native:release:host-controls`
+  `native.release` dispatches nothing until `native.release.host-controls`
   (`run_release_host_controls` of `package/git-policy/cli.container-tests`) reports that every control passed on this host,
   and that program is what the crate's entry in `package/crate-release/cli/releasable-crates.json` names as its
   `dispatchGate`,
   so the dispatch runs it after every refusal that costs nothing and before it starts the workflow
   (`package/crate-release/cli/README.md`).
-  It runs `native:test:host:btrfs` with its own deadline of three hours,
+  It runs `native.test.host.btrfs` with its own deadline of three hours,
   three times the 3286 seconds a full run took on this host on 2026-11-10,
   and it refuses the release when a test failed,
   when a control printed `BTRFS CONTROL NOT RUN` for any reason but needing a filesystem that is not btrfs,
@@ -10460,11 +10462,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   (`package/crate-release/cli/README.md`,
   "What an alpha release leaves out").
   An alpha is therefore released without this host's btrfs controls,
-  and `native:release:host-controls` is still the task that runs them for every other release.
+  and `native.release.host-controls` is still the task that runs them for every other release.
   A control that needs a filesystem that is not btrfs does print that line on this host,
   which is the one such line a green release run holds
   (`doc/troubleshooting/nextest-hides-a-passing-tests-output.md`).
-- `native:release` starts a wrapper release and `native:release:wait` follows it
+- `native.release` starts a wrapper release and `native.release.wait` follows it
   (`package/crate-release/cli/README.md`).
   A wrapper release runs two workflows:
   `crate-release.yml` bumps the version,
@@ -10478,7 +10480,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and a run that is still building says which jobs it waits for
   (`doc/troubleshooting/gh-run-watch-exit-status-conflates-failures.md`).
 - A release note is one line of at most 200 characters,
-  and it is the argument the person hands `native:release`
+  and it is the argument the person hands `native.release`
   (`package/crate-release/cli/src/commit-message.ts` holds its length and its shape),
   so nothing that task prints can reach it:
   what a release carries is read before the note is written.
@@ -10490,7 +10492,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the linter row the release links,
   which this crate's own row names and no note repeats (see "Requirements"),
   and every locked package whose version moved between them.
-- `native:test:container` is the authority.
+- `native.test.container` is the authority.
   It builds the crate and runs the tests in bounded containers with the Rust toolchain `chromapm.lock.json` records,
   pacman's current Git and no network,
   and it runs Clippy from that same toolchain mounted read-only.
@@ -10500,23 +10502,23 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   a Clippy compile behind the suite was a fifth of the gate's wall time while the two checks had nothing to say to each
   other,
   and either one still fails the gate on its own
-  (`bin/native-gate-checks.ts`).
+  (`package/git-policy/cli.container-tests/src/gate_checks_pair.rs`).
   Each check is given one hour,
   three times the slowest measured phase of the gate,
   and a check that reaches that bound stops the client that ran its container,
   removes the container by the ID file that client wrote,
   and reports the bound it missed
-  (`bin/native-gate-container.ts`).
+  (`package/git-policy/cli.container-tests/src/gate_child_container.rs`).
   The gate waits three minutes past that bound for a check which never settles at all,
   then refuses naming both checks,
   so a container that never ends refuses the gate instead of holding a release open
   ("nothing should ever wait forever or indefinitely").
-  Before it copies or builds anything it runs `lint:sidecar-locks`,
+  Before it copies or builds anything it runs `lint.sidecar-locks`,
   so a sidecar lock this package's dependencies moved past stops the gate in milliseconds
   instead of surfacing later in the sidecar's own build.
   Set `GIT_POLICY_NATIVE_IMAGE_TAG=<name>` to keep the images of parallel runs apart.
   The Clippy step mounts the Rust toolchain `chromapm.lock.json` records,
-  not the one the caller's environment resolves (`bin/native-gate-clippy-toolchain.ts`):
+  not the one the caller's environment resolves (`gate_clippy_toolchain` in `package/git-policy/cli.container-tests/src/gate_arguments_clippy_toolchain.rs`):
   `rustup which` names that toolchain's own sysroot,
   and the gate refuses,
   naming the missing component and the command that installs it,
@@ -10530,7 +10532,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the exit status is still non-zero,
   and nextest prints its summary and the list of failed tests last.
   `--test-filter <name>` after the `--` of the task narrows that run to the tests nextest's own name filter matches,
-  in the same image and with the same build (`bin/native-gate-test-filter.ts`):
+  in the same image and with the same build (`gate_test_filter_of` in `package/git-policy/cli.container-tests/src/gate_arguments_test_filter.rs`):
   the filter is appended to the image's own `CMD` words as one argument,
   so a filtered run compiles and starts what the whole gate compiles and starts.
   It changes no other step,
@@ -10543,8 +10545,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   an empty one,
   and an option the task does not know are refused with the option named.
   The image build is layered so that a rebuild reuses everything the change did not reach,
-  with no network and `--locked` throughout (`bin/native-layered-build.ts`,
-  `bin/native-test-containerfile.ts`):
+  with no network and `--locked` throughout (`package/git-policy/cli.container-tests/src/container_image_containerfile.rs`,
+  `source_snapshot_layered.rs`):
   - The dependency layer compiles every registry crate from the manifests,
     the lock files,
     the vendored sources and empty stand-in source files,
@@ -10583,7 +10585,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
     so the Containerfile keeps its step count low and puts the steps that rarely change first.
   - Every container this gate starts carries its run's own name and label,
     `gpc-gate-<run id>-<suite|clippy>` and `dev.monochromatic.git-policy.gate-run=<run id>`
-    (`bin/native-gate-container-identity.ts`),
+    (`package/git-policy/cli.container-tests/src/gate_manifest_run_containers.rs`),
     the run id being the random name of the run's evidence directory.
     The gate prints the run id before it builds anything,
     each container's name and label before that container starts,
@@ -10593,7 +10595,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
     so a gate killed without unwinding still leaves them.
     Several sessions gate this machine at once,
     so stop your own gate and nothing else.
-    `systemctl --user stop gpc-gate-<label>-<stamp>.service` ends a gate `native:gate` started.
+    `systemctl --user stop gpc-gate-<label>-<stamp>.service` ends a gate `native.gate` started.
     In every shape probed on 2026-11-21,
     stopping the unit sent SIGTERM to the `podman run` client,
     which passed it to its container
@@ -10673,9 +10675,9 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the report also holds the wrapped commits' timing records and the service's `answered` lines
   (`evidence`),
   which split a slow sample into its phases.
-- `native:lock:members` records a changed dependency list or version in `Cargo.lock` without moving any other locked
+- `native.lock.members` records a changed dependency list or version in `Cargo.lock` without moving any other locked
   version.
-  `native:lock:check` asks cargo whether every manifest the gate builds still resolves against its own lockfile
+  `native.lock.check` asks cargo whether every manifest the gate builds still resolves against its own lockfile
   through [the lock checker](../cli.container-tests/src/bin/check_tool_locks.rs).
   The Pants task uses paths from the checkout root.
   When a directory or Cargo is unavailable,
@@ -10686,13 +10688,14 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and `--refresh` first re-resolves only the entries a raised floor made unsatisfiable,
   which writes a lockfile before it checks again.
   It exits nonzero when any locked check failed.
-- `native:ts-checks` runs this package's TypeScript unit tests,
-  its type check and its lint,
+- `native.ts-checks` runs this package's checks:
+  `test.unit` (the Rust tests of `cli.container-tests`,
+  `cli.e2e` and `cli.mutation`) and its type check `lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
-  `native:install` moves the installed wrapper to a released version and samples one commit with it
-  (`bin/native-install.ts`);
+  `native.install` moves the installed wrapper to a released version and samples one commit with it
+  (`package/git-policy/cli.container-tests/src/bin/install_wrapper.rs`);
   see "The checks and the install" below for both.
 
 A release build of the executable:
@@ -10710,7 +10713,7 @@ and the crate refuses to compile under `panic = "abort"`.
 
 Two tasks prove what a commit asks of a real user manager.
 Each starts a disposable container whose init is a system manager,
-and that carries a private session bus and a user manager of its own (`bin/service-manager-machine.ts`),
+and that carries a private session bus and a user manager of its own (`package/git-policy/cli.container-tests/src/service_manager_proof_machine.rs`),
 so no manager of this host is reached,
 and both take the gate image and the releases they run as arguments:
 
@@ -10720,7 +10723,7 @@ pants --no-pantsd run //package/git-policy/cli:test.service-manager -- --image <
 pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]
 ```
 
-- `test:service-manager` (`bin/service-manager-proof.ts`)
+- `test.service-manager` (`package/git-policy/cli.container-tests/src/bin/service_manager_proof.rs`)
   proves that a Git command never makes the manager read every unit it holds,
   and that an unrelated `Type=dbus` service and the target bound to it survive first provisioning,
   an upgrade,
@@ -10742,7 +10745,7 @@ pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- -
   and a planted reload that did not end the stand-in fails the run,
   which is what keeps the release's `0 time(s)` from being the reading of a blind fixture.
   It also writes `0.6.1-alpha.14`'s service unit text into the machine before the stand-in starts
-  (`bin/service-manager-scenario.ts`),
+  (`package/git-policy/cli.container-tests/src/service_manager_proof_scenario.rs`),
   so the steps meet a text no release under test wrote,
   which is every machine that installed a release from before the remedy of 2026-11-12 (`ef1bbc27b6`).
   That text is a copy of the release's own template with its placeholders filled,
@@ -10752,7 +10755,7 @@ pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- -
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   section "Issue 6286:
   the proof of the reload remedy plants one reload".
-- `test:service-manager:install` (`bin/service-manager-install-proof.ts`)
+- `test.service-manager.install` (`package/git-policy/cli.container-tests/src/bin/service_manager_install_proof.rs`)
   proves that an install of one release over the one before it leaves no wrapper unit failing a start,
   and that two commits of one worktree made at once across the upgrade each land once.
   It runs one machine with two worktrees,
@@ -10770,7 +10773,7 @@ pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- -
 
 Both proofs run every command inside the container as the container's own root,
 and the folder Git writes inside it (`/work`) is given to that user before the first Git call
-(`bin/service-manager-worktrees.ts`):
+(`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`):
 this host's `git` AppArmor profile grants that folder to its owner alone,
 and refuses the `dac_override` capability a process of another user needs to write there,
 so a Git call made as anybody but the folder's owner stops the proof before its first commit
@@ -10795,7 +10798,7 @@ moved verbatim on 2026-11-23:
 ### The wrapper's full gate runs after each release (2026-11-14, answered by 15:15:27-05:00)
 
 Asked through the question tool whether the package's full container gate
-(`native:test:container`:
+(`native.test.container`:
 the whole suite and Clippy in bounded containers)
 runs for each alpha release,
 with three options
@@ -10816,7 +10819,7 @@ so the gate does not pass today.
   on the pass's report;
   then `pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
   which holds the release's bump,
-  and `native:gate:verdict` reads its verdict.
+  and `native.gate.verdict` reads its verdict.
   The verdict is recorded with the release in this file.
   A failure the red list of `main` does not explain goes to an author as a finding;
   it does not hold the next release.
@@ -10827,7 +10830,7 @@ pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip
 pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path> <deadline seconds>
 ```
 
-- `native:gate` starts `native:test:container` as its own transient systemd user unit,
+- `native.gate` starts `native.test.container` as its own transient systemd user unit,
   which is the image build,
   the compile,
   the whole suite and Clippy,
@@ -10839,7 +10842,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   (the gate's suite container itself was not tried);
   what may be left,
   and how to list and clear it by this run's label,
-  is in the `native:test:container` bullet of "Development";
+  is in the `native.test.container` bullet of "Development";
   never stop or remove a container whose label is not this run's.
   The label is what the gate covers,
   in lowercase letters,
@@ -10847,7 +10850,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   it names the unit,
   the log file and the image tag of the tested image,
   all three `gpc-gate-<label>-<stamp>` with a second-precise timestamp
-  (`bin/native-gate-unit-name.ts`).
+  (`package/git-policy/cli.container-tests/src/gate_arguments_unit_name.rs`).
   `--repository <path>` names the checkout the worktree belongs to
   (otherwise the nearest folder above the caller whose `.git` is a folder),
   `--log-directory <path>` names the log folder
@@ -10859,7 +10862,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   `--unit-io-weight`,
   `--container-pids-limit`
   and `--container-memory` override the caps every recorded gate ran with,
-  which are documented with what sized each one in `bin/native-gate-caps.ts`.
+  which are documented with what sized each one in `package/git-policy/cli.container-tests/src/gate_arguments_caps.rs`.
   `--container-memory <size>` is what a host that cannot spare the containers' own measured bounds passes:
   it becomes the task's `--memory`,
   which bounds the suite's container,
@@ -10868,16 +10871,14 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   because the unit's own command line is the one this command builds.
   A worktree that holds no `package/git-policy/cli` is refused before the unit starts,
   because systemd would otherwise fail at `CHDIR` with an empty log.
-- `native:gate:main-tip` detaches the gate worktree
+- `native.gate.main-tip` detaches the gate worktree
   (`--worktree <name>`,
   default `gate-wrapper-next-alpha`,
   or `GIT_POLICY_GATE_WORKTREE`) at the commit `main` points at now,
   then starts a gate there labelled `<worktree name minus gate->-on-<sha>`,
   so the log names the commit it tested,
-  and starts the package's three TypeScript checks on that same worktree:
-  `test:unit`,
-  `lint:types`,
-  and `lint:oxlint`,
+  and starts the package's two checks on that same worktree,
+  `test.unit` and `lint.types`,
   which is the owner's answer of 2026-11-30
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Where the wrapper package's TypeScript checks start").
@@ -10908,7 +10909,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   and the command exits 1.
   Run it from a folder inside the checkout,
   or name the checkout with `--repository <path>`.
-- `native:gate:verdict` waits,
+- `native.gate.verdict` waits,
   bounded,
   for the gate log to hold a verdict
   and prints it with nextest's summary and every line that names a failure.
@@ -10922,7 +10923,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   whatever that status was:
   the gate's own answer is that line,
   never this command's exit status.
-  After the gate's lines come the answers of the three TypeScript checks started beside it,
+  After the gate's lines come the answers of the two checks started beside it,
   read from the folder the gate's own unit names,
   so a gate with no checks beside it,
   which is every gate started by hand or by an older command,
@@ -10954,13 +10955,13 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 ### The gate on a rented machine
 
 One task runs the same four steps of the gate on a machine this round rents,
-with the package's three TypeScript checks beside them,
+with the package's two checks beside them,
 and answers with the gate's own status:
-`native:rented:gate`
-(`cli.container-tests/src/bin/run_remote_gate.rs`).
+`native.rented.gate`
+(`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs`).
 On the machine it builds and runs `run_remote_verification_program` of the same crate.
 It is the four everyday rented actions' route made wider
-(`native:rented:check` and the three beside it):
+(`native.rented.check` and the three beside it):
 the same recipe makes and takes the machine away,
 the same detached script streams its own output,
 and the same account runs the work.
@@ -10971,6 +10972,10 @@ and the same account runs the work.
 # are refused on purpose, so a pasted example reaches no provider. Beam, Google Cloud and the virtual provider
 # take the four vCPUs and sixteen gibibytes the gate asks them for; OVHcloud takes its catalogue flavor.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
+# Add --keep-machine when the next call will use the machine at once;
+# without it the call destroys the machine at its end.
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
+  --backend beam --prefix sample --keep-machine checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
@@ -10993,18 +10998,18 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's tracked files with one line when the remote does not answer,
   runs the gate's own steps there,
-  starts the package's three TypeScript checks beside them,
+  starts the package's two checks beside them,
   streams the machine's output
   and ends with the status of the whole thing:
   zero only when the gate's own program,
   the four controls of a PID namespace its suite's container cannot run,
-  and all three TypeScript checks answered zero.
+  and both checks answered zero.
   A check that ended non-zero,
   one stopped at the deadline it was given,
   and one that left no answer at all are each printed with the check's own name
   and with the sentence `, so this gate is not green`,
   and any of them leaves the call red
-  (`bin/native-rented-gate-verdict.ts`).
+  (`package/git-policy/cli.container-tests/src/remote_verdict_verdict.rs`).
   A `checks <machine>` call ends red the same way,
   with the status its own script's read-back gave and with every check's line printed.
   `--prefix <the round's two letters>` is the round's own prefix,
@@ -11048,7 +11053,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   the virtual provider and libvirt.
   `--checks-deadline-seconds <count>` bounds each check.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
-  (`bin/native-rented-gate-machine-image.ts`),
+  (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel
   and six controls read three calls of it:
   `NS_GET_ID` on a namespace's own entry,
@@ -11073,10 +11078,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   what one whole gate on it cost,
   and the four controls a gate machine still cannot run,
   are in `doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md`.
-- The gate's steps are the modules `native:test:container` runs,
+- The gate's steps are the modules `native.test.container` runs,
   in its order:
-  `package/test-container/core/src/native-test-base.ts` pulls the CachyOS image and builds the derived base,
-  `bin/native-test-containerfile.ts` is the test image whose last layers are the compile,
+  `package/git-policy/cli.container-tests/src/gate_checks_test_base.rs` pulls the CachyOS image and builds the derived base,
+  `package/git-policy/cli.container-tests/src/container_image_containerfile.rs` is the test image whose last layers are the compile,
   the suite's container is started with the gate's own fixture tmpfs and container bounds,
   and Clippy runs from the repository's locked toolchain.
   The container bounds are the gate's own measured ones,
@@ -11084,10 +11089,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   4 GiB for the suite,
   8 GiB each for the build and Clippy,
   and 1024 processes
-  (`bin/native-gate-container-limits.ts`);
+  (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
-- `checks <machine>` runs only the three TypeScript checks,
+- `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
   snapshot when the remote did not answer),
@@ -11098,10 +11103,20 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   so replacing it costs the machine no build.
   `destroy <machine>` takes the machine away.
   Each call names the log it streams with a word of its own,
-  as `gateStreamLogOf` in `bin/native-rented-machine-log-names.ts` builds it,
+  as `gate_stream_log_of` in `package/git-policy/cli.container-tests/src/remote_machine_log_names.rs` builds it,
   so a `gate` call and a `checks` call of one machine at once never read each other's lines or status line.
-  A machine bills by the second until then,
-  and every call that ends prints the line that deletes it.
+  A call destroys its machine once its verdict is known and its logs are copied off,
+  for a green call,
+  a red call and a call that stops with an error after the machine was made or found,
+  because a rented machine bills by the second until it is destroyed;
+  `--keep-machine` keeps it for a caller that will use it again at once,
+  and the call's last line says the machine is billed until it is destroyed.
+  A log whose pull fails twice keeps the machine because it holds the only copy,
+  and the call prints how to fetch the logs and destroy it and ends nonzero.
+  A destroy that cannot be proved gone leaves the gate's verdict as printed,
+  says the machine may still be billed with the command that destroys it,
+  and ends the call nonzero so a status reader does not lose sight of it;
+  a machine already gone counts as destroyed.
 - The report each call prints is read from three files the machine wrote:
   the gate's own log,
   which stamps every line with the machine's epoch second,
@@ -11117,14 +11132,14 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   because the log,
   the samples
   and the timeline on a machine a gate has run on are that run's,
-  so what a checks call reports is its three checks' own answers,
-  as `main` in `bin/native-rented-gate.ts` decides it.
+  so what a checks call reports is its two checks' own answers,
+  as `remote_gate_main` in `package/git-policy/cli.container-tests/src/remote_verdict_gate.rs` decides it.
   The status line prints the status the script stamped into the log as the run's end mark,
   so it shows the run's status whenever the run finished;
   a log that holds no end mark is what a run stopped earlier leaves,
   and the line then names that log's last line and the last step the machine marked,
   which is what says what ended the run,
-  as `gateStatusLineOf` in `bin/native-rented-gate-summary.ts` reads it.
+  as `gate_status_line_of` in `package/git-policy/cli.container-tests/src/rented_options_summary.rs` reads it.
   Each of the four files is copied off the machine with `mvm pull` and read whole,
   because one command's standard output is captured with a bound on it:
   a file past that bound would be read as one that stops early,
@@ -11132,25 +11147,26 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   The four lengths the call prints are read from the texts it already has.
 - What cannot run there is what cannot run in the gate's own containers anywhere:
   the suite acknowledges the absence of a btrfs and a ZFS fixture root in the image it runs in
-  (`bin/native-test-containerfile.ts`),
+  (`package/git-policy/cli.container-tests/src/container_image_containerfile.rs`),
   so the controls that need one print a line naming themselves and pass.
   The verdict names every control its gate log printed as `CONTROL NOT RUN` as not run,
   one line each,
   and counts none of them as passed
-  (`notRunControlLinesOf` in `bin/native-rented-gate-summary.ts`);
+  (`not_run_control_lines_of` in `package/git-policy/cli.container-tests/src/rented_options_not_run_controls.rs`);
   a machine whose kernel has no btrfs support gets btrfs from modules the preparation builds for that running release
   from kernel.org's source with that release's configuration,
   checked against kernel.org's `sha256sums.asc`,
   kept under `/opt/btrfs-modules/<release>` and loaded with `insmod`,
-  so `native:rented:test` really runs the btrfs controls there;
+  so `native.rented.test` really runs the btrfs controls there;
   when Beam changes its kernel the next preparation builds the new release's folder,
   and a release with no source or digest stops the preparation nonzero with a sentence naming the release and the source,
   never leaving a plain directory that would turn the btrfs controls into failed tests.
-  A rented machine runs no `native:release:host-controls` arm,
+  A rented machine runs no `native.release.host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
 - After `pnpm install` and before the first Pants run,
-  both scripts export the checkout search path the environment launcher computes from `repository-declaration.json`
-  and `.cache/package-bin-dirs.json` when present (`bin/native-rented-gate-script.ts`),
+  both scripts export the checkout search path the environment launcher computes from
+  `package/environment/launcher/repository-declaration.json`
+  and `.cache/package-bin-dirs.json` when present (`package/git-policy/cli.container-tests/src/remote_prepare_gate_scripts.rs`),
   run as the machine's account because the launcher refuses a declaration owned by another user.
   The Node program names the tree root explicitly,
   so it needs neither the launcher build nor a Git marker on the archive fallback,
@@ -11160,7 +11176,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
   as the gate's first step
-  (`bin/native-rented-gate-pid-namespace-controls.ts`):
+  (`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`):
   four `cargo nextest` calls,
   each with one control's own name as its only filter,
   run as the machine's ordinary account in the tree the call pushed.
@@ -11178,8 +11194,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
 
 One task checks one wrapper branch on a rented machine of the backend the run names and hands it to the landing command
 when every step is green:
-`native:rented:branch`
-(`bin/native-rented-branch.ts`).
+`native.rented.branch`
+(`package/git-policy/cli.container-tests/src/bin/check_remote_branch.rs`).
 It is the scratch script `wrapper-branch-at-beam.py` moved into the package with its settings file shape and its printed
 words kept.
 
@@ -11200,7 +11216,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   executable test filters named by `library` and `program` run on the machine named by `letters for the tests`.
   With `one machine` true all of them run on the first machine in order;
   otherwise the lints and the tests run at once.
-  Each step runs the branch worktree's own `native-rented-machine.ts` with the words its `native:rented:*` task runs,
+  Each step runs the branch worktree's own `manage_remote_machine` program with the words its `native.rented.*` task runs,
   with the backend the check resolved from its environment (`--backend <kind>` and `MVM_BACKEND`),
   so a check under `local-beam-gcloud` makes,
   reaches and ends machines on every provider of the chain.
@@ -11244,7 +11260,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
 ### The checks and the install
 
 Two further commands fold the coordinator's last scratch scripts into the package:
-the one that ran a change's TypeScript checks,
+the one that ran a change's checks,
 and the one that installed a released wrapper and sampled a commit with it.
 They replace `~/temp/agent/gate/ts-checks.ts` and `~/temp/agent/upgrade-wrapper.ts`,
 which stay where they are until the coordinator has switched over;
@@ -11253,31 +11269,31 @@ nothing in this package reads them.
 ```sh
 # Run from the repository top level.
 pants --no-pantsd run //package/git-policy/cli:native.ts-checks
-pants --no-pantsd run //package/git-policy/cli:native.ts-checks -- //package/mutation-test/cli-cargo-mutants:test:unit
+pants --no-pantsd run //package/git-policy/cli:native.ts-checks -- //package/mutation-test/cli-cargo-mutants:test.unit
 pants --no-pantsd run //package/git-policy/cli:native.install -- 0.6.1-alpha.10
 pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1-alpha.10
 ```
 
-- `native:ts-checks` runs a change's TypeScript checks and unit tests,
+- `native.ts-checks` runs a change's checks and tests,
   one per task,
   all at once,
   each in a transient systemd user scope of its own
-  (`bin/native-capped-scope-command.ts`),
+  (`package/git-policy/cli.container-tests/src/bounded_check_command_scope_names.rs`
+  and `bounded_check_command_scope_run.rs`),
   and prints one line per check with its status.
   A check that passed prints its status alone;
   a check that failed prints its status and then the lines that name the failure and the tail of its output,
   which is what a person reads.
-  The tasks are this package's three checks when the command line names none:
-  `test:unit`,
-  `lint:types`,
-  and `lint:oxlint`,
-  which are the three a batch gate's launcher starts beside the gate.
+  The tasks are this package's two checks when the command line names none:
+  `test.unit` (the Rust tests of `cli.container-tests`,
+  `cli.e2e` and `cli.mutation`) and `lint.types`,
+  which are the two a batch gate's launcher starts beside the gate.
   Every positional argument is a task to run instead,
   so the same run serves any package a change touched.
   `--results-directory <path>` makes the run leave its answer where a workstation gate's verdict reads it:
-  a rented gate reads the same three answers out of the marks the checks write into their own log,
+  a rented gate reads the same two answers out of the marks the checks write into their own log,
   because a rented machine has no user manager for these scopes,
-  which `checksAnswerLinesOf` in `bin/native-rented-gate-verdict.ts` reads,
+  which `checks_answer_lines_of` in `package/git-policy/cli.container-tests/src/remote_verdict_verdict.rs` reads,
   and what it makes of them is in `doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`:
   one file per check with its task,
   its scope,
@@ -11285,7 +11301,9 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   written as that check ends,
   and the record of how the run itself ended once every check has.
   A run that names no folder writes nothing at all.
-  The answers' files and the gate they belong to live in `bin/native-check-answers.ts`.
+  The answers' files and the gate they belong to live in
+  `package/git-policy/cli.container-tests/src/check_results_answers.rs`
+  and `gate_verdict_check_answer_names.rs`.
   `--worktree <path>` names the checkout
   (the caller's own folder by default) and its commit is printed above the checks,
   so a log says what was checked even when the folder name does not.
@@ -11301,7 +11319,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   a descendant that inherits standard output or standard error and outlives the check no longer holds the runner until
   the deadline.
   When the check's command ends,
-  the runner reads the processes still in the scope (`bin/native-check-scope-leftover-processes.ts`),
+  the runner reads the processes still in the scope
+  (`package/git-policy/cli.container-tests/src/scope_accounting_leftover_processes.rs`),
   ends the scope by its name when any process remains,
   waits bounded until the scope's control group is empty,
   and names each program it ended beside the check's result.
@@ -11315,12 +11334,12 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   which is the longest delay Node's timers honour;
   either refusal exits 1 before a scope starts.
   A scope name carries the run's own identity beside its label and second-precise stamp
-  (`bin/native-capped-scope-command.ts`),
+  (`package/git-policy/cli.container-tests/src/bounded_check_command_scope_names.rs`),
   so two runs of one check started in the same second ask the manager for two names:
   one shared name would make the manager refuse the second run's scope while the first was active,
   which ended that check with status 2 without running it.
   The caps the scopes carry are sized from readings of these checks' own control groups
-  (`bin/native-capped-scope-command.ts`),
+  (`package/git-policy/cli.container-tests/src/bounded_check_command_scope_caps.rs`),
   taken on 2026-11-27 and again on 2026-11-30 on this host:
   `CPUQuota=800%`,
   `MemoryMax=5G`,
@@ -11359,7 +11378,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   `--unit-tasks-max`
   and `--unit-io-weight` override them.
   A check whose scope met one of its bounds says so under its own result and never instead of it
-  (`bin/native-check-scope-bound-lines.ts`),
+  (`package/git-policy/cli.container-tests/src/scope_accounting_bound_lines.rs`),
   naming the reading:
   a refused fork at `TasksMax`,
   a kill for memory at `MemoryMax`,
@@ -11368,10 +11387,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   a CPU quota its tasks waited more than twice as long for as they ran.
   Each line names the option that raises that bound and that the bound and not a test is what failed.
   The counters are read every 50 ms while the check runs
-  (`bin/native-check-scope-watch-accounting.ts`),
+  (`package/git-policy/cli.container-tests/src/scope_accounting_watch.rs` over `scope_accounting_cgroup_reader.rs`),
   because a scope takes its control group with it,
   and a reading that answers less than the whole one before it is not kept
-  (`bin/cgroup-whole-readings.ts`,
+  (`package/git-policy/cli.container-tests/src/scope_accounting_whole_readings.rs`,
   which this reader and the gate container's reader both use):
   the kernel removes a control group's files one at a time and the directory after them,
   so a reading taken while a scope ends answers part of the group,
@@ -11389,9 +11408,9 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   a fixture that starts a service directly without a manager places it in the cgroup of whatever started it,
   including a check's scope,
   and the runner ends that scope when the check's command ends.
-- `native:install <version>` moves the installed wrapper to a released version and takes one real commit sample with
-  it (`bin/native-install.ts`,
-  whose steps and texts live in `bin/native-install-steps.ts`):
+- `native.install <version>` moves the installed wrapper to a released version and takes one real commit sample with
+  it (`package/git-policy/cli.container-tests/src/bin/install_wrapper.rs`,
+  whose steps and texts live in `package/git-policy/cli.container-tests/src/installation_steps.rs`):
   `pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli`,
   the `chromapm.lock.json` diff printed whole,
   `pants --no-pantsd run //:chromapm.install`,
@@ -11413,7 +11432,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   refuses,
   and leaves that write exactly where it is,
   so a concurrent `chromapm:update` of another tool is never recorded as this release.
-  `native:install` also repairs the machine-global lock row its release makes old:
+  `native.install` also repairs the machine-global lock row its release makes old:
   when that lock exists and its `cargo:monochromatic-git-policy-cli` row names an older release,
   it runs `chromapm update --global cargo:monochromatic-git-policy-cli`,
   chromapm's own one-row command,
@@ -11439,9 +11458,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   so an install of one skips that check and keeps the checks that release can answer,
   and a rollback to `0.6.1-alpha.45` installs,
   commits the lock under that release's name and prints its line.
-  The floor is `rootModesFirstRelease` in `bin/native-install-steps.ts`,
+  The floor is `ROOT_MODES_FIRST_RELEASE` in
+  `package/git-policy/cli.container-tests/src/installation_release_version.rs`,
   kept beside the release list that names the releases whose builds answer the words,
-  and `bin/native-install.unit.test.ts` fails when the floor and that list disagree.
+  and `package/git-policy/cli.container-tests/tests/assert_install_version_order.rs`
+  fails when the floor and that list disagree.
   A release at or after the floor that answers nothing has lost the dispatch,
   or the wrapper on `PATH` is another release,
   and the refusal says so.
@@ -11458,7 +11479,7 @@ pants --no-pantsd run //:format.monochromatic-lint -- package/git-policy/cli
 ```
 
 - `lint` runs every `lint:*` task of the package,
-  and `lint:monochromatic-lint` is one of them.
+  and `lint.monochromatic-lint` is one of them.
   It runs the repository linter,
   `monochromatic-lint --max-warnings 0 package/git-policy/cli`,
   under the root `monochromatic-lint.config.jsonc`,
@@ -11471,7 +11492,7 @@ pants --no-pantsd run //:format.monochromatic-lint -- package/git-policy/cli
   `rust/max-lines` (300 code lines per Rust file,
   blank and comment lines excluded) and `rust/avoidable-closure` (a closure that a named function,
   a loop or a match can replace).
-- `format:monochromatic-lint` is the fixer.
+- `format.monochromatic-lint` is the fixer.
   It breaks lines at semantic boundaries and changes nothing but whitespace,
   line breaks and the `>` or comment marker
   that a new line needs.
@@ -11487,23 +11508,23 @@ pants --no-pantsd run //:format.monochromatic-lint -- package/git-policy/cli
   so the root run lints this package twice,
   once through the package task and once in the repository-wide pass,
   as `package/ide/app` does.
-- `lint:sidecar-locks` fails when a sidecar crate beside this package
+- `lint.sidecar-locks` fails when a sidecar crate beside this package
   (`package/git-policy/cli.fuzz`) locks one of this package's dependencies at another version,
   or when Cargo refuses the sidecar's `Cargo.lock`
-  (`bin/native-sidecar-lock-check.ts`).
+  (`package/git-policy/cli.container-tests/src/bin/check_sidecar_locks.rs`).
   Cargo lists the wrapper's normal and build dependencies across all targets.
   The check compares those versions with the sidecar's locked metadata.
   A [helper enabled by the wrapper's own tests](../../../doc/troubleshooting/git-wrapper-fuzz-lock-and-test-only-features.md)
   need not appear in the sidecar's lock.
   `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` records the versions again,
   and the container gate runs the same check before it builds anything.
-- `lint:sidecar-compiles` fails when a sidecar crate beside this package
+- `lint.sidecar-compiles` fails when a sidecar crate beside this package
   (`package/git-policy/cli.fuzz`) no longer compiles against the types this package publishes
-  (`bin/native-sidecar-compile-check.ts`).
+  (`package/git-policy/cli.container-tests/src/bin/check_sidecar_builds.rs`).
   It runs the sidecar's own first command,
   `cargo check --all-targets --locked --offline`,
   in the sidecar's directory,
-  and prints cargo's first error line with the sidecar's `lint:types` task,
+  and prints cargo's first error line with the sidecar's `lint.types` task,
   which shows the whole compile.
   A sidecar builds this package's types into its own targets,
   so a published type that moves breaks it while this package's own tests stay green;
@@ -11791,7 +11812,7 @@ written by no code in this repository;
 it was removed at the owner's word.
 Tests that reproduce `core.fsmonitor = true` inside their own temporary repositories stay:
 they check that the wrapper behaves as Git does under that setting
-(`repo_read_config_typed_tests.rs`,
+(`package/git-policy/cli/src/reading_what_git_saved_on_disk/reading_git_settings_from_files/typed_configuration_values_tests.rs`,
 `reader_fsmonitor_tests.rs`,
 `binary_budget_tests.rs`),
 and they never touch a real repository's monitor.
@@ -11876,7 +11897,8 @@ so it is the only Rust package there
 This doesn't break "pacman for everything it has" if you're implying pacman doesn't have nightly.
 And the lock's nightly is always the latest nightly anyway.").
 The name arrives as the build argument `RUST_TOOLCHAIN`,
-read from `.tools.rust.version` by `package/test-container/core/src/native-test-base.ts`,
+read from `chromapm.lock.json` by `locked_rust_toolchain` in
+`package/git-policy/cli.container-tests/src/gate_checks_test_base.rs`,
 so no date is written in this package's sources,
 and a lock that moves the date builds a new base
 (issue 6435).
@@ -11957,10 +11979,10 @@ not tools,
 so the owner decisions of 2026-11-04 that every tool is pacman's current package
 still hold for the tools of both images.
 
-Each run of `native:test:container`,
-`test:git-image`,
-`test:e2e:concurrent:image` and
-`test:e2e:concurrent:native:image` first pulls the `latest` tag with `podman pull --policy=newer`
+Each run of `native.test.container`,
+`test.git-image`,
+`test.e2e.concurrent.image` and
+`test.e2e.concurrent.native.image` first pulls the `latest` tag with `podman pull --policy=newer`
 (one small request when nothing changed;
 a registry that cannot be reached is reported and the copy the host holds is used).
 The derived base is tagged `<first digits of the pulled image ID>-<first digits of a hash of the Containerfile text and
@@ -11972,7 +11994,7 @@ once) and every run after that finds it.
 The gate image then builds from the base's ID with no network,
 exactly as before,
 and its layer cache is keyed on that ID.
-`package/test-container/core/src/native-test-base.ts` holds the pull,
+`package/git-policy/cli.container-tests/src/base_image_command_derived.rs` holds the pull,
 the tag and the build.
 The resolver that picks `cachyos-v4`,
 `cachyos-v3` or `cachyos` is `package/test-harness/core-matrix`;
@@ -11984,9 +12006,9 @@ because these images have no Alpine variant.
 Every container the verification tasks start is bounded.
 The defaults are 2 GiB of memory,
 2 CPUs and 512 processes,
-defined once in `bin/container-limits.ts`.
-`native:test:container` is the one task that starts from its own bounds,
-from `bin/native-gate-container-limits.ts`,
+defined in `package/mutation-test/cli-cargo-mutants/src/container_options_limits.rs`.
+`native.test.container` is the one task that starts from its own bounds,
+from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`,
 because a release waits on that gate and its suite is what the CPUs shorten
 (`doc/planning/git-policy-cli-cachyos-test-containers.md` records the paired measurement):
 - Four CPUs,
@@ -12000,7 +12022,7 @@ because a release waits on that gate and its suite is what the CPUs shorten
   which failed three tests on `fork` with `Resource temporarily unavailable`.
   The same four tests at 1024 processes passed all 7,192.
 - The suite's container has a bound of its own,
-  4 GiB from `bin/native-gate-container-limits.ts` (`gateSuiteMemory`),
+  4 GiB from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs` (`GATE_SUITE_MEMORY`),
   because it runs the crate's whole test run rather than compiling it.
   It took the repository default of 2 GiB until issue 6583 read the gates of 2026-11-27 at
   1,149.3 to 1,516.5 MiB of it,
@@ -12028,11 +12050,11 @@ because a release waits on that gate and its suite is what the CPUs shorten
   A gate at its bounds therefore holds 12 GiB of the host at once,
   where it held 10 GiB while the suite shared the repository default.
   `--memory` after the task name,
-  or `--container-memory` on `native:gate`,
+  or `--container-memory` on `native.gate`,
   lowers every container of the gate for a host that cannot spare the bound.
 - A container the kernel kills inside its bound says so.
   Each of the gate's containers has its own `memory.events` read every 100 ms while it runs
-  (`bin/native-gate-container-memory.ts`),
+  (`package/git-policy/cli.container-tests/src/gate_measurements_cgroup_memory.rs`),
   because `--rm` takes a container's cgroup with it,
   and a container whose events count a kill is named by one line of its own beside whatever the check said:
   the container,
@@ -12044,10 +12066,10 @@ because a release waits on that gate and its suite is what the CPUs shorten
   A dying cgroup gives its files up one at a time,
   so a reading taken while a container's cgroup goes answers only part of it;
   such a reading never replaces the whole one before it
-  (`bin/cgroup-whole-readings.ts`),
+  (`package/git-policy/cli.container-tests/src/scope_accounting_whole_readings.rs`),
   which is why the line rests on the last reading that answered every part of the one before it.
 - The Clippy container has a bound of its own,
-  8 GiB from `bin/native-gate-container-limits.ts` (`gateClippyMemory`),
+  8 GiB from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs` (`GATE_CLIPPY_MEMORY`),
   because it compiles every target of the crate,
   the test build included,
   rather than running the suite.
@@ -12071,7 +12093,7 @@ because a release waits on that gate and its suite is what the CPUs shorten
   the gates and the arithmetic.
   Eight GiB is 1.55 times that highest reading and 2,913 MiB above it.
 - The image build has a bound of its own,
-  8 GiB from `bin/native-gate-container-limits.ts` (`gateBuildMemory`),
+  8 GiB from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs` (`GATE_BUILD_MEMORY`),
   because it compiles the crate's three layers at four jobs rather than running the suite.
   The build's compile of the wrapper's own sources peaked at 5,363.4 MiB under a 10 GiB cap no step of it met,
   and the shared 2 GiB held that step at its cap in reclaim:
@@ -12120,7 +12142,8 @@ with these exact option names:
 
 Every container also starts at the lowest disk weight,
 `--blkio-weight=10` and `--cgroup-conf=io.weight=10`
-(`lowestDiskWeight` and `diskWeightArguments` in `bin/container-limits.ts`);
+(`LOWEST_DISK_WEIGHT` in `package/mutation-test/cli-cargo-mutants/src/container_options_constants.rs`
+and `disk_weight_arguments` in `container_options_disk_weight.rs`);
 no option raises it.
 Where the control groups offer no `io.weight`,
 the shared helper leaves the weight out with one note on standard error
@@ -12153,21 +12176,21 @@ pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --m
 pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
 ```
 
-- `native:test:container` accepts all three options,
-  and so do `native:mutation:scoped` and `test:git-image`.
-- `native:test:container` also takes `--test-filter <name>` after the `--`,
+- `native.test.container` accepts all three options,
+  and so do `native.mutation.scoped` and `test.git-image`.
+- `native.test.container` also takes `--test-filter <name>` after the `--`,
   which is not a bound:
-  the `native:test:container` bullet under "Development" describes what it narrows and what it leaves running.
+  the `native.test.container` bullet under "Development" describes what it narrows and what it leaves running.
 - `pants --no-pantsd export-codegen //package/git-policy/cli:native.mutation`
   runs the gate and then the mutation step with their default options.
-- `test:e2e:concurrent:native` takes `--memory` and `--cpus` as task flags and applies them to the run.
+- `test.e2e.concurrent.native` takes `--memory` and `--cpus` as task flags and applies them to the run.
   The image build it depends on uses the defaults,
   and the compiled command also accepts them after `image` or `base` through
   `pants --no-pantsd run //package/git-policy/cli.e2e:suite -- image`.
   The offline suite uses the shared container process limit and its own init process.
 - The mutation manifest records the limits it ran with,
   and the gate and image-build manifests record the container argument arrays.
-- `native:mutation:scoped` reuses the image of the last gate,
+- `native.mutation.scoped` reuses the image of the last gate,
   whose `CARGO_BUILD_JOBS` was fixed when it was built.
   Run the gate with the same `--cpus` for the job count to match.
 - The `package/git-policy/cli.fuzz` campaign uses the defaults from the same module and has no override options yet.
@@ -12181,7 +12204,7 @@ is in the launcher's [Who runs a campaign](../../mutation-test/cli-cargo-mutants
 
 ### Resuming a mutation campaign
 
-`native:mutation:scoped` and `native:mutation:parallel` (and so `native:mutation`) are resumable.
+`native.mutation.scoped` and `native.mutation.parallel` (and so `native.mutation`) are resumable.
 A kill,
 a reboot,
 an out-of-memory stop or `systemctl --user stop <unit>` loses no scored mutant:
@@ -12190,36 +12213,36 @@ scoring only mutants that no earlier run scored,
 whether they were caught,
 missed,
 timed out or unviable.
-For `native:mutation:parallel`,
+For `native.mutation.parallel`,
 start the same launcher command again;
 each file resumes its own campaign
 (see "Image tags of a parallel launch" for what the launcher does to the unit image tags first).
 
 ### Image tags of a parallel launch
 
-Each file unit of `native:mutation:parallel` runs the image `localhost/git-policy-native-test:<label><index>`
+Each file unit of `native.mutation.parallel` runs the image `localhost/git-policy-native-test:<label><index>`
 (the shared launcher's default `--tag-template`,
 one tag per file).
 Those tags do not exist after a gate,
 so before it starts any unit the launcher makes them
-(`bin/native-mutation-parallel.ts`,
-`ensureUnitImages` in the shared package;
+(`package/git-policy/cli.mutation/src/bin/launch_git_workers.rs` over `run_parallel_git_commands_shared_launcher.rs`,
+whose `ensure_unit_images` is the shared launcher's;
 its README,
 "Image tags",
 has the rules):
 it runs `podman tag <full ID of the gate image> localhost/git-policy-native-test:<label><index>` for every unit,
 reads every tag back,
 and starts nothing if one does not name the gate image.
-A plain `native:mutation:parallel -- <label> <files>` therefore works right after `native:test:container`,
+A plain `native.mutation.parallel -- <label> <files>` therefore works right after `native.test.container`,
 with no `podman tag` by hand.
 
-The gate image is the one the last `native:test:container` built,
+The gate image is the one the last `native.test.container` built,
 `localhost/git-policy-native-test:<tag>` with the tag from `GIT_POLICY_NATIVE_IMAGE_TAG`,
 or `development` when that variable is not set in the launcher's shell
-(`gateImageTagOf` in `bin/native-gate-image-tag.ts`,
-which the gate,
-the campaign task,
-the controls-only task and the launcher all use,
+(`gate_image_tag_of` in
+`package/git-policy/cli.container-tests/src/gate_manifest_image_tag.rs` and `remote_verdict_program_bounds.rs`,
+and `gate_image_tag_of` in `package/git-policy/cli.mutation/src/git_campaign_inputs_gate_image_tag.rs`,
+which the mutation tasks and their launcher use,
 so they name one image).
 To make the tags from another gate image,
 pass `--from-tag <tag>` after the `--`:
@@ -12274,11 +12297,11 @@ Two measures cut it;
 both keep every kill and every result.
 
 The baseline is skipped when the gate already passed on the same image.
-`native:test:container` writes `manifest.json` (the full ID of the image it tested) when it starts and `passed.json`
+`native.test.container` writes `manifest.json` (the full ID of the image it tested) when it starts and `passed.json`
 (`tests`,
 `clippy` and the same `image`) only after the test run and Clippy both exited zero,
 in `target/verification/native-<random>/`.
-`native:mutation:scoped` resolves the ID of the image it layers cargo-mutants over and runs the unmutated baseline only
+`native.mutation.scoped` resolves the ID of the image it layers cargo-mutants over and runs the unmutated baseline only
 when no such directory names that ID with a passed record;
 the log says which it did (`Baseline: skipped, because
 <directory> proves ...` or `Baseline: run, because no gate evidence ...`) and the campaign manifest records the
@@ -12316,7 +12339,7 @@ and `controlsSha256`,
 a digest of every control's file,
 replaced text,
 new text and named test.
-`native:mutation:scoped` looks through `target/verification/native-mutation-*` before it plants anything,
+`native.mutation.scoped` looks through `target/verification/native-mutation-*` before it plants anything,
 and skips the controls when a record names the same image ID,
 the same controls,
 and no more `--memory` or `--pids-limit` than this campaign has.
@@ -12333,17 +12356,23 @@ leaves no record.
 `--cpus` is recorded but not compared,
 because fewer CPUs only slow the suite.
 The record also holds `harnessId`,
-the `plantedHarnessId` literal in `bin/native-planted-controls-harness.ts`:
-the digest of the sources that run and judge the controls
-(`bin/native-planted-controls.ts`,
-`bin/native-planted-controls-outcome.ts` and `package/test-container/core/src/native-verification-process.ts`).
+the value `running_planted_harness_id` in `package/git-policy/cli.mutation/src/planted_proof_identity.rs` computes:
+the digest of the sources that run and judge the controls,
+embedded at compile time by `RUNNING_SOURCES` in that file
+(`planted_guards_run_controls.rs`,
+`planted_guards_run_control.rs`,
+`planted_guards_commands.rs`,
+`planted_guards_host.rs`,
+`planted_guards_result.rs`,
+`planted_evidence_outcome.rs`,
+`fuzz_controls_plant.rs` and `base_image_command_process.rs`).
 It is part of the loaded code,
 not hashed from disk afterwards,
 so an edit between loading and writing cannot publish a record for code that never ran,
 and it is content-derived,
 so two branches that change the judge differently cannot share an identity the way a counter would.
-A unit test asserts that the literal equals the digest of the sources and prints the digest to write,
-so editing any of them without updating the literal fails the test,
+The test beside that module asserts that the running identity equals the digest read from those files,
+so editing any of them without updating the computed identity fails the test,
 and a record of another identity is not proof.
 Limits are not parsed as Podman parses a command line.
 The runners write only `--rm`,
@@ -12375,9 +12404,9 @@ and a changed control table or a changed runner or judge rescores:
 the digest of the controls and the runner and judge identity are part of the campaign key,
 so a campaign run after either changed is another directory that keeps no scored results.
 
-`native:mutation:parallel` runs the controls beside the file units,
-never before them (`bin/native-mutation-parallel.ts`,
-`bin/native-planted-parallel.ts`).
+`native.mutation.parallel` runs the controls beside the file units,
+never before them (`package/git-policy/cli.mutation/src/planted_units_parallel_start.rs`,
+started by `launch_git_workers.rs`).
 Before it starts anything it resolves the image ID of every unit's tag,
 and looks for a proving record with the reader above,
 at the memory and process limit the units will run with.
@@ -12388,7 +12417,7 @@ Without one,
 it starts one more capped unit per distinct image,
 named `<unit prefix>-<label>-planted-<first 12 of the ID>`,
 through the same slot limiter.
-That unit runs only `native:mutation:planted`,
+That unit runs only `native.mutation.planted`,
 and writes the record into a `native-mutation-planted-*` evidence directory.
 The file units start at the same moment and do not wait.
 Each skips the controls,
@@ -12408,7 +12437,7 @@ If systemd refuses the controls unit,
 or a tag does not resolve to an image,
 the launcher says so,
 and the file units of that image plant the controls themselves,
-as `native:mutation:scoped` does alone.
+as `native.mutation.scoped` does alone.
 `--setenv NATIVE_MUTATION_SKIP_PLANTED=1` after the `--` still skips without proof,
 and no controls unit starts.
 The controls unit runs the full image ID the launcher inspected (`--image`),
@@ -12441,7 +12470,7 @@ a matching record exists,
 found with the same reader and by the saved keys,
 not by the asking process's own table or code,
 or it does not.
-Finalization and `native:mutation:reconcile` run that lookup and print the record path,
+Finalization and `native.mutation.reconcile` run that lookup and print the record path,
 or "no record yet" with the unit,
 its invocation and its log.
 With no record,
@@ -12492,7 +12521,7 @@ a mutant pass 2 scored has pass 2's outcome.
 
 ```sh
 # Run from the repository top level; one file, two passes, measured on its own before a queue is started.
-pants --no-pantsd run //package/git-policy/cli:native.mutation.parallel -- --passes 2 --timeout 900 m1 repo_read_query.rs
+pants --no-pantsd run //package/git-policy/cli:native.mutation.parallel -- --passes 2 --timeout 900 m1 query_request_answer_and_context.rs
 ```
 
 `--passes 2` refuses a glob `--file`,
@@ -12500,7 +12529,7 @@ no `--file` and a file the library does not declare,
 instead of quietly running one pass.
 It also refuses to start without the gate proof above:
 pass 1 runs a filtered baseline at best,
-so run `native:test:container` first,
+so run `native.test.container` first,
 at limits no larger than the campaign's.
 A campaign directory started with `--passes 2` refuses a run without it,
 and the other way round;
@@ -12599,7 +12628,7 @@ and deletes the lines of those links from the list in the same change.
 A line matches only while its finding is still there,
 so a round that untangles a use deletes its line,
 and the rule refuses a use added inside a loop the list tolerates today.
-Both rules run in the package's `lint:monochromatic-lint` task,
+Both rules run in the package's `lint.monochromatic-lint` task,
 never in the container gate,
 and `package/linter/monochromatic-lint/README.md` describes the lists.
 
@@ -12863,7 +12892,7 @@ the import of a commit's objects),
 except the Git that moves a branch:
 that write is not signalled,
 and the shutdown waits for it for at most the stop bound
-(`SETTLE_CEILING` in `stop_of_the_service_noticed_by_its_children.rs`),
+(`SETTLE_CEILING` in `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_of_the_service_noticed_by_its_children.rs`),
 so a slow branch write finishes and the commit lands.
 A branch write that outlives the bound is cut by the stop's own bound,
 the branch stays where it was,
@@ -13647,7 +13676,7 @@ From lines 49582 to 49588 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-The release's host gate (`bin/native-release-host-controls.ts`) refused the first `0.6.1-alpha.9` dispatch
+The release's host gate (now `package/git-policy/cli.container-tests/src/bin/run_release_host_controls.rs`) refused the first `0.6.1-alpha.9` dispatch
 on nine failing tests outside its three btrfs controls;
 since `50161f7161` it refuses only when a required control fails,
 is missing or did not run,

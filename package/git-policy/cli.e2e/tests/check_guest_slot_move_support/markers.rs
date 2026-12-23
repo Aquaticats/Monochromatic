@@ -241,46 +241,6 @@ pub fn names_nothing(
 }
 
 /// What:
-///  The markers a driver source lists between its list declaration lines.
-/// Why:
-///  The guard reads the TypeScript driver's own list and refuses a line it cannot read,
-///  so a malformed list never passes with nothing read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function driverMarkers(source: string): readonly string[] { ... }
-/// ```
-pub fn markers_of_list_source(source: &str) -> Result<Vec<String>, String> {
-    const LIST_OPENS: &str = "const EXPECTED_MARKERS = [";
-    const LIST_CLOSES: &str = "] as const;";
-    const ENTRY_OPENS: &str = "  '";
-    const ENTRY_CLOSES: &str = "',";
-    let opens: usize = source
-        .find(LIST_OPENS)
-        .ok_or_else(|| return String::from("the slot-state driver no longer declares EXPECTED_MARKERS"))?;
-    let after_opens: usize = opens.saturating_add(LIST_OPENS.len());
-    let closes: usize = source[after_opens..]
-        .find(LIST_CLOSES)
-        .map(|found| return after_opens.saturating_add(found))
-        .ok_or_else(|| return String::from("the slot-state driver no longer closes EXPECTED_MARKERS"))?;
-    let mut markers: Vec<String> = Vec::new();
-    for line in source[after_opens..closes].split('\n') {
-        if line.trim().is_empty() {
-            continue;
-        }
-        if !(line.starts_with(ENTRY_OPENS) && line.ends_with(ENTRY_CLOSES)) {
-            return Err(format!(
-                "the slot-state driver writes a marker this guard does not read: {line}"
-            ));
-        }
-        markers.push(
-            line[ENTRY_OPENS.len()..line.len().saturating_sub(ENTRY_CLOSES.len())].to_owned(),
-        );
-    }
-    return Ok(markers);
-}
-
-/// What:
 ///  The two unmounted-clone removal lines,
 ///  which must both be listed and printed.
 /// Why:

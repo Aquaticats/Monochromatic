@@ -2096,8 +2096,21 @@ and again before defining or starting a domain,
 mvm verifies the listener for `$XDG_RUNTIME_DIR/libvirt/virtqemud-sock`.
 This includes template guests and connection retries.
 The Linux host needs `ss` from iproute2 and a reachable systemd user manager.
-The listening PID must match the active `mvm-libvirt-session.service` main PID.
-Its unified cgroup in `/proc/<pid>/cgroup` must match the unit's `ControlGroup`.
+When `ss --processes` names the listener's process,
+mvm checks that PID against the unit and the pinned socket's inode.
+Inside a guarded user namespace the kernel hides other processes' `/proc/<pid>/fd`,
+so `ss` names no process;
+mvm then connects to the pinned socket twice
+and asks the kernel for the peer process with `getsockopt(SOL_SOCKET, SO_PEERCRED)`
+through `python3 -I -c`,
+closing each connection at once without sending a libvirt request or starting a daemon.
+Both answers must name the same process,
+and that process passes the same checks as one `ss` named:
+the active `mvm-libvirt-session.service` main PID,
+its unified cgroup in `/proc/<pid>/cgroup` matching the unit's `ControlGroup`,
+and the pinned socket's inode.
+Without `python3` on PATH, mvm refuses and says the peer query needed it;
+install `python3`, or run from the account's normal user session where `ss --processes` names the owner.
 An active unit with `MainPID=0` may still hold guests after its daemon exited.
 It cannot vouch for a new listener.
 

@@ -5023,3 +5023,82 @@ no record shows the font chosen by itself.
 The Licenses page keeps its monospace face,
 because a license's tables need it,
 and this decision does not reach it.
+
+### D144. Settings lets people set the memory for track levels (2026-12-22)
+
+The human asked:
+"Add a setting to the music player to allow users to tune the mem limit."
+Asked how people set it,
+the human chose:
+"Minus and plus buttons,
+plus allow putting in a number."
+What follows is the implementer's reading of those two lines,
+open to a veto.
+
+- The setting is on both platforms,
+  in its own Settings group.
+  The draft text is "Memory for track levels",
+  with a supporting line that says Automatic or the chosen size.
+- It limits only the memory that keeps saved track levels:
+  the peak cache's records and the table of gains
+  ([the rule for that cache](../truepeak-core/README.md#peak-cache)).
+  Search and the rest of the app are not counted.
+- The default is Automatic:
+  the smaller of 100 MB and 1/128 of the device's memory,
+  as `cache_budget.rs` works it out.
+  A reset goes back to it.
+- Minus and plus go to the next smaller or larger power of two in MB.
+- The number between them can be typed:
+  whole MB,
+  from 1 to the memory the device has,
+  which the app reads from the system.
+  `Enter` or leaving the field applies it.
+  A number outside the range becomes the nearest allowed one,
+  and an empty field keeps the old value.
+- It applies at once and survives a restart.
+  A lower limit evicts at once,
+  and the tracks that can start next are kept longest.
+  A higher one is filled at idle.
+- It is stored in each platform's existing settings storage.
+  A missing value means Automatic.
+- The number,
+  both buttons and the reset have names of their own for a screen reader,
+  and the buttons say the new size.
+
+### D145. A Text size can be typed as a number on desktop (2026-12-22)
+
+The human asked,
+right after choosing buttons and a typed number for the memory setting:
+"And the fonts - allow putting in a number too."
+What follows is the implementer's reading,
+open to a veto.
+
+- Each of the four Text size values on desktop can be typed between its minus and plus buttons.
+  The buttons and **Reset text sizes** stay as they are.
+- The rules are those of the memory number:
+  `Enter` or leaving the field applies it,
+  a number outside the range becomes the nearest allowed one,
+  and an empty field keeps the old value.
+  `Escape` puts the old value back.
+- The range stays `MIN_TEXT_SIZE_PX` to `MAX_TEXT_SIZE_PX` in `desktop-app/src/text_size.rs`.
+- Both settings use one control,
+  so they look and behave alike.
+- Android has no Text size setting,
+  because it follows the device's font size.
+
+### D146. Text size opens its own page on desktop (2026-12-22)
+
+The human sent a picture of the Text size row with its down arrow and wrote:
+"Make this open instead of fold/unfold."
+Asked what opening means,
+the human chose "Opens its own page (Recommended)" over always showing the sizes.
+
+- A click,
+  `Enter` or `Space` on the row opens the four sizes and the reset
+  beside the settings list in a wide window,
+  or as a page with a Back button in a narrow one.
+- It then works like the template rows and Licenses (D110,
+  D132),
+  the selected row and the way back included.
+- The down arrow goes.
+- This replaces "Desktop Text size starts collapsed and opens in place" in the record of the Settings icon colors.

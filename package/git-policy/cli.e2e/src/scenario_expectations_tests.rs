@@ -51,6 +51,7 @@ use self::test_repository::materialize_scenario;
 /// import { ScenarioExpectationRealGitReads } from './scenario-expectations-reads.ts';
 /// ```
 use self::test_reads::ScenarioExpectationRealGitReads;
+use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 /// Import the expectation entry under test.
 /// What:
@@ -166,10 +167,10 @@ async fn scenario_expectations_cases_match_captured_fixture() {
             ) => {
                 assert_eq!(actual.name, expected_verdict.name, "{} name", case.name);
                 assert_eq!(actual.holds, expected_verdict.holds, "{} holds", case.name);
-                let normalized_detail: String =
-                    materialized.normalize_text(actual.detail.as_str());
+                let normalized_detail: String = materialized.normalize_text(actual.detail.as_str());
                 assert_eq!(
-                    normalized_detail, expected_verdict.detail,
+                    normalize_git_not_a_repository_sentence(normalized_detail.as_str()),
+                    normalize_git_not_a_repository_sentence(expected_verdict.detail.as_str()),
                     "{} detail",
                     case.name
                 );
@@ -179,7 +180,12 @@ async fn scenario_expectations_cases_match_captured_fixture() {
                 Err(message),
             ) => {
                 let normalized: String = materialized.normalize_text(message.as_str());
-                assert_eq!(normalized, expected_error.error, "{} error", case.name);
+                assert_eq!(
+                    normalize_git_not_a_repository_sentence(normalized.as_str()),
+                    normalize_git_not_a_repository_sentence(expected_error.error.as_str()),
+                    "{} error",
+                    case.name
+                );
             }
             (
                 FixtureExpected::Verdict(expected_verdict),

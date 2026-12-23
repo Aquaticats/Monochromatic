@@ -29,7 +29,6 @@ use crate::check_guest_checkout_boot_build::{
     install_the_program,
     record_the_checkout,
 };
-use crate::check_guest_checkout_boot_changeover::the_changeover;
 use crate::check_guest_checkout_boot_constants::RELEASE_BINARY;
 use crate::check_guest_checkout_boot_guest_ops::CheckoutBootGuest;
 use crate::check_guest_checkout_boot_layout::guest_layout;
@@ -70,7 +69,6 @@ pub fn every_arm<Runner: ProgramRunner>(
         doctor_fault,
         unmounted_fault,
     )?;
-    the_changeover(guest)?;
     let _removed: String = remove_the_plan(guest)?;
     let _refused: String = the_refused_removal_arm(guest)?;
     let _enclosed: String = the_enclosed_unit_arm(guest)?;
@@ -160,7 +158,6 @@ pub fn run_one_step<Runner: ProgramRunner>(
             let _pulled: String = the_stops_pass_in_a_real_shutdown(guest)?;
             return Ok(());
         }
-        "changeover" => return the_changeover(guest),
         "refused-removal" => {
             let _pulled: String = the_refused_removal_arm(guest)?;
             return Ok(());

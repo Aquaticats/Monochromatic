@@ -26,7 +26,7 @@ No merge moved a file this round wrote or mended.
 
 Rest on:
 `package/git-policy/cli/bin/mvm-guest-step-command.ts`,
-`package/git-policy/cli/bin/mvm-guest-listing.ts`,
+`package/git-policy/cli.container-tests/src/guest_options_listing.rs`,
 `package/git-policy/cli/bin/native-gate-run.ts`,
 and the three drivers as `main` held them.
 
@@ -34,8 +34,10 @@ and the three drivers as `main` held them.
   So a listing whose command failed and one that printed nothing both answer empty text.
   Its own doc says so:
   "empty when it could not run".
-- `bin/mvm-guest-listing.ts`'s `holdsGuestName` walks the text's lines.
-  It answers whether one of them begins with the name.
+- `holds_guest_name` in `package/git-policy/cli.container-tests/src/guest_options_listing.rs` walks the text's lines.
+  It answers whether one of them,
+  after leading whitespace,
+  begins with the name.
   Empty text names no line,
   so it answers `false`.
 - `e2e/doctor-zfs-route-guest.ts`'s `create` asked the listing with `captureHostCommand`.
@@ -58,10 +60,14 @@ This round keeps each of them.
 ## 2. The controls, red on `main` and then green
 
 Rest on:
-`package/git-policy/cli/e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`,
-run with `mise run //package/git-policy/cli:test:unit -- <file>`,
-and on the package's stand-in `mvm` in `bin/stand-in-mvm-for-tests.ts`.
-That fixture also writes the stand-in `node` that answers the recipe's step.
+`package/git-policy/cli.e2e/tests/check_guest_doctor_cli_tests.rs`,
+`package/git-policy/cli.e2e/tests/check_guest_shutdown_unmount_support/case_comparison.rs`
+and `package/git-policy/cli.e2e/tests/guest_snapshot_schedule_cases/cli_create.rs`,
+run with `pants --no-pantsd run //package/git-policy/cli.e2e:test.selected -- <test filter>`,
+and on the native stand-ins `check_guest_doctor_stand_in.rs`,
+`check_guest_shutdown_unmount_fixture_stand_in.rs` and `check_guest_snapshot_schedule_stand_in.rs`
+under `package/git-policy/cli.e2e/src/bin/`.
+That stand-in answers both the `mvm` name and the recipe's `node` name.
 
 Each driver has three cases:
 
@@ -139,12 +145,12 @@ and the same folder of stand-in programs first on `PATH`.
 
 Rest on:
 the three drivers as this branch holds them,
-`bin/native-rented-machine-listing.ts`,
-`bin/native-rented-machine.ts`,
+`package/git-policy/cli.container-tests/src/remote_machine_listing.rs`,
+`package/git-policy/cli.container-tests/src/remote_machine_create.rs`,
 and `keep/the-three-errors-as-printed.txt`.
 That file is a run of each driver against the same stand-in.
 
-All three drivers now call `machineListing({ chosen, backend })`.
+All three drivers now call `machine_listing` in `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`.
 They read its three answers,
 which is the one question `bin/` asks:
 
@@ -160,31 +166,34 @@ which is the one question `bin/` asks:
   and creates nothing.
 
 The refusal is one sentence for all four callers.
-It is `refusalOfAListingThatCouldNotBeRead` in `bin/native-rented-machine-listing.ts`.
-`makeTheMachineWhenNoneIsListed` in `bin/native-rented-machine.ts` builds its own refusal with the same function.
+It is `refusal_of_a_listing_that_could_not_be_read` in
+`package/git-policy/cli.container-tests/src/remote_machine_listing.rs`.
+`make_the_machine_when_none_is_listed` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`
+builds its own refusal with the same function.
 So the words `bin/` prints did not change,
-and `bin/native-rented-machine.unit.test.ts` passes with that sentence still held.
+and `replays_every_committed_machine_controls_case` in
+`package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs` passes with that sentence still held.
 
 Here is each error as printed,
 with a guest named `zh-r1`,
 and the provider's answer the record of issue 6829 captured:
 
 ```text
-$ node e2e/doctor-zfs-route-guest.ts create --name zh-r1 --log-dir <logs>
+$ pants --no-pantsd run //package/git-policy/cli:e2e.doctor-zfs-route -- create --name zh-r1 --log-dir <logs>
 Error: could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:
 mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error
 Run the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.
 ```
 
 ```text
-$ node e2e/shutdown-unmount-guest.ts create --name zh-r1 --log-dir <logs>
+$ pants --no-pantsd run //package/git-policy/cli:e2e.shutdown-unmount -- create --name zh-r1 --log-dir <logs>
 GuestDriverError: could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:
 mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error
 Run the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.
 ```
 
 ```text
-$ node e2e/sanoid-coverage-guest.ts create --name zh-r1 --log-dir <logs>
+$ pants --no-pantsd run //package/git-policy/cli:e2e.sanoid-coverage -- create --name zh-r1 --log-dir <logs>
 GuestDriverError: could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:
 mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error
 Run the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.
@@ -216,34 +225,34 @@ That is what an unchanged answer looks like.
 ## 5. The search for any other caller that hands a command's standard output to the name check
 
 Rest on:
-`keep/search-for-a-caller-that-reads-a-listings-stdout.txt`,
-which is three searches of this package.
-They ran from the worktree's top,
-with the change in place.
+three searches of the Rust tree today.
 
 Pattern 1 is the name check itself:
 
 ```sh
-rg -n "holdsGuestName" package/git-policy/cli --glob '!*.unit.test.ts'
+rg -n "holds_guest_name" package/git-policy --glob '*.rs'
 ```
 
-It finds one call,
-inside `machineListing` at `bin/native-rented-machine-listing.ts:183`.
-It finds nothing else:
+It finds one production call,
+inside `machine_listing` in `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`,
+whose definition is in `package/git-policy/cli.container-tests/src/guest_options_listing.rs`.
+It finds no other caller:
 no driver and no other module asks the name check any more.
 
 Pattern 2 is the answer-only shape that reads a command that failed as one that printed nothing:
 
 ```sh
-rg -n "captureHostCommand\(" package/git-policy/cli --glob '!*.unit.test.ts'
+rg -n "capture_host_command\(" package/git-policy --glob '*.rs'
 ```
 
-Three callers are left,
+It finds no production caller outside its definition in
+`package/git-policy/cli.container-tests/src/guest_execution_step_commands.rs`.
+Three readers ask a machine through the program runner instead,
 and each was read whole:
 
-- `bin/native-rented-machine.ts:337` reads the machine's own memory samples;
-- `bin/native-rented-gate-run.ts:235` reads one file inside the machine;
-- `bin/native-rented-machine-log-follow.ts:196` reads the pages of a log the machine writes.
+- `package/git-policy/cli.container-tests/src/remote_machine_peak_memory.rs` reads the machine's own memory samples;
+- `read_machine_file` in `package/git-policy/cli.container-tests/src/remote_verdict_run.rs` reads one file inside the machine;
+- `package/git-policy/cli.container-tests/src/remote_machine_log_follow.rs` reads the pages of a log the machine writes.
 
 None of them asks whether a machine is listed,
 so none of them can read a failed listing as no machine.
@@ -252,12 +261,17 @@ Pattern 3 is the callers of the one question,
 so that no caller was missed:
 
 ```sh
-rg -n "machineListing\(" package/git-policy/cli --glob '!*.unit.test.ts'
+rg -n "machine_listing\(" package/git-policy --glob '*.rs'
 ```
 
-It finds four callers:
-`makeTheMachineWhenNoneIsListed`,
-and the three drivers this round mended.
+It finds the three drivers that create a guest:
+`run_check_guest_doctor_create_step` in `package/git-policy/cli.e2e/src/check_guest_doctor_steps.rs`,
+`create` in `package/git-policy/cli.e2e/src/check_guest_shutdown_unmount_driver.rs`,
+and `run_check_guest_snapshot_schedule_create_step` in
+`package/git-policy/cli.e2e/src/check_guest_snapshot_schedule_create_step.rs`.
+`make_the_machine_when_none_is_listed` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`
+asks the prefix listing through `machines_of_the_prefix_listed` instead,
+and refuses with the same sentence when that listing could not be read.
 
 ## 6. The record's corrected lines
 
@@ -274,7 +288,7 @@ Its bullet ended with "**They keep the defect**",
 and with the sentence that mending them was open work.
 That bullet now says the drivers asked their own way until issue 6848,
 and that they kept the defect.
-It says each asks `machineListing` since,
+It says each asks `machine_listing` since,
 and it names the control that holds their three answers.
 
 Its section "The listing's three answers and what each caller does"
@@ -301,19 +315,21 @@ and its own `MemoryMax`,
 `TasksMax`,
 `IOWeight` and `RuntimeMaxSec`.
 
-- `mise run //package/git-policy/cli:test:unit` over `e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`:
+- `mise run //package/git-policy/cli:test:unit` over the three-driver control (now
+  `package/git-policy/cli.e2e/tests/check_guest_doctor_cli_tests.rs`):
   red first,
   with the three failures of section 2,
   kept in `keep/red-run-1-the-three-drivers-against-their-main-code.log`.
   Green after the change,
   in `keep/green-run-1-the-three-drivers-with-the-change.log`,
-  whose suites are `doctor-zfs-route-guest.ts`,
-  `shutdown-unmount-guest.ts` and `sanoid-coverage-guest.ts`.
+  whose suites are the doctor,
+  shutdown-unmount and sanoid guest drivers' controls.
   Green again on the first merged tree,
   with the two files beside it,
   in `keep/green-run-3-the-three-files-after-the-merge-of-main.log`.
-- `mise run //package/git-policy/cli:test:unit` over `bin/native-rented-machine.unit.test.ts` and
-  `bin/mvm-guest-step-command.unit.test.ts`:
+- `mise run //package/git-policy/cli:test:unit` over the rented-machine and step-command controls
+  (now `package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs`
+  and `package/git-policy/cli.container-tests/tests/guest_script_cases/step_command.rs`):
   green,
   in `keep/green-run-2-the-rented-machine-and-step-command-suites.log`.
   Its sixteen `[PASS]` lines hold `[machineListing]`'s seven cases,
@@ -377,9 +393,8 @@ and `keep/the-three-errors-as-printed.txt`.
 - The `mvm` calls are the same ones:
   one listing per `create` as before.
 - No log file appears or disappears:
-  the listing is asked through `answerOfHostCommand`,
-  which writes no log,
-  as `captureHostCommand` wrote none.
+  the listing is asked through the program runner,
+  which writes no log.
 - The listing keeps its own bound,
   which is `HOST_COMMAND_TIMEOUT_MS`,
   as before.

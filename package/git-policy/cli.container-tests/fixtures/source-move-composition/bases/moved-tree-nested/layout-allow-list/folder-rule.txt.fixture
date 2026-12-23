@@ -1,0 +1,2 @@
+# The fixture's allow list, which no move of this tree adds a line to.
+missing-link src/native/other -> src/native/first_folder/inner
