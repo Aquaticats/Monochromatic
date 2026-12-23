@@ -15,10 +15,11 @@ use super::*;
 
 /// What:
 ///     `crate::com::{ ComApartment, create_in_process }` sets up COM:
-///     `ComApartment` enters one COM apartment and
-///     `create_in_process` creates one COM object inside it.
+///     `ComApartment` enters one COM apartment,
+///     and `create_in_process` creates one COM object inside it.
 /// Why:
-///     `ShellLink` is a COM object, so the test needs an apartment on this thread
+///     `ShellLink` is a COM object,
+///     so the test needs an apartment on this thread
 ///     and a call that builds the object.
 ///
 /// In TS you'd write (pseudocode):
