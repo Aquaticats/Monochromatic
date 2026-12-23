@@ -14,6 +14,8 @@ name = "wfwc-popup"
 path = "src/main.rs"
 
 [dependencies]
+# The one place that writes every word a person reads, including the window's labels and sentences.
+monochromatic-windows-firewall-rule-core = { path = "../rule-core-rust", version = "=0.1.0" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 

@@ -68,6 +68,18 @@ use crate::click_guard::ActionButton;
 /// ```
 use crate::app::shared::Shared;
 
+/// Import the pop-up's fixed button words from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the Allow button label.
+/// Why:
+///     The first painted frame shows the label from the one text place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// What:
 ///     `fn publish_initial(shared: &Shared)` sets every display property once
 ///     before the window is shown.
@@ -206,6 +218,15 @@ pub(crate) fn publish_initial(shared: &Shared) {
     // ui.blockLabel = texts[6];
     // ```
     ui.set_block_label(texts.6.into());
+    // What: Set the Allow button's fixed label.
+    // Why: The markup reads its words from rule core instead of a literal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.allowLabel = popUpText.allowLabel();
+    // ```
+    let allow_label = pop_up_text::allow_label();
+    ui.set_allow_label(allow_label.into());
 }
 
 /// What:

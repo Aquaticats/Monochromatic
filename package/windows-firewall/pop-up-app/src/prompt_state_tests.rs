@@ -722,7 +722,7 @@ fn udp_port_scope_keeps_udp_protocol() {
     state.pick_scope(1);
     let answer = state.allow(ClickSource::hardware(InputDevice::Mouse));
     assert_eq!(
-        crate::answer::to_json(&answer),
+        crate::answer::to_json(&answer).expect("an answer serializes"),
         r#"{"decision":"allow","duration":"until-restart","scope":{"kind":"program-port","port":5353,"protocol":"udp"},"answered_by":"person"}"#
     );
 }

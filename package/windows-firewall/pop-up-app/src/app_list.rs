@@ -169,6 +169,18 @@ use crate::app::props::{
 /// ```
 use crate::app::shared::Shared;
 
+/// Import the pop-up's fixed diagnostics from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the choice-list failure sentences.
+/// Why:
+///     Every word the pop-up prints is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// Import the Win32 placement helpers for helper windows.
 /// What:
 ///     `crate::window_placement` gives the work area,
@@ -261,7 +273,8 @@ pub(crate) fn sync_list(shared: &Rc<Shared>) {
         // ```ts
         // console.error('wfwc-popup: cannot show the choice list');
         // ```
-        eprintln!("wfwc-popup: cannot show the choice list");
+        let line = pop_up_text::stderr_line(pop_up_text::choice_list_show_failed());
+        eprintln!("{line}");
     }
 }
 
@@ -315,7 +328,9 @@ pub(crate) fn hide_list(shared: &Shared) {
             // ```ts
             // console.error(error);
             // ```
-            eprintln!("wfwc-popup: cannot hide the choice list: {error}");
+            let detail = error.to_string();
+            let line = pop_up_text::stderr_line(&pop_up_text::choice_list_hide_error(&detail));
+            eprintln!("{line}");
         }
     }
 }
@@ -388,7 +403,9 @@ fn ensure_list(shared: &Rc<Shared>) -> Option<Rc<ChoiceList>> {
             // ```ts
             // console.error(error);
             // ```
-            eprintln!("wfwc-popup: cannot create the choice list: {error}");
+            let detail = error.to_string();
+            let line = pop_up_text::stderr_line(&pop_up_text::choice_list_create_error(&detail));
+            eprintln!("{line}");
             // What: Return no list window.
             // Why: The caller skips showing it.
             //
@@ -949,7 +966,9 @@ fn show_list(
         // ```ts
         // console.error(error); return false;
         // ```
-        eprintln!("wfwc-popup: cannot show the choice list: {error}");
+        let detail = error.to_string();
+        let line = pop_up_text::stderr_line(&pop_up_text::choice_list_show_error(&detail));
+        eprintln!("{line}");
         // What: Report that the list did not show.
         // Why: The caller logs the failure.
         //
@@ -1128,7 +1147,8 @@ fn schedule_list_placement(
         // ```ts
         // console.error('wfwc-popup: cannot style the choice list');
         // ```
-        eprintln!("wfwc-popup: cannot style the choice list");
+        let line = pop_up_text::stderr_line(pop_up_text::choice_list_style_failed());
+        eprintln!("{line}");
     });
 }
 

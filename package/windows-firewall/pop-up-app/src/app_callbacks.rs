@@ -155,6 +155,18 @@ use crate::app::props::{
 /// ```
 use crate::system_theme::system_dark_mode;
 
+/// Import the pop-up's fixed diagnostics from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the event-loop failure sentence.
+/// Why:
+///     Every word the pop-up prints is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// What:
 ///     `fn attach(shared: &Rc<Shared>)` attaches the click and close callbacks to the main pop-up window.
 /// Why:
@@ -1234,7 +1246,9 @@ fn finish_shared(
         // ```ts
         // console.error(error);
         // ```
-        eprintln!("wfwc-popup: cannot stop the event loop: {error}");
+        let detail = error.to_string();
+        let line = pop_up_text::stderr_line(&pop_up_text::event_loop_stop_error(&detail));
+        eprintln!("{line}");
     }
 }
 

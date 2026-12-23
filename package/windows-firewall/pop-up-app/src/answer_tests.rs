@@ -136,7 +136,7 @@ fn allow_answer_json_has_the_documented_shape() {
     // ```ts
     // const text = toJson(answer);
     // ```
-    let text = to_json(&answer);
+    let text = to_json(&answer).expect("an answer serializes");
     assert_eq!(
         text,
         r#"{"decision":"allow","duration":"until-restart","scope":{"kind":"program"},"answered_by":"person"}"#
@@ -180,7 +180,7 @@ fn block_answer_json_carries_port_and_countdown() {
     // expect(toJson(answer)).toBe('{"decision":"block",...,"kind":"program-port","port":25565,...,"answered_by":"countdown"}');
     // ```
     assert_eq!(
-        to_json(&answer),
+        to_json(&answer).expect("an answer serializes"),
         r#"{"decision":"block","duration":"5-minutes","scope":{"kind":"program-port","port":25565,"protocol":"tcp"},"answered_by":"countdown"}"#
     );
 }
@@ -212,7 +212,7 @@ fn needs_permission_answer_uses_address_scope() {
         answered_by: AnsweredBy::NeedsPermission,
     };
     assert_eq!(
-        to_json(&answer),
+        to_json(&answer).expect("an answer serializes"),
         r#"{"decision":"allow","duration":"forever","scope":{"kind":"program-address","address":"1.2.3.4"},"answered_by":"needs_permission"}"#
     );
 }
@@ -298,7 +298,7 @@ fn answer_round_trips_through_json() {
     // ```ts
     // const parsed = JSON.parse(toJson(answer));
     // ```
-    let text = to_json(&answer);
+    let text = to_json(&answer).expect("an answer serializes");
     // What: Read the JSON back into the answer type.
     // Why: This proves every field's serde name round-trips.
     //
@@ -330,5 +330,5 @@ fn port_scope_answer_carries_the_protocol() {
     // ```
     let text = r#"{"decision":"block","duration":"1-hour","scope":{"kind":"program-port","port":443,"protocol":"tcp"},"answered_by":"person"}"#;
     let answer: Answer = serde_json::from_str(text).expect("an answer parses");
-    assert_eq!(to_json(&answer), text);
+    assert_eq!(to_json(&answer).expect("an answer serializes"), text);
 }
