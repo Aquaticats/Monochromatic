@@ -377,7 +377,7 @@ channel count and true peak.
 Tap **Close**,
 tap outside the popup or use Back to return to the list.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/88081d71161f669194420bd675b605e59aeff2bf5322d0049284686adcbb8ae4/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="File details on the cover display in the light theme"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/05b1c17a3cea524e913aff61dda650dbe00069f595dc8783ffb7671ea31615ab/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="File details on the cover display in the dark theme">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/412ddd88837195a22d6e84b890d84f00912e16e4ec3e9dc99b8b432205635f75/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="File details on the cover display in the light theme"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/0177f7a807ff3212336c5fbf1f2b3d8a2cedf668ffe33297a04ebf1fdde2e312/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="File details on the cover display in the dark theme">
 
 Move to trash asks the platform's own confirmation,
 then takes the row out of the folder and offers Undo.
@@ -403,17 +403,22 @@ with the query in its headline.
 #### Settings on the cover display
 
 Settings shows a preview of each template.
-Playback holds **Auto-play on select** and Appearance holds **Invert theme**.
+Playback holds **Auto-play on select**,
+Appearance holds **Invert theme** and Memory holds **Memory for track levels**.
+The Memory row shows Automatic and its limit in MB,
+with minus,
+the chosen number,
+plus and **Reset to Automatic** in the row itself.
 Android uses the phone's text size.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/572fd639fa087ba760cd8ca3096eaad666851d6b8815d087bf3cbe16ca9beb72/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/8a2405a691b46cf85c634b8f489483dfd587bda935925b8e4f130cefce60b803/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/2884b750ed5a3904f3c3f1352a0885b1263d7e4f496d2a98f3a4583148ae43e1/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display with the Memory group in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/e4e478a349efb7268ea6214b9b8baee12481a47d4b75ba535eaed810c771a6be/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display with the Memory group in dark appearance">
 
 Tap **Licenses** under About to see the notices.
 On this narrow display **Back** returns to Settings.
 When two panes fit,
 the notices open beside the list.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/01df78a4450f63e2a1e283a8cb8db70842061609a950a974f61523a44bf4c69b/package/music-player/asset/readme/android-licenses-fold-cover-light.avif" width="360" alt="The Licenses page on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/30ecc3db17a8b63d48227263192e7d40885db36c366c12ed1841fdf4414fe0ad/package/music-player/asset/readme/android-licenses-fold-cover-dark.avif" width="360" alt="The Licenses page on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/2d17b1654e88535534bbb9ea7f5742aa246df61909c5d413f99b12489ee9e18b/package/music-player/asset/readme/android-licenses-fold-cover-light.avif" width="360" alt="The Licenses page on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/a74bf36f7b5016483f9787634561e682b6884d19f1252c40f7b3f6418524ea77/package/music-player/asset/readme/android-licenses-fold-cover-dark.avif" width="360" alt="The Licenses page on the cover display in dark appearance">
 
 #### A track outside every folder on Android
 
@@ -452,9 +457,11 @@ The folder list and the playing track stay visible on the left.
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/d8df1f28b0a8e4cc55744e5d42a0eac26e473997a8eb15e4415f60bf26411135/package/music-player/asset/readme/android-search-fold-inner-light.avif" width="500" alt="Search on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/fba1a13af6e72f278fc21da2ab6997f2f79678c6856b91c8b627616e7b4bd85c/package/music-player/asset/readme/android-search-fold-inner-dark.avif" width="500" alt="Search on the Fold's inner display in dark appearance">
 
 With both panes open,
-**Licenses** appears beside the settings list instead of replacing it.
+**Licenses** appears beside the settings list,
+with its Memory group,
+instead of replacing it.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/f794800773485dba965dbd886119bf6e9a47841c5bc9c1366ac2b7c81c76e2bf/package/music-player/asset/readme/android-licenses-fold-inner-light.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/46674ace40fce744bdd173465ea4a7256e7e65a1f784b091ef17f821a3f900e6/package/music-player/asset/readme/android-licenses-fold-inner-dark.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/314b8864695586bb1fb40b03f99f01fc29bbac5ae07595a9649295db8714641c/package/music-player/asset/readme/android-licenses-fold-inner-light.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/67fa726032e0203a39a0b6c136e9b28e024e58fc2dd9c29f79224b7aa1cbe62b/package/music-player/asset/readme/android-licenses-fold-inner-dark.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in dark appearance">
 
 #### A 360 dp phone
 
