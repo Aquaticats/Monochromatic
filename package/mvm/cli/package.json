@@ -73,6 +73,7 @@
   },
   "dependencies": {
     "@monochromatic-dev/mvm-guest-name": "workspace:*",
+    "@monochromatic-dev/cachyos-image-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/container-limit-core": "workspace:*",
     "@monochromatic-dev/env-local-json-core": "workspace:*",

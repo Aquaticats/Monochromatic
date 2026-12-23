@@ -3977,6 +3977,10 @@
         "kind": "workspace",
         "path": "package/async-time/core"
       },
+      "@monochromatic-dev/cachyos-image-core": {
+        "kind": "workspace",
+        "path": "package/cachyos-image/core"
+      },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
         "path": "package/caught-value/core"

@@ -3748,6 +3748,9 @@ importers:
       '@monochromatic-dev/async-time-core':
         specifier: workspace:*
         version: link:../../async-time/core
+      '@monochromatic-dev/cachyos-image-core':
+        specifier: workspace:*
+        version: link:../../cachyos-image/core
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
