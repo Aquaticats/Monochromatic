@@ -304,33 +304,45 @@ await describe({
             /**
              What the command line ended with.
              */
-            const ran = await execFileAsync(process.execPath, [
-              command,
-              ...words,
-            ], {
-              env: environment,
-              encoding: 'utf8',
-              timeout: 60_000,
-              killSignal: 'SIGKILL',
-            },)
-              .then(function answered(done,) {
-                return {
-                  code: 0,
-                  stdout: done.stdout,
-                  stderr: done.stderr,
-                };
-              },)
-              .catch(function failed(error: {
+            let ran: {
+              readonly code: number;
+              readonly stdout: string;
+              readonly stderr: string;
+            };
+            try {
+              /**
+               What the command printed and how it ended.
+               */
+              const answered = await execFileAsync(process.execPath, [
+                command,
+                ...words,
+              ], {
+                env: environment,
+                encoding: 'utf8',
+                timeout: 60_000,
+                killSignal: 'SIGKILL',
+              },);
+              ran = {
+                code: 0,
+                stdout: answered.stdout,
+                stderr: answered.stderr,
+              };
+            }
+            catch (error) {
+              /**
+               What the command's own failure reported, read field by field because a refusal carries the status it exited with.
+               */
+              const failure = error as {
                 readonly code?: unknown;
                 readonly stdout?: unknown;
                 readonly stderr?: unknown;
-              },) {
-                return {
-                  code: ((typeof error.code) === 'number') ? error.code : (-1),
-                  stdout: ((typeof error.stdout) === 'string') ? error.stdout : '',
-                  stderr: ((typeof error.stderr) === 'string') ? error.stderr : '',
-                };
-              },);
+              };
+              ran = {
+                code: ((typeof failure.code) === 'number') ? failure.code : (-1),
+                stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+                stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+              };
+            }
             /**
              The unit command the command line asked the unit manager for.
              */
@@ -349,39 +361,39 @@ await describe({
               force: true,
             },);
             await rm(unitWords, { force: true, },);
-            const log = ctx.sinon.stub(console, 'log',);
-            const complain = ctx.sinon.stub(console, 'error',);
-            try {
-              using _environment = withEnvironmentVariables({
-                changes: Object.entries(environment,)
+            ctx.sinon.stub(console, 'log',);
+            ctx.sinon.stub(console, 'error',);
+            using _environment = withEnvironmentVariables({
+              changes: [
+                // The command runs with only the fixture's own environment, so the variables this process holds that a start
+                // reads are absent here too.
+                { name: 'XDG_RUNTIME_DIR', },
+                { name: 'PI_RUN_WAKES', },
+                ...Object.entries(environment,)
                   .map(function changeOf([name, value,],) {
                     return { name, value, };
                   },),
-              },);
-              /**
-               What calling the function directly answered.
-               */
-              const result = await startAPiRunInAWorktree({
-                options: parseWorktreeLauncherOptions({
-                  commandLine: words,
-                  checkoutFolder: checkout,
-                },),
+              ],
+            },);
+            /**
+             What calling the function directly answered.
+             */
+            const result = await startAPiRunInAWorktree({
+              options: parseWorktreeLauncherOptions({
                 commandLine: words,
+                checkoutFolder: checkout,
+              },),
+              commandLine: words,
+            },);
+            /**
+             The unit command the function asked the unit manager for.
+             */
+            const fromTheFunction = (await readFile(unitWords, 'utf8',)).split('\n',)
+              .filter(function isAWord(line,) {
+                return line !== '';
               },);
-              /**
-               The unit command the function asked the unit manager for.
-               */
-              const fromTheFunction = (await readFile(unitWords, 'utf8',)).split('\n',)
-                .filter(function isAWord(line,) {
-                  return line !== '';
-                },);
-              expect(fromTheFunction,).toEqual(fromTheCommandLine,);
-              expect(result.status,).toBe(ran.code,);
-            }
-            finally {
-              log.restore();
-              complain.restore();
-            }
+            expect(fromTheFunction,).toEqual(fromTheCommandLine,);
+            expect(result.status,).toBe(ran.code,);
           },
           timeout: 120_000,
         },),

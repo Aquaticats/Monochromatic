@@ -111,10 +111,14 @@ export type WorktreeStartResult = {
  const { status } = await startAPiRunInAWorktree({ options, commandLine, },);
  ```
  */
-export async function startAPiRunInAWorktree({
-  options,
-  commandLine,
-}: WorktreeStartRequest,): Promise<WorktreeStartResult> {
+export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Promise<WorktreeStartResult> {
+  /**
+   The typed settings of the run and the launcher's own words.
+   */
+  const {
+    options,
+    commandLine,
+  } = request;
   /**
    The folder every run's scratch lives in, which is `${HOME}/temp/agent`: this launcher makes each run's folder there, names it to the
    run in the run's first prompt, and clears it once the run has ended (rule `ATH`; `AGENTS.md` rule `1SF`; issue 6618).
@@ -471,9 +475,7 @@ export async function startAPiRunInAWorktree({
     unitStatus: followed.status,
     run: runCommandWithChildProcess,
     report: console.log,
-    reportProblem: function reportProblem(line,) {
-      console.error(line,);
-    },
+    reportProblem: console.error,
   },);
 
   /**
@@ -506,9 +508,7 @@ export async function startAPiRunInAWorktree({
     agentScratchFolder,
     git,
     run: runCommandWithChildProcess,
-    report: function report(line,) {
-      console.log(line,);
-    },
+    report: console.log,
     wait: waitBetweenLooks,
     now: Date.now,
   },);
