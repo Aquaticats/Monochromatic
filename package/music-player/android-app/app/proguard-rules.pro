@@ -47,3 +47,21 @@
 # Keep the generated shared runtime classes, members and names that every UniFFI package uses,
 # including scaffolding initialization and handle cleanup.
 -keep class uniffi.** { *; }
+
+# The music-folder cache bridge calls these Kotlin methods and reads these result fields only from Rust.
+-keepclassmembers class dev.monochromatic.musicplayer.MusicFolderCache {
+    long openRead(java.lang.String);
+    long openAppend(java.lang.String);
+    dev.monochromatic.musicplayer.MusicFolderListResult list();
+    long createFile(java.lang.String);
+    int renameFile(java.lang.String, java.lang.String);
+    int deleteFile(java.lang.String);
+    dev.monochromatic.musicplayer.MusicFolderBytesResult readNote(java.lang.String);
+    int writeNote(java.lang.String, byte[]);
+    int deleteNote(java.lang.String);
+    dev.monochromatic.musicplayer.MusicFolderLongResult writerNumber();
+    dev.monochromatic.musicplayer.MusicFolderLongResult takeNewWriterNumber();
+}
+-keep class dev.monochromatic.musicplayer.MusicFolderListResult { *; }
+-keep class dev.monochromatic.musicplayer.MusicFolderBytesResult { *; }
+-keep class dev.monochromatic.musicplayer.MusicFolderLongResult { *; }

@@ -61,6 +61,12 @@ object NativeBridge {
         em: Float,
     ): Boolean
 
+    /** Creates one native music-folder cache handle over a Kotlin MusicFolderCache object. */
+    external fun nativeMusicFolderCacheCreate(store: Any): Long
+
+    /** Releases a music-folder cache handle returned by [nativeMusicFolderCacheCreate]. */
+    external fun nativeMusicFolderCacheRelease(handle: Long)
+
     /** Creates one shared broken-keystore notice decider and returns its opaque handle. */
     external fun nativeKeystoreNoticeCreate(): Long
 

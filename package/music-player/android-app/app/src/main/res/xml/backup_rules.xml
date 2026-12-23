@@ -2,6 +2,7 @@
 <full-backup-content>
     <!-- Exclude device-bound keystore wrapper and legacy plain caches from Auto Backup (API < 31). -->
     <exclude domain="file" path="peak-cache/secret.sealed" />
+    <exclude domain="file" path="music-folder-library/" />
     <exclude domain="file" path="decisions.db" />
     <exclude domain="file" path="decisions.db-wal" />
     <exclude domain="file" path="decisions.db-shm" />
