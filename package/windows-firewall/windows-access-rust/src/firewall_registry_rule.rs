@@ -361,6 +361,7 @@ pub fn blocking_rule_from_registry_data(
 ///     Some Windows builds list a policy rule in both stores,
 ///     so callers need to match the pair and mark the rule as policy-managed once.
 ///
+#[cfg(any(windows, test))]
 pub(crate) fn same_policy_rule(
     registry: &FirewallRule,
     com: &FirewallRule,
