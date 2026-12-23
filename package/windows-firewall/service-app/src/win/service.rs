@@ -69,20 +69,16 @@ use windows::Win32::System::Console::SetConsoleCtrlHandler;
 /// // Native Win32 service control manager calls.
 /// ```
 use windows::Win32::System::Services::{
-    CloseServiceHandle,
     OpenSCManagerW,
     OpenServiceW,
-    QueryServiceStatus,
     RegisterServiceCtrlHandlerExW,
     SC_HANDLE,
-    SC_MANAGER_CONNECT,
     SERVICE_ACCEPT_PRESHUTDOWN,
     SERVICE_ACCEPT_SHUTDOWN,
     SERVICE_ACCEPT_STOP,
     SERVICE_CONTROL_PRESHUTDOWN,
     SERVICE_CONTROL_SHUTDOWN,
     SERVICE_CONTROL_STOP,
-    SERVICE_QUERY_STATUS,
     SERVICE_RUNNING,
     SERVICE_START_PENDING,
     SERVICE_STATUS,
@@ -196,6 +192,22 @@ pub(crate) const FAILURE_RESTART_DELAY_MILLIS: u32 = 5000;
 static STOP_SENDER: Mutex<Option<mpsc::Sender<RuntimeEvent>>> = Mutex::new(None);
 
 /// What:
+///     `crate::win::service_commands::{ install_service, remove_service, start_service, stop_service }`
+///     are the administrator command actions.
+/// Why:
+///     The command line calls these actions through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { installService } from './service_commands';
+/// ```
+use crate::win::service_commands::{
+    install_service,
+    remove_service,
+    start_service,
+    stop_service,
+};
+/// What:
 ///     `crate::win::service_commands::{ install_service, start_service, stop_service, remove_service, status_service }`
 ///     are the administrator command actions invoked from the command line.
 /// Why:
@@ -205,12 +217,7 @@ static STOP_SENDER: Mutex<Option<mpsc::Sender<RuntimeEvent>>> = Mutex::new(None)
 /// ```ts
 /// import { installService, startService, stopService, removeService, statusService } from './service_commands';
 /// ```
-use crate::win::service_commands::{
-    install_service,
-    remove_service,
-    start_service,
-    stop_service,
-};
+use crate::win::service_wait::status_service;
 
 /// What:
 ///     `send_stop_event` sends the runtime its one stop event when a sender is installed.
@@ -328,45 +335,6 @@ pub(crate) fn open_service(
     // SAFETY: the manager handle is valid and the name outlives the call.
     return unsafe { OpenServiceW(manager, PCWSTR(name.as_ptr()), access) }
         .map_err(|error| return windows_error("OpenServiceW", &error));
-}
-
-/// What:
-///     `status_service` prints whether the service is running,
-///     stopped or starting.
-/// Why:
-///     A person or test can check the service state with the same binary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function statusService(): void
-/// ```
-fn status_service() -> Result<(), String> {
-    let manager: SC_HANDLE = open_manager(SC_MANAGER_CONNECT)?;
-    let service: SC_HANDLE = match open_service(manager, SERVICE_QUERY_STATUS) {
-        Ok(service) => service,
-        Err(error) => {
-            // SAFETY: the manager handle opened above is closed once.
-            let _ = unsafe { CloseServiceHandle(manager) };
-            return Err(error);
-        }
-    };
-    let mut status: SERVICE_STATUS = SERVICE_STATUS::default();
-    // SAFETY: the status buffer is valid and the service handle is open.
-    let queried = unsafe { QueryServiceStatus(service, &mut status) };
-    // SAFETY: the handles opened above are closed once each.
-    unsafe {
-        let _ = CloseServiceHandle(service);
-        let _ = CloseServiceHandle(manager);
-    }
-    queried.map_err(|error| return windows_error("QueryServiceStatus", &error))?;
-    if status.dwCurrentState == SERVICE_RUNNING {
-        println!("service `{SERVICE_NAME}` is running");
-    } else if status.dwCurrentState == SERVICE_STOPPED {
-        println!("service `{SERVICE_NAME}` is stopped");
-    } else {
-        println!("service `{SERVICE_NAME}` is changing state");
-    }
-    return Ok(());
 }
 
 /// What:

@@ -53,7 +53,6 @@ use windows::Win32::System::Services::{
     SC_MANAGER_CONNECT,
     SERVICE_ALL_ACCESS,
     SERVICE_AUTO_START,
-    SERVICE_CHANGE_CONFIG,
     SERVICE_CONFIG_FAILURE_ACTIONS,
     SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
     SERVICE_CONTROL_STOP,
@@ -61,7 +60,6 @@ use windows::Win32::System::Services::{
     SERVICE_FAILURE_ACTIONS_FLAG,
     SERVICE_FAILURE_ACTIONSW,
     SERVICE_QUERY_STATUS,
-    SERVICE_RUNNING,
     SERVICE_START,
     SERVICE_STATUS,
     SERVICE_STOP,
@@ -132,6 +130,16 @@ use crate::win::service::{
     quoted_binary_path,
     windows_error,
 };
+/// What:
+///     `crate::win::service_wait::{ status_service, wait_for_running }` implement start waiting and status.
+/// Why:
+///     Those commands live in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statusService, waitForRunning } from './service_wait';
+/// ```
+use crate::win::service_wait::wait_for_running;
 
 /// What:
 ///     `install_service` creates or updates the service,
@@ -150,8 +158,16 @@ pub(crate) fn install_service() -> Result<(), String> {
     let exe: std::path::PathBuf = std::env::current_exe()
         .map_err(|error| return format!("cannot find the program path: {error}"))?;
     check_program_folder_safe(exe.as_path())?;
-    if repair_data_folder()? {
-        println!("repaired the data folder permissions and dropped its old state");
+    let report = repair_data_folder()?;
+    if report.repaired {
+        if report.renamed.is_empty() {
+            println!("repaired the data folder permissions");
+        } else {
+            println!(
+                "repaired the data folder permissions; old files kept as: {}",
+                report.renamed.join(", ")
+            );
+        }
     }
     let binary: HSTRING = HSTRING::from(quoted_binary_path()?);
     let dependencies: Vec<u16> = "BFE\0EventLog\0\0".encode_utf16().collect();
@@ -179,8 +195,7 @@ pub(crate) fn install_service() -> Result<(), String> {
     let service: SC_HANDLE = match created {
         Ok(service) => service,
         Err(error) if error.code().0 == 0x8007_0431u32 as i32 => {
-            let existing: SC_HANDLE =
-                open_service(manager, SERVICE_CHANGE_CONFIG | SERVICE_QUERY_STATUS)?;
+            let existing: SC_HANDLE = open_service(manager, SERVICE_ALL_ACCESS)?;
             // SAFETY: the service handle is valid and all string inputs outlive the call.
             let changed = unsafe {
                 ChangeServiceConfigW(
@@ -301,35 +316,6 @@ pub(crate) fn start_service() -> Result<(), String> {
     result?;
     println!("started service `{SERVICE_NAME}`");
     return Ok(());
-}
-/// What:
-///     `wait_for_running` polls the service status until it runs,
-///     stops or the wait expires.
-/// Why:
-///     A start that failed in the service shows up here instead of claiming success early.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForRunning(service: SC_HANDLE): void
-/// ```
-pub(crate) fn wait_for_running(service: SC_HANDLE) -> Result<(), String> {
-    for _ in 0..100 {
-        let mut status: SERVICE_STATUS = SERVICE_STATUS::default();
-        // SAFETY: the status buffer is valid and the service handle is open.
-        if let Err(error) = unsafe { QueryServiceStatus(service, &mut status) } {
-            return Err(windows_error("QueryServiceStatus", &error));
-        }
-        if status.dwCurrentState == SERVICE_RUNNING {
-            return Ok(());
-        }
-        if status.dwCurrentState == SERVICE_STOPPED {
-            return Err(
-                "the service stopped before it finished starting; see Event Viewer".to_string(),
-            );
-        }
-        std::thread::sleep(Duration::from_millis(200));
-    }
-    return Err("the service did not report running within 20 seconds".to_string());
 }
 /// What:
 ///     `stop_service` asks the service to stop and waits until it reports stopped.

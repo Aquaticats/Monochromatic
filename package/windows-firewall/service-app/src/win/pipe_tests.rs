@@ -60,3 +60,14 @@ fn forty_silent_clients_do_not_lock_others_out() {
     );
     drop(opened);
 }
+
+/// The read channel grants only data,
+/// attributes,
+/// synchronize and control,
+/// never append data.
+#[test]
+fn read_channel_sddl_grants_no_append_data() {
+    assert!(READ_CHANNEL_SDDL.contains("0x00120183"));
+    assert!(!READ_CHANNEL_SDDL.contains("GRGW"));
+    assert!(!READ_CHANNEL_SDDL.contains("GA;;;AU"));
+}

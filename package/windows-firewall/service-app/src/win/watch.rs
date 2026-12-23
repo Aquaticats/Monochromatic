@@ -174,6 +174,25 @@ impl FolderWatcher {
     /// ```ts
     /// rearmMissing(): void
     /// ```
+    pub fn has_missing(&self) -> bool {
+        for root in &self.roots {
+            if !self.watched.contains(root) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// What:
+    ///     `rearm_missing` tries again to watch roots that failed before,
+    ///     such as a missing drive.
+    /// Why:
+    ///     A folder that comes back must be watched again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rearmMissing(): void
+    /// ```
     pub fn rearm_missing(&mut self) {
         for root in &self.roots {
             if self.watched.contains(root) {

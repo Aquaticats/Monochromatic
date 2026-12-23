@@ -157,6 +157,7 @@ pub fn run_runtime(
         dirty: true,
         scan_in_progress: false,
         refusals_seeded: false,
+        troubles: crate::trouble::Troubles::default(),
     };
     runtime.ensure_watcher();
     pipe::start_pipe_server(

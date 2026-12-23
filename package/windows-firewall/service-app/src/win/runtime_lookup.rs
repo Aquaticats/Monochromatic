@@ -164,7 +164,11 @@ fn existing_paths_for_word(
     }
     let mut signer: Option<String> = None;
     if trimmed.to_lowercase().ends_with(".exe") {
-        signer = signer_with_cache(core, &path).ok().flatten();
+        signer = signer_with_cache(core, &path).ok().and_then(|signature| {
+            return signature
+                .company()
+                .map(|company| return company.to_string());
+        });
     }
     return vec![ExistingPath {
         path,
@@ -231,9 +235,11 @@ fn enrich_program_match(
 ) -> ProgramMatch {
     if program.signer.is_none()
         && std::fs::metadata(program.path.as_str()).is_ok()
-        && let Ok(signer) = signer_with_cache(core, &program.path)
+        && let Ok(signature) = signer_with_cache(core, &program.path)
     {
-        program.signer = signer;
+        program.signer = signature
+            .company()
+            .map(|company| return company.to_string());
     }
     return program;
 }
