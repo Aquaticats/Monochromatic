@@ -2254,8 +2254,7 @@ system notification (D147).
 The title is the bold line and the text is the paragraph shown whole.
 One action,
 **Learn more**,
-opens the release help page when the notification server lists the
-`actions` capability;
+opens the release help page when the notification server lists the `actions` capability;
 without that capability the text stands alone.
 A folder and a situation are posted once,
 and again only when the situation of that folder changes;
@@ -2271,8 +2270,7 @@ Posting happens on its own thread and never holds up the window,
 the playing or the measuring.
 On Linux the notification goes through `org.freedesktop.Notifications`.
 On macOS and Windows the app has no notification code yet (D122),
-so the Settings line is the only
-sign of a folder that cannot be written.
+so the Settings line is the only sign of a folder that cannot be written.
 `FolderWriteNotifier::notify(folder, notice)` is the one posting function;
 no real folder calls it yet,
 and a later task calls it when a write fails.
