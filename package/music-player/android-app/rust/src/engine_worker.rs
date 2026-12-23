@@ -242,66 +242,37 @@ use ringbuf::{
 };
 
 /// What:
-///      `use symphonia::core::formats::probe::Hint;`.
-///  `symphonia` is a pure-Rust audio-decoding library.
-///  `Hint` is a small struct that lets you HINT the
-///           container/codec (e.g. a file extension) to speed up format detection;
-///           empty hints just mean "figure it out from the bytes".
-///  The `::` segments are a module path into the crate.
-/// Why:
-///       `decode::open_media_source` takes a `Hint`;
-///  we hand it a fresh,
-///  empty hint
-///           and let symphonia probe the actual bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Hint } from "symphonia";
-/// ```
-use symphonia::core::formats::probe::Hint;
-
-/// What:
-///      `use crate::decode::{self, Source};`.
+///      `use crate::decode::Source;`.
 ///  `crate::` means "from the root of THIS crate" (this Rust package),
 ///  not an external dependency.
-///  This imports both the `decode` MODULE itself (the `self` keyword,
-///  so we can call `decode::open_media_source`) and the `Source` TRAIT (the decoder interface
-///           with `spec()`/`next_chunk()`/`seek()`) from inside it.
+///  `Source` is the TRAIT (the decoder interface with `spec()`/`next_chunk()`/`seek()`)
+///  that the worker stores its decoder behind.
 /// Why:
-///       We open a decoder via `decode::open_media_source` and store it behind the
-///           `Source` interface so the worker is decoder-agnostic.
+///       The worker's `WorkerState` owns a `Box<dyn Source>` so it stays decoder-agnostic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as decode from "./decode";
 /// import type { Source } from "./decode";
 /// ```
-use crate::decode::{
-    self,
-    Source,
-};
+use crate::decode::Source;
 
 /// What:
-///      `use crate::engine::{Command, Control, MILLIS_PER_SEC};`.
+///      `use crate::engine::{Command, Control};`.
 ///  From this crate's `engine` module:
-///  `Command` is the worker's input enum (`Load`/`Seek`/`Quit`);
+///  `Command` is the worker's input enum (`Load`/`Seek`/`SetNormalizationGain`/`Quit`);
 ///           `Control` is the shared,
 ///  all-atomic control/telemetry block read by Kotlin
-///           and written by the worker and callback;
-///  `MILLIS_PER_SEC` is the constant `1000.0` for the duration unit.
+///           and written by the worker and callback.
 /// Why:
-///       The worker receives `Command`s,
-///  reads and writes `Control`'s atomics,
-///  and converts seconds to milliseconds with `MILLIS_PER_SEC`.
+///       The worker receives `Command`s and reads and writes `Control`'s atomics.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Command, Control, MILLIS_PER_SEC } from "./engine";
+/// import { Command, Control } from "./engine";
 /// ```
 use crate::engine::{
     Command,
     Control,
-    MILLIS_PER_SEC,
 };
 
 /// What:
@@ -341,6 +312,44 @@ use engine_worker_failures::{
     audio_error,
     fail_load,
 };
+
+/// What:
+///  `use crate::engine_worker_gain_order::{apply_late_gain, perform_load};` brings in the
+///  host-testable order functions: one runs a load's starting-gain order and one applies a late gain.
+/// Why:
+///  The worker calls both so the order the host tests check is the order Android runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { applyLateGain, performLoad } from "./engine_worker_gain_order";
+/// ```
+use crate::engine_worker_gain_order::{
+    apply_late_gain,
+    perform_load,
+};
+
+/// What:
+///  The real decoder and AAudio implementation of the host-testable load steps lives in a sibling module.
+/// Why:
+///  Keeping the output implementation here leaves the worker's own file smaller, while `handle_load` only
+///  drives the shared order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeLoadOutput } from "./engine_worker_load_output";
+/// ```
+#[path = "engine_worker_load_output.rs"]
+mod engine_worker_load_output;
+/// What:
+///  Bring the real load-output type into this module's scope.
+/// Why:
+///  `handle_load` builds one and hands it to `perform_load`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeLoadOutput } from "./engine_worker_load_output";
+/// ```
+use engine_worker_load_output::NativeLoadOutput;
 
 /// What:
 ///      `const MIN_RING: usize = 8192;`.
@@ -655,15 +664,16 @@ pub(crate) fn worker_run(
             // const res = rx.tryRecv(); // { ok: true, value } | { ok: false, error }
             // ```
             match rx.try_recv() {
-                // What:     `Ok(Command::Load(file, play)) => handle_load(&mut state, &control, file, play)`.
+                // What:     `Ok(Command::Load(file, play, starting_gain)) => handle_load(...)`.
                 //           One match arm. `Ok(...)` is the success case of `Result`;
-                //           inside it `Command::Load(file, play)` matches the `Load`
-                //           variant of the `Command` enum and binds its two payloads:
-                //           `file` (a `std::fs::File`, moved out) and `play` (a `bool`).
+                //           inside it `Command::Load(file, play, starting_gain)` matches the `Load`
+                //           variant of the `Command` enum and binds its three payloads:
+                //           `file` (a `std::fs::File`, moved out), `play` (a `bool`), and
+                //           `starting_gain` (an `f32`).
                 //           The arm calls `handle_load`, passing `&mut state` (an
                 //           EXCLUSIVE borrow: lending `state` mutably) and `&control` (a
                 //           SHARED read-only borrow).
-                // Why:      A `Load` command means "open this file and (maybe) start
+                // Why:      A `Load` command means "open this file at this starting gain and (maybe) start
                 //           playing"; we delegate to `handle_load`.
                 // Gotcha:   `&mut state` lends `state` to `handle_load` mutably; while that
                 //           borrow is active no other code may touch `state`. `file` is
@@ -671,9 +681,23 @@ pub(crate) fn worker_run(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.play);
+                // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.play, cmd.startingGain);
                 // ```
-                Ok(Command::Load(file, play)) => handle_load(&mut state, &control, file, play),
+                Ok(Command::Load(file, play, starting_gain)) => {
+                    handle_load(&mut state, &control, file, play, starting_gain)
+                }
+                // What:     `Ok(Command::SetNormalizationGain(gain)) => apply_late_gain(control.as_ref(), gain)`.
+                //           Matches the gain variant inside `Ok`, binds the `f32` gain, and applies it on the
+                //           worker thread so it stays ordered behind the load it belongs to. `as_ref()` borrows
+                //           the `Control` inside the shared `Arc` without moving the handle.
+                // Why:      A late gain goes through the same command queue as the load instead of writing the
+                //           shared slot directly, so the load cannot overwrite it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (cmd.kind === "setGain") applyLateGain(control, cmd.gain);
+                // ```
+                Ok(Command::SetNormalizationGain(gain)) => apply_late_gain(control.as_ref(), gain),
                 // What:     `Ok(Command::Seek(position_sec)) => handle_seek(&mut state, &control, position_sec)`.
                 //           Match the `Seek` variant inside `Ok`, binding its single `f64`
                 //           payload (seconds) to `position_sec`. `f64` is a 64-bit
@@ -761,31 +785,36 @@ pub(crate) fn worker_run(
 }
 
 /// What:
-///      `fn handle_load(state: &mut WorkerState, control: &Arc<Control>, file: std::fs::File, play: bool)`.
+///      `fn handle_load(state: &mut WorkerState, control: &Arc<Control>, file: std::fs::File, play: bool, starting_gain: f32)`.
 ///           A private function (no `pub`).
 ///  `state: &mut WorkerState` is an EXCLUSIVE borrow (we mutate the worker state).
 ///  `control: &Arc<Control>` is a SHARED read-only borrow of the refcounted control handle.
 ///  `file: std::fs::File` is taken BY VALUE (the worker now owns the open file).
 ///  `play: bool` says whether to start playing once loaded.
+///  `starting_gain: f32` is the gain the new track begins at.
 /// Why:
-///       Open the file,
-///  reset telemetry,
-///  build the output,
-///  and set the play gate.
+///       Count this load and hand its file, play intent and starting gain to the shared load order,
+///  which closes the old output,
+///  stores the starting gain,
+///  opens the new decoder and starts its output.
 ///  Any failure leaves the engine idle (no source,
 ///  silent).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handleLoad(state: WorkerState, control: Control, file: File, play: boolean): void { ... }
+/// function handleLoad(state: WorkerState, control: Control, file: File, play: boolean, startingGain: number): void {
+///   state.loadsHandled += 1;
+///   performLoad(new NativeLoadOutput(state, control, file, play), startingGain);
+/// }
 /// ```
 fn handle_load(
     state: &mut WorkerState,
     control: &Arc<Control>,
     file: std::fs::File,
     play: bool,
+    starting_gain: f32,
 ) {
-    // What:     `state.loads_handled += 1;`. Count this load before any early return below.
+    // What:     `state.loads_handled += 1;`. Count this load before any failure below.
     // Why:      A failure names its load by this number, and Kotlin counts queued loads the same way.
     //
     // In TS you'd write (pseudocode):
@@ -793,255 +822,29 @@ fn handle_load(
     // state.loadsHandled += 1;
     // ```
     state.loads_handled += 1;
-    // What:     `state.stream = None;`. Overwrite the stream field with the empty `Option`.
-    //           Assigning `None` DROPS the previous `AudioStream`, which closes it and
-    //           stops its callback.
-    // Why:      Tear down any prior track's output before building a new one.
+    // What:     `let mut output = NativeLoadOutput { state, control, file: Some(file), play };` builds the
+    //           load-output implementation that wraps this worker's state and the opened file.
+    // Why:      The shared load order drives the worker's real decoder and AAudio steps through it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // state.stream = null;
+    // const output = new NativeLoadOutput(state, control, file, play);
     // ```
-    state.stream = None;
-    // What:     `state.prod = None;`. Drop the previous ring producer by setting the field
-    //           to the empty `Option`.
-    // Why:      Discard the old ring's WRITE end so the next reconfigure installs a fresh one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.prod = null;
-    // ```
-    state.prod = None;
-    // What:     `state.source = None;`. Drop the previous decoder by setting the field to
-    //           the empty `Option`.
-    // Why:      Forget any previously loaded track before opening the new one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.source = null;
-    // ```
-    state.source = None;
-    // What:     `state.pending.clear();`. `.clear()` empties the `Vec<f32>` in place
-    //           (length to 0, keeping its allocation).
-    // Why:      Drop any leftover carryover samples from the previous track.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.pending.length = 0;
-    // ```
-    state.pending.clear();
-    // What:     `state.pending_pos = 0;`. Reset the carryover read cursor to the front.
-    //           This is a plain integer assignment with a direct TS analogue.
-    // Why:      With `pending` emptied, the cursor must start at 0.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.pendingPos = 0;
-    // ```
-    state.pending_pos = 0;
-    // What:     `let source = match decode::open_media_source(Box::new(file), Hint::new()) { ... };`.
-    //           `decode::open_media_source(...)` returns `Result<Box<dyn Source>, PlayerError>`.
-    //           `Box::new(file)` heap-allocates the owned `File` and yields a `Box`
-    //           (owning pointer), needed because the function wants a boxed media source.
-    //           `Hint::new()` builds an empty format hint. `match` then unpacks the
-    //           `Result` into either the opened source or an early return.
-    // Why:      Try to open a decoder for the file; on success keep the source, on failure
-    //           bail out leaving the engine idle.
-    // Gotcha:   `Box::new(file)` MOVES `file` onto the heap; the local `file` is consumed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let source;
-    // try { source = decode.openMediaSource(file, new Hint()); } catch { return; }
-    // ```
-    let source = match decode::open_media_source(Box::new(file), Hint::new()) {
-        // What:     `Ok(source) => source`. The success arm: unwrap the `Ok` and bind the
-        //           inner `Box<dyn Source>` to `source`. The bare `source` is the arm's
-        //           value, which (assigned by the surrounding `let`) becomes the decoder.
-        // Why:      Use the opened decoder.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // source = the opened decoder
-        // ```
-        Ok(source) => source,
-        // What:     `Err(_) => { fail_load(state, control); return; }`. The failure arm. `Err(_)` matches any
-        //           error; the `_` is a wildcard that DISCARDS the error value (we don't inspect it).
-        //           `fail_load` resets the track facts and publishes this load's number as the failed one,
-        //           then `return` exits `handle_load` early, leaving the engine idle.
-        // Why:      If the file cannot be decoded, abandon the load, but let Kotlin report it: the error value
-        //           carries nothing the report needs.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // on any error: failLoad(state, control); return;
-        // ```
-        Err(_) => {
-            fail_load(state, control);
-            return;
-        }
+    let mut output = NativeLoadOutput {
+        state,
+        control,
+        file: Some(file),
+        play,
     };
-    // What:     `let spec = source.spec();`. Call the `spec()` method on the decoder; it
-    //           returns an `AudioSpec` value (a small COPY containing `rate: u32`,
-    //           `channels: u16`, `duration_secs: f64`).
-    // Why:      We need the track's sample rate, channel count, and duration to size the
-    //           ring and publish telemetry.
+    // What:     `perform_load(&mut output, starting_gain);` runs the shared load order: close the old output,
+    //           store the starting gain, prepare the new decoder, and start its output.
+    // Why:      One ordering function is used by Android and checked by the host tests.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const spec = source.spec();
+    // performLoad(output, starting_gain);
     // ```
-    let spec = source.spec();
-    // What:     `if spec.rate == 0 || spec.channels == 0 { fail_load(state, control); return; }`. Guard: `||` is
-    //           logical OR. If either the sample rate or channel count is zero (an invalid
-    //           or empty track), `return` early. These comparisons and `||` are
-    //           character-identical to TS.
-    // Why:      A zero rate or zero channels is unplayable; bail before building output.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (spec.rate === 0 || spec.channels === 0) return;
-    // ```
-    if spec.rate == 0 || spec.channels == 0 {
-        fail_load(state, control);
-        return;
-    }
-    // What:     `control.rate.store(spec.rate, Ordering::Release);`. `control.rate` is an
-    //           atomic integer; `.store(value, ordering)` is the atomic WRITE. `Ordering::Release`
-    //           means "make this write (and everything before it) visible to a thread that
-    //           later reads with `Acquire`"; it publishes the value to the realtime callback.
-    // Why:      Tell readers (Kotlin via JNI, and the callback) the new track's sample rate.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.rate, 0, spec.rate);
-    // ```
-    control.rate.store(spec.rate, Ordering::Release);
-    // What:     `control.channels.store(spec.channels as u32, Ordering::Release);`.
-    //           `spec.channels as u32` is a primitive numeric CAST widening the `u16`
-    //           channel count to `u32` (the atomic's element type). `.store(...)` then
-    //           atomically writes it with `Release` ordering.
-    // Why:      Publish the channel count to readers; the `as u32` matches the atomic's width.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.channels, 0, spec.channels);
-    // ```
-    control
-        .channels
-        .store(spec.channels as u32, Ordering::Release);
-    // What:     `control.start_frame.store(0, Ordering::Release);`. Atomically write `0`
-    //           into the `start_frame` telemetry (the frame the current stream begins at),
-    //           with `Release` ordering.
-    // Why:      A fresh load starts at frame 0 (no seek offset yet).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.startFrame, 0, 0);
-    // ```
-    control.start_frame.store(0, Ordering::Release);
-    // What:     `control.frames_played.store(0, Ordering::Release);`. Atomically reset the
-    //           played-frame counter to `0` with `Release` ordering.
-    // Why:      A new track has played nothing yet; the position should read 0.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.framesPlayed, 0, 0);
-    // ```
-    control.frames_played.store(0, Ordering::Release);
-    // What:     `control.duration_ms.store((spec.duration_secs * MILLIS_PER_SEC) as u64, Ordering::Release);`.
-    //           Compute milliseconds: `spec.duration_secs` (an `f64`) times `MILLIS_PER_SEC`
-    //           (`1000.0`), then `as u64` CASTS the resulting float to a 64-bit unsigned
-    //           integer (truncating the fraction). `.store(...)` writes it atomically with
-    //           `Release`. The multi-line `.store(...)` call is split across lines purely
-    //           for width.
-    // Why:      Publish the track length in the integer-millisecond unit Kotlin reads.
-    // Gotcha:   `as u64` on a float TRUNCATES toward zero (no rounding) and saturates at the
-    //           integer bounds; it is not TS's `Number()` behaviour.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.durationMs, 0, Math.trunc(spec.durationSecs * MILLIS_PER_SEC));
-    // ```
-    control.duration_ms.store(
-        (spec.duration_secs * MILLIS_PER_SEC) as u64,
-        Ordering::Release,
-    );
-    // What:     `control.decode_done.store(false, Ordering::Release);`. Atomically write
-    //           `false` into the `decode_done` flag (an atomic bool) with `Release` ordering.
-    // Why:      The new track has not finished decoding; clear any leftover "done" flag.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.decodeDone, 0, 0 /* false */);
-    // ```
-    control.decode_done.store(false, Ordering::Release);
-    // What:     `control.ended.store(false, Ordering::Release);`. Atomically write `false`
-    //           into the `ended` flag with `Release` ordering.
-    // Why:      The new track has not ended; clear any leftover "ended" flag.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.ended, 0, 0 /* false */);
-    // ```
-    control.ended.store(false, Ordering::Release);
-    // Set the gate before the stream opens, so the new stream's first callback reads the right play
-    // state (a load-paused track must not briefly sound at the previous track's state).
-    // What:     `control.playing.store(play, Ordering::Release);`. Atomically write the
-    //           `play` bool into the shared play gate with `Release` ordering, BEFORE the
-    //           stream is built below.
-    // Why:      So the new stream's very first callback observes the intended play/pause
-    //           state and a load-paused track does not briefly sound.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Atomics.store(control.playing, 0, play ? 1 : 0);
-    // ```
-    control.playing.store(play, Ordering::Release);
-    // What:     `state.source = Some(source);`. Store the opened decoder into the field,
-    //           wrapping it in `Some` (the "has a value" case of `Option`). Moving it in
-    //           transfers ownership to `state`.
-    // Why:      Mark the track loaded so the pump can decode from it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.source = source;
-    // ```
-    state.source = Some(source);
-    // What:     `if reconfigure_output(state, control, spec.rate, spec.channels).is_err() { ... }`.
-    //           Call `reconfigure_output(...)`, which returns `Result<(), PlayerError>`.
-    //           `.is_err()` returns `true` when that result is the failure variant `Err`.
-    //           `spec.rate`/`spec.channels` pass the track's native format. When it failed,
-    //           run the recovery block below.
-    // Why:      Build the ring + AAudio stream; if that fails, undo the load so we stay idle.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { reconfigureOutput(state, control, spec.rate, spec.channels); }
-    // catch { /* recovery below */ }
-    // ```
-    if reconfigure_output(state, control, spec.rate, spec.channels).is_err() {
-        // What:     `fail_load(state, control);`. On output-build failure, force the play gate to `false`,
-        //           reset the track facts and report this load as failed.
-        // Why:      Nothing can play if the output failed; without the reset the deck keeps the previous track's
-        //           duration, and without the report Kotlin never learns the load failed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // failLoad(state, control);
-        // ```
-        fail_load(state, control);
-        // What:     `state.source = None;`. Drop the just-loaded decoder by setting the
-        //           field back to the empty `Option`.
-        // Why:      Undo the load so the engine is fully idle (no source, silent) after the
-        //           output failure.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // state.source = null;
-        // ```
-        state.source = None;
-    }
+    perform_load(&mut output, starting_gain);
 }
 
 /// What:

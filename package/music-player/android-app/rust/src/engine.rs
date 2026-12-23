@@ -195,6 +195,21 @@ use crate::engine_worker;
 use crate::error::PlayerError;
 
 /// What:
+///      `use truepeak_core::CEILING;`.
+///  Imports the shared -1 dBTP linear ceiling from the true-peak core crate.
+///  Its sibling constants are the dB helpers `DBTP_SCALE` and `DB_BASE` inside that crate's gain module;
+///  only the ceiling gain is needed here.
+/// Why:
+///       A new load without a saved gain starts at this ceiling instead of full level, and the control block
+///           initializes its gain slot to the same value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CEILING } from "truepeak-core";
+/// ```
+use truepeak_core::CEILING;
+
+/// What:
 ///      `pub(crate) const MILLIS_PER_SEC: f64 = 1000.0;`.
 ///  A compile-time constant named `MILLIS_PER_SEC`.
 ///  `pub(crate)` = visible to every module in THIS crate
@@ -532,16 +547,17 @@ impl Control {
             // ended: makeSharedBool(false),
             // ```
             ended: AtomicBool::new(false),
-            // What:     `norm_gain_bits: AtomicU32::new(1.0f32.to_bits())`. Wrapper
-            //           constructor: an `AtomicU32` initialized to the raw bits of the
-            //           `f32` value `1.0` (see `volume_bits` for the `.to_bits()` trick).
-            // Why:      Unity normalization gain until a per-track measurement arrives.
+            // What:     `norm_gain_bits: AtomicU32::new(CEILING.to_bits())`. Wrapper
+            //           constructor: an `AtomicU32` initialized to the raw bits of the shared
+            //           ceiling `CEILING` (see `volume_bits` for the `.to_bits()` trick).
+            // Why:      No track ever plays at full level before its measurement; until a load stores its
+            //           starting gain the slot holds -1 dBTP.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // normGainBits: makeSharedU32(f32ToBits(1.0)),
+            // normGainBits: makeSharedU32(f32ToBits(CEILING)),
             // ```
-            norm_gain_bits: AtomicU32::new(1.0f32.to_bits()),
+            norm_gain_bits: AtomicU32::new(CEILING.to_bits()),
             // What:     `failed_load: AtomicU64::new(0)`. Wrapper constructor: an atomic counter
             //           starting at 0.
             // Why:      No load has failed yet.
@@ -630,26 +646,29 @@ impl Control {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Command =
-///   | { kind: "load"; file: FileHandle; play: boolean }
+///   | { kind: "load"; file: FileHandle; play: boolean; startingGain: number }
+///   | { kind: "setGain"; gain: number }
 ///   | { kind: "seek"; positionSec: number }
 ///   | { kind: "quit" };
 /// ```
 pub(crate) enum Command {
     /// What:
-    ///      `Load(std::fs::File, bool)`.
-    ///  A tuple variant carrying TWO inner values:
+    ///      `Load(std::fs::File, bool, f32)`.
+    ///  A tuple variant carrying THREE inner values:
     ///           a `std::fs::File` (an OWNED open file handle,
-    ///  here backed by a duplicate of the `content://` fd Kotlin passed) and a `bool` (whether to start
-    ///           playing immediately).
+    ///  here backed by a duplicate of the `content://` fd Kotlin passed),
+    ///  a `bool` (whether to start playing immediately),
+    ///  and an `f32` starting gain.
     ///  `std::fs::File` owns its fd and closes it on drop.
+    ///  The gain is `f32` (not `f64`) because the audio engine and Kotlin's `Float` both use 32-bit floats.
     /// Why:
     ///       Opening and building the output needs the worker's owned state,
     ///  so loading is a command,
-    ///  not an atomic write.
+    ///  not an atomic write; the starting gain travels with it so the worker stores it at the ordered step.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "load"; file: FileHandle; play: boolean }
+    /// { kind: "load"; file: FileHandle; play: boolean; startingGain: number }
     /// ```
     Load(
         /// What:
@@ -682,6 +701,43 @@ pub(crate) enum Command {
         /// // the `play: boolean` payload of { kind: "load" }
         /// ```
         bool,
+        /// What:
+        ///      Third field `.2` of the `Load` variant:
+        ///  an `f32` starting gain (32-bit float; sibling `f64` would need needless precision for a
+        ///           normalization gain).
+        /// Why:
+        ///       The new track's first sample must already be scaled by the gain given with this load.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // the `startingGain: number` payload of { kind: "load" }
+        /// ```
+        f32,
+    ),
+    /// What:
+    ///      `SetNormalizationGain(f32)`.
+    ///  A tuple variant wrapping one `f32` gain,
+    ///  sent when a measurement resolves after its track already started.
+    /// Why:
+    ///       The late gain goes through the same command queue as the load, so the load is handled first and
+    ///           cannot overwrite it, while queue order keeps it behind the load it belongs to.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "setGain"; gain: number }
+    /// ```
+    SetNormalizationGain(
+        /// What:
+        ///      The unnamed field `.0` of the `SetNormalizationGain` variant:
+        ///  the resolved gain as an `f32` (sibling `f64` declined to match the audio path's 32-bit floats).
+        /// Why:
+        ///       The worker stores it after the load it belongs to.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // the `gain: number` payload of { kind: "setGain" }
+        /// ```
+        f32,
     ),
     /// What:
     ///      `Seek(f64)`.
@@ -928,29 +984,32 @@ impl Engine {
     }
 
     /// What:
-    ///      `pub fn load(&mut self, fd: RawFd, play: bool) -> Result<(), PlayerError>`.
+    ///      `pub fn load(&mut self, fd: RawFd, play: bool, starting_gain: f32) -> Result<(), PlayerError>`.
     ///           `&mut self` is a MUTABLE BORROW of the engine (this method may change its fields,
     ///  here `play_intent`).
     ///  `fd: RawFd` is the raw OS file-descriptor integer Kotlin passed over JNI;
-    ///  `play: bool` says whether to start playing.
+    ///  `play: bool` says whether to start playing;
+    ///  `starting_gain: f32` is the gain the new track begins at (32-bit float, matching Kotlin's `Float`
+    ///           and the realtime callback's `norm_gain`).
     ///           Returns `Result<(), PlayerError>`:
     ///  `Ok(())` (success carrying the unit value,
     ///  i.e. "nothing") or `Err(PlayerError)`.
     /// Why:
     ///       Receive Kotlin's fd,
     ///  duplicate it so the worker can own a copy,
-    ///  and hand the file to the worker to open and (optionally) play.
+    ///  and hand the file, play intent and starting gain to the worker to open and (optionally) play.
     ///  The caller guarantees `fd >= 0` and that the fd is alive for this synchronous call (Kotlin is
     ///           inside the file descriptor's `use {}`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// load(fd: number, play: boolean): void { /* throws PlayerError on worker-gone */ }
+    /// load(fd: number, play: boolean, startingGain: number): void { /* throws PlayerError on worker-gone */ }
     /// ```
     pub fn load(
         &mut self,
         fd: RawFd,
         play: bool,
+        starting_gain: f32,
     ) -> Result<(), PlayerError> {
         // What:     `let borrowed = unsafe { BorrowedFd::borrow_raw(fd) };`. `unsafe { ... }`
         //           is a block where we promise the compiler we have manually upheld a
@@ -994,8 +1053,8 @@ impl Engine {
         // this.playIntent = play;
         // ```
         self.play_intent = play;
-        // What:     `self.tx.send(Command::Load(file, play)) .map_err(PlayerError::engine_worker_gone)?;`.
-        //           `Command::Load(file, play)` is a WRAPPER CONSTRUCTOR building the `Load`
+        // What:     `self.tx.send(Command::Load(file, play, starting_gain)) .map_err(PlayerError::engine_worker_gone)?;`.
+        //           `Command::Load(file, play, starting_gain)` is a WRAPPER CONSTRUCTOR building the `Load`
         //           variant (it MOVES the owned `file` into the message). `self.tx.send(...)`
         //           returns a `Result` that errs only if the worker is gone. `.map_err(...)`
         //           takes the named function `PlayerError::engine_worker_gone` (it ignores the
@@ -1008,13 +1067,13 @@ impl Engine {
         // In TS you'd write (pseudocode):
         // ```ts
         // try {
-        //   this.tx.send({ kind: "load", file, play });
+        //   this.tx.send({ kind: "load", file, play, startingGain: starting_gain });
         // } catch {
         //   throw new PlayerError.Unsupported("engine worker gone");
         // }
         // ```
         self.tx
-            .send(Command::Load(file, play))
+            .send(Command::Load(file, play, starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
         // What:     `Ok(())`. `Ok(...)` wraps the success channel of `Result`, and `()` is
         //           the unit value ("nothing"). No trailing `;`, so this is the tail
@@ -1170,34 +1229,35 @@ impl Engine {
 
     /// What:
     ///      `pub fn set_normalization_gain(&self, gain: f32)`.
-    ///  The same shape as `set_volume`:
-    ///  a read-only-borrow method taking an `f32` linear gain.
+    ///  A read-only-borrow method taking an `f32` linear gain.
+    ///  Unlike `set_volume`, which writes its atomic at once,
+    ///  this sends `Command::SetNormalizationGain(gain)` down the worker's command queue.
     /// Why:
-    ///       Set the per-track true-peak normalization gain,
-    ///  applied together with the user volume in the callback.
+    ///       A gain that arrives after its load goes through the same queue as the load, so the load is
+    ///           handled first and cannot overwrite it, while queue order keeps it behind the load it belongs to
+    ///           and before any later load.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// setNormalizationGain(gain: number): void { ... }
+    /// setNormalizationGain(gain: number): void {
+    ///   this.tx.send({ kind: "setGain", gain }); // ignored if the worker is gone
+    /// }
     /// ```
     pub fn set_normalization_gain(
         &self,
         gain: f32,
     ) {
-        // What:     `self.control.norm_gain_bits.store(gain.to_bits(), Ordering::Relaxed);`.
-        //           `gain.to_bits()` reinterprets the `f32` gain as raw `u32` bits;
-        //           `.store(..., Ordering::Relaxed)` atomically writes them into
-        //           `norm_gain_bits` with the cheapest ordering.
-        // Why:      Same bit-storage trick as volume; `Relaxed` is correct for an
-        //           independent scalar gain.
+        // What:     `let _ = self.tx.send(Command::SetNormalizationGain(gain));`.
+        //           `Command::SetNormalizationGain(gain)` is a WRAPPER CONSTRUCTOR building that variant;
+        //           `.send(...)` queues it for the worker. `let _ =` discards the send error, as `seek_to` does,
+        //           because a gone worker means no track can play.
+        // Why:      Put the late gain in the worker's ordered queue instead of writing the gain slot directly.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Atomics.store(this.control.normGainBits, 0, f32ToBits(gain));
+        // try { this.tx.send({ kind: "setGain", gain }); } catch {}
         // ```
-        self.control
-            .norm_gain_bits
-            .store(gain.to_bits(), Ordering::Relaxed);
+        let _ = self.tx.send(Command::SetNormalizationGain(gain));
     }
 
     /// What:

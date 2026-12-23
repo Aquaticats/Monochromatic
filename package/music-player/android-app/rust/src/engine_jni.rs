@@ -222,16 +222,16 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration with THREE extra params:
+///      JNI entry declaration with FOUR extra params:
 ///  `handle: jlong` (the opaque engine handle from create),
 ///  `fd: jint` (the file descriptor),
-///  and `play: jboolean` (a Rust `bool`,
-///  whether to start playing).
+///  `play: jboolean` (a Rust `bool`, whether to start playing),
+///  and `starting_gain: jfloat` (the 32-bit float gain the new track begins at).
 ///           Returns `jint` (0 ok,
 ///  or a negative error code).
 /// Why:
 ///       Kotlin calls this to hand a borrowed `content://` fd (a `ParcelFileDescriptor.getFd()`,
-///  duplicated synchronously) to the engine
+///  duplicated synchronously) and its starting gain to the engine
 ///           and optionally play it.
 ///  Returns 0 on success,
 ///  -1 bad fd,
@@ -240,7 +240,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function nativeEngineLoad(_env, _class, handle: number, fd: number, play: number): number { ... }
+/// export function nativeEngineLoad(_env, _class, handle: number, fd: number, play: number, startingGain: number): number { ... }
 /// ```
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineLoad<'local>(
     _env: EnvUnowned<'local>,
@@ -248,6 +248,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
     fd: jint,
     play: jboolean,
+    starting_gain: jfloat,
 ) -> jint {
     // What:     `if handle == 0 { return -3; }`. Guard: a `0` handle means "no engine"
     //           (the create sentinel). Return the "-3 null handle" code.
@@ -292,20 +293,21 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     // const engineRef = handleTable.get(handle); // assume valid; no compiler check
     // ```
     let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
-    // What:     `match engine_ref.load(fd as RawFd, play) { ... }`. We call the
+    // What:     `match engine_ref.load(fd as RawFd, play, starting_gain) { ... }`. We call the
     //           engine's `load` method. `fd as RawFd` casts the JVM int to the fd
     //           alias. `play` is already a Rust `bool` (jni 0.22 makes `jboolean` an alias
-    //           of `bool`). `load` returns `Result<(), PlayerError>` (success carries the empty
+    //           of `bool`), and `starting_gain` is already an `f32` because `jfloat` aliases it.
+    //           `load` returns `Result<(), PlayerError>` (success carries the empty
     //           tuple `()` = "nothing"). The
     //           `match` is the tail expression, so its value is returned.
-    // Why:      Hand the fd and play-intent to the engine and translate its result into
-    //           the integer code contract.
+    // Why:      Hand the fd, play intent and starting gain to the engine and translate its result
+    //           into the integer code contract.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { engineRef.load(fd, play); return 0; } catch { return -2; }
+    // try { engineRef.load(fd, play, startingGain); return 0; } catch { return -2; }
     // ```
-    match engine_ref.load(fd as RawFd, play) {
+    match engine_ref.load(fd as RawFd, play, starting_gain) {
         // What:     `Ok(()) => 0`. Success arm. `Ok(())` matches the success variant
         //           whose inner value is the empty tuple `()` (i.e. "succeeded, no
         //           payload"). The arm yields `0`, the success code.
@@ -610,8 +612,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     // ```
     let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
     // What:     `engine_ref.set_normalization_gain(gain);` calls the engine's
-    //           `set_normalization_gain` method (statement, trailing `;`).
-    // Why:      Apply the per-track normalization gain, combined with the user volume.
+    //           `set_normalization_gain` method (statement, trailing `;`), which queues the gain for the worker.
+    // Why:      Queue the late gain behind the load it belongs to, so the load cannot overwrite it.
     //
     // In TS you'd write (pseudocode):
     // ```ts

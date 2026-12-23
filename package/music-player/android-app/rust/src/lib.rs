@@ -136,6 +136,21 @@ mod keystore_notice_decider_jni;
 #[cfg(target_os = "android")]
 mod engine_worker;
 /// What:
+///      `mod engine_worker_gain_order;` declares the worker's starting-gain and late-gain order
+///           (`engine_worker_gain_order.rs`),
+///  the small seam that has no AAudio types,
+///  so its tests run on the host too.
+/// Why:
+///       The Android worker calls the same order functions,
+///  and the host nextest run checks them with a fake output because AAudio does not exist on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as engineWorkerGainOrder from "./engine_worker_gain_order";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod engine_worker_gain_order;
+/// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.
 /// Why:
