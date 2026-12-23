@@ -431,7 +431,7 @@ fn folder_key(
         // ```ts
         // const material = hex(secret) + ":" + folderText;
         // ```
-        Some(secret) => {
+        Some(key_secret) => {
             // What:     `format!` joins the hex secret and the folder text with a colon.
             // Why:      the two inputs cannot run into each other.
             //
@@ -439,7 +439,7 @@ fn folder_key(
             // ```ts
             // const material = `${hex(secret)}:${folderText}`;
             // ```
-            let material = format!("{}:{folder_text}", crate::peakcache::encode_hex(&secret));
+            let material = format!("{}:{folder_text}", crate::peakcache::encode_hex(&key_secret));
             // What:     `track_fingerprint` hashes the keyed material into a 64-bit number. Tail expression.
             // Why:      the stored file needs one fixed-width opaque key.
             //

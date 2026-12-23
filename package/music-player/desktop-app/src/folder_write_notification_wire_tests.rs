@@ -120,7 +120,12 @@ fn post_sends_the_text_alone_without_the_actions_capability() {
         "This shared folder is read-only for you."
     );
     assert_eq!(seen[0].urgency, Some(0));
-    assert!(seen[0].hint_names.contains(&"suppress-sound".to_string()));
+    assert!(
+        seen[0]
+            .hint_names
+            .iter()
+            .any(|name| return name == "suppress-sound")
+    );
 }
 
 #[test]

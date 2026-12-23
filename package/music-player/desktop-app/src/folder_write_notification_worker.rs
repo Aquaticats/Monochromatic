@@ -509,7 +509,7 @@ impl Worker {
         // ```ts
         // if (stream !== undefined && owner !== undefined) { ... }
         // ```
-        if let (Some(stream), Some(owner)) = (stream, owner) {
+        if let (Some(listening_stream), Some(notification_owner)) = (stream, owner) {
             // What:     `Arc::clone` shares the opener with the listener thread.
             // Why:      the worker keeps its copy for later notifications.
             //
@@ -533,7 +533,13 @@ impl Worker {
             // ```ts
             // try { spawnActionListener(stream, owner, id, helpUrl, opener); } catch (e) { console.debug(e); }
             // ```
-            if let Err(error) = spawn_action_listener(stream, owner, id, help_url, opener) {
+            if let Err(error) = spawn_action_listener(
+                listening_stream,
+                notification_owner,
+                id,
+                help_url,
+                opener,
+            ) {
                 tracing::debug!(%error, "folder write notification action listener could not start");
             }
         }

@@ -361,105 +361,133 @@ pub fn spawn_action_listener(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return spawn_listener_on_stream(stream, Backend.Notification, (signal) => { ... });
+    // return spawn_listener_on_stream(stream, Backend.Notification, (signal) => handleNotificationSignal(...));
     // ```
     return spawn_listener_on_stream(stream, Backend::Notification, move |signal| {
-        // What:     `match signal` checks whether a bus signal concerns this notification.
-        // Why:      only our service and our notification id may open the help page or stop the listener.
+        // What:     `handle_notification_signal` decides whether this signal concerns our notification.
+        // Why:      the callback holds the filter in one named function with explicit returns.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // switch (signal.kind) { ... }
+        // return handleNotificationSignal(signal, owner, notificationId, helpUrl, openHelp);
         // ```
-        match signal {
-            // What:     `BusSignal::ActionInvoked { sender, id, key }` is an action button press.
-            // Why:      Learn more opens the help page, and an action press ends this listener.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "actionInvoked": { ... }
-            // ```
-            BusSignal::ActionInvoked {
-                sender,
-                id,
-                key,
-            } => {
-                // What:     `sender == owner && id == notification_id` checks that the press is for ours.
-                // Why:      another notification's id or another peer's signal must be ignored.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (sender !== owner || id !== notificationId) return true;
-                // ```
-                if sender != owner || id != notification_id {
-                    tracing::debug!(id, "folder write action ignored: not our notification");
-                    return true;
-                }
-                // What:     `key == ACTION_LEARN_MORE` checks that the Learn more action was pressed.
-                // Why:      only Learn more opens the help page.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (key !== ACTION_LEARN_MORE) return true;
-                // ```
-                if key != ACTION_LEARN_MORE {
-                    tracing::debug!(action = %key, "folder write action ignored: unknown key");
-                    return true;
-                }
-                tracing::info!("folder write Learn more opened the help page");
-                // What:     `(open_help)(&help_url)` calls the injected opener with the release-pinned address.
-                // Why:      the notification action opens the app's own help page.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // openHelp(helpUrl);
-                // ```
-                (open_help)(&help_url);
-                // What:     `false` ends the listener thread after the action press.
-                // Why:      the notification cannot be pressed again once its action was chosen.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return false;
-                // ```
-                false
-            }
-            // What:     `BusSignal::NotificationClosed { sender, id, .. }` says the notification is gone.
-            // Why:      the listener must not wait forever after it was closed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "notificationClosed": { ... }
-            // ```
-            BusSignal::NotificationClosed {
-                sender,
-                id,
-                reason,
-            } => {
-                // What:     `sender == owner && id == notification_id` checks that our notification closed.
-                // Why:      another notification's close must not stop our listener.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (sender !== owner || id !== notificationId) return true;
-                // ```
-                if sender == owner && id == notification_id {
-                    tracing::debug!(id, reason, "folder write action listener stopped after close");
-                    false
-                } else {
-                    true
-                }
-            }
-            // What:     Any other notification signal is ignored and listening continues.
-            // Why:      only action and close signals concern this listener.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // default: return true;
-            // ```
-            _ => true,
-        }
+        return handle_notification_signal(
+            signal,
+            &owner,
+            notification_id,
+            &help_url,
+            &open_help,
+        );
     });
+}
+
+/// What:
+/// `handle_notification_signal` decides whether one bus signal concerns our notification.
+/// Why:
+/// only our service and our notification id may open the help page or stop the listener,
+/// and the helper keeps those explicit returns out of the closure.
+fn handle_notification_signal(
+    signal: BusSignal,
+    owner: &str,
+    notification_id: u32,
+    help_url: &str,
+    open_help: &Arc<dyn Fn(&str) + Send + Sync + 'static>,
+) -> bool {
+    // What:     `match signal` checks whether a bus signal concerns this notification.
+    // Why:      only our service and our notification id may open the help page or stop the listener.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (signal.kind) { ... }
+    // ```
+    return match signal {
+        // What:     `BusSignal::ActionInvoked { sender, id, key }` is an action button press.
+        // Why:      Learn more opens the help page, and an action press ends this listener.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case "actionInvoked": { ... }
+        // ```
+        BusSignal::ActionInvoked {
+            sender,
+            id,
+            key,
+        } => {
+            // What:     `sender == owner && id == notification_id` checks that the press is for ours.
+            // Why:      another notification's id or another peer's signal must be ignored.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (sender !== owner || id !== notificationId) return true;
+            // ```
+            if sender != owner || id != notification_id {
+                tracing::debug!(id, "folder write action ignored: not our notification");
+                return true;
+            }
+            // What:     `key == ACTION_LEARN_MORE` checks that the Learn more action was pressed.
+            // Why:      only Learn more opens the help page.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (key !== ACTION_LEARN_MORE) return true;
+            // ```
+            if key != ACTION_LEARN_MORE {
+                tracing::debug!(action = %key, "folder write action ignored: unknown key");
+                return true;
+            }
+            tracing::info!("folder write Learn more opened the help page");
+            // What:     `(open_help)(help_url)` calls the injected opener with the release-pinned address.
+            // Why:      the notification action opens the app's own help page.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // openHelp(helpUrl);
+            // ```
+            (open_help)(help_url);
+            // What:     `false` ends the listener thread after the action press.
+            // Why:      the notification cannot be pressed again once its action was chosen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // false;
+            // ```
+            false
+        }
+        // What:     `BusSignal::NotificationClosed { sender, id, .. }` says the notification is gone.
+        // Why:      the listener must not wait forever after it was closed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case "notificationClosed": { ... }
+        // ```
+        BusSignal::NotificationClosed {
+            sender,
+            id,
+            reason,
+        } => {
+            // What:     `sender == owner && id == notification_id` checks that our notification closed.
+            // Why:      another notification's close must not stop our listener.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (sender !== owner || id !== notificationId) return true;
+            // ```
+            if sender == owner && id == notification_id {
+                tracing::debug!(id, reason, "folder write action listener stopped after close");
+                false
+            } else {
+                true
+            }
+        }
+        // What:     Any other notification signal is ignored and listening continues.
+        // Why:      only action and close signals concern this listener.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // default: true;
+        // ```
+        _ => true,
+    };
 }
 
 /// Unit tests in `folder_write_notification_wire_tests.rs`.
