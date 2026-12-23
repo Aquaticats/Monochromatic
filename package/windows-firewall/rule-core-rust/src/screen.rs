@@ -221,6 +221,11 @@ mod takeover_refusals;
 /// ```
 mod takeover_run_screens;
 /// What:
+///     `screen::takeover_service_start_text` writes the counting line while the service starts.
+/// Why:
+///     Starting can outlast twenty seconds after a restart and must still say what is waited for.
+mod takeover_service_start_text;
+/// What:
 ///     `screen::text` turns counts,
 ///     times and external names into safe spoken text.
 /// Why:

@@ -5,10 +5,25 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function waitForRunning(service: SC_HANDLE): void
+//! export function waitForRunning(service: SC_HANDLE, progress: ProgressFn): void
 //! export function statusService(): void
 //! ```
 
+/// What:
+///     `crate::takeover_start_wait` decides when a starting service is still waited for and when the limit passed.
+/// Why:
+///     The same pure decision is tested on Linux while this file only queries Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_START_WAIT_LIMIT_SECONDS, ServiceStartState, StartWaitOutcome, startWaitOutcome } from '../takeover_start_wait.ts';
+/// ```
+use crate::takeover_start_wait::{
+    SERVICE_START_WAIT_LIMIT_SECONDS,
+    ServiceStartState,
+    StartWaitOutcome,
+    start_wait_outcome,
+};
 /// What:
 ///     `crate::win::service::{ SERVICE_NAME, open_manager, open_service, windows_error }` are the shared service helpers.
 /// Why:
@@ -35,7 +50,7 @@ use crate::win::service::{
 /// ```
 use std::time::Duration;
 /// What:
-///     `windows::Win32::System::Services::{ CloseServiceHandle, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_STOPPED, SERVICE_STATUS }` are the SCM calls.
+///     `windows::Win32::System::Services::{ CloseServiceHandle, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START_PENDING, SERVICE_STATUS, SERVICE_STOPPED }` are the SCM calls.
 /// Why:
 ///     These commands poll the service state until it settles.
 ///
@@ -50,6 +65,7 @@ use windows::Win32::System::Services::{
     SC_MANAGER_CONNECT,
     SERVICE_QUERY_STATUS,
     SERVICE_RUNNING,
+    SERVICE_START_PENDING,
     SERVICE_STATUS,
     SERVICE_STOPPED,
 };
@@ -94,33 +110,77 @@ pub(crate) fn status_service() -> Result<(), String> {
 }
 /// What:
 ///     `wait_for_running` polls the service status until it runs,
-///     stops or the wait expires.
+///     stops or the counted limit passes.
 /// Why:
-///     A start that failed in the service shows up here instead of claiming success early.
+///     A service saying starting after a restart is waited for with a counting line,
+///     while a stopped service fails at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitForRunning(service: SC_HANDLE): void
+/// function waitForRunning(service: SC_HANDLE, progress: (what: string, count: number, of: number) => void): void
 /// ```
-pub(crate) fn wait_for_running(service: SC_HANDLE) -> Result<(), String> {
-    for _ in 0..100 {
+pub(crate) fn wait_for_running(
+    service: SC_HANDLE,
+    progress: &mut dyn FnMut(&'static str, usize, usize),
+) -> Result<(), String> {
+    // `std::time::Instant::now()` marks the start of this wait.
+    let started = std::time::Instant::now();
+    // `last_reported` remembers the last whole second sent to the counting line.
+    let mut last_reported: u64 = 0;
+    loop {
         let mut status: SERVICE_STATUS = SERVICE_STATUS::default();
         // SAFETY: the status buffer is valid and the service handle is open.
         if let Err(error) = unsafe { QueryServiceStatus(service, &mut status) } {
             return Err(windows_error("QueryServiceStatus", &error));
         }
-        if status.dwCurrentState == SERVICE_RUNNING {
-            return Ok(());
+        // `state` maps the Win32 status value to the four states the wait treats apart.
+        let state: ServiceStartState = if status.dwCurrentState == SERVICE_RUNNING {
+            ServiceStartState::Running
+        } else if status.dwCurrentState == SERVICE_STOPPED {
+            ServiceStartState::Stopped
+        } else if status.dwCurrentState == SERVICE_START_PENDING {
+            ServiceStartState::Starting
+        } else {
+            ServiceStartState::Other
+        };
+        // `start_wait_outcome` decides success, immediate failure, waiting or timeout from elapsed seconds.
+        match start_wait_outcome(
+            state,
+            started.elapsed().as_secs(),
+            SERVICE_START_WAIT_LIMIT_SECONDS,
+        ) {
+            StartWaitOutcome::Running => return Ok(()),
+            StartWaitOutcome::Stopped => {
+                let recorded = crate::win::registry_start_failure::read_start_failure();
+                return Err(crate::start_failure::describe_stopped_start(
+                    recorded.as_deref(),
+                ));
+            }
+            StartWaitOutcome::TimedOut {
+                limit_seconds,
+            } => {
+                return Err(format!(
+                    "the service did not report running within {limit_seconds} seconds"
+                ));
+            }
+            StartWaitOutcome::StillStarting {
+                elapsed_seconds,
+                limit_seconds,
+            } => {
+                if elapsed_seconds > last_reported {
+                    // `last_reported` keeps this second from being sent twice.
+                    last_reported = elapsed_seconds;
+                    // `progress` sends the counting line with seconds waited and the limit.
+                    progress(
+                        "service_start_pending",
+                        elapsed_seconds as usize,
+                        limit_seconds as usize,
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(200));
+            }
         }
-        if status.dwCurrentState == SERVICE_STOPPED {
-            let recorded = crate::win::registry_start_failure::read_start_failure();
-            return Err(crate::start_failure::describe_stopped_start(
-                recorded.as_deref(),
-            ));
-        }
-        std::thread::sleep(Duration::from_millis(200));
     }
-    return Err("the service did not report running within 20 seconds".to_string());
 }
 
 /// What:

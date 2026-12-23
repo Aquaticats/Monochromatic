@@ -308,7 +308,9 @@ pub(crate) fn start_service() -> Result<(), String> {
         }
         return Err(windows_error("StartServiceW", &error));
     }
-    let result: Result<(), String> = wait_for_running(service);
+    // A plain start command has no progress line to count on, so it passes a sink callback.
+    let mut ignore_progress = |_what: &'static str, _count: usize, _of: usize| {};
+    let result: Result<(), String> = wait_for_running(service, &mut ignore_progress);
     // SAFETY: the handles opened above are closed once each.
     unsafe {
         let _ = CloseServiceHandle(service);

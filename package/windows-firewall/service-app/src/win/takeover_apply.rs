@@ -469,10 +469,10 @@ fn resume_forward(
                 if service_is_running()? {
                     stop_old_service()?;
                 }
-                if let Err(error) = start_service_strict() {
+                if let Err(error) = start_service_strict(progress) {
                     if service_is_running()? {
                         stop_old_service()?;
-                        start_service_strict()?;
+                        start_service_strict(progress)?;
                     } else {
                         return Err(error);
                     }

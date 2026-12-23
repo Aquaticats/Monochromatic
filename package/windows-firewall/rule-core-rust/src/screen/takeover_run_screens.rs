@@ -23,6 +23,16 @@
 /// ```
 use super::left_alone::left_alone_counted_phrase;
 /// What:
+///     `service_start_text` writes the counting line while Windows reports the service starting.
+/// Why:
+///     The count and limit belong to the same progress wording as every other step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { serviceStartText } from './takeover_service_start_text.ts';
+/// ```
+use super::takeover_service_start_text::service_start_text;
+/// What:
 ///     `crate::screen::Screen` is the screen value these builders return:
 ///     its lines and no question.
 /// Why:
@@ -290,6 +300,7 @@ fn takeover_progress_text(
                 )
             }
         }
+        "service_start_pending" => service_start_text(line.count, line.of, rolling_back),
         "rolling_back" => step_line(line.count, line.of, "Putting the older version back"),
         "rolled_back" => step_line(line.count, line.of, "The older version is back"),
         "declined" => step_line(line.count, line.of, "Nothing was changed"),
@@ -419,7 +430,7 @@ pub fn takeover_failure_phrase(last: Option<&TakeoverProgressLine>) -> String {
         Some("removing") | Some("removed") => "taking away the old rules",
         Some("binaries_swapped") => "putting the new programs in place",
         Some("service_configured") => "setting up the new background service",
-        Some("files_kept") => "starting the new background service",
+        Some("files_kept") | Some("service_start_pending") => "starting the new background service",
         Some("done") => "finishing the take-over",
         Some("rolling_back") | Some("rolled_back") => "putting the older version back",
         _ => "taking the older version's place",

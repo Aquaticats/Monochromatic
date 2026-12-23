@@ -543,6 +543,16 @@ pub mod takeover_service_settings;
 /// ```
 pub mod takeover_shutdown;
 /// What:
+///     `pub mod takeover_start_wait` declares when a starting service is waited for or timed out.
+/// Why:
+///     After a restart the older service may take longer than twenty seconds to start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_start_wait from './takeover_start_wait.ts';
+/// ```
+pub mod takeover_start_wait;
+/// What:
 ///     `pub mod takeover_stored_rule` declares the journal's serializable firewall rule.
 /// Why:
 ///     Rollback restores removed older rules exactly from the journal.

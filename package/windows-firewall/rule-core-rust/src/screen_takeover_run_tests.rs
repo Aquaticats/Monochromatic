@@ -141,6 +141,23 @@ fn rule_progress_lines_match_the_file() {
     );
 }
 
+/// Waiting for a service that Windows reports as starting shows a counting line, forward and back.
+#[test]
+fn service_start_waiting_lines_match_the_file() {
+    let forward: Screen = takeover_progress_screen(&line("service_start_pending", 25, 120), false)
+        .expect("a forward wait screen");
+    assert_screen_matches_section(
+        &forward,
+        "Taking the older version's place, waiting for the new service",
+    );
+    let back: Screen = takeover_progress_screen(&line("service_start_pending", 25, 120), true)
+        .expect("a put-back wait screen");
+    assert_screen_matches_section(
+        &back,
+        "Taking the older version's place, waiting for the older service",
+    );
+}
+
 /// While rolling back,
 /// every progress line uses the "putting back" wording.
 #[test]

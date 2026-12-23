@@ -209,7 +209,7 @@ pub(crate) fn rollback_journal(
     restore_service_configuration(&journal.old_service_configuration)?;
     apply_old_data_acl(data_folder.as_path())?;
     if journal.old_service_was_running && !service_is_running()? {
-        start_service_quiet()?;
+        start_service_quiet(progress)?;
     }
     journal.phase = TakeoverPhase::RolledBack;
     write_journal(journal_path, journal)?;

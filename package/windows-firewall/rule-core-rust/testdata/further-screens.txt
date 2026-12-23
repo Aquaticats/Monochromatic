@@ -807,6 +807,12 @@
 === Taking the older version's place, older version is back
   The older version is back
 
+=== Taking the older version's place, waiting for the new service
+  Step 8 of 8: Waiting for the new background service to start: 25 of 120 seconds
+
+=== Taking the older version's place, waiting for the older service
+  Waiting for the older service to start: 25 of 120 seconds
+
 === Taking the older version's place, still moving rules
   Step 4 of 8: Moving your rules: 1200 of 1906 (still working)
 
