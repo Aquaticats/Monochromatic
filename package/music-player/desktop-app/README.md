@@ -137,11 +137,20 @@ a single watched Source Root and broad codec coverage.
    when a rescan ended,
    when another library opens and when the app quits,
    never one write per track.
-   When a write fails the unwritten records stay in the private cache and its values are used;
-   the first write that works carries the private cache's levels for the library over without opening a music file,
-   and only a written carry-over counts as done,
-   after which later starts ask nothing again.
-   A successful write tells the notifier to forget the folder's situation so a later failure is told anew.
+   While the facts file can be written it is the only place for levels:
+   a level only in the private cache is measured again,
+   and a level missing from the file is measured when the folder can be written again,
+   with nothing moved between the two.
+   When a write fails the unwritten records stay in the private cache and its values are used,
+   each kept record entering the private cache once and staying there through later working writes;
+   writability is what the last write said,
+   nothing is measured before the first write after the look answers,
+   and a successful write tells the notifier to forget the folder's situation so a later failure is told anew.
+   Rows whose facts stand in the file,
+   including a length known from it,
+   are reported from the file at a start,
+   at a refresh and in the visible lookup without asking the private cache or opening the music file;
+   a track with a level but no length is opened once and its length stored in the file.
    The Settings line shows the decided text while a write fails and is cleared when a write works.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;

@@ -55,6 +55,8 @@ fn sweep_job(
         refresh_id: None,
         known_level_paths: HashSet::new(),
         on_measured: None,
+        private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+        known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
     };
 }
 
@@ -312,6 +314,8 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         refresh_id: None,
         known_level_paths: HashSet::new(),
         on_measured: None,
+        private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+        known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
     });
 
     thread::sleep(Duration::from_millis(600));
@@ -368,6 +372,8 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         refresh_id: None,
         known_level_paths: HashSet::new(),
         on_measured: None,
+        private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+        known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
     });
 
     thread::sleep(Duration::from_millis(300));
@@ -443,6 +449,8 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             refresh_id: None,
             known_level_paths: HashSet::new(),
             on_measured: None,
+            private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+        known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
         });
         if !quiet {
             assert!(
@@ -506,6 +514,8 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             refresh_id: None,
             known_level_paths: HashSet::new(),
             on_measured: None,
+            private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+        known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
         });
         assert!(
             wait_for(10, || return unreadable(&reports) >= round),
@@ -582,6 +592,7 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
         failed: Mutex::new(Vec::new()),
         quiet: false,
         on_measured: None,
+        private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
     };
 }
 

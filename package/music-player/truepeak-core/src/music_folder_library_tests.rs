@@ -501,29 +501,3 @@ fn append_steps_can_fail_and_retry_without_losing_records() {
         assert_eq!(app.take_new_calls(), 0, "fault {fault:?} keeps the number");
     }
 }
-
-#[test]
-fn carry_over_private_levels_is_written_only_by_a_successful_flush() {
-    let cache = InMemoryCache::new();
-    let app = InMemoryApp::new(7);
-    let present = vec![observed(b"A/1.flac", 10, TIME_A)];
-    let (mut library, _) = open_library(&cache, &app);
-    library.apply_look(&look(present.clone()), 10);
-    assert!(library.flush_facts().failure.is_none());
-    let measurement = Measurement {
-        file: present[0].clone(),
-        decision: decision(0.3),
-        content_id: Some(11),
-    };
-    let added = library.carry_over_private_levels(&[measurement]);
-    assert_eq!(added.len(), 1);
-    cache.fail_once(Fault::AppendWrite);
-    let failed = library.flush_facts();
-    assert!(failed.failure.is_some());
-    assert_eq!(failed.kept.len(), 1);
-    cache.clear_faults();
-    let done = library.flush_facts();
-    assert!(done.failure.is_none());
-    assert_eq!(done.written.len(), 1);
-    assert_eq!(library.levels()[0].1.gain, 0.3);
-}

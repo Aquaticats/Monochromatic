@@ -251,19 +251,30 @@ pub(crate) struct MusicFolderStart {
     /// Paths that already carry a usable level from the music folder,
     /// so a sweep does not measure them again.
     pub(crate) known_level_paths: HashSet<PathBuf>,
-    /// Files the sweep measured that wait to be recorded in the library facts.
-    pub(crate) measured: Arc<Mutex<Vec<(PathBuf, Decision)>>>,
+    /// Known facts from the library file,
+    /// by absolute path.
+    pub(crate) known_facts: Arc<Mutex<std::collections::HashMap<PathBuf, crate::sweep_report::KnownFact>>>,
+    /// Files the sweep measured that wait to be recorded in the library facts,
+    /// each with the size and time its measuring thread read.
+    pub(crate) measured: Arc<Mutex<Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)>>>,
     /// Shared callback the sweep calls with each newly measured track.
     pub(crate) measure_notify: Option<crate::sweep_report::MeasureNotify>,
     /// Whether a facts write was asked for and not sent yet.
     pub(crate) flush_wanted: bool,
+    /// Whether the last facts write said the folder can be written;
+    /// None until the first answer.
+    pub(crate) folder_writable: Option<bool>,
+    /// Shared flag telling measuring threads whether levels belong in the private cache.
+    pub(crate) private_levels: Arc<std::sync::atomic::AtomicBool>,
+    /// Whether a measurement start waits for the first facts write answer.
+    pub(crate) measurement_wanted: bool,
+    /// The current track whose measurement waits for the first facts write answer.
+    pub(crate) deferred_peak_path: Option<PathBuf>,
+    /// Paths whose kept record already went into the private cache after a failed write.
+    pub(crate) kept_in_private: HashSet<PathBuf>,
     /// Files observed by the last completed look,
     /// in opened-folder paths.
     pub(crate) last_observed: Vec<ObservedFile>,
-    /// Libraries whose private-cache levels were carried over already this run.
-    pub(crate) carried_over: HashSet<PathBuf>,
-    /// Whether one carry-over request waits for the worker's answer.
-    pub(crate) carry_over_in_flight: bool,
     /// The cache folder of the open library,
     /// for the failure notice.
     pub(crate) cache_folder: Option<PathBuf>,
@@ -293,7 +304,7 @@ impl MusicFolderStart {
         // ```ts
         // const measured = [];
         // ```
-        let measured: Arc<Mutex<Vec<(PathBuf, Decision)>>> = Arc::new(Mutex::new(Vec::new()));
+        let measured: Arc<Mutex<Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)>>> = Arc::new(Mutex::new(Vec::new()));
         // What:     The callback pushes each measured path and decision into that list.
         // Why:      one batch of facts goes to the worker when measuring ends.
         //
@@ -309,9 +320,9 @@ impl MusicFolderStart {
                 reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
             )
         )]
-        let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, decision: &Decision| {
+        let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, stamp: crate::sweep_report::FileStamp, decision: &Decision| {
             if let Ok(mut list) = sink.lock() {
-                list.push((path.to_path_buf(), *decision));
+                list.push((path.to_path_buf(), stamp, *decision));
             }
         });
         return MusicFolderStart {
@@ -323,12 +334,16 @@ impl MusicFolderStart {
             integrated_looks: 0,
             last_flush_failure: None,
             known_level_paths: HashSet::new(),
+            known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
             measured,
             measure_notify: Some(notify),
             flush_wanted: false,
+            folder_writable: None,
+            private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+            measurement_wanted: false,
+            deferred_peak_path: None,
+            kept_in_private: HashSet::new(),
             last_observed: Vec::new(),
-            carried_over: HashSet::new(),
-            carry_over_in_flight: false,
             cache_folder: None,
             root: None,
             notifier: None,

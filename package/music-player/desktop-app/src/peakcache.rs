@@ -135,16 +135,42 @@ pub(crate) fn fingerprint_calls() -> usize {
 /// Compute an in-memory version token `(path, size, mtime)` for reload checks and sweep claims.
 /// Not used as a persistent cache key.
 pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
+    return fingerprint_with_stamp(path).map(|pair| return pair.0);
+}
+
+/// Read size and time once for both the fingerprint and the facts stamp.
+/// Why:
+/// the measuring thread hands over the very metadata its fingerprint used.
+pub(crate) fn fingerprint_with_stamp(path: &Path) -> Option<(u64, crate::sweep_report::FileStamp)> {
     #[cfg(test)]
     FINGERPRINT_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let meta = std::fs::metadata(path).ok()?;
     let modified = meta.modified().ok()?;
+    let time_nanos: i128 = system_time_ns(modified);
     let mtime_nanos: u128 = modified
         .duration_since(UNIX_EPOCH)
         .ok()
         .map_or(0, duration_nanos);
     let path_text = path.to_string_lossy();
-    return Some(track_fingerprint(&path_text, meta.len(), mtime_nanos));
+    return Some((
+        track_fingerprint(&path_text, meta.len(), mtime_nanos),
+        crate::sweep_report::FileStamp {
+            size: meta.len(),
+            time_nanos,
+        },
+    ));
+}
+
+/// Read one file's size and modification time.
+/// Why:
+/// the current-track measurement thread hands them over from its own read.
+pub(crate) fn file_stamp(path: &Path) -> Option<crate::sweep_report::FileStamp> {
+    let meta = std::fs::metadata(path).ok()?;
+    let modified = meta.modified().ok()?;
+    return Some(crate::sweep_report::FileStamp {
+        size: meta.len(),
+        time_nanos: system_time_ns(modified),
+    });
 }
 
 /// Stable description of the desktop decoder stack that produces the PCM the meter reads.

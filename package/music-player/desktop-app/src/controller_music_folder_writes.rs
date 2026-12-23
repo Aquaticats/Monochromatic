@@ -28,7 +28,7 @@ impl MusicFolderStart {
         // ```ts
         // const taken = measured.splice(0);
         // ```
-        let taken: Vec<(PathBuf, Decision)> = match self.measured.lock() {
+        let taken: Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)> = match self.measured.lock() {
             Ok(mut guard) => std::mem::take(&mut *guard),
             Err(_) => Vec::new(),
         };
@@ -42,23 +42,25 @@ impl MusicFolderStart {
             return;
         };
         let mut files: Vec<(ObservedFile, Decision)> = Vec::with_capacity(taken.len());
-        for (path, decision) in taken {
+        for (path, stamp, decision) in taken {
             let Some(relative) = path_below_root(&root, &path) else {
                 continue;
             };
-            let meta = match std::fs::metadata(&path) {
-                Ok(meta) => meta,
-                Err(_) => continue,
-            };
-            let modified = match meta.modified() {
-                Ok(time) => time,
-                Err(_) => continue,
-            };
+            if let Ok(mut facts) = self.known_facts.lock() {
+                facts.insert(path.clone(), crate::sweep_report::KnownFact {
+                    duration_secs: Some(decision.duration_secs),
+                    level: Some(truepeak_core::facts_of_a_library::Level {
+                        gain: decision.gain,
+                        measured_peak: decision.measured_peak,
+                        kind: decision.kind,
+                    }),
+                });
+            }
             files.push((
                 ObservedFile {
                     path: relative,
-                    size: meta.len(),
-                    time_nanos: crate::peakcache::system_time_ns(modified),
+                    size: stamp.size,
+                    time_nanos: stamp.time_nanos,
                 },
                 decision,
             ));
@@ -107,11 +109,17 @@ impl Controller {
     ) {
         self.music_folder_start.root = Some(root.to_path_buf());
         self.music_folder_start.last_observed.clear();
-        self.music_folder_start.carried_over.clear();
-        self.music_folder_start.carry_over_in_flight = false;
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;
         self.music_folder_start.flush_wanted = false;
+        self.music_folder_start.folder_writable = None;
+        self.music_folder_start.private_levels.store(true, std::sync::atomic::Ordering::Release);
+        self.music_folder_start.measurement_wanted = false;
+        self.music_folder_start.deferred_peak_path = None;
+        self.music_folder_start.kept_in_private.clear();
+        if let Ok(mut facts) = self.music_folder_start.known_facts.lock() {
+            facts.clear();
+        }
         self.music_folder_start.cache_folder = None;
     }
 
@@ -143,31 +151,6 @@ impl Controller {
                 self.music_folder_start.look_retries.wrapping_add(1);
             self.begin_look(&root);
         }
-        self.maybe_carry_over();
-    }
-
-    /// Ask the worker to take the private cache's levels over for the observed files.
-    fn maybe_carry_over(&mut self) {
-        let Some(root) = self.music_folder_start.root.clone() else {
-            return;
-        };
-        if self.music_folder_start.carry_over_in_flight
-            || self.music_folder_start.carried_over.contains(&root)
-            || self.music_folder_start.last_flush_failure.is_some()
-            || self.music_folder_start.last_observed.is_empty()
-            || !self.peaks.is_unlocked()
-        {
-            return;
-        }
-        let Some(library) = self.music_folder_start.library.as_ref() else {
-            return;
-        };
-        let files: Vec<ObservedFile> = self.music_folder_start.last_observed.clone();
-        self.music_folder_start.carry_over_in_flight = true;
-        if let Err(error) = library.carry_over_from_private(files, self.peaks.clone()) {
-            self.music_folder_start.carry_over_in_flight = false;
-            tracing::warn!(?error, "could not ask the music-folder worker to carry private levels over");
-        }
     }
 
     /// Apply the files a full rescan walk saw to the library facts.
@@ -191,39 +174,45 @@ impl Controller {
         self.music_folder_start.last_observed = observed;
     }
 
-    /// Apply the watcher's named paths to the library facts without a walk.
+    /// Apply the refresh plan's audio changes to the library facts from metadata the plan already read.
+    /// Why:
+    /// no disk call runs on the controller thread and no cover picture,
+    /// text or partial file enters the facts.
     pub(crate) fn submit_watcher_changes(
         &mut self,
         root: &Path,
-        dirty: &crate::change_set::DirtyPaths,
+        changed_paths: &[PathBuf],
+        removed_paths: &[PathBuf],
+        observed: &std::collections::HashMap<PathBuf, (u64, i128)>,
     ) {
         if self.music_folder_start.library.is_none() {
             return;
         }
         let mut changed: Vec<ObservedFile> = Vec::new();
         let mut removed: Vec<Vec<u8>> = Vec::new();
-        let rows: Vec<(PathBuf, bool)> = dirty.sorted();
-        for (path, _structural) in rows {
-            let Ok(meta) = std::fs::symlink_metadata(&path) else {
-                if let Some(relative) = path_below_root(root, &path) {
-                    removed.push(relative);
-                }
-                continue;
-            };
-            if meta.is_dir() {
+        for path in changed_paths {
+            if !crate::playback::is_audio_file(path) {
                 continue;
             }
-            let Ok(modified) = meta.modified() else {
+            let Some((size, time_nanos)) = observed.get(path) else {
                 continue;
             };
-            let Some(relative) = path_below_root(root, &path) else {
+            let Some(relative) = path_below_root(root, path) else {
                 continue;
             };
             changed.push(ObservedFile {
                 path: relative,
-                size: meta.len(),
-                time_nanos: crate::peakcache::system_time_ns(modified),
+                size: *size,
+                time_nanos: *time_nanos,
             });
+        }
+        for path in removed_paths {
+            if !crate::playback::is_audio_file(path) {
+                continue;
+            }
+            if let Some(relative) = path_below_root(root, path) {
+                removed.push(relative);
+            }
         }
         if changed.is_empty() && removed.is_empty() {
             return;
@@ -238,18 +227,51 @@ impl Controller {
 
     /// Handle one facts write result:
     /// tell the notifier and Settings,
-    /// keep the levels,
-    /// or clear them.
+    /// remember whether the folder can be written,
+    /// keep levels in the private cache on failure,
+    /// and measure missing levels when the folder can be written again.
     pub(crate) fn note_flush_outcome(
         &mut self,
         result: &crate::music_folder_library_service::FlushResult,
     ) {
+        let was_writable: Option<bool> = self.music_folder_start.folder_writable;
         let Some(failure) = result.failure.as_ref() else {
-            if !result.written.is_empty() {
-                self.note_write_worked();
+            self.music_folder_start.folder_writable = Some(true);
+            self.music_folder_start
+                .private_levels
+                .store(false, std::sync::atomic::Ordering::Release);
+            self.music_folder_start.kept_in_private.clear();
+            let measurement_wanted = self.music_folder_start.measurement_wanted;
+            self.note_write_worked();
+            if let Some(path) = self.music_folder_start.deferred_peak_path.take()
+                && let Some(spec) = self.spec.as_ref()
+            {
+                let copy = crate::decode::AudioSpec {
+                    rate: spec.rate,
+                    channels: spec.channels,
+                    duration_secs: spec.duration_secs,
+                };
+                self.prepare_peak_for_path(&path, copy);
+            }
+            if was_writable == Some(false) || measurement_wanted {
+                self.start_queue_measurement();
             }
             return;
         };
+        self.music_folder_start.folder_writable = Some(false);
+        self.music_folder_start
+            .private_levels
+            .store(true, std::sync::atomic::Ordering::Release);
+        if let Some(path) = self.music_folder_start.deferred_peak_path.take()
+            && let Some(spec) = self.spec.as_ref()
+        {
+            let copy = crate::decode::AudioSpec {
+                rate: spec.rate,
+                channels: spec.channels,
+                duration_secs: spec.duration_secs,
+            };
+            self.prepare_peak_for_path(&path, copy);
+        }
         tracing::warn!(
             situation = ?failure.situation,
             kept = result.kept.len(),
@@ -263,17 +285,6 @@ impl Controller {
                 None => PathBuf::new(),
             },
         };
-        #[cfg(not(test))]
-        if self.music_folder_start.notifier.is_none() {
-            let identity = crate::analysis_notification::Identity {
-                desktop_entry: crate::identity::APP_ID.to_string(),
-                app_name: "Music Player".to_string(),
-                app_icon: env!("CARGO_PKG_NAME").to_string(),
-            };
-            self.music_folder_start.notifier = Some(FolderWriteNotifier::spawn(
-                crate::folder_write_notification::FolderWriteNotificationConfig::session(identity),
-            ));
-        }
         if let Some(notifier) = self.music_folder_start.notifier.as_ref() {
             notifier.notify(&folder, failure);
         }
@@ -281,13 +292,6 @@ impl Controller {
         let Some(root) = self.music_folder_start.root.clone() else {
             return;
         };
-        // What:     Keep every fact that could not be written in the private cache.
-        // Why:      the actor holds writes while it is closed and counts them once open.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const fact of result.kept) peaks.upsertPath(abs(root, fact.path), decisionOf(fact));
-        // ```
         for fact in &result.kept {
             let (Some(gain), Some(peak), Some(kind)) =
                 (fact.gain, fact.measured_peak, fact.decision_kind)
@@ -295,6 +299,9 @@ impl Controller {
                 continue;
             };
             let abs: PathBuf = path_from_below_root(&root, &fact.path);
+            if !self.music_folder_start.kept_in_private.insert(abs.clone()) {
+                continue;
+            }
             let decision = truepeak_core::Decision {
                 gain,
                 kind,

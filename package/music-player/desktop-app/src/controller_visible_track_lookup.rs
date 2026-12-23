@@ -23,7 +23,12 @@ use crate::command::Update;
 /// Import the controller whose lookup methods this module extends.
 use crate::controller::Controller;
 /// Import the conversion from page-lookup decisions to paired track measures.
-use crate::measure_peek::measures_from_decisions;
+use crate::measure_peek::{
+    measure_from_known_fact,
+    measures_from_decisions,
+};
+/// Import the update's measure shape.
+use crate::track_measure::TrackMeasure;
 /// Import the cache actor's page lookup answer and its store-availability flag.
 use crate::peakcache::PageLookup;
 
@@ -175,6 +180,25 @@ impl Controller {
         // this.visiblePaths = paths.slice();
         // ```
         self.visible_paths = paths.clone();
+        if self.music_folder_start.library.is_some()
+            && self.music_folder_start.folder_writable != Some(false)
+        {
+            let facts = match self.music_folder_start.known_facts.lock() {
+                Ok(guard) => guard,
+                Err(_) => return,
+            };
+            let measures: Vec<(PathBuf, TrackMeasure)> = paths
+                .iter()
+                .filter_map(|path| {
+                    let fact = facts.get(path)?;
+                    return Some((path.clone(), measure_from_known_fact(fact)));
+                })
+                .collect();
+            if !measures.is_empty() {
+                self.emit(Update::CachedMeasures(measures));
+            }
+            return;
+        }
         // What:     Tell the actor the new startable order without waiting.
         // Why:      The visible group changed, so the table refills it first.
         //

@@ -48,6 +48,7 @@ use std::path::{
 use std::sync::{
     Arc,
     Mutex,
+    atomic::AtomicBool,
 };
 
 /// What:
@@ -233,6 +234,8 @@ struct SweepShared {
     quiet: bool,
     /// Called with each newly measured track and its decision.
     on_measured: Option<crate::sweep_report::MeasureNotify>,
+    /// Whether levels belong in the private cache because the music folder cannot be written.
+    private_levels: Arc<AtomicBool>,
 }
 
 /// What:
@@ -265,6 +268,7 @@ fn run_sweep(job: SweepJob) {
     // ```ts
     // const known = new Set<string>();
     // ```
+    let use_private: bool = job.private_levels.load(Ordering::Acquire);
     let mut known: HashSet<PathBuf> = job.known_level_paths.clone();
     // A refresh sweep (D113) leaves the rows as they are; only what it newly measures or fails is reported.
     if !job.quiet {
@@ -275,10 +279,20 @@ fn run_sweep(job: SweepJob) {
         // ```ts
         // reportPeekedPages(job, known);
         // ```
-        page_peek::report_peeked_pages(&job, &mut known);
+        if use_private {
+            page_peek::report_peeked_pages(&job, &mut known);
+        } else {
+            let facts = job.known_facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+            page_peek::report_known_facts(&job, &job.tracks, &facts, &mut known);
+        }
     } else if !job.announce.is_empty() {
-        // A refresh announces the files that are new to the list by peek, so their rows have a length at once (D113).
-        page_peek::report_peeked_measures(&job.announce, &job);
+        if use_private {
+            // A refresh announces the files that are new to the list by peek, so their rows have a length at once (D113).
+            page_peek::report_peeked_measures(&job.announce, &job);
+        } else {
+            let facts = job.known_facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+            page_peek::report_known_facts(&job, &job.announce, &facts, &mut known);
+        }
     }
     // What:     `let measure_tracks = job.tracks minus the current track`. The tracks the fan-out visits.
     // Why:      The current track is measured by `peak_swap`, so the sweep leaves it alone.
@@ -308,7 +322,7 @@ fn run_sweep(job: SweepJob) {
     // ```ts
     // if (job.quiet && total > 0) known = job.cache.knownPaths(measureTracks);
     // ```
-    if job.quiet && total > 0 {
+    if job.quiet && total > 0 && use_private {
         known.extend(job.cache.known_paths(&measure_tracks));
     }
     // What:     `let shared = Arc::new(SweepShared { ... })`. Build the shared state around the known set.
@@ -331,6 +345,7 @@ fn run_sweep(job: SweepJob) {
         failed: Mutex::new(Vec::new()),
         quiet: job.quiet,
         on_measured: job.on_measured,
+        private_levels: Arc::clone(&job.private_levels),
     });
     // What:     `report_progress(&shared, 0)` when there is work. Show the bar as the analysis starts.
     // Why:      D26: the scan bar appears when analysis starts and leaves when it finishes.
@@ -573,7 +588,7 @@ fn measure_one(
     // ```ts
     // const key = fingerprint(path); if (key === null) return;
     // ```
-    let Some(key) = peakcache::fingerprint(path) else {
+    let Some((key, stamp)) = peakcache::fingerprint_with_stamp(path) else {
         tracing::debug!(path = %path.display(), "skip: no fingerprint");
         return;
     };
@@ -622,11 +637,13 @@ fn measure_one(
             return;
         }
     };
-    shared.cache.upsert_path(path, decision);
+    if shared.private_levels.load(Ordering::Acquire) {
+        shared.cache.upsert_path(path, decision);
+    }
     // What:     Tell the controller about this measurement.
     // Why:      the level also goes into the music-folder facts in one batch later.
     if let Some(on_measured) = shared.on_measured.as_ref() {
-        on_measured(path, &decision);
+        on_measured(path, stamp, &decision);
     }
     tracing::debug!(key, "measured; upsert queued");
     (shared.sink)(SweepReport::Measures {

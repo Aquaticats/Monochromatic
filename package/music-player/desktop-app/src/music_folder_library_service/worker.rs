@@ -80,15 +80,6 @@ pub(crate) enum Request {
 /// `state` holds ListeningState for worker.
         state: ListeningState,
     },
-    /// Carry private-cache levels for the given files into the folder and attempt one flush.
-    CarryOver {
-/// What:
-/// `files` holds the observed files whose levels may come from the private cache.
-        files: Vec<ObservedFile>,
-/// What:
-/// `cache` holds the open private cache handle.
-        cache: crate::peakcache::CacheHandle,
-    },
     /// Read the current launch list from memory.
     LaunchList,
     /// Read the current levels from memory.
@@ -127,9 +118,6 @@ impl Request {
             Request::WriteListening {
                 ..
             } => "write_listening_state",
-            Request::CarryOver {
-                ..
-            } => "carry_over_private_levels",
             Request::LaunchList => "launch_list",
             Request::Levels => "levels",
             Request::LastListening => "last_listening_state",

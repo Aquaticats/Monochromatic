@@ -19,7 +19,7 @@ fn a_listing_entry_that_cannot_be_read_is_logged_and_skipped() {
     let folder = Path::new("/invented/library");
     let mut found: Vec<(PathBuf, EntryKind)> = Vec::new();
     let records = crate::logging::log_capture::capture_records(None, || {
-        found = collect_entries(listing.into_iter(), folder, &RealDisk);
+        found = collect_entries(listing.into_iter(), folder, &RealDisk::new());
     });
     assert!(
         found.is_empty(),
@@ -44,7 +44,7 @@ fn an_entry_whose_type_cannot_be_read_is_logged_and_looked_up_directly() {
     let mut kind = EntryKind::Other;
     let records = crate::logging::log_capture::capture_records(None, || {
         kind = entry_kind_for(
-            &RealDisk,
+            &RealDisk::new(),
             &path,
             Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
@@ -75,7 +75,7 @@ fn entries_lists_tracks_and_folders_and_skips_other_files() {
     tree.write("album/one.flac", "track");
     tree.write("two.wav", "track");
     tree.write("notes.txt", "not audio");
-    let found: Vec<(PathBuf, EntryKind)> = RealDisk.entries(&tree.root);
+    let found: Vec<(PathBuf, EntryKind)> = RealDisk::new().entries(&tree.root);
     assert_eq!(found.len(), 2, "only the folder and the track: {found:?}");
     assert!(found.contains(&(tree.path("album"), EntryKind::Folder)));
     assert!(found.contains(&(tree.path("two.wav"), EntryKind::Track)));

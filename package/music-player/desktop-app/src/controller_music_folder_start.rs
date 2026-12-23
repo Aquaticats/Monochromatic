@@ -43,6 +43,9 @@ impl Controller {
     ) {
         self.music_folder_start.look = None;
         self.music_folder_start.known_level_paths.clear();
+        if let Ok(mut facts) = self.music_folder_start.known_facts.lock() {
+            facts.clear();
+        }
         if let Some(old) = self.music_folder_start.library.take() {
             drop(old);
         }
@@ -147,6 +150,9 @@ impl Controller {
         play: bool,
     ) {
         self.music_folder_start.known_level_paths.clear();
+        if let Ok(mut facts) = self.music_folder_start.known_facts.lock() {
+            facts.clear();
+        }
         self.scan_root_into_queue(root);
         self.emit(Update::Library(self.queue.tracks().to_vec()));
         self.emit(Update::Queue(self.queue.display_paths()));
@@ -219,9 +225,13 @@ impl Controller {
             }
             MusicFolderEvent::Looked(Ok(integration)) => self.on_look_integrated(integration),
             MusicFolderEvent::LookApplied(report, levels) => {
-                let _ = report;
                 let root: Option<PathBuf> = self.music_folder_start.root.clone();
                 if let Some(applied_root) = root {
+                    if let (Ok(applied), Ok(mut facts)) = (&report, self.music_folder_start.known_facts.lock()) {
+                        for relative in applied.changed.iter().chain(applied.gone.iter()).chain(applied.dropped.iter()) {
+                            facts.remove(&path_from_below_root(&applied_root, relative));
+                        }
+                    }
                     self.remember_levels(&applied_root, &levels);
                 }
             }
@@ -248,24 +258,6 @@ impl Controller {
                 }
             }
             MusicFolderEvent::ListeningWritten(result) => self.on_listening_written(result),
-            MusicFolderEvent::CarriedOver {
-                result,
-                levels,
-            } => {
-                self.music_folder_start.carry_over_in_flight = false;
-                let root: Option<PathBuf> = self.music_folder_start.root.clone();
-                let mut worked: bool = true;
-                if let Some(flush_result) = result.as_ref() {
-                    self.note_flush_outcome(flush_result);
-                    worked = flush_result.failure.is_none();
-                }
-                if let Some(carry_root) = root {
-                    self.remember_levels(&carry_root, &levels);
-                    if worked {
-                        self.music_folder_start.carried_over.insert(carry_root);
-                    }
-                }
-            }
             MusicFolderEvent::LaunchList(_) => {}
             MusicFolderEvent::Levels(_) => {}
             MusicFolderEvent::LastListening(_) => {}
@@ -287,6 +279,7 @@ impl Controller {
             self.finish_pending_open_fallback();
             return;
         }
+        self.remember_launch_facts(&pending.root, &answer.launch_list);
         let music_state = answer.last_listening_state.clone();
         if let Some(state) = music_state.as_ref() {
             self.listening_last_sent = Some((state.path.clone(), state.position_secs.floor().to_bits()));

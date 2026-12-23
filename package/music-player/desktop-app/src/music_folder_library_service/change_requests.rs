@@ -30,16 +30,4 @@ impl MusicFolderLibrary {
             files,
         });
     }
-
-    /// Ask the worker to take private-cache levels of these files over and flush once.
-    pub(crate) fn carry_over_from_private(
-        &self,
-        files: Vec<ObservedFile>,
-        cache: crate::peakcache::CacheHandle,
-    ) -> io::Result<()> {
-        return self.send(Request::CarryOver {
-            files,
-            cache,
-        });
-    }
 }

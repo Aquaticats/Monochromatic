@@ -37,7 +37,6 @@ pub mod takeover;
 /// Re-exports the public data shapes.
 /// What:
 ///     `CacheFileEntry`,
-/// `Measurement`,
 /// `WriteFailure`,
 /// `OpenAnswer`,
 /// `FlushResult` and
@@ -47,13 +46,12 @@ pub mod takeover;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type { CacheFileEntry, Measurement, WriteFailure, OpenAnswer, FlushResult, ListeningFlushResult } from "./types";
+/// export type { CacheFileEntry, WriteFailure, OpenAnswer, FlushResult, ListeningFlushResult } from "./types";
 /// ```
 pub use self::types::{
     CacheFileEntry,
     FlushResult,
     ListeningFlushResult,
-    Measurement,
     OpenAnswer,
     WriteFailure,
 };
@@ -284,37 +282,6 @@ impl MusicFolderLibrary {
     }
 
     /// What:
-    /// `pub fn carry_over_private_levels(&mut self, measurements: &[Measurement]) -> Vec<TrackFact>`
-    /// adds levels kept in the private cache to what the next write carries into the folder.
-    /// Why:
-    /// levels measured while the folder could not be written,
-    /// or from the private cache of a read-only library,
-    /// are written once the folder can be written.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// carryOverPrivateLevels(measurements: Measurement[]): TrackFact[] { ... }
-    /// ```
-    pub fn carry_over_private_levels(
-        &mut self,
-        measurements: &[Measurement],
-    ) -> Vec<TrackFact> {
-        let mut added: Vec<TrackFact> = Vec::new();
-        for measurement in measurements {
-            if let Some(record) = self.facts.record_measurement(
-                &measurement.file,
-                measurement.decision,
-                self.identity,
-                measurement.content_id,
-            ) {
-                self.pending_facts.push(record.clone());
-                added.push(record);
-            }
-        }
-        return added;
-    }
-
-    /// What:
     /// `pub fn flush_facts(&mut self) -> FlushResult` writes every held fact change in one go.
     /// Why:
     /// called when measuring pauses or ends;
@@ -378,10 +345,11 @@ impl MusicFolderLibrary {
                 };
             }
             Err(failure) => {
+                let kept: Vec<TrackFact> = self.pending_facts.clone();
                 return FlushResult {
                     written: Vec::new(),
                     failure: Some(failure),
-                    kept: self.pending_facts.clone(),
+                    kept,
                 };
             }
         }

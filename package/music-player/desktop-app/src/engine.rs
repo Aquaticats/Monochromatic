@@ -718,7 +718,10 @@ impl Engine {
     /// ```ts
     /// static spawn(onUpdate: (u: Update) => void): Engine { ... }
     /// ```
-    pub fn spawn<F>(on_update: F) -> Engine
+    pub fn spawn<F>(
+        folder_write_notifier: crate::folder_write_notification::FolderWriteNotifier,
+        on_update: F,
+    ) -> Engine
     where
         F: Fn(Update) + Send + 'static,
     {
@@ -745,7 +748,7 @@ impl Engine {
         // Why:      The cache actor must exist before the worker reads it, and it reports notice facts through `events`.
         let cache: CacheHandle = CacheHandle::open_with_events(events);
         let setup_audio: AudioSetup = Box::new(initialize_audio);
-        return Engine::spawn_with_relay(cache, setup_audio, updates);
+        return Engine::spawn_with_relay(cache, setup_audio, updates, Some(folder_write_notifier));
     }
 
     /// What:
@@ -775,7 +778,7 @@ impl Engine {
     {
         let setup_audio: AudioSetup = Box::new(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
-        return Engine::spawn_with_relay(cache, setup_audio, updates);
+        return Engine::spawn_with_relay(cache, setup_audio, updates, None);
     }
 
     /// Start the worker around an already built cache,
@@ -792,6 +795,7 @@ impl Engine {
         cache: CacheHandle,
         setup_audio: AudioSetup,
         updates: Arc<UpdateRelay>,
+        folder_write_notifier: Option<crate::folder_write_notification::FolderWriteNotifier>,
     ) -> Engine {
         // What:     `let (tx, rx) = mpsc::channel::<Command>();`. Create the channel;
         //           destructure into sender `tx` and receiver `rx`. `::<Command>` is the
@@ -843,7 +847,7 @@ impl Engine {
         // const uiCache = cache.clone();
         // ```
         let ui_cache: CacheHandle = cache.clone();
-        let handle = thread::spawn(move || run(rx, self_tx, cache, setup_audio, run_updates));
+        let handle = thread::spawn(move || run(rx, self_tx, cache, setup_audio, run_updates, folder_write_notifier));
 
         // What:     `let worker = handle.thread().clone();`. `handle.thread()` borrows the
         //           spawned thread's `Thread` handle (`&Thread`); `.clone()` makes an owned
@@ -1045,6 +1049,7 @@ fn run(
     cache: CacheHandle,
     setup_audio: AudioSetup,
     updates: Arc<UpdateRelay>,
+    folder_write_notifier: Option<crate::folder_write_notification::FolderWriteNotifier>,
 ) {
     // What:     `let mut pending_audio_setup: Option<AudioSetup> = Some(setup_audio);`. Keep the
     //           audio setup callable for the first loop pass; `Some` is the present case of
@@ -1083,6 +1088,7 @@ fn run(
         None,
         cache,
     );
+    controller.music_folder_start.notifier = folder_write_notifier;
 
     // What:     `let self_sender = CommandSender { tx: self_tx, worker: thread::current(), updates };`.
     //           Bundle the self-sender with THIS worker thread's handle and the shared relay.

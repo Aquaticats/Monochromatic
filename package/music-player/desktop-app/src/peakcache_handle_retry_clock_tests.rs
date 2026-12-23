@@ -45,6 +45,8 @@ impl super::CacheHandle {
             read_tx,
             write_tx,
             gains,
+            #[cfg(test)]
+            upserts: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             retry_clock: clock,
         };
     }

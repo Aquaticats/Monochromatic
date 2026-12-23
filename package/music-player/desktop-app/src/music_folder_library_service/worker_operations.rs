@@ -235,10 +235,6 @@ impl Worker {
                 };
                 let _ = self.events.send(MusicFolderEvent::ListeningWritten(result));
             }
-            Request::CarryOver {
-                files,
-                cache,
-            } => self.handle_carry_over(files, cache),
             Request::LaunchList => {
                 let _ = self.events.send(MusicFolderEvent::LaunchList(
                     self.opened_entries(self.library.launch_list()),

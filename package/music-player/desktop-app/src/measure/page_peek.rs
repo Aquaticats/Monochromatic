@@ -21,9 +21,16 @@ use crate::measure_peek::{
 };
 /// Import the sweep job and the report the sink receives.
 use crate::sweep_report::{
+    KnownFact,
     SweepJob,
     SweepReport,
 };
+/// Import the known-fact measure builder and the duration probe for one missing length.
+use crate::measure_peek::measure_from_known_fact;
+/// Import the header probe that reads a missing length once.
+use crate::duration_probe::probe_duration_secs;
+/// Import the file stamp helper for recording a probed length into the facts.
+use crate::peakcache::file_stamp;
 /// Import the decision kind that separates exact decisions from probe estimates.
 use truepeak_core::DecisionKind;
 
@@ -131,6 +138,58 @@ pub(super) fn report_decisions(
             generation: job.generation,
             measures: chunk.to_vec(),
         });
+    }
+}
+
+
+/// Report rows the library file knows from there,
+/// never asking the private cache or opening a file except once for a missing length.
+/// Why:
+/// the file is the only place for levels while the folder can be written.
+pub(super) fn report_known_facts(
+    job: &SweepJob,
+    tracks: &[PathBuf],
+    known_facts: &std::collections::HashMap<PathBuf, KnownFact>,
+    known: &mut HashSet<PathBuf>,
+) {
+    for chunk in tracks.chunks(MEASURE_REPORT_CHUNK) {
+        let mut measures: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = Vec::new();
+        for path in chunk {
+            let Some(fact) = known_facts.get(path) else {
+                continue;
+            };
+            let mut fact = *fact;
+            if let Some(level) = fact.level {
+                known.insert(path.clone());
+                if fact.duration_secs.filter(|secs| return secs.is_finite() && *secs > 0.0).is_none()
+                    && let Some(secs) = probe_duration_secs(path)
+                    && secs.is_finite()
+                    && secs > 0.0
+                {
+                    fact.duration_secs = Some(secs);
+                    if let Some(on_measured) = job.on_measured.as_ref()
+                        && let Some(stamp) = file_stamp(path)
+                    {
+                        let decision = truepeak_core::Decision {
+                            gain: level.gain,
+                            kind: level.kind,
+                            measured_peak: level.measured_peak,
+                            duration_secs: secs,
+                        };
+                        on_measured(path, stamp, &decision);
+                    }
+                }
+            }
+            if fact.level.is_some() || fact.duration_secs.is_some() {
+                measures.push((path.clone(), measure_from_known_fact(&fact)));
+            }
+        }
+        if !measures.is_empty() {
+            (job.sink)(SweepReport::Peeked {
+                generation: job.generation,
+                measures,
+            });
+        }
     }
 }
 

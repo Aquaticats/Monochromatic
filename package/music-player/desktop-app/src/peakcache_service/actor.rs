@@ -545,6 +545,13 @@ impl ActorState {
         });
     }
 
+    /// Mark the working generation open.
+    /// Why:
+    /// every path that opens the store shares this one assignment.
+    pub(super) fn mark_opened(&mut self) {
+        self.unlocked = true;
+    }
+
     /// Flush unsaved records to disk and clear dirty timestamps and overlay.
     pub(super) fn flush(&mut self) {
         if !self.unlocked {

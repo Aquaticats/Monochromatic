@@ -493,6 +493,8 @@ impl Controller {
                     &self.peaks,
                     self.peak_generation,
                     std::thread::current(),
+                    std::sync::Arc::clone(&self.music_folder_start.private_levels),
+                    self.music_folder_start.measure_notify.clone(),
                 ));
             }
         }

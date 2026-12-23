@@ -30,8 +30,6 @@ mod change_requests;
 /// Path conversion helpers for the worker.
 mod worker_paths;
 
-/// Re-export the shared measurement shape.
-pub use truepeak_core::music_folder_library::Measurement;
 /// Re-export the cache identity.
 pub use truepeak_core::CacheIdentity;
 /// Re-export the public request and result shapes.
