@@ -364,6 +364,9 @@ mod service_view_jni;
 /// JNI entry that reads one page's cached true peaks for the screen.
 #[cfg(target_os = "android")]
 mod service_page_jni;
+/// JNI entries for the in-memory gain table: one-track answers and the startable address message.
+#[cfg(target_os = "android")]
+mod service_gain_table_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus

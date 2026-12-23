@@ -69,6 +69,12 @@ pub(crate) struct UnitView {
     pub(crate) uris: Arc<[String]>,
     /// Position in `listed` of each file's metadata identity.
     indices: HashMap<String, usize>,
+    /// What:
+    ///     Position in `listed` of each file's registered track address.
+    /// Why:
+    ///     Startable addresses arrive without metadata,
+    ///     so the fill finds their metadata rows by address here.
+    uri_indices: HashMap<String, usize>,
     /// Page cluster last computed for each file.
     clusters: Vec<Option<u64>>,
     /// Whether a lookup did not find a file's size-and-time record yet.
@@ -107,10 +113,22 @@ impl UnitView {
         for (index, listed) in payload.listed.iter().enumerate() {
             indices.insert(listed_identity(listed), index);
         }
+        // What:     Index each file's registered address to its row position.
+        // Why:      A startable address names a track with no metadata row attached.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const uriIndices = new Map(payload.uris.map((uri, index) => [uri, index]));
+        // ```
+        let mut uri_indices: HashMap<String, usize> = HashMap::with_capacity(payload.uris.len());
+        for (index, uri) in payload.uris.iter().enumerate() {
+            uri_indices.insert(uri.clone(), index);
+        }
         return UnitView {
             listed: Arc::from(payload.listed),
             uris: Arc::from(payload.uris),
             indices,
+            uri_indices,
             clusters: vec![None; count],
             fresh: vec![false; count],
             contents: vec![None; count],
@@ -152,6 +170,30 @@ impl UnitView {
         listed: &PrivacyCacheListed,
     ) -> Option<usize> {
         return self.indices.get(&listed_identity(listed)).copied();
+    }
+
+    /// What:
+    ///     `index_of_uri(&self, uri: &str) -> Option<usize>` finds the row position of a registered track address.
+    /// Why:
+    ///     The player's startable list carries addresses, and the fill needs each address's metadata row.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// indexOfUri(uri: string): number | undefined { return this.uriIndices.get(uri); }
+    /// ```
+    pub(crate) fn index_of_uri(
+        &self,
+        uri: &str,
+    ) -> Option<usize> {
+        // What:     `self.uri_indices.get(uri).copied()` reads the row position by address and converts the
+        //           shared reference to an owned `usize`.
+        // Why:      The row's metadata is looked up by the returned position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.uriIndices.get(uri);
+        // ```
+        return self.uri_indices.get(uri).copied();
     }
 
     /// Remember the page cluster computed for every row of a page that belongs to this view.

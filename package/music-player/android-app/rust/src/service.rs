@@ -33,8 +33,10 @@ use jni::sys::jlong;
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
+    GainsOfTracksReader,
     KeystoreAnswer,
     PrivacyCacheListed,
+    track_gain_key,
 };
 
 /// Import the Android view payload the actor stores for lock recovery.
@@ -138,6 +140,19 @@ pub(crate) enum Read {
         attempt: u64,
         /// Quiet keystore answer read on the worker thread.
         answer: KeystoreAnswer,
+    },
+    /// The player's ordered track addresses that can start next, sent without a reply.
+    SetStartableTracks {
+        /// Track addresses in priority order: saved track, playing folder, open page, visible search results.
+        addresses: Vec<String>,
+    },
+    /// A host-test hold that keeps the actor busy until the test drops its release sender.
+    #[cfg(test)]
+    Hold {
+        /// Signal sent once the actor has entered the hold.
+        started: SyncSender<()>,
+        /// Receiving end closed when the test releases the actor.
+        release: std::sync::mpsc::Receiver<()>,
     },
 }
 
@@ -254,6 +269,40 @@ impl SharedQueues {
 pub struct TruePeakService {
     /// Queues shared with the actor thread.
     shared: Arc<SharedQueues>,
+    /// What:
+    ///     Lock-free reader onto the actor's in-memory gain table.
+    /// Why:
+    ///     A track start asks this handle for its saved gain at once without sending a message or waiting.
+    gain_table_reader: GainsOfTracksReader,
+}
+
+/// Read one track's saved gain from the table without waiting for the actor thread.
+impl TruePeakService {
+    /// What:
+    ///     `pub(crate) fn gain_of_track(&self, address: &str) -> Option<f32>` reads the saved gain for one
+    ///     track address from the table snapshot.
+    ///     `&str` (sibling `String`) borrows the caller's address so the key is hashed without copying it.
+    /// Why:
+    ///     A start needs its gain immediately and must neither create a service nor wait for the actor;
+    ///     `None` is the one answer when no measurement is known.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainOfTrack(address: string): number | undefined { return this.gainTableReader.gain(trackGainKey(address)); }
+    /// ```
+    pub(crate) fn gain_of_track(
+        &self,
+        address: &str,
+    ) -> Option<f32> {
+        // What:     Derive the track's eight-byte key and read its gain from the lock-free reader.
+        // Why:      The read touches only the current snapshot pointer, with no queue message or lock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gainTableReader.gain(trackGainKey(address));
+        // ```
+        return self.gain_table_reader.gain(track_gain_key(address));
+    }
 }
 
 /// Stop accepting work when the handle is dropped.

@@ -16,9 +16,10 @@ use std::sync::Arc;
 /// Import the instant type for save deadlines and timeouts.
 use std::time::Instant;
 
-/// Import shared encrypted peak-cache types from `truepeak-core`.
+/// Import shared encrypted peak-cache types and the gain table from `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
+    GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     KeystoreRetryClock,
     default_policy,
@@ -79,6 +80,8 @@ enum NextWork {
     },
     /// Run one slice of the pending read-ahead work.
     PageReadAhead,
+    /// Run one idle slice of filling the in-memory gain table.
+    GainTableStep,
     /// Run the debounced automatic save.
     SaveTick,
     /// Ask the actor to poll a due keystore retry.
@@ -96,6 +99,7 @@ fn next_work(
     shared: &SharedQueues,
     save_deadline: Option<Instant>,
     retry_deadline: Option<Instant>,
+    has_pending_gain_fill: bool,
     has_pending_read_ahead: bool,
 ) -> NextWork {
     let mut guard = shared
@@ -136,6 +140,16 @@ fn next_work(
         {
             return NextWork::KeystoreRetryTick;
         }
+        // What:     Return one gain-table fill step when work remains, checked before read-ahead.
+        // Why:      The table fills in slices right after unlock, and queued reads above still go first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (hasPendingGainFill) return { kind: "gainTableStep" };
+        // ```
+        if has_pending_gain_fill {
+            return NextWork::GainTableStep;
+        }
         if has_pending_read_ahead {
             return NextWork::PageReadAhead;
         }
@@ -175,9 +189,12 @@ pub(crate) fn run(
     keystore_known: bool,
     source: KeystoreSource,
     shared: Arc<SharedQueues>,
+    cap: usize,
+    transient: usize,
+    gain_table: GainsOfTracksHeldInMemory,
 ) {
     let identity = android_identity();
-    let library = open::open_library(&cache_root, identity);
+    let library = open::open_library(&cache_root, identity, cap, transient);
     let sink_shared = Arc::clone(&shared);
     #[cfg_attr(
         dylint_lib = "monochromatic_lint_closure",
@@ -205,13 +222,14 @@ pub(crate) fn run(
         };
         sink_shared.push_read(read);
     });
-    let mut actor = ActorState::new(
+    let mut actor = ActorState::new_with_gain_table(
         library,
         initial_answer,
         keystore_known,
         source,
         KeystoreRetryClock::production(),
         sink,
+        gain_table,
     );
     if !keystore_known {
         actor.begin_initial_keystore_ask();
@@ -224,6 +242,7 @@ pub(crate) fn run(
             &shared,
             actor.save_deadline(),
             retry_deadline,
+            actor.has_pending_gain_fill(),
             actor.has_pending_read_ahead(),
         ) {
             NextWork::Read(request) => match request {
@@ -287,6 +306,17 @@ pub(crate) fn run(
                     attempt,
                     answer,
                 } => actor.receive_keystore_retry_answer(attempt, answer),
+                Read::SetStartableTracks {
+                    addresses,
+                } => actor.set_startable_tracks(addresses),
+                #[cfg(test)]
+                Read::Hold {
+                    started,
+                    release,
+                } => {
+                    let _ = started.send(());
+                    let _ = release.recv();
+                }
             },
             NextWork::Mutation(mutation) => actor.apply_mutation(mutation),
             NextWork::FlushBarrier {
@@ -300,6 +330,7 @@ pub(crate) fn run(
                 let _ = reply.send(());
             }
             NextWork::PageReadAhead => actor.run_read_ahead_step(),
+            NextWork::GainTableStep => actor.run_gain_table_step(),
             NextWork::SaveTick => actor.flush(),
             NextWork::KeystoreRetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
