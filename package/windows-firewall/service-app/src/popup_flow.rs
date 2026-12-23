@@ -95,8 +95,9 @@ use wfwc_windows_access::FirewallRule;
 /// What:
 ///     `POPUP_WINDOW_LIMIT_SECONDS` is the longest one pop-up window may stand.
 /// Why:
-///     Chosen by the build: the thirty-second countdown plus time for a person to choose
-///     never exceeds five minutes, after which the service ends the window without an answer.
+///     Chosen by the build:
+///     the thirty-second countdown plus time for a person to choose never exceeds five minutes,
+///     after which the service ends the window without an answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,8 +107,8 @@ pub const POPUP_WINDOW_LIMIT_SECONDS: i64 = 300;
 /// What:
 ///     `POPUP_FAILURE_BACKOFF_SECONDS` is how long a failed destination asks nothing again.
 /// Why:
-///     Chosen by the build: one minute stops an endless row of windows while a retrying program
-///     still asks soon after the cause is fixed.
+///     Chosen by the build:
+///     one minute stops an endless row of windows while a retrying program still asks soon after the cause is fixed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,14 +118,99 @@ pub const POPUP_FAILURE_BACKOFF_SECONDS: i64 = 60;
 /// What:
 ///     `PENDING_PERMISSION_LIFETIME_SECONDS` is how long an answer waits for Windows' permission window.
 /// Why:
-///     Chosen by the build: the same five minutes as one window, long enough for a person
-///     to answer Windows' prompt and short enough not to block later questions all day.
+///     Chosen by the build:
+///     the same five minutes as one window,
+///     long enough for a person to answer Windows' prompt and short enough not to block later questions all day.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const PENDING_PERMISSION_LIFETIME_SECONDS = 300;
 /// ```
 pub const PENDING_PERMISSION_LIFETIME_SECONDS: i64 = 300;
+/// What:
+///     `CONFIRM_POPUP_QUESTION_FLAG` is the hidden word the service passes `wfwc.exe` with the question number.
+/// Why:
+///     One hidden entry lets `wfwc.exe` raise itself through Windows' permission window and confirm the number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONFIRM_POPUP_QUESTION_FLAG = '--confirm-popup-question';
+/// ```
+pub const CONFIRM_POPUP_QUESTION_FLAG: &str = "--confirm-popup-question";
+/// What:
+///     `PERMISSION_EXIT_ANSWERED` is the exit code of `wfwc.exe` after it applied the confirmed answer.
+/// Why:
+///     The service treats exit code zero as an answer and expects the changing request already made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PERMISSION_EXIT_ANSWERED = 0;
+/// ```
+pub const PERMISSION_EXIT_ANSWERED: u32 = 0;
+/// What:
+///     `PERMISSION_EXIT_DECLINED` is the exit code when the person said no or closed the permission window.
+/// Why:
+///     A declined permission window decides nothing and is not a trouble.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PERMISSION_EXIT_DECLINED = 2;
+/// ```
+pub const PERMISSION_EXIT_DECLINED: u32 = 2;
+/// What:
+///     `PERMISSION_EXIT_FAILED` is the exit code when `wfwc.exe` could not ask or could not apply the answer.
+/// Why:
+///     Only a real failure is reported as a trouble.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PERMISSION_EXIT_FAILED = 3;
+/// ```
+pub const PERMISSION_EXIT_FAILED: u32 = 3;
+
+/// What:
+///     `PermissionLauncherEnd` is what one permission launcher exit code means to the service.
+/// Why:
+///     Answered and declined end quietly while a failed launch logs trouble once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PermissionLauncherEnd = 'answered' | 'declined' | { failed: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum PermissionLauncherEnd {
+    /// The raised `wfwc.exe` confirmed the question through the changing channel.
+    Answered,
+    /// The person said no or closed Windows' permission window.
+    Declined,
+    /// The launcher could not ask or could not do the change.
+    Failed {
+        /// The plain failure sentence for the event log.
+        message: String,
+    },
+}
+
+/// What:
+///     `permission_launcher_end` maps `wfwc.exe`'s exit code to what the service reports.
+/// Why:
+///     Codes zero and two end without trouble and every other code is a real failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function permissionLauncherEnd(exitCode: number): PermissionLauncherEnd
+/// ```
+pub fn permission_launcher_end(exit_code: u32) -> PermissionLauncherEnd {
+    return match exit_code {
+        PERMISSION_EXIT_ANSWERED => PermissionLauncherEnd::Answered,
+        PERMISSION_EXIT_DECLINED => PermissionLauncherEnd::Declined,
+        PERMISSION_EXIT_FAILED => PermissionLauncherEnd::Failed {
+            message: "wfwc.exe could not do the permission change".to_string(),
+        },
+        other => PermissionLauncherEnd::Failed {
+            message: format!("wfwc.exe ended with exit code {other}"),
+        },
+    };
+}
 
 /// What:
 ///     `refused_popup` builds an outcome with a refusal reply and no Windows plan.

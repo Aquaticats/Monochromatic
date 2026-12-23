@@ -279,6 +279,7 @@ impl ServiceCore {
             }
         }
         self.notice_checks = kept_notices;
+        self.prune_countdown_rule_ids();
     }
 
     /// What:

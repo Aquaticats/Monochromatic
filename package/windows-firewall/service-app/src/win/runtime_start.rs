@@ -160,6 +160,8 @@ pub fn run_runtime(
         troubles: crate::trouble::Troubles::default(),
         active_popup: None,
         permission_launcher: None,
+        pending_popup_start: None,
+        pending_popup_answer: None,
     };
     runtime.ensure_watcher();
     pipe::start_pipe_server(

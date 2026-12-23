@@ -55,7 +55,8 @@ use wfwc_rule_core::WindowsPath;
 /// What:
 ///     `wfwc_service_messages::{ RefusalProtocol, UndecidedEvent }` are the refused event values.
 /// Why:
-///     The builder reads the connection protocol, port and address from the event.
+///     The builder reads the connection protocol,
+///     port and address from the event.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

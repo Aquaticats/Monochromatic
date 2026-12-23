@@ -207,6 +207,7 @@ pub fn remove_ended_rules(
 ) -> bool {
     let before: usize = core.data.rules.len();
     remove_ended(&mut core.data.rules, now_unix_seconds, current_boot_id);
+    core.prune_countdown_rule_ids();
     return core.data.rules.len() != before;
 }
 

@@ -12,16 +12,6 @@
 //! ```
 
 /// What:
-///     `crate::core::ServiceCore` is the decision state a finished answer updates.
-/// Why:
-///     The runtime snapshots and restores it around an applied pop-up answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ServiceCore } from '../core';
-/// ```
-use crate::core::ServiceCore;
-/// What:
 ///     `crate::popup_answer::parse_answer_line` checks the answer line from the window.
 /// Why:
 ///     Nothing from outside is applied before its size and form are checked.
@@ -42,15 +32,15 @@ use crate::popup_answer::parse_answer_line;
 /// ```
 use crate::popup_flow::PENDING_PERMISSION_LIFETIME_SECONDS;
 /// What:
-///     `crate::popup_types::PopupFileStamp` is the file stamp rechecked before applying.
+///     `crate::popup_session::SessionChoice` is the pure choice of the session at the screen.
 /// Why:
-///     A file that changed while the window was open receives no change.
+///     A window that ended because the screen locked or the person signed out is no trouble.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PopupFileStamp } from '../popup_types';
+/// import { SessionChoice } from '../popup_session';
 /// ```
-use crate::popup_types::PopupFileStamp;
+use crate::popup_session::SessionChoice;
 /// What:
 ///     `crate::win::acl::check_program_folder_safe` checks the service program folder.
 /// Why:
@@ -61,16 +51,6 @@ use crate::popup_types::PopupFileStamp;
 /// import * as acl from './acl';
 /// ```
 use crate::win::acl;
-/// What:
-///     `crate::win::eventlog::error` writes a failure record.
-/// Why:
-///     A firewall rule read failure is logged before the answer is dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as eventlog from './eventlog';
-/// ```
-use crate::win::eventlog;
 /// What:
 ///     `crate::win::popup_launch::close_process_handle` releases finished child handles.
 /// Why:
@@ -95,15 +75,26 @@ use crate::win::popup_permission::{
     start_permission_launcher as spawn_permission_launcher,
 };
 /// What:
-///     `crate::win::runtime::{ PermissionLauncher, Runtime }` is the runtime state these methods update.
+///     `crate::win::runtime_popup::program_paths` finds the service's sibling program paths.
+/// Why:
+///     The permission launcher path stays inside the service's own program folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { program_paths } from './runtime_popup';
+/// ```
+use crate::win::popup_session_windows::choose_session_from_windows;
+/// What:
+///     `crate::win::runtime::{ PendingPopupAnswer, PermissionLauncher, Runtime }` are the runtime state these methods update.
 /// Why:
 ///     Inherent methods live beside the runtime type and use its public fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PermissionLauncher, Runtime } from './runtime';
+/// import { PendingPopupAnswer, PermissionLauncher, Runtime } from './runtime';
 /// ```
 use crate::win::runtime::{
+    PendingPopupAnswer,
     PermissionLauncher,
     Runtime,
 };
@@ -118,28 +109,45 @@ use crate::win::runtime::{
 /// ```
 use crate::win::runtime_popup::program_paths;
 /// What:
-///     `crate::win::runtime_popup_apply::reply_reason` extracts the refusal reason from a change reply.
+///     `crate::win::runtime_popup_check::spawn_popup_file_check` checks the file on a worker.
 /// Why:
-///     A pop-up answer that decides nothing reports its reason as trouble.
+///     The second look runs off the runtime loop so a large program cannot stall it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { reply_reason } from './runtime_popup_apply';
+/// import { spawnPopupFileCheck } from './runtime_popup_check';
 /// ```
-use crate::win::runtime_popup_apply::reply_reason;
+use crate::win::runtime_popup_check::spawn_popup_file_check;
 /// What:
-///     `wfwc_windows_access::{ firewall_rules, now_unix_seconds }` read Windows rules and the clock.
+///     `wfwc_windows_access::now_unix_seconds` reads the service clock.
 /// Why:
-///     The runtime plans against today's rules and stamps the answer with the current time.
+///     The runtime stamps windows and permission waits with the current time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { firewall_rules, now_unix_seconds } from 'wfwc-windows-access';
+/// import { now_unix_seconds } from 'wfwc-windows-access';
 /// ```
-use wfwc_windows_access::{
-    firewall_rules,
-    now_unix_seconds,
-};
+use wfwc_windows_access::now_unix_seconds;
+
+/// What:
+///     `window_session_ended` says whether the session that asked is locked,
+///     signed out or no longer the active administrator session.
+/// Why:
+///     A window that disappears with the screen is not a failure and logs no trouble.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowSessionEnded(sessionId: number): boolean
+/// ```
+fn window_session_ended(session_id: u32) -> bool {
+    return match choose_session_from_windows() {
+        Ok(SessionChoice::Eligible {
+            session_id: current,
+        }) => current != session_id,
+        Ok(_) => true,
+        Err(_) => false,
+    };
+}
 
 /// The finished-answer methods of `Runtime`.
 impl Runtime {
@@ -152,7 +160,7 @@ impl Runtime {
     /// ```ts
     /// startPermissionForPending(number: number, sessionId: number, now: number): Result<PermissionLauncher, string>
     /// ```
-    fn start_permission_for_pending(
+    pub(crate) fn start_permission_for_pending(
         &mut self,
         number: u64,
         session_id: u32,
@@ -205,6 +213,10 @@ impl Runtime {
             Ok(line) => line,
             Err(message) => {
                 self.core.finish_question_without_answer(now);
+                if window_session_ended(session_id) {
+                    self.report_trouble("popup", None);
+                    return;
+                }
                 let text: String = format!("the pop-up window failed: {message}");
                 self.report_trouble("popup", Some(text.as_str()));
                 return;
@@ -219,73 +231,16 @@ impl Runtime {
                 return;
             }
         };
-        let rechecked: PopupFileStamp = match self.recheck_popup_file(&active.event.program) {
-            Ok(stamp) => stamp,
-            Err(message) => {
-                self.core.finish_question_without_answer(now);
-                let text: String =
-                    format!("the program changed while the window was open: {message}");
-                self.report_trouble("popup", Some(text.as_str()));
-                return;
-            }
-        };
-        let existing = match firewall_rules() {
-            Ok(existing) => existing,
-            Err(error) => {
-                let message: String = format!("cannot read the Windows firewall rules: {error}");
-                eventlog::error(&message);
-                self.core.finish_question_without_answer(now);
-                self.report_trouble("popup", Some(message.as_str()));
-                return;
-            }
-        };
-        let before: ServiceCore = self.core.clone();
-        let outcome = self.core.apply_popup_answer(
+        let program = active.event.program.clone();
+        self.pending_popup_answer = Some(PendingPopupAnswer {
             number,
-            &active.event,
-            &answer,
-            active.signer.clone(),
-            &active.stamp,
-            &rechecked,
-            existing.as_slice(),
-            now,
-            self.boot_id,
-        );
-        if outcome.needs_permission {
-            self.dirty = true;
-            if let Err(error_text) = self.save_state_now() {
-                self.core = before;
-                self.core.finish_pending_permission_without_answer(now);
-                let text: String = format!("cannot save the service state: {error_text}");
-                self.report_trouble("popup", Some(text.as_str()));
-                return;
-            }
-            match self.start_permission_for_pending(number, session_id, now) {
-                Ok(launcher) => {
-                    self.permission_launcher = Some(launcher);
-                    self.report_trouble("popup", None);
-                }
-                Err(message) => {
-                    self.core.finish_pending_permission_without_answer(now);
-                    let text: String = format!("cannot ask Windows for permission: {message}");
-                    self.report_trouble("popup", Some(text.as_str()));
-                }
-            }
-            return;
-        }
-        let Some(plan) = outcome.change.plan else {
-            let reason: String = match reply_reason(&outcome.change.reply) {
-                Some(text) => text,
-                None => "the pop-up answer decided nothing".to_string(),
-            };
-            self.core.finish_question_without_answer(now);
-            self.report_trouble("popup", Some(reason.as_str()));
-            return;
-        };
-        match self.apply_popup_plan(before, &plan, now) {
-            Ok(()) => self.report_trouble("popup", None),
-            Err(message) => self.report_trouble("popup", Some(message.as_str())),
-        }
+            event: active.event,
+            signer: active.signer,
+            stamp: active.stamp,
+            answer,
+            session_id,
+        });
+        spawn_popup_file_check(self, number, program);
     }
 
     /// What:
@@ -302,11 +257,13 @@ impl Runtime {
         number: u64,
         result: Result<(), String>,
     ) {
+        let mut launcher_session: Option<u32> = None;
         if let Some(launcher) = self.permission_launcher.take() {
             if launcher.number != number {
                 self.permission_launcher = Some(launcher);
                 return;
             }
+            launcher_session = Some(launcher.session_id);
             close_process_handle(launcher.process);
         }
         let matches: bool = match &self.core.pending_permission {
@@ -321,8 +278,15 @@ impl Runtime {
         match result {
             Ok(()) => self.report_trouble("popup", None),
             Err(message) => {
-                let text: String =
-                    format!("Windows' permission window ended without an answer: {message}");
+                let session_gone: bool = match launcher_session {
+                    Some(session_id) => window_session_ended(session_id),
+                    None => false,
+                };
+                if session_gone {
+                    self.report_trouble("popup", None);
+                    return;
+                }
+                let text: String = format!("Windows' permission window failed: {message}");
                 self.report_trouble("popup", Some(text.as_str()));
             }
         }

@@ -113,6 +113,20 @@ pub enum RuntimeEvent {
         /// a closed permission window is still no answer.
         result: Result<(), String>,
     },
+    /// A worker finished rechecking the pop-up file's stamp off the runtime thread.
+    PopupFileChecked {
+        /// The question number the check belongs to.
+        number: u64,
+        /// The checked stamp and the worker's signature cache rows,
+        /// or the plain failure text.
+        result: Result<
+            (
+                crate::popup_types::PopupFileStamp,
+                Vec<crate::data::SignatureCacheEntry>,
+            ),
+            String,
+        >,
+    },
 }
 /// What:
 ///     `Runtime` holds the core,
@@ -155,6 +169,53 @@ pub struct Runtime {
     pub active_popup: Option<ActivePopup>,
     /// The permission launcher currently waiting for Windows' permission window.
     pub permission_launcher: Option<PermissionLauncher>,
+    /// The question whose file is being checked on a worker before its window starts.
+    pub pending_popup_start: Option<PendingPopupStart>,
+    /// The finished answer whose file is being checked on a worker before it is applied.
+    pub pending_popup_answer: Option<PendingPopupAnswer>,
+}
+
+/// What:
+///     `PendingPopupStart` holds the question and session waiting for the worker's file check.
+/// Why:
+///     A slow signature read must not block the runtime loop while the window is prepared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingPopupStart = { number: number; event: UndecidedEvent; sessionId: number };
+/// ```
+pub struct PendingPopupStart {
+    /// The question number assigned when the refusal was queued.
+    pub number: u64,
+    /// The refused event the question asks about.
+    pub event: wfwc_service_messages::UndecidedEvent,
+    /// The eligible session that will show the window.
+    pub session_id: u32,
+}
+
+/// What:
+///     `PendingPopupAnswer` holds the parsed answer and its question while the file is checked again.
+/// Why:
+///     The second look runs on a worker so a large program's first signature read cannot stall the loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingPopupAnswer = { number: number; event: UndecidedEvent; signer: string | null;
+///   stamp: PopupFileStamp; answer: PopupAnswer; sessionId: number };
+/// ```
+pub struct PendingPopupAnswer {
+    /// The question number the answer belongs to.
+    pub number: u64,
+    /// The refused event the answer was made for.
+    pub event: wfwc_service_messages::UndecidedEvent,
+    /// The signer the service checked when it asked.
+    pub signer: Option<String>,
+    /// The file stamp the service recorded when it asked.
+    pub stamp: crate::popup_types::PopupFileStamp,
+    /// The answer parsed from the window's one line.
+    pub answer: crate::popup_answer::PopupAnswer,
+    /// The session that showed the window.
+    pub session_id: u32,
 }
 
 /// What:
@@ -194,7 +255,7 @@ pub struct ActivePopup {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PermissionLauncher = { number: number; process: number; deadline_unix_seconds: number };
+/// type PermissionLauncher = { number: number; process: number; deadline_unix_seconds: number; session_id: number };
 /// ```
 pub struct PermissionLauncher {
     /// The question number the permission command receives.
@@ -203,4 +264,6 @@ pub struct PermissionLauncher {
     pub process: usize,
     /// The Unix time in seconds after which the launcher is ended.
     pub deadline_unix_seconds: i64,
+    /// The session whose active user the launcher asked.
+    pub session_id: u32,
 }

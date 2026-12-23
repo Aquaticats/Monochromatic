@@ -132,6 +132,8 @@ use crate::win::{
 pub use crate::win::runtime_types::{
     ActivePopup,
     PendingChange,
+    PendingPopupAnswer,
+    PendingPopupStart,
     PermissionLauncher,
     Runtime,
     RuntimeEvent,
@@ -270,6 +272,10 @@ impl Runtime {
                 number,
                 result,
             } => self.handle_permission_finished(number, result),
+            RuntimeEvent::PopupFileChecked {
+                number,
+                result,
+            } => self.handle_popup_file_checked(number, result),
         }
         return false;
     }

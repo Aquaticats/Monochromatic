@@ -92,6 +92,33 @@ pub(crate) fn present_file_still_needed(
 /// signature-cache and recording methods of `ServiceCore`.
 impl ServiceCore {
     /// What:
+    ///     `prune_countdown_rule_ids` keeps only ids that a stored rule still has.
+    /// Why:
+    ///     An id whose rule ended,
+    ///     was replaced or deleted must not stay in the state forever.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pruneCountdownRuleIds(): void
+    /// ```
+    pub(crate) fn prune_countdown_rule_ids(&mut self) {
+        let mut kept: Vec<String> = Vec::new();
+        for id in self.data.countdown_rule_ids.drain(..) {
+            let mut live: bool = false;
+            for rule in self.data.rules.iter() {
+                if rule.id == id {
+                    live = true;
+                    break;
+                }
+            }
+            if live {
+                kept.push(id);
+            }
+        }
+        self.data.countdown_rule_ids = kept;
+    }
+
+    /// What:
     ///     `signer_for_present` returns the known valid signer for one exact path.
     /// Why:
     ///     Refusal explanation and update following need the signer already read for a present file.

@@ -44,6 +44,7 @@ use serde::{
 /// ```
 use wfwc_rule_core::{
     PresentFile,
+    ReplacedRule,
     Rule,
     Signature,
     WindowsPath,
@@ -74,7 +75,7 @@ use wfwc_service_messages::{
 /// ```ts
 /// const STATE_FILE_VERSION = 1;
 /// ```
-pub const STATE_FILE_VERSION: u32 = 2;
+pub const STATE_FILE_VERSION: u32 = 3;
 /// What:
 ///     `UNDO_WINDOW_SECONDS` is how long a person's last change may be taken back.
 ///     `i64` matches Unix seconds used by the stored answers.
@@ -86,6 +87,27 @@ pub const STATE_FILE_VERSION: u32 = 2;
 /// const UNDO_WINDOW_SECONDS = 60;
 /// ```
 pub const UNDO_WINDOW_SECONDS: i64 = 60;
+/// What:
+///     `UNDO_ASKED_MAX_AGE_SECONDS` is how old a typed undo request may be when it reaches the service.
+/// Why:
+///     A permission window can take minutes after `wfwc undo` was typed;
+///     the owner set five minutes as the longest wait for confirmation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNDO_ASKED_MAX_AGE_SECONDS = 300;
+/// ```
+pub const UNDO_ASKED_MAX_AGE_SECONDS: i64 = 300;
+/// What:
+///     `UNDO_RECORD_LIFETIME_SECONDS` is how long the undo record is kept after a change.
+/// Why:
+///     The record stays until any valid typed moment plus its five-minute age could no longer pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNDO_RECORD_LIFETIME_SECONDS = UNDO_WINDOW_SECONDS + UNDO_ASKED_MAX_AGE_SECONDS;
+/// ```
+pub const UNDO_RECORD_LIFETIME_SECONDS: i64 = UNDO_WINDOW_SECONDS + UNDO_ASKED_MAX_AGE_SECONDS;
 /// What:
 ///     `FULL_FOLDER_CHECK_SECONDS` is the gap between full checks of one watched folder.
 ///     `i64` matches Unix seconds.
@@ -101,8 +123,8 @@ pub const UNDO_WINDOW_SECONDS: i64 = 60;
 pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
 
 /// What:
-///     `UndoAction` is what `Undo` restores:
-///     an earlier stored answer list,
+///     `UndoAction` is what `Undo` reverses:
+///     the rules one answer change added and removed,
 ///     one removed other rule,
 ///     or two sides of one changed other rule.
 /// Why:
@@ -112,17 +134,21 @@ pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type UndoAction =
-///   | { kind: 'restore_rules'; rules: Rule[] }
+///   | { kind: 'rules_edit'; added: Rule | null; removed: ReplacedRule[] }
 ///   | { kind: 'restore_other_rule'; rule: OtherRule }
 ///   | { kind: 'revert_other_rule'; before: OtherRule; after: OtherRule };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum UndoAction {
-    /// Put back this exact stored answer list.
-    RestoreRules {
-        /// The answer list before the change.
-        rules: Vec<Rule>,
+    /// Remove the rule this change added and put its replaced rules back at their old places.
+    RulesEdit {
+        /// The rule the change inserted,
+        /// or `None` for a deletion.
+        added: Option<Rule>,
+        /// The rules the change removed or replaced,
+        /// each with its position before the change.
+        removed: Vec<ReplacedRule>,
     },
     /// Put back one other rule that was deleted.
     RestoreOtherRule {

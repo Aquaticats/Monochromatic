@@ -159,7 +159,15 @@ fn resolve_word_uses_passed_sources() {
 #[test]
 fn non_read_request_on_read_path_is_refused() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    let reply: Reply = core.read_request(&Request::Undo, LookupInput::default(), 100, 1);
+    let reply: Reply = core.read_request(
+        &Request::Undo {
+            asked_at_unix_seconds: 99,
+            seen_made_at_unix_seconds: 90,
+        },
+        LookupInput::default(),
+        100,
+        1,
+    );
     assert!(matches!(reply, Reply::Refused { .. }));
 }
 

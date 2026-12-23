@@ -139,6 +139,9 @@ real path and signer are read again before anything changes;
 a file that changed meanwhile receives no change.
 A person's answer applies through the same changing path with the one-minute undo,
 while a countdown answer stores a block marked as decided by the countdown with no undo and never displaces a person's undo.
+An undo record stores what the change added and what it replaced or removed,
+so taking it back removes only that rule and restores only those rules,
+leaving answers that arrived in between such as a countdown block.
 A question with an answer is not asked again until that answer ends.
 A window that cannot be shown,
 fails or answers unusably is not an answer:
@@ -152,14 +155,34 @@ the user signs out,
 the screen locks or the answer arrives another way.
 
 An answer whose click came from input Windows does not call hardware is marked `needs_permission`.
-The service then starts `wfwc.exe` in that user's session through Windows' own raised-rights prompt,
-passing only the question number.
+The service then starts `wfwc.exe` itself in that user's session with that person's token,
+hidden,
+as `wfwc.exe --confirm-popup-question <number>`.
 The commands side does not offer this entry yet:
-`wfwc.exe` must accept one numeric question number,
-request raised rights through Windows,
-and only after Windows says yes send `ConfirmPendingQuestion { number }` on the changing pipe;
+`wfwc.exe` must accept the hidden word `--confirm-popup-question` and one numeric question number,
+raise itself through `ShellExecuteExW` with the `runas` verb and the same two arguments,
+and in the raised copy send `ConfirmPendingQuestion { number }` on the changing pipe.
+It must exit with code zero after the answer was applied,
+code two when the person said no or closed the permission window,
+and code three when it could not ask or could not apply the answer;
 the service checks the file again and applies the stored answer as a person's change.
+Codes zero and two are no trouble,
+while code three or another code is logged once as trouble.
 A closed or refused permission window decides nothing.
+
+## Undo of the last change
+
+`Request::Undo` carries `asked_at_unix_seconds`,
+the moment `wfwc undo` was typed,
+and `seen_made_at_unix_seconds`,
+the `undo_made_at_unix_seconds` returned in the `Changed` reply of the change the person was shown.
+The service accepts the undo when that typed moment lies within the minute after the change,
+is not in the future,
+is not older than five minutes,
+and the change is still the last one;
+otherwise it replies `UndoTooLate` or `NotAsSeen`.
+Everything a person is shown still says one minute,
+while the record is kept until six minutes after the change so a slow permission window still lets a timely typed undo pass.
 
 ## Installing
 

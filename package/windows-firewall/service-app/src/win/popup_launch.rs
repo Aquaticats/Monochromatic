@@ -333,3 +333,21 @@ pub(crate) fn close_process_handle(raw: usize) {
     // SAFETY: the handle was stored by the service and is closed once.
     let _ = unsafe { CloseHandle(process_handle_from_raw(raw)) };
 }
+
+/// What:
+///     `close_six` closes up to six pipe handles on a failed start.
+/// Why:
+///     Every failure path leaves no pipe handle open in the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function closeSix(handles: HANDLE[]): void { handles.forEach(h => closeHandle(h)); }
+/// ```
+pub(crate) fn close_six(handles: [HANDLE; 6]) {
+    for handle in handles {
+        if !handle.0.is_null() {
+            // SAFETY: each handle came from CreatePipe in the caller and is closed once.
+            let _ = unsafe { CloseHandle(handle) };
+        }
+    }
+}

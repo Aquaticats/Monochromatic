@@ -43,6 +43,8 @@ use crate::core::ServiceCore;
 /// import { UNDO_WINDOW_SECONDS, UndoAction, UndoRecord } from './data';
 /// ```
 use crate::data::{
+    UNDO_ASKED_MAX_AGE_SECONDS,
+    UNDO_RECORD_LIFETIME_SECONDS,
     UNDO_WINDOW_SECONDS,
     UndoAction,
     UndoRecord,
@@ -74,14 +76,18 @@ use crate::reconcile::{
     plan_other_change,
 };
 /// What:
-///     `wfwc_rule_core::{ Rule, Target, WindowsPath }` are the stored answer pieces undo restores.
+///     `wfwc_rule_core::{ ReplacedRule, Rule }` are the stored answer pieces undo removes and restores.
 /// Why:
-///     Undoing an answer change restores the earlier answer list exactly.
+///     Undoing an answer change reverses exactly the rules that change added and removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Rule, Target, WindowsPath } from 'wfwc-rule-core';
+/// import { ReplacedRule, Rule } from 'wfwc-rule-core';
 /// ```
+use wfwc_rule_core::{
+    ReplacedRule,
+    Rule,
+};
 /// What:
 ///     `wfwc_service_messages::{ OtherRule, Reply, Request }` are the other-rule message and reply values.
 /// Why:
@@ -127,6 +133,50 @@ fn rule_in_list(
     return false;
 }
 
+/// What:
+///     `apply_rules_edit` reverses one answer change on the rule list as it is now.
+/// Why:
+///     Undo removes only the rule that change added and restores only the rules it removed,
+///     leaving answers that came in between.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyRulesEdit(rules: Rule[], added: Rule | null, removed: ReplacedRule[]): void
+/// ```
+fn apply_rules_edit(
+    rules: &mut Vec<Rule>,
+    added: Option<&Rule>,
+    removed: &[ReplacedRule],
+) {
+    if let Some(added_rule) = added {
+        let mut position: Option<usize> = None;
+        for (index, rule) in rules.iter().enumerate() {
+            if rule == added_rule {
+                position = Some(index);
+                break;
+            }
+        }
+        let Some(index) = position else {
+            return;
+        };
+        rules.remove(index);
+    }
+    for placed in removed {
+        let mut present: bool = false;
+        for rule in rules.iter() {
+            if rule == &placed.rule {
+                present = true;
+                break;
+            }
+        }
+        if present {
+            continue;
+        }
+        let index: usize = placed.index.min(rules.len());
+        rules.insert(index, placed.rule.clone());
+    }
+}
+
 /// The other-rule and undo methods of `ServiceCore`.
 impl ServiceCore {
     /// What:
@@ -162,6 +212,7 @@ impl ServiceCore {
         return ChangeOutcome {
             reply: Reply::Changed {
                 undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
+                undo_made_at_unix_seconds: now_unix_seconds,
                 conflicts: Vec::new(),
             },
             plan: Some(plan),
@@ -207,6 +258,7 @@ impl ServiceCore {
         return ChangeOutcome {
             reply: Reply::Changed {
                 undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
+                undo_made_at_unix_seconds: now_unix_seconds,
                 conflicts: Vec::new(),
             },
             plan: Some(plan),
@@ -226,6 +278,8 @@ impl ServiceCore {
         existing: &[FirewallRule],
         now_unix_seconds: i64,
         current_boot_id: u32,
+        asked_at_unix_seconds: i64,
+        seen_made_at_unix_seconds: i64,
     ) -> ChangeOutcome {
         let Some(record) = self.data.undo.clone() else {
             return ChangeOutcome {
@@ -233,9 +287,21 @@ impl ServiceCore {
                 plan: None,
             };
         };
-        let elapsed: i64 = now_unix_seconds.saturating_sub(record.made_at_unix_seconds);
-        if elapsed > UNDO_WINDOW_SECONDS {
-            self.data.undo = None;
+        if record.made_at_unix_seconds != seen_made_at_unix_seconds {
+            return not_as_seen("the last change is no longer the change shown for undo");
+        }
+        let asked_in_future: bool = asked_at_unix_seconds > now_unix_seconds;
+        let asked_before_change: bool = asked_at_unix_seconds < record.made_at_unix_seconds;
+        let asked_after_minute: bool =
+            asked_at_unix_seconds.saturating_sub(record.made_at_unix_seconds) > UNDO_WINDOW_SECONDS;
+        let asked_too_old: bool =
+            now_unix_seconds.saturating_sub(asked_at_unix_seconds) > UNDO_ASKED_MAX_AGE_SECONDS;
+        if asked_in_future || asked_before_change || asked_after_minute || asked_too_old {
+            if now_unix_seconds.saturating_sub(record.made_at_unix_seconds)
+                > UNDO_RECORD_LIFETIME_SECONDS
+            {
+                self.data.undo = None;
+            }
             return ChangeOutcome {
                 reply: Reply::UndoTooLate,
                 plan: None,
@@ -243,10 +309,12 @@ impl ServiceCore {
         }
         self.data.undo = None;
         match record.action {
-            UndoAction::RestoreRules {
-                rules,
+            UndoAction::RulesEdit {
+                added,
+                removed,
             } => {
-                self.data.rules = rules;
+                apply_rules_edit(&mut self.data.rules, added.as_ref(), removed.as_slice());
+                self.prune_countdown_rule_ids();
                 let plan: FirewallPlan =
                     self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
                 return ChangeOutcome {

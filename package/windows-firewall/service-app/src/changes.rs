@@ -17,9 +17,9 @@
 //! ```
 
 /// What:
-///     `changed_reply` lives in the sibling file to keep this module within the line limit.
+///     `changed_reply` builds the Changed reply after port conflicts are added to the plan.
 /// Why:
-///     The changed reply and its conflicts are one cohesive builder.
+///     Opening a port adds listener conflicts to the plan before replying.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,29 +57,6 @@ use crate::changes_types::{
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::data::{ UNDO_WINDOW_SECONDS, UndoAction, UndoRecord }` hold the last change's undo.
-/// Why:
-///     Every successful person change replaces the undo record with its reverse.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { UNDO_WINDOW_SECONDS, UndoAction, UndoRecord } from './data.ts';
-/// ```
-use crate::data::{
-    UndoAction,
-    UndoRecord,
-};
-/// What:
-///     `crate::reconcile::FirewallPlan` is the exact Windows rule change plan returned to the driver.
-/// Why:
-///     Every answer change returns the additions and removals the driver applies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FirewallPlan } from './reconcile.ts';
-/// ```
-use crate::reconcile::FirewallPlan;
-/// What:
 ///     `wfwc_rule_core::{ Action, PresentFile, Rule, Target, put_answer }`
 ///     are the stored answer pieces and replacement operation.
 /// Why:
@@ -98,16 +75,15 @@ use wfwc_rule_core::{
     put_answer,
 };
 /// What:
-///     `wfwc_service_messages::{ Reply, Request, SeenTarget }` are the change requests and reply values.
+///     `wfwc_service_messages::{ Request, SeenTarget }` are the change requests and seen values.
 /// Why:
-///     One entry point handles every changing request and returns one reply value.
+///     One entry point handles every changing request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reply, Request, SeenTarget } from 'wfwc_service_messages';
+/// import { Request, SeenTarget } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
-    Reply,
     Request,
     SeenTarget,
 };
@@ -121,6 +97,19 @@ use wfwc_service_messages::{
 /// import { FirewallRule } from 'wfwc-windows-access';
 /// ```
 use wfwc_windows_access::FirewallRule;
+
+/// What:
+///     `replaced_rule_index` returns the saved list index of one replaced rule.
+/// Why:
+///     Restoring replaced rules puts them back in their original order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function replacedRuleIndex(placed: ReplacedRule): number { return placed.index; }
+/// ```
+fn replaced_rule_index(placed: &wfwc_rule_core::ReplacedRule) -> usize {
+    return placed.index;
+}
 
 /// What:
 ///     `rule_position` returns the index of the stored answer equal to `seen`,
@@ -235,8 +224,17 @@ impl ServiceCore {
             } => {
                 return self.change_change_other(seen, replacement, existing, now_unix_seconds);
             }
-            Request::Undo => {
-                return self.change_undo(existing, now_unix_seconds, current_boot_id);
+            Request::Undo {
+                asked_at_unix_seconds,
+                seen_made_at_unix_seconds,
+            } => {
+                return self.change_undo(
+                    existing,
+                    now_unix_seconds,
+                    current_boot_id,
+                    *asked_at_unix_seconds,
+                    *seen_made_at_unix_seconds,
+                );
             }
             _ => return refused("this request is not a changing request"),
         }
@@ -336,9 +334,10 @@ impl ServiceCore {
             ),
             _ => Vec::new(),
         };
-        let before: Vec<Rule> = self.data.rules.clone();
-        put_answer(&mut self.data.rules, adjusted);
-        self.set_undo_rules(before, now_unix_seconds);
+        let added: Rule = adjusted.clone();
+        let replacement: wfwc_rule_core::AnswerReplacement =
+            put_answer(&mut self.data.rules, adjusted);
+        self.set_undo_rules(Some(added), replacement.replaced.clone(), now_unix_seconds);
         let mut outcome: ChangeOutcome =
             self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
         if let Some(plan) = outcome.plan.as_mut() {
@@ -347,7 +346,7 @@ impl ServiceCore {
                     plan.conflicts.push(conflict);
                 }
             }
-            outcome.reply = changed_reply(plan);
+            outcome.reply = changed_reply(plan, now_unix_seconds);
         }
         return outcome;
     }
@@ -373,9 +372,15 @@ impl ServiceCore {
         let Some(index) = position else {
             return not_as_seen("the stored answer is no longer as the person saw");
         };
-        let before: Vec<Rule> = self.data.rules.clone();
-        self.data.rules.remove(index);
-        self.set_undo_rules(before, now_unix_seconds);
+        let removed_rule: Rule = self.data.rules.remove(index);
+        self.set_undo_rules(
+            None,
+            vec![wfwc_rule_core::ReplacedRule {
+                index,
+                rule: removed_rule,
+            }],
+            now_unix_seconds,
+        );
         return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
     }
 
@@ -403,58 +408,23 @@ impl ServiceCore {
         };
         let mut adjusted: Rule = replacement.clone();
         adjusted.id = seen.id.clone();
-        let before: Vec<Rule> = self.data.rules.clone();
-        self.data.rules.remove(index);
-        put_answer(&mut self.data.rules, adjusted);
-        self.set_undo_rules(before, now_unix_seconds);
+        let old_rule: Rule = self.data.rules.remove(index);
+        let added: Rule = adjusted.clone();
+        let replacement_result: wfwc_rule_core::AnswerReplacement =
+            put_answer(&mut self.data.rules, adjusted);
+        let mut removed: Vec<wfwc_rule_core::ReplacedRule> = vec![wfwc_rule_core::ReplacedRule {
+            index,
+            rule: old_rule,
+        }];
+        for mut placed in replacement_result.replaced {
+            if placed.index >= index {
+                placed.index += 1;
+            }
+            removed.push(placed);
+        }
+        removed.sort_by_key(replaced_rule_index);
+        self.set_undo_rules(Some(added), removed, now_unix_seconds);
         return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
-    }
-
-    /// What:
-    ///     `set_undo_rules` stores the earlier answer list as the one undoable change.
-    /// Why:
-    ///     Only a person's answer change writes this,
-    ///     so the service's own work never replaces undo.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setUndoRules(rules: Rule[], now: number): void
-    /// ```
-    fn set_undo_rules(
-        &mut self,
-        rules: Vec<Rule>,
-        now_unix_seconds: i64,
-    ) {
-        self.data.undo = Some(UndoRecord {
-            made_at_unix_seconds: now_unix_seconds,
-            action: UndoAction::RestoreRules {
-                rules,
-            },
-        });
-    }
-
-    /// What:
-    ///     `plan_answer_change` prunes explained refusals and computes the reconcile plan for changed answers.
-    /// Why:
-    ///     After any answer change the Windows rules are compared again with what must exist.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// planAnswerChange(existing: FirewallRule[], now: number, boot: number): ChangeOutcome
-    /// ```
-    fn plan_answer_change(
-        &mut self,
-        existing: &[FirewallRule],
-        now_unix_seconds: i64,
-        current_boot_id: u32,
-    ) -> ChangeOutcome {
-        self.prune_explained(now_unix_seconds, current_boot_id);
-        let plan: FirewallPlan = self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
-        let reply: Reply = changed_reply(&plan);
-        return ChangeOutcome {
-            reply,
-            plan: Some(plan),
-        };
     }
 }
 

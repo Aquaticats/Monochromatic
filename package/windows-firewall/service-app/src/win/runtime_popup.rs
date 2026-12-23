@@ -29,19 +29,6 @@
 use std::path::PathBuf;
 
 /// What:
-///     `crate::popup_question::{ build_question, to_json_line }` build the one question line.
-/// Why:
-///     The window reads exactly that JSON shape from standard input.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { build_question, to_json_line } from '../popup_question';
-/// ```
-use crate::popup_question::{
-    build_question,
-    to_json_line,
-};
-/// What:
 ///     `crate::popup_session::SessionChoice` is the pure session decision.
 /// Why:
 ///     The runtime opens a window only for Eligible and watches the same session id.
@@ -52,16 +39,15 @@ use crate::popup_question::{
 /// ```
 use crate::popup_session::SessionChoice;
 /// What:
-///     `crate::popup_types::PopupFileStamp` records the asked file's size,
-///     time and signer for the second look before applying.
+///     `crate::win::acl` checks the service program folder.
 /// Why:
-///     A file that changed while the window stood applies nothing.
+///     The window starts only from a folder ordinary users cannot write to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PopupFileStamp } from '../popup_types';
+/// import * as acl from './acl';
 /// ```
-use crate::popup_types::PopupFileStamp;
+use crate::win::acl;
 /// What:
 ///     `crate::win::popup_launch::end_process_handle` ends a started child.
 /// Why:
@@ -72,19 +58,6 @@ use crate::popup_types::PopupFileStamp;
 /// import { end_process_handle } from './popup_launch';
 /// ```
 use crate::win::popup_launch::end_process_handle;
-/// What:
-///     `crate::win::popup_process::{ StartPopupRequest, start_popup_window }` start the window.
-/// Why:
-///     One call starts the window with its pipes and worker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StartPopupRequest, start_popup_window } from './popup_process';
-/// ```
-use crate::win::popup_process::{
-    StartPopupRequest,
-    start_popup_window,
-};
 /// What:
 ///     `crate::win::popup_session_windows::choose_session_from_windows` reads Windows session facts.
 /// Why:
@@ -106,28 +79,15 @@ use crate::win::popup_session_windows::choose_session_from_windows;
 /// ```
 use crate::win::runtime::Runtime;
 /// What:
-///     `crate::win::{ acl, runtime_files }` check the program folder and observe the file.
+///     `crate::win::runtime_popup_check::spawn_popup_file_check` checks the file on a worker.
 /// Why:
-///     The window starts from a safe folder and its signer comes from the service's own check.
+///     A first signature read of a large program must not block the runtime loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { acl, runtime_files } from '.';
+/// import { spawnPopupFileCheck } from './runtime_popup_check';
 /// ```
-use crate::win::{
-    acl,
-    runtime_files,
-};
-/// What:
-///     `wfwc_rule_core::WindowsPath` is the case-insensitive program path type.
-/// Why:
-///     The rechecked file stamp and question use the same path type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WindowsPath } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::WindowsPath;
+use crate::win::runtime_popup_check::spawn_popup_file_check;
 /// What:
 ///     `wfwc_windows_access::now_unix_seconds` reads the service clock.
 /// Why:
@@ -164,40 +124,6 @@ pub(crate) fn program_paths() -> Result<(PathBuf, PathBuf, PathBuf), String> {
 /// The pop-up lifecycle methods of `Runtime`.
 impl Runtime {
     /// What:
-    ///     `recheck_popup_file` reads the asked program file's path,
-    ///     size,
-    ///     time and service-checked signer now.
-    /// Why:
-    ///     The file is looked at again before an answer is applied and its signer never comes from the window.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// recheckPopupFile(path: WindowsPath): PopupFileStamp
-    /// ```
-    pub(crate) fn recheck_popup_file(
-        &mut self,
-        path: &WindowsPath,
-    ) -> Result<PopupFileStamp, String> {
-        let metadata: std::fs::Metadata = std::fs::metadata(path.as_str()).map_err(|error| {
-            return format!("cannot read the program file {}: {error}", path.as_str());
-        })?;
-        if !metadata.is_file() {
-            return Err(format!("the program {} is no longer a file", path.as_str()));
-        }
-        let real_text: String = runtime_files::real_path_text(path.as_str())?;
-        let signature = runtime_files::signer_with_cache(&mut self.core, path)?;
-        let signer: Option<String> = signature
-            .company()
-            .map(|company| return company.to_string());
-        return Ok(PopupFileStamp {
-            real_path: WindowsPath::new(real_text.as_str()),
-            size: metadata.len(),
-            modified_seconds: runtime_files::modified_seconds(&metadata),
-            signer,
-        });
-    }
-
-    /// What:
     ///     `shutdown_popups` ends any window and launcher when the service stops.
     /// Why:
     ///     No window outlives the service that asked the question.
@@ -213,6 +139,8 @@ impl Runtime {
         if let Some(launcher) = self.permission_launcher.take() {
             end_process_handle(launcher.process);
         }
+        self.pending_popup_start = None;
+        self.pending_popup_answer = None;
         let now: i64 = now_unix_seconds().unwrap_or(0);
         self.core.finish_question_without_answer(now);
     }
@@ -233,6 +161,8 @@ impl Runtime {
         if self.active_popup.is_some()
             || self.permission_launcher.is_some()
             || self.core.pending_permission.is_some()
+            || self.pending_popup_start.is_some()
+            || self.pending_popup_answer.is_some()
         {
             return;
         }
@@ -257,32 +187,7 @@ impl Runtime {
                 return;
             }
         };
-        let stamp: PopupFileStamp = match self.recheck_popup_file(&event.program) {
-            Ok(stamp) => stamp,
-            Err(message) => {
-                self.core.finish_question_without_answer(now_unix_seconds);
-                self.report_trouble("popup", Some(message.as_str()));
-                return;
-            }
-        };
-        let signer: Option<String> = stamp.signer.clone();
-        let question = match build_question(&event, signer.clone()) {
-            Ok(question) => question,
-            Err(message) => {
-                self.core.finish_question_without_answer(now_unix_seconds);
-                self.report_trouble("popup", Some(message.as_str()));
-                return;
-            }
-        };
-        let question_line: String = match to_json_line(&question) {
-            Ok(line) => line,
-            Err(message) => {
-                self.core.finish_question_without_answer(now_unix_seconds);
-                self.report_trouble("popup", Some(message.as_str()));
-                return;
-            }
-        };
-        let (folder, popup_path, _wfwc_path) = match program_paths() {
+        let (_folder, popup_path, _wfwc_path) = match program_paths() {
             Ok(paths) => paths,
             Err(message) => {
                 self.core.finish_question_without_answer(now_unix_seconds);
@@ -290,11 +195,6 @@ impl Runtime {
                 return;
             }
         };
-        if let Err(message) = acl::check_program_folder_safe(popup_path.as_path()) {
-            self.core.finish_question_without_answer(now_unix_seconds);
-            self.report_trouble("popup", Some(message.as_str()));
-            return;
-        }
         if !popup_path.is_file() {
             self.core.finish_question_without_answer(now_unix_seconds);
             let message: String = format!(
@@ -304,29 +204,17 @@ impl Runtime {
             self.report_trouble("popup", Some(message.as_str()));
             return;
         }
-        let request = StartPopupRequest {
-            number,
-            event,
-            signer,
-            stamp,
-            session_id,
-            question_line,
-            popup_path: popup_path.to_string_lossy().into_owned(),
-            working_directory: folder.to_string_lossy().into_owned(),
-            deadline_unix_seconds: now_unix_seconds
-                .saturating_add(crate::popup_flow::POPUP_WINDOW_LIMIT_SECONDS),
-        };
-        match start_popup_window(request, self.sender.clone()) {
-            Ok(active) => {
-                self.active_popup = Some(active);
-                self.report_trouble("popup", None);
-            }
-            Err(message) => {
-                self.core.finish_question_without_answer(now_unix_seconds);
-                let text: String = format!("cannot start the pop-up window: {message}");
-                self.report_trouble("popup", Some(text.as_str()));
-            }
+        if let Err(message) = acl::check_program_folder_safe(popup_path.as_path()) {
+            self.core.finish_question_without_answer(now_unix_seconds);
+            self.report_trouble("popup", Some(message.as_str()));
+            return;
         }
+        self.pending_popup_start = Some(crate::win::runtime_types::PendingPopupStart {
+            number,
+            event: event.clone(),
+            session_id,
+        });
+        spawn_popup_file_check(self, number, event.program);
     }
 
     /// What:
@@ -446,6 +334,20 @@ impl Runtime {
         };
         if launcher_stale && let Some(launcher) = self.permission_launcher.take() {
             end_process_handle(launcher.process);
+        }
+        if let Some(pending) = &self.pending_popup_start {
+            let matches: bool = self.core.open_question_number == pending.number
+                && self.core.open_question.as_ref() == Some(&pending.event);
+            if !matches {
+                self.pending_popup_start = None;
+            }
+        }
+        if let Some(pending) = &self.pending_popup_answer {
+            let matches: bool = self.core.open_question_number == pending.number
+                && self.core.open_question.as_ref() == Some(&pending.event);
+            if !matches {
+                self.pending_popup_answer = None;
+            }
         }
     }
 }

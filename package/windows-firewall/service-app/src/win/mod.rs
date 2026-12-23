@@ -291,13 +291,24 @@ mod runtime_popup_answers;
 /// What:
 ///     `mod runtime_popup_apply` declares applying a pop-up answer to state and Windows rules.
 /// Why:
-///     The runtime's pop-up path needs one checked plan, rollback and permission confirmation.
+///     The runtime's pop-up path needs one checked plan,
+///     rollback and permission confirmation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import * as runtime_popup_apply from './runtime_popup_apply';
 /// ```
 mod runtime_popup_apply;
+/// What:
+///     `mod runtime_popup_check` declares the worker that rechecks the pop-up file.
+/// Why:
+///     The worker lives in a sibling file under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_popup_check from './runtime_popup_check';
+/// ```
+mod runtime_popup_check;
 /// What:
 ///     `mod runtime_reads` declares the read-channel request handling.
 /// Why:

@@ -158,8 +158,14 @@ pub enum Request {
         /// Every property of the replacement rule.
         replacement: Box<OtherRule>,
     },
-    /// Take back the last person's change while its minute lasts.
-    Undo,
+    /// Take back the last person's change when `wfwc undo` was typed within its minute.
+    Undo {
+        /// The Unix second when the person ran `wfwc undo`;
+        /// `i64` matches the service clock.
+        asked_at_unix_seconds: i64,
+        /// The `undo_made_at_unix_seconds` of the change the person was shown.
+        seen_made_at_unix_seconds: i64,
+    },
     /// Switch recording of refused connections on.
     SwitchRecordingOn,
     /// Confirm the pending pop-up question with this number after Windows' permission window said yes.
@@ -198,7 +204,7 @@ impl Request {
                 | Request::OpenPort { .. }
                 | Request::DeleteOtherRule { .. }
                 | Request::ChangeOtherRule { .. }
-                | Request::Undo
+                | Request::Undo { .. }
                 | Request::SwitchRecordingOn
                 | Request::ConfirmPendingQuestion { .. }
         );
@@ -665,6 +671,10 @@ pub enum Reply {
         /// How many seconds remain to undo it;
         /// `u64` holds the one-minute window without a sign.
         undo_remaining_seconds: u64,
+        /// When the service recorded this change,
+        /// in Unix seconds;
+        /// `Request::Undo` names it as the change the person was shown.
+        undo_made_at_unix_seconds: i64,
         /// Blocks that win over an allow made or kept by this change.
         conflicts: Vec<RuleConflictNotice>,
     },

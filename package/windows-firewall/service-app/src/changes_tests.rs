@@ -101,6 +101,7 @@ fn put_program_answer_succeeds_and_plans_rule() {
         Reply::Changed {
             undo_remaining_seconds: 60,
             conflicts: _,
+            ..
         }
     ));
     assert_eq!(core.data.rules.len(), 1);
@@ -324,8 +325,17 @@ fn delete_answer_and_undo_restores_exact_list() {
     );
     assert!(matches!(ok.reply, Reply::Changed { .. }));
     assert!(core.data.rules.is_empty());
-    let undo: ChangeOutcome =
-        core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 130, 1);
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 120,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        130,
+        1,
+    );
     assert!(matches!(undo.reply, Reply::Undone));
     assert_eq!(core.data.rules, vec![answer]);
 }
@@ -362,27 +372,196 @@ fn change_answer_keeps_id_and_replaces() {
     assert_eq!(core.data.rules[0].action, Action::Allow);
 }
 
-/// Undo before any change says nothing to undo,
-/// and after a minute says too late.
+/// Undo before any change says nothing to undo.
 #[test]
-fn undo_missing_and_late_cases() {
+fn undo_missing_says_nothing_to_undo() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    let none: ChangeOutcome =
-        core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 100, 1);
+    let none: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 100,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
     assert!(matches!(none.reply, Reply::NothingToUndo));
+}
+
+/// Builds the undo core with one added rule and an undo record made at second 100.
+fn undo_core() -> (ServiceCore, Rule) {
+    let answer: Rule = program_answer("answer-1");
     let mut data: ServiceData = ServiceData::new();
-    data.rules.push(program_answer("answer-1"));
+    data.rules.push(answer.clone());
     data.undo = Some(crate::data::UndoRecord {
         made_at_unix_seconds: 100,
-        action: crate::data::UndoAction::RestoreRules {
-            rules: Vec::new(),
+        action: crate::data::UndoAction::RulesEdit {
+            added: Some(answer.clone()),
+            removed: Vec::new(),
         },
     });
-    let mut late_core: ServiceCore = ServiceCore::new(data);
-    let late: ChangeOutcome =
-        late_core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 161, 1);
+    return (ServiceCore::new(data), answer);
+}
+
+/// The typed moment inside the minute is accepted even after the service clock passed it.
+#[test]
+fn undo_accepts_typed_moment_inside_minute_after_permission_wait() {
+    let (mut core, _answer) = undo_core();
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 159,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        200,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Undone));
+    assert!(core.data.rules.is_empty());
+}
+
+/// The edge at exactly sixty seconds after the change is still inside the minute.
+#[test]
+fn undo_accepts_exactly_sixty_seconds_after_change() {
+    let (mut core, _answer) = undo_core();
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 160,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        160,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Undone));
+}
+
+/// A typed moment in the future is refused as too late.
+#[test]
+fn undo_refuses_typed_moment_in_future() {
+    let (mut core, _answer) = undo_core();
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 161,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        160,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::UndoTooLate));
+    assert!(core.data.undo.is_some());
+}
+
+/// A typed moment before the change is refused.
+#[test]
+fn undo_refuses_typed_moment_before_change() {
+    let (mut core, _answer) = undo_core();
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 99,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        110,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::UndoTooLate));
+    assert!(core.data.undo.is_some());
+}
+
+/// A typed moment more than sixty seconds after the change is refused,
+/// and the record is kept for a later delayed request.
+#[test]
+fn undo_refuses_typed_moment_after_minute_and_keeps_record() {
+    let (mut core, _answer) = undo_core();
+    let late: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 161,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        161,
+        1,
+    );
     assert!(matches!(late.reply, Reply::UndoTooLate));
-    assert!(late_core.data.undo.is_none());
+    assert!(core.data.undo.is_some());
+    let delayed: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 159,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        200,
+        1,
+    );
+    assert!(matches!(delayed.reply, Reply::Undone));
+}
+
+/// A typed moment older than five minutes is refused and the record is dropped only past six minutes.
+#[test]
+fn undo_refuses_typed_moment_older_than_five_minutes_and_keeps_record_until_lifetime() {
+    let (mut core, _answer) = undo_core();
+    let too_old: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 159,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        460,
+        1,
+    );
+    assert!(matches!(too_old.reply, Reply::UndoTooLate));
+    assert!(core.data.undo.is_some());
+    let after_lifetime: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 159,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        461,
+        1,
+    );
+    assert!(matches!(after_lifetime.reply, Reply::UndoTooLate));
+    assert!(core.data.undo.is_none());
+}
+
+/// A request that names another change than the last one is not as seen.
+#[test]
+fn undo_refuses_change_that_is_not_the_last_one() {
+    let (mut core, _answer) = undo_core();
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 105,
+            seen_made_at_unix_seconds: 90,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        110,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::NotAsSeen { .. }));
+    assert!(core.data.undo.is_some());
+    assert_eq!(core.data.rules.len(), 1);
 }
 
 /// Builds one other rule with all properties at simple values.
@@ -448,8 +627,17 @@ fn delete_other_rule_and_undo() {
     let plan: FirewallPlan = ok.plan.expect("a plan exists");
     assert_eq!(plan.removals, vec![plain]);
     assert!(plan.additions.is_empty());
-    let undo: ChangeOutcome =
-        core.apply_change(&Request::Undo, &ObservedTarget::Missing, None, &[], 110, 1);
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 105,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        110,
+        1,
+    );
     assert!(matches!(undo.reply, Reply::Undone));
     let undo_plan: FirewallPlan = undo.plan.expect("a plan exists");
     assert_eq!(undo_plan.additions.len(), 1);

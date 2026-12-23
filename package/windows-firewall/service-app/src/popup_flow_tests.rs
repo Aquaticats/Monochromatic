@@ -192,7 +192,10 @@ fn person_answer_applies_and_undoes() {
     let view = core.answers_view(100, 1);
     assert_eq!(view.answers[0].decided_by, DecidedBy::Person);
     let undo: ChangeOutcome = core.apply_change(
-        &Request::Undo,
+        &Request::Undo {
+            asked_at_unix_seconds: 105,
+            seen_made_at_unix_seconds: 100,
+        },
         &crate::changes_types::ObservedTarget::Missing,
         None,
         &[],
@@ -210,8 +213,9 @@ fn countdown_answer_blocks_and_keeps_persons_undo() {
     let mut data: ServiceData = ServiceData::new();
     let earlier: UndoRecord = UndoRecord {
         made_at_unix_seconds: 90,
-        action: UndoAction::RestoreRules {
-            rules: Vec::new(),
+        action: UndoAction::RulesEdit {
+            added: None,
+            removed: Vec::new(),
         },
     };
     data.undo = Some(earlier.clone());
@@ -539,4 +543,268 @@ fn seen_target_names_the_asked_file() {
         },
         Expiry::Forever,
     );
+}
+
+/// Queues one refusal of another program and returns its event and number.
+fn queued_other(
+    core: &mut ServiceCore,
+    now: i64,
+) -> (UndecidedEvent, u64) {
+    let outcome: RefusalOutcome =
+        core.record_refusal(&refused(r"C:\Apps\other.exe", 443), "2026-12-22", now, 1);
+    assert_eq!(outcome, RefusalOutcome::Queued);
+    let event: UndecidedEvent = core.question().expect("one question is open").clone();
+    return (event, core.open_question_number);
+}
+
+/// A person changes A,
+/// then the countdown blocks B,
+/// and undo takes back A only and leaves B.
+#[test]
+fn undo_of_person_answer_keeps_later_countdown_block() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let (event_a, number_a) = queued(&mut core, 100);
+    let allow_a: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"allow","duration":"forever","scope":{"kind":"program"},"answered_by":"person"}"#,
+    );
+    let _ = core.apply_popup_answer(
+        number_a,
+        &event_a,
+        &allow_a,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    let (event_b, number_b) = queued_other(&mut core, 110);
+    let block_b: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"30-seconds","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let _ = core.apply_popup_answer(
+        number_b,
+        &event_b,
+        &block_b,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        110,
+        1,
+    );
+    assert_eq!(core.data.rules.len(), 2);
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 115,
+            seen_made_at_unix_seconds: 100,
+        },
+        &crate::changes_types::ObservedTarget::Missing,
+        None,
+        &[],
+        120,
+        1,
+    );
+    assert!(matches!(undo.reply, Reply::Undone));
+    assert_eq!(core.data.rules.len(), 1);
+    assert_eq!(core.data.rules[0].id, format!("popup-{number_b}"));
+    assert_eq!(core.data.rules[0].action, Action::Block);
+    assert_eq!(
+        core.answers_view(120, 1).answers[0].decided_by,
+        DecidedBy::Countdown
+    );
+}
+
+/// The countdown's lasting block replaces an earlier answer that had an end while undo is open,
+/// and undo leaves that countdown block in place.
+#[test]
+fn countdown_block_replacement_survives_persons_undo() {
+    let earlier: Rule = Rule::new(
+        "earlier-b",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\other.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::At {
+            unix_seconds: 500,
+        },
+    );
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let (event_a, number_a) = queued(&mut core, 100);
+    let allow_a: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"allow","duration":"forever","scope":{"kind":"program"},"answered_by":"person"}"#,
+    );
+    let _ = core.apply_popup_answer(
+        number_a,
+        &event_a,
+        &allow_a,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    let (event_b, number_b) = queued_other(&mut core, 109);
+    core.data.rules.push(earlier);
+    let block_b: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"forever","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let _ = core.apply_popup_answer(
+        number_b,
+        &event_b,
+        &block_b,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        110,
+        1,
+    );
+    assert_eq!(core.data.rules.len(), 2);
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 115,
+            seen_made_at_unix_seconds: 100,
+        },
+        &crate::changes_types::ObservedTarget::Missing,
+        None,
+        &[],
+        120,
+        1,
+    );
+    assert!(matches!(undo.reply, Reply::Undone));
+    assert_eq!(core.data.rules.len(), 1);
+    assert_eq!(core.data.rules[0].id, format!("popup-{number_b}"));
+    assert_eq!(core.data.rules[0].action, Action::Block);
+    assert_eq!(core.data.rules[0].expiry, Expiry::Forever);
+}
+
+/// A countdown id disappears when its rule ends,
+/// is deleted,
+/// or is replaced by a person's answer.
+#[test]
+fn countdown_rule_ids_follow_live_rules() {
+    let mut ended: ServiceCore = ServiceCore::new(ServiceData::new());
+    let (event, number) = queued(&mut ended, 100);
+    let timed: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"30-seconds","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let _ = ended.apply_popup_answer(
+        number,
+        &event,
+        &timed,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    assert_eq!(ended.data.countdown_rule_ids.len(), 1);
+    assert!(remove_ended_rules(&mut ended, 131, 1));
+    assert!(ended.data.countdown_rule_ids.is_empty());
+
+    let mut deleted: ServiceCore = ServiceCore::new(ServiceData::new());
+    let (event_d, number_d) = queued(&mut deleted, 100);
+    let lasting: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"forever","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let _ = deleted.apply_popup_answer(
+        number_d,
+        &event_d,
+        &lasting,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    let seen_rule: Rule = deleted.data.rules[0].clone();
+    let removed: ChangeOutcome = deleted.apply_change(
+        &Request::DeleteAnswer {
+            seen: seen_rule,
+        },
+        &crate::changes_types::ObservedTarget::Missing,
+        None,
+        &[],
+        110,
+        1,
+    );
+    assert!(matches!(removed.reply, Reply::Changed { .. }));
+    assert!(deleted.data.countdown_rule_ids.is_empty());
+
+    let mut replaced: ServiceCore = ServiceCore::new(ServiceData::new());
+    let (event_r, number_r) = queued(&mut replaced, 100);
+    let countdown_rule: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"forever","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let _ = replaced.apply_popup_answer(
+        number_r,
+        &event_r,
+        &countdown_rule,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    let replacement: Rule = Rule::new(
+        "person-1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let changed: ChangeOutcome = replaced.apply_change(
+        &Request::PutAnswer {
+            seen: SeenTarget::Program {
+                path: WindowsPath::new(r"C:\Apps\ace.exe"),
+                signer: None,
+            },
+            answer: replacement,
+        },
+        &crate::changes_types::ObservedTarget::File {
+            real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            size: 10,
+            modified_seconds: 20,
+        },
+        None,
+        &[],
+        110,
+        1,
+    );
+    assert!(matches!(changed.reply, Reply::Changed { .. }));
+    assert!(replaced.data.countdown_rule_ids.is_empty());
+}
+
+/// The hidden word and exit codes of `wfwc.exe` map to answered,
+/// declined or failed.
+#[test]
+fn permission_launcher_exit_codes_map_to_answered_declined_or_failed() {
+    assert_eq!(CONFIRM_POPUP_QUESTION_FLAG, "--confirm-popup-question");
+    assert_eq!(
+        permission_launcher_end(PERMISSION_EXIT_ANSWERED),
+        PermissionLauncherEnd::Answered
+    );
+    assert_eq!(
+        permission_launcher_end(PERMISSION_EXIT_DECLINED),
+        PermissionLauncherEnd::Declined
+    );
+    assert!(matches!(
+        permission_launcher_end(PERMISSION_EXIT_FAILED),
+        PermissionLauncherEnd::Failed { .. }
+    ));
+    assert!(matches!(
+        permission_launcher_end(1),
+        PermissionLauncherEnd::Failed { .. }
+    ));
 }

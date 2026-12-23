@@ -1,9 +1,9 @@
 //! What:
 //!     Asking Windows' own permission window to decide one pop-up answer,
-//!     by starting `wfwc.exe` in the person's session with raised rights asked for and the question number only.
+//!     by starting `wfwc.exe` in the person's session with the hidden word and the question number.
 //! Why:
 //!     A click that came from remote control software is not a person's hand,
-//!     so Windows' permission window must decide before anything changes.
+//!     so `wfwc.exe` raises the permission window and confirms the question through the changing pipe.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,16 +45,6 @@ use windows::Win32::Foundation::{
     HANDLE,
 };
 /// What:
-///     `windows::Win32::System::SystemInformation::GetSystemDirectoryW` finds the system PowerShell path.
-/// Why:
-///     The launcher runs a system program by full path, never through a folder others can write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 system-directory call.
-/// ```
-use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
-/// What:
 ///     `windows::Win32::System::Threading::{ GetExitCodeProcess, WaitForSingleObject }` wait for the launcher's exit code.
 /// Why:
 ///     A closed or refused permission window ends the launcher without applying anything.
@@ -68,6 +58,21 @@ use windows::Win32::System::Threading::{
     WaitForSingleObject,
 };
 
+/// What:
+///     `crate::popup_flow::{ CONFIRM_POPUP_QUESTION_FLAG, PermissionLauncherEnd, permission_launcher_end }` name the hidden word and exit meanings.
+/// Why:
+///     The service starts `wfwc.exe` with the hidden word and turns its exit code into answer,
+///     refusal or failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CONFIRM_POPUP_QUESTION_FLAG, PermissionLauncherEnd, permission_launcher_end } from '../popup_flow';
+/// ```
+use crate::popup_flow::{
+    CONFIRM_POPUP_QUESTION_FLAG,
+    PermissionLauncherEnd,
+    permission_launcher_end,
+};
 /// What:
 ///     `crate::win::popup_launch::{ close_process_handle, duplicate_process_for_worker, start_process_in_session }`
 ///     start the launcher with an explicit handle list and clean environment.
@@ -118,7 +123,7 @@ use crate::win::runtime::{
 ///   workingDirectory: string; deadlineUnixSeconds: number };
 /// ```
 pub(crate) struct StartPermissionRequest {
-    /// The question number the command receives as its only argument.
+    /// The question number passed after the hidden word.
     pub number: u64,
     /// The session of the person who clicked in the window.
     pub session_id: u32,
@@ -131,65 +136,26 @@ pub(crate) struct StartPermissionRequest {
 }
 
 /// What:
-///     `powershell_path` returns the full path of Windows PowerShell in the system folder.
+///     `permission_command_line` builds the command line that starts `wfwc.exe` with the hidden word and number.
 /// Why:
-///     One system binary asks Windows for raised rights for `wfwc.exe` from inside the person's session.
+///     `wfwc.exe` itself raises the permission window with `ShellExecuteExW` and runas,
+///     and receives only the question number after the hidden word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function powershellPath(): string
-/// ```
-fn powershell_path() -> Result<String, String> {
-    let mut buffer: [u16; 520] = [0u16; 520];
-    // SAFETY: the buffer and its length are passed together and Windows writes within it.
-    let length: u32 = unsafe { GetSystemDirectoryW(Some(&mut buffer)) };
-    if length == 0 || length as usize >= buffer.len() {
-        return Err("cannot read the Windows system folder path".to_string());
-    }
-    let system_dir: String = String::from_utf16_lossy(&buffer[..length as usize]);
-    return Ok(format!(
-        "{}\\WindowsPowerShell\\v1.0\\powershell.exe",
-        system_dir.trim_end_matches('\\')
-    ));
-}
-
-/// What:
-///     `escape_single_quotes` doubles single quotes for a PowerShell single-quoted string.
-/// Why:
-///     The program path crosses into a PowerShell command and must not break out of its quotes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function escapeSingleQuotes(text: string): string { return text.replace(/'/g, \"''\"); }
-/// ```
-fn escape_single_quotes(text: &str) -> String {
-    return text.replace('\'', "''");
-}
-
-/// What:
-///     `permission_command_line` builds the PowerShell command that asks runas for wfwc.exe with the number only.
-/// Why:
-///     Windows' own permission window is the only decider and the command receives only the question number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function permissionCommandLine(powershell: string, wfwcPath: string, number: number): string
+/// function permissionCommandLine(wfwcPath: string, number: number): string
 /// ```
 fn permission_command_line(
-    powershell: &str,
     wfwc_path: &str,
     number: u64,
 ) -> String {
-    let escaped_path: String = escape_single_quotes(wfwc_path);
-    return format!(
-        "\"{powershell}\" -NoProfile -NonInteractive -WindowStyle Hidden -Command \"Start-Process -FilePath '{escaped_path}' -ArgumentList '{number}' -Verb RunAs -WindowStyle Hidden -Wait\""
-    );
+    return format!("\"{wfwc_path}\" {} {number}", CONFIRM_POPUP_QUESTION_FLAG);
 }
 
 /// What:
-///     `wait_for_launcher` waits for the launcher process and reports its exit code.
+///     `wait_for_launcher` waits for the launcher process and reports its exit code meaning.
 /// Why:
-///     The runtime learns that Windows' permission window was closed without an answer.
+///     Answered and declined end quietly while a real failure is reported as trouble once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,12 +175,15 @@ fn wait_for_launcher(
     let read = unsafe { GetExitCodeProcess(process, &raw mut exit_code) };
     // SAFETY: the duplicated process handle is closed once.
     let _ = unsafe { CloseHandle(process) };
-    let result: Result<(), String> = if read.is_ok() && exit_code == 0 {
-        Ok(())
+    let result: Result<(), String> = if read.is_err() {
+        Err("cannot read the permission launcher exit code".to_string())
     } else {
-        Err(format!(
-            "the permission launcher ended with exit code {exit_code}"
-        ))
+        match permission_launcher_end(exit_code) {
+            PermissionLauncherEnd::Answered | PermissionLauncherEnd::Declined => Ok(()),
+            PermissionLauncherEnd::Failed {
+                message,
+            } => Err(message),
+        }
     };
     let _ = sender.send(RuntimeEvent::PermissionFinished {
         number,
@@ -223,7 +192,7 @@ fn wait_for_launcher(
 }
 
 /// What:
-///     `start_permission_launcher` starts the one launcher that asks Windows for raised rights.
+///     `start_permission_launcher` starts `wfwc.exe` so it can raise Windows' permission window itself.
 /// Why:
 ///     The runtime calls this after a pop-up answer is marked as needing permission.
 ///
@@ -235,16 +204,17 @@ pub(crate) fn start_permission_launcher(
     request: StartPermissionRequest,
     sender: Sender<RuntimeEvent>,
 ) -> Result<PermissionLauncher, String> {
-    let powershell: String = powershell_path()?;
-    let command_line: String = permission_command_line(
-        powershell.as_str(),
-        request.wfwc_path.as_str(),
-        request.number,
-    );
+    if !std::path::Path::new(request.wfwc_path.as_str()).is_file() {
+        return Err(format!(
+            "the command program {} is missing from the service folder",
+            request.wfwc_path
+        ));
+    }
+    let command_line: String = permission_command_line(request.wfwc_path.as_str(), request.number);
     let token: HANDLE = user_primary_token(request.session_id)?;
     let created = start_process_in_session(
         token,
-        powershell.as_str(),
+        request.wfwc_path.as_str(),
         command_line.as_str(),
         request.working_directory.as_str(),
         None,
@@ -269,5 +239,6 @@ pub(crate) fn start_permission_launcher(
         number,
         process: raw_process,
         deadline_unix_seconds: request.deadline_unix_seconds,
+        session_id: request.session_id,
     });
 }

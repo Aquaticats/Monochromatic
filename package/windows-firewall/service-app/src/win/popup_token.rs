@@ -65,7 +65,8 @@ use windows::Win32::System::RemoteDesktop::WTSQueryUserToken;
 /// What:
 ///     `windows::Win32::System::SystemInformation::GetWindowsDirectoryW` reads the Windows folder path.
 /// Why:
-///     The clean environment block is built from the Windows folder, never from any user's variables.
+///     The clean environment block is built from the Windows folder,
+///     never from any user's variables.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -103,6 +103,7 @@ use crate::popup_types::PopupFileStamp;
 /// import { inheritablePipeAttributes, startProcessInSession } from './popup_launch';
 /// ```
 use crate::win::popup_launch::{
+    close_six,
     duplicate_process_for_worker,
     inheritable_pipe_attributes,
     start_process_in_session,
@@ -532,22 +533,4 @@ pub(crate) fn start_popup_window(
         process: process_info.hProcess.0 as usize,
         session_id: request.session_id,
     });
-}
-
-/// What:
-///     `close_six` closes up to six pipe handles on a failed start.
-/// Why:
-///     Every failure path leaves no pipe handle open in the service.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function closeSix(handles: HANDLE[]): void { handles.forEach(h => closeHandle(h)); }
-/// ```
-fn close_six(handles: [HANDLE; 6]) {
-    for handle in handles {
-        if !handle.0.is_null() {
-            // SAFETY: each handle came from CreatePipe above and is closed once.
-            let _ = unsafe { CloseHandle(handle) };
-        }
-    }
 }

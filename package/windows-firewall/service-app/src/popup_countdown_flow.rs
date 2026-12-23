@@ -148,13 +148,14 @@ impl ServiceCore {
             self.data.countdown_rule_ids.push(rule.id.clone());
         }
         let _ = put_answer(&mut self.data.rules, rule);
+        self.prune_countdown_rule_ids();
         self.open_question = None;
         self.open_question_number = 0;
         self.pending_permission = None;
         self.prune_explained(now_unix_seconds, current_boot_id);
         let plan: crate::reconcile::FirewallPlan =
             self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
-        let mut reply: Reply = changed_reply(&plan);
+        let mut reply: Reply = changed_reply(&plan, now_unix_seconds);
         // `match` patches the countdown reply to say no undo is offered for it.
         if let Reply::Changed {
             undo_remaining_seconds,

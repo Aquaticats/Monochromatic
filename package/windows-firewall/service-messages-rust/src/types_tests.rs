@@ -14,7 +14,13 @@ fn request_channel_classification_keeps_confirmation_on_the_changing_pipe() {
         }
         .is_changing()
     );
-    assert!(Request::Undo.is_changing());
+    assert!(
+        Request::Undo {
+            asked_at_unix_seconds: 100,
+            seen_made_at_unix_seconds: 90
+        }
+        .is_changing()
+    );
     assert!(Request::SwitchRecordingOn.is_changing());
     assert!(!Request::ReadState.is_changing());
     assert!(!Request::ReadStopped.is_changing());

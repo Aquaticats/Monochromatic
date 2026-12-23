@@ -100,7 +100,8 @@ use crate::popup_session::{
 /// What:
 ///     `SECURITY_BUILTIN_DOMAIN_RID` is the built-in domain RID in the Administrators SID.
 /// Why:
-///     The Administrators group SID is S-1-5-32-544, built from this and DOMAIN_ALIAS_RID_ADMINS.
+///     The Administrators group SID is S-1-5-32-544,
+///     built from this and DOMAIN_ALIAS_RID_ADMINS.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,8 +254,9 @@ fn token_groups_include_administrators(
     if needed == 0 {
         return false;
     }
-    let mut buffer: Vec<u8> = vec![0u8; needed as usize];
-    // SAFETY: the buffer has the size Windows asked for and the token is open.
+    let words: usize = (needed as usize).div_ceil(std::mem::size_of::<usize>());
+    let mut buffer: Vec<usize> = vec![0usize; words.max(1)];
+    // SAFETY: the pointer-aligned buffer has the byte size Windows asked for and the token is open.
     if unsafe {
         GetTokenInformation(
             token,
@@ -268,7 +270,7 @@ fn token_groups_include_administrators(
     {
         return false;
     }
-    // SAFETY: Windows filled the buffer with a TOKEN_GROUPS header and its entries.
+    // SAFETY: Windows filled the pointer-aligned buffer with a TOKEN_GROUPS header and its entries.
     let groups: &TOKEN_GROUPS = unsafe { &*buffer.as_ptr().cast::<TOKEN_GROUPS>() };
     // SAFETY: the entries live in the same buffer and number GroupCount.
     let entries =

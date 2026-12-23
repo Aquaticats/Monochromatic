@@ -45,13 +45,16 @@ use wfwc_service_messages::{
 /// What:
 ///     `changed_reply` builds the changed reply carrying every conflict the plan reported.
 /// Why:
-///     A command can show the person that a block wins over an allow.
+///     A command can show the person that a block wins over an allow and name the change undo saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function changedReply(plan: FirewallPlan): Reply
+/// function changedReply(plan: FirewallPlan, made_at_unix_seconds: number): Reply
 /// ```
-pub(crate) fn changed_reply(plan: &FirewallPlan) -> Reply {
+pub(crate) fn changed_reply(
+    plan: &FirewallPlan,
+    made_at_unix_seconds: i64,
+) -> Reply {
     let conflicts: Vec<RuleConflictNotice> = plan
         .conflicts
         .iter()
@@ -65,6 +68,7 @@ pub(crate) fn changed_reply(plan: &FirewallPlan) -> Reply {
         .collect();
     return Reply::Changed {
         undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
+        undo_made_at_unix_seconds: made_at_unix_seconds,
         conflicts,
     };
 }

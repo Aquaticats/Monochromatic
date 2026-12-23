@@ -57,6 +57,16 @@ pub mod change_reply;
 /// ```
 pub mod changes;
 /// What:
+///     `mod changes_answers` declares the answer-change undo record and plan methods.
+/// Why:
+///     These methods live beside the changing module under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as changes_answers from './changes_answers.ts';
+/// ```
+mod changes_answers;
+/// What:
 ///     `mod changes_other` declares the other-rule and undo changing methods.
 /// Why:
 ///     These methods live beside the changing module under the repository line limit.
