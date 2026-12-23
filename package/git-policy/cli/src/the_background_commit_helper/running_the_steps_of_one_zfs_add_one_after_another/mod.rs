@@ -77,6 +77,8 @@
 //!   slot and record.
 //! - `add_proof_fresh_clone_cleanup.rs`:
 //!   setting up the private recovery slot.
+//! - `add_proof_fresh_clone_cleanup_outcome.rs`:
+//!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
 //! - `add_proof_fresh_clone.rs`:
 //!   proving only the add's own changes touched the clone.
 //! - `unfinished_add_rollback_tree.rs`:
@@ -212,6 +214,9 @@ pub(crate) mod add_proof_recovery_slot_cleanup;
 
 /// Setting up and removing the recovery's new clone.
 pub(crate) mod add_proof_fresh_clone_cleanup;
+
+/// Clearing what a comparison left before the kept-tree shortcut and naming both answers.
+pub(crate) mod add_proof_fresh_clone_cleanup_outcome;
 
 /// Proving only the add's own changes touched the clone.
 pub(crate) mod add_proof_fresh_clone;
