@@ -32,7 +32,18 @@ import {
 } from 'node:fs';
 import { join, } from 'node:path';
 
-import { diskWeightArguments, } from '../../../container-limit/core/src/index.ts';
+/**
+ The shared lowest disk weight of `package/container-limit/core`, loaded at run time because this package's TypeScript
+ project holds only its own files (its `rootDir` is the package directory), as `build-gate-image.ts` loads its bounds.
+ */
+const { diskWeightArguments, } = await import(
+  new URL(
+    '../../../container-limit/core/src/index.ts',
+    import.meta.url,
+  ).href,
+) as {
+  readonly diskWeightArguments: () => readonly string[];
+};
 
 //region Where the build and the guest copies live
 

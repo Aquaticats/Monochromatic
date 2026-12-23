@@ -28,7 +28,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { diskWeightArguments, } from '../../../container-limit/core/src/index.ts';
 import {
   cargoNextestOnPath,
   sha256OfFile,
@@ -48,6 +47,19 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+
+/**
+ The shared lowest disk weight of `package/container-limit/core`, loaded at run time because this package's TypeScript
+ project holds only its own files (its `rootDir` is the package directory), as `build-gate-image.ts` loads its bounds.
+ */
+const { diskWeightArguments, } = await import(
+  new URL(
+    '../../../container-limit/core/src/index.ts',
+    import.meta.url,
+  ).href,
+) as {
+  readonly diskWeightArguments: () => readonly string[];
+};
 
 //region The check's own folder and stand-ins
 
@@ -183,7 +195,9 @@ hold({
 hold({
   claim: 'the container takes the shared lowest disk weight in both of its forms',
   holds: diskWeightArguments()
-    .every((option: string,): boolean => containerArguments.includes(option,)),
+    .every(function isAmongTheArguments(option: string,): boolean {
+      return containerArguments.includes(option,);
+    },),
 },);
 const prebuiltRunner = zfsAddTestsNextestRunCommand({},);
 const prebuiltRunnerWithFilter = zfsAddTestsNextestRunCommand({ filterset: 'test(zfs_add_guest::)', },);
