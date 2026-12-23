@@ -1247,7 +1247,7 @@ await describe({
             expect(rustText,).toContain('https://example.invalid/node.tar.gz',);
             expect(rustText,).toContain('https://example.invalid/pnpm.tar.gz',);
             expect(rustText,).toContain('--profile minimal --component \'clippy\' --component \'rustfmt\'',);
-            expect(rustText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends',);
+            expect(rustText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends --no-upgrade install g++ gcc libc6-dev make python3',);
             expect(rustText,).toContain('https://example.invalid/linter.tar.gz',);
             expect(rustText,).not.toContain('pnpm install --frozen-lockfile',);
             expect(rustText,).toContain('https://example.invalid/pants',);
@@ -1265,7 +1265,10 @@ await describe({
               needsWorkspace: true,
               pins,
             },).join('\n',);
-            expect(jsText,).not.toContain('apt-get',);
+            // The lockfile names a package that builds a C++ addon while it is installed.
+            expect(jsText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends --no-upgrade install g++ gcc libc6-dev make python3',);
+            for (const program of ['cc', 'c++', 'make', 'python3',])
+              expect(jsText,).toContain(`! command -v ${program} >/dev/null 2>&1`,);
             expect(jsText,).toContain('pnpm install --frozen-lockfile',);
             expect(jsText,).toContain('prepared-workspace',);
           },
@@ -1316,6 +1319,7 @@ await describe({
             },).join('\n',);
             expect(withoutAndroid,).not.toContain('https://example.invalid/android-commandlinetools.zip',);
             expect(withoutAndroid,).not.toContain('https://example.invalid/java.tar.gz',);
+            expect(withoutAndroid,).not.toContain('apt-get',);
           },
         },),
         it({
