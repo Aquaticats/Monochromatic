@@ -130,11 +130,16 @@ fn set_levels<'local, 'a>(
     let mut paths: Vec<String> = Vec::new();
     let mut gains: Vec<f32> = Vec::new();
     let mut kinds: Vec<u8> = Vec::new();
+    let mut peaks: Vec<f32> = Vec::new();
     for (path, level) in levels {
+        peaks.push(level.map_or(f32::NAN, |found| return found.measured_peak));
         paths.push(String::from_utf8_lossy(path).into_owned());
         gains.push(level.map_or(f32::NAN, |found| return found.gain));
         kinds.push(level.map_or(0, |found| return kind_code(found.kind)));
     }
+    let peak_array = env.new_float_array(peaks.len())?;
+    peak_array.set_region(env, 0, &peaks)?;
+    env.set_field(object, jni_str!("peaks"), jni_sig!("[F"), JValue::Object(&peak_array))?;
     return set_level_arrays(env, object, &paths, &gains, &kinds);
 }
 
@@ -240,6 +245,17 @@ pub(crate) fn event_result_object<'local>(
                 &object,
                 report.levels.iter().map(|(path, level)| return (path, Some(*level))),
             )?;
+            env.set_field(&object, jni_str!("looked"), jni_sig!("Z"), JValue::Bool(report.looked))?;
+            set_strings(
+                env,
+                &object,
+                jni_str!("lengthPaths"),
+                &texts(report.lengths.iter().map(|(path, _)| return path)),
+            )?;
+            let seconds: Vec<f64> = report.lengths.iter().map(|(_, length)| return *length).collect();
+            let length_array = env.new_double_array(seconds.len())?;
+            length_array.set_region(env, 0, &seconds)?;
+            env.set_field(&object, jni_str!("lengths"), jni_sig!("[D"), JValue::Object(&length_array))?;
             set_strings(env, &object, jni_str!("changedPaths"), &texts(report.changed.iter()))?;
             set_strings(env, &object, jni_str!("keptPaths"), &texts(report.kept.iter()))?;
             env.set_field(

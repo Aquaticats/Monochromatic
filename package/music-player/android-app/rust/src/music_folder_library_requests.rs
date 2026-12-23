@@ -48,6 +48,7 @@ use crate::music_folder_library_events::{
 use crate::music_folder_library_worker_views::{
     open_summary,
     opened_fact_paths,
+    opened_lengths,
     opened_levels,
 };
 /// Path translation between the opened folder and the folder holding the cache.
@@ -166,7 +167,9 @@ impl Session {
                     look,
                     day,
                 } => {
-                    let report: Report = self.look(&look, day);
+                    // What:     `mut` lets the next line change one field.
+                    let mut report: Report = self.look(&look, day);
+                    report.looked = true;
                     events.push(Event::Reported(report));
                 }
                 Request::Record(measured) => self.record(measured),
@@ -344,6 +347,8 @@ impl Session {
             written,
             problem,
             kept,
+            looked: false,
+            lengths: opened_lengths(&self.prefix, &self.library),
         };
     }
 }

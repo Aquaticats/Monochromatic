@@ -207,7 +207,7 @@ pub(crate) fn content_id_from_fd(
 ///   } catch (e) { log.warn(e); return [TrackProvenance.unknown(), null]; }
 /// }
 /// ```
-fn probe_inputs_from_fd(
+pub(crate) fn probe_inputs_from_fd(
     fd: RawFd,
     size: u64,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
