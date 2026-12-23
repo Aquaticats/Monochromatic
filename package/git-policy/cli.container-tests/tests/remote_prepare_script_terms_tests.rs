@@ -16,6 +16,7 @@ use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     GATE_END_MARK,
     LAUNCHER_PATH_NODE_SCRIPT,
+    RENTED_CHECK_CRATE_MANIFESTS,
     STAMP_FILTER,
     line_as_the_account,
 };
@@ -344,4 +345,39 @@ fn containerfile_states_the_pid_namespace_controls_ran_elsewhere() {
         settings_file: "s",
     });
     assert!(text.contains("CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1"));
+}
+
+/// Both scripts download every crate the checks need before the first check starts.
+///
+/// The checks run Cargo offline,
+/// so a fresh machine without those crates fails them all.
+/// The crates are read from the package's own `test.unit` target,
+/// so a crate added there and not to the list fails here.
+#[test]
+fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
+    let build: String = fs::read_to_string(repository_root().join("package/git-policy/cli/BUILD")).expect("BUILD reads");
+    let target: &str = build
+        .split("\n)\n")
+        .find(|block| return block.contains("name=\"test.unit\""))
+        .expect("the package has the target test.unit");
+    let mut wanted: Vec<String> = target
+        .split("\"//package/git-policy/")
+        .skip(1)
+        .filter_map(|rest| return rest.split_once(":test\"").map(|(name, _)| return name))
+        .map(|name| return format!("package/git-policy/{name}/Cargo.toml"))
+        .collect();
+    assert!(!wanted.is_empty(), "test.unit names the crates it tests: {target}");
+    wanted.push(String::from("package/git-policy/cli/Cargo.toml"));
+    wanted.sort();
+    let mut listed: Vec<String> = RENTED_CHECK_CRATE_MANIFESTS.iter().map(|path| return (*path).to_owned()).collect();
+    listed.sort();
+    assert_eq!(listed, wanted);
+    for script in [gate_script_of("subject.tar.gz", 60, None), checks_script_of("subject.tar.gz", 60, None)] {
+        let first_check: usize = script.find("( set -o pipefail").expect("the script starts a check");
+        for manifest in RENTED_CHECK_CRATE_MANIFESTS {
+            let line: String = line_as_the_account(&format!("cargo fetch --locked --manifest-path {manifest}"));
+            let at: usize = script.find(line.as_str()).unwrap_or_else(|| panic!("no download of {manifest}: {script}"));
+            assert!(at < first_check, "{manifest} is downloaded before the first check starts");
+        }
+    }
 }

@@ -96,6 +96,10 @@ the expected scripts in `gateScriptCases` lost the `lint.oxlint` subshell line,
 and the expected scripts in `checksScriptCases` lost that line and its `CHECKS-END: lint.oxlint` grep.
 The remaining `test.unit` and `lint.types` lines are unchanged.
 
+On the same day the first run on a rented machine showed that the Rust checks need crates the machine did not hold.
+Both kinds of expected script got four `cargo fetch` lines after the launcher build,
+put in by a script over the parsed JSON.
+
 ## Normalizations and limits
 
 - Disposable case and log folders are recorded as `<case>`;

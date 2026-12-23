@@ -91,6 +91,10 @@ the expected gate scripts and checks scripts lost their third check's subshell l
 and the checks scripts lost the matching `CHECKS-END: lint.oxlint` grep.
 The remaining `test.unit` and `lint.types` text is unchanged.
 
+On the same day the first run on a rented machine showed that the Rust checks need crates the machine did not hold.
+The expected gate scripts and checks scripts got four `cargo fetch` lines after the launcher build,
+put in by a script over the parsed JSON.
+
 ## Rust binding
 
 The production binding lives in

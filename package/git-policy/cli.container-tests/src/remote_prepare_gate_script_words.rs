@@ -117,6 +117,25 @@ pub const RENTED_GATE_CHECK_TASKS: [&str; 2] = [
 ];
 
 /// What:
+///  `RENTED_CHECK_CRATE_MANIFESTS` are the manifests whose locked crates the checks need.
+/// Why:
+///  The checks run Cargo offline,
+///  so a fresh machine has to hold every crate those manifests lock before the first check starts.
+///  `lint.types` checks the wrapper itself,
+///  and `test.unit` runs the tests of the other crates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RENTED_CHECK_CRATE_MANIFESTS = ['package/git-policy/cli/Cargo.toml', 'package/git-policy/cli.container-tests/Cargo.toml'];
+/// ```
+pub const RENTED_CHECK_CRATE_MANIFESTS: [&str; 4] = [
+    "package/git-policy/cli/Cargo.toml",
+    "package/git-policy/cli.container-tests/Cargo.toml",
+    "package/git-policy/cli.e2e/Cargo.toml",
+    "package/git-policy/cli.mutation/Cargo.toml",
+];
+
+/// What:
 ///  `CHECK_TASK_PACKAGE_PREFIX` is the package prefix the mark drops.
 /// Why:
 ///  A mark names the check by its task name without the package prefix.
