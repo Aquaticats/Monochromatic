@@ -2378,7 +2378,8 @@ and each fact below removed its own share of them:
   mounts it at `RENTED_BTRFS_ROOT` with `user_subvol_rm_allowed`,
   and the action exports `CLI_GIT_TEST_ROOT` to it.
   The rented gate's suite container bind-mounts that folder as its `CLI_GIT_TEST_ROOT` too,
-  so its btrfs controls run on the same real btrfs filesystem.
+  and names the same folder in `CLI_GIT_REAL_BTRFS_ROOT`,
+  so its btrfs and real-subvolume controls run on the same real btrfs filesystem.
   Without that mount option,
   ten controls answered EPERM to a subvolume destroy.
 - **the user namespace Ubuntu's AppArmor withholds.**
@@ -2452,8 +2453,11 @@ The real-subvolume arm of issue 6420's controls asks for its own root,
 named in `CLI_GIT_REAL_BTRFS_ROOT`,
 and not for `CLI_GIT_TEST_ROOT`,
 because the fixture-root variable is set on every run,
-the container gate's tmpfs included,
+the workstation gate's tmpfs included,
 so only a second variable can say "this run has a real subvolume".
+The rented gate's suite container sets both variables to the same bind-mounted btrfs folder,
+so those controls run there too;
+the workstation gate sets only `CLI_GIT_TEST_ROOT`.
 A call that names a directory on btrfs runs those controls for real:
 
 ```sh
@@ -3196,8 +3200,9 @@ with `crun: open io.weight for writing: No such file or directory`.
   so a control on a fixture root without btrfs prints its `BTRFS CONTROL NOT RUN` line.
   On a rented machine the suite container bind-mounts the btrfs folder the preparation mounted at
   `RENTED_BTRFS_ROOT` as its `CLI_GIT_TEST_ROOT`
+  and sets `CLI_GIT_REAL_BTRFS_ROOT` to the same folder
   (`fixture_root_arguments` in `package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`),
-  so the btrfs controls run on a real btrfs filesystem there;
+  so the btrfs and real-subvolume controls run on a real btrfs filesystem there;
   where the machine has no btrfs folder the verdict names the count of controls that did not run and is not green
   unless every skip is the acknowledged control that needs a non-btrfs filesystem.
   The workstation gate keeps the tmpfs fixture root the image's acknowledgements describe.
