@@ -156,10 +156,10 @@ fn the_mount_step_files_the_request_before_the_intent_and_removes_it_once_answer
 ///  The mount step checks the slot folder before it writes the request or asks for the mount.
 /// Why:
 ///  An explicit add at a slot a person wrote into after a restart would otherwise mount
-///  the clone over those entries, which the recovery's own mount path refuses.
+///  the clone over those entries (the recovery's own mount path refuses the same).
 ///  The step opens the kernel's device,
 ///  so the order is read from the source,
-///  as the request-filing control above does.
+///  as `the_mount_step_files_the_request_before_the_intent_and_removes_it_once_answered` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
