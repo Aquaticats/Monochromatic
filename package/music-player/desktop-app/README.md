@@ -1107,8 +1107,10 @@ numbers,
 Reset and Back,
 and focus draws the player's focus ring and changes nothing else (D117).
 A screen reader hears "Smaller Track titles" and "Larger Track titles" on the buttons,
-and on the number, whose role is a spinbox,
-a name and value such as "Track titles, 14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+and on the number,
+whose role is a spinbox,
+a name and value such as "Track titles,
+14 pixels" with the value "14 pixels" and the 10 to 32 limits.
 The four sizes are four flat keys of the session file (`text_size_pane_title_px`,
 `text_size_group_heading_px`,
 `text_size_folder_name_px` and `text_size_track_title_px`).

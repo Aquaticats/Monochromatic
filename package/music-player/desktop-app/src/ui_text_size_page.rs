@@ -1,17 +1,24 @@
 //! Opening and closing the Text size page and applying typed sizes.
 //!
 //! What:
-//! `open_text_size_page`, `close_text_size_page`, `back`,
+//! `open_text_size_page`,
+//! `close_text_size_page`,
+//! `back`,
 //! `wire_callbacks` and the typed-size handler
-//! move between the Settings list, the Text size page and the player,
+//! move between the Settings list,
+//! the Text size page and the player,
 //! and apply a typed whole number through the same save as the buttons.
 //! Why:
-//! the page follows Licenses (D110, D146):
-//! wide, its content sits in the right pane beside the list and the row is selected;
-//! narrow, it is a full page with Back.
+//! the page follows Licenses (D110,
+//! D146):
+//! wide,
+//! its content sits in the right pane beside the list and the row is selected;
+//! narrow,
+//! it is a full page with Back.
 //! Split from `src/ui_text_size.rs` so each file stays within the line budget.
 
-/// Imports the size limits, the text element and the sizes type.
+/// Imports the size limits,
+/// the text element and the sizes type.
 use music_player::text_size::TextElement;
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
@@ -31,8 +38,10 @@ use crate::ui_screen_view::Route;
 /// `open_text_size_page` opens the Text size route and clears the focus of the removed editor field.
 /// Why:
 /// the Text size row of Settings opens the page in both forms;
-/// wide, the list stays mounted with the row selected,
-/// narrow, the page fills the window with Back.
+/// wide,
+/// the list stays mounted with the row selected,
+/// narrow,
+/// the page fills the window with Back.
 pub(crate) fn open_text_size_page(window: &AppWindow) {
     if read_screen().route == Route::TextSize {
         return;
@@ -63,8 +72,10 @@ pub(crate) fn open_text_size_page(window: &AppWindow) {
 /// What:
 /// `back` is the Back target and Escape on the Text size page.
 /// Why:
-/// wide, Back closes Settings as Licenses does;
-/// narrow, Back returns to the Settings list with the Text size row focused.
+/// wide,
+/// Back closes Settings as Licenses does;
+/// narrow,
+/// Back returns to the Settings list with the Text size row focused.
 pub(crate) fn back(window: &AppWindow) {
     close_text_size_page(window);
 }
@@ -94,7 +105,8 @@ pub(crate) fn close_text_size_page(window: &AppWindow) {
 }
 
 /// What:
-/// `wire_callbacks` registers the Text size row, the page's Back and the typed-size callback.
+/// `wire_callbacks` registers the Text size row,
+/// the page's Back and the typed-size callback.
 /// Why:
 /// split from the app's start so the window tests register the same callbacks.
 pub(crate) fn wire_callbacks(app: &AppWindow) {

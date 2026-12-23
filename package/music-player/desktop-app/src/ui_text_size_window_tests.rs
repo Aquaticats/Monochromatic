@@ -1,12 +1,18 @@
-//! Tests of the Text size page and its typed numbers (D145, D146):
+//! Tests of the Text size page and its typed numbers (D145,
+//! D146):
 //! the row opens a page beside the Settings list when wide and with a Back control when narrow,
 //! and each value can be jumped over with the minus and plus buttons or typed in.
 //! What:
-//! the tests drive the real window through its accessible elements, its focus labels and its key events,
-//! then read the sizes, the save records and the element boxes back.
+//! the tests drive the real window through its accessible elements,
+//! its focus labels and its key events,
+//! then read the sizes,
+//! the save records and the element boxes back.
 //! Why:
-//! the behaviour is what a user meets: a click or Tab starts typing, Enter or leaving applies,
-//! Escape restores the old number, and the page keeps the same shape at every size.
+//! the behaviour is what a user meets:
+//! a click or Tab starts typing,
+//! Enter or leaving applies,
+//! Escape restores the old number,
+//! and the page keeps the same shape at every size.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -197,7 +203,8 @@ fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
 }
 
 /// What:
-/// `elements` lists the elements with a qualified id, in tree order.
+/// `elements` lists the elements with a qualified id,
+/// in tree order.
 /// Why:
 /// layout tests find repeated rows and controls by id.
 fn elements(
@@ -216,9 +223,11 @@ fn sizes() -> TextSizes {
 }
 
 /// What:
-/// `global_sizes` reads the four sizes the `TextSize` global holds, in pixels.
+/// `global_sizes` reads the four sizes the `TextSize` global holds,
+/// in pixels.
 /// Why:
-/// the markup starts from its own defaults, and the live window must show the state in the global.
+/// the markup starts from its own defaults,
+/// and the live window must show the state in the global.
 fn global_sizes(app: &AppWindow) -> [f32; 4] {
     let global = app.global::<TextSize>();
     return [
@@ -545,7 +554,8 @@ fn selecting_a_template_row_while_the_text_size_page_is_open_returns_to_its_edit
 }
 
 /// What:
-/// `clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_applies` checks click, replacement and Enter.
+/// `clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_applies` checks click,
+/// replacement and Enter.
 /// Why:
 /// D145 says a click starts typing with the old number selected and Enter applies the typed number.
 #[test]
@@ -571,7 +581,8 @@ fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_appli
 /// What:
 /// `tab_to_the_number_starts_typing_and_enter_on_a_number_starts_typing_too` checks Tab and Enter opening the field.
 /// Why:
-/// D145 names click, Tab and Enter as ways to start typing;
+/// D145 names click,
+/// Tab and Enter as ways to start typing;
 /// Tab moves onto another row and Enter starts on the currently focused number.
 #[test]
 fn tab_to_the_number_starts_typing_and_enter_on_a_number_starts_typing_too() {
@@ -615,7 +626,8 @@ fn leaving_the_field_applies_the_typed_number() {
 /// `escape_puts_the_old_number_back_and_keeps_the_page_open` checks Escape while typing.
 /// Why:
 /// D145 says Escape restores the old number,
-/// and the page stays open; a second Escape then leaves the page as usual.
+/// and the page stays open;
+/// a second Escape then leaves the page as usual.
 #[test]
 fn escape_puts_the_old_number_back_and_keeps_the_page_open() {
     let app = page_at(WIDE_WIDTH);
@@ -760,7 +772,8 @@ fn typing_does_not_fire_player_shortcuts() {
 /// What:
 /// `the_focused_number_announces_its_name_and_value` checks the accessible name and value.
 /// Why:
-/// D145 requires the keyboard holder to read like "Track titles, 14 pixels" with the value;
+/// D145 requires the keyboard holder to read like "Track titles,
+/// 14 pixels" with the value;
 /// the page opens with the first number focused.
 #[test]
 fn the_focused_number_announces_its_name_and_value() {
@@ -943,7 +956,8 @@ fn each_button_moves_only_its_own_element() {
 /// What:
 /// `every_text_size_target_is_at_least_48_by_48_px_in_both_forms` checks target sizes in wide and narrow windows.
 /// Why:
-/// D145 requires every minus, plus and number target to be at least 48 by 48 px,
+/// D145 requires every minus,
+/// plus and number target to be at least 48 by 48 px,
 /// and the narrowest window has the least room for them.
 #[test]
 fn every_text_size_target_is_at_least_48_by_48_px_in_both_forms() {
@@ -985,8 +999,10 @@ fn every_text_size_target_is_at_least_48_by_48_px_in_both_forms() {
 /// What:
 /// `the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size` checks the fixed row geometry.
 /// Why:
-/// D145 requires no layout jumps: the row width is fixed however many digits the number has and at every allowed
-/// size, and the four rows line up.
+/// D145 requires no layout jumps:
+/// the row width is fixed however many digits the number has and at every allowed
+/// size,
+/// and the four rows line up.
 #[test]
 fn the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size() {
     for width in [360.0, WIDE_WIDTH] {
