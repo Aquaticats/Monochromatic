@@ -47,6 +47,15 @@ fn request_for_row(
         Scope::SettingsField => (KeyRoute::Settings, FocusZone::TextField, false, false),
         Scope::EditorPage => (KeyRoute::EditorPage, FocusZone::TextField, false, false),
         Scope::LicensesPage => (KeyRoute::Licenses, FocusZone::Button, false, false),
+        Scope::TextSizePage => (KeyRoute::TextSize, FocusZone::Button, false, false),
+        // What:     Memory rows are pressed on the Memory page with a button focused.
+        // Why:      Every table row must classify on the page and zone its scope names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Scope.MemoryPage => [KeyRoute.Memory, FocusZone.Button, false, false],
+        // ```
+        Scope::MemoryPage => (KeyRoute::Memory, FocusZone::Button, false, false),
     };
     return ShortcutRequest {
         platform,

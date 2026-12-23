@@ -66,6 +66,18 @@ use crate::command::Update;
 /// ```
 use crate::controller::Controller;
 /// What:
+///      `use crate::decode::AudioSpec` brings the record of a stream's rate,
+/// channel count and duration.
+/// Why:
+///      `seek` names the audible track's format in both the staged and plain paths so the
+/// output and clock use the same rate and channels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AudioSpec } from "./decode";
+/// ```
+use crate::decode::AudioSpec;
+/// What:
 ///      `use crate::playback::{...}` brings the display-name extraction and the per-sample gain stage.
 /// Why:
 ///      Every sample pushed through the output is gained and clamped there,
@@ -178,76 +190,204 @@ impl Controller {
         &mut self,
         secs: f64,
     ) {
-        // What:     `if self.staged.is_some() && !self.return_to_audible_track() { return; }`. When the next track
-        //           was opened early, switch the decoder back to the track the listener still hears.
-        // Why:      The seek bar belongs to the audible track; seeking the staged one would play the wrong file.
+        // What:     `let spec: AudioSpec = if self.staged.is_some() { ... } else { ... };`
+        //           picks the stream format while seeking and returns the level to what was heard:
+        //           in the staged case it reopens and seeks the audible track before committing the
+        //           switch back; in the plain case it seeks the current decoder.
+        // Why:      The seek bar belongs to the audible track,
+        //           and a failed seek must leave the old audio and every controller field unchanged.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.staged && !this.returnToAudibleTrack()) return;
+        // let spec: AudioSpec;
+        // if (this.staged) { /* reopen audible track, seek it, commit, rewind old tail */ spec = oldSpec; }
+        // else { spec = this.spec; seek source; rewind ring + pending; }
         // ```
-        if self.staged.is_some() && !self.return_to_audible_track() {
-            return;
-        }
-        // What:     `let spec = match self.spec { Some(s) => s, None => return };`. Copy the
-        //           format out, or do nothing if no track is loaded.
-        // Why:      Need the rate to recompute the frame position.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const spec = this.spec; if (!spec) return;
-        // ```
-        let spec = match self.spec {
-            // What:     `Some(s) => s`. Copy the spec (`AudioSpec` is `Copy`).
-            // Why:      No borrow held.
+        let spec: AudioSpec = if self.staged.is_some() {
+            // What:     `let Some(path) = self.queue.current_path().cloned() else { return; };`
+            //           copies the audible track's path out of the queue, or stops when none is selected.
+            // Why:      The staged next track is not what the seek bar names, so it is the audible file that is reopened.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // spec = this.spec;
+            // const path = this.queue.currentPath(); if (!path) return;
             // ```
-            Some(s) => s,
-            // What:     `None => return`. Nothing loaded.
-            // Why:      Ignore the seek.
+            let Some(path) = self.queue.current_path().cloned() else {
+                return;
+            };
+            // What:     `let mut source = match crate::decode::open(&path) { ... };` opens the audible
+            //           track again into a fresh decoder, or logs and returns on failure.
+            // Why:      The current decoder is the staged next track; the audible one needs its own decoder
+            //           to seek before anything in the controller changes.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return;
+            // let source; try { source = open(path); } catch (e) { warn(e); return; }
             // ```
-            None => return,
-        };
-
-        // What:     `if let Some(source) = self.source.as_mut() { ... } else { return; }`.
-        //           `.as_mut()` borrows the optional source mutably; seek the decoder, or
-        //           bail if there is no source.
-        // Why:      The decoder must reposition.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!this.source) return; this.source.seek(secs);
-        // ```
-        if let Some(source) = self.source.as_mut() {
-            // What:     `if let Err(e) = source.seek(secs) { eprintln!(...); return; }`.
-            //           Attempt the seek; on the error variant, log and abort.
-            // Why:      A failed seek should not corrupt position state.
+            let mut source = match crate::decode::open(&path) {
+                // What:     `Ok(source) => source` hands the freshly opened decoder out.
+                // Why:      It becomes the controller's source only after the seek succeeds.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // source = opened;
+                // ```
+                Ok(source) => source,
+                // What:     `Err(e) => { tracing::warn!(...); return; }` logs the reopen failure and
+                //           leaves the staged state and the old audio untouched.
+                // Why:      A failed seek that leaves the old audio playing changes nothing.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // catch (e) { logger.warn(e); return; }
+                // ```
+                Err(e) => {
+                    tracing::warn!(path = %path.display(), error = %e, "cannot reopen the audible track to seek in it");
+                    return;
+                }
+            };
+            // What:     `if let Err(e) = source.seek(secs) { tracing::warn!(...); return; }` seeks the
+            //           reopened audible decoder, aborting with nothing changed if it refuses.
+            // Why:      The old audio is still queued in the ring when the seek fails,
+            //           so source, gain, staging, pending and clock must all stay as they were.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { source.seek(secs); } catch (e) { console.error(e); return; }
+            // try { source.seek(secs); } catch (e) { logger.warn(e); return; }
             // ```
             if let Err(e) = source.seek(secs) {
                 tracing::warn!(error = %e, "seek failed");
                 return;
             }
-        } else {
-            // What:     `return;`. No source -> nothing to seek.
-            // Why:      Guard.
+            // What:     `let Some(staged) = self.staged.take() else { return; };` removes the staged track
+            //           after the reopen and seek succeeded.
+            // Why:      Only now is the controller committed to returning to the audible track.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return;
+            // const staged = this.staged; this.staged = null; if (!staged) return;
             // ```
-            return;
-        }
+            let Some(staged) = self.staged.take() else {
+                return;
+            };
+            tracing::info!(path = %path.display(), "seek while the next track was staged; back to the audible track");
+            // What:     `let previous_spec = staged.previous_spec;` copies the audible track's format
+            //           before the staged record is consumed by the commit.
+            // Why:      The reconfigure and clock restart below need that format after the commit.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const previousSpec = staged.previousSpec;
+            // ```
+            let previous_spec = staged.previous_spec;
+            // What:     `self.install_audible_after_staging(staged, source);` restores the audible
+            //           track's saved gain change, rewound by its unheard queued tail, and its decoder.
+            // Why:      The old track's level must continue from the last old frame heard,
+            //           not from its decoded end and not from the next track's frames.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.installAudibleAfterStaging(staged, source);
+            // ```
+            self.install_audible_after_staging(staged, source);
+            // What:     `previous_spec` is the matched expression value of this branch.
+            // Why:      The format to reconfigure from belongs to the audible track restored above.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // spec = previousSpec;
+            // ```
+            previous_spec
+        } else {
+            // What:     `let spec = match self.spec { Some(s) => s, None => return };`. Copy the
+            //           format out, or do nothing if no track is loaded.
+            // Why:      Need the rate to recompute the frame position.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const spec = this.spec; if (!spec) return;
+            // ```
+            let spec = match self.spec {
+                // What:     `Some(s) => s`. Copy the spec (`AudioSpec` is `Copy`).
+                // Why:      No borrow held.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // spec = this.spec;
+                // ```
+                Some(s) => s,
+                // What:     `None => return`. Nothing loaded.
+                // Why:      Ignore the seek.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return;
+                // ```
+                None => return,
+            };
+
+            // What:     `if let Some(source) = self.source.as_mut() { ... } else { return; }`.
+            //           `.as_mut()` borrows the optional source mutably; seek the decoder, or
+            //           bail if there is no source.
+            // Why:      The decoder must reposition.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!this.source) return; this.source.seek(secs);
+            // ```
+            if let Some(source) = self.source.as_mut() {
+                // What:     `if let Err(e) = source.seek(secs) { eprintln!(...); return; }`.
+                //           Attempt the seek; on the error variant, log and abort.
+                // Why:      A failed seek leaves the old audio playing and must not corrupt
+                //           position, ring, pending or gain state.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // try { source.seek(secs); } catch (e) { console.error(e); return; }
+                // ```
+                if let Err(e) = source.seek(secs) {
+                    tracing::warn!(error = %e, "seek failed");
+                    return;
+                }
+            } else {
+                // What:     `return;`. No source -> nothing to seek.
+                // Why:      Guard.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return;
+                // ```
+                return;
+            }
+            // What:     `let unheard_frames = self.unheard_frames_for_current_track();` counts the
+            //           frames in the ring plus the carryover chunk that were decoded and not heard.
+            // Why:      The successful seek discards both buffers, so the gain change goes back by
+            //           those frames to continue from the last frame the output took.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const unheardFrames = this.unheardFramesForCurrentTrack();
+            // ```
+            let unheard_frames = self.unheard_frames_for_current_track();
+            // What:     `self.gain_change.rewind_frames(unheard_frames);` moves the level back along
+            //           its change by those unheard frames.
+            // Why:      Without it the level goes on from decoded audio the listener never heard,
+            //           causing a jump when the ring was thrown away.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.gainChange.rewindFrames(unheardFrames);
+            // ```
+            self.gain_change.rewind_frames(unheard_frames);
+            // What:     `spec` is the matched expression value of this branch.
+            // Why:      The current track's format drives the reconfigure and clock restart below.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // spec = spec;
+            // ```
+            spec
+        };
 
         // What:     `if let Some(output) = self.output.as_mut() { ... }`. Rebuild the stream
         //           at the SAME format to flush stale buffered audio.
@@ -488,26 +628,24 @@ impl Controller {
             return true;
         }
 
-        // What:     `let gain = self.volume * self.track_gain;`. Combine the user volume with
-        //           the track's true-peak normalization gain.
-        // Why:      One scalar applied per sample below.
+        // What:     Apply the track gain and the user's volume through the late-gain movement.
+        // Why:      A measured gain that arrives during the track moves the level by at most 1 dB per second,
+        //           while the user's volume stays immediate.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const gain = this.volume * this.trackGain;
+        // this.gainChange.process(chunk, this.volume);
         // ```
-        let gain = self.volume * self.track_gain;
-        // What:     `for sample in chunk.iter_mut() { *sample = process_sample(*sample, gain); }`.
-        //           Run every sample through the output stage in place. `iter_mut` yields
-        //           `&mut f32`; the right `*sample` reads, the left `*sample =` writes back.
-        // Why:      Apply gain + clamp in one tested place.
+        self.gain_change.process(&mut chunk, self.volume);
+        // What:     Run every sample through the output stage's clamp with unit gain.
+        // Why:      The hard clamp against measurement error and overshoot stays in one tested place.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (let i = 0; i < chunk.length; i++) chunk[i] = processSample(chunk[i], gain);
+        // for (let i = 0; i < chunk.length; i++) chunk[i] = processSample(chunk[i], 1.0);
         // ```
         for sample in chunk.iter_mut() {
-            *sample = process_sample(*sample, gain);
+            *sample = process_sample(*sample, 1.0);
         }
 
         // What:     `let pushed = if let Some(producer) = self.producer.as_mut() { producer.push_slice(&chunk) } else { 0 };`.

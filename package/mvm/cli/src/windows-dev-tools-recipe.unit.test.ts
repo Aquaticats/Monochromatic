@@ -27,6 +27,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home
 
 /**
@@ -43,6 +45,11 @@ process.env.XDG_CACHE_HOME = join(
   'cache',
 );
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   GIT_WINDOWS_RELEASE,
   GIT_WINDOWS_SHA256,
@@ -68,7 +75,7 @@ const {
   windowsDevToolsPinsOf,
   windowsDevToolsRecipeOf,
   windowsDevToolsScriptTemplateOf,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 //endregion Disposable home
 

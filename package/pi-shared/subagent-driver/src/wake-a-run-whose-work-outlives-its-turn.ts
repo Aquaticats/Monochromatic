@@ -17,7 +17,6 @@
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { entriesOrNothingIn, } from './newest-finished-run-of-a-name.ts';
-import { writtenWordsIn, } from './parse-worktree-launcher-options.ts';
 import { PROCESS_ENDED_CODES, } from './process-ended-codes.ts';
 import {
   READS_OF_A_PROCESS_FOLDER,
@@ -106,58 +105,6 @@ const REVIEW_STARTS: readonly string[] = [
 const AUDIT_STARTS: readonly string[] = [
   'kimi-audit-',
 ];
-
-/**
- The options a wake replaces: the prompt its agent reads, the session it continues, and the number of the folder it writes. A
- resumed run that kept a folder number would write into the folder of the run before it, over the summary that run left there.
- */
-const REPLACED_BY_A_WAKE: readonly string[] = [
-  'prompt',
-  'session',
-  'run',
-];
-
-/**
- Reads the words a launcher is run again with to resume a run's session.
-
- The prompt and the session are replaced, and the run's folder number is dropped so the resumed run writes a folder of its own and
- never writes over the summary the first run wrote. Every other option is carried with the value the launcher read from it: the
- words are built from what the launcher's own command line parser understood, so an option written attached, detached, twice, or
- after the others reaches the resumed run the same way, and only the three options named above are left out.
-
- @param commandLine - the launcher's own words
-
- @param wakePrompt - the note's file, which replaces the run's first prompt
-
- @param sessionFile - the session file the resumed run continues
-
- @returns the words for the resumed launch
-
- @throws WorktreeLauncherOptionsError when a word is no option this launcher reads, or an option it reads has no value
-
- @example
- ```ts
- const words = wakeResumeWordsOf({ commandLine: ['--name=a', '--prompt=/runs/a-prompt.md'], wakePrompt: '/runs/a-1/wake-prompt.md', sessionFile: '/sessions/a.jsonl', },);
- ```
- */
-export function wakeResumeWordsOf({
-  commandLine,
-  wakePrompt,
-  sessionFile,
-}: {
-  readonly commandLine: readonly string[];
-  readonly wakePrompt: string;
-  readonly sessionFile: string;
-},): readonly string[] {
-  return [
-    ...writtenWordsIn({
-      commandLine,
-      leavingOut: REPLACED_BY_A_WAKE,
-    },),
-    `--prompt=${wakePrompt}`,
-    `--session=${sessionFile}`,
-  ];
-}
 
 /**
  Reads the grace this step gets: the shipped one, or the one the environment names for a test.

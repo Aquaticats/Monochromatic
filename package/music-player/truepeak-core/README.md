@@ -68,6 +68,12 @@ and three quarters between samples,
 and tracks the largest magnitude.
 The same meter drives both full scans and window probes,
 which is what makes their peaks comparable.
+It is an estimate:
+for a 997 Hz tone clipped to a square it gives +1.14 dBTP where ffmpeg's `ebur128` reads +3.0,
+so such a track is turned down by about 1.9 dB too little
+(measured on invented tones on 2026-12-23;
+no music was found where it matters,
+and none was searched).
 
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,
@@ -87,6 +93,26 @@ so playback cannot overflow the converter.
    `probe_estimated_peak`,
    `CEILING`:
    the gain and dB helpers.
+- `LateGainChange`,
+   `MAX_LEVEL_CHANGE_DB_PER_SECOND`:
+   the caller-owned state that moves a playing track's gain to a late measured gain by at most one decibel per second of played sound,
+   sample frame by sample frame,
+   with every channel of a frame sharing the gain,
+   a new track starting at once instead of moving,
+   and a separate user volume applied without the rate limit.
+   It advances only by the frames it is given,
+   uses one precomputed factor per target and sample rate with no allocation,
+   lock or logging in the audio callback,
+   and costs one multiplication per sample once settled.
+   `rewind_frames` goes back along the change by a frame count for decoded audio a seek discards,
+   also from a settled target,
+   and never before the change's start or a new track's start.
+   A zero,
+   negative or non-finite starting gain falls back to `CEILING` and such a late target is ignored;
+   a gain above one clamps to `1.0`;
+   a zero sample rate applies the target at once;
+   a zero channel count leaves the samples and level untouched;
+   trailing samples shorter than one frame stay untouched.
 - `window_frame_starts`,
    `WindowPlacement`:
    even window placement across a long track,
@@ -121,7 +147,13 @@ so playback cannot overflow the converter.
    the encrypted peak cache,
   page and record operations,
   content IDs from small header and tail reads,
-  and the shared keystore answer.
+  the shared keystore answer,
+  and `PrivacyCacheLibrary::set_cap(cap, transient)` to change the open library's cap and transient budget.
+  `cache_budget` gives `automatic_cap` for this device,
+  `chosen_cap` for a whole-MB choice from one MB upward (not limited to `CAP_MAX`;
+   MB means 1 << 20 bytes),
+  and `largest_chosen_cap`,
+   the device's total memory or the fallback memory.
   The cache public modules (`cache_derive`,
   `cache_budget`,
   `cache_record`,
@@ -131,7 +163,29 @@ so playback cannot overflow the converter.
   `cache_flow`,
   `cache_library`,
   `cache_keystore_notices`,
-  `cache_keystore_retry`) are also exported behind `service`.
+  `cache_keystore_retry`,
+  `gains_of_tracks_held_in_memory`) are also exported behind `service`.
+- `GainsOfTracksHeldInMemory`,
+   `GainsOfTracksReader`,
+   `TrackGainKey`,
+   `track_gain_key`,
+   `TRACK_GAIN_KEY_DOMAIN_TAG`
+  (behind the `service` feature):
+   the in-memory table of measured track gains both apps read at a track start,
+   its lock-free reader handle,
+   and the eight-byte key derived from a track's path or address.
+   One cache-actor writer publishes immutable snapshots of fixed-size sorted gain parts through `arc-swap`;
+   any number of threads read without a lock or a message to the writer.
+   The table holds only a key and a four-byte gain per track,
+   puts the entries of tracks that can start next ahead of others when its share of the cache cap fills,
+   writes one measurement by copying only the affected part and the part-pointer list,
+   and writes a slice of measurements with `record_batch` by merging them into the sorted parts once and publishing one snapshot.
+   `set_budget` changes the open table's byte budget:
+   a lower budget evicts entries of tracks that cannot start next first in one snapshot,
+   a higher one evicts nothing,
+   and `entry_capacity` on the writer and on `GainsOfTracksReader` reports the capacity carried by the current snapshot.
+   At the bound a non-startable batch stops adding when the table is full instead of churning other non-startable entries,
+   while a startable key in a batch still replaces a non-startable entry.
 - `KeystoreNoticeDecider`,
    `KeystoreNoticeEvent`,
    `KeystoreScreenRows`,
@@ -233,12 +287,60 @@ Both apps read pages through `PrivacyCacheLibrary::clusters`,
 `lookup_with_fit`,
 and `lookup_page`.
 `set_read_size` caps one prefetch read and starts at `PRIVACY_CACHE_DEFAULT_READ_SIZE` (512 KiB).
+`set_cap(cap, transient)` changes an open library's cap and transient budget at once,
+re-splits each retained generation with the existing generation shares,
+reworks the budget movement preload made between the stores,
+evicts oldest-used chunks on a lower cap,
+keeps them on a higher cap,
+and saves unsaved records that exceed their new share.
 `prefetch_page` and `lookup_with_fit` report whether a page fits one read,
 which supports page-at-a-time reads and read-ahead while scrolling.
 `relock` updates time and Opus locks for a unit after lookups.
 `seal_session_selected`,
 `open_session_selected`,
 and `opaque_ref` derive sealed session or plain-state references under the working secret.
+
+## Table of gains in memory
+
+The in-memory table is `GainsOfTracksHeldInMemory` in `src/gains_of_tracks_held_in_memory.rs`,
+behind `service`.
+The cache actor is its only writer;
+it publishes a new snapshot through `arc-swap` on every measurement,
+replacement,
+removal,
+and clear.
+Each snapshot holds fixed-size sorted parts of twelve-byte entries (an eight-byte key and a four-byte `f32` gain),
+and a write copies only the part it touches plus the part-pointer list,
+not the whole table.
+`record_batch` takes many `(key, gain)` pairs in input order,
+keeps the last gain of a repeated key,
+merges their insertions,
+replacements,
+and removals into the sorted parts once,
+and publishes one snapshot for the whole batch.
+At the bound a non-startable batch stops adding when the table is full instead of evicting other non-startable entries,
+while a startable key in a batch still replaces a non-startable entry.
+A release-build fill of one million keys hashed from distinct track paths in slices of 1024 keys took 1245 ms on 2026-12-22
+(`gains_of_tracks_held_in_memory::tests::measure_filling_a_million_keys_in_slices_of_1024`,
+run with `cargo nextest run --release --all-features --run-ignored only`).
+`GainsOfTracksReader` handles read a gain on any thread without a lock or a message to the actor,
+returning the gain or not known;
+not known is the absence of a key,
+never a sentinel gain.
+The key comes from `track_gain_key` over the track's path or address with a domain tag.
+
+`cache_budget::split` gives the table one eighth of the cache cap as its `gain_table` share,
+counted inside the existing cap beside the chunk caches,
+locks,
+sort floor,
+and unsaved buffers.
+At the maximum cap that share holds a million tracks at the reserved 13 bytes per track,
+rounded up from the measured 12.081 bytes per track of a built 4,500-track table.
+The writer marks the keys of tracks that can start next (the saved track,
+the folder being played,
+the open page,
+visible search results) with `set_startable_keys`;
+at the entry bound entries of tracks outside that set leave first.
 
 ## Policy identity
 

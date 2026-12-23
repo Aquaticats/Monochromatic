@@ -31,6 +31,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 
 //region Disposable home and stand-ins
@@ -67,6 +69,11 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   join(import.meta.dirname, 'fixture.fake-virsh.ts',),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   devToolsPlainFallbackLine,
   devToolsReleaseDiffLineOf,
@@ -75,7 +82,7 @@ const {
   ensureTemplate,
   IMAGES,
   readDevToolsTemplateReleases,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Registry entry for the Ubuntu image with dev tools, pointed at the fixture

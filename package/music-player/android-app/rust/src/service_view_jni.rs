@@ -122,6 +122,8 @@ struct ReadViewBody<'a, 'local> {
     mtimes: &'a JLongArray<'local>,
     /// Content URIs per file.
     uris: &'a JObjectArray<'local, JString<'local>>,
+    /// Page identity per file.
+    pages: &'a JObjectArray<'local, JString<'local>>,
     /// Kotlin descriptor opener object.
     opener: &'a JObject<'local>,
 }
@@ -139,6 +141,7 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
         let count = self.folders.len(env)?;
         if self.names.len(env)? != count
             || self.uris.len(env)? != count
+            || self.pages.len(env)? != count
             || self.sizes.len(env)? != count
             || self.mtimes.len(env)? != count
         {
@@ -150,10 +153,12 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
         self.mtimes.get_region(env, 0, &mut mtime_values)?;
         let mut listed = Vec::with_capacity(count);
         let mut uris = Vec::with_capacity(count);
+        let mut pages = Vec::with_capacity(count);
         for index in 0..count {
             let folder = read_string_element(env, self.folders, index)?;
             let name = read_string_element(env, self.names, index)?;
             let uri = read_string_element(env, self.uris, index)?;
+            let page = read_string_element(env, self.pages, index)?;
             let folders = if folder.is_empty() {
                 Vec::new()
             } else {
@@ -167,6 +172,7 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
                 btime_ns: None,
             });
             uris.push(uri);
+            pages.push(page);
         }
         let opener = if self.opener.is_null() {
             None
@@ -182,6 +188,7 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
             unit,
             listed,
             uris,
+            pages,
             opener,
         }));
     }
@@ -199,6 +206,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReg
     sizes: JLongArray<'local>,
     mtimes: JLongArray<'local>,
     uris: JObjectArray<'local, JString<'local>>,
+    pages: JObjectArray<'local, JString<'local>>,
     opener: JObject<'local>,
 ) -> jboolean {
     let Some(service) = service_ref(handle) else {
@@ -211,6 +219,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReg
         sizes: &sizes,
         mtimes: &mtimes,
         uris: &uris,
+        pages: &pages,
         opener: &opener,
     };
     let Some(Some(payload)) = run_with_env(&mut env, "nativeRegisterView", body) else {

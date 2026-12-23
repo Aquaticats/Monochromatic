@@ -10,8 +10,8 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
+    GainsOfTracksHeldInMemory,
     PrivacyCacheLibrary,
-    cache_budget,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
 use crate::peakcache_events::KeystoreNoticeSink;
@@ -36,10 +36,12 @@ use super::{
 };
 
 /// Open the encrypted cache library at `root`.
-fn open_library(
+pub(super) fn open_library(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
     identity: CacheIdentity,
+    cap: usize,
+    transient: usize,
 ) -> Option<PrivacyCacheLibrary> {
     let Some(cache_dir) = root else {
         tracing::debug!("no cache root; running degraded (no persistence)");
@@ -48,7 +50,6 @@ fn open_library(
     if cleanup_legacy && let Some(parent) = cache_dir.parent() {
         crate::peakcache::cleanup_legacy_plain_caches(parent);
     }
-    let (cap, transient) = cache_budget::current();
     match PrivacyCacheLibrary::open(&cache_dir, identity, cap, transient) {
         Ok(mut lib) => {
             // What:     Set the single-read page prefetch cap to the documented 512 KiB once for the opened library.
@@ -77,18 +78,23 @@ pub(super) fn run(
     retry_clock: RetryClock,
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
+    gains: GainsOfTracksHeldInMemory,
+    cap: usize,
+    transient: usize,
 ) {
     let identity = crate::peakcache::cache_identity();
-    let library = open_library(root, cleanup_legacy, identity);
+    let library = open_library(root, cleanup_legacy, identity, cap, transient);
     let degraded = library.is_none();
-    let wake = WakeSender::from_shared(&shared);
+    let wake_sender = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
         library,
         keystore_source,
         keystore_is_test,
         retry_clock,
         events,
-        wake,
+        wake_sender,
+        gains,
+        cap,
     );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
@@ -100,13 +106,19 @@ pub(super) fn run(
             save_deadline,
             retry_deadline,
             actor.read_ahead_wants_work(),
+            actor.gain_fill_wants_work(),
+            actor.preload_wants_work(),
         ) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.get_path(&path));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::KnownPaths {
                     paths,
@@ -133,11 +145,31 @@ pub(super) fn run(
                 Read::RefreshListings {
                     paths,
                 } => actor.refresh_listings(&paths),
+                Read::SetStartableTracks {
+                    current,
+                    page_anchor,
+                    visible,
+                } => actor.set_startable_tracks(current, page_anchor, visible),
+                Read::SetMemoryCap {
+                    cap: chosen_cap,
+                    transient: chosen_transient,
+                } => actor.set_memory_cap(chosen_cap, chosen_transient),
                 Read::LookupPage {
                     paths,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.lookup_page(&paths, true));
+                    // What:     Unpark the waiting controller thread after the answer is in its channel.
+                    // Why:      The controller loop picks the answer up on its next pass instead of parking until its fallback timeout.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (wake) wake.postWakeUp();
+                    // ```
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 #[cfg(test)]
                 Read::SetReadAheadPaused {
@@ -165,6 +197,23 @@ pub(super) fn run(
                     reply,
                 } => {
                     actor.flush();
+                    let _ = reply.send(());
+                }
+                #[cfg(test)]
+                Read::HoldActorForTest {
+                    entered,
+                    release,
+                } => {
+                    let _ = entered.send(());
+                    let _ = release.recv();
+                }
+                #[cfg(test)]
+                Read::SeedGainForTest {
+                    path,
+                    gain,
+                    reply,
+                } => {
+                    actor.record_measured_gain(&path, gain);
                     let _ = reply.send(());
                 }
                 Read::SealSelected {
@@ -210,6 +259,8 @@ pub(super) fn run(
             NextWork::ReadAhead => {
                 let _ = actor.run_read_ahead_step();
             }
+            NextWork::GainFill => actor.run_gain_fill_slice(),
+            NextWork::Preload => actor.run_gain_preload(),
             NextWork::WriteBatch(batch) => actor.put_batch(batch),
             #[cfg(test)]
             NextWork::FlushBarrier {

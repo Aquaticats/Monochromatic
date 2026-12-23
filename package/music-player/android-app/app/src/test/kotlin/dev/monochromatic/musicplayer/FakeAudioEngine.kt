@@ -56,6 +56,9 @@ class FakeAudioEngine : AudioEngine {
     /** Number of engine load calls observed by controller tests. */
     var loadCount: Int = 0
 
+    /** Gain the saved session sealed with the last loaded track, or null for an ordinary load. */
+    var lastSavedGain: Float? = null
+
     // What:     `var lastVolume: Float = 1.0f` declares a public, reassignable `Float` (32-bit
     //           float; the `f` suffix makes `1.0f` a `Float`, not the 64-bit `Double` `1.0`),
     //           initialised to full gain.
@@ -131,20 +134,23 @@ class FakeAudioEngine : AudioEngine {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // load(uri: string, play: boolean): void { this.loadedUri = uri; this.playWhenReadyValue = play; }
+    // load(uri: string, play: boolean, savedSessionGain: number | null = null): void {
+    //   this.loadedUri = uri; this.playWhenReadyValue = play;
+    // }
     // ```
-    override fun load(uri: String, play: Boolean) {
-        // What:     `loadedUri = uri` records the loaded URI; `playWhenReadyValue = play` records
-        //           whether it was cued playing or paused.
+    override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
+        // What:     `loadedUri = uri`, `playWhenReadyValue = play`, and `lastSavedGain = savedSessionGain` record the
+        //           load's URI, whether it was cued playing or paused, and its saved-session gain.
         // Why:      So tests can assert what the controller cued.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.loadedUri = uri; this.playWhenReadyValue = play;
+        // this.loadedUri = uri; this.playWhenReadyValue = play; this.lastSavedGain = savedSessionGain;
         // ```
         loadedUri = uri
         loadCount += 1
         playWhenReadyValue = play
+        lastSavedGain = savedSessionGain
     }
 
     // What:     `override fun play() { playWhenReadyValue = true }` provides `play`.

@@ -74,10 +74,13 @@ import android.util.Log
 // ```
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
+import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_MIN_MB
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TemplateResult
 import dev.monochromatic.musicplayer.core.TemplateTrack
 import dev.monochromatic.musicplayer.core.TrackFields
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
+import dev.monochromatic.musicplayer.core.clampTrackLevelMemoryLimitMb
 import dev.monochromatic.musicplayer.core.evaluateTemplate
 import dev.monochromatic.musicplayer.core.parseTemplate
 import java.util.concurrent.ConcurrentHashMap
@@ -171,6 +174,18 @@ object SessionStore {
     /** Whether to use the opposite of the current system theme. */
     private const val KEY_INVERT_THEME: String = "invert_theme"
 
+    // What:     `private const val KEY_TRACK_LEVEL_MEMORY_LIMIT: String = "track_level_memory_limit"` names the
+    //           preference key that holds a chosen memory limit.
+    // Why:      D144 stores the setting in this preference file, and an absent key means Automatic, so a fresh
+    //           install and a reset both need no stored marker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_TRACK_LEVEL_MEMORY_LIMIT = "track_level_memory_limit";
+    // ```
+    /** Preference key of the chosen memory limit for track levels, absent while Automatic holds. */
+    private const val KEY_TRACK_LEVEL_MEMORY_LIMIT: String = "track_level_memory_limit"
+
     // What:     `private val TEMPLATE_VALIDATION_TRACKS` are the stand-in tracks plus one track with no values.
     // Why:      A stored template must apply to a track whose duration and peak are unknown, which is every row
     //           before analysis, so the blank track is checked alongside the samples.
@@ -209,8 +224,13 @@ object SessionStore {
     fun hasStoredSealedSelection(context: Context): Boolean =
         prefs(context).contains(KEY_SELECTED_SEALED)
 
-    /** Restores a session and atomically upgrades former playback settings. */
-    fun load(context: Context): Session {
+    /**
+     * Reads the session's plain values and the sealed selected-track bytes without opening them, so a locked cache
+     * keeps its saved selection apart from "nothing saved".
+     *
+     * @param context any context of this app
+     */
+    fun read(context: Context): StoredSessionRead {
         /** Preferences handle reused for all reads and any migration write. */
         val preferences: SharedPreferences = prefs(context)
         /** Current-format text, or null when this store still uses the old schema. */
@@ -239,60 +259,378 @@ object SessionStore {
         }
         /** Base64 sealed selected-track text, or null when the store holds no sealed selection. */
         val sealedText: String? = preferences.getString(KEY_SELECTED_SEALED, null)
-        /** Selected track and display path, either from the sealed text or from the legacy keys. */
-        val unsealedPair: Pair<String?, String?> = if (sealedText != null) {
-            try {
-                /** Sealed selected-track bytes decoded from Base64. */
-                val sealedBytes = android.util.Base64.decode(sealedText, android.util.Base64.NO_WRAP)
-                /** Plain UTF-8 selected-track bytes after unsealing, or null when they cannot be opened. */
-                val plainBytes = openBytes(context, sealedBytes)
-                if (plainBytes != null) {
-                    /** Selected URI and display path split on the first newline. */
-                    val parts = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
-                    parts.getOrNull(0)?.takeIf { it.isNotEmpty() } to parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
-                } else {
-                    null to null
-                }
-            } catch (_: Exception) {
-                null to null
-            }
+        // What:     `val sealedBytes: ByteArray?` decodes the sealed selection bytes without opening them.
+        // Why:      opening needs the cache secret, which may still be locked when the library loads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const sealedBytes = sealedText === null ? null : base64Decode(sealedText);
+        // ```
+        /** Sealed selected-track bytes decoded from Base64, or null when the store holds no sealed selection. */
+        val sealedBytes: ByteArray? = if (sealedText == null) {
+            null
         } else {
-            preferences.getString(KEY_SELECTED, null) to preferences.getString(KEY_SELECTED_DISPLAY, null)
+            try {
+                android.util.Base64.decode(sealedText, android.util.Base64.NO_WRAP)
+            } catch (_: IllegalArgumentException) {
+                ByteArray(0)
+            }
         }
-        return Session(
-            selected = unsealedPair.first,
-            selectedDisplay = unsealedPair.second,
+        // What:     `val legacyPair` reads the legacy plaintext selection only when no sealed text exists.
+        // Why:      a sealed selection stays unread until an unlocked cache opens it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const legacyPair = sealedText === null
+        //   ? [prefs.getString("selected", null), prefs.getString("selected_display", null)]
+        //   : [null, null];
+        // ```
+        /** Legacy plaintext selected track and display path, or two nulls when sealed bytes exist or none is set. */
+        val legacyPair: Pair<String?, String?> = if (sealedText == null) {
+            preferences.getString(KEY_SELECTED, null) to preferences.getString(KEY_SELECTED_DISPLAY, null)
+        } else {
+            null to null
+        }
+        // What:     Build the plain session and keep the sealed bytes beside it.
+        // Why:      the settings, position and volume apply at once while the selection opens off the main thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { session: new Session(legacyPair, position, volume, mode), sealedSelection: sealedBytes };
+        // ```
+        /** Plain session values with the legacy selection, or null selection when sealed bytes exist. */
+        val session: Session = Session(
+            selected = legacyPair.first,
+            selectedDisplay = legacyPair.second,
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
             volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
+        )
+        return StoredSessionRead(session = session, sealedSelection = sealedBytes)
+    }
+
+    /**
+     * Restores a session synchronously and atomically upgrades former playback settings; a sealed selection tries the
+     * injected byte opener at once, which host tests stub.
+     *
+     * @param context any context of this app
+     */
+    fun load(context: Context): Session {
+        /** Plain session values and the sealed selection bytes read from the store. */
+        val stored: StoredSessionRead = read(context)
+        /** Sealed selected-track bytes, or null when the store holds none. */
+        val sealed: ByteArray = stored.sealedSelection ?: return stored.session
+        // What:     `val opened: ByteArray? = try { openBytes(context, sealed) } catch ...` opens the sealed bytes now.
+        // Why:      a synchronous caller expects the selected track beside the plain values.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const opened = try { openBytes(context, sealed) } catch { null };
+        // return withOpenedSelection(stored.session, opened);
+        // ```
+        /** Plain UTF-8 selected-track bytes after unsealing, or null when they cannot be opened. */
+        val opened: ByteArray? = try {
+            openBytes(context, sealed)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        return withOpenedSelection(session = stored.session, opened = opened)
+    }
+
+    // What:     `internal data class OpenedSelection` holds the three values one sealed selection carries: the
+    //           selected track's URI, its display path, and the gain the track is known to have.
+    // Why:      One value keeps the parser's three answers together, and the gain stays nullable so a session saved
+    //           by an older version (or an unmeasured track) opens with none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type OpenedSelection = {
+    //   selected: string | null;
+    //   selectedDisplay: string | null;
+    //   selectedGain: number | null;
+    // };
+    // ```
+    /** One sealed selection's decoded values: the URI, the display path, and the optional known gain. */
+    internal data class OpenedSelection(
+        /** Selected track URI, or null when the sealed bytes held none. */
+        val selected: String?,
+        /** Selected track display path, or null when the sealed bytes held none. */
+        val selectedDisplay: String?,
+        /** Gain sealed with the track's address, or null when the store saved none. */
+        val selectedGain: Float?,
+    )
+
+    // What:     `private const val GAIN_LINE_PREFIX` is the marker of the sealed payload's optional third line, which
+    //           carries the gain as its raw 32-bit pattern in decimal.
+    // Why:      A marker keeps the gain line apart from an older payload's two lines and lets a malformed line read
+    //           as "no gain" without losing the track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const GAIN_LINE_PREFIX = "gain=";
+    // ```
+    /** Marker of the sealed payload's optional third line, which holds the gain's raw bits in decimal. */
+    private const val GAIN_LINE_PREFIX: String = "gain="
+
+    // What:     `internal fun selectionPayload(selected, selectedDisplay, selectedGain)` builds the plain text the
+    //           sealing hook encrypts: the URI, a newline, the display path, and when the track has a known gain a
+    //           third line holding its raw bits as `gain=<bits>`.
+    // Why:      Nothing about the track stands in plain text in the preferences, and an unknown gain writes no third
+    //           line so an unmeasured track saves none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function selectionPayload(selected, selectedDisplay, selectedGain): string {
+    //   const base = `${selected ?? ""}\n${selectedDisplay ?? ""}`;
+    //   if (selected === null || selectedGain === null) return base;
+    //   return `${base}\ngain=${floatToRawBits(selectedGain)}`;
+    // }
+    // ```
+    /**
+     * Returns the plain text sealed under the selected-track record.
+     *
+     * @param selected selected track URI, or null when nothing is selected
+     * @param selectedDisplay display path the library showed for the selected track, or null
+     * @param selectedGain gain the track is known to have, or null to write none
+     */
+    internal fun selectionPayload(
+        selected: String?,
+        selectedDisplay: String?,
+        selectedGain: Float?,
+    ): String {
+        // What:     `val base: String = "${...}\n${...}"` joins the URI and display path with one newline, the
+        //           same first two lines older stores hold.
+        // Why:      The format stays readable by an older parser's first two fields.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const base = `${selected ?? ""}\n${selectedDisplay ?? ""}`;
+        // ```
+        /** URI and display path as the first two newline-separated lines. */
+        val base: String = "${selected.orEmpty()}\n${selectedDisplay.orEmpty()}"
+        // What:     `if (selected == null || selectedGain == null) return base` omits the gain line when no track is
+        //           selected or no gain is known.
+        // Why:      An unmeasured track started at the ceiling must not save that ceiling as a measurement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (selected === null || selectedGain === null) return base;
+        // ```
+        if (selected == null || selectedGain == null) {
+            return base
+        }
+        // What:     `selectedGain.toRawBits()` reads the `Float`'s 32 IEEE-754 bits as an `Int`; the `toString()`
+        //           writes them in decimal after `gain=`.
+        // Why:      Raw bits round-trip the exact gain without decimal rounding.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `${base}\ngain=${floatToRawBits(selectedGain)}`;
+        // ```
+        return "$base\n$GAIN_LINE_PREFIX${selectedGain.toRawBits()}"
+    }
+
+    // What:     `private fun parseSelectionGain(line)` turns the optional third payload line back into a gain, or
+    //           null when the line is absent, lacks the marker, is not a decimal integer, or is not a usable gain.
+    // Why:      An older session has two lines and must still open, and a damaged gain line must leave the track
+    //           without a gain instead of refusing the whole selection.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function parseSelectionGain(line: string | null): number | null {
+    //   if (line === null || !line.startsWith("gain=")) return null;
+    //   const bits = Number.parseInt(line.slice(5), 10);
+    //   if (Number.isNaN(bits)) return null;
+    //   const gain = intBitsToFloat(bits);
+    //   if (Number.isNaN(gain) || gain <= 0 || gain > 1) return null;
+    //   return gain;
+    // }
+    // ```
+    /** Returns the usable gain on a sealed payload's optional third [line], or null when none is usable. */
+    private fun parseSelectionGain(line: String?): Float? {
+        // What:     `if (line == null || !line.startsWith(GAIN_LINE_PREFIX)) return null` treats a missing or
+        //           unrecognized line as no saved gain.
+        // Why:      A payload from an older version literally has only two lines and must open without a gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (line === null || !line.startsWith("gain=")) return null;
+        // ```
+        if (line == null || !line.startsWith(GAIN_LINE_PREFIX)) {
+            return null
+        }
+        // What:     `line.removePrefix(GAIN_LINE_PREFIX).toIntOrNull() ?: return null` parses the decimal raw bits, or
+        //           returns null when the text is not an integer.
+        // Why:      A malformed gain line loses only the gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bits = Number.parseInt(line.slice(5), 10);
+        // if (Number.isNaN(bits)) return null;
+        // ```
+        /** Raw 32-bit pattern of the saved gain, or null when the line was not an integer. */
+        val bits: Int = line.removePrefix(GAIN_LINE_PREFIX).toIntOrNull() ?: return null
+        // What:     `Float.fromBits(bits)` builds the `Float` whose raw IEEE-754 bits are `bits`.
+        // Why:      It is the exact inverse of the `toRawBits()` the payload writer used.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gain = intBitsToFloat(bits);
+        // ```
+        /** Gain decoded from the saved raw bits. */
+        val gain: Float = Float.fromBits(bits)
+        // What:     `if (gain.isNaN() || gain <= 0.0f || gain > 1.0f) return null` rejects a non-finite, zero,
+        //           negative, or above-unity gain.
+        // Why:      Attenuation gains lie in `(0, 1]`; a damaged value must not reach the native engine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (Number.isNaN(gain) || gain <= 0 || gain > 1) return null;
+        // ```
+        if (gain.isNaN() || gain <= 0.0f || gain > 1.0f) {
+            return null
+        }
+        // What:     Return the decoded gain.
+        // Why:      The selection's saved gain is usable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return gain;
+        // ```
+        return gain
+    }
+
+    /**
+     * Splits opened selected-track bytes into the selected URI, its display path, and its optional saved gain.
+     *
+     * @param plainBytes UTF-8 bytes the sealed selection carried
+     */
+    internal fun parseSelection(plainBytes: ByteArray): OpenedSelection {
+        /** The address on the first line, then everything after it. */
+        val parts: List<String> = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
+        /** Selected track URI, or null when the first line is empty. */
+        val uri: String? = parts.getOrNull(0)?.takeIf { it.isNotEmpty() }
+        /** Display path, and the gain line behind it when there is one; empty when nothing follows the address. */
+        val rest: String = parts.getOrNull(1).orEmpty()
+        // What:     `rest.substringAfterLast('\n', missingDelimiterValue = "")` takes the text after the last line
+        //           break, or nothing when there is no line break.
+        // Why:      A file name may hold line breaks of its own, so the gain line is found from the end; counting lines
+        //           from the start would cut such a name short and lose its gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gain = parseSelectionGain(rest.includes("\n") ? rest.slice(rest.lastIndexOf("\n") + 1) : "");
+        // ```
+        /** Saved gain on the last line, or null when that line belongs to the display path. */
+        val gain: Float? = parseSelectionGain(line = rest.substringAfterLast('\n', missingDelimiterValue = ""))
+        /** Selected track display path with every line of it, or null when there is none. */
+        val display: String? = (if (gain == null) rest else rest.substringBeforeLast('\n')).takeIf { it.isNotEmpty() }
+        return OpenedSelection(
+            selected = uri,
+            selectedDisplay = display,
+            selectedGain = gain,
+        )
+    }
+
+    /**
+     * Returns [session] with the selection [opened] carries, or with no selection when [opened] is null.
+     *
+     * @param session plain session values whose selection is filled in
+     * @param opened plaintext bytes opened from the sealed selection, or null when none opened
+     */
+    internal fun withOpenedSelection(session: Session, opened: ByteArray?): Session {
+        // What:     `val selection = if (opened == null) null else parseSelection(opened)` parses the selection or
+        //           takes null.
+        // Why:      an unopened selection leaves the session without a selected track or gain, as before.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const selection = opened === null ? null : parseSelection(opened);
+        // ```
+        /** Selection parsed from [opened], or null when nothing opened. */
+        val selection: OpenedSelection? = if (opened == null) null else parseSelection(opened)
+        return session.copy(
+            selected = selection?.selected,
+            selectedDisplay = selection?.selectedDisplay,
+            selectedGain = selection?.selectedGain,
         )
     }
 
     /** Persists current state using only the four-state playback schema and sealed selected-track fields. */
     fun save(context: Context, session: Session) {
-        /** Base64 sealed selected track and display path, or null when neither is set. */
+        save(context = context, session = session, keepLockedSelection = false)
+    }
+
+    /**
+     * Persists current state, keeping an unopened stored selection when [keepLockedSelection] is true.
+     *
+     * @param context any context of this app
+     * @param session session to write
+     * @param keepLockedSelection whether a selection that stayed locked must stay stored instead of being removed
+     */
+    internal fun save(context: Context, session: Session, keepLockedSelection: Boolean) {
+        /** Base64 sealed selection with its optional gain, or null when nothing is set or sealing failed. */
         val sealedEncoded: String? = if (session.selected != null || session.selectedDisplay != null) {
-            /** Plain text of the selected URI and display path, one per line. */
-            val payload = "${session.selected.orEmpty()}\n${session.selectedDisplay.orEmpty()}"
+            /** Plain text of the selected URI, display path, and known gain, the gain inside the seal only. */
+            val payload: String = selectionPayload(
+                selected = session.selected,
+                selectedDisplay = session.selectedDisplay,
+                selectedGain = session.selectedGain,
+            )
             sealBytes(context, payload.toByteArray(Charsets.UTF_8))
                 ?.let { bytes -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
         } else {
             null
+        }
+        /** Whether the session named a track that could not be sealed, so the old sealed record stays. */
+        val sealingFailed: Boolean = sealedEncoded == null &&
+            (session.selected != null || session.selectedDisplay != null)
+        // What:     `val keepStored: Boolean` keeps the stored sealed selection and its saved position when
+        //           no new selection could be sealed.
+        // Why:      A locked cache cannot open its saved selection, and a save of the plain values must not overwrite
+        //           the selected track's saved second with the empty engine position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keepStored = sealedEncoded === null && prefs.contains("selected_sealed")
+        //   && (keepLockedSelection || sealingFailed);
+        // ```
+        /** Whether the store holds a sealed selection this save must leave in place. */
+        val keepStored: Boolean = sealedEncoded == null &&
+            (keepLockedSelection || sealingFailed) &&
+            prefs(context).contains(KEY_SELECTED_SEALED)
+        if (sealingFailed) {
+            Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
         }
         prefs(context).edit {
             remove(KEY_SELECTED)
             remove(KEY_SELECTED_DISPLAY)
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
-            } else {
+            } else if (!keepStored) {
                 remove(KEY_SELECTED_SEALED)
             }
-            putLong(KEY_POSITION, session.positionSecs.toRawBits())
+            if (!keepStored) {
+                putLong(KEY_POSITION, session.positionSecs.toRawBits())
+            }
             putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
             remove(LEGACY_KEY_SHUFFLE)
             remove(LEGACY_KEY_REPEAT)
         }
+    }
+
+    // What:     `fun startReading(context: Context)` opens the session file, which Android then reads on its own
+    //           thread.
+    // Why:      The process start needs one saved value early and has other work to do while the file is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function startReading(): void { void storage.readAll(); }
+    // ```
+    /** Starts reading the saved session values without waiting for them. */
+    fun startReading(context: Context) {
+        prefs(context)
     }
 
     // What:     `fun warmUp(context: Context)` reads the session file in full.
@@ -388,6 +726,73 @@ object SessionStore {
     fun saveAutoPlayOnSelect(context: Context, enabled: Boolean) {
         prefs(context).edit {
             putBoolean(KEY_AUTO_PLAY_ON_SELECT, enabled)
+        }
+    }
+
+    // What:     `fun loadTrackLevelMemoryLimit(context, deviceMemoryMb)` reads the memory limit setting.
+    // Why:      D144 stores a chosen whole-MB size in the session preferences; a missing or unreadable value means
+    //           Automatic, and a readable size above this device's memory is clamped to the device's own memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function loadMemoryLimit(context: Context, deviceMemoryMb: number): TrackLevelMemoryLimit {
+    //   const raw = preferences.all["track_level_memory_limit"];
+    //   if (typeof raw !== "number" || raw < 1) return Automatic;
+    //   return Chosen(clamp(raw, deviceMemoryMb));
+    // }
+    // ```
+    /** Returns the saved memory limit for track levels, or Automatic when the value is missing or unreadable. */
+    fun loadTrackLevelMemoryLimit(context: Context, deviceMemoryMb: Int): TrackLevelMemoryLimit {
+        // What:     `stored` is the raw preference value as the preference file holds it, or null when absent.
+        // Why:      Reading the raw value lets a wrong-typed entry be recognized as unreadable without throwing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stored: unknown = preferences.all[KEY];
+        // ```
+        /** `stored` is the raw preference value as the preference file holds it, or null when absent. */
+        val stored: Any? = prefs(context).all[KEY_TRACK_LEVEL_MEMORY_LIMIT]
+        if (stored == null) {
+            return TrackLevelMemoryLimit.Automatic
+        }
+        if (stored !is Int) {
+            Log.w(LOG_TAG, "stored memory limit is unreadable; using Automatic")
+            return TrackLevelMemoryLimit.Automatic
+        }
+        if (stored < TRACK_LEVEL_MEMORY_MIN_MB) {
+            Log.w(LOG_TAG, "stored memory limit is below one megabyte; using Automatic")
+            return TrackLevelMemoryLimit.Automatic
+        }
+        // What:     `TrackLevelMemoryLimit.Chosen(clamped)` wraps the clamped whole-MB size as a chosen limit.
+        // Why:      A readable size outside this device's range becomes the nearest allowed one, as D144 asks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: "chosen", megabytes: clamp(stored, deviceMemoryMb) };
+        // ```
+        return TrackLevelMemoryLimit.Chosen(
+            megabytes = clampTrackLevelMemoryLimitMb(megabytes = stored, deviceMemoryMb = deviceMemoryMb),
+        )
+    }
+
+    // What:     `fun saveTrackLevelMemoryLimit(context, limit)` writes the memory limit setting.
+    // Why:      The Settings control saves each choice; Automatic removes the key so a reset stores no size, and a
+    //           chosen size survives a restart under its own key outside the session record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function saveMemoryLimit(context: Context, limit: TrackLevelMemoryLimit): void {
+    //   if (limit.kind === "automatic") preferences.edit().remove(KEY).apply();
+    //   else preferences.edit().putInt(KEY, limit.megabytes).apply();
+    // }
+    // ```
+    /** Persists the memory limit for track levels, removing the key when the choice is Automatic. */
+    fun saveTrackLevelMemoryLimit(context: Context, limit: TrackLevelMemoryLimit) {
+        prefs(context).edit {
+            when (limit) {
+                TrackLevelMemoryLimit.Automatic -> remove(KEY_TRACK_LEVEL_MEMORY_LIMIT)
+                is TrackLevelMemoryLimit.Chosen -> putInt(KEY_TRACK_LEVEL_MEMORY_LIMIT, limit.megabytes)
+            }
         }
     }
 

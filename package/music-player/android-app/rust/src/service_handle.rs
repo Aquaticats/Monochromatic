@@ -9,12 +9,15 @@ use std::sync::Arc;
 /// Import OS thread spawning for the actor.
 use std::thread;
 
-/// Import shared encrypted peak-cache types from `truepeak-core`.
+/// Import shared encrypted peak-cache types and the gain table from `truepeak-core`.
 use truepeak_core::{
     Decision,
+    GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     PrivacyCacheListed,
 };
+/// Import the whole-MB to byte budget conversion shared with the actor's limit message.
+use crate::service_memory_limit::memory_limit_budget;
 
 /// Import the registered view payload type.
 use crate::service_views::ViewPayload;
@@ -25,7 +28,9 @@ use super::{
     Forget,
     Mutation,
     Read,
+    SelectedOpenState,
     SharedQueues,
+    StartableRequest,
     TruePeakService,
     Write,
 };
@@ -37,19 +42,37 @@ impl TruePeakService {
         cache_root: String,
         keystore: KeystoreAnswer,
     ) -> TruePeakService {
-        return Self::spawn(cache_root, keystore, true, KeystoreSource::constant(keystore));
+        return Self::spawn(cache_root, keystore, true, KeystoreSource::constant(keystore), None);
     }
 
-    /// Spawn the actor thread for `cache_root` whose first keystore answer arrives from a worker.
+    /// Spawn the actor thread for `cache_root` with an initial memory limit and a quiet keystore source.
     pub(crate) fn open_with_source(
         cache_root: String,
         source: KeystoreSource,
+        megabytes: Option<usize>,
     ) -> TruePeakService {
         return Self::spawn(
             cache_root,
             KeystoreAnswer::Unreachable,
             false,
             source,
+            megabytes,
+        );
+    }
+
+    /// Spawn one test service with an already answered keystore result and an initial memory limit.
+    #[cfg(test)]
+    pub(crate) fn open_with_limit(
+        cache_root: String,
+        keystore: KeystoreAnswer,
+        megabytes: Option<usize>,
+    ) -> TruePeakService {
+        return Self::spawn(
+            cache_root,
+            keystore,
+            true,
+            KeystoreSource::constant(keystore),
+            megabytes,
         );
     }
 
@@ -59,9 +82,38 @@ impl TruePeakService {
         initial_answer: KeystoreAnswer,
         keystore_known: bool,
         source: KeystoreSource,
+        megabytes: Option<usize>,
     ) -> TruePeakService {
         let shared = Arc::new(SharedQueues::new());
         let worker_shared = Arc::clone(&shared);
+        // What:     Resolve the initial limit and derive the gain table's share with `cache_budget::split`.
+        // Why:      A limit given before the service exists opens the cache and table under it from the first fill.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [cap, transient] = memoryLimitBudget(megabytes);
+        // const gainTable = GainsOfTracksHeldInMemory.new(cacheBudget.split(cap).gainTable);
+        // ```
+        let (cap, transient): (usize, usize) = memory_limit_budget(megabytes);
+        let gain_table: GainsOfTracksHeldInMemory =
+            GainsOfTracksHeldInMemory::new(truepeak_core::cache_budget::split(cap).gain_table);
+        // What:     Keep the initial cap on the handle in test builds for the pre-service limit check.
+        // Why:      The test proves the cache service opened with the limit given before it existed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const openedWithCap = cap;
+        // ```
+        #[cfg(test)]
+        let opened_with_cap: usize = cap;
+        // What:     Clone a lock-free reader before the writer moves into the actor thread.
+        // Why:      The handle answers starts at once while the actor thread fills and updates the table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gainTableReader = gainTable.reader();
+        // ```
+        let gain_table_reader = gain_table.reader();
         thread::spawn(move || {
             crate::service_run::run(
                 PathBuf::from(cache_root),
@@ -69,11 +121,104 @@ impl TruePeakService {
                 keystore_known,
                 source,
                 worker_shared,
+                cap,
+                transient,
+                gain_table,
             );
         });
         return TruePeakService {
             shared,
+            gain_table_reader,
+            #[cfg(test)]
+            opened_with_cap,
         };
+    }
+
+    /// What:
+    ///     `pub(crate) fn set_startable_request(&self, request: StartableRequest)` queues the player's compact
+    ///     startable-tracks message and returns without waiting for the actor.
+    /// Why:
+    ///     The message is fire-and-forget:
+    ///     the player names the saved track,
+    ///     playing page,
+    ///     open page and only visible rows
+    ///     without blocking a frame on the cache actor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setStartableRequest(request: StartableRequest): void { this.queue.push({ kind: "setStartableTracks", request }); }
+    /// ```
+    pub(crate) fn set_startable_request(
+        &self,
+        request: StartableRequest,
+    ) {
+        // What:     Lock the queue guard, append the message when the queue is open, and wake the actor.
+        // Why:      The caller returns after queueing, so no request ever waits on this message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const guard = this.state.lock(); if (!guard.open) return;
+        // guard.reads.push({ kind: "setStartableTracks", request }); this.wake.notifyOne();
+        // ```
+        let mut guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !guard.open {
+            return;
+        }
+        guard.reads.push_back(Read::SetStartableTracks {
+            request,
+        });
+        self.shared.wake.notify_one();
+    }
+
+    /// What:
+    ///     `#[cfg(test)] pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()>` blocks the actor
+    ///     thread inside a test-only read until the test drops the returned sender.
+    /// Why:
+    ///     The at-once answer test holds the actor busy and proves a table read still returns its gain.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// holdActorForTest(): () => void { /* queue Hold; await started; return release */ }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()> {
+        // What:     Build the started and release channels the hold read uses to signal and wait.
+        // Why:      The test knows the actor entered the hold, and dropping the sender releases it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [startedTx, startedRx] = channel(); const [releaseTx, releaseRx] = channel();
+        // ```
+        let (started_tx, started_rx) = mpsc::sync_channel(1);
+        let (release_tx, release_rx) = mpsc::sync_channel(1);
+        // What:     Queue the test-only hold read and wait for its started signal.
+        // Why:      Returning only after the actor entered the hold makes the busy condition certain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // guard.reads.push({ kind: "hold", started: startedTx, release: releaseRx }); this.wake.notifyOne();
+        // ```
+        {
+            let mut guard = self
+                .shared
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !guard.open {
+                return release_tx;
+            }
+            guard.reads.push_back(Read::Hold {
+                started: started_tx,
+                release: release_rx,
+            });
+            self.shared.wake.notify_one();
+        }
+        let _ = started_rx.recv();
+        return release_tx;
     }
 
     /// Register one view and attempt unlock with its locks through its descriptor opener.
@@ -240,11 +385,13 @@ impl TruePeakService {
         return reply_rx.recv().ok().flatten();
     }
 
-    /// Open sealed selected-track bytes under any unlocked generation's secret.
+    /// Open sealed selected-track bytes,
+    /// waiting for the cache to unlock or the keystore to settle when `wait_for_unlock` is true.
     pub(crate) fn open_selected(
         &self,
         sealed: Vec<u8>,
-    ) -> Option<Vec<u8>> {
+        wait_for_unlock: bool,
+    ) -> SelectedOpenState {
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         {
             let mut guard = self
@@ -253,15 +400,38 @@ impl TruePeakService {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if !guard.open {
-                return None;
+                return SelectedOpenState::Locked;
             }
             guard.reads.push_back(Read::OpenSelected {
                 sealed,
+                wait_for_unlock,
                 reply: reply_tx,
             });
             self.shared.wake.notify_one();
         }
-        return reply_rx.recv().ok().flatten();
+        return reply_rx
+            .recv()
+            .unwrap_or(SelectedOpenState::Locked);
+    }
+
+    /// Block the calling worker until the cache unlocks or the keystore settles locked.
+    pub(crate) fn await_unlocked(&self) -> bool {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        {
+            let mut guard = self
+                .shared
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !guard.open {
+                return false;
+            }
+            guard.reads.push_back(Read::AwaitUnlocked {
+                reply: reply_tx,
+            });
+            self.shared.wake.notify_one();
+        }
+        return reply_rx.recv().unwrap_or(false);
     }
 
     /// Fetch once any secret that `PrivacyCacheLibrary::unlock` asked Kotlin to seal.

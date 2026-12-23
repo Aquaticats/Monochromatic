@@ -91,7 +91,7 @@ async function choose({ bake = 'all-fail', failed, listsAnswer, templates, }: Ca
     execFile(
       process.execPath,
       [join(import.meta.dirname, 'fixture.reactos-template-choice.ts',), `${base}/commits`, `${base}/service`, bake,],
-      { env: { ...process.env, HOME: join(home, 'home',), XDG_CACHE_HOME: join(home, 'cache',), }, },
+      { env: { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, 'cache',), }, },
       (error, out,) => {
         if (error === null)
           resolve(out,);

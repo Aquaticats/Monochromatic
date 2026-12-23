@@ -91,6 +91,14 @@ impl ActorState {
         self.unlocked = true;
         self.keystore_retry = None;
         self.keystore_unreachable_exhausted = false;
+        // What:     Release every request that waited for the cache to unlock.
+        // Why:      A waiting Play request and a waiting gain lookup resume as soon as an unlock succeeds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.answerUnlockSettled();
+        // ```
+        self.answer_unlock_settled();
         return true;
     }
 
@@ -314,8 +322,27 @@ impl ActorState {
         payload: ViewPayload,
     ) -> bool {
         let unit = payload.unit.clone();
-        let count = payload.listed.len();
-        self.views.insert(unit.clone(), UnitView::new(payload));
+        // What:     Build the new view and take the previous view back out of the map.
+        // Why:      Comparing the two views directly avoids copying every old row's address,
+        //           metadata and page at each rescan.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const nextView = new UnitView(payload);
+        // const oldView = this.views.remove(unit);
+        // ```
+        let next_view: UnitView = UnitView::new(payload);
+        let count: usize = next_view.listed.len();
+        let old_view: Option<UnitView> = self.views.remove(&unit);
+        self.views.insert(unit.clone(), next_view);
+        // What:     Drop stale gain-table entries and restart this unit's table fill for the new view.
+        // Why:      A replaced or removed file must stop answering its old gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.noteGainTableViewChanged(unit, oldView);
+        // ```
+        self.note_gain_table_view_changed(&unit, old_view.as_ref());
         tracing::info!(unit = %unit, files = count, "android cache view registered");
         if self.unlocked {
             return true;

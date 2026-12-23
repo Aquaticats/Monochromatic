@@ -11,9 +11,7 @@ use std::path::Path;
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
-    PRIVACY_CACHE_DEFAULT_READ_SIZE,
     PrivacyCacheLibrary,
-    cache_budget,
 };
 
 /// Delete legacy unencrypted SQLite and plain duration files ("delete and re-measure").
@@ -38,18 +36,29 @@ fn cleanup_legacy_plain_files(files_dir: &Path) {
     }
 }
 
-/// Open the encrypted cache library at `cache_root`.
+/// Open the encrypted cache library at `cache_root` under the budget the service already read.
+/// What:
+///     `open_library` takes `cap` and `transient` from the caller,
+///     which also derived the gain table's share from the same `cap`.
+/// Why:
+///     One budget reading covers both the library and the gain table,
+/// so they cannot disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openLibrary(cacheRoot: Path, identity: CacheIdentity, cap: number, transient: number): Library | null { ... }
+/// ```
 pub(crate) fn open_library(
     cache_root: &Path,
     identity: CacheIdentity,
+    cap: usize,
+    transient: usize,
 ) -> Option<PrivacyCacheLibrary> {
     if let Some(files_dir) = cache_root.parent() {
         cleanup_legacy_plain_files(files_dir);
     }
-    let (cap, transient) = cache_budget::current();
     match PrivacyCacheLibrary::open(cache_root, identity, cap, transient) {
-        Ok(mut lib) => {
-            lib.set_read_size(PRIVACY_CACHE_DEFAULT_READ_SIZE);
+        Ok(lib) => {
             return Some(lib);
         }
         Err(error) => {

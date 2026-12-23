@@ -82,10 +82,13 @@ const SETTINGS_BUTTON = {
 
 /**
  The first template row of the wide Settings page, where a pointer press selects the row that is already selected.
+
+ A session has no keyring, so the notice that says so takes the top of the list and the row sits below it: the row spans
+ y 199 to 271 (measured on 2026-12-23 from this session's own screenshot).
  */
 const SETTINGS_FIRST_ROW = {
   x: 180,
-  y: 144,
+  y: 235,
 } as const;
 
 /**
@@ -108,7 +111,7 @@ const PLAY_AREA: Box = {
  */
 const ROW_AREA: Box = {
   x: 0,
-  y: 100,
+  y: 191,
   width: 364,
   height: 90,
 };

@@ -192,6 +192,7 @@ export const VIEWS = [
   'library',
   'wrapped',
   'text-size',
+  'memory',
   'search',
   'settings',
   'licenses',
@@ -317,6 +318,9 @@ export const STATE_CONDITIONS = [
   'search-open',
   'settings-shown',
   'licenses-shown',
+  'text-size-shown',
+  'memory-number-focused',
+  'memory-chosen',
   'editor-shown',
   'menu-open',
   'picker-open',
@@ -459,6 +463,54 @@ function isLicensesState(candidate: UiState,): boolean {
 }
 
 /**
+ Tells whether the Text size page is up.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the Text size page is the route
+
+ @example
+ ```ts
+ isTextSizeState(sampleState({ route: 'TextSize', },),); // true
+ ```
+ */
+function isTextSizeState(candidate: UiState,): boolean {
+  return candidate.route === 'TextSize';
+}
+
+/**
+ Tells whether the Memory page is up with its number holding the keyboard.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the Memory page reports its number as the focused control
+
+ @example
+ ```ts
+ isMemoryNumberFocused(sampleState({ focus: 'memory-number', route: 'Memory', },),); // true
+ ```
+ */
+function isMemoryNumberFocused(candidate: UiState,): boolean {
+  return (candidate.route === 'Memory') && (candidate.focus === 'memory-number');
+}
+
+/**
+ Tells whether a memory size was chosen instead of Automatic, which makes Reset to Automatic active.
+
+ @param candidate - one `ui_state` line of the app
+
+ @returns whether the app reported a chosen whole-MB limit
+
+ @example
+ ```ts
+ isMemoryChosen(sampleState({ memory_limit_mb: 128, },),); // true
+ ```
+ */
+function isMemoryChosen(candidate: UiState,): boolean {
+  return candidate.memory_limit_mb !== NO_INDEX;
+}
+
+/**
  Tells whether the narrow window's template editor page is up.
 
  @param candidate - one `ui_state` line of the app
@@ -556,6 +608,9 @@ const STATE_TESTS: Readonly<Record<StateCondition, (candidate: UiState) => boole
   'search-open': isSearchState,
   'settings-shown': isSettingsState,
   'licenses-shown': isLicensesState,
+  'text-size-shown': isTextSizeState,
+  'memory-number-focused': isMemoryNumberFocused,
+  'memory-chosen': isMemoryChosen,
   'editor-shown': isEditorState,
   'menu-open': isMenuOpenState,
   'picker-open': isPickerOpenState,

@@ -27,7 +27,11 @@ use crate::cache_record::{
     StoredDecision,
 };
 use crate::cache_store::{
+    CHUNK,
     Config,
+    ENTRY_LEN,
+    PreloadOutcome,
+    SLOT_OVERHEAD,
     Store,
 };
 use crate::decision::{
@@ -372,7 +376,7 @@ fn budget_caps_match_spec() {
     assert_eq!(cache_budget::cap_for(16 << 30), cache_budget::CAP_MAX);
     assert_eq!(cache_budget::cap_for(64 << 30), cache_budget::CAP_MAX);
     let split = cache_budget::split(16 << 20);
-    assert!(split.ids_cache + split.measure_cache + split.locks_cache + split.sort_floor + split.unsaved <= (16 << 20));
+    assert!(split.ids_cache + split.measure_cache + split.locks_cache + split.sort_floor + split.unsaved + split.gain_table <= (16 << 20));
 }
 
 #[test]
@@ -455,9 +459,15 @@ fn store_saves_merges_spills_and_handles_equal_ids() {
     // Repeated preload after drop_cache must not panic from EOF cursor.
     let saved_cap = store.cache_bytes();
     store.set_cache_bytes(512 << 10);
-    assert!(store.preload(&[0]).expect("first preload ok"));
+    assert_eq!(
+        store.preload(&[0], 512 << 10).expect("first preload ok"),
+        crate::cache_store::PreloadOutcome::AllHeld
+    );
     store.drop_cache();
-    assert!(store.preload(&[0]).expect("second preload ok"));
+    assert_eq!(
+        store.preload(&[0], 512 << 10).expect("second preload ok"),
+        crate::cache_store::PreloadOutcome::AllHeld
+    );
     store.set_cache_bytes(saved_cap);
     let mut found: Vec<bool> = vec![false; 4800];
     let mut iter = (0..4800_u64).map(|t| {
@@ -1154,4 +1164,601 @@ fn listing_locks_open_a_folder_and_after_listing_skips_time_locks() {
         "the after-listing fallback did not retry the time locks"
     );
     assert_eq!(lib3.generations(), 2, "a new generation sits beside the old store");
+}
+
+/// What:
+///     `seeded_cache` builds a cache with `rows` saved size+time and measurement records,
+///     then returns a cold reopened copy with its listing rows,
+///     clusters,
+///     and library secret.
+/// Why:
+///     Preload tests need the records on disk and an empty chunk cache before the first preload call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function seededCache(scratch, rows, cap): [Cache, Listed[], bigint[], Key] { ... }
+/// ```
+fn seeded_cache(
+    scratch: &ScratchDir,
+    rows: usize,
+    cap: usize,
+) -> (Cache, Vec<Listed>, Vec<u64>, Key) {
+    // What:     Build one listed size+time row per requested track in one album folder.
+    // Why:      The cache stores records for these rows so a cold preload has data to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const view = Array.from({ length: rows }, (_, idx) => ({ ... }));
+    // ```
+    let view: Vec<Listed> = (0..rows)
+        .map(|idx| {
+            return Listed {
+                folder: vec!["Album".to_string()],
+                name: format!("track-{idx:05}.flac"),
+                size: 1_000_000 + idx as u64,
+                mtime_ns: 1_700_000_000_000_000_000_i128 + idx as i128 * 1_000_000,
+                btime_ns: None,
+            };
+        })
+        .collect();
+    // What:     Use one fixed secret for the seed and cold-opened cache handles.
+    // Why:      Reopening with the same secret opens the existing check file without a keystore call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const secret = new Uint8Array(32).fill(0x5A);
+    // ```
+    let secret: Key = [0x5A_u8; 32];
+    let mut seed = Cache::open(scratch.path(), TEST_ID, cap, 4 << 20).expect("seed cache opens");
+    let opened = seed
+        .unlock(&view, Some(Some(secret)), &mut |_| return None)
+        .expect("seed cache unlocks");
+    assert_eq!(opened, Opened::Keystore);
+    let clusters: Vec<u64> = seed.clusters(&view);
+    for idx in 0..view.len() {
+        let content: u128 = (idx as u128) + 1;
+        seed.resolve(&view, &clusters, idx, content).expect("row resolves");
+        seed.put_measurement(
+            &view,
+            &clusters,
+            idx,
+            content,
+            decision_sample(DecisionKind::FullScanExact, 0.75),
+            0,
+        );
+    }
+    seed.save().expect("seed cache saves");
+    let mut cold = Cache::open(scratch.path(), TEST_ID, cap, 4 << 20).expect("cold cache opens");
+    cold.unlock(&view, Some(Some(secret)), &mut |_| return None)
+        .expect("cold cache unlocks");
+    return (cold, view, clusters, secret);
+}
+
+/// Every size+time record that fits is held,
+/// and a later page lookup reads no file.
+/// What:
+///     `preload_holds_every_stat_record_with_no_later_reads` preloads a small saved cache,
+///     then compares `store_reads` before and after a full page lookup.
+/// Why:
+///     The design requires every later lookup of preloaded records to read no file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = cache.storeReads(); cache.lookupWithFit(view, clusters); expect(cache.storeReads()).toEqual(before);
+/// ```
+#[test]
+fn preload_holds_every_stat_record_with_no_later_reads() {
+    let scratch = ScratchDir::new("preload-fits");
+    let (mut cache, view, clusters, _secret) = seeded_cache(&scratch, 300, 16 << 20);
+    cache.set_read_size(512 << 10);
+    let outcome = cache.preload().expect("preload succeeds");
+    assert_eq!(outcome, PreloadOutcome::AllHeld);
+    let reads_after_preload = cache.store_reads();
+    let (found, _whole) = cache.lookup_with_fit(&view, &clusters).expect("lookup succeeds");
+    assert!(
+        found
+            .iter()
+            .all(|item| return item.is_some_and(|track| return track.measured.is_some()))
+    );
+    let reads_after_lookup = cache.store_reads();
+    assert_eq!(
+        reads_after_lookup, reads_after_preload,
+        "a lookup after preload must read no file"
+    );
+}
+
+/// A store whose records do not all fit fills its budget,
+/// stops,
+/// and never exceeds it.
+/// What:
+///     `preload_fills_the_budget_and_never_exceeds_it` saves more records than a small budget holds,
+///     calls preload until it reports the budget is full,
+/// and checks `held_bytes` stays inside the budget.
+/// Why:
+///     The owner rule says hold as many records as fit and only evict what does not fit;
+///     this pins both the budget bound and the close fill.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = store.preload([0], readSize);
+/// expect(outcome).toBe("budgetFull"); expect(store.heldBytes()).toBeLessThanOrEqual(budget);
+/// ```
+#[test]
+fn preload_fills_the_budget_and_never_exceeds_it() {
+    let scratch = ScratchDir::new("preload-budget");
+    let rec_len = Kind::Stat.rec_len();
+    let budget = 8 << 10;
+    let cfg = Config {
+        family: 2,
+        rec_lens: vec![rec_len],
+        key: [9_u8; 32],
+        cache_bytes: budget,
+        transient_bytes: 4 << 10,
+        merge: false,
+        fan_in: 8,
+    };
+    let mut store = Store::open(scratch.path(), cfg).expect("store opens");
+    // What:     Build one segment holding far more records than the eight-kilobyte budget can hold.
+    // Why:      Only a partially fitting store exercises the fill-and-stop path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const batch = new Uint8Array(2000 * recLen); // ids 0..1999
+    // ```
+    let mut batch: Vec<u8> = Vec::new();
+    for idx in 0..2000_u64 {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        batch.extend(rec);
+    }
+    store.save(&[batch]).expect("batch saves");
+    assert!(
+        store.loaded_bytes(&[0]) > budget,
+        "fixture must exceed the budget"
+    );
+    let outcome = store.preload(&[0], 512 << 10).expect("preload ok");
+    assert_eq!(outcome, PreloadOutcome::BudgetFull);
+    let held = store.held_bytes();
+    assert!(held <= budget, "held {held} exceeded budget {budget}");
+    assert!(held > 0, "preload holds at least one chunk");
+    assert!(
+        budget - held < CHUNK + SLOT_OVERHEAD,
+        "held {held} should be within one chunk of budget {budget}"
+    );
+    let reads_before = store.stats.read_calls;
+    let again = store.preload(&[0], 512 << 10).expect("second preload ok");
+    assert_eq!(again, PreloadOutcome::BudgetFull);
+    assert_eq!(
+        store.stats.read_calls, reads_before,
+        "a full budget reads nothing more"
+    );
+}
+
+/// Chunks of an open page stay in memory while preload fills other chunks.
+/// What:
+///     `preload_keeps_chunks_of_an_open_page` prefetches one late page chunk,
+///     preloads other chunks until the budget is full,
+/// then reads the page record again with no file read.
+/// Why:
+///     Preload must not push an open page's chunks out of memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// prefetchRange(pageId, pageId + 1); preload(); get(pageId); expect(readCalls).toBe(before);
+/// ```
+#[test]
+fn preload_keeps_chunks_of_an_open_page() {
+    let scratch = ScratchDir::new("preload-open-page");
+    let rec_len = Kind::Stat.rec_len();
+    let budget = 10 << 10;
+    let cfg = Config {
+        family: 2,
+        rec_lens: vec![rec_len],
+        key: [9_u8; 32],
+        cache_bytes: budget,
+        transient_bytes: 4 << 10,
+        merge: false,
+        fan_in: 8,
+    };
+    let mut store = Store::open(scratch.path(), cfg).expect("store opens");
+    let total = 2000_u64;
+    let mut batch: Vec<u8> = Vec::new();
+    for idx in 0..total {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        batch.extend(rec);
+    }
+    store.save(&[batch]).expect("batch saves");
+    let page_id = total - 1;
+    let too_wide = store
+        .prefetch_range(0, page_id, page_id + 1, 512 << 10)
+        .expect("prefetch range ok");
+    assert!(!too_wide, "one record fits the range read");
+    let reads_after_page = store.stats.read_calls;
+    let outcome = store.preload(&[0], 512 << 10).expect("preload ok");
+    assert_eq!(outcome, PreloadOutcome::BudgetFull);
+    assert!(store.held_bytes() <= budget);
+    assert!(
+        store.stats.read_calls > reads_after_page,
+        "preload brought in other chunks"
+    );
+    let reads_before_get = store.stats.read_calls;
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    store
+        .get_until(0, page_id, &mut out, &mut |recs| return !recs.is_empty())
+        .expect("open-page record lookup ok");
+    assert_eq!(out.len(), 1);
+    assert_eq!(
+        store.stats.read_calls, reads_before_get,
+        "the open page's chunks stayed in memory"
+    );
+}
+
+/// Index levels are held before the data chunks they index when the budget is tight.
+/// What:
+///     `preload_holds_index_levels_before_the_records_under_them` sets a budget just below
+///     one data chunk plus its index chunk,
+/// then checks that a lookup for a late record reads only one chunk.
+/// Why:
+///     With the index held,
+/// reaching a record needs only its data chunk read;
+///     with data loaded first the index would still have to be read too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(store.preload([0], readSize)).toBe("budgetFull");
+/// expect(store.heldBytes()).toBe(indexChunkCost);
+/// get(lastId); expect(readDelta).toBe(1);
+/// ```
+#[test]
+fn preload_holds_index_levels_before_the_records_under_them() {
+    let scratch = ScratchDir::new("preload-index-first");
+    let rec_len = Kind::Stat.rec_len();
+    let records = 300_u64;
+    let per_chunk = CHUNK / rec_len;
+    let chunk_count = (records as usize).div_ceil(per_chunk);
+    let data_chunk_cost = per_chunk * rec_len + SLOT_OVERHEAD;
+    let index_chunk_cost = chunk_count * ENTRY_LEN + SLOT_OVERHEAD;
+    let budget = index_chunk_cost + data_chunk_cost - 1;
+    let cfg = Config {
+        family: 2,
+        rec_lens: vec![rec_len],
+        key: [9_u8; 32],
+        cache_bytes: budget,
+        transient_bytes: 4 << 10,
+        merge: false,
+        fan_in: 8,
+    };
+    let mut store = Store::open(scratch.path(), cfg).expect("store opens");
+    let mut batch: Vec<u8> = Vec::new();
+    for idx in 0..records {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        batch.extend(rec);
+    }
+    store.save(&[batch]).expect("batch saves");
+    let outcome = store.preload(&[0], 512 << 10).expect("preload ok");
+    assert_eq!(outcome, PreloadOutcome::BudgetFull);
+    assert_eq!(
+        store.held_bytes(),
+        index_chunk_cost,
+        "only the index level fit the tight budget"
+    );
+    let reads_before = store.stats.read_calls;
+    let last_id = records - 1;
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    store
+        .get_until(0, last_id, &mut out, &mut |recs| return !recs.is_empty())
+        .expect("late record lookup ok");
+    assert_eq!(out.len(), 1);
+    assert_eq!(
+        store.stats.read_calls,
+        reads_before + 1,
+        "the held index meant only the data chunk was read"
+    );
+}
+
+/// A second preload after a save reads only the new segment's chunks.
+/// What:
+///     `second_preload_after_save_reads_only_the_new_part` preloads an old segment,
+///     saves a small new segment,
+/// preloads again,
+/// and checks the read delta equals the new segment.
+/// Why:
+///     An app may call preload again at idle after a save and must not reread the old part.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// preload(); const before = store.stats; save(newBatch); preload();
+/// expect(store.stats.readCalls - before.readCalls).toBe(1);
+/// ```
+#[test]
+fn second_preload_after_save_reads_only_the_new_part() {
+    let scratch = ScratchDir::new("preload-after-save");
+    let rec_len = Kind::Stat.rec_len();
+    let cfg = Config {
+        family: 2,
+        rec_lens: vec![rec_len],
+        key: [9_u8; 32],
+        cache_bytes: 1 << 20,
+        transient_bytes: 4 << 10,
+        merge: true,
+        fan_in: 8,
+    };
+    let mut store = Store::open(scratch.path(), cfg).expect("store opens");
+    let mut old_batch: Vec<u8> = Vec::new();
+    for idx in 0..100_u64 {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        old_batch.extend(rec);
+    }
+    store.save(&[old_batch]).expect("old segment saves");
+    assert_eq!(
+        store.preload(&[0], 512 << 10).expect("first preload ok"),
+        PreloadOutcome::AllHeld
+    );
+    let old_bytes = store.stats.read_bytes;
+    let old_calls = store.stats.read_calls;
+    let held_old = store.held_bytes();
+    assert!(old_bytes > 0);
+    let mut new_batch: Vec<u8> = Vec::new();
+    for idx in 500..510_u64 {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        new_batch.extend(rec);
+    }
+    store.save(&[new_batch]).expect("new segment saves");
+    let outcome = store.preload(&[0], 512 << 10).expect("second preload ok");
+    assert_eq!(outcome, PreloadOutcome::AllHeld);
+    let delta_calls = store.stats.read_calls - old_calls;
+    let delta_bytes = store.stats.read_bytes - old_bytes;
+    assert_eq!(delta_calls, 1, "second preload reads only the new segment file");
+    assert!(
+        delta_bytes >= (10 * rec_len) as u64,
+        "the new records were read"
+    );
+    assert!(delta_bytes < old_bytes, "the old records were not read again");
+    assert!(store.held_bytes() > held_old, "new chunks joined old chunks");
+    let reads_before = store.stats.read_calls;
+    let mut out_new: Vec<Vec<u8>> = Vec::new();
+    store
+        .get_until(0, 509, &mut out_new, &mut |recs| return !recs.is_empty())
+        .expect("new record lookup ok");
+    assert_eq!(out_new.len(), 1);
+    let mut out_old: Vec<Vec<u8>> = Vec::new();
+    store
+        .get_until(0, 50, &mut out_old, &mut |recs| return !recs.is_empty())
+        .expect("old record lookup ok");
+    assert_eq!(out_old.len(), 1);
+    assert_eq!(
+        store.stats.read_calls, reads_before,
+        "both old and new records are held"
+    );
+}
+
+/// A merge frees chunks of gone segments,
+/// keeps surviving chunks,
+/// and a second preload holds the merged part.
+/// What:
+///     `preload_after_merge_frees_gone_chunks_and_holds_the_merged_part` preloads a big segment
+///     and tiny segments,
+/// triggers a tiny-tier merge,
+/// then checks freed room and the next preload's reads.
+/// Why:
+///     A merge removes the input segment files and writes a new segment;
+///     the cache must free the gone chunks,
+/// keep surviving chunks,
+/// and hold what the merge wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(store.heldBytes()).toBe(heldBig); preload(); expect(deltaReadCalls).toBe(1);
+/// ```
+#[test]
+fn preload_after_merge_frees_gone_chunks_and_holds_the_merged_part() {
+    let scratch = ScratchDir::new("preload-after-merge");
+    let rec_len = Kind::Stat.rec_len();
+    let cfg = Config {
+        family: 2,
+        rec_lens: vec![rec_len],
+        key: [9_u8; 32],
+        cache_bytes: 1 << 20,
+        transient_bytes: 4 << 10,
+        merge: true,
+        fan_in: 2,
+    };
+    let mut store = Store::open(scratch.path(), cfg).expect("store opens");
+    let mut big_batch: Vec<u8> = Vec::new();
+    for idx in 0..1000_u64 {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        big_batch.extend(rec);
+    }
+    store.save(&[big_batch]).expect("big segment saves");
+    assert_eq!(
+        store.preload(&[0], 512 << 10).expect("big preload ok"),
+        PreloadOutcome::AllHeld
+    );
+    let held_big = store.held_bytes();
+    let mut tiny_a: Vec<u8> = Vec::new();
+    for idx in 1000..1010_u64 {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        tiny_a.extend(rec);
+    }
+    store.save(&[tiny_a]).expect("first tiny segment saves");
+    assert_eq!(
+        store.preload(&[0], 512 << 10).expect("tiny preload ok"),
+        PreloadOutcome::AllHeld
+    );
+    let held_both = store.held_bytes();
+    assert!(held_both > held_big);
+    let mut tiny_b: Vec<u8> = Vec::new();
+    for idx in 1010..1020_u64 {
+        let mut rec: Vec<u8> = idx.to_be_bytes().to_vec();
+        rec.resize(rec_len, 0xAB);
+        tiny_b.extend(rec);
+    }
+    store.save(&[tiny_b]).expect("second tiny segment saves and merges");
+    assert_eq!(store.segments(), 2, "the big segment survived the tiny-tier merge");
+    assert_eq!(
+        store.held_bytes(),
+        held_big,
+        "the gone tiny chunks freed their room and the big chunks stayed"
+    );
+    let calls_after_merge = store.stats.read_calls;
+    let bytes_after_merge = store.stats.read_bytes;
+    assert_eq!(
+        store.preload(&[0], 512 << 10).expect("merged preload ok"),
+        PreloadOutcome::AllHeld
+    );
+    let delta_calls = store.stats.read_calls - calls_after_merge;
+    let delta_bytes = store.stats.read_bytes - bytes_after_merge;
+    assert_eq!(delta_calls, 1, "second preload reads only the merged tiny segment");
+    assert!(
+        delta_bytes >= (20 * rec_len) as u64,
+        "the merged tiny records were read"
+    );
+    assert!(store.held_bytes() > held_big);
+    let reads_before = store.stats.read_calls;
+    let mut out_big: Vec<Vec<u8>> = Vec::new();
+    store
+        .get_until(0, 500, &mut out_big, &mut |recs| return !recs.is_empty())
+        .expect("big record lookup ok");
+    assert_eq!(out_big.len(), 1);
+    let mut out_merged: Vec<Vec<u8>> = Vec::new();
+    store
+        .get_until(0, 1015, &mut out_merged, &mut |recs| return !recs.is_empty())
+        .expect("merged record lookup ok");
+    assert_eq!(out_merged.len(), 1);
+    assert_eq!(
+        store.stats.read_calls, reads_before,
+        "big and merged tiny records are held"
+    );
+}
+
+/// Preload slices stay inside the configured read size and allow lookups between calls.
+/// What:
+///     `preload_slices_are_bounded_by_the_read_size_with_lookups_between` sets a three-chunk read size,
+///     calls preload in a loop with a page lookup after the first slice,
+/// and measures each slice's bytes.
+/// Why:
+///     One call must do a bounded amount of reading and leave the caller free to answer requests between slices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// cache.setReadSize(slice); let outcome = cache.preload(); expect(outcome).toBe("moreLeft");
+/// while (outcome === "moreLeft") { outcome = cache.preload(); } expect(outcome).toBe("allHeld");
+/// ```
+#[test]
+fn preload_slices_are_bounded_by_the_read_size_with_lookups_between() {
+    let scratch = ScratchDir::new("preload-slices");
+    let (mut cache, view, clusters, _secret) = seeded_cache(&scratch, 2000, 16 << 20);
+    let slice = CHUNK * 3;
+    cache.set_read_size(slice);
+    let start = cache.store_reads();
+    let mut outcome = cache.preload().expect("first slice ok");
+    assert_eq!(outcome, PreloadOutcome::MoreLeft);
+    let after_first = cache.store_reads();
+    assert!(after_first.1 - start.1 > 0);
+    assert!(
+        after_first.1 - start.1 <= slice as u64,
+        "one slice reads at most the configured read size"
+    );
+    let (between, _) = cache
+        .lookup_with_fit(&view[..20], &clusters[..20])
+        .expect("lookup between slices ok");
+    assert!(between.iter().all(|item| return item.is_some()));
+    let mut calls = 1_u32;
+    while outcome == PreloadOutcome::MoreLeft {
+        let before = cache.store_reads();
+        outcome = cache.preload().expect("next slice ok");
+        let after = cache.store_reads();
+        assert!(
+            after.1 - before.1 <= slice as u64,
+            "each slice reads at most the configured read size"
+        );
+        calls += 1;
+        assert!(calls < 1000, "preload reached an end");
+    }
+    assert_eq!(outcome, PreloadOutcome::AllHeld);
+    assert!(calls > 2, "the fixture needed several slices");
+    let before_final = cache.store_reads();
+    let (all, _) = cache.lookup_with_fit(&view, &clusters).expect("final lookup ok");
+    assert!(
+        all.iter()
+            .all(|item| return item.is_some_and(|track| return track.measured.is_some()))
+    );
+    assert_eq!(
+        cache.store_reads(), before_final,
+        "held records read no file"
+    );
+}
+
+/// An empty store answers all held and a locked cache answers locked without reading.
+/// What:
+///     `preload_answers_all_held_on_an_empty_store_and_locked_on_a_locked_cache` calls preload
+///     on a locked generation and on an unlocked generation with no records.
+/// Why:
+///     A locked cache has no open store and an empty one is already fully held;
+///     callers must tell those apart from more slices left to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(locked.preload()).toBe("locked"); expect(empty.preload()).toBe("allHeld");
+/// ```
+#[test]
+fn preload_answers_all_held_on_an_empty_store_and_locked_on_a_locked_cache() {
+    let locked_scratch = ScratchDir::new("preload-locked");
+    let mut locked = Cache::open(locked_scratch.path(), TEST_ID, 16 << 20, 4 << 20)
+        .expect("locked cache opens");
+    assert_eq!(
+        locked.preload().expect("locked preload ok"),
+        PreloadOutcome::Locked
+    );
+    assert_eq!(locked.store_reads(), (0, 0, 0));
+    let empty_scratch = ScratchDir::new("preload-empty");
+    let secret: Key = [0x44_u8; 32];
+    let mut empty = Cache::open(empty_scratch.path(), TEST_ID, 16 << 20, 4 << 20)
+        .expect("empty cache opens");
+    empty
+        .unlock(&[], Some(Some(secret)), &mut |_| return None)
+        .expect("empty cache unlocks");
+    assert_eq!(
+        empty.preload().expect("empty preload ok"),
+        PreloadOutcome::AllHeld
+    );
+    assert_eq!(empty.store_reads(), (0, 0, 0));
+}
+
+/// Cache-level preload does not raise the cap past the split's measurement share.
+/// What:
+///     `preload_stops_at_the_split_measure_budget` seeds enough records to exceed the measure share
+///     of a small cap but still fit the whole cap,
+/// then checks preload reports the budget is full.
+/// Why:
+///     The total must stay inside `cache_budget::split` and must not touch the gain table's share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = Math.floor(maxMeasure / recLen) + 1; expect(cache.preload()).toBe("budgetFull");
+/// ```
+#[test]
+fn preload_stops_at_the_split_measure_budget() {
+    let scratch = ScratchDir::new("preload-split");
+    let cap = 64 << 10;
+    let split = cache_budget::split(cap);
+    let total_budget = split.ids_cache + split.measure_cache + split.sort_floor;
+    let min_ids = split.ids_cache.min(64 << 10);
+    let max_measure = total_budget - min_ids;
+    let rec_len = Kind::Stat.rec_len();
+    let rows = max_measure / rec_len + 1;
+    let (mut cache, _view, _clusters, _secret) = seeded_cache(&scratch, rows, cap);
+    cache.set_read_size(512 << 10);
+    let outcome = cache.preload().expect("preload ok");
+    assert_eq!(
+        outcome,
+        PreloadOutcome::BudgetFull,
+        "records over the split measure share must not fit the whole cap"
+    );
 }

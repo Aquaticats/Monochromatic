@@ -252,6 +252,14 @@ pub(crate) fn project_pages(window: &AppWindow) {
     }
     window.set_settings_rows(model_of(settings_rows));
     crate::ui_text_size::project_sizes(window);
+    // What:     Write the memory setting's wording and limits into the window. Comment on the new line.
+    // Why:      The Settings row and the Memory page show the same state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiMemory.projectLimit(window);
+    // ```
+    crate::ui_memory::project_limit(window);
     let auto_play_on_select = read_screen().auto_play_on_select;
     window.set_auto_play_on_select(auto_play_on_select);
     window.set_auto_play_on_select_text(

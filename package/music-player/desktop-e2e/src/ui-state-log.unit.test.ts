@@ -57,6 +57,7 @@ function stateLine(seq: number, fields: Readonly<Record<string, unknown>> = {},)
     position: 0,
     duration: 0,
     settings_selected: 0,
+    memory_limit_mb: null,
     ring_visible: false,
     focus_request: 0,
     deck_disabled: false,

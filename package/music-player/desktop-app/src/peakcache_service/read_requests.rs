@@ -13,6 +13,8 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 /// Imports the bounded one-shot reply channel sender.
 use std::sync::mpsc::SyncSender;
+/// Imports the thread handle whose worker the actor wakes after answering an off-thread lookup.
+use std::thread::Thread;
 
 /// Imports the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
@@ -33,6 +35,9 @@ pub(crate) enum Read {
         path: PathBuf,
         /// One-shot channel carrying the answer.
         reply: SyncSender<Option<Decision>>,
+        /// Controller thread to wake after the answer is sent,
+        /// or `None` when the caller waits on the reply channel itself.
+        wake: Option<Thread>,
     },
     /// Check which of `paths` already carry an exact cached decision.
     KnownPaths {
@@ -74,6 +79,33 @@ pub(crate) enum Read {
         /// Paths whose current metadata should replace their catalog listing.
         paths: Vec<PathBuf>,
     },
+    /// Replace the tracks that can start next and queue their gain-table fill.
+    SetStartableTracks {
+        /// The saved or playing track,
+        /// or `None` when no track is selected.
+        current: Option<PathBuf>,
+        /// One track path on the open page,
+        /// or `None` when no page is open.
+        page_anchor: Option<PathBuf>,
+        /// Visible search-result tracks.
+        visible: Vec<PathBuf>,
+    },
+    /// What:
+    ///     `SetMemoryCap` replaces the resident cap and transient sorting budget of the open cache and its
+    ///     gain table.
+    /// Why:
+    ///     the Settings page applies a new memory limit in a message nobody waits for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type SetMemoryCap = { cap: number; transient: number };
+    /// ```
+    SetMemoryCap {
+        /// New resident cap in bytes.
+        cap: usize,
+        /// New transient sorting budget in bytes.
+        transient: usize,
+    },
     /// Look up a page's rows as one view using its full-listing clusters.
     LookupPage {
         /// Paths whose cached decisions are requested,
@@ -81,6 +113,9 @@ pub(crate) enum Read {
         paths: Vec<PathBuf>,
         /// One-shot channel carrying the decisions and page-fit flag.
         reply: SyncSender<PageLookup>,
+        /// Controller thread to wake after the answer is sent,
+        /// or `None` when the caller waits on the reply channel itself.
+        wake: Option<Thread>,
     },
     /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
     #[cfg(test)]
@@ -156,6 +191,25 @@ pub(crate) enum Read {
     /// Resolve every pending wide-page read-ahead row before replying.
     DrainReadAhead {
         /// One-shot channel signalling that pending read ahead finished.
+        reply: SyncSender<()>,
+    },
+    #[cfg(test)]
+    /// Hold the actor thread until the test releases it,
+    /// so the visible lookup and audio loop can be observed while the actor is busy.
+    HoldActorForTest {
+        /// One-shot channel signalling that the actor reached the hold.
+        entered: SyncSender<()>,
+        /// Channel whose message or close ends the hold.
+        release: std::sync::mpsc::Receiver<()>,
+    },
+    #[cfg(test)]
+    /// Store one test-seeded gain in the actor's table and reply once it is visible.
+    SeedGainForTest {
+        /// Path whose gain is seeded.
+        path: PathBuf,
+        /// Linear gain stored for the path.
+        gain: f32,
+        /// One-shot channel answered after the table write.
         reply: SyncSender<()>,
     },
 }

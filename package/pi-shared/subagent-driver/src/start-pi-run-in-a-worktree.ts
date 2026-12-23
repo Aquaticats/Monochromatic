@@ -38,7 +38,7 @@ if (usageWasAsked({
 }
 
 /**
- What reading the launcher's options came to: its options and words, or the sentence refusing them.
+ What reading the launcher's options came to: its options, or the sentence refusing them.
  */
 const read = await worktreeLauncherOptionsInTheCheckout({
   words: argv.slice(2,),
@@ -49,12 +49,19 @@ if ('refusal' in read) {
 }
 
 /**
+ The session file this run resumes, which the launcher's own parser read from its words, and the settings beside it.
+ */
+const {
+  session,
+  ...options
+} = read.options;
+/**
  The status the start sequence ended with.
  */
 const {
   status,
 } = await startAPiRunInAWorktree({
-  options: read.options,
-  commandLine: read.commandLine,
+  options,
+  ...(session === undefined ? {} : { session, }),
 },);
 process.exitCode = status;

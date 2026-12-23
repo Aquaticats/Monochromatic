@@ -16,8 +16,7 @@ import {
   BATCH_DEFAULT_MEMORY,
   BATCH_DEFAULT_TASK_COUNT,
   BATCH_DEFAULT_WALL_SECONDS,
-  LAUNCHER_OPTION_NAMES,
-  optionWordsOf,
+  retryStartWordsOf,
 } from './run-settings-of-one-run.ts';
 import {
   ENTRY_REASON_CHARACTERS,
@@ -304,39 +303,30 @@ export function retryWordsOf({
   readonly runsFolder: string;
   readonly deadlineSeconds: number;
 }): readonly string[] {
-  return [
-    ...optionWordsOf({
-      names: LAUNCHER_OPTION_NAMES,
-      values: {
-        deadlineSeconds,
-        periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
-      },
-    },),
-    '--',
-    ...optionWordsOf({
-      names: LAUNCHER_OPTION_NAMES,
-      values: {
+  return retryStartWordsOf({
+    deadlineSeconds,
+    periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
+    launcher: {
+      runsFolder,
+      name: entry.name,
+      branch: entry.branch,
+      promptFile: promptFileOf({
+        entry,
         runsFolder,
-        name: entry.name,
-        branch: entry.branch,
-        promptFile: promptFileOf({
-          entry,
-          runsFolder,
-        },),
-        cpuPercent: entry.cpuPercent ?? BATCH_DEFAULT_CPU_PERCENT,
-        memory: entry.memory ?? BATCH_DEFAULT_MEMORY,
-        taskCount: entry.tasks ?? BATCH_DEFAULT_TASK_COUNT,
-        wallSeconds: entry.wall ?? BATCH_DEFAULT_WALL_SECONDS,
-        noEnforceTaskTimeLimit: entry.noEnforceTaskTimeLimit === true,
-        ...((entry.run === undefined) ? {} : { runNumber: entry.run, }),
-        ...((entry.base === undefined) ? {} : { base: entry.base, }),
-        ...((entry.provider === undefined) ? {} : { provider: entry.provider, }),
-        ...((entry.model === undefined) ? {} : { model: entry.model, }),
-        ...((entry.sessionOf === undefined) ? {} : { sessionOf: entry.sessionOf, }),
-        ...((entry.session === undefined) ? {} : { session: entry.session, }),
-      },
-    },),
-  ];
+      },),
+      cpuPercent: entry.cpuPercent ?? BATCH_DEFAULT_CPU_PERCENT,
+      memory: entry.memory ?? BATCH_DEFAULT_MEMORY,
+      taskCount: entry.tasks ?? BATCH_DEFAULT_TASK_COUNT,
+      wallSeconds: entry.wall ?? BATCH_DEFAULT_WALL_SECONDS,
+      noEnforceTaskTimeLimit: entry.noEnforceTaskTimeLimit === true,
+      ...((entry.run === undefined) ? {} : { runNumber: entry.run, }),
+      ...((entry.base === undefined) ? {} : { base: entry.base, }),
+      ...((entry.provider === undefined) ? {} : { provider: entry.provider, }),
+      ...((entry.model === undefined) ? {} : { model: entry.model, }),
+      ...((entry.sessionOf === undefined) ? {} : { sessionOf: entry.sessionOf, }),
+      ...((entry.session === undefined) ? {} : { session: entry.session, }),
+    },
+  },);
 }
 
 /**

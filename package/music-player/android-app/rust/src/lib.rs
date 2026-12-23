@@ -136,6 +136,35 @@ mod keystore_notice_decider_jni;
 #[cfg(target_os = "android")]
 mod engine_worker;
 /// What:
+///      `mod engine_worker_gain_order;` declares the worker's starting-gain and late-gain order
+///           (`engine_worker_gain_order.rs`),
+///  the small seam that has no AAudio types,
+///  so its tests run on the host too.
+/// Why:
+///       The Android worker calls the same order functions,
+///  and the host nextest run checks them with a fake output because AAudio does not exist on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as engineWorkerGainOrder from "./engine_worker_gain_order";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod engine_worker_gain_order;
+/// What:
+///      `mod engine_worker_late_gain;` declares the callback's owned late-gain state
+///      (`engine_worker_late_gain.rs`),
+///      the host-testable value the realtime callback moves through.
+/// Why:
+///      The Android worker owns one `CallbackGain` per output stream,
+///      and the host nextest run checks its movement and seek rebuild without AAudio.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as engineWorkerLateGain from "./engine_worker_late_gain";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod engine_worker_late_gain;
+/// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.
 /// Why:
@@ -165,6 +194,18 @@ mod error;
 #[cfg(target_os = "android")]
 mod fingerprint;
 /// What:
+///      `mod cache_budget_jni;` declares the JNI export answering the automatic and largest memory-limit MB sizes.
+///  It compiles on host too so the Robolectric suite checks the same Kotlin sizes call the device uses.
+/// Why:
+///       Settings needs the limit range without a cache service,
+///      and the memory rule stays in the shared core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as cacheBudgetJni from "./cache_budget_jni";
+/// ```
+mod cache_budget_jni;
+/// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
 /// Why:
 ///       jni 0.22 only lends an `Env` inside a closure;
@@ -175,6 +216,17 @@ mod fingerprint;
 /// import * as jniCall from "./jni_call";
 /// ```
 mod jni_call;
+/// What:
+///      `mod service_memory_limit;` declares the whole-MB memory limit to byte budget conversion.
+///  It compiles on host too because the sizes JNI export and host tests use the same rule.
+/// Why:
+///       Service creation and the actor's limit message must split the chosen cap with one calculation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceMemoryLimit from "./service_memory_limit";
+/// ```
+mod service_memory_limit;
 /// What:
 ///      `mod logging;` declares the logcat subscriber submodule (the sibling file `logging.rs`).
 ///  It installs the `tracing` -> Android logcat sink once,
@@ -335,6 +387,10 @@ mod service_view_jni;
 /// JNI entry that reads one page's cached true peaks for the screen.
 #[cfg(target_os = "android")]
 mod service_page_jni;
+/// JNI entries for the in-memory gain table:
+/// one-track answers and the startable address message.
+#[cfg(target_os = "android")]
+mod service_gain_table_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus

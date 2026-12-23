@@ -38,6 +38,9 @@ mod error;
 /// Attenuate-only normalization gain and the dB helpers around it.
 mod gain;
 
+/// Moves a playing track's gain to a gain that arrives late at no more than one decibel per second.
+mod late_gain_change;
+
 /// Even window placement across a long track,
 ///  in interleaved frames.
 mod window;
@@ -119,9 +122,88 @@ pub mod cache_keystore_notices;
 #[cfg(feature = "service")]
 pub mod cache_keystore_retry;
 
+/// The in-memory table of measured track gains shared by both apps (behind `service`).
+/// What:
+///     `pub mod gains_of_tracks_held_in_memory;` declares the single-writer,
+///     lock-free-read table of eight-byte track keys and four-byte gains.
+/// Why:
+///     A track start reads its saved gain from memory without waiting for the cache actor,
+///     and both apps share this one bounded table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as gainsOfTracksHeldInMemory from "./gains_of_tracks_held_in_memory.ts";
+/// ```
+#[cfg(feature = "service")]
+pub mod gains_of_tracks_held_in_memory;
+
 /// Unit and integration tests for the encrypted peak cache (behind `service`).
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
+
+/// What:
+///     `mod cache_cap_change_test_support` attaches the shared fixture helpers for the cap-change tests.
+/// Why:
+///     The cap-change test files share one on-disk library fixture path under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change_test_support.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_test_support;
+
+/// What:
+///     `mod cache_cap_change_open_page_preload_tests` attaches the open-page and preload cap-change tests.
+/// Why:
+///     Those tests stay in their own sidecar under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change_open_page_preload.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_open_page_preload_tests;
+
+/// What:
+///     `mod cache_cap_change_unsaved_older_locked_tests` attaches the unsaved,
+///     older-generation,
+///     and locked cap tests.
+/// Why:
+///     Those tests stay in their own sidecar under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change_unsaved_older_locked.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_unsaved_older_locked_tests;
+
+/// What:
+///     `mod cache_cap_change_one_megabyte_tests` attaches the one-megabyte cap test.
+/// Why:
+///     The one-megabyte test stays in its own sidecar under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change_one_megabyte.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_one_megabyte_tests;
+
+/// What:
+///     `mod cache_budget_tests` attaches the sidecar tests for the automatic,
+///     chosen,
+///     and largest caps.
+/// Why:
+///     The budget helper tests live beside the cache tests but stay separate from database fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_budget.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_budget_tests;
 
 /// Re-exports the meter type and its whole-buffer convenience function.
 pub use crate::meter::{
@@ -144,6 +226,12 @@ pub use crate::gain::{
     normalization_gain,
     peak_dbtp,
     probe_estimated_peak,
+};
+
+/// Re-exports the caller-owned late gain state and its one-decibel-per-second limit.
+pub use crate::late_gain_change::{
+    LateGainChange,
+    MAX_LEVEL_CHANGE_DB_PER_SECOND,
 };
 
 /// Re-exports the window-placement helpers.
@@ -230,6 +318,23 @@ pub use crate::cache_library::{
     Unlocked as PrivacyCacheUnlocked,
 };
 
+/// Re-export the outcome of a cache preload call,
+/// behind the `service` feature.
+/// What:
+///     `PreloadOutcome` tells whether preload held every record,
+///     filled the cache budget,
+///     stopped at its read-size slice with more left,
+///     or found the cache locked.
+/// Why:
+///     Callers of `Library::preload` and `Cache::preload` name the same answer type from the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PreloadOutcome } from './cache_store.ts';
+/// ```
+#[cfg(feature = "service")]
+pub use crate::cache_store::PreloadOutcome;
+
 /// Re-exports the broken-keystore notice decision types,
 /// behind the `service` feature.
 #[cfg(feature = "service")]
@@ -272,6 +377,30 @@ pub use crate::cache_content::{
     Format as ContentFormat,
     ReadAt,
     content_id,
+};
+
+/// Re-exports the in-memory track-gain table,
+/// its reader handle,
+/// its key type,
+/// and its key derivation,
+/// behind the `service` feature.
+/// What:
+///     These names are the public surface both apps use to derive keys and read or fill gains.
+/// Why:
+///     Re-exporting them at the crate root matches the other service types the apps already import.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { GainsOfTracksHeldInMemory, GainsOfTracksReader, TrackGainKey, trackGainKey } from './gains_of_tracks_held_in_memory.ts';
+/// ```
+#[cfg(feature = "service")]
+pub use crate::gains_of_tracks_held_in_memory::{
+    GainsOfTracksHeldInMemory,
+    GainsOfTracksReader,
+    TRACK_GAIN_KEY_DOMAIN_TAG,
+    TrackGainKey,
+    track_gain_key,
+    track_gain_key_from_bytes,
 };
 
 /// Registers the unit-test scratch root,

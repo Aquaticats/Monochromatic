@@ -12,6 +12,10 @@ use std::sync::mpsc;
 
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
+/// Import the lock-free gain-table reader this handle carries.
+use truepeak_core::GainsOfTracksReader;
+/// Import the key derivation the controller's thread uses for a table read.
+use truepeak_core::track_gain_key_from_bytes;
 /// Import the quiet keystore answer type that the test constructors carry.
 #[cfg(test)]
 use truepeak_core::KeystoreAnswer;
@@ -36,6 +40,8 @@ pub(crate) struct CacheHandle {
     read_tx: ReadSender,
     /// Sender for write requests queued behind the reads.
     write_tx: WriteSender,
+    /// Lock-free reader of the actor's in-memory gain table.
+    gains: GainsOfTracksReader,
     /// Clock a retry test moves from another thread.
     #[cfg(test)]
     retry_clock: RetryClock,
@@ -53,10 +59,18 @@ impl CacheHandle {
     pub(crate) fn open_with_events(
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
-        let (read_tx, write_tx) = service::spawn_with_events(super::cache_root(), true, None, events);
+        let memory_limit_mb = crate::session::Session::load_memory_limit();
+        let (read_tx, write_tx, gains) = service::spawn_with_events(
+            super::cache_root(),
+            true,
+            None,
+            events,
+            memory_limit_mb,
+        );
         return CacheHandle {
             read_tx,
             write_tx,
+            gains,
             #[cfg(test)]
             retry_clock: RetryClock::production(),
         };
@@ -78,7 +92,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
+        let (read_tx, write_tx, gains) = service::spawn(Some(path), false, Some([0xA5_u8; 32]), None);
         // What:     Build the handle over the spawned actor's senders.
         // Why:      the handle needs both senders before it can ask the worker for the test secret.
         //
@@ -89,6 +103,7 @@ impl CacheHandle {
         let handle = CacheHandle {
             read_tx,
             write_tx,
+            gains,
             retry_clock: clock,
         };
         // What:     Ask the worker for the constant test answer and wait for it to settle.
@@ -123,10 +138,11 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx) = service::spawn_with_events(Some(path), false, Some(answer), events);
+        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), false, Some(answer), events, None);
         return CacheHandle {
             read_tx,
             write_tx,
+            gains,
             retry_clock: clock,
         };
     }
@@ -135,10 +151,11 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx) = service::spawn(None, false, None);
+        let (read_tx, write_tx, gains) = service::spawn(None, false, None, None);
         return CacheHandle {
             read_tx,
             write_tx,
+            gains,
             retry_clock: clock,
         };
     }
@@ -152,10 +169,150 @@ impl CacheHandle {
         if !self.read_tx.send(Read::GetPath {
             path: path.to_path_buf(),
             reply: reply_tx,
+            wake: None,
         }) {
             return None;
         }
         return reply_rx.recv().ok().flatten();
+    }
+
+    /// What:
+    ///     `pub(crate) fn request_decision_with_wake(&self, path, wake)` queues one track's cached decision lookup
+    ///     and returns the receiver its answer will arrive on without waiting for the actor.
+    /// Why:
+    ///     A start that read its gain from memory still needs the cached peak for the deck line without blocking
+    ///     the controller thread;
+    ///     the actor unparks `wake` after sending the answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// requestDecisionWithWake(path: string, wake: WorkerRef): Receiver<Decision | null> | null {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (!this.readTx.send({ kind: "getPath", path, reply: replyTx, wake })) return null;
+    ///   return replyRx;
+    /// }
+    /// ```
+    pub(crate) fn request_decision_with_wake(
+        &self,
+        path: &Path,
+        wake: std::thread::Thread,
+    ) -> Option<mpsc::Receiver<Option<Decision>>> {
+        // What:     Create the one-shot reply channel and queue the lookup with the thread to wake.
+        // Why:      The answer arrives on the controller loop after the actor handles the request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // if (!this.readTx.send({ kind: "getPath", path, reply: replyTx, wake })) return null;
+        // return replyRx;
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::GetPath {
+            path: path.to_path_buf(),
+            reply: reply_tx,
+            wake: Some(wake),
+        }) {
+            return None;
+        }
+        return Some(reply_rx);
+    }
+
+    /// What:
+    ///     `pub(crate) fn gain_of_path(&self, path) -> Option<f32>` reads one track's saved gain from the actor's
+    ///     in-memory table without a lock and without a message to the actor.
+    /// Why:
+    ///     A track start reads its level on the controller's thread and must never wait for the cache actor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainOfPath(path: Uint8Array): number | undefined { return this.gains.gain(trackGainKeyFromBytes(path)); }
+    /// ```
+    pub(crate) fn gain_of_path(
+        &self,
+        path: &Path,
+    ) -> Option<f32> {
+        // What:     Derive the path's eight-byte key from its encoded bytes and read that key's entry.
+        // Why:      The reader answers the stored gain or absence immediately, and the key keeps invalid-byte names apart.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gains.gain(trackGainKeyFromBytes(path.asOsStr().asEncodedBytes()));
+        // ```
+        return self.gains.gain(track_gain_key_from_bytes(path.as_os_str().as_encoded_bytes()));
+    }
+
+    /// What:
+    ///     `pub(crate) fn set_startable_tracks(&self, current, page_anchor, visible)` tells the actor which tracks can
+    ///     start next without waiting for an answer.
+    /// Why:
+    ///     The compact message names the current track and open page anchor and carries only visible rows,
+    ///     so the controller's thread cost does not grow with the page or library.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setStartableTracks(current, pageAnchor, visible): void {
+    ///   this.readTx.send({ kind: "setStartableTracks", current, pageAnchor, visible: visible.slice() });
+    /// }
+    /// ```
+    pub(crate) fn set_startable_tracks(
+        &self,
+        current: Option<&Path>,
+        page_anchor: Option<&Path>,
+        visible: &[PathBuf],
+    ) {
+        // What:     Queue one fire-and-forget read-side request carrying one current path, one page anchor and visible rows.
+        // Why:      The actor applies it ahead of writes and nobody waits for a reply; no page path list is copied.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.readTx.send({ kind: "setStartableTracks", current: current?.toString(), pageAnchor: pageAnchor?.toString(), visible: [...visible] });
+        // ```
+        let _ = self.read_tx.send(Read::SetStartableTracks {
+            current: current.map(|path| return path.to_path_buf()),
+            page_anchor: page_anchor.map(|path| return path.to_path_buf()),
+            visible: visible.to_vec(),
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn set_memory_limit(&self, chosen)` sends the chosen whole-MB limit,
+    ///     or Automatic when
+    ///     `chosen` is `None`,
+    ///     to the actor without waiting for an answer.
+    /// Why:
+    ///     The Settings page applies a new memory limit at once while the app runs;
+    ///     the actor turns it into the shared cap and its transient budget and applies both together.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setMemoryLimit(chosen: number | null): void {
+    ///   const [cap, transient] = memoryLimit.capAndTransient(chosen);
+    ///   this.readTx.send({ kind: "setMemoryCap", cap, transient });
+    /// }
+    /// ```
+    pub(crate) fn set_memory_limit(
+        &self,
+        chosen: Option<usize>,
+    ) {
+        // What:     Convert the setting to its byte cap and transient sorting budget.
+        // Why:      The actor request carries byte counts from the one budget module.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [cap, transient] = memoryLimit.capAndTransient(chosen);
+        // ```
+        let (cap, transient) = crate::memory_limit::cap_and_transient(chosen);
+        // What:     Queue the request and ignore the sender result because nobody waits for a reply.
+        // Why:      A closed actor changes nothing and the limit stays in the state for the next run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // void this.readTx.send({ kind: "setMemoryCap", cap, transient });
+        // ```
+        let _ = self.read_tx.send(Read::SetMemoryCap {
+            cap,
+            transient,
+        });
     }
 
     /// Queue a fire-and-forget decision write for `path`.
@@ -348,6 +505,7 @@ impl CacheHandle {
         if !self.read_tx.send(Read::LookupPage {
             paths: paths.to_vec(),
             reply: reply_tx,
+            wake: None,
         }) {
             return service::PageLookup::default();
         }
@@ -589,6 +747,27 @@ impl CacheHandle {
         return reply_rx.recv().unwrap_or_default();
     }
 
+    /// What:
+    ///     `gain_capacity_for_test` reads the in-memory gain table's entry capacity through this handle's reader.
+    /// Why:
+    ///     A cap-change test checks the table took the gain-table share of the new limit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainCapacityForTest(): number { return this.gains.entryCapacity(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn gain_capacity_for_test(&self) -> usize {
+        // What:     Read the capacity from the lock-free reader. Tail expression.
+        // Why:      The writer lives on the actor thread and this handle only holds a reader.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gains.entryCapacity();
+        // ```
+        return self.gains.entry_capacity();
+    }
+
     /// Flush all queued and unsaved writes to disk before returning.
     #[cfg(test)]
     pub(crate) fn flush(&self) {
@@ -600,6 +779,19 @@ impl CacheHandle {
         }
     }
 }
+
+/// Asynchronous visible-row lookups and the test actor hold that extends `CacheHandle`.
+/// What:
+///     `mod visible_lookup;` adds the non-blocking request method and the test hold to `CacheHandle`.
+/// Why:
+///     Keeping them in a sibling file keeps this module within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./peakcacheHandleVisibleLookup";
+/// ```
+#[path = "peakcache_handle_visible_lookup.rs"]
+mod visible_lookup;
 
 /// Retry-clock movement used only by retry tests.
 #[cfg(test)]

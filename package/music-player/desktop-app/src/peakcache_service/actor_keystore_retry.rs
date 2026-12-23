@@ -252,6 +252,14 @@ impl ActorState {
         };
         report_opened(&self.events, outcome.opened, older_exists);
         self.unlocked = true;
+        // What:     Apply the preload a limit raised while locked owes now that the cache opened.
+        // Why:      The unlock must run the preload and the library walk as an unlocked raise does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.markUnlocked();
+        // ```
+        self.mark_unlocked();
         self.opened_by_secret = true;
         // What:     Replay every write held while this keystore answer was out.
         // Why:      the first write to a fresh store started this ask and must still reach the opened store.

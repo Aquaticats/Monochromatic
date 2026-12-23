@@ -238,6 +238,32 @@ await describe({
           },
         },),
         it({
+          name: 'holds for the Text size page and for the Memory page on its number with a chosen limit',
+          fn: async () => {
+            expect(
+              stateConditionHolds({ condition: 'text-size-shown', state: sampleState({ route: 'TextSize', },), },),
+            ).toBe(true,);
+            expect(
+              stateConditionHolds({ condition: 'text-size-shown', state: sampleState({ route: 'Settings', },), },),
+            ).toBe(false,);
+            expect(
+              stateConditionHolds({
+                condition: 'memory-number-focused',
+                state: sampleState({ focus: 'memory-number', route: 'Memory', },),
+              },),
+            ).toBe(true,);
+            expect(
+              stateConditionHolds({ condition: 'memory-number-focused', state: sampleState({ route: 'Memory', },), },),
+            ).toBe(false,);
+            expect(
+              stateConditionHolds({ condition: 'memory-chosen', state: sampleState({ memory_limit_mb: 128, },), },),
+            ).toBe(true,);
+            expect(
+              stateConditionHolds({ condition: 'memory-chosen', state: sampleState(), },),
+            ).toBe(false,);
+          },
+        },),
+        it({
           name: 'holds each mode condition for its own mode number and for none of the others',
           fn: async () => {
             const modes = [

@@ -10,9 +10,6 @@
  */
 
 import {
-  BATCH_DEFAULT_CPU_PERCENT,
-  BATCH_DEFAULT_MEMORY,
-  BATCH_DEFAULT_TASK_COUNT,
   BATCH_RETRY_PERIOD_SECONDS,
   BATCH_STAGGER_MILLISECONDS,
   entryLineOf,
@@ -22,12 +19,11 @@ import {
   checkRunSettings,
 } from './checking-the-values-of-a-run.ts';
 import {
-  LAUNCHER_OPTION_NAMES,
   REVIEWING_MODEL,
   REVIEWING_PROVIDER,
   REVIEW_TURN_CAP,
-  REVIEW_WALL_SECONDS,
-  optionWordsOf,
+  RUN_DEFAULTS,
+  retryStartWordsOf,
 } from './run-settings-of-one-run.ts';
 import { rangeOfABranch, } from './material-of-a-review.ts';
 import {
@@ -209,10 +205,10 @@ export function retryWordsOfAReview({
       branch,
       base: commit,
       promptFile: briefFile,
-      cpuPercent: BATCH_DEFAULT_CPU_PERCENT,
-      memory: BATCH_DEFAULT_MEMORY,
-      taskCount: BATCH_DEFAULT_TASK_COUNT,
-      wallSeconds: REVIEW_WALL_SECONDS,
+      cpuPercent: RUN_DEFAULTS.cpuPercent,
+      memory: RUN_DEFAULTS.memory,
+      taskCount: RUN_DEFAULTS.taskCount,
+      wallSeconds: RUN_DEFAULTS.wallSeconds,
       turnCap: REVIEW_TURN_CAP,
       provider: REVIEWING_PROVIDER,
       model: REVIEWING_MODEL,
@@ -221,34 +217,25 @@ export function retryWordsOfAReview({
     },
     errorOf: Error,
   },);
-  return [
-    ...optionWordsOf({
-      names: LAUNCHER_OPTION_NAMES,
-      values: {
-        deadlineSeconds: REVIEW_START_DEADLINE_SECONDS,
-        periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
-      },
-    },),
-    '--',
-    ...optionWordsOf({
-      names: LAUNCHER_OPTION_NAMES,
-      values: {
-        checkoutFolder,
-        runsFolder,
-        name,
-        branch,
-        base: commit,
-        promptFile: briefFile,
-        cpuPercent: BATCH_DEFAULT_CPU_PERCENT,
-        memory: BATCH_DEFAULT_MEMORY,
-        taskCount: BATCH_DEFAULT_TASK_COUNT,
-        wallSeconds: REVIEW_WALL_SECONDS,
-        turnCap: REVIEW_TURN_CAP,
-        provider: REVIEWING_PROVIDER,
-        model: REVIEWING_MODEL,
-      },
-    },),
-  ];
+  return retryStartWordsOf({
+    deadlineSeconds: REVIEW_START_DEADLINE_SECONDS,
+    periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
+    launcher: {
+      checkoutFolder,
+      runsFolder,
+      name,
+      branch,
+      base: commit,
+      promptFile: briefFile,
+      cpuPercent: RUN_DEFAULTS.cpuPercent,
+      memory: RUN_DEFAULTS.memory,
+      taskCount: RUN_DEFAULTS.taskCount,
+      wallSeconds: RUN_DEFAULTS.wallSeconds,
+      turnCap: REVIEW_TURN_CAP,
+      provider: REVIEWING_PROVIDER,
+      model: REVIEWING_MODEL,
+    },
+  },);
 }
 
 /**

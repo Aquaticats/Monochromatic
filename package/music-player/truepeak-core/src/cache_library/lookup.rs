@@ -2,6 +2,18 @@
 
 /// Import the library root this module extends.
 use super::Library;
+/// Import the per-generation cap split helper.
+/// What:
+///     `generation_caps` gives the current generation seven eighths of the cap
+///     and the older generation one eighth when two exist.
+/// Why:
+///     A cap change must split each generation with the same shares it opened with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { generationCaps } from './cache_library.ts';
+/// ```
+use super::generation_caps;
 /// Import single-generation cache helpers and the lookup result type.
 use crate::cache_flow::{
     self,
@@ -13,6 +25,20 @@ use crate::decision::{
     Decision,
     DecisionKind,
 };
+/// Import the preload outcome type returned by `Library::preload`.
+/// What:
+///     `PreloadOutcome` tells whether all working-generation records are held,
+///     the budget is full,
+///     a read-size slice left more to read,
+///     or the working generation is locked.
+/// Why:
+///     Callers of the library-level preload use the same outcome type as the single-generation cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreloadOutcome } from './cache_store.ts';
+/// ```
+use crate::cache_store::PreloadOutcome;
 /// Import the standard I/O result type.
 use std::io;
 
@@ -52,6 +78,99 @@ impl Library {
         for (_number, cache) in &mut self.gens {
             cache.set_read_size(bytes);
         }
+    }
+
+    /// What:
+    ///     `pub fn set_cap(&mut self, cap: usize, transient: usize) -> io::Result<()>` changes the memory cap
+    ///     and transient sorting budget of the open library while it stays open.
+    ///     It re-splits `cap` for both retained generations with the existing generation shares,
+    ///     gives every open store its new cache size at once,
+    ///     reworks the movement preload made between the stores,
+    ///     and saves unsaved records that exceed their new share.
+    /// Why:
+    ///     The settings screen applies a new memory limit while the app runs;
+    ///     a lower cap evicts oldest-used chunks at once and a higher one is filled by later preload calls.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setCap(cap: number, transient: number): void {
+    ///   this.cap = cap; this.transient = transient;
+    ///   const [currentCap, previousCap] = generationCaps(cap, this.gens.length > 1);
+    ///   for (const [index, [, cache]] of this.gens.entries()) cache.setCap(index === 0 ? currentCap : previousCap, transient);
+    /// }
+    /// ```
+    pub fn set_cap(
+        &mut self,
+        cap: usize,
+        transient: usize,
+    ) -> io::Result<()> {
+        // What:     Store the new library cap and transient budget for future generation opens.
+        // Why:      A later unlock that starts or reopens a generation must open it under the new cap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.cap = cap; this.transient = transient;
+        // ```
+        self.cap = cap;
+        self.transient = transient;
+        // What:     Split the cap with the same current and previous generation shares used at open.
+        // Why:      Two retained generations together must stay inside the new cap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hasPrevious = this.gens.length > 1;
+        // const [currentCap, previousCap] = generationCaps(cap, hasPrevious);
+        // ```
+        let has_previous: bool = self.gens.len() > 1;
+        let (current_cap, previous_cap): (usize, usize) = generation_caps(cap, has_previous);
+        // What:     Walk every retained generation with its index to choose its share.
+        // Why:      Index zero is the current generation and index one is the older generation.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let index = 0; index < this.gens.length; index++) { ... }
+        // ```
+        // What:     Keep the first failed save here instead of leaving the loop with it.
+        // Why:      Every generation must take its new share; one that kept its old share would hold more than
+        //           the new cap allows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let result: Error | null = null;
+        // ```
+        let mut result: io::Result<()> = Ok(());
+        for (index, (_number, cache)) in self.gens.iter_mut().enumerate() {
+            // What:     Choose the current or previous share for this generation.
+            // Why:      The older generation always holds one eighth while both exist.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const generationCap = index === 0 ? currentCap : previousCap;
+            // ```
+            let generation_cap: usize = if index == 0 {
+                current_cap
+            } else {
+                previous_cap
+            };
+            // What:     Apply the new cap and transient budget to this generation's stores.
+            // Why:      The stores take the new sizes before the save, so a failed save leaves only unsaved records
+            //           over their share; `.and(...)` keeps an earlier error and otherwise takes this answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { cache.setCap(generationCap, transient); } catch (error) { result ??= error; }
+            // ```
+            let applied: io::Result<()> = cache.set_cap(generation_cap, transient);
+            result = result.and(applied);
+        }
+        // What:     Report the first failed save, or success.
+        // Why:      Callers log it; the records it could not save stay queued for the next save.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (result) throw result;
+        // ```
+        return result;
     }
 
     /// What:
@@ -107,8 +226,25 @@ impl Library {
         return (calls, bytes, seeks);
     }
 
-    /// Preload the active working generation's `Stat` records into memory when they fit.
-    pub fn preload(&mut self) -> io::Result<bool> {
+    /// What:
+    ///     `pub fn preload(&mut self) -> io::Result<PreloadOutcome>` preloads the active working generation's
+    ///     `Stat` records in a slice bounded by the library's configured read size,
+    ///     filling as much of its cache budget as fits and never evicting chunks already in memory.
+    /// Why:
+    ///     The app calls it at idle after the first screen;
+    ///     a second call after a save or merge reads only the missing chunks,
+    ///     and the outcome tells whether all records are held,
+    ///     the budget is full,
+    ///     or more slices remain.
+    ///     Only the working generation is filled;
+    ///     the older retained generation's records stay on disk
+    ///     and fall-through lookups read them through its own bounded chunk cache.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// preload(): PreloadOutcome { return this.cacheMut().preload(); }
+    /// ```
+    pub fn preload(&mut self) -> io::Result<PreloadOutcome> {
         return self.cache_mut().preload();
     }
 
@@ -314,5 +450,68 @@ impl Library {
     ) -> Option<[u8; 16]> {
         let secret = self.cache().secret()?;
         return Some(cache_flow::opaque_ref(&secret, content));
+    }
+
+    /// What:
+    ///     `test_generations` exposes the retained generation caches to unit tests.
+    /// Why:
+    ///     The cap-change tests check both the current and older generation took their new split caps.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// generations: [number, Cache][]; // test-only read
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn test_generations(&self) -> &[(u64, crate::cache_flow::Cache)] {
+        // What:     Borrow the retained generation list read-only.
+        // Why:      The test inspects each generation's stores without changing the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gens;
+        // ```
+        return &self.gens;
+    }
+
+    /// What:
+    ///     `pub fn resident_cap(&self) -> usize` reports the byte cap the open library currently uses.
+    /// Why:
+    ///     The desktop cap-change tests check that the library took a chosen opening cap and each later
+    ///     `set_cap` without reading private generation state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// residentCap(): number { return this.cap; }
+    /// ```
+    pub fn resident_cap(&self) -> usize {
+        // What:     Copy the stored resident cap out for the caller. Tail expression.
+        // Why:      Later generation openings use the same value a cap change stored.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.cap;
+        // ```
+        return self.cap;
+    }
+
+    /// What:
+    ///     `test_cap` returns the library's current resident cap for tests.
+    /// Why:
+    ///     The cap-change tests check the stored cap changed with the open library.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// cap: number; // test-only read
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn test_cap(&self) -> usize {
+        // What:     Copy the stored resident cap out for the test to inspect.
+        // Why:      A later unlock uses this value when opening a generation.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.cap;
+        // ```
+        return self.cap;
     }
 }

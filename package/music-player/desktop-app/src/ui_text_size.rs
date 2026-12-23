@@ -96,6 +96,7 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
             reset_text_sizes(&window);
         }
     });
+    page::wire_callbacks(app);
 }
 
 /// What:
@@ -136,7 +137,7 @@ fn step_text_size(
         to = next.get(element),
         "stepped a text size"
     );
-    apply(window, next);
+    apply_sizes(window, next);
 }
 
 /// What:
@@ -152,18 +153,18 @@ fn reset_text_sizes(window: &AppWindow) {
         return;
     }
     tracing::info!(?current, "reset the text sizes");
-    apply(window, TextSizes::default());
+    apply_sizes(window, TextSizes::default());
 }
 
 /// What:
-/// `apply` keeps `sizes` in the state,
+/// `apply_sizes` keeps `sizes` in the state,
 /// shows them in the window and saves them to the session.
 /// Why:
 /// both paths that change a size end the same way:
 /// the window shows the new sizes before the save is done,
 /// a failed save is logged and leaves the sizes in force for this run,
 /// and the end-to-end run reads the sizes from the log line.
-fn apply(
+pub(crate) fn apply_sizes(
     window: &AppWindow,
     sizes: TextSizes,
 ) {
@@ -194,4 +195,23 @@ pub(crate) fn project_sizes(window: &AppWindow) {
     global.set_min_size(f32::from(MIN_TEXT_SIZE_PX));
     global.set_max_size(f32::from(MAX_TEXT_SIZE_PX));
     window.set_text_sizes_default(sizes.is_default());
+    window.set_text_size_summary(sizes.summary().into());
+    window.set_text_size_spoken(sizes.spoken_summary().into());
 }
+
+/// What:
+/// `mod page;` loads the sibling `src/ui_text_size_page.rs`,
+/// which opens and closes the Text size page and applies typed sizes.
+/// Why:
+/// the page route and typed input are their own roles,
+/// and the size stepping and saving stay in this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as page from "./ui_text_size_page";
+/// ```
+#[path = "ui_text_size_page.rs"]
+mod page;
+
+/// Re-exports the page entry points other modules call at this module's path.
+pub(crate) use page::close_text_size_page;

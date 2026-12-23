@@ -383,9 +383,12 @@ fn show_details(
         let posted = weak.upgrade_in_event_loop(move |app| {
             // Compare the opening itself, so even reopening a replaced file rejects its previous read.
             let current = read_screen().details_target.clone();
-            if !app.get_details_open()
-                || !current.is_some_and(|active| return std::sync::Arc::ptr_eq(&active, &target))
-            {
+            // Closed details have no target, so nothing waits for this read any more.
+            let is_the_same_opening = match &current {
+                Some(active) => std::sync::Arc::ptr_eq(active, &target),
+                None => false,
+            };
+            if !app.get_details_open() || !is_the_same_opening {
                 return;
             }
             let mut details = app.get_file_details();

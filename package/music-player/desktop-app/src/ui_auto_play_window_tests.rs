@@ -480,7 +480,7 @@ fn the_arrow_keys_reach_the_switch_row_and_space_and_enter_toggle_it() {
         Route::Settings,
         "Enter on the switch opens no editor"
     );
-    for _ in ["Invert theme", "Text size", "Licenses"] {
+    for _ in ["Invert theme", "Text size", "Memory for track levels", "Licenses"] {
         tap(&app, "Down");
     }
     tap(&app, " ");
@@ -520,7 +520,7 @@ fn space_on_the_switch_row_sends_no_engine_command() {
     settle();
     host.clear();
     tap(&app, "End");
-    for _ in ["Text size", "Invert theme", "Auto-play on select"] {
+    for _ in ["Text size", "Memory for track levels", "Invert theme", "Auto-play on select"] {
         tap(&app, "Up");
     }
     tap(&app, " ");

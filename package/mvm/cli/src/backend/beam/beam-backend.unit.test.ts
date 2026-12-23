@@ -40,6 +40,7 @@ import {
   selectBackend,
 } from '../../../dist/final/node/index.mjs';
 import {
+  checkedSandboxEnvironment,
   createSandbox,
   runCli,
   type Sandbox,
@@ -247,9 +248,11 @@ async function startInterruptedCreate({
     {
       env: {
         ...process.env,
-        HOME: sandbox.home,
         PATH: sandbox.bin,
-        ...env,
+        ...checkedSandboxEnvironment({
+          env,
+          home: sandbox.home,
+        },),
       },
       stdio: [
         'ignore',

@@ -84,6 +84,21 @@ use ringbuf::HeapProd;
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
+/// What:
+///     `use crate::controller_measures::{PendingVisibleLookup, VisibleTrackLookupRequest}` imports the state of a
+///     visible-row lookup waiting for its answer.
+/// Why:
+///     The controller holds one visible lookup in flight and one newer request waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PendingVisibleLookup, VisibleTrackLookupRequest } from "./controllerMeasures";
+/// ```
+use crate::controller_measures::{
+    PendingStartDecision,
+    PendingVisibleLookup,
+    VisibleTrackLookupRequest,
+};
 
 /// What:
 ///      `use crate::watch::SourceWatcher;`.
@@ -178,10 +193,11 @@ use crate::peak_swap::{
     PeakGainResult,
     PendingPeakMeasurement,
     PendingPeakStatus,
-    TrackGainResolution,
     fallback_track_gain,
     prepare_track_gain,
 };
+/// Import the shared late-gain movement that applies a late measured gain by at most 1 dB per second.
+use truepeak_core::LateGainChange;
 
 /// What:
 ///      `use crate::playback_clock::PlaybackClock;`.
@@ -360,18 +376,15 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) volume: f32,
     /// What:
-    ///      `track_gain: f32`.
-    ///  The current track's normalization gain (<=1.0),
-    ///  from true-peak measurement.
-    ///  Multiplied with `volume` per sample.
+    ///      `gain_change: LateGainChange`.
+    ///  The playing track's current and target gain with the one-dB-per-second movement between them.
     /// Why:
-    ///       Per-track true-peak normalization to the -1 dBTP ceiling.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// trackGain: number;
-    /// ```
-    pub(crate) track_gain: f32,
+    ///       A new track begins at its own gain at once while a gain that arrives during a track moves
+    ///  by at most 1 dB per second without touching the user's volume.
+    pub(crate) gain_change: LateGainChange,
+    /// The track paths the last visible-row lookup asked for,
+    /// sent to the actor as the visible search results that can start next.
+    pub(crate) visible_paths: Vec<PathBuf>,
     /// What:
     ///      `peak_generation: u64`.
     ///  Monotonic identifier for each loaded current track.
@@ -399,6 +412,33 @@ pub(crate) struct Controller {
     /// Receivers for running scans of tracks we have left.
     /// Their gain never applies to the new track.
     pub(crate) previous_peaks: Vec<PendingPeakMeasurement>,
+    /// What:
+    ///      `pending_visible_lookup: Option<PendingVisibleLookup>`.
+    ///  The one visible-row lookup already sent to the cache actor,
+    ///      if any.
+    /// Why:
+    ///       The controller polls its answer in its loop instead of waiting,
+    ///  and keeps at most one request in flight so scrolling cannot pile requests up.
+    pub(crate) pending_visible_lookup: Option<PendingVisibleLookup>,
+    /// What:
+    ///      `pending_start_decision: Option<PendingStartDecision>`.
+    ///  The cached decision request sent by a table-hit start,
+    ///      if any.
+    /// Why:
+    ///       The deck line needs the cached peak by message without delaying the start.
+    pub(crate) pending_start_decision: Option<PendingStartDecision>,
+    /// What:
+    ///      `queued_visible_lookup: Option<VisibleTrackLookupRequest>`.
+    ///  The newest visible-row lookup held until the in-flight one answers.
+    /// Why:
+    ///       A newer scroll replaces an older unanswered request instead of queueing another actor request.
+    pub(crate) queued_visible_lookup: Option<VisibleTrackLookupRequest>,
+    /// What:
+    ///      `visible_lookup_generation: u64`.
+    ///  Monotonic identifier of the newest visible-row lookup request.
+    /// Why:
+    ///       An answer whose identifier is older than the newest request is dropped.
+    pub(crate) visible_lookup_generation: u64,
     /// What:
     ///      `peaks: CacheHandle`.
     ///  The synchronous handle to the persistent true-peak cache actor.
@@ -566,10 +606,15 @@ impl Controller {
             spec: None,
             playing: false,
             volume: 1.0,
-            track_gain: 1.0,
+            gain_change: LateGainChange::new(0, 0, fallback_track_gain()),
+            visible_paths: Vec::new(),
             peak_generation: 0,
             pending_peak: None,
             previous_peaks: Vec::new(),
+            pending_start_decision: None,
+            pending_visible_lookup: None,
+            queued_visible_lookup: None,
+            visible_lookup_generation: 0,
             peaks,
             clock: PlaybackClock::new(),
             staged: None,
@@ -626,69 +671,82 @@ impl Controller {
     }
 
     /// What:
-    ///      `pub(crate) fn prepare_peak_for_path(&mut self, path: &Path)`.
-    ///  Start
-    ///           or resolve peak gain for a newly loaded current track.
+    ///      `pub(crate) fn prepare_peak_for_path(&mut self, path: &Path, spec: AudioSpec)`.
+    ///  Start the loaded track's gain from the cache's in-memory table on this thread.
     /// Why:
-    ///       Loading a track must never synchronously decode the whole file on a cache miss;
-    ///  it sets fallback gain and stores a pending measurement instead.
+    ///       A start must never wait for the cache actor;
+    ///  a table hit starts at its saved gain and asks nothing more,
+    ///  while a miss starts at the ceiling gain and starts the measuring worker.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// preparePeakForPath(path: string): void { ... }
+    /// preparePeakForPath(path: string, spec: AudioSpec): void { ... }
     /// ```
     pub(crate) fn prepare_peak_for_path(
         &mut self,
         path: &Path,
+        spec: AudioSpec,
     ) {
-        // What:     `self.peak_generation = self.peak_generation.wrapping_add(1);`.
-        //           Increment the generation with explicit wrap semantics.
-        // Why:      Every loaded track gets a different id; wrapping is practically
-        //           unreachable but avoids a debug-build overflow panic.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.peakGeneration += 1;
-        // ```
         self.peak_generation = self.peak_generation.wrapping_add(1);
-        // What:     `let generation = self.peak_generation;`. Copy the current id.
-        // Why:      Pass a stable generation into the worker spawn call.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const generation = this.peakGeneration;
-        // ```
         let generation = self.peak_generation;
-        // What:     `match prepare_track_gain(path, &self.peaks, generation, thread::current()) { ... }`.
-        //           Ask the peak-swap module for cache-hit gain or an async pending handle.
-        // Why:      Centralize cache lookup and worker spawning.
+        self.retire_pending_peak();
+        self.pending_start_decision = None;
+        // What:     Read the saved gain from the lock-free table on the controller's own thread.
+        // Why:      A start reads memory instead of sending a cache request that could wait behind a busy actor.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // switch (prepareTrackGain(path, this.peaks, generation, currentWorker).kind) { /* ready or pending */ }
+        // const savedGain = this.peaks.gainOfPath(path);
         // ```
-        self.retire_pending_peak();
-        match prepare_track_gain(path, &self.peaks, generation, thread::current()) {
-            TrackGainResolution::Ready(decision) => {
-                self.track_gain = decision.gain;
+        let saved_gain: Option<f32> = self.peaks.gain_of_path(path);
+        match saved_gain {
+            Some(gain) => {
+                // What:     Start the track at the saved gain with no later change.
+                // Why:      A start that found its gain asks nothing more, so its level stays where it is.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.gainChange.startTrack(spec.rate, spec.channels, gain); this.pendingPeak = null;
+                // ```
+                self.gain_change.start_track(spec.rate, spec.channels, gain);
                 self.pending_peak = None;
-                // Unlike a background cache lookup, this source has just opened successfully.
-                self.publish_decision_measure(path, &decision);
+                // What:     Ask the actor for the cached decision by message without waiting.
+                // Why:      The table holds only the gain, so the deck line still needs the cached peak.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.requestStartDecision(path, generation);
+                // ```
+                self.request_start_decision(path, generation);
             }
-            // What:     `TrackGainResolution::Pending(pending) => { ... }`. Cache miss.
-            // Why:      Use the safe ceiling fallback now, and keep the receiver for the
-            //           later measured-gain swap.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.trackGain = fallbackTrackGain();
-            // this.pendingPeak = pending;
-            // ```
-            TrackGainResolution::Pending(pending) => {
-                self.track_gain = fallback_track_gain();
+            None => {
+                // What:     Start at the ceiling gain and spawn the measuring worker for the miss.
+                // Why:      The track plays at once at -1 dBTP, and the worker asks the cache before measuring.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.gainChange.startTrack(spec.rate, spec.channels, fallbackTrackGain());
+                // this.pendingPeak = prepareTrackGain(path, this.peaks, generation, Worker.current);
+                // ```
+                self.gain_change
+                    .start_track(spec.rate, spec.channels, fallback_track_gain());
+                let pending = prepare_track_gain(
+                    path,
+                    &self.peaks,
+                    generation,
+                    thread::current(),
+                );
                 self.pending_peak = Some(pending);
             }
         }
+        // What:     Tell the actor which tracks can start next after this start changed the current track.
+        // Why:      The table keeps and fills those tracks before the rest of the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tellStartableTracks();
+        // ```
+        self.tell_startable_tracks();
     }
 
     /// What:
@@ -718,14 +776,15 @@ impl Controller {
         if result.generation != self.peak_generation {
             return false;
         }
-        // What:     `self.track_gain = result.gain;`. Replace fallback with measured gain.
-        // Why:      Future decoded samples use exact true-peak normalization.
+        // What:     `self.gain_change.set_measured_gain(result.gain);`. Hand over the late measured gain.
+        // Why:      The level moves to it by at most 1 dB per second, or takes it at once while no sound of the
+        //           track has been made, as with a restored track that waits paused.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.trackGain = result.gain;
+        // this.gainChange.setMeasuredGain(result.gain);
         // ```
-        self.track_gain = result.gain;
+        self.gain_change.set_measured_gain(result.gain);
         // What:     `true`. Tail expression returns success.
         // Why:      Let callers know a live current-track result was applied.
         //
@@ -809,6 +868,7 @@ impl Controller {
     /// ```
     pub(crate) fn poll_pending_peak(&mut self) -> bool {
         self.collect_previous_peaks();
+        let published_start_decision = self.poll_start_decision();
         // What:     `let status = match self.pending_peak.as_ref() { ... }`. Borrow the
         //           optional pending handle and poll it, or return if none exists.
         // Why:      Avoid moving the receiver unless a ready or closed status tells us to
@@ -834,7 +894,7 @@ impl Controller {
             // ```ts
             // return false;
             // ```
-            None => return false,
+            None => return published_start_decision,
         };
         // What:     `self.handle_peak_status(status)`. Apply common status handling.
         //           Tail expression returns whether a current gain was applied.
@@ -844,7 +904,7 @@ impl Controller {
         // ```ts
         // return this.handlePeakStatus(status);
         // ```
-        return self.handle_peak_status(status);
+        return self.handle_peak_status(status) || published_start_decision;
     }
 
     /// What:
@@ -1015,6 +1075,14 @@ impl Controller {
             pages,
             refresh_id: None,
         });
+        // What:     Tell the actor the startable tracks of the freshly loaded queue.
+        // Why:      The saved track and its page then get their table entries before the library sweep runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tellStartableTracks();
+        // ```
+        self.tell_startable_tracks();
     }
 
     /// What:
@@ -1095,3 +1163,8 @@ mod tests;
 #[cfg(test)]
 #[path = "controller_restore_tests.rs"]
 mod restore_tests;
+
+/// Unit tests of the gain table start path and late-gain movement.
+#[cfg(test)]
+#[path = "controller_gain_tests.rs"]
+mod gain_tests;

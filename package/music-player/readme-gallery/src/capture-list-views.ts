@@ -22,11 +22,13 @@ import type { AndroidViewName, } from './android/steps.ts';
  */
 export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
   wrapped: 'the desktop deck with both names on two lines and their ends preserved',
-  'text-size': 'the text size controls expanded in the Appearance group',
+  'text-size': 'the Text size page of four size steppers and Reset beside the settings list',
+  memory:
+    'the Memory for track levels page beside the settings list, with a chosen whole-MB limit and Reset to Automatic active',
   library: 'the two-pane library with a track playing, its rows carrying their lengths and true peaks',
   search: 'the Search page over a query that matches several invented titles and folders',
   'search-none': 'the Search page over a query that matches nothing, with the page\'s own status text',
-  settings: 'the Settings list beside the template editor, with Playback, Appearance and About',
+  settings: 'the Settings list beside the template editor, with Templates, Playback, Appearance, Memory and About',
   licenses: 'the notices opened from Settings, beside the list when both panes fit',
   menu: 'the track menu opened from the keyboard',
 
@@ -57,7 +59,7 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
 
   search: 'the Search page over a query that matches several invented titles and folders',
   'search-none': 'the Search page over a query that matches nothing, with the page\'s own no-match headline',
-  settings: 'the Settings list with templates, playback, theme inversion and licenses',
+  settings: 'the Settings list with templates, playback, appearance, memory and licenses',
   licenses: 'the notices opened from Settings, beside the list when both panes fit',
   'template-none':
     'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
@@ -110,6 +112,7 @@ export const DESKTOP_VIEW_ORDER: readonly ViewName[] = [
   'library',
   'wrapped',
   'text-size',
+  'memory',
   'menu',
   'hints',
   'search',

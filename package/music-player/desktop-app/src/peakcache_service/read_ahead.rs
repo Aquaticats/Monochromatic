@@ -668,6 +668,14 @@ impl ActorState {
         // this.readAhead.setPaused(paused);
         // ```
         self.read_ahead.set_paused(paused);
+        // What:     Hold the idle gain fill and preload beside read ahead while a page-read test measures.
+        // Why:      Background slices would otherwise warm the cache between the test's read-count snapshots.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.setGainFillPausedForTest(paused);
+        // ```
+        self.set_gain_fill_paused_for_test(paused);
     }
 
     /// What:

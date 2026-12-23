@@ -82,6 +82,8 @@ mod stats;
 mod lookup;
 /// Record queueing and lock rebuilds.
 mod records;
+/// Memory cap changes for an open generation.
+mod cap;
 
 /// Re-export the unit key and grouping helpers.
 pub use self::units::{

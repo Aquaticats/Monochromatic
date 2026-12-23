@@ -115,6 +115,25 @@ const ASKED_FOR_NOTHING: Scenario = {
 };
 
 /**
+ The account processor quota refusal a real shared-tier Beam create answered on 2026-12-17,
+ copied from `package/mvm/cli/src/backend/beam/beam-parts.unit.test.ts` where it is recorded.
+ */
+const REAL_ACCOUNT_QUOTA_REFUSAL = 'Error: concurrency_limit_reached: cpu quota exceeded';
+
+/**
+ The run whose provider refuses the create in its own words, which the refusal must repeat.
+ */
+const REFUSED_WITH_REASON: Scenario = {
+  name: 'a create the provider refuses with a reason',
+  backend: 'beam',
+  bounds: SHORT_BOUNDS,
+  controls: {
+    'create-exit': '1',
+    'create-message': REAL_ACCOUNT_QUOTA_REFUSAL,
+  },
+};
+
+/**
  The run whose create works, which must leave the machine alone: destroying it is the ending step's job.
  */
 const WORKED: Scenario = {
@@ -311,6 +330,19 @@ hold({
 },);
 
 //endregion A create that works
+
+//region A create the provider refuses with a reason
+
+/**
+ What the run whose provider refused the create said.
+ */
+const refusedRun = await runTheCreateStep({ scenario: REFUSED_WITH_REASON, },);
+hold({
+  claim: 'a create mvm refuses repeats the last lines mvm wrote',
+  holds: refusedRun.said.includes(REAL_ACCOUNT_QUOTA_REFUSAL,),
+},);
+
+//endregion A create the provider refuses with a reason
 
 //region The shipped create bound and the recipe's own call
 

@@ -108,6 +108,20 @@ pub enum Scope {
     /// The Licenses page,
     ///  whatever holds focus.
     LicensesPage,
+    /// The Text size page,
+    ///  whatever holds focus.
+    TextSizePage,
+    /// What:
+    ///     `MemoryPage` is the Memory page,
+    ///     whatever holds focus.
+    /// Why:
+    ///     Escape on that page goes back or closes Settings.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Scope = "text-size-page" | "memory-page" | /* ... */;
+    /// ```
+    MemoryPage,
     /// The Settings page and the template editor page.
     EditorOrSettings,
 }
