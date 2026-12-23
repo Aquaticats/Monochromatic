@@ -157,6 +157,10 @@ a single watched Source Root and broad codec coverage.
    A new measurement replaces its entry,
    and a file that was replaced or removed drops it.
    A locked cache leaves the table empty and never records an unmeasured answer.
+   A lookup that finds the cache locked keeps the remembered startable order,
+   so the unlock fills the tracks that can start next before the library walk.
+   Raising the limit after a lower one restarts the walk and requeues the missing startable tracks first,
+   without looking up a track that is still held.
    The sweep's page reads already fill the table from the decisions the cache returns.
    At idle after the first screen and the gains of the tracks that can start next,
    the actor calls `Library::preload` one bounded slice at a time,
@@ -1278,8 +1282,11 @@ A missing key or an unreadable value means Automatic;
 an old session file without the key loads unchanged with Automatic.
 A failed save leaves the chosen limit in force and logs the error.
 A change applies at once through `PrivacyCacheLibrary::set_cap` and the gain table's `set_budget`:
-a higher limit preloads at idle,
+a higher limit preloads at idle and fills again what fits,
+startable tracks first,
+without looking up held tracks again,
 a lower limit evicts at once and starts no preload that would exceed it,
+a limit changed while locked keeps its pending preload and walk for the unlock,
 and the chosen limit holds from the first opening.
 The actor receives the change as a fire-and-forget message.
 `session_tests` and `memory_limit_tests` cover the stored value and the rules.

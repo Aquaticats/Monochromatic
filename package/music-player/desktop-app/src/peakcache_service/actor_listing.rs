@@ -187,6 +187,14 @@ impl ActorState {
                 };
                 report_opened(&self.events, PrivacyCacheOpened::TimeLock, older_exists);
                 self.unlocked = true;
+                // What:     Apply the preload a limit raised while locked owes now that the cache opened.
+                // Why:      The unlock must run the preload and the library walk as an unlocked raise does.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.markUnlocked();
+                // ```
+                self.mark_unlocked();
                 self.opened_by_secret = true;
                 self.opened_by_lock = true;
                 self.reseal_after_lock();
@@ -370,6 +378,14 @@ impl ActorState {
                 let reseal: Option<[u8; 32]> = unlocked.reseal;
                 if opened != PrivacyCacheOpened::Waiting && opened != PrivacyCacheOpened::Closed {
                     self.unlocked = true;
+                    // What:     Apply the preload a limit raised while locked owes now that the cache opened.
+                    // Why:      The unlock must run the preload and the library walk as an unlocked raise does.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // this.markUnlocked();
+                    // ```
+                    self.mark_unlocked();
                 }
                 let opened_by_lock: bool = matches!(
                     opened,
