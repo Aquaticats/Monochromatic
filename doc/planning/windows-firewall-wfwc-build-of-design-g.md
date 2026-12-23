@@ -97,8 +97,12 @@ This page says in what order, and how each piece is shown to work.
   the hand-over by files before it broke the first run, and another program of the same person could step in between.
   Shown again on a machine that never had `wfwc`, and by an ordinary person with an administrator's password.
   The commands are finished at `d932f3e715c` until the parts are joined.
-- The commands and the window are being joined on branch `feat/windows-firewall-joined-wfwc` since 2026-12-23;
-  taking over is merged into it afterwards.
+- The commands, the window and the service's own taking over are in one tree
+  on branch `feat/windows-firewall-joined-wfwc` since 2026-12-23.
+  Seen on the test machine with `C:\` as Windows sets it: the first run, a question answered in the window,
+  `wfwc undo` taking that answer back and the program being asked about again,
+  undo typed after 57 seconds with the permission window in between,
+  and `wfwc doctor` noticing a missing `wfwc-popup.exe`.
   `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
   It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
@@ -117,12 +121,15 @@ This page says in what order, and how each piece is shown to work.
   When a person opens the notifications of Windows, they cover the window; it is there again when they close them.
 - Undo takes back only what the person changed, and counts the minute until the person typed `wfwc undo`.
   Both are in the service on that branch; the command has to send that moment.
-- To do when the parts are joined:
-  - `wfwc undo` has to take back an answer given in the window too.
-    The command knows only its own last change today, so the service has to say what the last change was.
-  - `wfwc.exe` needs the hidden words `--confirm-popup-question <number>` with the exit codes 0 (answered), 2 (the person said no) and 3 (failed).
-  - Everything shown on Windows is shown again with the rights on `C:\` as Windows sets them,
-    also locking, signing out, an ordinary person and a full-screen program, which were shown before the last changes to the window's code.
+- Being tried on Windows again since 2026-12-23, because the window's code changed after they were first seen:
+  locking, signing out, an ordinary person, a full-screen program, two programs at once and a stopped service.
+  In the same round: whether a visitor gets in through `wfwc open`, and only then.
+- Being built since 2026-12-23, each on a branch of its own that starts from the joined one:
+  - `feat/windows-firewall-offer-the-take-over`: `wfwc` says what it would keep from the older version and asks once.
+    Carrying it out from there, with a line that counts on, comes after it.
+  - `feat/windows-firewall-why-rules-were-left-alone`: `wfwc rules` says why the taking over left an old rule alone.
+  - `feat/windows-firewall-own-decisions-first`: `wfwc rules` shows the person's own decisions first.
+    With the window, most entries soon are programs nobody answered about.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
@@ -162,6 +169,8 @@ This page says in what order, and how each piece is shown to work.
   Free signing by SignPath Foundation is not open to us yet, because it asks for proof of wide use; the decision says more.
 - Removing `wfwc` is being built since 2026-12-23 on branch `feat/windows-firewall-uninstall`:
   an entry in Installed apps and the command `wfwc uninstall`, with one question about the decisions.
+  Both work on the test machine, also for an ordinary person. Some sentences and what `doctor` says
+  after a removal that was cut off are being mended.
 - The README of `wfwc` gets a true video of its window and commands,
   made by the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
