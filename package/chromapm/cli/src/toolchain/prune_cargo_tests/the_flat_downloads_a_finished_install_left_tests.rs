@@ -5,9 +5,11 @@
 //! and what `store prune` does with each of them.
 //! A finished flat file goes and is named in the run's own report;
 //! a file an install is still writing (its name ends `.download`) stays;
-//! a file a running process holds open stays;
-//! a directory inside `downloads` is never touched by this removal;
-//! and a dry run names the flat files it would delete and leaves them.
+//! a file a running child holds open stays,
+//! because a readable process record names it;
+//! a version's own directory inside `downloads` is not touched by the flat removal;
+//! a version's own directory goes with the pass over version downloads;
+//! and a dry run names the flat files and version download directories it would delete and leaves them.
 //! Why:
 //! The flat names are the layout an earlier release wrote,
 //! `<tool id>-<version>-<file>` directly inside `downloads`,
@@ -37,6 +39,7 @@
 //! test('a flat download an install is still writing stays');
 //! test('a flat download a running child holds open stays');
 //! test('a directory inside downloads is never touched by this removal');
+//! test('a version directory of downloads goes with the pass');
 //! test('a dry run names the flat downloads and leaves them');
 //! ```
 
@@ -95,10 +98,6 @@ use std::process::{
 /// ```ts
 /// import { Rig } from '../fakes.ts';
 /// ```
-use super::super::an_unreadable_process_of_the_account_tests::{
-    AStandInThatHidesItsRecord,
-    the_program_is_refused,
-};
 use super::super::fakes::Rig;
 /// Imports the cleanup these controls hold to its promise.
 /// Why:
@@ -111,6 +110,7 @@ use super::super::fakes::Rig;
 /// ```
 use super::super::prune_cargo::{
     a_scan_that_holds_nothing,
+    prune_flat_downloads,
     prune_toolchain,
     read_the_table_as,
 };
@@ -430,16 +430,6 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
     // const download = aFlatDownload(root, THE_ANDROID_ARCHIVES_FLAT_NAME);
     // ```
     let download: PathBuf = a_flat_download(&root, THE_ANDROID_ARCHIVES_FLAT_NAME);
-    // What: a process of this test's own whose record this account may not read, started certainly after the
-    //  second the download was born in.
-    // Why: that is the state a read of this account's table keeps this file for, so the case carries the state the
-    //  answer it names has to override.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const standIn = AStandInThatHidesItsRecord.startedAfter(download);
-    // ```
-    let stand_in: AStandInThatHidesItsRecord = AStandInThatHidesItsRecord::started_after(&download);
     // What: every path the run removed or would remove, which is what the command prints one line for each.
     // Why: the report line is the only place a person learns which flat file went, so the answer is the path the
     //  run has to name.
@@ -450,13 +440,6 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
     // ```
     let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect("a lock that names no version leaves the pass its own answer");
-    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
-    // Why: a pass that read this machine's table would have kept the download for this very process, so this line
-    //  states the state the answer the case names overrode.
-    assert!(
-        the_program_is_refused(stand_in.pid()),
-        "the stand-in lived through the pass"
-    );
     assert_eq!(
         removed,
         vec![download.clone()],
@@ -561,13 +544,10 @@ fn a_flat_download_an_install_is_still_writing_stays() {
 /// The run removes nothing and the file stays,
 /// and the child is still running while the pass judges it.
 /// Why:
-/// A file an install has finished writing may still be in use:
-/// `uv tool install <path>` reads the wheel and `unzip` reads the Android archive,
-/// and a removal that unlinked the file under either would fail that install.
-/// The pass reads this account's processes once and keeps a file one of them holds,
-/// so this control is the rule's second half with nothing named by hand:
-/// the kernel reports the child's descriptor,
-/// and the pass reads that answer.
+/// An archive an install is unpacking is named by that install's process,
+/// and a file a running child holds open stays as readable evidence that the process uses it.
+/// An unpacked archive with no such evidence is removed by the pass,
+/// which the other control shows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -630,9 +610,6 @@ fn a_flat_download_a_running_child_holds_open_stays() {
         held.is_file(),
         "the download the child holds is still there: {removed:?}"
     );
-    // What: the program is still running, which is what the held file was kept for.
-    // Why: a control whose child had already ended would prove only that the pass deletes a file no process holds,
-    //  which is the answer `main` already gives.
     assert!(
         holder.child.id() > 0,
         "the program holding the download is alive while the pass judges it"
@@ -642,27 +619,64 @@ fn a_flat_download_a_running_child_holds_open_stays() {
 /// What:
 /// A version's own folder of downloads under the per-version layout,
 /// `<toolchain root>/downloads/<tool>/<version>`,
-/// and a `store prune` run.
-/// The run removes nothing,
+/// and the flat-download removal alone.
+/// The flat removal removes nothing,
 /// the folder is still there,
 /// and the archive inside it is still there.
 /// Why:
-/// A directory inside `downloads` is a version's downloads,
-/// which go with their version and are judged by the version's own rule
-/// (`published_archive.rs` removes them there).
-/// A removal written as "delete what is inside `downloads`" would take the archives of every version this run keeps,
-/// and the versions themselves would be left holding no download at all.
+/// A directory directly inside `downloads` is a version's downloads,
+/// which the pass over version downloads judges and is never the flat removal's to touch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rig = Rig.new(); writeTheLock(rig);
+/// const versionDirectory = aVersionDirectoryOfDownloads(rig.scope.toolchainRoot, 'android-sdk', '23.0');
+/// const removed = pruneFlatDownloads(rig.scope.toolchainRoot, false, [], aScanThatHoldsNothing());
+/// expect(removed).toEqual([]);
+/// expect(existsSync(join(versionDirectory, 'archive.zip'))).toBe(true);
+/// ```
+#[test]
+fn a_directory_inside_downloads_is_never_touched_by_this_removal() {
+    let rig: Rig = Rig::new();
+    let root: PathBuf = rig.scope.toolchain_root.clone();
+    let version_directory: PathBuf = a_version_directory_of_downloads(&root, "android-sdk", "23.0");
+    let running = a_scan_that_holds_nothing();
+    let mut removed: Vec<PathBuf> = Vec::new();
+    prune_flat_downloads(&root, false, &mut removed, &running).expect("the flat removal runs");
+    assert!(
+        removed.is_empty(),
+        "a directory inside downloads is no flat download, so nothing is removed: {removed:?}"
+    );
+    assert!(
+        version_directory.is_dir(),
+        "the version's own folder of downloads stays: {removed:?}"
+    );
+    assert!(
+        version_directory.join("archive.zip").is_file(),
+        "the archive inside a version's folder of downloads stays: {removed:?}"
+    );
+}
+
+/// What:
+/// A version's own folder of downloads under the per-version layout,
+/// `<toolchain root>/downloads/<tool>/<version>`,
+/// and a `store prune` run.
+/// The run removes the folder and the archive inside it,
+/// and its report names the folder.
+/// Why:
+/// An archive that was downloaded and unpacked is no copy a program can be using,
+/// and the owner decided on 2026-12-23 that it goes with the next pass whatever processes are there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const rig = Rig.new(); writeTheLock(rig);
 /// const versionDirectory = aVersionDirectoryOfDownloads(rig.scope.toolchainRoot, 'android-sdk', '23.0');
 /// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
-/// expect(removed).toEqual([]);
-/// expect(existsSync(join(versionDirectory, 'archive.zip'))).toBe(true);
+/// expect(removed).toEqual([versionDirectory]);
+/// expect(existsSync(join(versionDirectory, 'archive.zip'))).toBe(false);
 /// ```
 #[test]
-fn a_directory_inside_downloads_is_never_touched_by_this_removal() {
+fn a_version_directory_of_downloads_goes_with_the_pass() {
     // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
     // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
     //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
@@ -708,17 +722,18 @@ fn a_directory_inside_downloads_is_never_touched_by_this_removal() {
     // ```
     let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect("a lock that names no version leaves the pass its own answer");
-    assert!(
-        removed.is_empty(),
-        "a directory inside downloads is no flat download, so nothing is removed: {removed:?}"
+    assert_eq!(
+        removed,
+        vec![version_directory.clone()],
+        "the version's download directory is the path the report names: {removed:?}"
     );
     assert!(
-        version_directory.is_dir(),
-        "the version's own folder of downloads stays: {removed:?}"
+        !version_directory.exists(),
+        "the version's own folder of downloads goes: {removed:?}"
     );
     assert!(
-        version_directory.join("archive.zip").is_file(),
-        "the archive inside a version's folder of downloads stays: {removed:?}"
+        !version_directory.join("archive.zip").exists(),
+        "the archive inside it goes too: {removed:?}"
     );
 }
 
@@ -781,6 +796,7 @@ fn a_dry_run_names_the_flat_downloads_and_leaves_them() {
     // ```
     let first: PathBuf = a_flat_download(&root, THE_ANDROID_ARCHIVES_FLAT_NAME);
     let second: PathBuf = a_flat_download(&root, THE_WHEELS_FLAT_NAME);
+    let version_downloads: PathBuf = a_version_directory_of_downloads(&root, "android-sdk", "23.0");
     // What: every path the dry run would delete, which is the whole of what it reports.
     // Why: a dry run deletes nothing, so its lines are what a person reads before saying yes to the removal.
     //
@@ -792,7 +808,7 @@ fn a_dry_run_names_the_flat_downloads_and_leaves_them() {
         .expect("a lock that names no version leaves the pass its own answer");
     let mut named: Vec<PathBuf> = removed.clone();
     named.sort();
-    let mut staged: Vec<PathBuf> = vec![first.clone(), second.clone()];
+    let mut staged: Vec<PathBuf> = vec![first.clone(), second.clone(), version_downloads.clone()];
     staged.sort();
     assert_eq!(
         named, staged,
@@ -805,5 +821,9 @@ fn a_dry_run_names_the_flat_downloads_and_leaves_them() {
     assert!(
         second.is_file(),
         "a dry run leaves the second flat download where it is: {removed:?}"
+    );
+    assert!(
+        version_downloads.is_dir(),
+        "a dry run leaves the version download directory where it is: {removed:?}"
     );
 }

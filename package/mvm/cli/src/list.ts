@@ -45,6 +45,11 @@ export type VmInfo = {
    */
   readonly region?: string;
   /**
+   RFC 3339 time the provider says it will delete the machine by itself, or
+   absent when the machine has no such limit or the backend cannot tell.
+   */
+  readonly terminatesAt?: string;
+  /**
    Memory the guest was given, in gibibytes, or absent when the backend cannot
    tell.
    */

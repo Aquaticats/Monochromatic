@@ -62,6 +62,7 @@ import type { ScreenMode, } from './screen-mode.ts';
 export type MvmArgs =
   | {
     cmd: 'create';
+    deleteAfter?: string;
     image?: string;
     name: string;
     from?: string;

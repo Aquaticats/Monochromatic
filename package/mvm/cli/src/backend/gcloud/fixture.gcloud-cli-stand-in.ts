@@ -15,8 +15,12 @@
  */
 
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   appendFile,
   readFile,
+  rename,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -68,6 +72,7 @@ type StandInInstance = {
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
   readonly image?: string;
+  readonly terminationTimestamp?: string;
 };
 
 /**
@@ -261,9 +266,17 @@ async function readWorld(): Promise<StandInWorld> {
  @param world - the world to write
  */
 async function writeWorld(world: StandInWorld,): Promise<void> {
+  /**
+   Temporary path beside the world file, renamed over it once whole.
+   */
+  const temporaryPath = `${worldPath}.${randomUUID()}.tmp`;
   await writeFile(
-    worldPath,
+    temporaryPath,
     JSON.stringify(world,),
+  );
+  await rename(
+    temporaryPath,
+    worldPath,
   );
 }
 
@@ -458,6 +471,9 @@ function listInstances({
               ],
             },
           ],
+          ...((instance.terminationTimestamp === undefined) ? {} : {
+            resourceStatus: { scheduling: { terminationTimestamp: instance.terminationTimestamp, }, },
+          }),
           selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
           status: instance.status ?? 'RUNNING',
           zone: `${API_BASE}/${project}/zones/${instance.zone}`,

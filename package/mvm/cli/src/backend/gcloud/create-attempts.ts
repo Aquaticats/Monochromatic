@@ -104,6 +104,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function runGcloudCreateAttempts({
+  deleteAfter,
   fullName,
   image,
   imageProject,
@@ -118,6 +119,7 @@ export async function runGcloudCreateAttempts({
   rl,
   zones,
 }: {
+  readonly deleteAfter?: string;
   readonly fullName: string;
   readonly iapNatGate?: GcloudIapNatGate;
   readonly image?: string;
@@ -228,6 +230,7 @@ export async function runGcloudCreateAttempts({
       const answer = await tryGcloudCreateOption({
         abortSignal,
         bootImage,
+        ...((deleteAfter === undefined) ? {} : { deleteAfter, }),
         detachSignals: signals.detach,
         familyQuota: pass.familyQuota,
         fullName,

@@ -73,14 +73,12 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the question whether a copy carries the completion marker an archive install writes last,
-/// the purpose a copy this run moves aside to delete is named with,
+/// Imports the purpose a copy this run moves aside to delete is named with,
 /// the hidden name that purpose is written into,
 /// and the process that name records.
 use super::super::archive_staging::{
     Owner,
     REMOVING_PURPOSE,
-    has_complete_marker,
     hidden_sibling,
 };
 /// Imports the link name that says a tool directory is one this repository publishes.
@@ -90,11 +88,7 @@ use super::super::error::ToolchainError;
 /// Imports the name a tool id becomes as a directory under the toolchain root,
 /// the directory name a Go install writes its executables into,
 /// and the executable check its `bin` directory is read by.
-use super::super::layout::{
-    GO_BIN_DIRECTORY_NAME,
-    install_dir_name,
-    is_executable,
-};
+use super::super::layout::install_dir_name;
 /// Imports the release-archive tools a known lock names,
 /// the question whether an archive copy finished,
 /// and every version directory one tool directory holds.
@@ -149,14 +143,6 @@ use super::the_prune_itself::tool_directories;
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
-
-/// What a listing of the toolchain root is made for,
-/// in the words the failure of one ends with.
-/// Why:
-/// Two passes of this command list the same folder for two different reasons,
-/// and a failure that named neither left its reader guessing which pass stopped (L-3 of the second-pass read of
-/// `0.2.7-alpha.30`).
-const WHAT_THE_LISTING_IS_FOR: &str = "the version directories the other routes install into";
 
 /// What:
 /// One tool directory under the toolchain root,
@@ -218,6 +204,38 @@ pub(super) struct ListedVersion {
 /// and a copy that only finishes inside that window would be read as finished here
 /// (L-3 of the second-pass read of `0.2.7-alpha.31`).
 ///
+/// What:
+/// The order two tool listings are sorted in,
+/// by the tool directory's own name.
+/// Why:
+/// Every run reports and judges tools in name order,
+/// and a named comparison keeps the sort free of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byTheToolName(left: ListedVersionDirectories, right: ListedVersionDirectories): number { return compare(left.name, right.name); }
+/// ```
+fn by_the_tool_name(
+    left: &ListedVersionDirectories,
+    right: &ListedVersionDirectories,
+) -> std::cmp::Ordering {
+    return left.name.cmp(&right.name);
+}
+
+/// What:
+/// Whether one tool folder's copies are named by more than one tool id.
+/// Why:
+/// A directory whose ids do not all spell the name it stands at could be either tool's,
+/// and a named predicate keeps that check free of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCopyHasMoreThanOneId(copies: NamedCopies): boolean { return copies.ids.size > 1; }
+/// ```
+fn the_copy_has_more_than_one_id(copies: &NamedCopies) -> bool {
+    return copies.ids.len() > 1;
+}
+
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function listedVersionDirectories(root: string): ListedVersionDirectories[]  // throws
@@ -226,7 +244,8 @@ pub(super) fn listed_version_directories(
     root: &Path
 ) -> Result<Vec<ListedVersionDirectories>, ToolchainError> {
     let mut listed: Vec<ListedVersionDirectories> = Vec::new();
-    for (name, directory) in tool_directories(root, WHAT_THE_LISTING_IS_FOR)? {
+    let for_what: &str = "the version directories the other routes install into";
+    for (name, directory) in tool_directories(root, for_what)? {
         let mut versions: Vec<ListedVersion> = Vec::new();
         for version in version_names(root, &name) {
             // What: the version directory itself, which is the path both finish reads stand at.
@@ -248,159 +267,22 @@ pub(super) fn listed_version_directories(
             versions,
         });
     }
-    listed.sort_by(|left, right| return left.name.cmp(&right.name));
+    listed.sort_by(by_the_tool_name);
     return Ok(listed);
 }
 
 /// What:
-/// The names of the executable files directly inside `directory`.
+/// What one version directory shows about its own finish,
+/// and that read is kept in this submodule so this walk stays a readable length.
 /// Why:
-/// A Go install writes one program per declared bin into the directory it was given,
-/// so the names it wrote are the proof that its install finished,
-/// and a read of them at one moment can be compared with a read at another.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function executablesIn(directory: string): Set<string> {
-///   const names = new Set<string>();
-///   for (const entry of readDir(directory)) if (isExecutable(entry.path())) names.add(entry.name);
-///   return names;
-/// }
-/// ```
-fn executables_in(directory: &Path) -> BTreeSet<String> {
-    let mut names: BTreeSet<String> = BTreeSet::new();
-    let Ok(entries) = fs::read_dir(directory) else {
-        return names;
-    };
-    for entry in entries.flatten() {
-        // What: one entry's path, asked whether it is an executable file.
-        // Why: the route's programs are executables, and a directory or a data file of the same name is not one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (isExecutable(entry.path())) names.add(entry.fileName());
-        // ```
-        if is_executable(&entry.path()) {
-            names.insert(entry.file_name().to_string_lossy().to_string());
-        }
-    }
-    return names;
-}
-
-/// What:
-/// Whether the version directory at `directory` holds nothing but the `bin` directory a Go install writes into,
-/// which is the whole of what that route leaves there.
-/// Why:
-/// A completion marker is what the archive and Git routes write before a copy reaches its version's name,
-/// so a copy with no marker and entries beside its `bin` directory is a tree an earlier release unpacked in place,
-/// possibly with an installer still writing it;
-/// nothing here can tell that copy from a finished one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function holdsOnlyTheGoBin(directory: string): boolean {
-///   let sawBin = false;
-///   for (const entry of readDir(directory)) {
-///     if (entry.name === GO_BIN_DIRECTORY_NAME) { sawBin = true; continue; }
-///     return false;
-///   }
-///   return sawBin;
-/// }
-/// ```
-fn holds_only_the_go_bin(directory: &Path) -> bool {
-    let Ok(entries) = fs::read_dir(directory) else {
-        return false;
-    };
-    let mut saw_the_go_bin: bool = false;
-    for entry in entries.flatten() {
-        // What: one entry's name, asked whether it is the directory the Go route's `GOBIN` names.
-        // Why: an entry of any other name is what a marker-less archive copy carries, and this shape judges no such copy.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (entry.fileName() !== GO_BIN_DIRECTORY_NAME) return false;
-        // ```
-        if entry.file_name() != GO_BIN_DIRECTORY_NAME {
-            return false;
-        }
-        saw_the_go_bin = true;
-    }
-    return saw_the_go_bin;
-}
-
-/// What:
-/// What one version directory showed about its own finish when this run listed it.
-/// Why:
-/// The listing is taken before any lock is read and the judgement after,
-/// so a copy an install was still writing can reach its finish between the two moments;
-/// a copy judged by a read taken later is a copy that arrived inside that window,
-/// which this command promises never to touch (L-3 of the second-pass read of `0.2.7-alpha.31`).
-/// The three reads are the ones every route's finish is written by,
-/// and each is read once,
-/// here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhatTheCopyShows = {
-///   theCommandLineTools: boolean;
-///   hasCompletionMarker: boolean;
-///   holdsOnlyTheGoBin: boolean;
-///   executablesInTheGoBin: Set<string>;
-/// };
-/// ```
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub(super) struct WhatTheCopyShows {
-    /// Whether the completion marker the archive,
-    /// Git and Android routes write last was there.
-    pub(super) has_completion_marker: bool,
-    /// Whether the copy held nothing but the `bin` directory a Go install writes into.
-    pub(super) holds_only_the_go_bin: bool,
-    /// The names of the executable files the Go route's `bin` directory held.
-    pub(super) executables_in_the_go_bin: BTreeSet<String>,
-}
-
-/// What:
-/// What the version directory at `directory` shows about its own finish,
-/// read once.
-/// Why:
-/// Every judgement of a copy's finish is made from this one read,
-/// so no route's copy can be judged by a state it reached after the listing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function whatTheCopyShows(directory: string): WhatTheCopyShows {
-///   return {
-///     hasCompletionMarker: hasCompleteMarker(directory),
-///     holdsOnlyTheGoBin: holdsOnlyTheGoBin(directory),
-///     executablesInTheGoBin: executablesIn(join(directory, 'bin')),
-///   };
-/// }
-/// ```
-pub(super) fn what_the_copy_shows(directory: &Path) -> WhatTheCopyShows {
-    // What: the marker the archive, Git and Android routes write last, inside the copy they publish.
-    // Why: the marker is written after the unpacking or the build finished, so a copy with no marker is one an earlier
-    //  release unpacked in place or one that was cut short.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const hasCompletionMarker = hasCompleteMarker(directory);
-    // ```
-    let has_completion_marker: bool = has_complete_marker(directory);
-    // What: the directory this route gives `go install` as `GOBIN`.
-    // Why: a Go install writes no marker and no record anywhere, so those executables are the whole proof that the
-    //  version's install finished.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const theGoBin = join(directory, GO_BIN_DIRECTORY_NAME);
-    // ```
-    let the_go_bin: PathBuf = directory.join(GO_BIN_DIRECTORY_NAME);
-    return WhatTheCopyShows {
-        has_completion_marker,
-        holds_only_the_go_bin: holds_only_the_go_bin(directory),
-        executables_in_the_go_bin: executables_in(&the_go_bin),
-    };
-}
+/// The listing's finish fields are one cohesive shape,
+/// and its helper reads are called only there.
+mod what_a_version_directory_shows_about_its_finish;
+/// Re-exports the finish shape and its one read for the walk and its sibling modules.
+pub(super) use self::what_a_version_directory_shows_about_its_finish::{
+    WhatTheCopyShows,
+    what_the_copy_shows,
+};
 
 /// What:
 /// Whether the copy at `directory` is one an install finished,
@@ -651,7 +533,8 @@ pub(super) fn the_copies_the_walk_judges(
     let published_here: BTreeSet<String> = named
         .repository_archives
         .keys()
-        .map(|id| return install_dir_name(id))
+        .map(String::as_str)
+        .map(install_dir_name)
         .collect();
     for tool in listed {
         let name: &str = &tool.name;
@@ -704,7 +587,7 @@ pub(super) fn the_copies_the_walk_judges(
         // if (copies !== undefined && copies.ids.size > 1) continue;
         // ```
         let copies: Option<&NamedCopies> = named.copies.get(name);
-        if copies.is_some_and(|found| return found.ids.len() > 1) {
+        if copies.is_some_and(the_copy_has_more_than_one_id) {
             continue;
         }
         // What: a directory name this build would rewrite, which is no directory name an install of this build made.
@@ -824,6 +707,7 @@ pub(super) fn prune_version_directories(
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
     running: &WhatTheRunningProcessesHold,
+    held_back_room: &mut u64,
 ) -> Result<(), ToolchainError> {
     for copy in copies {
         // What: the version directory itself, which is what the removal takes.
@@ -844,17 +728,9 @@ pub(super) fn prune_version_directories(
         // ```ts
         // if (running.keeps(path)) continue;
         // ```
-        if running.keeps(&path) {
+        if running.keeps_and_counts(&path, held_back_room) {
             continue;
         }
-        // What: the programs a known lock declares for this tool, which the finish question reads.
-        // Why: a copy that no longer holds one of them is not finished, so it stays.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const bins = copy.bins;
-        // ```
-        let bins: &[String] = &copy.bins;
         // What: whether the copy showed a finished install twice: when this run listed it and now.
         // Why: a copy whose finish showed only now is one an install finished after the listing,
         //  which this command promises never to judge,
@@ -865,8 +741,8 @@ pub(super) fn prune_version_directories(
         // ```ts
         // if (!(copy.finish.theCopyFinished(path, bins) && whatTheCopyShows(path).theCopyFinished(path, bins))) continue;
         // ```
-        if !the_copy_finished(&path, &copy.finish, bins)
-            || !the_copy_finished(&path, &what_the_copy_shows(&path), bins)
+        if !the_copy_finished(&path, &copy.finish, &copy.bins)
+            || !the_copy_finished(&path, &what_the_copy_shows(&path), &copy.bins)
         {
             continue;
         }
