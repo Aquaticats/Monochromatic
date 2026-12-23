@@ -388,6 +388,7 @@ The answer and emphasis helpers are `Question::interpret`,
   or that a rule of Windows or another program still decides about the program or its folder's programs,
   whether another rule still lets visitors in on an undone port,
   a changed or deleted decision or rule of Windows saying what its program or visitors can do again and for how long,
+  or a rule of Windows still blocking a restored allow,
   a folder saying what its programs do,
   or that an older record did not keep that part and only says what you decided is taken back.
 - `own_rule_change_screen(change, now)` and `other_rule_change_screen(change)`:

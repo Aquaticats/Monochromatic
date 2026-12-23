@@ -47,6 +47,7 @@ with their decisions kept apart from everything that touches Windows.
   what Windows does when nobody has decided after removing an allow or a block,
   what a rule of Windows or another program still decides afterwards,
   what a changed or deleted decision or rule of Windows lets its program or visitors do again and for how long,
+  or the rule of Windows that still blocks a restored allow,
   what its programs do when a folder is undone,
   what another rule still lets visitors in on an undone port,
   while an older record says a sentence true in every case.
