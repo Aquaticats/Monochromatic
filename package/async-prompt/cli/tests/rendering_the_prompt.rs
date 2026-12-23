@@ -9,7 +9,9 @@
 //! and the command line records a larger reserved row need in the state file.
 //! Why:
 //! These are the render piece's promises in the accepted design,
-//! and only real layout, encoding, bash and state files show them.
+//! and only real layout,
+//! encoding,
+//! bash and state files show them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,7 +24,8 @@ mod render_fixtures;
 /// What:
 /// `fs` writes a configuration file and checks that a marker file was never created.
 /// Why:
-/// The command line test sets up a configuration folder, and the hostile bash test checks command substitutions did not run.
+/// The command line test sets up a configuration folder,
+/// and the hostile bash test checks command substitutions did not run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +63,9 @@ use std::process::{
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
 /// Every test loops over shells for width and hostile-text encoding checks.
 ///
@@ -74,7 +79,9 @@ use async_prompt::making_text_safe_for_a_shell_and_a_terminal::shell_whose_promp
 /// What:
 /// `render_the_prompt` builds encoded rows from one render request.
 /// Why:
-/// Layout, style, result-replacement and encoding tests call it directly.
+/// Layout,
+/// style,
+/// result-replacement and encoding tests call it directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,8 +182,12 @@ use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder
 
 /// Import the fixture helpers.
 /// What:
-/// `RenderScratch`, `configuration_from`, `prompt_input`, `visible_text_of_row`,
-/// `visible_width_of_row`, `strip_sgr` and `bash_pty_output` build folders and run checks.
+/// `RenderScratch`,
+/// `configuration_from`,
+/// `prompt_input`,
+/// `visible_text_of_row`,
+/// `visible_width_of_row`,
+/// `strip_sgr` and `bash_pty_output` build folders and run checks.
 /// Why:
 /// Every test uses the shared scratch folder and shell encoding helpers.
 use crate::render_fixtures::{
@@ -191,7 +202,9 @@ use crate::render_fixtures::{
 
 /// What:
 /// The shells every encoding test covers.
-/// `[PromptShell; 4]` is a fixed array (siblings: `Vec<PromptShell>`, growable).
+/// `[PromptShell; 4]` is a fixed array (siblings:
+/// `Vec<PromptShell>`,
+/// growable).
 /// Why:
 /// One loop checks all four shells' encoding rules.
 ///
@@ -611,7 +624,8 @@ fn the_owner_row_draws_single_spaces_between_segments_and_keeps_the_clock_at_the
     );
 }
 
-/// Every shell's character row leaves one space before typed text, and no other row ends with a space.
+/// Every shell's character row leaves one space before typed text,
+/// and no other row ends with a space.
 #[test]
 fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
     // `scratch` owns this test's disposable folders.
@@ -686,8 +700,12 @@ fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
 
 /// What:
 /// Returns the short shell name the owner chose for a shell.
-/// `PromptShell` is copied because it is a small Copy enum (sibling: `&PromptShell`, borrowed);
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `PromptShell` is copied because it is a small Copy enum (sibling:
+/// `&PromptShell`,
+/// borrowed);
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// The spacing test compares each shell's rendered row with that shell's name.
 ///
@@ -707,7 +725,8 @@ fn shell_name(shell: PromptShell) -> &'static str {
     };
 }
 
-/// Real bash counts render's marked style bytes as zero width, matching its visible prompt text.
+/// Real bash counts render's marked style bytes as zero width,
+/// matching its visible prompt text.
 #[test]
 fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     // `scratch` owns this test's disposable folder.
@@ -1069,7 +1088,101 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
     );
 }
 
-/// The shell names, clock and duration texts read as the owner chose in every shell.
+/// `render` draws the clock and duration at the prompt appearance time it is given.
+#[test]
+fn render_command_line_uses_the_prompt_appearance_time() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-appeared-at");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    // `fs::create_dir_all(&config_folder)` creates the configuration folder.
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // What:
+    // `fs::write(...)` writes one line with the clock and duration segments.
+    // Why:
+    // The supplied prompt appearance time must choose both the clock text and the elapsed duration.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(join(configFolder, 'prompt.jsonc'), '{"lines": [{"start": ["clock", "duration"], "end": []}]}');
+    // ```
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["clock", "duration"], "end": []}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `command` describes starting the built `async-prompt` program for one render.
+    let mut command: Command = Command::new(binary);
+    // What:
+    // The arguments fix both moments: the command started two seconds before the prompt appeared.
+    // Why:
+    // The clock must show `22:13:20` in UTC and the duration must show `2s` from those supplied times alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.args(['render', '--shell', 'bash', '--window-width', '80', '--exit-status', '0', '--command-started-at', '1699999998.5', '--prompt-appeared-at', '1700000000.5']);
+    // ```
+    command.args([
+        "render",
+        "--shell",
+        "bash",
+        "--window-width",
+        "80",
+        "--exit-status",
+        "0",
+        "--command-started-at",
+        "1699999998.5",
+        "--prompt-appeared-at",
+        "1700000000.5",
+    ]);
+    command.env_clear();
+    command.env("HOME", &home);
+    command.env("XDG_CONFIG_HOME", &config_root);
+    command.env("XDG_STATE_HOME", &state_root);
+    command.env("PATH", "/usr/bin:/bin");
+    // An empty `TZ` is UTC, so the expected clock text does not depend on the machine's zone.
+    command.env("TZ", "");
+    command.current_dir(&folder);
+    // `output` is the render's finished streams.
+    let output: Output = command.output().expect("start async-prompt render");
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `stdout` is the render's printed rows as text.
+    let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `lines` splits the output into its printed row lines.
+    let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        lines.len(),
+        1,
+        "one configured line produces one row: {stdout:?}"
+    );
+    // `row_text` is the row's visible text without style sequences.
+    let row_text: String = visible_text_of_row(PromptShell::Bash, lines[0]);
+    assert!(
+        row_text.contains("22:13:20"),
+        "the clock must use the supplied appearance time: {row_text:?}"
+    );
+    assert!(
+        row_text.contains("2s"),
+        "the duration must count from the supplied appearance time: {row_text:?}"
+    );
+}
+
+/// The shell names,
+/// clock and duration texts read as the owner chose in every shell.
 #[test]
 fn shell_names_clock_and_duration_read_as_the_owner_chose() {
     // `scratch` owns this test's disposable configuration folder.
