@@ -5,9 +5,11 @@
 //!  while a clone equal to the fresh copy and one whose differences its records explain are accepted.
 
 use super::super::add_proof_origin_changes::{
-    WalkedTrees,
     compare_a_clone_with_a_fresh_copy,
     compare_and_keep_path,
+};
+use super::super::add_proof_origin_compare_entries::{
+    WalkedTrees,
     compare_walked_trees,
 };
 use super::super::add_proof_kept_path::kept_path_still_differs;
@@ -746,13 +748,8 @@ fn an_owner_change_of_a_folder_keeps_the_tree() {
     let (root, fresh, clone) = pair("origin-folder-owner");
     let folder: PathBuf = clone.join("dir");
     let facts: Vec<u8> = folder_facts_with_another_owner(folder.as_path());
-    let refused = compared_with_changed_facts(
-        fresh.as_path(),
-        clone.as_path(),
-        b"dir",
-        facts,
-    )
-    .expect_err("the folder's owner differs");
+    let refused = compared_with_changed_facts(fresh.as_path(), clone.as_path(), b"dir", facts)
+        .expect_err("the folder's owner differs");
     assert!(refused.contains("dir"), "{refused}");
     remove(root.as_path());
 }
@@ -786,12 +783,7 @@ fn a_group_change_of_a_folder_keeps_the_tree() {
                 outcome
             } else {
                 let facts: Vec<u8> = folder_facts_with_another_group(folder.as_path());
-                compared_with_changed_facts(
-                    fresh.as_path(),
-                    clone.as_path(),
-                    b"dir",
-                    facts,
-                )
+                compared_with_changed_facts(fresh.as_path(), clone.as_path(), b"dir", facts)
             }
         }
         None => {
@@ -852,13 +844,8 @@ fn a_mode_change_of_the_root_folder_keeps_the_tree() {
 fn an_owner_change_of_the_root_folder_keeps_the_tree() {
     let (root, fresh, clone) = pair("origin-root-owner");
     let facts: Vec<u8> = folder_facts_with_another_owner(clone.as_path());
-    let refused = compared_with_changed_facts(
-        fresh.as_path(),
-        clone.as_path(),
-        b".",
-        facts,
-    )
-    .expect_err("the root folder's owner differs");
+    let refused = compared_with_changed_facts(fresh.as_path(), clone.as_path(), b".", facts)
+        .expect_err("the root folder's owner differs");
     assert!(refused.contains(&clone.display().to_string()), "{refused}");
     remove(root.as_path());
 }
@@ -979,7 +966,9 @@ fn the_adds_empty_trash_folders_with_the_record_kept_are_accepted() {
     remove(root.as_path());
 }
 
-/// A folder time alone, moved by writing and removing an entry or set back by hand, leaves the tree unchanged.
+/// A folder time alone,
+/// moved by writing and removing an entry or set back by hand,
+/// leaves the tree unchanged.
 #[test]
 fn a_folder_time_change_alone_is_accepted() {
     let (root, fresh, clone) = pair("origin-folder-times");

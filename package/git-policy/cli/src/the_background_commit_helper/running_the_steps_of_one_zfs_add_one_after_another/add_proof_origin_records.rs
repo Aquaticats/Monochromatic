@@ -264,7 +264,9 @@ fn recorded_trash_folder(
     };
 }
 
-/// The record text of one trash folder: its hex facts, or `-` when it was absent.
+/// The record text of one trash folder:
+/// its hex facts,
+/// or `-` when it was absent.
 fn recorded_folder_text(folder: &RecordedTrashFolder) -> String {
     return match folder {
         RecordedTrashFolder::Present(facts) => bytes_as_hexadecimal(facts.as_slice()),

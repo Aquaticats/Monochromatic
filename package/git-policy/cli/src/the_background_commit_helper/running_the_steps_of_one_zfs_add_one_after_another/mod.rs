@@ -59,8 +59,12 @@
 //!   unmounting the clone an add recorded through the handler and its receipt.
 //! - `add_proof_origin_trash_folder.rs`:
 //!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
+//! - `add_proof_origin_compare_restore.rs`:
+//!   checking a restore record's absent and written paths against the walked trees.
+//! - `add_proof_origin_compare_entries.rs`:
+//!   judging two walked trees against the add's records and naming the path that kept the tree.
 //! - `add_proof_origin_changes.rs`:
-//!   the comparison of a mounted clone with a fresh copy of its origin snapshot.
+//!   walking a mounted clone and a fresh copy of its origin snapshot and handing them to the comparison.
 //! - `add_proof_recovery_slot_cleanup.rs`:
 //!   removing the recovery slot folder after a served unmount.
 //! - `add_proof_compare_clone_unmount.rs`:
@@ -197,7 +201,13 @@ pub(crate) mod add_proof_unmounted_clone;
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;
 
-/// The fresh-copy comparison of a mounted clone.
+/// Checking a restore record's absent and written paths against the walked trees.
+pub(crate) mod add_proof_origin_compare_restore;
+
+/// Judging two walked trees against the add's records.
+pub(crate) mod add_proof_origin_compare_entries;
+
+/// Walking a mounted clone and a fresh copy of its origin snapshot.
 pub(crate) mod add_proof_origin_changes;
 
 /// Removing the recovery slot folder after a served unmount.

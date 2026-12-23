@@ -95,6 +95,18 @@
     "file": "unfinished_add_rollback_checks",
     "why": "It checks a rollback's live clone identity, origin snapshot and mounted tree digest against the record before any unmount or destroy."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_compare_restore.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_compare_restore",
+    "why": "It checks a restore record's absent and written paths against the walked trees, keeping the tree when a restored path is missing or changed since the restore wrote it."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_compare_entries.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_compare_entries",
+    "why": "It judges the walked entries of a mounted clone and its fresh copy against the add's records, naming the one path that kept the tree."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_tree_entry.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

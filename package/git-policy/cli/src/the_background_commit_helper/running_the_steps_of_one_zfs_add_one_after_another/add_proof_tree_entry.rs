@@ -46,9 +46,12 @@ const OTHER_TAG: u8 = 4;
 /// type FolderFacts = 'rollbackRecord' | 'freshCopyComparison';
 /// ```
 pub(super) enum FolderFacts {
-    /// The path and kind byte alone, as older rollback records hold a folder.
+    /// The path and kind byte alone,
+    /// as older rollback records hold a folder.
     RollbackRecord,
-    /// The kind byte followed by the permission bits, owner, group and carried extended attributes.
+    /// The kind byte followed by the permission bits,
+    /// owner,
+    /// group and carried extended attributes.
     FreshCopyComparison,
 }
 
@@ -62,7 +65,9 @@ fn add_bytes(
 }
 
 /// What:
-///  Append a folder's permission bits, owner, group and carried extended attributes to `encoded`.
+///  Append a folder's permission bits,
+///  owner,
+///  group and carried extended attributes to `encoded`.
 /// Why:
 ///  A change of any of them touches neither the folder's kind nor the names inside it,
 ///  so only these fields let the fresh-copy comparison keep the tree for a person's `chmod`,
