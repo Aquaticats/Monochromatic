@@ -352,7 +352,10 @@ impl super::MechanismSteps for OutlastingUnitsSteps {
     /// ```ts
     /// readPins(): [Pins, string[]] { return [new Pins(new Set()), []] }
     /// ```
-    fn read_pins(&mut self, _deadline: &Deadline) -> (Pins, Vec<String>) {
+    fn read_pins(
+        &mut self,
+        _deadline: &Deadline,
+    ) -> (Pins, Vec<String>) {
         return stand_in_pins();
     }
 
@@ -429,7 +432,10 @@ impl super::MechanismSteps for PinReadSteps {
     /// ```ts
     /// readPins(): [Pins, string[]] { this.events.push('pins'); await sleep(150); return [new Pins(new Set()), []] }
     /// ```
-    fn read_pins(&mut self, _deadline: &Deadline) -> (Pins, Vec<String>) {
+    fn read_pins(
+        &mut self,
+        _deadline: &Deadline,
+    ) -> (Pins, Vec<String>) {
         self.events.push(String::from("pins"));
         // What: the pin read holds past the deadline.
         // Why: it stands for the long pin preparation a full pass does on every checkout.
@@ -491,7 +497,10 @@ impl super::MechanismSteps for StoppedUnitsSteps {
     /// ```ts
     /// readPins(): [Pins, string[]] { return [new Pins(new Set()), []] }
     /// ```
-    fn read_pins(&mut self, _deadline: &Deadline) -> (Pins, Vec<String>) {
+    fn read_pins(
+        &mut self,
+        _deadline: &Deadline,
+    ) -> (Pins, Vec<String>) {
         return stand_in_pins();
     }
 
@@ -560,7 +569,10 @@ impl super::MechanismSteps for ResumedUnitsSteps {
     /// ```ts
     /// readPins(): [Pins, string[]] { return [new Pins(new Set()), []] }
     /// ```
-    fn read_pins(&mut self, _deadline: &Deadline) -> (Pins, Vec<String>) {
+    fn read_pins(
+        &mut self,
+        _deadline: &Deadline,
+    ) -> (Pins, Vec<String>) {
         return stand_in_pins();
     }
 

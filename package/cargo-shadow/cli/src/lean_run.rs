@@ -350,7 +350,10 @@ trait MechanismSteps {
     /// ```ts
     /// readPins(deadline: Deadline): [Pins, string[]]
     /// ```
-    fn read_pins(&mut self, deadline: &Deadline) -> (Pins, Vec<String>);
+    fn read_pins(
+        &mut self,
+        deadline: &Deadline,
+    ) -> (Pins, Vec<String>);
 
     /// What:
     /// `run_step` runs one mechanism and answers its report.
@@ -410,7 +413,10 @@ impl MechanismSteps for RealMechanismSteps<'_> {
     /// ```ts
     /// readPins(deadline: Deadline): [Pins, string[]] { return pinsForRun(this.order, this.checkouts, join(this.rustupHome, 'settings.toml'), this.base, this.fallbackSettings, deadline) }
     /// ```
-    fn read_pins(&mut self, deadline: &Deadline) -> (Pins, Vec<String>) {
+    fn read_pins(
+        &mut self,
+        deadline: &Deadline,
+    ) -> (Pins, Vec<String>) {
         return pins_for_run(
             self.order,
             self.checkouts,
