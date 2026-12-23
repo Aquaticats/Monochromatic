@@ -41,16 +41,21 @@ use crate::update_following::{
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
-///     `crate::windows_programs::is_shared_service_host` is the one test for `svchost.exe`,
-///     which runs many Windows services.
+///     `crate::windows_programs` knows the two programs that are parts of Windows:
+///     `is_shared_service_host` tells `svchost.exe`,
+///     and `is_windows_itself` tells `System`.
 /// Why:
-///     The lookup flags a shared host through that one test instead of spelling the file name here.
+///     Both need words of their own in the questions,
+///     and one place decides what counts as one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isSharedServiceHost } from './windows_programs.ts';
+/// import { isSharedServiceHost, isWindowsItself } from './windows_programs.ts';
 /// ```
-use crate::windows_programs::is_shared_service_host;
+use crate::windows_programs::{
+    is_shared_service_host,
+    is_windows_itself,
+};
 /// What:
 ///     `crate::word_lookup_text` recognizes paths and numbers and compares names.
 /// Why:
@@ -70,16 +75,20 @@ use crate::word_lookup_text::{
     strip_matching_quotes,
 };
 /// What:
-///     `crate::word_lookup_types::Candidate` is the private candidate row used during lookup.
+///     `crate::word_lookup_types::Candidate` is the private candidate row used during lookup,
+///     and `windows_itself_running` is the one for the core of Windows.
 /// Why:
 ///     The resolver functions build,
 ///     merge and order candidates through this one type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Candidate } from './word_lookup_types.ts';
+/// import { Candidate, windowsItselfRunning } from './word_lookup_types.ts';
 /// ```
-use crate::word_lookup_types::Candidate;
+use crate::word_lookup_types::{
+    Candidate,
+    windows_itself_running,
+};
 /// What:
 ///     The public lookup input and result types re-exported here from `word_lookup_types`.
 /// Why:
@@ -251,6 +260,13 @@ fn resolve_name(
     if exact.len() > 1 {
         return ResolvedWord::Choices {
             choices: exact,
+        };
+    }
+    // The core of Windows runs all the time,
+    // so it is found before anything of it was stopped, too.
+    if is_windows_itself(&WindowsPath::new(name)) {
+        return ResolvedWord::Program {
+            program: into_program_match(windows_itself_running()),
         };
     }
     let mut suggestions: Vec<ProgramMatch> = Vec::new();
@@ -500,30 +516,15 @@ fn insert_candidate(
 /// function intoProgramMatch(candidate: Candidate): ProgramMatch
 /// ```
 fn into_program_match(candidate: Candidate) -> ProgramMatch {
-    let runs_many_services: bool = runs_many_services(&candidate.path);
     return ProgramMatch {
+        // Read before `path` moves out of the candidate in the next line.
+        runs_many_services: is_shared_service_host(&candidate.path),
         path: candidate.path,
         product_name: candidate.product_name,
         signer: candidate.signer,
         source: candidate.source,
         refused_count: candidate.refused_count,
-        runs_many_services,
     };
-}
-
-/// What:
-///     `runs_many_services` says whether a path is `svchost.exe`,
-///     asking the one classifier in `crate::windows_programs`.
-/// Why:
-///     Allowing that one file allows every Windows service it hosts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runsManyServices(path: WindowsPath): boolean
-/// ```
-fn runs_many_services(path: &WindowsPath) -> bool {
-    // The shared-host decision lives only in `crate::windows_programs`.
-    return is_shared_service_host(path);
 }
 
 /// What:
@@ -557,7 +558,7 @@ fn match_for_existing_file(
         signer: found.signer.clone(),
         source: ProgramSource::GivenPath,
         refused_count: 0,
-        runs_many_services: runs_many_services(&found.path),
+        runs_many_services: is_shared_service_host(&found.path),
     };
 }
 

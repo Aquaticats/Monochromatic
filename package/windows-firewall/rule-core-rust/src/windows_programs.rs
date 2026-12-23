@@ -143,6 +143,21 @@ pub fn is_windows_itself(path: &WindowsPath) -> bool {
 }
 
 /// What:
+///     `windows_itself` is the place under which Windows names its core:
+///     the word `System` and no path.
+/// Why:
+///     A person may decide on it before anything of it was stopped,
+///     and the rule in Windows needs exactly this word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const windowsItself = (): WindowsPath => new WindowsPath(SYSTEM_PROGRAM_NAME);
+/// ```
+pub fn windows_itself() -> WindowsPath {
+    return WindowsPath::new(SYSTEM_PROGRAM_NAME);
+}
+
+/// What:
 ///     `is_never_asked_about` says whether a refusal of this program never opens a pop-up question.
 /// Why:
 ///     Windows services and Windows itself stop for reasons no answer for one program should guess at.
