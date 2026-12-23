@@ -9,7 +9,7 @@
  */
 const PRINTED: readonly string[] = [
   'coldListMs', 'secondColdListMs', 'warmListMs', 'clickToSoundWhileMeasuringMs', 'clickToSoundAfterRestartMs',
-  'secondStartStillMeasuring', 'gaps', 'underrunLineCount', 'keyMedianMs', 'keyMaxMs', 'keysUnanswered',
+  'secondStartStillMeasuring', 'recordingWhileMeasuring', 'gaps', 'underrunLineCount', 'keyMedianMs', 'keyMaxMs', 'keysUnanswered',
   'sweepEndedMs', 'measured', 'remeasured', 'quitMs', 'secondQuitMs', 'thirdQuitMs', 'facts',
   'fetchedBytesFirstStart', 'bytesReadByTwoThreads', 'musicOpensFirstStart', 'musicOpensSecondStart',
   'fsyncsFirstStart', 'fsyncsSecondStart', 'block', 'waitedOnForList', 'waitedOnForClick', 'slowKeys',

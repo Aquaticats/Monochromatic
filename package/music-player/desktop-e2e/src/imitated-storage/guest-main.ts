@@ -278,9 +278,10 @@ async function main(name: string,): Promise<Record<string, unknown>> {
 
   // First start, cold, without levels: playing and using the window while the library is measured.
   const first = await start(mounted, `${name}-first`,);
-  await pause(300,);
+  // A person needs about a second to aim; a click given as the rows are laid out was seen to be lost.
+  await pause(1000,);
   /**
-   Tracks measured before the click.
+   The click on the first row.
    */
   const click = await clickToSound(first.app, ROW.first,);
   /**
@@ -288,9 +289,16 @@ async function main(name: string,): Promise<Record<string, unknown>> {
    */
   const keys: { from: number; tookMs: number; }[] = [];
   /**
+   What the sound server had connected while the first track should have been playing.
+   */
+  const links: string[] = [];
+  /**
    What is done at which probe, as a person would.
    */
   const actions: Record<number, () => Promise<void> | void> = {
+    3: function readLinks(): void {
+      links.push(...run('pw-link', ['--links',],).split('\n',),);
+    },
     4: async function saveSettings(): Promise<void> {
       await first.app.send('key ctrl press',);
       await first.app.send('key shift press',);
@@ -430,6 +438,8 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     clickToSoundWhileMeasuringMs: click.heardMs,
     clickToSoundAfterRestartMs: quietClick.heardMs,
     secondStartStillMeasuring: secondSweeping,
+    recordingWhileMeasuring: first.app.recorded(click.from, busyEnd,),
+    soundLinks: links,
     gaps: gaps.map(function relative([at, length,],): string {
       return `${String(length,)} ms at +${String(at - click.from,)} ms`;
     },),

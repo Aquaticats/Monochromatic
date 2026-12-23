@@ -186,6 +186,8 @@ async function mountNetwork(storage: NetworkStorage, library: string,): Promise<
   else if (storage.protocol === 'smb') {
     writeFileSync('/run/mp/smb.conf', '[global]\nmap to guest = Bad User\n[mp]\npath = /var/tmp/mp-server\n'
       + 'guest ok = yes\nread only = no\nforce user = root\n',);
+    // The package's own service already listens with a configuration of its own.
+    run('systemctl', ['stop', 'smbd',],);
     stops.push(background('smbd', ['--foreground', '--no-process-group', '--configfile=/run/mp/smb.conf',],),);
     await pause(1500,);
     run('mount', ['-t', 'cifs', '//127.0.0.1/mp', '/mnt/n', '-o', 'guest,vers=3.1.1',],);

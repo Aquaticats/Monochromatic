@@ -74,6 +74,11 @@ export type App = {
    Presses Ctrl+Q and gives how long the app took to leave, or -1 when it had to be killed.
    */
   readonly quit: () => Promise<number>;
+  /**
+   How many blocks were recorded between two moments, and how many of them sounded: tells a silent output from a
+   recording that received nothing.
+   */
+  readonly recorded: (from: number, to: number,) => { blocks: number; sounding: number; };
 };
 
 /**
@@ -227,6 +232,20 @@ export async function startApp(
       return -1;
     },
     send: sendLine,
+    recorded: function recorded(from, to,): { blocks: number; sounding: number; } {
+      /**
+       Blocks of the stretch.
+       */
+      const within = blocks.filter(function inside(block,): boolean {
+        return block.at >= from && block.at <= to;
+      },);
+      return {
+        blocks: within.length,
+        sounding: within.filter(function loud(block,): boolean {
+          return block.sounds;
+        },).length,
+      };
+    },
     soundSince: function soundSince(moment,): number {
       return blocks.find(function sounding(block,): boolean {
         return block.sounds && block.at >= moment;
