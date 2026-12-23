@@ -63,6 +63,7 @@ pub const MEASURING_SOURCES: &[&str] = &[
     "src/probe.rs",
     "src/probe_selection.rs",
     "src/resolve.rs",
+    "src/seek_to_the_place.rs",
     "src/source.rs",
 ];
 

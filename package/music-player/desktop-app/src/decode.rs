@@ -139,8 +139,6 @@ use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{
     FormatOptions,
     FormatReader,
-    SeekMode,
-    SeekTo,
     Track,
     TrackType,
 };
@@ -171,36 +169,6 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 
 /// What:
-///      `use symphonia::core::units::{Duration, Timestamp};` imports symphonia's 0.6 timeline new-types.
-///  `Timestamp` wraps an `i64` count of timebase ticks (for
-///           these audio formats one tick = one frame at the sample rate);
-///  `Duration` wraps a `u64` span of the same ticks.
-///  In 0.5 `TimeStamp` was a bare `u64` alias;
-///  0.6 made both real types that force checked/saturating arithmetic.
-///  Sibling you might expect for seeking:
-///  `Time` (seconds),
-///  which we deliberately do NOT use,
-///           because `SeekTo::Time` maps second 0 to frame 0,
-///  and Ogg/Opus streams start at a non-zero frame (the encoder pre-skip),
-///  so "seek to 0 seconds" gets rejected
-///           as out-of-range;
-///  we seek by absolute frame instead (see `seek_format`).
-/// Why:
-///       `SeekTo::Timestamp` needs a `Timestamp`;
-///  `Timestamp::saturating_add` adds a `Duration`,
-///  which lets us offset the stream's start frame so "the beginning"
-///           lands on the real first frame rather than the invalid frame 0.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Duration, Timestamp } from "symphonia/units";
-/// ```
-use symphonia::core::units::{
-    Duration,
-    Timestamp,
-};
-
-/// What:
 ///      `use crate::error::PlayerError;` imports our one app-wide error type.
 ///  `crate::` means "from the root of this crate" (sibling form:
 ///  `super::` = parent module,
@@ -213,6 +181,63 @@ use symphonia::core::units::{
 /// import { PlayerError } from "@/error";
 /// ```
 use crate::error::PlayerError;
+
+/// What:
+///     Import the sound remembered for a near seek and the step that cuts decoded sound at the place,
+///     from the crate both apps share.
+/// Why:
+///     Both apps must treat a seek alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LastSound, dropBeforeThePlace } from "truepeak-core/seek-to-the-place";
+/// ```
+use truepeak_core::seek_to_the_place::{
+    LastSound,
+    drop_before_the_place,
+};
+
+/// What:
+///     `#[path = "decode_seek.rs"] mod seeking;` declares a child module in the neighbouring file.
+/// Why:
+///     The steps that move a demuxer are kept apart from the decode loop,
+///     which keeps this file within its length limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as seeking from "./decode_seek";
+/// ```
+#[path = "decode_seek.rs"]
+mod seeking;
+
+/// What:
+///     `pub(crate) use` hands these two on to the rest of this crate under the name of this module.
+/// Why:
+///     `opus.rs` seeks the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { placeOf, seekFormat } from "./decode_seek";
+/// ```
+pub(crate) use seeking::{
+    place_of,
+    seek_format,
+};
+
+/// What:
+///     Import the two functions only this module uses.
+/// Why:
+///     The `seek` method of `SymphoniaSource` needs them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatOf, reopenAfterTheEnd } from "./decode_seek";
+/// ```
+use seeking::{
+    format_of,
+    reopen_after_the_end,
+};
+
 
 /// What:
 ///      `use crate::opus::OpusSource;` imports the Opus-specific decoder source defined
@@ -600,217 +625,6 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
 }
 
 /// What:
-///      `pub(crate) fn seek_format(format: &mut dyn FormatReader, track_id: u32, secs: f64) -> Result<(), PlayerError>`.
-///           Reposition a demuxer to a wall-clock offset,
-///  expressed as SECONDS FROM THE AUDIBLE START,
-///  by converting it to an ABSOLUTE frame timestamp the container accepts.
-///  `&mut dyn FormatReader` is a mutable borrow of any demuxer (we lend it,
-///  the caller keeps ownership;
-///  sibling `Box<dyn FormatReader>` would take ownership,
-///  which we do not want here).
-/// Why:
-///       `SeekTo::Time { time: 0s }` maps to frame 0,
-///  but Ogg/Opus streams begin at a non-zero frame (the encoder pre-skip becomes the track's `start_ts`),
-///  so seeking to "0 seconds" was rejected with "requested seek timestamp is out-of-range for
-///           stream" whenever the user dragged the bar to the very beginning.
-///  Adding `start_ts` makes second 0 land on the real first audible frame.
-///  Shared by both decode paths (`SymphoniaSource` here and `OpusSource` in `opus.rs`) so the fix
-///           and the timeline math live in exactly one place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function seekFormat(format, trackId, secs) {
-///   const track = format.tracks().find((t) => t.id === trackId);
-///   if (!track) throw new Error("seek: track not found");
-///   const startTs = track.startTs;            // 0.6: timing lives on Track
-///   const nFrames = track.numFrames;          // 0.6: was track.codecParams.nFrames
-///   const sampleRate = track.codecParams?.audio()?.sampleRate;
-///   if (sampleRate == null) throw new Error("seek: unknown sample rate");
-///   const offset = Math.round(Math.max(0, secs) * sampleRate);
-///   let ts = startTs + offset;
-///   if (nFrames != null) ts = Math.min(ts, startTs + nFrames);
-///   format.seek("accurate", { ts, trackId });
-/// }
-/// ```
-pub(crate) fn seek_format(
-    format: &mut dyn FormatReader,
-    track_id: u32,
-    secs: f64,
-) -> Result<(), PlayerError> {
-    // What:     The loop below walks `format.tracks()` and keeps the first track whose `id` equals `track_id`. `let
-    //           Some(track) = found else { return Err(...) };` turns a missing id into our error.
-    // Why:      We need this track's timeline parameters; a missing id means the caller
-    //           passed a stale track, which is a real failure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const track = format.tracks().find((t) => t.id === trackId);
-    // if (!track) throw new Error("seek: track not found");
-    // ```
-    let mut found: Option<&Track> = None;
-    for candidate in format.tracks() {
-        if candidate.id == track_id {
-            found = Some(candidate);
-            break;
-        }
-    }
-    let Some(track) = found else {
-        return Err(PlayerError::Unsupported(
-            "seek: track not found".to_string(),
-        ));
-    };
-
-    // What:     `let start_ts: Timestamp = track.start_ts;`. Copy the track's first-frame
-    //           timestamp out of the borrowed track. In 0.6 timing lives directly on `Track`
-    //           (was `codec_params.start_ts` in 0.5). `Timestamp` is a `Copy` new-type around
-    //           `i64` (sibling `Time` would be seconds, which we are avoiding).
-    // Why:      For Ogg/Opus this is the pre-skip frame; adding it shifts our "seconds from
-    //           audible start" onto the container's absolute timeline.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const startTs = track.startTs;
-    // ```
-    let start_ts: Timestamp = track.start_ts;
-
-    // What:     `audio_params_of(track)` gives the track's audio parameters, if any, and their `sample_rate` is an
-    //           `Option<u32>`. `let Some(rate) = known_rate else { return Err(...) };` turns a missing parameter set
-    //           or a missing rate into our error.
-    // Why:      We convert seconds to frames with the rate; without it the seek target is
-    //           undefined, so failing loudly beats guessing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rate = track.codecParams?.audio()?.sampleRate;
-    // if (rate == null) throw new Error("seek: unknown sample rate");
-    // ```
-    let known_rate: Option<u32> = match audio_params_of(track) {
-        Some(params) => params.sample_rate,
-        None => None,
-    };
-    let Some(rate) = known_rate else {
-        return Err(PlayerError::Unsupported(
-            "seek: unknown sample rate".to_string(),
-        ));
-    };
-
-    // What:     `let n_frames = track.num_frames;`. Copy the optional total audible frame
-    //           count (`Option<u64>`; `Some(n)` if the container knew the length, `None`
-    //           otherwise). In 0.6 this is `Track::num_frames` (was `codec_params.n_frames`
-    //           in 0.5).
-    // Why:      Used below to clamp the seek so we never ask for a frame past the end. This
-    //           is the last read of `track`, so the borrow of `format` ends here and the
-    //           mutable `format.seek(...)` below is allowed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const nFrames = track.numFrames;
-    // ```
-    let n_frames = track.num_frames;
-
-    // What:     `let secs_clamped = if secs > 0.0 { secs } else { 0.0 };`. An `if/else`
-    //           EXPRESSION flooring the requested offset at zero.
-    // Why:      The slider's minimum is 0, but a stray negative would make the frame-count
-    //           cast below saturate oddly; clamping keeps it well-defined.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const secsClamped = Math.max(0, secs);
-    // ```
-    let secs_clamped = if secs > 0.0 { secs } else { 0.0 };
-
-    // What:     `let offset_frames = (secs_clamped * f64::from(rate)).round() as u64;`.
-    //           `f64::from(rate)` widens the `u32` rate to `f64` losslessly; the multiply
-    //           gives a fractional frame count; `.round()` picks the nearest whole frame;
-    //           `as u64` truncates the now-integral float to a frame count (a float-to-int
-    //           `as` cast saturates at 0 / `u64::MAX` instead of wrapping).
-    // Why:      Convert "seconds from start" into "frames from start".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const offsetFrames = Math.round(secsClamped * rate);
-    // ```
-    let offset_frames = (secs_clamped * f64::from(rate)).round() as u64;
-
-    // What:     `let mut target_ts: Timestamp = start_ts.saturating_add(Duration::new(offset_frames));`.
-    //           `mut` because we may clamp it below. `Duration::new(offset_frames)` wraps the
-    //           `u64` frame offset as a `Duration` (0.6 forces typed timeline arithmetic).
-    //           `Timestamp::saturating_add(Duration)` adds without overflowing (caps instead
-    //           of wrapping; sibling `checked_add` would return `Option` instead).
-    // Why:      The absolute frame to seek to is the stream's start plus our offset.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let targetTs = startTs + offsetFrames;
-    // ```
-    let mut target_ts: Timestamp = start_ts.saturating_add(Duration::new(offset_frames));
-
-    // What:     `if let Some(total_frames) = n_frames { ... }`. Run the block only when the
-    //           total length is known, binding the inner `u64` to `total_frames`.
-    // Why:      Only clamp when we actually know where the end is.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (nFrames != null) { ... }
-    // ```
-    if let Some(total_frames) = n_frames {
-        // What:     `let max_ts = start_ts.saturating_add(Duration::new(total_frames));`. The
-        //           last valid absolute frame is the start plus the audible length;
-        //           `Duration::new(total_frames)` wraps the `u64` count as a `Duration`.
-        // Why:      Compute the upper bound the demuxer will accept.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const maxTs = startTs + nFrames;
-        // ```
-        let max_ts = start_ts.saturating_add(Duration::new(total_frames));
-
-        // What:     `if target_ts > max_ts { target_ts = max_ts; }`. `Timestamp` derives
-        //           `Ord`, so `>` compares the wrapped `i64`s directly. Pull the target back
-        //           to the end if rounding pushed it past the final frame.
-        // Why:      Seeking one frame past the end would itself be out-of-range; the slider's
-        //           maximum equals the duration, so this guards that edge.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (targetTs > maxTs) targetTs = maxTs;
-        // ```
-        if target_ts > max_ts {
-            target_ts = max_ts;
-        }
-    }
-
-    // What:     `format.seek(SeekMode::Accurate, SeekTo::Timestamp { ts: target_ts, track_id })?`.
-    //           `SeekMode::Accurate` lands exactly (sibling `Coarse` is fast but
-    //           approximate). `SeekTo::Timestamp { ... }` seeks by an absolute timestamp
-    //           (sibling `SeekTo::Time` seeks by seconds, which is what caused the
-    //           out-of-range bug). `seek` returns `Result<SeekedTo>`; we discard the
-    //           `SeekedTo` (the `;`) and let `?` convert/propagate any symphonia error.
-    // Why:      Perform the actual reposition at the corrected absolute frame.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // format.seek("accurate", { ts: targetTs, trackId });
-    // ```
-    format.seek(
-        SeekMode::Accurate,
-        SeekTo::Timestamp {
-            ts: target_ts,
-            track_id,
-        },
-    )?;
-
-    // What:     `Ok(())`. Wrap the unit value `()` as success. Tail -> return.
-    // Why:      Seek succeeded; there is no value to hand back.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return;
-    // ```
-    return Ok(());
-}
-
-/// What:
 ///      `struct SymphoniaSource { ... }`.
 ///  A record holding the live decode state for a non-Opus track.
 /// Why:
@@ -822,7 +636,8 @@ pub(crate) fn seek_format(
 /// ```
 struct SymphoniaSource {
     /// What:
-    ///      `format: Box<dyn FormatReader>`.
+    ///      `format: Option<Box<dyn FormatReader>>`.
+    ///  `Option` (a value or nothing) because reopening takes the reader out before a new one is put in.
     ///  An owning,
     ///  heap,
     ///  type-erased demuxer.
@@ -835,7 +650,7 @@ struct SymphoniaSource {
     /// ```ts
     /// format: FormatReader;
     /// ```
-    format: Box<dyn FormatReader>,
+    format: Option<Box<dyn FormatReader>>,
     /// What:
     ///      `decoder: Box<dyn AudioDecoder>`.
     ///  Owning,
@@ -905,6 +720,49 @@ struct SymphoniaSource {
     /// nFrames: number | null;
     /// ```
     n_frames: Option<u64>,
+    /// What:
+    ///     `origin: Option<i64>` is the frame number the reader gives the first sound of the track.
+    ///     `i64` (not `u64`) because encoder delay is counted below zero.
+    /// Why:
+    ///     Second 0 is there,
+    ///     and it is learned from the first packet.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// origin?: number;
+    /// ```
+    origin: Option<i64>,
+    /// What:
+    ///     `place: Option<i64>` is the frame still to be reached after a seek.
+    /// Why:
+    ///     Sound before it is dropped;
+    ///     nothing means sound has started.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// place?: number;
+    /// ```
+    place: Option<i64>,
+    /// What:
+    ///     `ended: bool` says that the reader has answered that there are no more packets.
+    /// Why:
+    ///     An MP4 reader in that state cannot read again after a seek.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ended: boolean;
+    /// ```
+    ended: bool,
+    /// What:
+    ///     `last: LastSound` is the sound handed out last.
+    /// Why:
+    ///     A seek into it or just past it needs no move of the reader.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// last: LastSound;
+    /// ```
+    last: LastSound,
 }
 
 /// What:
@@ -1044,12 +902,16 @@ impl SymphoniaSource {
         // const source = new SymphoniaSource(format, decoder, trackId, spec, null, nFrames);
         // ```
         let mut source = SymphoniaSource {
-            format,
+            format: Some(format),
             decoder,
             track_id,
             spec,
             pending: None,
             n_frames,
+            origin: None,
+            place: None,
+            ended: false,
+            last: LastSound::default(),
         };
 
         // What:     `let first = source.decode_next_raw()?;`. Decode the first audible chunk
@@ -1064,6 +926,19 @@ impl SymphoniaSource {
         // const first = source.decodeNextRaw();
         // ```
         let first = source.decode_next_raw()?;
+
+        // What:     `first.is_empty()` is true when the track ended before one packet gave sound.
+        //           `Err(...)` is the failure answer.
+        // Why:      Such a file cannot be played: it must be told as one that cannot be opened, not end as if it had played.
+        //           A track of silence has frames, and a few damaged packets are skipped, so neither comes here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (first.length === 0) throw new PlayerError("no sound");
+        // ```
+        if first.is_empty() {
+            return Err(PlayerError::Unsupported("no packet of the track could be decoded".to_string()));
+        }
 
         // What:     `let duration_secs = match (source.n_frames, source.spec.rate) { ... };`.
         //           Now that priming set the true rate, compute seconds (a `match` over the
@@ -1160,7 +1035,18 @@ impl SymphoniaSource {
             // ```ts
             // const p = format.nextPacket(); // null at EOF
             // ```
-            let packet = match self.format.next_packet() {
+            // What:     `let Some(format) = self.format.as_mut() else { ... }` borrows the reader when there is one,
+            //           and otherwise runs the block.
+            // Why:      There is none only after reopening failed, and then no sound can come.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!this.format) return [];
+            // ```
+            let Some(format) = self.format.as_mut() else {
+                return Ok(Vec::new());
+            };
+            let packet = match format.next_packet() {
                 // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
                 // Why:      Something to consider.
                 //
@@ -1177,7 +1063,11 @@ impl SymphoniaSource {
                 // ```ts
                 // return [];
                 // ```
-                Ok(None) => return Ok(Vec::new()),
+                Ok(None) => {
+                    // Remembered, because a seek from here may need the reader opened again.
+                    self.ended = true;
+                    return Ok(Vec::new());
+                }
                 // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
                 //           reset-required (e.g. chained Ogg) as end-of-track.
                 // Why:      End cleanly instead of resetting.
@@ -1209,6 +1099,27 @@ impl SymphoniaSource {
             if packet.track_id != self.track_id {
                 continue;
             }
+
+            // What:     `packet.pts.get()` is the frame number of the packet, and `trim_start` how many frames the decoder cuts off its front.
+            //           `i64::try_from(...).unwrap_or(0)` converts the unsigned count to the signed type.
+            // Why:      This is the frame number of the first sample the decoder hands back for this packet.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const startsAt = packet.pts + packet.trimStart;
+            // ```
+            let starts_at = packet
+                .pts
+                .get()
+                .saturating_add(i64::try_from(packet.trim_start.get()).unwrap_or(0));
+            // What:     `get_or_insert` stores the value only when there is none yet.
+            // Why:      The first packet of the track marks second 0, also when it cannot be decoded.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.origin ??= startsAt;
+            // ```
+            self.origin.get_or_insert(starts_at);
 
             // What:     `match self.decoder.decode(&packet) { ... }`. Decode the packet;
             //           `&packet` lends it read-only. Returns a `GenericAudioBufferRef` (an
@@ -1298,19 +1209,56 @@ impl SymphoniaSource {
                     // ```ts
                     // if (out.length === 0) continue;
                     // ```
-                    if out.is_empty() {
+                    // What:     `drop_before_the_place` cuts off the frames before the place a seek asked for.
+                    //           `&mut self.place` lends the place so that it can be cleared once reached.
+                    // Why:      The first sound after a seek is then the sound at the place.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // out = dropBeforeThePlace(this, startsAt, out, this.spec.channels);
+                    // ```
+                    // What:     `self.place.unwrap_or(starts_at)` reads the place still to be reached, before the next call clears it.
+                    // Why:      It is where the kept samples begin.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const asked = this.place ?? startsAt;
+                    // ```
+                    let asked = self.place.unwrap_or(starts_at);
+                    let kept = drop_before_the_place(
+                        &mut self.place,
+                        starts_at,
+                        out,
+                        usize::from(self.spec.channels),
+                    );
+
+                    if kept.is_empty() {
                         continue;
                     }
 
-                    // What:     `return Ok(out);`. Wrap the owned interleaved samples as
+                    // What:     `remember` copies the samples with the frame of their first one, which is the place when some were dropped.
+                    //           `.max(...)` picks the later of the two numbers.
+                    // Why:      The next seek may land in this sound.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // this.last.remember(Math.max(startsAt, asked), out, channels);
+                    // ```
+                    self.last.remember(
+                        starts_at.max(asked),
+                        &kept,
+                        usize::from(self.spec.channels),
+                    );
+
+                    // What:     `return Ok(kept);`. Wrap the owned interleaved samples as
                     //           success and return (moves `out`, no extra copy).
                     // Why:      Hand back owned interleaved samples.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // return out;
+                    // return kept;
                     // ```
-                    return Ok(out);
+                    return Ok(kept);
                 }
                 // What:     `Err(Error::DecodeError(_)) => continue`. Skip one bad packet (the
                 //           `_` ignores the message).
@@ -1438,21 +1386,54 @@ impl Source for SymphoniaSource {
         &mut self,
         secs: f64,
     ) -> Result<(), PlayerError> {
-        // What:     `seek_format(self.format.as_mut(), self.track_id, secs)?`. Call the shared
-        //           helper (defined above this struct). `self.format` is a `Box<dyn
-        //           FormatReader>` (an owned, heap demuxer); `.as_mut()` reborrows it as a
-        //           `&mut dyn FormatReader` so the helper can seek it without taking
-        //           ownership. `?` unwraps the `Ok` or returns the error.
-        // Why:      The helper converts our "seconds from audible start" into the container's
-        //           absolute frame timestamp (adding the stream's `start_ts`), so dragging the
-        //           bar to the very beginning seeks to the real first frame instead of the
-        //           invalid frame 0.
+        // What:     `self.wanted_place(secs)?` is the frame number of the place; `if let Some(tail) = ...` runs only when
+        //           the last sound reaches it. `tail.is_empty().then_some(place)` is `Some(place)` for an empty tail and `None` otherwise,
+        //           and `(!tail.is_empty()).then_some(tail)` stores a tail that has sound.
+        // Why:      The reader and the decoder stay as they are: the sound goes on exactly.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // seekFormat(this.format, this.trackId, secs);
+        // const tail = this.last.from(place, rate);
+        // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
-        seek_format(self.format.as_mut(), self.track_id, secs)?;
+        let (place, rate) = place_of(format_of(&self.format)?, self.track_id, secs, self.origin)?;
+        if let Some(tail) = self.last.from(place, rate) {
+            self.place = tail.is_empty().then_some(place);
+            self.pending = (!tail.is_empty()).then_some(tail);
+            return Ok(());
+        }
+        self.last.forget();
+        // What:     `if self.ended { self.reopen()?; }`: `?` hands an error on to our caller.
+        // Why:      See `reopen`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.ended) this.reopen();
+        // ```
+        if self.ended {
+            reopen_after_the_end(&mut self.format)?;
+            self.ended = false;
+        }
+        // What:     `let Some(format) = ... else { ... }` as in the decode loop; `Err` is the failure answer.
+        // Why:      Without a reader there is nothing to seek in.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.format) throw new PlayerError("no reader");
+        // ```
+        let Some(format) = self.format.as_mut() else {
+            return Err(PlayerError::Unsupported("seek: the file is not open".to_string()));
+        };
+        // What:     `seek_format(format.as_mut(), ...)` lends the demuxer to the shared helper,
+        //           and `Some(...)` stores "a place to reach".
+        // Why:      The frames between where the demuxer lands and the place are dropped while decoding.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // seekFormat(this.format, this.trackId, place); this.place = place;
+        // ```
+        seek_format(format.as_mut(), self.track_id, place)?;
+        self.place = Some(place);
 
         // What:     `self.decoder.reset();`. Clears the decoder's internal state so it does
         //           not emit stale samples from before the seek.
@@ -1507,6 +1488,21 @@ impl Source for SymphoniaSource {
 #[cfg(test)]
 #[path = "decode_tests.rs"]
 mod tests;
+
+/// What:
+///      `#[cfg(test)] #[path = "decode_seek_tests.rs"] mod seek_tests;`.
+///  Test-only submodule with real files for seeks and for files that give no sound.
+/// Why:
+///      They need the public opening function and committed tracks,
+///      not the stand-ins of `decode_tests.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // decode_seek_tests.ts, run only by the test runner
+/// ```
+#[cfg(test)]
+#[path = "decode_seek_tests.rs"]
+mod seek_tests;
 
 /// Integration checks for the optional desktop HE-AAC decoder.
 #[cfg(test)]

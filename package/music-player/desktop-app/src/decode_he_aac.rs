@@ -189,9 +189,6 @@ impl Input {
         let track = audio_track.clone();
         let id = track.id;
         let wav = SymphoniaSource::new(format, track, id)?;
-        if wav.pending.as_ref().is_none_or(Vec::is_empty) {
-            return Err(PlayerError::Audio("FFmpeg returned no audio samples".to_string()));
-        }
         return Ok(Stream {
             wav,
             process,

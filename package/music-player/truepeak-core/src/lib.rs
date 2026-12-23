@@ -77,6 +77,19 @@ pub mod decoder_lock_hash;
 /// ```
 pub mod pcm_conversion;
 
+/// What:
+///     `pub mod seek_to_the_place;` makes the file of the same name a public part of this crate.
+///     It owns the steps after a seek that make sound start at the place asked for.
+/// Why:
+///     Both apps call them,
+///     and as hashed measuring code a change to them measures every track again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as seekToThePlace from "./seek_to_the_place.ts";
+/// ```
+pub mod seek_to_the_place;
+
 /// The shared Catmull-Rom true-peak meter and its whole-buffer helper.
 mod meter;
 
