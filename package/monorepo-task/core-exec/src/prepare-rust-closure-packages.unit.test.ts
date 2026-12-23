@@ -295,11 +295,13 @@ async function prepareOne({
   folder,
   run,
   now,
+  download,
 }: {
   readonly fixture: Fixture;
   readonly folder: string;
   readonly run: PreparationCommandRunner;
   readonly now?: () => number;
+  readonly download?: (url: string,) => Promise<Uint8Array>;
 }): Promise<{
   readonly status: number;
   readonly lines: readonly string[];
@@ -322,7 +324,7 @@ async function prepareOne({
     home: fixture.home,
     environment: { PATH: fixture.pathValue, },
     run,
-    download: async function downloadStandIn(): Promise<Uint8Array> {
+    download: download ?? async function downloadStandIn(): Promise<Uint8Array> {
       return STAND_IN_ARCHIVE;
     },
     ...(now === undefined ? {} : { now, }),
@@ -563,6 +565,72 @@ await describe({
         expect(commands,).toEqual([],);
         expect(prepared.lines,).toHaveLength(1,);
         expect(prepared.lines[0],).toContain('nothing to prepare for package/file-manager/app');
+      },
+    },),
+    it({
+      name: 'refuses a Zig archive whose digest disagrees with the lock and runs no command',
+      fn: async function refusesWrongDigest() {
+        await using directory = await usingTempDirectory({ prefix: 'rust-closure-digest-', },);
+        /**
+         Fixture checkout.
+         */
+        const fixture = await buildFixture(directory.path,);
+        /**
+         Recorded commands.
+         */
+        const commands: PreparationCommand[] = [];
+        /**
+         Failure outcome of the program entry.
+         */
+        const prepared = await prepareOne({
+          fixture,
+          folder: 'package/terminal/app',
+          run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
+          download: async function downloadOtherBytes(): Promise<Uint8Array> {
+            return new TextEncoder()
+              .encode('different stand-in Zig archive bytes',);
+          },
+        },);
+        expect(prepared.status,).toBe(1,);
+        expect(commands,).toEqual([],);
+        expect(prepared.errors[0],).toContain('sha256');
+        expect(prepared.errors[0],).toContain('chromapm.lock.json');
+        expect(prepared.lines,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'refuses a Rust target the lock does not list and runs no command',
+      fn: async function refusesUnlistedTarget() {
+        await using directory = await usingTempDirectory({ prefix: 'rust-closure-target-', },);
+        /**
+         Fixture checkout.
+         */
+        const fixture = await buildFixture(directory.path,);
+        /**
+         A target triple absent from this repository's lock, used as the boundary input.
+         */
+        const unlistedTarget = 'riscv64gc-unknown-linux-gnu';
+        await writeFile(
+          join(fixture.root, 'package/windows-firewall/cli/monochromatic-lint.prerequisites.jsonc',),
+          `${JSON.stringify({ 'rust-target': unlistedTarget, },)}\n`,
+          'utf8',
+        );
+        /**
+         Recorded commands.
+         */
+        const commands: PreparationCommand[] = [];
+        /**
+         Failure outcome of the program entry.
+         */
+        const prepared = await prepareOne({
+          fixture,
+          folder: 'package/windows-firewall/cli',
+          run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
+        },);
+        expect(prepared.status,).toBe(1,);
+        expect(commands,).toEqual([],);
+        expect(prepared.errors[0],).toContain(unlistedTarget);
+        expect(prepared.errors[0],).toContain('rustTargets');
       },
     },),
     it({
