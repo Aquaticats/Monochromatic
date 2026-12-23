@@ -91,7 +91,6 @@ export {
   turnCapSizing,
 } from './turn-cap-of-finished-runs.ts';
 export {
-  type WorktreeLauncherProgram,
   type WorktreePlacedStartOptions,
   type WorktreeStartOptions,
   type WorktreeStartPlacement,

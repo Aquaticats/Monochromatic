@@ -1,6 +1,6 @@
 /**
- The one start request a pool gate answer makes: the launcher's words it rewrote, the placement the gate chose, the session file it
- found and the launcher a wake starts again.
+ The one start request a pool gate answer makes: the launcher's words it rewrote, the placement the gate chose and the session file
+ it found.
 
  The gate's words are read by the launcher's own parser, so a value the launcher refuses is refused in the gate's own process with
  the same sentence and nothing of a run is made.
@@ -37,21 +37,17 @@ export type GateStartRequestRead =
 
  @param outcome - the gate's start answer, whose launcher words carry the pool the gate chose
 
- @param launcherEntry - the launcher's own entry, which a wake starts again
-
  @returns the typed start request, or the refusal of the words
 
  @example
  ```ts
- const read = await startRequestOfThePoolGate({ outcome, launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts', },);
+ const read = await startRequestOfThePoolGate({ outcome, },);
  ```
  */
 export async function startRequestOfThePoolGate({
   outcome,
-  launcherEntry,
 }: {
   readonly outcome: Extract<GateOutcome, { readonly action: 'start' }>;
-  readonly launcherEntry: string;
 },): Promise<GateStartRequestRead> {
   /**
    The launcher's own words, which the gate rewrote with the pool it chose.
@@ -93,10 +89,6 @@ export async function startRequestOfThePoolGate({
       options,
       ...(outcome.sessionFile === undefined ? {} : { session: outcome.sessionFile, }),
       placement,
-      launcher: {
-        entry: launcherEntry,
-        commandLine: read.commandLine,
-      },
     },
   };
 }
