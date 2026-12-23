@@ -39,8 +39,21 @@ export {
   writtenWordsIn,
 } from './parse-worktree-launcher-options.ts';
 export {
+  DRIVER_OPTION_NAMES,
+  LAUNCHER_OPTION_NAMES,
+  type OptionWordKey,
+  type OptionWordValues,
   RUN_DEFAULTS,
   SHARED_START_OPTION_SPECS,
   optionSpecsWithOptionsInsertedAfter,
+  optionWordsOf,
   turnCapSizedAbove,
 } from './run-settings-of-one-run.ts';
+export {
+  type CheckedRunSettings,
+  type RunOptionNames,
+  type RunSettingKey,
+  type RunSettingsToCheck,
+  type TaskLimitCheck,
+} from './run-settings-to-check.ts';
+export { checkRunSettings, } from './checking-the-values-of-a-run.ts';

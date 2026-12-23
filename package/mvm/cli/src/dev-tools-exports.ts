@@ -6,6 +6,12 @@
  */
 
 export {
+  claimDevToolsTemplateBake,
+  devToolsTemplateBakeLockPath,
+  type DevToolsTemplateBakeLockHolder,
+  waitForDevToolsTemplateBake,
+} from './dev-tools-template-bake-lock.ts';
+export {
   DEV_TOOLS_LOCK_ROOT_ENV,
   devToolsImageChoiceOf,
   devToolsLockRoot,

@@ -19,10 +19,15 @@ import {
   type StartedEntry,
 } from './batch-list.ts';
 import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
+import {
+  LAUNCHER_OPTION_NAMES,
   REVIEWING_MODEL,
   REVIEWING_PROVIDER,
   REVIEW_TURN_CAP,
   REVIEW_WALL_SECONDS,
+  optionWordsOf,
 } from './run-settings-of-one-run.ts';
 import { rangeOfABranch, } from './material-of-a-review.ts';
 import {
@@ -190,23 +195,59 @@ export function retryWordsOfAReview({
   readonly runsFolder: string;
   readonly checkoutFolder: string;
 }): readonly string[] {
+  /**
+   The run's name, which names its unit and run folder.
+   */
+  const name = runNameOfAReview({ review, },);
+  /**
+   The branch the review's work goes on.
+   */
+  const branch = branchOfAReview({ review, },);
+  checkRunSettings({
+    values: {
+      name,
+      branch,
+      base: commit,
+      promptFile: briefFile,
+      cpuPercent: BATCH_DEFAULT_CPU_PERCENT,
+      memory: BATCH_DEFAULT_MEMORY,
+      taskCount: BATCH_DEFAULT_TASK_COUNT,
+      wallSeconds: REVIEW_WALL_SECONDS,
+      turnCap: REVIEW_TURN_CAP,
+      provider: REVIEWING_PROVIDER,
+      model: REVIEWING_MODEL,
+      runsFolder,
+      checkoutFolder,
+    },
+    errorOf: Error,
+  },);
   return [
-    `--deadline-seconds=${String(REVIEW_START_DEADLINE_SECONDS,)}`,
-    `--period-seconds=${String(BATCH_RETRY_PERIOD_SECONDS,)}`,
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        deadlineSeconds: REVIEW_START_DEADLINE_SECONDS,
+        periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
+      },
+    },),
     '--',
-    `--checkout-folder=${checkoutFolder}`,
-    `--runs-folder=${runsFolder}`,
-    `--name=${runNameOfAReview({ review, },)}`,
-    `--branch=${branchOfAReview({ review, },)}`,
-    `--base=${commit}`,
-    `--prompt=${briefFile}`,
-    `--cpu-percent=${String(BATCH_DEFAULT_CPU_PERCENT,)}`,
-    `--memory=${BATCH_DEFAULT_MEMORY}`,
-    `--tasks=${String(BATCH_DEFAULT_TASK_COUNT,)}`,
-    `--wall=${String(REVIEW_WALL_SECONDS,)}`,
-    `--turn-cap=${String(REVIEW_TURN_CAP,)}`,
-    `--provider=${REVIEWING_PROVIDER}`,
-    `--model=${REVIEWING_MODEL}`,
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        checkoutFolder,
+        runsFolder,
+        name,
+        branch,
+        base: commit,
+        promptFile: briefFile,
+        cpuPercent: BATCH_DEFAULT_CPU_PERCENT,
+        memory: BATCH_DEFAULT_MEMORY,
+        taskCount: BATCH_DEFAULT_TASK_COUNT,
+        wallSeconds: REVIEW_WALL_SECONDS,
+        turnCap: REVIEW_TURN_CAP,
+        provider: REVIEWING_PROVIDER,
+        model: REVIEWING_MODEL,
+      },
+    },),
   ];
 }
 

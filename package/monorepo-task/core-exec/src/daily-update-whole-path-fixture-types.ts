@@ -43,6 +43,46 @@ export type RecordedNotification = {
 };
 
 /**
+ A call the stand-in `mvm` received.
+ */
+export type RecordedMvmCall = {
+  /**
+   Arguments after `mvm`.
+   */
+  readonly args: readonly string[];
+  /**
+   Backend kind the call named after `--backend`.
+   */
+  readonly backend: string;
+  /**
+   Working directory the call ran in.
+   */
+  readonly cwd: string;
+  /**
+   Whether the checkout's daily update run lock was there while the call ran.
+   */
+  readonly lockExists: boolean;
+  /**
+   Text of `chromapm.lock.json` in the call's working directory.
+   */
+  readonly lockText: string;
+};
+
+/**
+ A call the stand-in `systemd-run` received.
+ */
+export type RecordedSystemdRunCall = {
+  /**
+   Arguments after `systemd-run`.
+   */
+  readonly args: readonly string[];
+  /**
+   Working directory the unit was given.
+   */
+  readonly cwd: string;
+};
+
+/**
  What the whole run left behind.
  */
 export type WholePathResult = {
@@ -86,6 +126,14 @@ export type WholePathResult = {
    Whether the machine-global plan exists after the run.
    */
   readonly globalPlanExists: boolean;
+  /**
+   Calls the stand-in `mvm` received, in order.
+   */
+  readonly mvmCalls: readonly RecordedMvmCall[];
+  /**
+   Calls the stand-in `systemd-run` received, in order.
+   */
+  readonly systemdRunCalls: readonly RecordedSystemdRunCall[];
 };
 
 /**
@@ -112,4 +160,13 @@ export type WholePathOptions = {
    writes neither, which is the state of a machine that never had a machine-global toolchain.
    */
   readonly hasGlobalToolchain: boolean;
+  /**
+   Backends whose stand-in `mvm` update fails, by backend kind.
+   */
+  readonly mvmFailBackends?: readonly string[];
+  /**
+   Backends the fixture makes unusable on this machine, by backend kind. The rest are made usable: their commands and
+   credential stores are laid out in the fixture's own folders.
+   */
+  readonly mvmUnusableBackends?: readonly string[];
 };

@@ -31,6 +31,11 @@ export type RunLock = {
    */
   readonly acquired: boolean;
   /**
+   Releases the lock when this process holds it; idempotent, for work that
+   outlives the lock's scope.
+   */
+  readonly release: () => Promise<void>;
+  /**
    Releases the lock when this process holds it.
    */
   readonly [Symbol.asyncDispose]: () => Promise<void>;
@@ -108,14 +113,26 @@ async function createLockFile(lockPath: string,): Promise<boolean> {
  ```
  */
 export function heldLock(lockPath: string,): RunLock {
+  /**
+   Whether this lock has already been released.
+   */
+  const state = { released: false, };
+  /**
+   Releases the lock file once.
+   */
+  async function releaseLock(): Promise<void> {
+    if (state.released)
+      return;
+    state.released = true;
+    await rm(
+      lockPath,
+      { force: true, },
+    );
+  }
   return {
     acquired: true,
-    [Symbol.asyncDispose]: async function releaseLock(): Promise<void> {
-      await rm(
-        lockPath,
-        { force: true, },
-      );
-    },
+    release: releaseLock,
+    [Symbol.asyncDispose]: releaseLock,
   };
 }
 
@@ -139,6 +156,7 @@ async function keepLock(): Promise<void> {
 export function refusedLock(): RunLock {
   return {
     acquired: false,
+    release: keepLock,
     [Symbol.asyncDispose]: keepLock,
   };
 }

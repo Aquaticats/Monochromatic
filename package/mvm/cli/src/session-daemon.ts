@@ -59,7 +59,7 @@ import { sessionDaemonMemoryMax, } from './libvirt-session-policy/memory.ts';
 import {
   answerDeadlineMs,
   daemonAnswers,
-  PROBE_DEADLINE_MS,
+  probeDeadlineMs,
 } from './session-daemon-question.ts';
 import {
   retryStartsUntil,
@@ -317,7 +317,7 @@ async function startAndWait({
       answers({ remainingMs, },) {
         return daemonAnswers({
           deadlineMs: Math.min(
-            PROBE_DEADLINE_MS,
+            probeDeadlineMs(),
             remainingMs,
           ),
           virsh,
@@ -387,7 +387,7 @@ async function checkAndStart(): Promise<void> {
    */
   const { virsh, } = await libvirtTools();
   if (await daemonAnswers({
-    deadlineMs: PROBE_DEADLINE_MS,
+    deadlineMs: probeDeadlineMs(),
     virsh,
   },)) {
     rl.debug('a session daemon answers, guest placement is checked separately',);

@@ -109,6 +109,7 @@ Each shows the same situations in the same order.
 
 Given 2026-12-22,
 after the recordings were shown.
+What holds today stands in [what the owner decided about wfwc](../../decision/windows-firewall-wfwc-what-the-owner-decided.md).
 
 - No shipped list that pairs names with folders,
   and no asking people to type such pairs:

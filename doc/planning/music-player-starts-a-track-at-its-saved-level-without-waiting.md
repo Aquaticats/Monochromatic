@@ -324,7 +324,22 @@ five runs of each.
   508 to 796 ms after the launch.
 - A seek during a level change jumped by 0.80 to 1.87 dB,
   because the level went on from the audio decoded ahead and not from what was heard.
-  This is being mended.
+  With that mended (`8a27f75db8a`),
+  50 seeks during a change left a step of 0.020 to 0.053 dB,
+  which is the change going on through the short silence of the seek,
+  and it went on at 1.000 dB per second;
+  40 seeks at a settled level changed nothing.
+- A restored track whose gain arrived while it waited paused began at that gain in 11 of 11 plays.
+  Played before the gain arrived,
+  it began at the ceiling gain and moved at 1 dB per second.
+- A seek back over a staged track no longer leaves the old track at the ceiling gain:
+  in ten of ten it moved to its own.
+- A long loud track played at its estimate,
+  0.45 dB below its exact gain.
+  That is the sampling of long tracks with its margin
+  ([the shared core](../../package/music-player/truepeak-core/README.md)):
+  the background pass measures every track exactly except the selected one,
+  and this library held no other.
 
 ### What the emulator showed about the memory setting
 

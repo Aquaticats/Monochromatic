@@ -324,7 +324,7 @@ await describe({
           .split('\n',)
           .length;
         expect(
-          await refreshTemplate(devToolsUbuntuSpec(),),
+          await refreshTemplate({ spec: devToolsUbuntuSpec(), },),
         ).toBe(lockedTemplate,);
         expect(
           (await readFile(qemuLog, 'utf8',)).trim()
@@ -349,7 +349,7 @@ await describe({
         /**
          Template path the changed-digest refresh wrote.
          */
-        const changedTemplate = await refreshTemplate(devToolsUbuntuSpec(),);
+        const changedTemplate = await refreshTemplate({ spec: devToolsUbuntuSpec(), },);
         expect(changedTemplate,).not.toBe(lockedTemplate,);
         expect(changedTemplate,).not.toContain(`-${choice.digest}.qcow2`,);
         expect(

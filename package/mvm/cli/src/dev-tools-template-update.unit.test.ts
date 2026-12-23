@@ -250,7 +250,7 @@ await describe({
         /**
          New dev-tools template the update baked.
          */
-        const newTemplate = await refreshTemplate(devToolsUbuntuSpec(),);
+        const newTemplate = await refreshTemplate({ spec: devToolsUbuntuSpec(), },);
         expect(newTemplate,).not.toBe(oldTemplate,);
         expect(await readFile(oldTemplate, 'utf8',)).toBe(WHOLE_TEMPLATE,);
         /**
@@ -265,7 +265,7 @@ await describe({
          Update with the same digest removes the old template once no disk names it.
          */
         expect(
-          await refreshTemplate(devToolsUbuntuSpec(),),
+          await refreshTemplate({ spec: devToolsUbuntuSpec(), },),
         ).toBe(newTemplate,);
         expect(
           await textOr({ fallback: 'removed', path: oldTemplate, },),

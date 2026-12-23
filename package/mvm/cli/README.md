@@ -2360,6 +2360,13 @@ two minutes,
 or the guest agent timeout plus thirty seconds for a guest agent request.
 A call that cannot connect or outlasts its deadline fails with an error that shows how to start the daemon by hand,
 which is how to find out why it does not come up.
+The first question whether a daemon answers has a ten-second deadline.
+`MVM_SESSION_DAEMON_START_TIMEOUT_MS` overrides the thirty-second wait for a started daemon,
+and a value above ten seconds also gives each probe of `virsh`,
+`ss`,
+`systemctl` and `python3` that longer bound,
+for a loaded host whose helper command starts late.
+A shorter value leaves each probe at ten seconds.
 
 mvm waits for `virsh` to exit,
 not for its output streams to close.
@@ -3370,10 +3377,15 @@ What a bake takes and what a create saves:
 [What the Ubuntu dev tools images take to build and what they save](doc/ubuntu-dev-tools-bake-measurements.md).
 Both bakes run at the lowest priority,
 so other work goes first.
-`mvm update` bakes a new template and Podman image when the digest changes;
-only `mvm update` removes an older template or Podman image,
+`mvm --backend libvirt update` bakes a new Ubuntu template when the digest changes,
+and renews the Podman dev-tools image when its recipe digest changed;
+`mvm --backend podman update` renews the Podman dev-tools image too;
+only those updates remove an older template or Podman image,
 after the new one
 is whole and when no guest's disk or container names it.
+Both an update on libvirt and an update on podman take one lock around the
+Podman image build,
+so they never build one Podman image at the same time.
 When no `chromapm.lock.json` is found,
 mvm uses the plain template or image,
 logs one line saying so,
@@ -3412,6 +3424,46 @@ Deleting the verification record loses that comparison.
 The guest agent,
 VirtIO ISO and serial drivers have separate checks.
 
+### Renewing every image or only what changed
+
+`mvm --backend libvirt update` without a flag renews every image it keeps:
+it downloads each base image again and bakes every template under a new dated
+name,
+even when nothing about them changed.
+`mvm --backend libvirt update --only-what-changed` renews only what changed:
+
+- a base image is downloaded only when its publisher offers other bytes,
+  so a fixed digest matching the cache and a moving publisher whose checksum
+  still names the cached bytes download nothing;
+- a plain template is rebuilt only when its base image changed or the way it is
+  baked changed,
+  and the bake record beside the template records both digests;
+- a dev-tools template is rebuilt only when its recipe digest or its base image
+  changed,
+  except that the Windows dev-tools layer never installs Windows again
+  for a tool release;
+- a plain Windows evaluation template is renewed once it is 150 days old,
+  which is 30 days before Microsoft's 180-day evaluation period ends,
+  so a guest made
+  just before the next renewal still has a month of use.
+
+When a publisher cannot be reached,
+that image and its templates stay as they
+are with one line,
+and the other images go on.
+A Windows evaluation template's age is read from its bake record,
+from the bake
+stamp in its name,
+or from its file's modification time.
+The daily update runs every backend's update with `--only-what-changed`
+(`package/monorepo-task/core-exec/README.md`).
+`mvm --backend podman update` renews the Podman dev-tools image when its recipe
+digest changed,
+as does every update that renews the Ubuntu image;
+the two take turns under one lock,
+so they never build one Podman image at the
+same time.
+
 ### Replacing an image or template
 
 Every file mvm downloads or bakes is written under a temporary name in the same
@@ -3420,7 +3472,9 @@ An interrupted download or template bake therefore leaves nothing at the cached
 name,
 and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
-`mvm update` applies that same rule to replacements:
+Both forms of `mvm update`,
+with and without `--only-what-changed`,
+apply that same rule to replacements:
 it downloads the new base image and bakes a new dated template beside the cached
 ones and renames each into place only when whole,
 so an update that fails or is interrupted leaves the cached images and

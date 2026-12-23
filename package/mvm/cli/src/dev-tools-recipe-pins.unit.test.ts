@@ -137,7 +137,7 @@ async function rustStringOf(file: string, name: string,): Promise<string> {
 }
 
 /**
- Reads one Rust string array constant into its string entries.
+ Reads one Rust constant that holds a list of strings into those strings.
 
  @param file - absolute path of the Rust source
 
@@ -156,47 +156,42 @@ async function rustStringsOf(file: string, name: string,): Promise<readonly stri
    */
   const text = await readFile(file, 'utf8',);
   /**
-   Declaration prefix before the array's length digits.
+   The declaration up to its type.
    */
-  const prefix = `pub const ${name}: [&str; `;
+  const declaration = `pub const ${name}: `;
   /**
    Offset of the declaration in the source.
    */
-  const at = text.indexOf(prefix,);
-  if (at === (-1))
-    throw new Error(`no string array ${name} in ${file}`,);
+  const at = text.indexOf(declaration,);
   /**
-   Text after the array's length prefix.
+   Offset of the `=` between the type and the value.
    */
-  const afterPrefix = text.slice(at + prefix.length,);
+  const equalsAt = text.indexOf(' = ', at,);
+  if ((at === (-1)) || (equalsAt === (-1)))
+    throw new Error(`no string list ${name} in ${file}`,);
   /**
-   Offset of the closing bracket after the array length.
+   The declared type: `[&str; 26]` counts its strings, `&[&str]` borrows a list of any length.
    */
-  const bracketAt = afterPrefix.indexOf(']',);
+  const type = text.slice(at + declaration.length, equalsAt,);
   /**
-   Length digits between the type prefix and its closing bracket.
+   What stands before the count in a counted type.
    */
-  const digits = (bracketAt === (-1)) ? '' : afterPrefix.slice(0, bracketAt,);
-  const lengthIsMissing = (bracketAt <= 0) || (!isDigitsOf(digits,));
-  if (lengthIsMissing)
-    throw new Error(`no string array ${name} in ${file}`,);
+  const counted = '[&str; ';
+  const isList = (type === '&[&str]')
+    || (type.startsWith(counted,)
+      && type.endsWith(']',)
+      && isDigitsOf(type.slice(counted.length, -1,),));
   /**
-   Text right after the length's closing bracket.
+   Offset where the list's strings start.
    */
-  const afterLength = afterPrefix.slice(bracketAt,);
-  if (!afterLength.startsWith('] = [',))
-    throw new Error(`no string array ${name} in ${file}`,);
+  const bodyStart = text.indexOf('[', equalsAt,);
   /**
-   Offset where the array body starts.
+   Offset of the next `];` ending the list.
    */
-  const bodyStart = bracketAt + '] = ['.length;
-  /**
-   Offset of the next `];` ending the array body.
-   */
-  const bodyEnd = afterPrefix.indexOf('];', bodyStart,);
-  if (bodyEnd === (-1))
-    throw new Error(`no string array ${name} in ${file}`,);
-  return quotedRunsOf({ quote: '"', text: afterPrefix.slice(bodyStart, bodyEnd,), },);
+  const bodyEnd = text.indexOf('];', bodyStart,);
+  if ((!isList) || (bodyStart === (-1)) || (bodyEnd === (-1)))
+    throw new Error(`no string list ${name} in ${file}`,);
+  return quotedRunsOf({ quote: '"', text: text.slice(bodyStart, bodyEnd,), },);
 }
 
 /**
