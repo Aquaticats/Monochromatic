@@ -186,9 +186,25 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
         task: &Path,
     ) -> Result<String, WhyTheTaskWasNotRead> {
         let file: PathBuf = task.join(CONTROL_GROUP_FILE);
-        let text: String = match read_plain_text_at(file.as_path(), THE_LINE_LIMIT) {
-            Ok(text) => text,
-            Err(error) => return Err(why_the_task_was_not_read(file.as_path(), &error)),
+        // What: the holder's control-group line a control stated for this thread, when one did.
+        // Why:  the unit the holder runs in is read from this line,
+        //  so a control states it rather than the machine the test happens to run on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let stated: string | undefined = theHolderCgroupLineAControlStated();   // undefined in a release build
+        // ```
+        #[cfg(test)]
+        let stated: Option<String> =
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::the_holder_cgroup_line_a_control_stated();
+        #[cfg(not(test))]
+        let stated: Option<String> = None;
+        let text: String = match stated {
+            Some(line) => line,
+            None => match read_plain_text_at(file.as_path(), THE_LINE_LIMIT) {
+                Ok(text) => text,
+                Err(error) => return Err(why_the_task_was_not_read(file.as_path(), &error)),
+            },
         };
         return match the_path_the_line_prints(text.as_str()) {
             Some(_path) => Ok(text),
