@@ -250,7 +250,7 @@ fn unknown_step_refuses_before_making_logs() {
     assert_eq!(stream_text(output.stdout.as_slice()), "");
     assert_eq!(
         stream_text(output.stderr.as_slice()),
-        "Error: unknown step 'nope'; use create, prepare, destroy, layout, build, rebuild, harness, record, units, refusals, underlay, snapdir, boot, boot-install, boot-clone, boot-reboot, boot-read, boot-read-failed, migration, shutdown, changeover, refused-removal, enclosed-unit, claim-owner, built-removal, remove\n"
+        "Error: unknown step 'nope'; use create, prepare, destroy, layout, build, rebuild, harness, record, units, refusals, underlay, snapdir, boot, boot-install, boot-clone, boot-reboot, boot-read, boot-read-failed, migration, shutdown, refused-removal, enclosed-unit, claim-owner, built-removal, remove\n"
     );
     assert!(!Path::new(logs.as_str()).exists());
     drop(scratch);
