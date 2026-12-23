@@ -80,10 +80,10 @@ Still open:
 - **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
   rule `LN0`,
   [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  The lint step of GitHub's check of `main` passes.
-  The linter `0.5.2-alpha.36` with both repairs named under the next point is installed since 2026-12-23.
-  Left:
-  what its run over the whole tree reports.
+  A run over the whole tree on 2026-12-23 found three errors,
+  all of the closure rule in `package/music-player/desktop-app`,
+  and they are repaired.
+  The issue stays open until GitHub checks that rule too.
 - **A commit sets missing line breaks.**
   An independent review (Claude Sonnet,
   2026-12-23) found that the rule itself could change what a document says:
@@ -142,10 +142,17 @@ Still open:
 - **GitHub's check skips the closure rule** `rust/avoidable-closure`,
   because its runner has no `cargo-dylint`,
   and the step stays green.
-  Three errors stood on `main` for two days that way.
-  The cost on a machine of that size is being measured;
-  whether packages without their system libraries may be skipped there is the owner's decision
-  ([needs of a runner](../planning/closure-lint-everywhere.md)).
+  The owner chose on 2026-12-23 that a job of its own checks the changed Rust packages
+  and installs the libraries they need first
+  ([answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
+  [measured times](../planning/closure-lint-everywhere.md)).
+  The job is on `feat/monorepo-task-core-exec-github-checks-the-closure-rule`,
+  and a trial of it alone runs from `chore/push-checks-try-the-closure-job-alone`,
+  which is never merged and goes when the job is on `main`.
+  Left:
+  the preparation of the IDE,
+  the terminal and the Windows firewall packages,
+  which no Ubuntu package covers.
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,
@@ -263,11 +270,6 @@ which records `package/git-policy/cli` only after that.
   The ZFS guest checks need `kernel-modules`,
   and a whole gate needs `nested-podman`.
   `native.rented.check` and `native.rented.clippy` run in containers.
-- **Three network gateways are left from rented guest runs.**
-  mvm made a Cloud Router with NAT on Google Cloud in `us-west3`,
-  `us-south1` and `northamerica-northeast2`.
-  Remove each with `mvm --backend gcloud remove-network` once no session has a machine in that region.
-  Leave `asia-south2`.
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,
