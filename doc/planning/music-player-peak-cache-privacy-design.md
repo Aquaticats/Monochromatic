@@ -182,6 +182,8 @@ which needs your keystore or one of your locks.
   That would be a correctness issue."
   "The lock rebuild doesn't need this cap,
   I believe?"
+  On 2026-12-22:
+  "We're supposed to measure and cache on disk and cache in memory aggressively and only evict what doesn't fit."
 - Crypto:
   prefer "packages already in my repo's catalog".
 - ZFS:

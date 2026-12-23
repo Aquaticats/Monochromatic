@@ -294,6 +294,12 @@ and works with `--offline` afterwards.
 The test JVM also gets Robolectric's documented `--add-opens` flags (see `app/build.gradle.kts`).
 The wiring cases add about 13 s to the full unit run (measured from the result files of the run that added them).
 
+## Peak cache rule
+
+The rule is to measure and cache on disk and cache in memory aggressively,
+and only evict what doesn't fit.
+[The shared core](../truepeak-core/README.md#peak-cache) names the memory cap.
+
 ## Peak cache reads on a wide page
 
 `NativeBridge.nativePeekPeaks` sends one page to the native service.
