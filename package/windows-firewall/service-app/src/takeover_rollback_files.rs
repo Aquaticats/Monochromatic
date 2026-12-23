@@ -137,9 +137,12 @@ fn remove_suffix_leftovers(
 }
 
 /// What:
-///     `restore_one_binary` puts one old program back and deletes a new one that has no old copy.
+///     `restore_one_binary` puts one old program back,
+///     after moving the new one out of its place,
+///     and deletes a new one that has no old copy.
 /// Why:
-///     Every starting state and every repeated rollback reaches the same older program state.
+///     Every starting state and every repeated rollback reaches the same older program state,
+///     also while the new program still runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +159,12 @@ fn restore_one_binary(
     let kept: PathBuf = program_folder.join(kept_older_name(name));
     if path_exists(kept.as_path()) {
         if path_exists(active.as_path()) && had_new {
-            std::fs::remove_file(active.as_path()).map_err(|error| {
-                return format!("cannot remove new {name}: {error}");
+            // Windows lets a running program be renamed but not deleted,
+            // and a service that has just stopped may take a moment to end.
+            // What is moved aside here is deleted with the other leftovers.
+            let aside: PathBuf = program_folder.join(format!("{name}{NEW_ASIDE_SUFFIX}"));
+            std::fs::rename(active.as_path(), aside.as_path()).map_err(|error| {
+                return format!("cannot move new {name} aside: {error}");
             })?;
         }
         if path_exists(active.as_path()) {

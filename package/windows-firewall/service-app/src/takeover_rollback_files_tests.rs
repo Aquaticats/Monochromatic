@@ -330,3 +330,49 @@ fn older_popup_is_kept_across_repeated_rollbacks() {
     let root: &Path = programs.parent().expect("the test root exists");
     std::fs::remove_dir_all(root).expect("the test folder is removed");
 }
+
+/// The older program comes back also while the new one is still running,
+/// and what is left of the new one goes with the next going back.
+#[cfg(windows)]
+#[test]
+fn the_older_program_comes_back_while_the_new_one_still_runs() {
+    let (programs, data): (PathBuf, PathBuf) = test_folders("running-program");
+    write_older_install(programs.as_path(), data.as_path());
+    write_swapped_programs(programs.as_path());
+    let active: PathBuf = programs.join(SERVICE_PROGRAM_FILE);
+    let system: PathBuf =
+        PathBuf::from(std::env::var_os("SystemRoot").expect("Windows names its folder"));
+    std::fs::copy(system.join("System32").join("ping.exe"), active.as_path())
+        .expect("a program that runs for a while is copied");
+    let mut running = std::process::Command::new(active.as_path())
+        .args(["-n", "60", "127.0.0.1"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .expect("the copied program starts");
+    assert!(
+        std::fs::remove_file(active.as_path()).is_err(),
+        "Windows refuses to delete a running program"
+    );
+    let first = restore_binaries(programs.as_path(), true, true, false);
+    let old_bytes = std::fs::read(active.as_path());
+    running.kill().expect("the program is ended");
+    let _ = running.wait().expect("the program has ended");
+    first.expect("the older program comes back");
+    assert_eq!(old_bytes.expect("the older program is there"), b"old-svc");
+    restore_binaries(programs.as_path(), true, true, false)
+        .expect("going back again changes nothing");
+    let left: Vec<String> = std::fs::read_dir(programs.as_path())
+        .expect("the program folder is read")
+        .map(|entry| {
+            return entry
+                .expect("an entry is read")
+                .file_name()
+                .to_string_lossy()
+                .into_owned();
+        })
+        .filter(|name| return name.ends_with(".new-wfwc"))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+    let root: &Path = programs.parent().expect("the test root exists");
+    std::fs::remove_dir_all(root).expect("the test folder is removed");
+}
