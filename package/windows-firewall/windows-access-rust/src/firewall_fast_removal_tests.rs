@@ -343,7 +343,7 @@ fn partial_folder_removal_removes_only_one_program() {
 
 /// 300 old-named wfwc rules,
 /// each with its own name,
-/// are removed exactly before a person has waited too long.
+/// are removed, and no other rule goes with them.
 #[test]
 fn old_named_300_rules_removed_exactly() {
     let _guard = system_lock();
