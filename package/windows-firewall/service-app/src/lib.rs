@@ -199,6 +199,16 @@ mod refusals_questions;
 /// ```
 pub mod schedule;
 /// What:
+///     `pub mod start_failure` declares the stopped-start message builder.
+/// Why:
+///     Commands name the recorded reason instead of Event Viewer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as start_failure from './start_failure.ts';
+/// ```
+pub mod start_failure;
+/// What:
 ///     `mod state_store` declares the file `src/state_store.rs` with the service state file.
 /// Why:
 ///     The runtime loads and saves the one state file through these functions.

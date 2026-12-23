@@ -487,6 +487,9 @@ fn service_main() {
         Ok(handle) if !handle.is_invalid() => handle,
         _ => {
             error("the service could not register its control handler");
+            crate::win::acl_data_folder::record_start_failure(
+                "the service could not register its control handler",
+            );
             return;
         }
     };
@@ -516,45 +519,66 @@ fn service_main() {
                 );
                 if let Ok(result) = done_receiver.try_recv() {
                     match result {
-                        Err(message) => error(&message),
-                        Ok(()) => error("the service runtime ended before it was ready"),
+                        Err(message) => {
+                            error(&message);
+                            crate::win::acl_data_folder::record_start_failure(&message);
+                        }
+                        Ok(()) => {
+                            error("the service runtime ended before it was ready");
+                            crate::win::acl_data_folder::record_start_failure(
+                                "the service runtime ended before it was ready",
+                            );
+                        }
                     }
-                    report_status(
-                        status_handle,
-                        SERVICE_STOPPED,
-                        windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
-                        0,
-                    );
+                    report_failed_start(status_handle);
                     return;
                 }
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 error("the service runtime ended before it was ready");
-                report_status(
-                    status_handle,
-                    SERVICE_STOPPED,
-                    windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
-                    0,
+                crate::win::acl_data_folder::record_start_failure(
+                    "the service runtime ended before it was ready",
                 );
+                report_failed_start(status_handle);
                 return;
             }
         }
     }
+    crate::win::acl_data_folder::clear_start_failure();
     report_status(status_handle, SERVICE_RUNNING, ERROR_SUCCESS.0, 0);
     let result: Result<(), String> = done_receiver
         .recv()
         .unwrap_or_else(|_| return Err("the service runtime ended unexpectedly".to_string()));
     if let Err(message) = result {
         error(&message);
-        report_status(
-            status_handle,
-            SERVICE_STOPPED,
-            windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
-            0,
-        );
+        crate::win::acl_data_folder::record_start_failure(&message);
+        report_failed_start(status_handle);
     } else {
         report_status(status_handle, SERVICE_STOPPED, ERROR_SUCCESS.0, 0);
     }
+}
+
+/// What:
+///     `report_failed_start` tells the SCM the service stopped on a specific failure.
+/// Why:
+///     The exit code says a specific failure happened while the data folder keeps its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportFailedStart(handle: SERVICE_STATUS_HANDLE): void
+/// ```
+fn report_failed_start(handle: SERVICE_STATUS_HANDLE) {
+    let status: SERVICE_STATUS = SERVICE_STATUS {
+        dwServiceType: SERVICE_WIN32_OWN_PROCESS,
+        dwCurrentState: SERVICE_STOPPED,
+        dwControlsAccepted: 0,
+        dwWin32ExitCode: windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
+        dwServiceSpecificExitCode: 1,
+        dwCheckPoint: 0,
+        dwWaitHint: 0,
+    };
+    // SAFETY: the status handle is valid and the status value outlives the call.
+    let _ = unsafe { SetServiceStatus(handle, &raw const status) };
 }
 
 /// What:
