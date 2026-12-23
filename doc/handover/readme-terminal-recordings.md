@@ -14,6 +14,13 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
+- `package/claude-code-plugin/source`.
+- `package/mutation-test/cli-cargo-mutants`.
+- `package/nested-wayland-session/cli`.
+- `package/pi-plugin/spawn`.
+- `package/crate-release/cli`.
+- `package/monorepo-task/core-exec`.
+- `package/pi-shared/subagent-driver`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -82,18 +89,9 @@ A moved entry file or build command also needs a change in the package's `asset/
 
 ## Next group, not started
 
-These start after the present group is reviewed.
-To hold one back,
-write it here or tell the session:
-
-- `package/claude-code-plugin/source`.
-- `package/mutation-test/cli-cargo-mutants`.
-- `package/mvm/cli`.
-- `package/nested-wayland-session/cli`.
-- `package/pi-plugin/spawn`.
-- `package/crate-release/cli`.
-- `package/monorepo-task/core-exec`.
-- `package/pi-shared/subagent-driver`.
+- `package/mvm/cli`,
+  after the packages under "Held now" are back,
+  because its output may still change.
 
 ## Coming later
 
