@@ -138,6 +138,8 @@ pub fn state_from_computation(computation: &TakeoverComputation) -> ServiceData 
         recording: false,
         older_rule_count,
         last_folder_checks: Vec::new(),
+        last_question_number: 0,
+        countdown_rule_ids: Vec::new(),
     };
 }
 
