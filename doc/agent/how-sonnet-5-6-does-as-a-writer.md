@@ -104,6 +104,30 @@ A run that went badly belongs here as much as one that went well.
 - **Rounds:**
   one.
 
+### The descriptor test hands the number it asks for, 2026-12-23
+
+- **Asked:**
+  repair one test of `package/cargo-shadow/cli` that failed only at GitHub,
+  because a program before it had left a descriptor open,
+  and say whether its neighbors have the same trouble.
+- **Time:**
+  9 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  and the failure from GitHub was made to happen here first,
+  with the same words.
+- **Report against diff:**
+  every claim that was checked held.
+  It named three neighbors that fail the same way,
+  with what makes each fail,
+  said which four red tests it had not compared with the old code,
+  and that its first try at one guard had proved nothing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Android's launch uses the levels in the music folder, 2026-12-23
 
 - **Asked:**
