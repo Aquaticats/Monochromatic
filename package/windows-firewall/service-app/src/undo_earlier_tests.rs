@@ -1,13 +1,38 @@
 //! Controls for what an answer edit records about the earlier decision.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings `decision_of` and the earlier-decision helpers of `undo_earlier.rs`
+///     into this test file, private names included.
+/// Why:
+///     The controls pass stored answers to those helpers and compare the returned earlier decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as undoEarlier from './undo_earlier.ts';
+/// ```
 use super::*;
 /// What:
-///     `crate::data::UndoEarlier` is the expected outcome value.
+///     `UndoEarlier` is what applied to a target before an answer edit: an
+///     `EarlierDecision` with its action and expiry, or `NobodyDecided`.
 /// Why:
-///     The tests compare the returned earlier decision with the stored enum.
+///     The controls compare the earlier decision the helpers return with these expected values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UndoEarlier } from './data.ts';
+/// ```
 use crate::data::UndoEarlier;
+/// What:
+///     `Action` is allow or block, `Expiry` when an answer ends, `Rule` one stored answer,
+///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
+/// Why:
+///     `program_rule` and `folder_rule` build stored rules ending `Forever` at these targets
+///     so the earlier-decision helpers have answers to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Rule, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,

@@ -1,18 +1,56 @@
 //! Controls for the outcome the last-change view carries after an answer edit.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings `last_change_view` from `undo_view.rs`
+///     into this test file, private names included.
+/// Why:
+///     The controls build undo records and call `last_change_view` to check what the view
+///     says undo brings back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as undoView from './undo_view.ts';
+/// ```
 use super::*;
 /// What:
-///     `crate::data::{ UndoAction, UndoEarlier, UndoRecord }` build undo records for the tests.
+///     `UndoRecord` is one last change with its time and action, `UndoAction` is what the change
+///     did (here a `RulesEdit` with added, removed and earlier decisions), and `UndoEarlier`
+///     is what had applied before the edit.
 /// Why:
-///     The tests pass persisted answer edits through the view builder.
+///     `record_with_after` builds an `UndoRecord` with an `UndoAction::RulesEdit`
+///     that carries each `UndoEarlier` value the controls pass through `last_change_view`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UndoAction, UndoEarlier, UndoRecord } from './data.ts';
+/// ```
 use crate::data::{
     UndoAction,
     UndoEarlier,
     UndoRecord,
 };
+/// What:
+///     `UndoAfter` is the read-channel answer to what undo brings back: an earlier decision,
+///     a Windows default with a flag, or `NotRecorded`.
+/// Why:
+///     The controls compare the `after` field of the view against these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UndoAfter } from 'wfwc_rule_core/screen';
+/// ```
 use wfwc_rule_core::screen::UndoAfter;
+/// What:
+///     `Action` is allow or block, `Expiry` when an answer ends, `Rule` one stored answer,
+///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
+/// Why:
+///     `program_rule` builds the added rule of the undo record and the earlier decisions
+///     end `Forever` or at a set time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Rule, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
