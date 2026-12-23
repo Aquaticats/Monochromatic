@@ -320,7 +320,8 @@ Rerun a reviewer's reproduction before believing a finding.
 `command -v pi` finds nothing there without the repository environment,
 and `./node_modules/.bin/launcher exec -- pi` run from `~/Monochromatic` works.
 A systemd user unit does not inherit the shell's `PATH`;
-launches without `--setenv=PATH` fail in seconds with `spawn pi ENOENT`.
+`start-pi-run-in-a-worktree` sets the unit's `PATH` and `HOME` itself,
+and a launch without them fails in seconds with `spawn pi ENOENT`.
 The driver asks the `git` that `PATH` resolves in the folder the run works in whether it is this repository's Git policy wrapper,
 and refuses before Pi starts when it is not,
 naming the program it found and the folder to put on `PATH`.
@@ -330,15 +331,18 @@ which `pants --no-pantsd run //:chromapm.install` makes.
 
 1.  From `~/Monochromatic`,
     check that `./node_modules/.bin/launcher exec -- pi --version` prints a version.
-2.  Make a new run folder under `${HOME}/temp/agent`,
-    one per run;
-    the driver writes everything there.
-    Give the run's own scratch a folder of its own,
-    and tell the run that the run folder and prompt file belong to the driver and that it deletes only inside its scratch folder,
+2.  Choose the run's name and branch.
+    `start-pi-run-in-a-worktree` makes the run folder
+    `<runs-folder>/<name>-<n>`,
+    which is `${HOME}/temp/agent/pi-runs/<name>-<n>` unless `--runs-folder` names another,
+    and its scratch folder `${HOME}/temp/agent/<name>-scratch`,
+    which it names to the run above the brief and clears beside `keep/` when the run ends.
+    Tell the run that the run folder and prompt file belong to the driver and that it deletes only inside its scratch folder,
     with every `rm` path written literally.
     Choose where Pi works:
-    its own worktree (`git worktree add -b <branch> .claude/worktrees/<name> main`),
-    or the main checkout for a small change with nothing else in those packages.
+    its own worktree at `<checkout>/.claude/worktrees/pi-<name>` on `--branch`,
+    or the main checkout with `--branch=none` for a small change with nothing else in those packages;
+    the launcher makes the worktree and removes it once the run has finished with it.
     Tell the run not to run `pnpm install` in a new worktree:
     the wrapper's commit service relinks its `node_modules` after the add returns.
 3.  Write the run's result and its check as one sentence,
@@ -366,35 +370,43 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     `summary.json`'s `lastAssistantText` keeps only the last message,
     and `longestAssistantText` keeps a longer message when a later one replaced it,
     so the report survives its answer to a notice.
-4.  Start it as its own capped unit,
+4.  Start it with `start-pi-run-in-a-worktree`,
+    the one start path,
     in the background.
-    `--pipe` shows what the start says to you,
-    such as the refusal of a time limit no single task needs.
-    `--wait` makes this one command end when the unit ends,
-    print the unit's result,
-    and exit with its status.
-    The entry file uses only Node built-ins,
-    so it runs from source with no build and no `node_modules`.
+    It makes the worktree, the run folder and the scratch folder,
+    runs the start's checks,
+    starts the driver as its own capped unit,
+    waits for the unit to end,
+    prints what the start and the unit answered,
+    and exits with the unit's status.
+    It sets the unit's `PATH`, `HOME`, slice, caps and mount rules itself,
+    so this recipe passes no `systemd-run` call and no unit properties.
     The example starts a writer;
     a reviewer names the provider and model its pool gives.
+    `--cpu-percent`, `--memory`, `--tasks` and `--wall` are required:
+    name each for the task.
+    `--wall` stays at or under the time one task has to fit in,
+    `TASK_TIME_LIMIT_SECONDS` in `package/pi-shared/subagent-driver/src/run-settings-of-one-run.ts`;
+    the launcher refuses a longer one before anything is made unless the start carries `--no-enforce-task-time-limit`,
+    which is only for one task nobody can split.
     The driver gives each run's Pi its own temporary folder,
     `temporary-files-pi-wrote` inside the run folder (mode `0700`),
     and starts Pi with `TMPDIR`,
-    `TMP` and `TEMP` naming it,
+    `TMP` and `TEMP` naming a short path that stands for it,
     so Pi's spilled tool output stays out of `/tmp` with nothing passed here.
 
     ```sh
     # run from ~/Monochromatic
-    systemd-run --user --wait --pipe --unit=pi-<task> --collect --slice=agent-work.slice \
-      --property=RuntimeMaxSec=2500 --property=MemoryMax=3G --property=CPUQuota=200% --property=TasksMax=300 --property=IOWeight=1 \
-      --setenv=PATH="$(./node_modules/.bin/launcher exec -- printenv PATH)" --setenv=HOME="$HOME" \
-      "$(./node_modules/.bin/launcher exec -- bash --noprofile --norc -c 'command -v node')" \
-      "$PWD/package/pi-shared/subagent-driver/src/drive-pi-subagent.ts" \
-      --run-folder=<run> --working-folder=<its worktree, or "$PWD"> --prompt-file=<prompt-file> \
-      --provider=rate-limit-fallback --model=writer \
-      --wall-seconds=2400 --turn-cap=<sized from past runs>
+    node package/pi-shared/subagent-driver/src/start-pi-run-in-a-worktree.ts \
+      --name=<name> --branch=<branch, or none to work in the checkout> --prompt=<prompt-file> \
+      --cpu-percent=<percent> --memory=<size> --tasks=<count> \
+      --wall=<seconds, at most the time one task has to fit in> \
+      --provider=rate-limit-fallback --model=writer --turn-cap=<sized from past runs>
     ```
 
+    Pass `--turn-cap` when you sized it from past runs,
+    or leave it out and the launcher sizes it from the runs folder's finished runs;
+    a runs folder with no finished run refuses the start and asks for the cap.
     Size `--turn-cap` to the task from past runs at every launch:
     read what finished runs of the same kind used,
     narrowing by the run folders' names.
@@ -466,10 +478,10 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     A run that used up its attempts still ends `model-error`:
     start it again from the same session file as step 7 says.
 7.  For a follow-up after the driver has exited,
-    start the same unit under a new name,
-    with a new run folder,
+    start it again with the launcher under a new name,
     a new prompt file,
-    and `--session="<session file>"`.
+    and `--session=<session file>`;
+    the launcher makes a new run folder.
 8.  Read what it committed with `git log` and `git show`,
     fix anything wrong with further commits,
     regenerate anything `file-enforcer` owns,
@@ -479,7 +491,8 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     run only the compile or type check,
     which is what the agent could not have run on the combined tree,
     and skip that too when `main` was already in the branch.
-9.  Remove a run's worktree as soon as its unit has ended,
+9.  The launcher removes a worktree it made once the run finished its work and holds nothing uncommitted;
+    a worktree it kept stays for you to remove as soon as its unit has ended,
     whether or not its branch has landed.
     Remove it with the wrapper's `git worktree remove <worktree>`,
     without `--force`,
@@ -490,6 +503,34 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     one a process still works in,
     and one with uncommitted work,
     and say which were left and why.
+
+### Starting the driver by hand
+
+The launcher's unit runs `drive-pi-subagent`,
+and that program can be started by hand for a run that needs no launcher.
+Give it the options its usage names,
+listed under "Command line" in `package/pi-shared/subagent-driver/README.md`:
+`--run-folder`,
+`--working-folder`,
+`--prompt-file`,
+`--provider`,
+`--model`,
+`--wall-seconds` and `--turn-cap` are required,
+and `--no-enforce-task-time-limit`,
+`--scratch-folder`,
+`--idle-seconds`,
+`--session`,
+`--retry-cap`,
+`--retry-base-seconds`,
+`--start-pause-seconds` and `--pi-argument` are optional.
+A hand start has no launcher clean-up:
+nothing builds a capped unit for it,
+no worktree is made or removed for it,
+no scratch folder is made or cleared beside `keep/` when the run ends,
+and the driver is handed no `--scratch-folder`,
+so its first prompt is the brief's text as it stands.
+It also skips the launcher's preflight checks and its git-wrapper question,
+so the `PATH` and `HOME` it starts with must hold `pi` and the wrapper's `git`.
 
 ## Protocol
 
