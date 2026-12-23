@@ -211,6 +211,17 @@ pub mod folder_rights;
 /// ```
 pub mod folder_walk;
 /// What:
+///     `mod links_a_folder_search_follows` declares the file `src/links_a_folder_search_follows.rs`,
+///     which decides whether the search goes on behind a link.
+/// Why:
+///     A link in a decided folder must not pull Windows' own programs or a whole drive into the decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./links_a_folder_search_follows`
+/// ```
+mod links_a_folder_search_follows;
+/// What:
 ///     `mod listening_programs` declares the file `src/listening_programs.rs`,
 ///     which maps raw socket rows to programs waiting on ports.
 /// Why:

@@ -249,13 +249,15 @@ fn command_tokens(line: &str) -> Result<Vec<String>, AccessError> {
 /// What:
 ///     `system_directory` reads the Windows system folder with `GetSystemDirectoryW`.
 /// Why:
-///     The system folder holds netsh and is the fixed working directory.
+///     The system folder holds netsh and is the fixed working directory,
+///     and the folder around it is the folder of Windows,
+///     which a folder search stays out of.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function systemDirectory(): string
 /// ```
-fn system_directory() -> Result<PathBuf, AccessError> {
+pub(crate) fn system_directory() -> Result<PathBuf, AccessError> {
     // SAFETY: a null buffer asks only for the required size.
     let needed: u32 = unsafe { GetSystemDirectoryW(None) };
     if needed == 0 {

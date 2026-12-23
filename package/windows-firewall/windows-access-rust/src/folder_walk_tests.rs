@@ -152,6 +152,55 @@ fn link_to_another_folder_is_followed() {
     std::fs::remove_dir_all(target.as_path()).expect("scratch target is removed");
 }
 
+/// A link to a whole drive inside the searched folder is not gone through:
+/// its programs would all get the decision about one folder.
+#[cfg(unix)]
+#[test]
+fn link_to_a_whole_drive_is_not_followed() {
+    let root: PathBuf = scratch_folder("linked-drive");
+    write_file(root.join("app.exe").as_path(), "app");
+    std::os::unix::fs::symlink("/", root.join("everything").as_path()).expect("drive link is made");
+    let found: Vec<FoundFile> =
+        program_files_in_folder(root.as_path()).expect("folder is readable");
+    assert_eq!(found_paths(found.as_slice()), vec![root.join("app.exe")]);
+    std::fs::remove_file(root.join("everything").as_path()).expect("drive link is removed");
+    std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
+}
+
+/// A junction to a folder of Windows inside the searched folder is not gone through,
+/// while a junction to an ordinary folder is.
+#[cfg(windows)]
+#[test]
+fn junction_into_the_folder_of_windows_is_not_followed() {
+    let root: PathBuf = scratch_folder("junction-windows");
+    let store: PathBuf = scratch_folder("junction-store");
+    write_file(root.join("app.exe").as_path(), "app");
+    write_file(store.join("tool.exe").as_path(), "tool");
+    let system: PathBuf =
+        crate::firewall_netsh_windows::system_directory().expect("Windows names its system folder");
+    for (name, target) in [("system", &system), ("store", &store)] {
+        let made = std::process::Command::new(system.join("cmd.exe"))
+            .args(["/c", "mklink", "/J"])
+            .arg(root.join(name))
+            .arg(target)
+            .output()
+            .expect("mklink runs");
+        assert!(made.status.success(), "{name}: {made:?}");
+    }
+    let found: Vec<FoundFile> =
+        program_files_in_folder(root.as_path()).expect("folder is readable");
+    let paths: Vec<PathBuf> = found_paths(found.as_slice());
+    // `remove_dir` takes the junction away and leaves what it leads to.
+    std::fs::remove_dir(root.join("system")).expect("junction is removed");
+    std::fs::remove_dir(root.join("store")).expect("junction is removed");
+    std::fs::remove_dir_all(root.as_path()).expect("scratch root is removed");
+    std::fs::remove_dir_all(store.as_path()).expect("scratch store is removed");
+    assert_eq!(
+        paths,
+        vec![root.join("app.exe"), root.join("store").join("tool.exe")]
+    );
+}
+
 /// A missing root returns the system's own message,
 /// while an unreadable child is skipped.
 #[test]
