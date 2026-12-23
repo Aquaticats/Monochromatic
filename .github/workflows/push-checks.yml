@@ -652,7 +652,12 @@ jobs:
       - name: Fetch the locked crates the tests of the wrapper's tools compile against
         if: ${{ needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' }}
 # Those tests run offline and locked, so every crate their manifests lock must be in the registry cache first.
+# Three crates and their tests build here at once. With debugging data and incremental caches that filled a disk of 50 GB on
+# a rented machine, so Cargo's settings turn both off. A file carries them, because Pants hands a task only the environment
+# variables its target names.
         run: |
+          mkdir --parents "${CARGO_HOME:-$HOME/.cargo}"
+          printf '%s\n' '[build]' 'incremental = false' '[profile.dev]' 'debug = 0' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
           cargo fetch --locked --manifest-path package/git-policy/cli.container-tests/Cargo.toml
           cargo fetch --locked --manifest-path package/git-policy/cli.e2e/Cargo.toml
           cargo fetch --locked --manifest-path package/git-policy/cli.mutation/Cargo.toml
