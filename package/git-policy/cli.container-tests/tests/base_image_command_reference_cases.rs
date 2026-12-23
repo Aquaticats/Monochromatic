@@ -58,6 +58,11 @@ fn build_test_image_repeated_limit_options_use_the_last_value() {
 }
 
 #[test]
+fn stand_in_uses_the_recorded_cachyos_answer_for_another_cpu_level() {
+    base_image_command_support::controls::stand_in_uses_the_recorded_cachyos_answer_for_another_cpu_level();
+}
+
+#[test]
 fn command_start_failure_names_the_step() {
     base_image_command_support::controls::command_start_failure_names_the_step();
 }

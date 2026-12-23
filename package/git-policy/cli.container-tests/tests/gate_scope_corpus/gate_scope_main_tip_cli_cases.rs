@@ -36,6 +36,7 @@ use crate::gate_scope_json_support::{
     text,
     text_list,
 };
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 use serde_json::Value;
 
@@ -258,7 +259,17 @@ fn main_tip_cli_fixture_cases_match() {
             context.main_sha = Some(found.main_sha.clone());
             context.gate_sha = Some(found.gate_sha.clone());
         }
-        assert_eq!(expected, &normalize_value(&actual, &context), "{name}");
+        // What: `expected_comparable` and `actual_comparable` hold both sides of the comparison.
+        // Why:  Git's not-a-repository sentence depends on the file system layout, so both recorded and actual stderr are folded.
+        let mut expected_comparable: Value = expected.clone();
+        let mut actual_comparable: Value = normalize_value(&actual, &context);
+        for comparable in [&mut expected_comparable, &mut actual_comparable] {
+            if let Some(Value::String(stderr)) = comparable.get_mut("stderr") {
+                let folded: String = normalize_git_not_a_repository_sentence(stderr.as_str());
+                *stderr = folded;
+            }
+        }
+        assert_eq!(expected_comparable, actual_comparable, "{name}");
     }
 }
 

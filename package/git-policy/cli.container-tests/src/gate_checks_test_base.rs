@@ -104,6 +104,7 @@ fn locked_toolchain_refusal(error: &LockedRustToolchainError) -> TestBaseError {
 pub fn locked_rust_toolchain(locations: &TestBaseLocations) -> Result<String, TestBaseError> {
     let start: PathBuf = locations.lock_search_start();
     let mut current: PathBuf = start.clone();
+    let repository_root: &Path = locations.repository_root.as_path();
     loop {
         match read_lock_in(current.as_path()) {
             Ok(Some(lock_text)) => {
@@ -113,9 +114,12 @@ pub fn locked_rust_toolchain(locations: &TestBaseLocations) -> Result<String, Te
                 };
             }
             Ok(None) => {
+                // What: `at_repository_root` tells whether the search has checked the repository root.
+                // Why:  a lock in an enclosing checkout is not this repository's lock, so the search stops there.
+                let at_repository_root: bool = current.as_path() == repository_root;
                 let parent_option: Option<&Path> = current.parent();
                 match parent_option {
-                    Some(parent) if parent != current.as_path() => {
+                    Some(parent) if parent != current.as_path() && !at_repository_root => {
                         current = parent.to_path_buf();
                     }
                     _ => {

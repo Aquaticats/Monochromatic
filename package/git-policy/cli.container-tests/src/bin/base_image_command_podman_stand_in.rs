@@ -419,6 +419,21 @@ fn answer_for(
                 // ```
                 chosen = wildcard.cloned();
             }
+            // What: `if chosen.is_none()` uses an answer recorded under another allowed CachyOS reference.
+            // Why:  fixtures recorded the host-resolved reference one CPU level produced, and another level must still consume that recording.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (answer === undefined && allowed.includes(target)) answer = allowed.map(key => inspect[key]).find(value => value !== undefined);
+            // ```
+            if chosen.is_none() && CACHYOS_IMAGES.contains(&target) {
+                for image in CACHYOS_IMAGES {
+                    if let Some(answer) = table.get(image) {
+                        chosen = Some(answer.clone());
+                        break;
+                    }
+                }
+            }
             // What: `if chosen.is_none()` falls back to the default inspect answer.
             // Why:  Missing tagged images use the default.
             //
