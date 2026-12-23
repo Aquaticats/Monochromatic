@@ -292,7 +292,8 @@ pub fn parse_takeover_kept(text: &str) -> Option<TakeoverKeptView> {
         };
         rules.push(KeptRuleView {
             name: entry.name,
-            program: entry.program,
+            // `disk_case_path` spells the kept rule's program path as Windows writes it on disk.
+            program: wfwc_windows_access::disk_case_path(entry.program.as_str()),
             reason: left_alone_reason_from_report(entry.reason.as_str()),
             rule,
         });
@@ -302,7 +303,8 @@ pub fn parse_takeover_kept(text: &str) -> Option<TakeoverKeptView> {
     for entry in parsed.kept_folders {
         folders.push(KeptFolderView {
             id: entry.id,
-            root: entry.root,
+            // `disk_case_path` spells the kept folder path as Windows writes it on disk.
+            root: wfwc_windows_access::disk_case_path(entry.root.as_str()),
             reason: left_alone_reason_from_report(entry.reason.as_str()),
         });
     }

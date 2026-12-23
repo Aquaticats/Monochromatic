@@ -105,6 +105,14 @@ so a listening `svchost.exe` can name its Windows service.
 `app_path_programs` lists App Paths registry entries.
 `start_menu_programs` resolves Start menu shortcuts to their targets.
 
+## Path letter case
+
+`disk_case_path` returns a drive-letter path with the letter case Windows stores on disk,
+correcting one component at a time without following links,
+keeping the known path unchanged when a component is gone,
+and caching the answer for each path so one program is read from disk only once.
+It is plain on Linux so the resolver and cache are tested there.
+
 ## Boot and clock
 
 `boot_id` reads the Windows BootId registry value.

@@ -19,6 +19,8 @@
 //!   the one error value that keeps Windows' own message.
 //! - `path_text.rs`:
 //!   converting ordinary and `\\?\` verbatim Windows path text.
+//! - `path_case.rs`:
+//!   correcting a path's letter case to the case stored on disk and caching each answer.
 //! - `device_map.rs`:
 //!   mapping kernel device paths to drive-letter paths.
 //! - `app_path_value.rs`:
@@ -245,6 +247,17 @@ pub mod listening_table;
 #[cfg(any(windows, test))]
 mod netsh_result;
 /// What:
+///     `mod path_case` declares the file `src/path_case.rs`,
+///     which corrects a path's letter case to the case stored on disk and remembers each answer.
+/// Why:
+///     The lists, questions, pop-up and stored rules show every path as Windows writes it on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as path_case from './path_case.ts';
+/// ```
+pub mod path_case;
+/// What:
 ///     `mod path_text` declares the file `src/path_text.rs`,
 ///     which converts Windows path text between ordinary and verbatim forms.
 /// Why:
@@ -444,6 +457,16 @@ pub use listening_table::{
     parse_udp4_listeners,
     parse_udp6_listeners,
 };
+/// What:
+///     `pub use path_case::disk_case_path` passes the disk-case path corrector.
+/// Why:
+///     Callers reach the one cached path correction through this name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { diskCasePath } from './path_case.ts';
+/// ```
+pub use path_case::disk_case_path;
 /// What:
 ///     `pub use refused_connection::{ ... }` passes the refused connection type and parser.
 /// Why:

@@ -280,7 +280,8 @@ pub fn plan_takeover(
             );
             kept_folders.push(KeptFolderReport {
                 id: watch.id.clone(),
-                root: watch.root.clone(),
+                // `disk_case_path` spells the kept folder path as Windows writes it on disk.
+                root: wfwc_windows_access::disk_case_path(watch.root.as_str()),
                 reason,
             });
             continue;
@@ -366,11 +367,14 @@ pub fn plan_takeover(
         let (kind, path): (&str, String) = match &answer.target {
             Target::Folder {
                 path,
-            } => ("folder", path.as_str().to_string()),
+            } => ("folder", wfwc_windows_access::disk_case_path(path.as_str())),
             Target::Program {
                 path,
                 ..
-            } => ("program", path.as_str().to_string()),
+            } => (
+                "program",
+                wfwc_windows_access::disk_case_path(path.as_str()),
+            ),
             Target::Port {
                 ..
             } => continue,

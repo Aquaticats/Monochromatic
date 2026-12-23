@@ -617,7 +617,7 @@ fn uninstall_words_present_kinds_and_the_waiting_copy() {
     assert_eq!(code, 1);
     let words: String = flat(output.as_str());
     assert!(
-        words.contains("Deleting closes the ports you opened again."),
+        words.contains("Deleting closes the port you opened."),
         "output {output}"
     );
     assert!(

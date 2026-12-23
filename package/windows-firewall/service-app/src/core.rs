@@ -380,8 +380,26 @@ impl ServiceCore {
             } else {
                 DecidedBy::Person
             };
+            // `Rule` is a copy of the stored answer with its target path spelled as Windows writes it on disk.
+            let mut stored_rule: Rule = rule.clone();
+            match &mut stored_rule.target {
+                Target::Program {
+                    path,
+                    ..
+                }
+                | Target::Folder {
+                    path,
+                } => {
+                    // `disk_case_path` spells the stored path as Windows writes it on disk.
+                    let disk_text: String = wfwc_windows_access::disk_case_path(path.as_str());
+                    *path = wfwc_rule_core::WindowsPath::new(disk_text.as_str());
+                }
+                Target::Port {
+                    ..
+                } => {}
+            }
             answers.push(AnswerView {
-                rule: rule.clone(),
+                rule: stored_rule,
                 remaining,
                 folder_program_count,
                 decided_by,

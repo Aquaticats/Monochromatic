@@ -108,7 +108,11 @@ pub fn waiting_program_views(
         }
         // `match` turns a named path into `Some(...)` and leaves unnamed rows without a path.
         let program: Option<WindowsPath> = match &listener.program {
-            ListeningProgram::Named(path) => Some(WindowsPath::new(path)),
+            ListeningProgram::Named(path) => {
+                // `disk_case_path` writes the program path with the letter case stored on disk.
+                let program_text: String = wfwc_windows_access::disk_case_path(path.as_str());
+                Some(WindowsPath::new(program_text.as_str()))
+            }
             ListeningProgram::Unnamed | ListeningProgram::System => None,
         };
         // `WaitingProgramView { ... }` keeps only the allowed fields for this port.

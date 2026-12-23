@@ -107,7 +107,7 @@ fn deleting_effects_name_allowed_programs_only_when_windows_blocks_outgoing() {
     assert!(
         blocked
             .iter()
-            .any(|line| return line.contains("cuts off the programs you allowed")),
+            .any(|line| return line.contains("cuts off the program you allowed")),
         "lines: {blocked:?}"
     );
     let allowed: Vec<String> = deleting_effect_lines(&kinds, false);
@@ -173,7 +173,7 @@ fn deleting_effects_name_ports_only_when_present() {
     let opened_lines: Vec<String> = deleting_effect_lines(&opened, true);
     assert_eq!(
         opened_lines,
-        Vec::from(["Deleting closes the ports you opened again.".to_string()])
+        Vec::from(["Deleting closes the ports you opened.".to_string()])
     );
     let blocked: DecisionKinds = DecisionKinds {
         blocked_ports: 1,
@@ -341,7 +341,7 @@ fn uninstall_confirmation_to_delete_names_effects_of_deleted_kinds() {
     );
     assert_wrapped_screen_matches_section(
         &uninstall_choice_confirmation_screen(&counts, false),
-        "wfwc uninstall confirmation, delete with allowed programs and opened ports",
+        "wfwc uninstall confirmation, delete with one allowed program and one opened port",
     );
 }
 
@@ -472,7 +472,7 @@ fn uninstall_done_keeps_the_restart_copy_path_whole() {
 /// What:
 ///     A single removed opened port uses the singular past-tense sentence.
 /// Why:
-///     One port reads "The port you opened is closed again", not "ports are".
+///     One port reads "The port you opened is closed", not "ports are".
 #[test]
 fn removed_effects_word_one_opened_port_in_singular() {
     let kinds: DecisionKinds = DecisionKinds {
@@ -482,6 +482,6 @@ fn removed_effects_word_one_opened_port_in_singular() {
     let lines: Vec<String> = removed_effect_lines(&kinds, true);
     assert_eq!(
         lines,
-        Vec::from(["The port you opened is closed again.".to_string()])
+        Vec::from(["The port you opened is closed.".to_string()])
     );
 }

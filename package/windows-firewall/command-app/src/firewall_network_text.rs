@@ -22,14 +22,31 @@ pub fn profile_phrase(
     // `match` picks the phrase for the exact set of profiles.
     return match (domain, private_network, public_network) {
         (false, false, false) => None,
-        (true, false, false) => Some("your domain network".to_string()),
+        (true, false, false) => Some("your work network".to_string()),
         (false, true, false) => Some("your home network".to_string()),
         (false, false, true) => Some("a public network".to_string()),
-        (true, true, false) => Some("your domain and home networks".to_string()),
-        (true, false, true) => Some("your domain and public networks".to_string()),
+        (true, true, false) => Some("your work and home networks".to_string()),
+        (true, false, true) => Some("your work and public networks".to_string()),
         (false, true, true) => Some("your home and public networks".to_string()),
-        (true, true, true) => Some("your domain, home and public networks".to_string()),
+        (true, true, true) => None,
     };
+}
+
+/// What:
+///     `all_networks_off` says whether every network profile has its firewall off.
+/// Why:
+///     When all three are off, the command names no profile at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allNetworksOff(domainOff: boolean, privateOff: boolean, publicOff: boolean): boolean
+/// ```
+pub fn all_networks_off(
+    domain_off: bool,
+    private_off: bool,
+    public_off: bool,
+) -> bool {
+    return domain_off && private_off && public_off;
 }
 
 /// What:
@@ -78,8 +95,15 @@ pub fn firewall_holds_fields(
     } else {
         profile_phrase(domain_on, private_on, public_on).unwrap_or_default()
     };
-    let kept_text: Option<String> = profile_phrase(domain_kept, private_kept, public_kept);
-    let kept_by_policy: bool = kept_text.is_some();
+    // What: `all_kept` is true when a policy keeps every profile off.
+    // Why: Every profile being off gets the plain sentence without network names.
+    let all_kept: bool = domain_kept && private_kept && public_kept;
+    let kept_text: Option<String> = if all_kept {
+        None
+    } else {
+        profile_phrase(domain_kept, private_kept, public_kept)
+    };
+    let kept_by_policy: bool = all_kept || kept_text.is_some();
     return (
         firewall_on,
         on_text,

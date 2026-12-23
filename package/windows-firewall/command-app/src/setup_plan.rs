@@ -263,6 +263,7 @@ pub(crate) fn is_first_setup(steps: &[SetupStep]) -> bool {
 /// ```ts
 /// function recordingStateFromObservations(observed: boolean | undefined, service: boolean | undefined, saved: boolean | undefined): boolean { ... }
 /// ```
+#[cfg(any(windows, test))]
 pub(crate) fn recording_state_from_observations(
     observed: Option<bool>,
     service: Option<bool>,

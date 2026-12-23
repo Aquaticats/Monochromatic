@@ -127,11 +127,11 @@ fn firewall_and_chain_screens_say_what_is_true() {
     assert!(policy.contains("keeps Windows Firewall off"));
     assert!(!policy.contains("Type wfwc"));
     assert_wrapped_screen_matches_section(
-        &firewall_off_screen("your domain, home and public networks", true, false, true),
-        "Windows Firewall is off for all three networks",
+        &firewall_off_screen("", true, false, true),
+        "Windows Firewall is off for every network",
     );
     assert_wrapped_screen_matches_section(
-        &firewall_off_screen("your domain and home networks", false, false, true),
+        &firewall_off_screen("your work and home networks", false, false, true),
         "Windows Firewall is off for another network while this PC is on one that is on",
     );
     assert_wrapped_screen_matches_section(

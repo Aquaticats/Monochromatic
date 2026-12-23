@@ -1,6 +1,7 @@
 //! Controls for the firewall network phrases and active-off check.
 
 use super::{
+    all_networks_off,
     any_active_off,
     firewall_holds_fields,
     profile_phrase,
@@ -15,7 +16,7 @@ fn profile_phrase_names_every_profile_in_the_set() {
     assert_eq!(profile_phrase(false, false, false), None);
     assert_eq!(
         profile_phrase(true, false, false),
-        Some("your domain network".to_string())
+        Some("your work network".to_string())
     );
     assert_eq!(
         profile_phrase(false, true, false),
@@ -27,20 +28,17 @@ fn profile_phrase_names_every_profile_in_the_set() {
     );
     assert_eq!(
         profile_phrase(true, true, false),
-        Some("your domain and home networks".to_string())
+        Some("your work and home networks".to_string())
     );
     assert_eq!(
         profile_phrase(true, false, true),
-        Some("your domain and public networks".to_string())
+        Some("your work and public networks".to_string())
     );
     assert_eq!(
         profile_phrase(false, true, true),
         Some("your home and public networks".to_string())
     );
-    assert_eq!(
-        profile_phrase(true, true, true),
-        Some("your domain, home and public networks".to_string())
-    );
+    assert_eq!(profile_phrase(true, true, true), None);
 }
 
 /// What:
@@ -49,6 +47,8 @@ fn profile_phrase_names_every_profile_in_the_set() {
 ///     The message can then warn about a later network without claiming decisions have no effect now.
 #[test]
 fn inactive_off_profile_is_not_an_active_off_network() {
+    assert!(!all_networks_off(false, false, false));
+    assert!(all_networks_off(true, true, true));
     assert!(!any_active_off(true, false, false, false, true, true));
     assert!(any_active_off(false, true, false, true, true, false));
     assert!(!any_active_off(false, false, false, true, true, true));
@@ -69,7 +69,7 @@ fn firewall_holds_fields_report_on_profiles_and_policy_kept_ones() {
     let (on2, on_text2, kept2, kept_text2) =
         firewall_holds_fields(true, true, false, false, false, true);
     assert!(!on2);
-    assert_eq!(on_text2, "your domain and home networks");
+    assert_eq!(on_text2, "your work and home networks");
     assert!(kept2);
     assert_eq!(kept_text2, "a public network");
     let (on3, on_text3, kept3, kept_text3) =

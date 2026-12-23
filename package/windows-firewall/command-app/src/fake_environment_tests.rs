@@ -238,6 +238,7 @@ impl FakeEnvironment {
         return Self {
             firewall: crate::environment::FirewallReport {
                 off_networks: Vec::new(),
+                all_networks_off: false,
                 active_network_off: false,
                 kept_off_by_policy: false,
                 outbound_allows_without_rule: false,

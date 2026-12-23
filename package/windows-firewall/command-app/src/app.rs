@@ -227,7 +227,9 @@ fn show_missing_notices(
         // ```ts
         // const networks: string = report.offNetworks.length === 0 ? 'a network this PC is on' : report.offNetworks.join(', ');
         // ```
-        let networks: String = if report.off_networks.is_empty() {
+        let networks: String = if report.all_networks_off {
+            String::new()
+        } else if report.off_networks.is_empty() {
             "a network this PC is on".to_string()
         } else {
             report.off_networks.join(", ")

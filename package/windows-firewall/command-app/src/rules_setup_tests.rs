@@ -603,7 +603,7 @@ fn first_run_with_a_command_goes_on_after_setup() {
     assert!(output.contains("Done."));
     assert!(
         output.contains(
-            "Windows Firewall is on for all three networks.
+            "Windows Firewall is on.
 
 "
         ),
@@ -865,7 +865,7 @@ fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
     assert!(output.contains("switch on Windows Firewall"));
     assert!(output.contains("Windows Firewall is off"));
     assert!(output.contains("leave it off"), "output: {output}");
-    assert!(output.contains("Windows Firewall is still off"));
+    assert!(output.contains("Windows Firewall is off, so nothing decided here has any effect."));
     assert_eq!(env.setup_steps_seen.len(), 1);
     assert_eq!(env.setup_steps_seen[0], vec![SetupStep::SwitchOnRecording]);
 }
@@ -1473,7 +1473,7 @@ fn mend_after_switching_firewall_on_reports_only_the_firewall() {
         "output: {output}"
     );
     assert!(
-        flat.contains("Done. Windows Firewall is on for all three networks."),
+        flat.contains("Done. Windows Firewall is on."),
         "output: {output}"
     );
     assert!(!flat.contains("wfwc is set up."), "output: {output}");
@@ -1491,7 +1491,7 @@ fn mend_after_switching_firewall_on_reports_only_the_firewall() {
 #[test]
 fn firewall_off_for_all_three_networks_names_all_three() {
     let mut env = FakeEnvironment::new().with_input("");
-    env.firewall.off_networks = vec!["your domain, home and public networks".to_string()];
+    env.firewall.all_networks_off = true;
     env.firewall.active_network_off = true;
     env.setup_state = Ok(crate::setup_plan::SetupState {
         older_version: false,
@@ -1508,9 +1508,7 @@ fn firewall_off_for_all_three_networks_names_all_three() {
     assert_eq!(code, 1, "output: {output}");
     let flat: String = flat_text(&output);
     assert!(
-        flat.contains(
-            "Windows Firewall is off for your domain, home and public networks, so nothing decided here has any effect."
-        ),
+        flat.contains("Windows Firewall is off, so nothing decided here has any effect."),
         "output: {output}"
     );
 }
@@ -1522,7 +1520,7 @@ fn firewall_off_for_all_three_networks_names_all_three() {
 #[test]
 fn firewall_off_for_another_profile_warns_about_later_networks() {
     let mut env = FakeEnvironment::new().with_input("");
-    env.firewall.off_networks = vec!["your domain and home networks".to_string()];
+    env.firewall.off_networks = vec!["your work and home networks".to_string()];
     env.firewall.active_network_off = false;
     env.setup_state = Ok(crate::setup_plan::SetupState {
         older_version: false,
@@ -1540,7 +1538,7 @@ fn firewall_off_for_another_profile_warns_about_later_networks() {
     let flat: String = flat_text(&output);
     assert!(
         flat.contains(
-            "Windows Firewall is off for your domain and home networks. If this PC joins one of those networks later, nothing decided here has any effect."
+            "Windows Firewall is off for your work and home networks. If this PC joins one of those networks later, nothing decided here has any effect."
         ),
         "output: {output}"
     );

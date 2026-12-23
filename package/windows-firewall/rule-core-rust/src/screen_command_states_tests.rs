@@ -262,7 +262,7 @@ fn setup_mend_screens_match_the_file() {
     policy_kept.firewall_on = false;
     policy_kept.firewall_kept_off_by_policy = true;
     policy_kept.firewall_on_networks = "your home and public networks".to_string();
-    policy_kept.firewall_kept_off_networks = "your domain network".to_string();
+    policy_kept.firewall_kept_off_networks = "your work network".to_string();
     assert_screen_matches_section(
         &setup_mend_screen(&policy_kept, &[SetupStep::SwitchOnFirewall]),
         "wfwc mend done, Windows Firewall on for some networks while policy keeps one off",

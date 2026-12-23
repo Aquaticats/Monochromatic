@@ -397,12 +397,17 @@ pub(super) fn check_firewall(env: &mut dyn Environment) -> DoctorCheck {
     };
     if !report.off_networks.is_empty() {
         let networks: String = report.off_networks.join(", ");
+        let summary: String = if report.all_networks_off {
+            "off".to_string()
+        } else {
+            format!("off for {networks}")
+        };
         let mut details: Vec<String> =
             Vec::from(["Nothing decided in wfwc has any effect until it is on.".to_string()]);
         if report.kept_off_by_policy {
             details.push("Only whoever manages this PC can mend it.".to_string());
         }
-        return trouble("Windows Firewall", &format!("off for {networks}"), details);
+        return trouble("Windows Firewall", summary.as_str(), details);
     }
     if report.local_rules_overruled {
         return trouble(

@@ -178,8 +178,10 @@ pub fn stopped_entry_from_connection(connection: &RefusedConnection) -> StoppedE
         wfwc_rule_core::Direction::Outgoing => connection.remote_port,
         wfwc_rule_core::Direction::Incoming => connection.local_port,
     };
+    // `String` owns the path spelling Windows writes on disk, keeping the known path when the file is gone.
+    let program_text: String = wfwc_windows_access::disk_case_path(connection.program.as_str());
     return StoppedEntry {
-        program: wfwc_rule_core::WindowsPath::new(connection.program.as_str()),
+        program: wfwc_rule_core::WindowsPath::new(program_text.as_str()),
         direction: connection.direction,
         port,
         protocol: protocol_from_connection(connection.protocol),

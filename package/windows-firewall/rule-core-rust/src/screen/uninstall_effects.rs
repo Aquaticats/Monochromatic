@@ -153,17 +153,19 @@ pub(crate) fn deleting_effect_lines(
     // `Vec::new()` starts the list of effect sentences empty.
     let mut lines: Vec<String> = Vec::new();
     if kinds.allowed_programs > 0 && outbound_blocked {
-        // `String::from` copies the fixed sentence into an owned string.
-        lines.push(String::from(
-            "Deleting cuts off the programs you allowed, because Windows blocks programs from going out by default here.",
+        let subject: String = programs_phrase(kinds.allowed_programs, "allowed");
+        lines.push(format!(
+            "Windows stops every program here that nobody allowed, so deleting cuts off {subject}."
         ));
     }
     if kinds.opened_ports > 0 {
-        lines.push(String::from("Deleting closes the ports you opened again."));
+        let subject: String = ports_phrase(kinds.opened_ports, "opened");
+        lines.push(format!("Deleting closes {subject}."));
     }
     if kinds.blocked_programs > 0 && !outbound_blocked {
-        lines.push(String::from(
-            "Deleting lets the programs you blocked use the internet again, because Windows lets programs go out by default here.",
+        let subject: String = programs_phrase(kinds.blocked_programs, "blocked");
+        lines.push(format!(
+            "Windows lets every program here go out unless something blocks it, so deleting lets {subject} use the internet again."
         ));
     }
     if kinds.blocked_ports > 0 {
@@ -204,18 +206,18 @@ pub(crate) fn ending_effect_lines(
             "are"
         };
         lines.push(format!(
-            "{opening}{subject} {verb} cut off, because Windows blocks programs from going out by default here."
+            "{opening}{subject} {verb} cut off, because Windows stops every program here that nobody allowed."
         ));
     }
     if kinds.opened_ports > 0 {
         let subject: String = ports_phrase(kinds.opened_ports, "opened");
         let verb: &str = if kinds.opened_ports == 1 { "is" } else { "are" };
-        lines.push(format!("{opening}{subject} {verb} closed again."));
+        lines.push(format!("{opening}{subject} {verb} closed."));
     }
     if kinds.blocked_programs > 0 && !outbound_blocked {
         let subject: String = programs_phrase(kinds.blocked_programs, "blocked");
         lines.push(format!(
-            "{opening}{subject} can use the internet again, because Windows lets programs go out by default here."
+            "{opening}{subject} can use the internet again, because Windows lets every program here go out unless something blocks it."
         ));
     }
     if kinds.blocked_ports > 0 {
@@ -259,7 +261,7 @@ pub(crate) fn removed_effect_lines(
             "are"
         };
         lines.push(format!(
-            "{} {verb} cut off, because Windows blocks programs from going out by default here.",
+            "{} {verb} cut off, because Windows stops every program here that nobody allowed.",
             capitalize_first(subject.as_str())
         ));
     }
@@ -267,14 +269,14 @@ pub(crate) fn removed_effect_lines(
         let subject: String = ports_phrase(kinds.opened_ports, "opened");
         let verb: &str = if kinds.opened_ports == 1 { "is" } else { "are" };
         lines.push(format!(
-            "{} {verb} closed again.",
+            "{} {verb} closed.",
             capitalize_first(subject.as_str())
         ));
     }
     if kinds.blocked_programs > 0 && !outbound_blocked {
         let subject: String = programs_phrase(kinds.blocked_programs, "blocked");
         lines.push(format!(
-            "{} can use the internet again, because Windows lets programs go out by default here.",
+            "{} can use the internet again, because Windows lets every program here go out unless something blocks it.",
             capitalize_first(subject.as_str())
         ));
     }

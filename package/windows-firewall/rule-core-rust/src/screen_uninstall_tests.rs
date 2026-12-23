@@ -75,7 +75,7 @@ fn uninstall_question_shows_count_warning_and_answers() {
     );
     let joined_words: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(
-        joined_words.contains("blocks programs from going out by default here"),
+        joined_words.contains("Windows stops every program here that nobody allowed"),
         "text: {text}"
     );
     assert!(text.contains(

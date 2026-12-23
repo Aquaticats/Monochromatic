@@ -79,12 +79,17 @@ which ordinary users cannot write to,
 installs and starts the service,
 remembers what Windows stops,
 puts `wfwc` on the path,
-and offers to switch Windows Firewall on when it is off.
-Switching the firewall on is one step the person may decline while the rest still happens.
-A policy of whoever manages the PC that keeps the firewall off is never offered.
+and offers to switch Windows Firewall on when it is off for any network.
+Switching the firewall on is one step the person may decline while the rest still happens,
+and it names every off profile and switches every off profile on,
+except a profile that a policy of whoever manages the PC keeps off,
+which stays off and is named.
 When the service works and something else is missing,
 every command says so in its first line,
 and only bare `wfwc` offers to mend it after its list.
+A mend offers only the missing items,
+reports only the items it did,
+and keeps the long first-setup end screen for a first setup.
 
 An older `wfwc` on the PC shares the service name,
 folder,
@@ -159,6 +164,15 @@ the take-over lookup and its lock check ask Windows for Program Files the same w
 - Enter alone never changes anything;
   a change needs `y`.
 - The full path is always shown before a change.
+- Every path shown,
+  in the stopped list,
+  rules list,
+  questions,
+  pop-up and stored rules,
+  uses the letter case Windows writes on disk without following links;
+  a file that is gone keeps the path already known,
+  one program's path is read from disk only once,
+  and path comparisons ignore letter case.
 - A number means the line the person last saw,
   even when the list changed since;
   the last list is kept per person.
@@ -191,9 +205,11 @@ the take-over lookup and its lock check ask Windows for Program Files the same w
   it asks first and names whose rule it is.
 - Names and paths from other programs' files are escaped so no control character or direction mark reaches the terminal.
 - A mistyped command or word gets the nearest real one.
-- When Windows Firewall is off for the network the PC is on,
-  or a policy overrules local rules,
-  every command says so first because nothing decided here has any effect.
+- When Windows Firewall is off for any network,
+  every command names every off profile first,
+  and says whether this PC is on one of them or may join one later,
+  because nothing decided here has any effect there;
+  a profile kept off by policy is named as kept off.
 - Doctor reads whether ordinary accounts can change the install folder through the same shared folder rights decision as the service.
 - Doctor reports every check in the same order with its name and result,
   puts what trouble means and the command that mends it under that line,
@@ -204,8 +220,17 @@ the take-over lookup and its lock check ask Windows for Program Files the same w
 `wfwc uninstall` and the entry in Installed apps show how many decisions exist and ask once,
 with `k` to keep them and `d` to delete them too;
 Enter leaves wfwc installed.
-Answers that end by themselves always go,
+The question,
+confirmation and end name only the decision kinds present and only effects that are true for them:
+allowed programs cut off only where Windows blocks outbound by default,
+opened ports closed,
+and blocked programs let out only where Windows allows outbound by default;
+answers that end by themselves always go,
 because nothing would end them later.
+When a moved copy of the running program waits until the next start,
+the end screen names that copy's path;
+when no copy waits,
+it says nothing about one.
 Without a terminal it needs `--yes` and `--decisions keep` or `--decisions delete`.
 
 Removal runs in one raised copy behind Windows' permission window.

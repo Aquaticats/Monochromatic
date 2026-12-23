@@ -19,6 +19,8 @@
 //!   the trait every command uses to reach the machine.
 //! - `other_rules.rs`:
 //!   searching and blocking detection over other programs' rules.
+//! - `path_case.rs`:
+//!   spelling a path as Windows writes it on disk when Windows is present.
 //! - `deletion_facts.rs`:
 //!   facts from other rules and stored answers for change confirmations.
 //! - `confirmed_check.rs`:
@@ -237,6 +239,11 @@ pub mod output;
 /// export * as own_window from './own_window.ts';
 /// ```
 pub mod own_window;
+/// What:
+///     `mod path_case` declares the command path-case wrapper.
+/// Why:
+///     Every command screen calls one path-case function that is plain on Linux.
+mod path_case;
 /// What:
 ///     `mod rule_shapes` declares plain rule choice and changed-rule values.
 /// Why:
