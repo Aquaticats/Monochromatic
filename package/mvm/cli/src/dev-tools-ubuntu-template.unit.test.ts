@@ -65,6 +65,7 @@ const {
   ensureLinuxTemplate,
   IMAGES,
   NO_LOCK_PLAIN_TEMPLATE_NOTE,
+  refreshTemplate,
 } = await import('../dist/final/node/index.mjs');
 
 /**
@@ -150,13 +151,14 @@ async function writeQemuImg(seedCopyPath: string,): Promise<void> {
   await writeFile(
     path,
     `#!${process.execPath}
-const { copyFileSync, writeFileSync } = require('node:fs');
+const { appendFileSync, copyFileSync, writeFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const args = process.argv.slice(2);
 if (args[0] === 'create') writeFileSync(args.at(-2), '');
 else if (args[0] === 'convert') {
   writeFileSync(args.at(-1), ${JSON.stringify(WHOLE_TEMPLATE,)});
   copyFileSync(join(dirname(args.at(-2)), 'seed.iso'), process.env.MVM_DEV_TOOLS_SEED_COPY);
+  if (process.env.MVM_DEV_TOOLS_QEMU_LOG) appendFileSync(process.env.MVM_DEV_TOOLS_QEMU_LOG, 'convert\\n');
 }
 `,
   );
@@ -259,6 +261,11 @@ await describe({
          Seed ISO copied out of the locked bake.
          */
         const lockedSeed = join(home, 'locked-seed.iso',);
+        /**
+         Log of qemu-img convert calls, one per bake.
+         */
+        const qemuLog = join(home, 'qemu-calls.log',);
+        process.env.MVM_DEV_TOOLS_QEMU_LOG = qemuLog;
         await writeScenario('locked-bake',);
         await writeQemuImg(lockedSeed,);
         /**
@@ -276,6 +283,44 @@ await describe({
         expect(seedText.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),).toBeLessThan(
           seedText.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',),
         );
+        /**
+         Converts recorded after the locked bake.
+         */
+        const convertsAfterBake = (await readFile(qemuLog, 'utf8',)).trim()
+          .split('\n',)
+          .length;
+        expect(await refreshTemplate(devToolsUbuntuSpec(),),).toBe(lockedTemplate,);
+        expect(
+          (await readFile(qemuLog, 'utf8',)).trim()
+            .split('\n',)
+            .length,
+        ).toBe(convertsAfterBake,);
+        /**
+         Lock file changed so the next digest differs.
+         */
+        const lockPath = join(lockRoot, 'chromapm.lock.json',);
+        const lock = JSON.parse(await readFile(lockPath, 'utf8',),) as {
+          tools: { node: { version: string; artifacts: Record<string, { url: string; sha256: string }> } };
+        };
+        lock.tools.node.version = '99.0.0';
+        lock.tools.node.artifacts['linux-x64'] = {
+          sha256: createHash('sha256',).update('99.0.0',).digest('hex',),
+          url: 'https://nodejs.org/dist/v99.0.0/node-v99.0.0-linux-x64.tar.gz',
+        };
+        await writeFile(lockPath, JSON.stringify(lock,),);
+        await writeScenario('changed-bake',);
+        await writeQemuImg(lockedSeed,);
+        /**
+         Template path the changed-digest refresh wrote.
+         */
+        const changedTemplate = await refreshTemplate(devToolsUbuntuSpec(),);
+        expect(changedTemplate,).not.toBe(lockedTemplate,);
+        expect(changedTemplate,).not.toContain(`-${choice.digest}.qcow2`,);
+        expect(
+          await readFile(lockedTemplate, 'utf8',).catch(function absent() {
+            return 'removed';
+          },),
+        ).not.toBe(WHOLE_TEMPLATE,);
       },
     },),
   ],

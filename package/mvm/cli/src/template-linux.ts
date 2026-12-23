@@ -30,6 +30,7 @@ import {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+import { writeDevToolsTemplateReleases, } from './dev-tools-template-releases.ts';
 import {
   newDatedTemplatePath,
   newestFixedImageTemplate,
@@ -116,6 +117,10 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
    Recipe the bake runs, or {@link NO_DEV_TOOLS_RECIPE} for a plain image.
    */
   let recipe: DevToolsRecipe | typeof NO_DEV_TOOLS_RECIPE = NO_DEV_TOOLS_RECIPE;
+  /**
+   Folder holding the lock the dev-tools recipe was read from, when one was.
+   */
+  let lockRoot: string | undefined;
   if (isDevToolsImage(spec,)) {
     /**
      Which image the fallback or lock selects for this bake.
@@ -136,6 +141,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     else {
       recipe = choice.recipe;
       effectiveSpec = choice.spec;
+      lockRoot = choice.root;
     }
   }
   /**
@@ -256,6 +262,12 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   },);
 
   rl.info(`template image saved to ${templatePath}`,);
+  if (lockRoot !== undefined) {
+    await writeDevToolsTemplateReleases({
+      root: lockRoot,
+      templatePath,
+    },);
+  }
 
   return templatePath;
 }

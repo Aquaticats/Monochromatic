@@ -282,6 +282,18 @@ async function dispatch(): Promise<void> {
     }
     await backend.removeNetwork({ name: args.name, },);
   }
+  else if (args.cmd === 'bakeDevToolsTemplate') {
+    if (backend.bakeDevToolsTemplate === undefined) {
+      throw new Error(`the ${kind} backend bakes no local dev-tools template, so there is nothing to bake`,);
+    }
+    await backend.bakeDevToolsTemplate();
+  }
+  else if (args.cmd === 'bakeDevToolsImage') {
+    if (backend.bakeDevToolsImage === undefined) {
+      throw new Error(`the ${kind} backend builds no local Podman dev-tools image, so there is nothing to bake`,);
+    }
+    await backend.bakeDevToolsImage();
+  }
   else if (args.cmd
     === 'update')
     await backend.update();

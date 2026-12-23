@@ -119,6 +119,7 @@ export async function devToolsImageChoiceOf({
     readonly digest: string;
     readonly kind: 'dev-tools';
     readonly recipe: DevToolsRecipe;
+    readonly root: string;
     readonly spec: LinuxImageSpec;
   }
 > {
@@ -144,6 +145,7 @@ export async function devToolsImageChoiceOf({
     digest: recipe.digest,
     kind: 'dev-tools',
     recipe,
+    root,
     spec,
   };
 }

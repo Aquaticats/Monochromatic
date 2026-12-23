@@ -32,3 +32,23 @@ export {
   privateMaterialFindingsIn,
   type PrivateMaterialFinding,
 } from './image-private-material-scan.ts';
+export {
+  DEV_TOOLS_TEMPLATE_BAKE_UNIT,
+  devToolsPlainFallbackLine,
+} from './dev-tools-template-bake-start.ts';
+export {
+  DEV_TOOLS_RELEASES_SIDECAR_SUFFIX,
+  devToolsReleaseDiffLineOf,
+  devToolsReleaseRowsFromLock,
+  devToolsReleasesSidecarPath,
+  readDevToolsReleasesFile,
+  readDevToolsTemplateReleases,
+  type DevToolsReleaseRows,
+  writeDevToolsReleasesFile,
+  writeDevToolsTemplateReleases,
+} from './dev-tools-template-releases.ts';
+export {
+  PODMAN_DEV_TOOLS_BAKE_UNIT,
+  podmanImagePlainFallbackLine,
+} from './backend/podman/dev-tools-image-bake-start.ts';
+export { podmanDevToolsReleasesPathOf, } from './backend/podman/dev-tools-image.ts';

@@ -3189,11 +3189,17 @@ The Podman image is built on first use from `docker.io/library/ubuntu:24.04`.
 An Ubuntu template carrying the dev tools has a dated name with the digest,
 `template-ubuntu-<date>-<digest>.qcow2`;
 a plain template keeps `template-ubuntu-<date>.qcow2`.
+A create never waits for a bake: it uses the newest dev-tools template or
+Podman image that stands, whatever digest it carries, and logs one line naming
+the releases that differ from the caller's `chromapm.lock.json`.
+When none stands, the create uses the plain template or plain Podman image at
+once, logs one line saying so, and starts a dev-tools bake in a user unit of its
+own.
 `mvm update` bakes a new template and Podman image when the digest changes;
-an older template or Podman image goes once no guest or container uses it.
-When no `chromapm.lock.json` is found,
-mvm bakes the plain template, prints one line saying so,
-and uses it instead of failing or downloading a recipe.
+only `mvm update` removes an older template or Podman image, after the new one
+is whole and when no guest's disk or container names it.
+When no `chromapm.lock.json` is found, mvm uses the plain template or image,
+logs one line saying so, and starts no bake.
 
 Other image writers can call `devToolsRecipeOf({ root })` from [the recipe](src/dev-tools-recipe.ts)
 to get the same script and digest,

@@ -24,6 +24,7 @@ import {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from '../../dev-tools-recipe.ts';
+import { writeDevToolsReleasesFile, } from '../../dev-tools-template-releases.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
 import { runPodman, } from './runner.ts';
@@ -44,6 +45,31 @@ export const PODMAN_DEV_TOOLS_LABEL = 'mvm.dev-tools.digest';
  Milliseconds one `podman build` may run before mvm stops it.
  */
 const BUILD_TIMEOUT_MS = 3_600_000;
+
+/**
+ Folder holding the release list recorded for each built dev-tools image digest.
+ */
+const PODMAN_RELEASES_FOLDER = 'podman-dev-tools-releases';
+
+/**
+ Path holding the release list one built image digest was made from.
+
+ @param digest - recipe digest the image carries
+
+ @returns file path inside the cache folder
+
+ @example
+ ```ts
+ podmanDevToolsReleasesPathOf('a'.repeat(32));
+ ```
+ */
+export function podmanDevToolsReleasesPathOf(digest: string,): string {
+  return join(
+    CACHE_DIR,
+    PODMAN_RELEASES_FOLDER,
+    digest,
+  );
+}
 
 /**
  Milliseconds one `podman image inspect` may run.
@@ -144,11 +170,16 @@ export async function ensurePodmanDevToolsImage({
     ],
     deadlineMs: INSPECT_TIMEOUT_MS,
   },);
-  if (existing.status === 0)
+  if (existing.status === 0) {
+    await writeDevToolsReleasesFile({
+      path: podmanDevToolsReleasesPathOf(recipe.digest,),
+      root,
+    },);
     return {
       recipe,
       reference,
     };
+  }
   await mkdir(
     CACHE_DIR,
     { recursive: true, },
@@ -223,6 +254,10 @@ export async function ensurePodmanDevToolsImage({
       }: ${`${built.stderr}${built.stdout}`.trim()}`,
     },);
   }
+  await writeDevToolsReleasesFile({
+    path: podmanDevToolsReleasesPathOf(recipe.digest,),
+    root,
+  },);
   return {
     recipe,
     reference,
