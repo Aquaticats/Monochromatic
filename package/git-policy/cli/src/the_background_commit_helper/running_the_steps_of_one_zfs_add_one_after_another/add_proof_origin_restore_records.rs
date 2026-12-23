@@ -16,6 +16,7 @@ use super::add_proof_origin_records::{
     CHANGES_FORMAT,
     CHANGES_RECORD_LIMIT,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::restore_changes_name;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::PENDING_INDEX_NAME;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
@@ -38,9 +39,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The suffix of the record of restore changes.
-pub(crate) const RESTORE_CHANGES_SUFFIX: &str = ".restore-changes";
-
 /// One path the restore wrote,
 /// with the stat data Git recorded for it.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -61,11 +59,6 @@ pub(crate) struct RestoreChanges {
     /// Paths the restore wrote,
     /// expected to hold the recorded stat data.
     pub(crate) present: Vec<RestoredPath>,
-}
-
-/// The record name of one slot's restore changes.
-pub(crate) fn restore_changes_name(slot: &str) -> String {
-    return format!("{slot}{RESTORE_CHANGES_SUFFIX}");
 }
 
 /// Write the restore record after the restore and its checks finished.

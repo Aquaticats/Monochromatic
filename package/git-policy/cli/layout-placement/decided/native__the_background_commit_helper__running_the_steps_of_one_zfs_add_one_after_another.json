@@ -59,6 +59,18 @@
     "file": "add_proof_unmount",
     "why": "It unmounts a recorded clone through the handler and verifies the receipt and mount view, which the proof settle and unfinished-add rollback both use."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_writes_after_the_comparison.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_writes_after_the_comparison",
+    "why": "It watches every folder of a clone for a change after the comparison and before its unmount."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_keep_tree_after_a_late_write.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_keep_tree_after_a_late_write",
+    "why": "It keeps a clone changed after the comparison mounted again with the kept-tree sentence and records the changed path for the next command."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/clearing_the_registration_and_underlay_an_unfinished_add_leaves.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
@@ -94,6 +106,24 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "unfinished_add_rollback_checks",
     "why": "It checks a rollback's live clone identity, origin snapshot and mounted tree digest against the record before any unmount or destroy."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_folder_entries.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_folder_entries",
+    "why": "It finds folders of a walked tree and what lies below them in one look at each entry, for the judgements over trash and restore records."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_compare_restore.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_compare_restore",
+    "why": "It checks a restore record's absent and written paths against the walked trees, keeping the tree when a restored path is missing or changed since the restore wrote it."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_compare_entries.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_compare_entries",
+    "why": "It judges the walked entries of a mounted clone and its fresh copy against the add's records, naming the one path that kept the tree."
   },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_tree_entry.rs": {
     "crate": "cli",

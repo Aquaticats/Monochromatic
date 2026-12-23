@@ -7,6 +7,9 @@
 
 import { join, } from 'node:path';
 import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
+import {
   RUN_UNIT_CPU_PERCENT,
   RUN_UNIT_MEMORY,
   RUN_UNIT_TASK_COUNT,
@@ -148,6 +151,25 @@ export function sendBackLaunchCommandOf({
     checkoutFolder,
     ...PACKAGE_FOLDER_IN_CHECKOUT,
   );
+  checkRunSettings({
+    values: {
+      name,
+      branch,
+      promptFile,
+      session: sessionFile,
+      runNumber: newRunNumber,
+      cpuPercent: RUN_UNIT_CPU_PERCENT,
+      memory: RUN_UNIT_MEMORY,
+      taskCount: RUN_UNIT_TASK_COUNT,
+      wallSeconds: RUN_WALL_SECONDS,
+      provider: SEND_BACK_PROVIDER,
+      model: SEND_BACK_MODEL,
+      turnCap,
+      runsFolder,
+      checkoutFolder,
+    },
+    errorOf: Error,
+  },);
   return {
     command: 'systemd-run',
     words: [

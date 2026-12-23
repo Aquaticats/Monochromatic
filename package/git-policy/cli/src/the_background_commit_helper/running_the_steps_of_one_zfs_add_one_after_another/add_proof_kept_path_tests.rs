@@ -31,6 +31,35 @@ fn facts_of(
         .map(|entry| return entry.facts);
 }
 
+/// The root folder is a path a kept record can name,
+/// and its changed facts stop the shortcut from keeping after the folder changes again.
+#[test]
+fn a_kept_root_folder_path_reads_its_own_facts() {
+    let root: PathBuf = fixture("kept-path-root");
+    let home: PathBuf = root.join("home");
+    let tree: PathBuf = root.join("tree");
+    std::fs::create_dir_all(home.as_path()).expect("home");
+    std::fs::create_dir_all(tree.as_path()).expect("tree");
+    let nonce: RequestNonce = RequestNonce::fresh().expect("a nonce");
+    let kept: KeptPathFact = KeptPathFact {
+        path: b".".to_vec(),
+        facts: facts_of(tree.as_path(), b"."),
+    };
+    assert!(kept_path_still_differs(tree.as_path(), &kept).expect("the root reads"));
+    publish_kept_path(home.as_path(), "topic", &nonce, &kept).expect("the record is written");
+    assert!(kept_tree_shortcut(tree.as_path(), home.as_path(), "topic", &nonce).is_some());
+    std::fs::set_permissions(
+        tree.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o700),
+    )
+    .expect("the root mode changes");
+    assert!(
+        !kept_path_still_differs(tree.as_path(), &kept).expect("the root reads"),
+        "changed root facts are not the same difference"
+    );
+    remove(root.as_path());
+}
+
 /// A record round-trips for its own nonce and refuses another add or damage.
 #[test]
 fn a_kept_path_record_reads_only_for_its_own_add() {

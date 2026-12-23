@@ -28,6 +28,7 @@ use super::add_proof_unmounted_clone::{
     the_clone_is_mounted,
     the_clone_stands,
 };
+use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::FillTreeProof;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -69,10 +70,13 @@ pub(crate) fn settle_a_legacy_fill_digest(
 ///  A mounted and a just-mounted clone pass the same proof,
 ///  whether the record is this release's origin proof,
 ///  an earlier release's digest,
-///  or missing.
+///  or missing,
+///  and each proof returns its write watch for the check after the unmount.
 ///
 /// # Errors
-/// The proof names another snapshot or its comparison keeps the tree.
+/// The proof names another snapshot,
+/// its write watch cannot be armed,
+/// or its comparison keeps the tree.
 fn prove_the_mounted_tree(
     common_dir: &Path,
     home_path: &Path,
@@ -81,13 +85,16 @@ fn prove_the_mounted_tree(
     slot_path: &Path,
     device: &OpenedDevice,
     fills: &TheFillsProof,
-) -> Result<(), String> {
+) -> Result<Option<WritesAfterTheComparison>, String> {
     proof_names_the_adds_origin(&fills.proof, record)?;
     return match &fills.proof {
         FillTreeProof::Legacy(digest) => {
-            settle_a_legacy_fill_digest(home_path, slot, record, slot_path, digest.as_str())
+            let writes: WritesAfterTheComparison =
+                WritesAfterTheComparison::watch_every_folder(slot_path)?;
+            settle_a_legacy_fill_digest(home_path, slot, record, slot_path, digest.as_str())?;
+            Ok(Some(writes))
         }
-        FillTreeProof::OriginSnapshot(_) => the_clone_holds_only_the_adds_changes(
+        FillTreeProof::OriginSnapshot(_) => Ok(Some(the_clone_holds_only_the_adds_changes(
             common_dir,
             home_path,
             slot,
@@ -95,7 +102,7 @@ fn prove_the_mounted_tree(
             slot_path,
             device,
             fills.compare_always,
-        ),
+        )?)),
     };
 }
 
@@ -108,20 +115,16 @@ struct UnmountedAddProof<'a> {
     slot_path: &'a Path,
     device: &'a OpenedDevice,
     fills: &'a TheFillsProof,
+    writes: Option<WritesAfterTheComparison>,
 }
 
 impl UnmountedCloneSteps for UnmountedAddProof<'_> {
     fn mount_the_clone_at_its_slot(&mut self) -> Result<(), String> {
-        return mount_the_clone_at_its_slot(
-            self.device,
-            self.record,
-            self.slot,
-            self.slot_path,
-        );
+        return mount_the_clone_at_its_slot(self.device, self.record, self.slot, self.slot_path);
     }
 
     fn prove_the_mounted_clone(&mut self) -> Result<(), String> {
-        return prove_the_mounted_tree(
+        self.writes = prove_the_mounted_tree(
             self.common_dir,
             self.home_path,
             self.slot,
@@ -129,7 +132,8 @@ impl UnmountedCloneSteps for UnmountedAddProof<'_> {
             self.slot_path,
             self.device,
             self.fills,
-        );
+        )?;
+        return Ok(());
     }
 }
 
@@ -145,6 +149,7 @@ impl UnmountedCloneSteps for UnmountedAddProof<'_> {
 ///
 /// # Errors
 /// The proof record is damaged or names another snapshot,
+/// its write watch cannot be armed,
 /// a sync or read failed,
 /// the clone could not be mounted,
 /// or a difference is unexplained.
@@ -155,9 +160,9 @@ pub(super) fn keep_the_adds_tree(
     record: &BindingRecord,
     slot_path: &Path,
     device: &OpenedDevice,
-) -> Result<(), String> {
+) -> Result<Option<WritesAfterTheComparison>, String> {
     if !the_clone_stands(device, record)? {
-        return Ok(());
+        return Ok(None);
     }
     let fills: TheFillsProof = match fill_proof_for_settle(home_path, slot, record) {
         Ok(fills) => fills,
@@ -171,30 +176,29 @@ pub(super) fn keep_the_adds_tree(
             ));
         }
     };
-    let proved: Result<(), String> = if the_clone_is_mounted(slot_path, record)? {
-        prove_the_mounted_tree(
-            common_dir,
-            home_path,
-            slot,
-            record,
-            slot_path,
-            device,
-            &fills,
-        )
-    } else {
-        let mut steps = UnmountedAddProof {
-            common_dir,
-            home_path,
-            slot,
-            record,
-            slot_path,
-            device,
-            fills: &fills,
+    let proved: Result<Option<WritesAfterTheComparison>, String> =
+        if the_clone_is_mounted(slot_path, record)? {
+            prove_the_mounted_tree(
+                common_dir, home_path, slot, record, slot_path, device, &fills,
+            )
+        } else {
+            let mut steps = UnmountedAddProof {
+                common_dir,
+                home_path,
+                slot,
+                record,
+                slot_path,
+                device,
+                fills: &fills,
+                writes: None,
+            };
+            match prove_an_unmounted_clone(&mut steps) {
+                Ok(()) => Ok(steps.writes.take()),
+                Err(reason) => Err(reason),
+            }
         };
-        prove_an_unmounted_clone(&mut steps)
-    };
     return match proved {
-        Ok(()) => Ok(()),
+        Ok(writes) => Ok(writes),
         Err(reason) => Err(the_tree_is_kept_line(
             slot,
             slot_path,

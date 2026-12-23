@@ -13,6 +13,11 @@
 //! proveAnUnmountedClone(steps); // mount, then run the mounted proof
 //! ```
 
+use super::add_proof_unanswered::{
+    publish_unanswered_proof,
+    receipts_for_this_thread,
+    unanswered_proof_line,
+};
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     the_mount_at,
@@ -24,6 +29,12 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     listed_slot_entries_text,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    GIT_FILE_LIMIT,
+    read_plain_file_at,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
     Path,
@@ -152,11 +163,37 @@ impl UnmountedCloneMountSteps for TheUnmountedCloneMount<'_> {
     }
 
     fn wait_for_the_clone_mount(&mut self) -> Result<(), String> {
-        wait_for_the_mount(
+        if wait_for_the_mount(
             self.slot_path,
             self.record.clone_dataset.as_str(),
             no_mount_notice,
-        )?;
+        )
+        .is_err()
+        {
+            let home = match self.record.repository_path() {
+                Some(common) => home_folder(common.as_path()),
+                None => {
+                    return Err(unanswered_proof_line(
+                        self.slot,
+                        self.slot_path,
+                        self.record.clone_dataset.as_str(),
+                        self.record.origin_snapshot.as_str(),
+                    ));
+                }
+            };
+            let _written: Result<(), String> = publish_unanswered_proof(
+                home.as_path(),
+                self.slot,
+                self.record,
+                &receipts_for_this_thread(),
+            );
+            return Err(unanswered_proof_line(
+                self.slot,
+                self.slot_path,
+                self.record.clone_dataset.as_str(),
+                self.record.origin_snapshot.as_str(),
+            ));
+        }
         return Ok(());
     }
 }
