@@ -24,6 +24,7 @@ use crate::service_views::{
     UnitView,
     ViewPayload,
 };
+use super::gain_table::ViewListingRow;
 
 /// Import the actor state this module extends.
 use super::ActorState;
@@ -315,7 +316,39 @@ impl ActorState {
     ) -> bool {
         let unit = payload.unit.clone();
         let count = payload.listed.len();
+        // What:     Copy the previous view's address and metadata pairs before it is replaced.
+        // Why:      Files whose metadata changed or that left the view must lose their gain-table entries.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const oldEntries = this.views.get(unit)?.listed.map((listed, i) => [uris[i], listed]) ?? [];
+        // ```
+        let old_entries: Vec<ViewListingRow> = match self.views.get(&unit) {
+            Some(view) => {
+                let mut collected: Vec<ViewListingRow> = Vec::with_capacity(view.listed.len());
+                for (index, listed) in view.listed.iter().enumerate() {
+                    let (Some(uri), Some(page)) = (view.uris.get(index), view.page_of_index(index)) else {
+                        continue;
+                    };
+                    collected.push(ViewListingRow {
+                        uri: uri.clone(),
+                        listed: listed.clone(),
+                        page: page.to_owned(),
+                    });
+                }
+                collected
+            }
+            None => Vec::new(),
+        };
         self.views.insert(unit.clone(), UnitView::new(payload));
+        // What:     Drop stale gain-table entries and restart this unit's table fill for the new view.
+        // Why:      A replaced or removed file must stop answering its old gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.noteGainTableViewChanged(unit, oldEntries);
+        // ```
+        self.note_gain_table_view_changed(&unit, &old_entries);
         tracing::info!(unit = %unit, files = count, "android cache view registered");
         if self.unlocked {
             return true;

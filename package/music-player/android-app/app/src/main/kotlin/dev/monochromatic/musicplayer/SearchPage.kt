@@ -1105,6 +1105,7 @@ fun searchPage(
     modifier: Modifier = Modifier,
     isPlaying: Boolean? = null,
     complete: Boolean = true,
+    onVisibleResultRows: (List<Int>) -> Unit = {},
     folderBrowser: @Composable (Modifier) -> Unit = {},
 ) {
     /** Whether the player is in dark mode, which selects the true-black canvas and dark emphasis. */
@@ -1121,11 +1122,12 @@ fun searchPage(
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(canvas)) {
         if (isCoverLayout(maxWidth.value)) {
             searchCoverPage(state = state, query = query, actions = actions, canvas = canvas,
-                currentTrackIndex = currentTrackIndex, isPlaying = isPlaying, complete = complete)
+                currentTrackIndex = currentTrackIndex, isPlaying = isPlaying, complete = complete,
+                onVisibleResultRows = onVisibleResultRows)
         } else {
             searchInnerPage(creaseWidthPx = creaseWidthPx, state = state, query = query, actions = actions,
                 canvas = canvas, currentTrackIndex = currentTrackIndex, isPlaying = isPlaying, complete = complete,
-                deck = deck, folderBrowser = folderBrowser)
+                deck = deck, onVisibleResultRows = onVisibleResultRows, folderBrowser = folderBrowser)
         }
     }
 }
@@ -1147,6 +1149,7 @@ private fun searchCoverPage(
     currentTrackIndex: Int?,
     isPlaying: Boolean?,
     complete: Boolean,
+    onVisibleResultRows: (List<Int>) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(canvas)) {
         Box(
@@ -1172,6 +1175,7 @@ private fun searchCoverPage(
                 isPlaying = isPlaying,
                 startInset = SEARCH_EDGE_INSET,
                 endInset = SEARCH_EDGE_INSET,
+                onVisibleResultRows = onVisibleResultRows,
                 modifier = Modifier.weight(1f).fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
             )
@@ -1198,6 +1202,7 @@ private fun searchInnerPage(
     isPlaying: Boolean?,
     complete: Boolean,
     deck: @Composable () -> Unit,
+    onVisibleResultRows: (List<Int>) -> Unit,
     folderBrowser: @Composable (Modifier) -> Unit,
 ) {
     /** Density of the current display, used to convert the crease width into dp. */
@@ -1252,6 +1257,7 @@ private fun searchInnerPage(
                     isPlaying = isPlaying,
                     startInset = halfCrease + SEARCH_EDGE_INSET,
                     endInset = SEARCH_EDGE_INSET,
+                    onVisibleResultRows = onVisibleResultRows,
                     modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
                 )
             }
@@ -1581,6 +1587,7 @@ private fun searchResultList(
     isPlaying: Boolean?,
     startInset: Dp,
     endInset: Dp,
+    onVisibleResultRows: (List<Int>) -> Unit,
     modifier: Modifier,
 ) {
     /** Scroll state of the result list, which is reset when the query changes. */
@@ -1622,6 +1629,17 @@ private fun searchResultList(
     // ```
     /** Indices of the rows the list has laid out this pass. */
     val laidOut: List<Int> = listState.layoutInfo.visibleItemsInfo.map { info -> info.index }
+    // What:     `LaunchedEffect(laidOut, results) { onVisibleResultRows(laidOut) }` reports the laid-out Search
+    //           row indices to the host.
+    // Why:      The host sends only the visible Search rows to the native gain-table actor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { onVisibleResultRows(laidOut); }, [laidOut, results]);
+    // ```
+    LaunchedEffect(laidOut, results) {
+        onVisibleResultRows(laidOut)
+    }
     SideEffect { rowText.retain(children = laidOut.toSet()) }
     LazyColumn(
         state = listState,

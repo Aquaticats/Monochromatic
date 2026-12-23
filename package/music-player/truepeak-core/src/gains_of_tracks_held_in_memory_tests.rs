@@ -2900,3 +2900,60 @@ fn measure_filling_a_million_keys_in_slices_of_1024() {
         elapsed.as_millis()
     );
 }
+
+/// What:
+///     `a_direct_entry_capacity_sets_the_table_bound` drives the public constructor that names the entry bound.
+/// Why:
+///      Callers that keep their own small bound,
+/// such as the Android actor's full-table test,
+///     must reach the same bounded table layout as `new`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const table = GainsOfTracksHeldInMemory.withEntryCapacity(2);
+/// expect(table.entryCapacity()).toBe(2);
+/// ```
+#[test]
+fn a_direct_entry_capacity_sets_the_table_bound() {
+    // What:     Build a small table with the direct entry bound of two entries.
+    // Why:      Its capacity must equal the argument without any byte charge in between.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = GainsOfTracksHeldInMemory.withEntryCapacity(2);
+    // ```
+    let mut table = GainsOfTracksHeldInMemory::with_entry_capacity(2);
+    // What:     Assert the reported capacity is the requested two entries.
+    // Why:      A wrong bound would make bound tests pass or fail for the wrong reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(table.entryCapacity()).toBe(2);
+    // ```
+    assert_eq!(table.entry_capacity(), 2);
+    // What:     Record three different keys to exercise the bound the direct constructor set.
+    // Why:      Recording past the bound must keep the table at that same two-entry bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const path of ["a", "b", "c"]) table.record(trackGainKey(path), 0.5);
+    // ```
+    for path in ["/music/a.flac", "/music/b.flac", "/music/c.flac"] {
+        // What:     Store one distinct key with a valid gain.
+        // Why:      Only the first two fit the direct bound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // table.record(trackGainKey(path), 0.5);
+        // ```
+        table.record(track_gain_key(path), 0.5);
+    }
+    // What:     Assert the table kept exactly its two-entry bound.
+    // Why:      The direct capacity is enforced by the same write path as the byte-derived bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(table.entryCount()).toBe(2);
+    // ```
+    assert_eq!(table.entry_count(), 2);
+}

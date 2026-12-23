@@ -22,16 +22,32 @@
 pub(crate) trait NormalizationGainTarget {
     /// What:
     ///      `fn store_normalization_gain(&self, gain: f32)`.
-    ///  A method storing a new gain for the loaded track.
-    ///  `gain: f32` is the 32-bit float the audio callback multiplies by.
+    ///  A method storing a late gain as the loaded track's target.
+    ///  `gain: f32` is the 32-bit float the audio callback moves toward by at most one decibel per second.
     /// Why:
-    ///       The load's starting gain and a late gain both reach the track through this one store.
+    ///       A gain that arrives after its track started reaches the callback through this target slot,
+    ///  and the load's starting gain has its own store below so it does not start a movement.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// storeNormalizationGain(gain: number): void;
     /// ```
     fn store_normalization_gain(&self, gain: f32);
+
+    /// What:
+    ///      `fn store_track_starting_gain(&self, gain: f32)`.
+    ///  A method storing a new track's starting gain as both its current level and its target.
+    ///  `gain: f32` is the 32-bit float the new track's first sample uses.
+    /// Why:
+    ///       A new track begins at its own gain at once even in the middle of the previous track's
+    ///  movement,
+    ///      so the starting gain resets the published level as well as the target.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storeTrackStartingGain(gain: number): void;
+    /// ```
+    fn store_track_starting_gain(&self, gain: f32);
 }
 
 /// What:
@@ -298,11 +314,10 @@ pub(crate) fn apply_late_gain<T: NormalizationGainTarget>(
     target: &T,
     gain: f32,
 ) {
-    // The shared 1 dB per second level change attaches here: it reads the current gain from the
-    // target and moves toward gain over the played sample frames. Until that change exists, the
-    // late gain is stored directly.
-    // What:     `target.store_normalization_gain(gain);`. Writes the late gain into the loaded track's slot.
-    // Why:      The track changes to the gain its measurement resolved instead of keeping the starting gain.
+    // What:     `target.store_normalization_gain(gain);`. Writes the late gain into the loaded track's target slot.
+    //           The callback reads that target and moves the level toward it through `LateGainChange`
+    //           at no more than one decibel per played second.
+    // Why:      The track changes to the gain its measurement resolved without a sudden jump in level.
     //
     // In TS you'd write (pseudocode):
     // ```ts

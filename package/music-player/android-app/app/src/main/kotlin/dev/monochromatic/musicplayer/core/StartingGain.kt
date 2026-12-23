@@ -46,6 +46,60 @@ internal fun startingGain(
     return tableGain ?: gainFoundWhileOpening ?: CEILING
 }
 
+// What:     `internal fun startingGainSourceLabel(tableGain: Float?, gainFoundWhileOpening: Float?): String`
+//           names where a new track's starting gain came from for the start log: `table`, `cache-while-opening`, or
+//           `none`.
+// Why:      The emulator check reads one line per start naming the source and the gain, and no track name; a pure
+//           rule keeps the three labels identical everywhere and testable without Android.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function startingGainSourceLabel(tableGain: number | null, gainFoundWhileOpening: number | null): string {
+//   if (tableGain !== null) return "table";
+//   if (gainFoundWhileOpening !== null) return "cache-while-opening";
+//   return "none";
+// }
+// ```
+/**
+ * Returns the short label naming where a starting gain came from, for the per-start log line.
+ *
+ * @param tableGain gain saved in the shared table for this track, or null on a miss
+ * @param gainFoundWhileOpening gain resolved while the descriptor opened, or null when none arrived yet
+ */
+internal fun startingGainSourceLabel(
+    tableGain: Float?,
+    gainFoundWhileOpening: Float?,
+): String {
+    // What:     `if (tableGain != null) return "table"` picks the table label when the table knew the gain.
+    // Why:      A table hit needs no further lookup, so the table is the start's source.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (tableGain !== null) return "table";
+    // ```
+    if (tableGain != null) {
+        return "table"
+    }
+    // What:     `if (gainFoundWhileOpening != null) return "cache-while-opening"` picks the opening answer's label.
+    // Why:      A miss that found its saved gain in the cache before the native load started at that gain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (gainFoundWhileOpening !== null) return "cache-while-opening";
+    // ```
+    if (gainFoundWhileOpening != null) {
+        return "cache-while-opening"
+    }
+    // What:     Return `"none"` when neither source supplied a gain.
+    // Why:      The track started at the ceiling until a late gain arrives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return "none";
+    // ```
+    return "none"
+}
+
 // What:     `internal fun gainLookupNeeded(tableGain: Float?): Boolean` says whether a load still needs a cache
 //           lookup or measurement because the shared table had no gain for the track.
 // Why:      A track that had its gain in the table starts at that gain and asks nothing more; a miss asks the

@@ -382,6 +382,30 @@ impl NormalizationGainTarget for FakeLoadOutput {
         // ```
         self.current_gain.set(gain);
     }
+
+    /// What:
+    ///      `fn store_track_starting_gain(&self, gain: f32)` writes the starting gain into the cell.
+    /// Why:
+    ///       The fake models one gain slot,
+    ///      so a new load's starting gain also becomes its target.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storeTrackStartingGain(gain: number): void { this.currentGain.set(gain); }
+    /// ```
+    fn store_track_starting_gain(
+        &self,
+        gain: f32,
+    ) {
+        // What:     `self.current_gain.set(gain);` stores the starting gain through the shared reference.
+        // Why:      A load followed by a late gain leaves the late gain in the cell.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.currentGain.set(gain);
+        // ```
+        self.current_gain.set(gain);
+    }
 }
 
 /// A load closes the old output first,

@@ -261,14 +261,16 @@ impl LoadOutput for NativeLoadOutput<'_> {
         &mut self,
         gain: f32,
     ) {
-        // What:     `self.control.store_normalization_gain(gain);` calls the gain-slot implementation for `Control`.
-        // Why:      The new track begins at this gain before its stream is built.
+        // What:     `self.control.store_track_starting_gain(gain);` writes the starting gain as both the
+        //           published level and the target.
+        // Why:      The new track begins at this gain before its stream is built, even if the previous track
+        //           was in the middle of a slow level movement.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.control.storeNormalizationGain(gain);
+        // this.control.storeTrackStartingGain(gain);
         // ```
-        self.control.store_normalization_gain(gain);
+        self.control.store_track_starting_gain(gain);
     }
 
     /// What:
@@ -570,6 +572,47 @@ impl NormalizationGainTarget for Control {
         // What:     `self.norm_gain_bits.store(gain.to_bits(), Ordering::Relaxed);` reinterprets the `f32` as
         //           raw `u32` bits and writes them atomically.
         // Why:      `f32` has no atomic form, and a single scalar gain needs no stronger ordering.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Atomics.store(this.normGainBits, 0, f32ToBits(gain));
+        // ```
+        self.norm_gain_bits
+            .store(gain.to_bits(), Ordering::Relaxed);
+    }
+
+    /// What:
+    ///      `fn store_track_starting_gain(&self, gain: f32)` stores the new track's starting gain as both
+    ///      the published level and the target in raw bits.
+    /// Why:
+    ///       A new track starts at its own level at once,
+    ///      and a rebuilt output reads the published level
+    ///  to seed the callback.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storeTrackStartingGain(gain: number): void {
+    ///   Atomics.store(this.normLevelBits, 0, f32ToBits(gain));
+    ///   Atomics.store(this.normGainBits, 0, f32ToBits(gain));
+    /// }
+    /// ```
+    fn store_track_starting_gain(
+        &self,
+        gain: f32,
+    ) {
+        // What:     `self.norm_level_bits.store(gain.to_bits(), Ordering::Relaxed);` writes the current
+        //           level, so a seek rebuild after this load sees the same level.
+        // Why:      Reset the published level before the target so a concurrent rebuild reads one consistent
+        //           starting gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Atomics.store(this.normLevelBits, 0, f32ToBits(gain));
+        // ```
+        self.norm_level_bits
+            .store(gain.to_bits(), Ordering::Relaxed);
+        // What:     `self.norm_gain_bits.store(gain.to_bits(), Ordering::Relaxed);` writes the target.
+        // Why:      The target equals the starting gain, so the callback begins with no movement.
         //
         // In TS you'd write (pseudocode):
         // ```ts

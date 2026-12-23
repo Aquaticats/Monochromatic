@@ -9,11 +9,13 @@ use std::sync::Arc;
 /// Import OS thread spawning for the actor.
 use std::thread;
 
-/// Import shared encrypted peak-cache types from `truepeak-core`.
+/// Import shared encrypted peak-cache types and the gain table from `truepeak-core`.
 use truepeak_core::{
     Decision,
+    GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     PrivacyCacheListed,
+    cache_budget,
 };
 
 /// Import the registered view payload type.
@@ -26,6 +28,7 @@ use super::{
     Mutation,
     Read,
     SharedQueues,
+    StartableRequest,
     TruePeakService,
     Write,
 };
@@ -62,6 +65,25 @@ impl TruePeakService {
     ) -> TruePeakService {
         let shared = Arc::new(SharedQueues::new());
         let worker_shared = Arc::clone(&shared);
+        // What:     Read the cache budget once and derive the gain table's share with `cache_budget::split`.
+        // Why:      The table and the opened library share one cap, and the table stays inside its named share.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [cap, transient] = cacheBudget.current();
+        // const gainTable = GainsOfTracksHeldInMemory.new(cacheBudget.split(cap).gainTable);
+        // ```
+        let (cap, transient) = cache_budget::current();
+        let gain_table: GainsOfTracksHeldInMemory =
+            GainsOfTracksHeldInMemory::new(cache_budget::split(cap).gain_table);
+        // What:     Clone a lock-free reader before the writer moves into the actor thread.
+        // Why:      The handle answers starts at once while the actor thread fills and updates the table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gainTableReader = gainTable.reader();
+        // ```
+        let gain_table_reader = gain_table.reader();
         thread::spawn(move || {
             crate::service_run::run(
                 PathBuf::from(cache_root),
@@ -69,11 +91,102 @@ impl TruePeakService {
                 keystore_known,
                 source,
                 worker_shared,
+                cap,
+                transient,
+                gain_table,
             );
         });
         return TruePeakService {
             shared,
+            gain_table_reader,
         };
+    }
+
+    /// What:
+    ///     `pub(crate) fn set_startable_request(&self, request: StartableRequest)` queues the player's compact
+    ///     startable-tracks message and returns without waiting for the actor.
+    /// Why:
+    ///     The message is fire-and-forget:
+    ///     the player names the saved track,
+    ///     playing page,
+    ///     open page and only visible rows
+    ///     without blocking a frame on the cache actor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setStartableRequest(request: StartableRequest): void { this.queue.push({ kind: "setStartableTracks", request }); }
+    /// ```
+    pub(crate) fn set_startable_request(
+        &self,
+        request: StartableRequest,
+    ) {
+        // What:     Lock the queue guard, append the message when the queue is open, and wake the actor.
+        // Why:      The caller returns after queueing, so no request ever waits on this message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const guard = this.state.lock(); if (!guard.open) return;
+        // guard.reads.push({ kind: "setStartableTracks", request }); this.wake.notifyOne();
+        // ```
+        let mut guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !guard.open {
+            return;
+        }
+        guard.reads.push_back(Read::SetStartableTracks {
+            request,
+        });
+        self.shared.wake.notify_one();
+    }
+
+    /// What:
+    ///     `#[cfg(test)] pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()>` blocks the actor
+    ///     thread inside a test-only read until the test drops the returned sender.
+    /// Why:
+    ///     The at-once answer test holds the actor busy and proves a table read still returns its gain.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// holdActorForTest(): () => void { /* queue Hold; await started; return release */ }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()> {
+        // What:     Build the started and release channels the hold read uses to signal and wait.
+        // Why:      The test knows the actor entered the hold, and dropping the sender releases it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [startedTx, startedRx] = channel(); const [releaseTx, releaseRx] = channel();
+        // ```
+        let (started_tx, started_rx) = mpsc::sync_channel(1);
+        let (release_tx, release_rx) = mpsc::sync_channel(1);
+        // What:     Queue the test-only hold read and wait for its started signal.
+        // Why:      Returning only after the actor entered the hold makes the busy condition certain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // guard.reads.push({ kind: "hold", started: startedTx, release: releaseRx }); this.wake.notifyOne();
+        // ```
+        {
+            let mut guard = self
+                .shared
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !guard.open {
+                return release_tx;
+            }
+            guard.reads.push_back(Read::Hold {
+                started: started_tx,
+                release: release_rx,
+            });
+            self.shared.wake.notify_one();
+        }
+        let _ = started_rx.recv();
+        return release_tx;
     }
 
     /// Register one view and attempt unlock with its locks through its descriptor opener.

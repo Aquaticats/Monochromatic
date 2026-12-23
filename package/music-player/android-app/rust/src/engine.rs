@@ -401,6 +401,21 @@ pub(crate) struct Control {
     /// ```
     pub(crate) norm_gain_bits: AtomicU32,
     /// What:
+    ///      `pub(crate) norm_level_bits: AtomicU32`.
+    ///  The linear gain the realtime callback applies right now,
+    ///  stored as the RAW BITS of an `f32` like `norm_gain_bits`.
+    ///  The sibling of this cell `norm_gain_bits` holds the target the level moves toward;
+    ///  a plain `f32` field cannot be written by the callback while the worker reads it.
+    /// Why:
+    ///       A seek rebuilds the output for the same track and must keep the level where it was,
+    ///  so the worker seeds the new callback from this published level and the current target.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// normLevelBits: SharedU32; // raw bits of an f32 normalization level
+    /// ```
+    pub(crate) norm_level_bits: AtomicU32,
+    /// What:
     ///      `pub(crate) failed_load: AtomicU64`.
     ///  The 1-based sequence number of the most recent `Command::Load` whose
     ///           file the worker could NOT open for playback (it did not decode,
@@ -559,6 +574,17 @@ impl Control {
             // normGainBits: makeSharedU32(f32ToBits(CEILING)),
             // ```
             norm_gain_bits: AtomicU32::new(CEILING.to_bits()),
+            // What:     `norm_level_bits: AtomicU32::new(CEILING.to_bits())`. Wrapper
+            //           constructor: an `AtomicU32` initialized to the raw bits of the ceiling
+            //           `CEILING`, the same starting level as the target above.
+            // Why:      The callback publishes the level it has reached here; before any track
+            //           plays the level is the unmeasured ceiling.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // normLevelBits: makeSharedU32(f32ToBits(CEILING)),
+            // ```
+            norm_level_bits: AtomicU32::new(CEILING.to_bits()),
             // What:     `failed_load: AtomicU64::new(0)`. Wrapper constructor: an atomic counter
             //           starting at 0.
             // Why:      No load has failed yet.
@@ -628,6 +654,31 @@ impl Control {
         // return bitsToF32(Atomics.load(this.normGainBits, 0));
         // ```
         return f32::from_bits(self.norm_gain_bits.load(Ordering::Relaxed));
+    }
+
+    /// What:
+    ///      `pub(crate) fn norm_level(&self) -> f32`.
+    ///  The same shape as `volume` and `norm_gain`:
+    ///  a read-only-borrow (`&self`) reader returning an `f32`.
+    /// Why:
+    ///       A rebuilt output for the same track seeds its gain state from the level the callback last
+    ///  published.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// normLevel(): number { ... }
+    /// ```
+    pub(crate) fn norm_level(&self) -> f32 {
+        // What:     `f32::from_bits(self.norm_level_bits.load(Ordering::Relaxed))` atomically reads
+        //           the stored level bits and reinterprets them as the `f32` gain the callback applies.
+        //           Tail expression, so it is the return value.
+        // Why:      The worker reads the level to seed the next callback after a seek rebuild.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return bitsToF32(Atomics.load(this.normLevelBits, 0));
+        // ```
+        return f32::from_bits(self.norm_level_bits.load(Ordering::Relaxed));
     }
 }
 

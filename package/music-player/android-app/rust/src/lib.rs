@@ -151,6 +151,20 @@ mod engine_worker;
 #[cfg(any(target_os = "android", test))]
 mod engine_worker_gain_order;
 /// What:
+///      `mod engine_worker_late_gain;` declares the callback's owned late-gain state
+///      (`engine_worker_late_gain.rs`),
+///      the host-testable value the realtime callback moves through.
+/// Why:
+///      The Android worker owns one `CallbackGain` per output stream,
+///      and the host nextest run checks its movement and seek rebuild without AAudio.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as engineWorkerLateGain from "./engine_worker_late_gain";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod engine_worker_late_gain;
+/// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.
 /// Why:
@@ -350,6 +364,10 @@ mod service_view_jni;
 /// JNI entry that reads one page's cached true peaks for the screen.
 #[cfg(target_os = "android")]
 mod service_page_jni;
+/// JNI entries for the in-memory gain table:
+/// one-track answers and the startable address message.
+#[cfg(target_os = "android")]
+mod service_gain_table_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus

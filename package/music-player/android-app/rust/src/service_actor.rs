@@ -16,6 +16,8 @@ use std::time::Instant;
 use truepeak_core::{
     Decision,
     DecisionKind,
+    GainsOfTracksHeldInMemory,
+    GainsOfTracksReader,
     KeystoreAnswer,
     KeystoreRetry,
     KeystoreRetryClock,
@@ -63,6 +65,9 @@ mod saving;
 /// Construction of the actor state.
 #[path = "service_actor_construction.rs"]
 mod construction;
+/// Filling and maintaining the in-memory table of track gains.
+#[path = "service_actor_gain_table.rs"]
+mod gain_table;
 
 /// Stable in-memory key for the dirty overlay (never persisted to disk).
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
@@ -123,9 +128,41 @@ pub(crate) struct ActorState {
     pub(crate) last_dirty: Option<Instant>,
     /// Read-ahead work waiting for the actor thread to be idle.
     pub(crate) pending_read_ahead: Option<read_ahead_window::PendingReadAhead>,
+    /// What:
+    ///     The in-memory table of track gains this actor alone writes.
+    /// Why:
+    ///     A track start reads its saved gain from memory without waiting for the actor,
+    ///     while the actor keeps the table current as measurements arrive.
+    pub(crate) gain_table: GainsOfTracksHeldInMemory,
+    /// What:
+    ///     Reader handle onto the same gain table,
+    ///     used for lookups and host tests.
+    /// Why:
+    ///     A lock-free reader answers whether a key already has an entry before a removal copies a snapshot.
+    pub(crate) gain_table_reader: GainsOfTracksReader,
+    /// What:
+    ///     Progress of filling the gain table from cache records.
+    /// Why:
+    ///     The actor fills one slice per idle step so queued requests are answered between them.
+    pub(crate) gain_table_fill: gain_table::GainTableFill,
+    /// What:
+    ///     When this service actor started.
+    /// Why:
+    ///     The once-per-launch fill log names the milliseconds elapsed since service start.
+    pub(crate) service_started: Instant,
     /// Count of single-track lookups in host tests.
     #[cfg(test)]
     pub(crate) track_lookups: usize,
+    /// Count of table-fill rows visited in host tests,
+    /// held or not.
+    #[cfg(test)]
+    pub(crate) gain_rows_visited: usize,
+    /// Count of table-fill rows looked up in host tests.
+    #[cfg(test)]
+    pub(crate) gain_rows_looked_up: usize,
+    /// Count of cache-records preload calls in host tests.
+    #[cfg(test)]
+    pub(crate) preload_calls: usize,
 }
 
 /// Cache operations performed on the actor thread.
@@ -136,6 +173,14 @@ impl ActorState {
         unit: &str,
         listed: &PrivacyCacheListed,
     ) -> Option<Decision> {
+        // What:     Mark the first screen seen on the first lookup so preload runs after it.
+        // Why:      A headless start with no window still runs the cache-records preload before the library walk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.noteFirstScreen();
+        // ```
+        self.note_first_screen();
         #[cfg(test)]
         {
             self.track_lookups += 1;
@@ -252,6 +297,14 @@ impl ActorState {
                 self.dirty
                     .insert(key, (listed.size, listed.mtime_ns, Some(decision)));
                 self.mark_dirty();
+                // What:     Replace the track's gain-table entry with the new measurement's gain.
+                // Why:      A later start reads the new gain from the table without waiting for a fill slice.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.noteNewMeasurement(unit, listed, decision.gain);
+                // ```
+                self.note_new_measurement(&unit, &listed, decision.gain);
             }
         }
         if let Some(applied) = applied_reply {
@@ -288,6 +341,14 @@ impl ActorState {
         lib.cache_mut()
             .forget_measurement(view, &clusters, 0, request.content_id, next_ver);
         self.observe_content(&request.unit, &request.listed, request.content_id);
+        // What:     Drop the forgotten track's gain-table entry.
+        // Why:      A forgotten measurement must stop answering its old gain at the next start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.dropGainForTrack(request.unit, request.listed);
+        // ```
+        self.drop_gain_for_track(&request.unit, &request.listed);
         self.dirty.insert(
             dirty_key(&request.listed),
             (request.listed.size, request.listed.mtime_ns, None),
@@ -352,3 +413,7 @@ mod page_tests;
 #[cfg(test)]
 #[path = "service_keystore_tests.rs"]
 mod keystore_tests;
+/// Host tests of the Android service's in-memory table of track gains.
+#[cfg(test)]
+#[path = "service_gain_table_tests.rs"]
+mod gain_table_tests;

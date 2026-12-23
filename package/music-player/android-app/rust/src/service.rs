@@ -33,8 +33,10 @@ use jni::sys::jlong;
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
+    GainsOfTracksReader,
     KeystoreAnswer,
     PrivacyCacheListed,
+    track_gain_key,
 };
 
 /// Import the Android view payload the actor stores for lock recovery.
@@ -56,6 +58,38 @@ pub(crate) struct PageReply {
     pub(crate) decisions: Vec<Option<Decision>>,
     /// True when every page record came in one read.
     pub(crate) whole_page: bool,
+}
+
+/// What:
+///     `StartableRequest` names the tracks that can start next without copying whole pages.
+/// Why:
+///     The player sends it on every scroll and start,
+///     so it holds page identities and only the visible rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StartableRequest = {
+///   saved: string | null; playingPage: string | null; openPage: string | null;
+///   visiblePage: string[]; visibleSearch: string[];
+/// };
+/// ```
+#[derive(Clone, Debug)]
+pub(crate) struct StartableRequest {
+    /// Saved or selected track address,
+    /// or None when nothing is selected.
+    pub(crate) saved: Option<String>,
+    /// Page identity of the folder being played,
+    /// or None when no track is playing.
+    pub(crate) playing_page: Option<String>,
+    /// Page identity of the open page,
+    /// or None when none is open.
+    pub(crate) open_page: Option<String>,
+    /// Track addresses of the visible open-page rows,
+    /// at most one screenful.
+    pub(crate) visible_page: Vec<String>,
+    /// Track addresses of the visible Search result rows,
+    /// at most one screenful.
+    pub(crate) visible_search: Vec<String>,
 }
 
 /// Read requests served ahead of queued mutations.
@@ -138,6 +172,20 @@ pub(crate) enum Read {
         attempt: u64,
         /// Quiet keystore answer read on the worker thread.
         answer: KeystoreAnswer,
+    },
+    /// The player's startable tracks,
+    /// sent without a reply.
+    SetStartableTracks {
+        /// Named pages plus the saved track and visible rows that can start next.
+        request: StartableRequest,
+    },
+    /// A host-test hold that keeps the actor busy until the test drops its release sender.
+    #[cfg(test)]
+    Hold {
+        /// Signal sent once the actor has entered the hold.
+        started: SyncSender<()>,
+        /// Receiving end closed when the test releases the actor.
+        release: std::sync::mpsc::Receiver<()>,
     },
 }
 
@@ -254,6 +302,40 @@ impl SharedQueues {
 pub struct TruePeakService {
     /// Queues shared with the actor thread.
     shared: Arc<SharedQueues>,
+    /// What:
+    ///     Lock-free reader onto the actor's in-memory gain table.
+    /// Why:
+    ///     A track start asks this handle for its saved gain at once without sending a message or waiting.
+    gain_table_reader: GainsOfTracksReader,
+}
+
+/// Read one track's saved gain from the table without waiting for the actor thread.
+impl TruePeakService {
+    /// What:
+    ///     `pub(crate) fn gain_of_track(&self, address: &str) -> Option<f32>` reads the saved gain for one
+    ///     track address from the table snapshot.
+    ///     `&str` (sibling `String`) borrows the caller's address so the key is hashed without copying it.
+    /// Why:
+    ///     A start needs its gain immediately and must neither create a service nor wait for the actor;
+    ///     `None` is the one answer when no measurement is known.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainOfTrack(address: string): number | undefined { return this.gainTableReader.gain(trackGainKey(address)); }
+    /// ```
+    pub(crate) fn gain_of_track(
+        &self,
+        address: &str,
+    ) -> Option<f32> {
+        // What:     Derive the track's eight-byte key and read its gain from the lock-free reader.
+        // Why:      The read touches only the current snapshot pointer, with no queue message or lock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gainTableReader.gain(trackGainKey(address));
+        // ```
+        return self.gain_table_reader.gain(track_gain_key(address));
+    }
 }
 
 /// Stop accepting work when the handle is dropped.

@@ -1333,9 +1333,31 @@ impl GainsOfTracksHeldInMemory {
     }
 
     /// What:
-    ///     `with_max_entries(max_entries: usize) -> Self` is a test-only constructor with a small direct entry bound.
+    ///     `with_entry_capacity(max_entries: usize) -> Self` builds a table whose entry bound is `max_entries` directly,
+    ///     instead of deriving it from a byte budget.
     /// Why:
-    ///     Bound tests need tiny capacities without depending on the production byte charge.
+    ///     Tests of callers that keep their own bound need a small table without depending on the private byte charge;
+    ///     production keeps using `new` with the cache budget share.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static withEntryCapacity(maxEntries: number): GainsOfTracksHeldInMemory { ... }
+    /// ```
+    pub fn with_entry_capacity(max_entries: usize) -> Self {
+        // What:     Delegate to the shared constructor with the requested entry limit.
+        // Why:      A caller that already knows the entry count reaches the same table layout production builds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return GainsOfTracksHeldInMemory.fromMaxEntries(maxEntries);
+        // ```
+        return Self::from_max_entries(max_entries);
+    }
+
+    /// What:
+    ///     `with_max_entries(max_entries: usize) -> Self` is the test-only spelling of the direct entry bound.
+    /// Why:
+    ///     Existing table tests keep their small capacities through this delegating helper.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -208,6 +208,16 @@ import dev.monochromatic.musicplayer.core.QueuedLoadLedger
 // ```
 import dev.monochromatic.musicplayer.core.startingGain
 
+// What:     `import dev.monochromatic.musicplayer.core.startingGainSourceLabel` brings in the pure rule naming the
+//           source of a start's gain for the per-start log line.
+// Why:      The emulator check reads the source and gain from one log line that names no track.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { startingGainSourceLabel } from "./core/StartingGain";
+// ```
+import dev.monochromatic.musicplayer.core.startingGainSourceLabel
+
 // What:     `import dev.monochromatic.musicplayer.core.volumeWhileDucked` brings in the pure duck volume rule.
 // Why:      A can-duck focus loss lowers the playing volume instead of pausing (D134), and this rule combines the
 //           user volume with the duck flag.
@@ -875,10 +885,17 @@ class RustEngine(context: Context) : AudioEngine {
         unloaded = false
         /** Number of this load; a later load makes every answer to this one stale. */
         val generation: Int = ++loadGeneration
-        // The shared truepeak-core gain table read attaches here, keyed by the track's identity; no table
-        // exists yet, so every load misses.
+        // What:     `val tableGain: Float? = TruePeakGain.tableGain(uri)` reads this track's gain from the shared
+        //           memory table without creating the service and without waiting for the cache actor.
+        // Why:      A start reads its saved gain from memory, so a hit asks the cache nothing more; a miss/null
+        //           starts the cache lookup while the file opens.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tableGain = TruePeakGain.tableGain(uri);
+        // ```
         /** Gain saved in the shared table for this track, or null on a miss. */
-        val tableGain: Float? = null
+        val tableGain: Float? = TruePeakGain.tableGain(uri)
         pendingLoad = PendingLoad(
             generation = generation,
             uri = uri,
@@ -995,6 +1012,11 @@ class RustEngine(context: Context) : AudioEngine {
             tableGain = load.tableGain,
             gainFoundWhileOpening = load.gainWhileOpening,
         )
+        /** Where the starting gain came from, for the per-start log line: table, cache-while-opening, or none. */
+        val gainSource: String = startingGainSourceLabel(
+            tableGain = load.tableGain,
+            gainFoundWhileOpening = load.gainWhileOpening,
+        )
         // The borrowed fd is dup'd synchronously by the native loader; `use {}` closes the original afterward.
         /** Native return code, 0 for success. */
         val result: Int = outcome.descriptor.use {
@@ -1005,6 +1027,14 @@ class RustEngine(context: Context) : AudioEngine {
             onLoadFailed?.invoke(load.uri, LoadFailure.UNREADABLE)
             return
         }
+        // What:     Log one line per start naming where its gain came from and the gain itself, with no track name.
+        // Why:      The emulator check reads this line for the gain in force at each start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.info(`track start gain source=${gainSource} gain=${startGain}`);
+        // ```
+        Log.i(LOG_TAG, "track start gain source=$gainSource gain=$startGain")
         // The worker opens and decodes the file after this call returns; a failure there is read in `poll`.
         queuedLoads.queued(load.uri)
         loadedGeneration = generation

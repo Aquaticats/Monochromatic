@@ -80,6 +80,15 @@ impl ActorState {
         }
         if let Err(error) = lib.save() {
             tracing::warn!(%error, "android encrypted peak cache save failed");
+        } else {
+            // What:     Mark the cache-records preload due again in the next idle step.
+            // Why:      The design calls the library's preload again at idle after a save.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.noteSavedForGainTable();
+            // ```
+            self.note_saved_for_gain_table();
         }
         self.dirty.clear();
         self.first_dirty = None;
