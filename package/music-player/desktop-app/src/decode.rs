@@ -1225,14 +1225,14 @@ impl SymphoniaSource {
                     // const asked = this.place ?? startsAt;
                     // ```
                     let asked = self.place.unwrap_or(starts_at);
-                    let out = drop_before_the_place(
+                    let kept = drop_before_the_place(
                         &mut self.place,
                         starts_at,
                         out,
                         usize::from(self.spec.channels),
                     );
 
-                    if out.is_empty() {
+                    if kept.is_empty() {
                         continue;
                     }
 
@@ -1246,19 +1246,19 @@ impl SymphoniaSource {
                     // ```
                     self.last.remember(
                         starts_at.max(asked),
-                        &out,
+                        &kept,
                         usize::from(self.spec.channels),
                     );
 
-                    // What:     `return Ok(out);`. Wrap the owned interleaved samples as
+                    // What:     `return Ok(kept);`. Wrap the owned interleaved samples as
                     //           success and return (moves `out`, no extra copy).
                     // Why:      Hand back owned interleaved samples.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // return out;
+                    // return kept;
                     // ```
-                    return Ok(out);
+                    return Ok(kept);
                 }
                 // What:     `Err(Error::DecodeError(_)) => continue`. Skip one bad packet (the
                 //           `_` ignores the message).

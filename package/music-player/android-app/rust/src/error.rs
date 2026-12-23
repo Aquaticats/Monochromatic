@@ -578,21 +578,6 @@ impl PlayerError {
     }
 
     /// What:
-    ///      `fn seek_track_not_found() -> PlayerError`.
-    ///  The error for a seek that names a track id the container does not list.
-    /// Why:
-    ///       A stale track id is a real failure,
-    ///  not something to guess around.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const seekTrackNotFound = () => new PlayerError.Unsupported("seek: track not found");
-    /// ```
-    pub(crate) fn seek_track_not_found() -> PlayerError {
-        return PlayerError::Unsupported("seek: track not found".to_string());
-    }
-
-    /// What:
     ///      `fn seek_unknown_sample_rate() -> PlayerError`.
     ///  The error for a seek on a track whose sample rate is unknown.
     /// Why:

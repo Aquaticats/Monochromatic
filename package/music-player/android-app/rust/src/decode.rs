@@ -113,20 +113,6 @@ use symphonia::core::codecs::audio::{
 };
 
 /// What:
-///      `use symphonia::core::codecs::audio::AudioCodecParameters;` imports the audio variant's
-///  parameter struct (sample rate,
-///  channels,
-///  codec id).
-/// Why:
-///       `sample_rate_of` reads the rate from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AudioCodecParameters } from "symphonia/codecs/audio";
-/// ```
-use symphonia::core::codecs::audio::AudioCodecParameters;
-
-/// What:
 ///      `use symphonia::core::codecs::CodecParameters;` imports the enum a track's codec parameters come in (audio,
 ///  video or subtitle).
 ///  Its `audio` method selects the audio variant,
@@ -840,50 +826,6 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
 }
 
 /// What:
-///      `fn track_by_id(tracks: &[Track], track_id: u32) -> Option<&Track>`.
-///  Find the track whose `id` equals `track_id`,
-///  or `None` when the list has none.
-///  `&[Track]` is a borrowed slice (siblings `Vec<Track>` and `[Track; N]` own their items),
-///  and the returned `&Track` borrows from it.
-/// Why:
-///       The seek names its track by id;
-///  a loop with a named result replaces a `find` closure that captured the id.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function trackById(tracks: Track[], trackId: number): Track | null {
-///   return tracks.find((t) => t.id === trackId) ?? null;
-/// }
-/// ```
-fn track_by_id(
-    tracks: &[Track],
-    track_id: u32,
-) -> Option<&Track> {
-    for track in tracks {
-        if track.id == track_id {
-            return Some(track);
-        }
-    }
-    return None;
-}
-
-/// What:
-///      `fn sample_rate_of(params: &AudioCodecParameters) -> Option<u32>`.
-///  Read the optional sample rate (`u32`,
-///  frames per second) from audio codec parameters.
-/// Why:
-///       `Option::and_then` takes it by path,
-///  so no closure is needed to reach the field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sampleRateOf = (params: AudioCodecParameters): number | null => params.sampleRate ?? null;
-/// ```
-fn sample_rate_of(params: &AudioCodecParameters) -> Option<u32> {
-    return params.sample_rate;
-}
-
-/// What:
 ///      `struct SymphoniaSource { ... }`.
 ///  A record holding the live decode state for a non-Opus track.
 /// Why:
@@ -1489,14 +1431,14 @@ impl SymphoniaSource {
                     // const asked = this.place ?? startsAt;
                     // ```
                     let asked = self.place.unwrap_or(starts_at);
-                    let out = drop_before_the_place(
+                    let kept = drop_before_the_place(
                         &mut self.place,
                         starts_at,
                         out,
                         usize::from(self.spec.channels),
                     );
 
-                    if out.is_empty() {
+                    if kept.is_empty() {
                         continue;
                     }
 
@@ -1510,19 +1452,19 @@ impl SymphoniaSource {
                     // ```
                     self.last.remember(
                         starts_at.max(asked),
-                        &out,
+                        &kept,
                         usize::from(self.spec.channels),
                     );
 
-                    // What:     `return Ok(out);`. Wrap the owned interleaved samples as
+                    // What:     `return Ok(kept);`. Wrap the owned interleaved samples as
                     //           success and return (moves `out`, no extra copy).
                     // Why:      Hand back owned interleaved samples.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // return out;
+                    // return kept;
                     // ```
-                    return Ok(out);
+                    return Ok(kept);
                 }
                 // What:     `Err(Error::DecodeError(_)) => continue`. Skip one malformed
                 //           packet (the `_` ignores the message).

@@ -101,16 +101,16 @@ fn a_seek_near_the_sound_heard_last_starts_at_the_place() {
         let spec = source.spec();
         let channels = usize::from(spec.channels);
         let whole = rest(source.as_mut());
-        let mut source = track(name);
-        source.seek(0.3).expect("a seek to the middle");
-        let heard = source.next_chunk().expect("a chunk").len() / channels;
+        let mut seeker = track(name);
+        seeker.seek(0.3).expect("a seek to the middle");
+        let heard = seeker.next_chunk().expect("a chunk").len() / channels;
         let from = (0.3 * f64::from(spec.rate)).round() as usize;
         // Inside the chunk just heard, then a little past what comes after it.
         for place in [from + heard / 2, from + heard + 40] {
-            source
+            seeker
                 .seek(place as f64 / f64::from(spec.rate))
                 .expect("a seek nearby");
-            let chunk = source.next_chunk().expect("a chunk after the seek");
+            let chunk = seeker.next_chunk().expect("a chunk after the seek");
             let expected = &whole[(place * channels).min(whole.len())..];
             assert!(chunk.len() <= expected.len(), "{name} at frame {place}: too much sound");
             assert!(

@@ -154,7 +154,7 @@ pub(crate) fn place_of(
         }
     }
     let Some(known) = rate else {
-        return Err(PlayerError::Unsupported("seek: unknown sample rate".to_string()));
+        return Err(PlayerError::seek_unknown_sample_rate());
     };
     // A negative number, or one that is not a number, means the start.
     let secs_clamped = if secs > 0.0 { secs } else { 0.0 };
@@ -239,20 +239,19 @@ pub(crate) fn seek_format(
 ) -> Result<(), PlayerError> {
     // Where the track's frame numbers begin, how long it says it is, and its sample rate.
     let mut start: i64 = 0;
-    let mut length: Option<u64> = None;
+    let mut highest: Option<i64> = None;
     for track in format.tracks() {
         if track.id == track_id {
             // `.get()` takes the plain number out of a `Timestamp`.
             start = track.start_ts.get();
-            length = track.num_frames;
+            // A reader refuses a frame after the end it declares. `Duration::new` wraps the count as a span.
+            if let Some(total) = track.num_frames {
+                let end = Timestamp::new(start).saturating_add(Duration::new(total));
+                highest = Some(end.get());
+            }
         }
     }
     let (_, rate) = place_of(format, track_id, 0.0, None)?;
-    // A reader refuses a frame after the end it declares. `Duration::new` wraps the count as a span.
-    let highest = match length {
-        Some(total) => Some(Timestamp::new(start).saturating_add(Duration::new(total)).get()),
-        None => None,
-    };
     // `&mut ByFrame { ... }` lends a freshly built record; `?` hands a refusal on.
     seek_to_before_the_place(place, rate, start, highest, &mut ByFrame { format, track_id })?;
     return Ok(());
