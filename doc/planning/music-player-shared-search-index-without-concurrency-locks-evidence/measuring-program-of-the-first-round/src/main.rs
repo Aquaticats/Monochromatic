@@ -1,14 +1,9 @@
 //! Measurement harness for the shapes of a shared Search index without concurrency locks.
 //!
-//! It includes the worktree's own source files by path (the Search index,
-//! matcher,
-//! results,
-//! feed helpers,
-//! worker lock helpers and scale generator),
-//! with two small
-//! stand-ins:
-//! `track` carries only the field `search_results` reads,
-//! and `track_entries` copies `track_title_for` and `file_name_of` verbatim from the
+//! It includes the worktree's own source files by path (the Search index, matcher,
+//! results, feed helpers, worker lock helpers and scale generator), with two small
+//! stand-ins: `track` carries only the field `search_results` reads, and
+//! `track_entries` copies `track_title_for` and `file_name_of` verbatim from the
 //! worktree file because the full module pulls unrelated UI modules.
 
 #[path = "/home/user/Monochromatic/.claude/worktrees/pi-shared-search-index-without-concurrency-locks-shapes-measured/package/music-player/desktop-app/src/non_spacing_mark.rs"]
@@ -40,8 +35,7 @@ mod search_stream;
 #[path = "/home/user/Monochromatic/.claude/worktrees/pi-shared-search-index-without-concurrency-locks-shapes-measured/package/music-player/desktop-app/src/search_worker.rs"]
 mod search_worker;
 
-/// Stand-in for `track::Track`:
-/// only the field `search_results::search_library` reads.
+/// Stand-in for `track::Track`: only the field `search_results::search_library` reads.
 mod track {
     pub struct Track {
         pub uri: String,
@@ -150,8 +144,7 @@ fn build_whole(names: &[String], record_pushes: bool) -> (SearchIndex, Vec<Durat
     return (index, full_pushes, remainder_pushes);
 }
 
-/// Eight-character query drawn from the middle of the library,
-/// as the scale test does.
+/// Eight-character query drawn from the middle of the library, as the scale test does.
 fn eight_char_query(names: &[String]) -> String {
     for name in names.iter().skip(names.len() / 2) {
         let title = track_title_for(name);

@@ -582,6 +582,9 @@
       "doc/planning/music-player-shared-search-parts-one-character-answers-and-merging-evidence/prototype/**/*.rs",
     ],
     "rules": {
+      "markdown/semantic-line-breaks": {
+        "severity": "off",
+      },
       "rust/avoidable-closure": {
         "severity": "off",
       },
