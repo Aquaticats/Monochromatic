@@ -215,6 +215,8 @@ Keep system services running.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
+- A review of `0.1.0-alpha.8` awaits the owner's answer on
+  [the proposed resolution](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md).
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.
