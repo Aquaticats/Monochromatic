@@ -386,10 +386,13 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     so this recipe passes no `systemd-run` call and no unit properties.
     The example starts a writer;
     a reviewer names the provider and model its pool gives.
+    `--name`,
+    `--branch`,
+    `--prompt`,
     `--cpu-percent`,
     `--memory`,
-    `--tasks` and `--wall` are required:
-    name each for the task.
+    `--tasks` and `--wall` are required;
+    name the caps and the wall for the task.
     `--wall` stays at or under the time one task has to fit in,
     `TASK_TIME_LIMIT_SECONDS` in `package/pi-shared/subagent-driver/src/run-settings-of-one-run.ts`;
     the launcher refuses a longer one before anything is made unless the start carries `--no-enforce-task-time-limit`,
