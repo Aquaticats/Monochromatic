@@ -11,6 +11,7 @@ import {
   lstat,
   mkdtemp,
   readFile,
+  readlink,
   rm,
 } from 'node:fs/promises';
 import {
@@ -21,6 +22,7 @@ import {
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { SESSION_DAEMON_UNIT, } from './config.ts';
+import { DAEMON_NAME, } from './libvirt-session-policy/unit.ts';
 import { PROBE_DEADLINE_MS, } from './session-daemon-question.ts';
 import { ensureSessionDaemon, } from './session-daemon.ts';
 import { spawn, } from './spawn.ts';
@@ -83,6 +85,22 @@ function field({
 }
 
 /**
+ What `ss` said about the process holding the pinned socket.
+
+ `hidden` means the kernel refused to let `ss` read the holder's process
+ descriptors, as Yama's `ptrace_scope` does for a daemon another process or
+ service manager started; the unit's main process is then checked instead.
+ */
+type ListenerOwner =
+  | {
+    readonly kind: 'pid';
+    readonly pid: string;
+  }
+  | {
+    readonly kind: 'hidden';
+  };
+
+/**
  Require one listener, one process and the filesystem inode of the pinned socket.
  The number printed beside the path by ss is the kernel socket ID.
 
@@ -90,17 +108,17 @@ function field({
 
  @param inode - filesystem inode held for this invocation
 
- @returns PID of the process holding the listener
+ @returns PID from the listener record, or `hidden` when the kernel hides it
 
  @throws GuestPlacementError when the listener cannot be identified
  */
-async function listenerPid({
+async function listenerOwner({
   path,
   inode,
 }: {
   readonly path: string;
   readonly inode: bigint;
-},): Promise<string> {
+},): Promise<ListenerOwner> {
   /**
    One exact socket query, including the filesystem inode and owners.
    */
@@ -118,6 +136,13 @@ async function listenerPid({
     ],
     deadlineMs: PROBE_DEADLINE_MS,
   },);
+  if (listing.includes('\n',) || (!listing.startsWith('u_str ',))
+    || (!listing.includes(` ${path} `,))
+    || (!listing.includes(` ino:${String(inode,)} `,))) {
+    throw new GuestPlacementError(`No unique listening process and inode could be verified for ${path}.`,);
+  }
+  if (!listing.includes('users:(',))
+    return { kind: 'hidden', };
   /**
    The process section follows the path in ss output.
    */
@@ -144,14 +169,60 @@ async function listenerPid({
    */
   const pid = Array.from(pids,)
     .at(0,);
-  if (listing.includes('\n',) || (!listing.startsWith('u_str ',))
-    || (!listing.includes(` ${path} `,))
-    || (!owner.includes(` ino:${String(inode,)} `,))
-    || (pids.size !== 1)
-    || (pid === undefined)) {
+  if ((pids.size !== 1) || (pid === undefined)) {
     throw new GuestPlacementError(`No unique listening process and inode could be verified for ${path}.`,);
   }
-  return pid;
+  return {
+    kind: 'pid',
+    pid,
+  };
+}
+
+/**
+ Whether the kernel refuses to read one process's descriptor links.
+
+ @param pid - process whose descriptors are probed
+
+ @returns whether reading a descriptor link failed for lack of permission
+ */
+async function descriptorsHidden(pid: string,): Promise<boolean> {
+  try {
+    await readlink(`/proc/${pid}/fd/0`,);
+    return false;
+  }
+  catch (error) {
+    return (Error.isError(error,)
+      && (('code' in error) && ((error.code === 'EACCES') || (error.code === 'EPERM'))));
+  }
+}
+
+/**
+ Checks a hidden listener's process against the unit's active main process.
+
+ @param path - session socket the caller pinned
+
+ @param main - MainPID the unit reports
+
+ @throws GuestPlacementError when the main process is not the hidden daemon
+ */
+async function hiddenDaemonPid({
+  main,
+  path,
+}: {
+  readonly main: string;
+  readonly path: string;
+},): Promise<void> {
+  if ((!Number.isSafeInteger(Number(main,),)) || (Number(main,) <= 0)
+    || (String(Number(main,),) !== main)) {
+    throw new GuestPlacementError(`No listener owner was visible for ${path} and ${unit} reports MainPID=${main}.`,);
+  }
+  /**
+   Command name of the unit's main process.
+   */
+  const command = (await readFile(`/proc/${main}/comm`, 'utf8',)).trim();
+  if ((command !== DAEMON_NAME) || (!(await descriptorsHidden(main,)))) {
+    throw new GuestPlacementError(`The listener owner of ${path} is not visible and ${unit} MainPID=${main} is ${command} rather than the hidden ${DAEMON_NAME}.`,);
+  }
 }
 
 /**
@@ -211,12 +282,48 @@ async function provePlacement({
   if (!socket.isSocket())
     throw new GuestPlacementError(`${path} is not a Unix socket.`,);
   /**
-   Process ID from the listener record.
+   What ss reported about the process holding the pinned socket.
    */
-  const pid = await listenerPid({
+  const owner = await listenerOwner({
     path,
     inode: socket.ino,
   },);
+  /**
+   The user manager's current view of the daemon.
+   */
+  const text = await unitProperties(
+    owner.kind === 'pid'
+      ? `Listener ${path} has PID ${owner.pid}`
+      : `Listener ${path} has an unreadable owner`,
+  );
+  /**
+   A unit with surviving guests may have no main process.
+   */
+  const main = field({
+    name: 'MainPID',
+    text,
+  },);
+  /**
+   The unit's cgroup includes the user slice selected by the manager.
+   */
+  const expected = field({
+    name: 'ControlGroup',
+    text,
+  },);
+  /**
+   Process ID from the listener record, or the unit's verified hidden daemon.
+   */
+  let pid: string;
+  if (owner.kind === 'pid') {
+    pid = owner.pid;
+  }
+  else {
+    await hiddenDaemonPid({
+      main,
+      path,
+    },);
+    pid = main;
+  }
   /**
    Identity used to explain a placement refusal.
    */
@@ -236,24 +343,6 @@ async function provePlacement({
       return line.startsWith('0::',);
     },)
     ?.slice('0::'.length,);
-  /**
-   The user manager's current view of the daemon.
-   */
-  const text = await unitProperties(`${where} in ${group ?? 'an unknown cgroup'}`,);
-  /**
-   A unit with surviving guests may have no main process.
-   */
-  const main = field({
-    name: 'MainPID',
-    text,
-  },);
-  /**
-   The unit's cgroup includes the user slice selected by the manager.
-   */
-  const expected = field({
-    name: 'ControlGroup',
-    text,
-  },);
   if ((field({
     name: 'ActiveState',
     text,
