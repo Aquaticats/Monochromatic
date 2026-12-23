@@ -241,9 +241,14 @@ and the rules here answer them.
 - It is written when playback pauses or stops,
   when the track changes,
   and when the app leaves the front.
-  The position by the second stays in the app's own folder,
+  The app's own folder gets the place at the same moments,
   together with the library and the track it belongs to,
   and counts only for these.
+  On Android,
+  which can end an app at any moment,
+  it also gets it once a minute while a track plays.
+  An earlier version of this plan said "by the second";
+  that was a forced write each second for as long as music plays.
 - Of the two places on the device itself,
   the music folder's file and the app's own,
   the one that was written last counts,
