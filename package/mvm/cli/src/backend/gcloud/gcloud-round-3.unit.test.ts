@@ -865,6 +865,44 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
+      name: 'asks a smaller size of the refused family in the same region when it would fit under the limit',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose larger C3 option is refused by C3_CPUS in
+         us-central1 and whose 8-vCPU C3 option is dearer only because its
+         stand-in memory makes it later in price order.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+            machineTypes: [
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-a', },
+              { guestCpus: 8, memoryMb: 262_144, name: 'c3-highcpu-8', zone: 'us-central1-a', },
+            ],
+            zones: [{ name: 'us-central1-a', region: 'us-central1', status: 'UP', },],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'us-central1-a', '--quota-wait-seconds', '0',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(2,);
+        expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
+        expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-8',);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
       name: 'asks options left out of the previous pass again after the wait',
       fn: async () => {
         await using sandbox = await createSandbox({},);

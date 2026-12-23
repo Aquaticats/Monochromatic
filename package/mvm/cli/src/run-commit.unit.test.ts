@@ -2632,6 +2632,37 @@ await describe({
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
+          name: 'asks a smaller size of the refused family in the same region in run-commit',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+                machineTypes: [
+                  { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-a', },
+                  { guestCpus: 8, memoryMb: 262_144, name: 'c3-highcpu-8', zone: 'us-central1-a', },
+                ],
+                zones: [{ name: 'us-central1-a', region: 'us-central1', status: 'UP', },],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--vcpus', '8', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(2,);
+            expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
+            expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-8',);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
           name: 'asks run-commit options left out of the previous pass again after the wait',
           fn: async () => {
             await using sandbox = await createSandbox({},);
