@@ -277,12 +277,25 @@ They cover the Compose call sites that no pure function can reach:
   The header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
 - the Memory for track levels setting (D144),
-  in `TrackLevelMemorySettingWiringTest` on the folded cover, the unfolded inner panel and the dark scheme,
+  in `TrackLevelMemorySettingWiringTest` on the folded cover,
+  the unfolded inner panel and the dark scheme,
   at 100 and 200 percent text,
   and in `TrackLevelMemoryLimitRuntimeTest` and `TrackLevelMemoryLimitTest`:
-  the supporting line, the Automatic size, the power-of-two steps, the typed number and its selection,
-  Enter, Done, leaving the field, Escape and Back, the digit-only rule, the range clamp, the reset state,
-  the 48 dp targets, the outline at rest, the spoken names, the keyboard reaching every control,
+  the supporting line,
+  the Automatic size,
+  the power-of-two steps,
+  the typed number and its selection,
+  Enter,
+  Done,
+  leaving the field,
+  Escape and Back,
+  the digit-only rule,
+  the range clamp,
+  the reset state,
+  the 48 dp targets,
+  the outline at rest,
+  the spoken names,
+  the keyboard reaching every control,
   the player shortcuts staying off while typing,
   and the one applier function called at start and at each change and not otherwise.
 
@@ -374,7 +387,8 @@ Text stays at the system size.
 ## Memory for track levels in Settings
 
 A Memory group holds the **Memory for track levels** row.
-Its supporting line reads **Automatic, up to N MB on this device** while Automatic holds the setting,
+Its supporting line reads **Automatic,
+up to N MB on this device** while Automatic holds the setting,
 or **Up to N MB** once a size was chosen.
 Automatic is the smaller of 100 MB and one hundred twenty-eighth of the device's memory,
 and the setting's range runs from 1 MB to the device's memory.
@@ -384,19 +398,22 @@ a plus button and **Reset to Automatic**,
 which is active only while a size was chosen.
 Minus and plus move to the next smaller or larger power of two in MB.
 A tap selects the old number;
-Done, Enter or leaving the field applies it;
+Done,
+Enter or leaving the field applies it;
 Escape and Back put the old one back;
 only digits are accepted,
 an out-of-range number becomes the nearest allowed one,
 and an empty field keeps the old value.
-While Automatic holds, the number shows Automatic's size,
+While Automatic holds,
+the number shows Automatic's size,
 and touching a button or typing chooses a size.
 The choice is stored in the session preferences,
 where a missing or unreadable value reads as Automatic,
 and is applied once at start and at each change through `applyTrackLevelMemoryLimit` in
 [`TrackLevelMemoryLimitApplier.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackLevelMemoryLimitApplier.kt).
 Every target is at least 48 by 48 dp,
-TalkBack reads the number with its name, value and unit and each button with its action and target size,
+TalkBack reads the number with its name,
+value and unit and each button with its action and target size,
 and the player's shortcuts do not fire while the number is being typed.
 
 ## Licenses in Settings
