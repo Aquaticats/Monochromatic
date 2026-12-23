@@ -19,8 +19,7 @@ because the Android package is a Gradle build that no parent cargo workspace own
 - The playback engine:
   a worker thread owns the decode source and feeds an AAudio realtime callback
   (`src/engine.rs`,
-  `src/engine_worker.rs`,
-  `src/output.rs`),
+  `src/engine_worker.rs` and the `src/engine_worker_*.rs` files beside it),
   driven by the JNI entries in `src/engine_jni.rs`.
 - The track fingerprint used as the analysis cache key (`src/fingerprint.rs`),
   computed by the shared `truepeak-core` crate so the desktop app and this crate agree on the value.
@@ -66,9 +65,43 @@ Run `prepare:android` once on a new machine to provision the NDK that `build:nat
   Gradle builds a host library containing the heading bridge and JNI support outside the APK.
   Each Robolectric class loader opens a private copy.
   On Android the app loads the bridge from its existing native library.
-- Its behavior is covered through the Kotlin host tests (`./gradlew :app:testDebugUnitTest`)
+- Its behavior is covered through this crate's Rust tests,
+  the Kotlin host tests (`./gradlew :app:testDebugUnitTest`)
   and the instrumented tests (`:test:instrumented`).
-  The decode loop's persistent I/O error exit and the worker's rejected-seek and failed-output state guards
-  also have Rust unit tests beside their modules (`src/decode_tests.rs`,
-  `src/engine_worker_tests.rs`).
   The shared logic it calls is tested in `package/music-player/truepeak-core`.
+
+### The crate's own tests
+
+They run on the host:
+`pants --no-pantsd export-codegen //package/music-player/android-app:test.native`,
+or `cargo nextest run --locked` in this folder.
+No CI workflow runs them.
+
+The engine runs on the host over a stand-in for the device's output:
+`src/engine_worker_audio_output.rs` is the seam,
+`src/engine_worker_test_output.rs` the stand-in.
+The tests load WAV files through the real decoder and check what comes out:
+the start of a track and its gain,
+pause and resume,
+a seek,
+the end of a track and the change to the next,
+and an output that does not open.
+
+A module compiled for Android only takes its tests out of the host run without a word,
+so `src/every_test_in_the_sources_runs_on_the_host_tests.rs` fails
+for a test that is written in `src` and not run.
+A test that cannot run on the host is named there with its reason.
+
+### What only a device shows
+
+- Opening and starting the AAudio stream (`src/engine_worker_aaudio_output.rs`),
+  what AAudio refuses,
+  and whether the callback keeps up without a dropout.
+- What happens when the system disconnects the stream,
+  as when headphones are unplugged.
+  [Android then asks the app to close the stream and open another](https://developer.android.com/ndk/guides/audio/aaudio/aaudio#disconnected-audio-stream),
+  and the engine registers no error callback to learn of it;
+  a load or a seek opens a new stream.
+- The output latency measurement (`src/output.rs`).
+- The JNI entries (`src/engine_jni.rs`) and reading a `content://` descriptor.
+- The decoders as built for Android.

@@ -345,6 +345,7 @@ as well.
 
 ```bash
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
+pants --no-pantsd export-codegen //package/music-player/android-app:test.native
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.build
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented
 pants --no-pantsd run //package/music-player/android-app:test.instrumented.device
