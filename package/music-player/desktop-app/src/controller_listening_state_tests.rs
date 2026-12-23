@@ -232,6 +232,7 @@ fn pause_stop_track_change_lost_front_and_quit_write_only_when_the_place_changed
     assert_eq!(writes.load(Ordering::SeqCst), 1, "identical place wrote nothing");
     controller.handle_command(Command::Next);
     controller.handle_command(Command::Next);
+    assert!(controller.listening_due_nanos.is_some(), "skips wait for the debounce");
     assert_eq!(writes.load(Ordering::SeqCst), 1, "skips wait for the debounce");
     controller.listening_test_now_ns = Some(START_NS + LISTENING_DEBOUNCE_NANOS + 1);
     controller.poll_music_folder_events();
