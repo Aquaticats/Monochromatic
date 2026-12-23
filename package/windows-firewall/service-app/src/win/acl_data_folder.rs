@@ -54,17 +54,42 @@ use crate::win::acl::{
     state_file_path,
 };
 /// What:
-///     `crate::win::acl_inspect::{ DaclReport, inspect_dacl }` read and judge one path's owner and DACL.
+///     `crate::win::acl::{ DaclReport, inspect_dacl }` read and judge one path's owner and access entries.
 /// Why:
-///     The folder and state file checks use the shared report.
+///     The folder and state file checks use the shared report through acl.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DaclReport, inspectDacl } from './acl_inspect';
+/// import { DaclReport, inspectDacl } from './acl';
 /// ```
-use crate::win::acl_inspect::{
+use crate::win::acl::{
     DaclReport,
     inspect_dacl,
+};
+/// What:
+///     `folder_permission_text` holds every folder refusal sentence a person reads.
+/// Why:
+///     The words live in rule core with accepted testdata rather than in this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as text from 'wfwc-rule-core/folder_permission_text';
+/// ```
+use wfwc_rule_core::folder_permission_text as text;
+/// What:
+///     `access_is_trusted_only, folder_is_admin_only_writable` are the one shared rights decisions.
+/// Why:
+///     The service data folder and state file ask the same decision the removal asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { accessIsTrustedOnly, folderIsAdminOnlyWritable } from 'wfwc-windows-access';
+/// ```
+use wfwc_windows_access::{
+    FolderState,
+    access_is_trusted_only,
+    folder_is_admin_only_writable,
+    inspect_folder_state,
 };
 /// What:
 ///     `windows::Win32::Foundation::{ ERROR_SUCCESS, HLOCAL, LocalFree }` carry the error value and free allocations.
@@ -144,18 +169,32 @@ use windows::core::{
 pub fn ensure_data_folder() -> Result<(), String> {
     let folder: PathBuf = data_folder();
     if is_reparse_point(folder.as_path())? {
-        return Err(format!(
-            "the data folder {} is a link or junction; remove it so the service can create its own folder",
-            folder.display()
-        ));
+        // What: Turn the data folder path into text for the accepted refusal sentence.
+        // Why: The rule-core sentence names the link blocking folder creation.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pathText: string = String(folder);
+        // ```
+        let path_text: String = folder.display().to_string();
+        return Err(text::data_folder_is_link_for_create(path_text.as_str()));
     }
     if folder.exists() {
         return check_data_folder();
     }
     if let Err(error) = std::fs::create_dir_all(&folder) {
-        return Err(format!(
-            "cannot create the data folder {}: {error}",
-            folder.display()
+        // What: Turn the folder path and system error into accepted text arguments.
+        // Why: The rule-core sentence names where creation failed and why.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pathText: string = String(folder); const detail: string = String(error);
+        // ```
+        let path_text: String = folder.display().to_string();
+        let detail: String = error.to_string();
+        return Err(text::cannot_create_data_folder(
+            path_text.as_str(),
+            detail.as_str(),
         ));
     }
     apply_system_admin_dacl(folder.as_path())?;
@@ -185,7 +224,19 @@ pub(crate) fn is_reparse_point(path: &Path) -> Result<bool, String> {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(error) => {
-            return Err(format!("cannot inspect {}: {error}", path.display()));
+            // What: Turn the path and system error into accepted text arguments.
+            // Why: The rule-core sentence names which path could not be inspected.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pathText: string = String(path); const detail: string = String(error);
+            // ```
+            let path_text: String = path.display().to_string();
+            let detail: String = error.to_string();
+            return Err(text::cannot_inspect_path(
+                path_text.as_str(),
+                detail.as_str(),
+            ));
         }
     };
     return Ok((metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0);
@@ -235,8 +286,18 @@ pub fn repair_data_folder_at(
 ) -> Result<RepairReport, String> {
     if is_reparse_point(folder)? {
         let target_name: String = move_data_path_aside(folder, "link")?;
-        std::fs::create_dir_all(folder)
-            .map_err(|error| return format!("cannot create {}: {error}", folder.display()))?;
+        std::fs::create_dir_all(folder).map_err(|error| {
+            // What: Turn the folder path and system error into accepted text arguments.
+            // Why: The rule-core sentence names where creation failed and why.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pathText: string = String(folder); const detail: string = String(error);
+            // ```
+            let path_text: String = folder.display().to_string();
+            let detail: String = error.to_string();
+            return text::cannot_create_path(path_text.as_str(), detail.as_str());
+        })?;
         apply_system_admin_dacl(folder)?;
         return Ok(RepairReport {
             repaired: true,
@@ -247,8 +308,18 @@ pub fn repair_data_folder_at(
         && !metadata.is_dir()
     {
         let target_name: String = move_data_path_aside(folder, "file")?;
-        std::fs::create_dir_all(folder)
-            .map_err(|error| return format!("cannot create {}: {error}", folder.display()))?;
+        std::fs::create_dir_all(folder).map_err(|error| {
+            // What: Turn the folder path and system error into accepted text arguments.
+            // Why: The rule-core sentence names where creation failed and why.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pathText: string = String(folder); const detail: string = String(error);
+            // ```
+            let path_text: String = folder.display().to_string();
+            let detail: String = error.to_string();
+            return text::cannot_create_path(path_text.as_str(), detail.as_str());
+        })?;
         apply_system_admin_dacl(folder)?;
         return Ok(RepairReport {
             repaired: true,
@@ -256,8 +327,18 @@ pub fn repair_data_folder_at(
         });
     }
     if !folder.exists() {
-        std::fs::create_dir_all(folder)
-            .map_err(|error| return format!("cannot create {}: {error}", folder.display()))?;
+        std::fs::create_dir_all(folder).map_err(|error| {
+            // What: Turn the folder path and system error into accepted text arguments.
+            // Why: The rule-core sentence names where creation failed and why.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pathText: string = String(folder); const detail: string = String(error);
+            // ```
+            let path_text: String = folder.display().to_string();
+            let detail: String = error.to_string();
+            return text::cannot_create_path(path_text.as_str(), detail.as_str());
+        })?;
         apply_system_admin_dacl(folder)?;
         return Ok(RepairReport {
             repaired: true,
@@ -273,8 +354,18 @@ pub fn repair_data_folder_at(
     }
     apply_admin_owner_and_dacl(folder)?;
     let mut renamed: Vec<String> = Vec::new();
-    let entries = std::fs::read_dir(folder)
-        .map_err(|error| return format!("cannot list {}: {error}", folder.display()))?;
+    let entries = std::fs::read_dir(folder).map_err(|error| {
+        // What: Turn the folder path and system error into accepted text arguments.
+        // Why: The rule-core sentence names which folder could not be listed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pathText: string = String(folder); const detail: string = String(error);
+        // ```
+        let path_text: String = folder.display().to_string();
+        let detail: String = error.to_string();
+        return text::cannot_list_folder(path_text.as_str(), detail.as_str());
+    })?;
     for item in entries {
         let Ok(entry) = item else {
             continue;
@@ -323,8 +414,17 @@ fn move_data_path_aside(
         target_name = format!("{base}.untrusted-{counter}");
         counter = counter.saturating_add(1);
     }
-    std::fs::rename(folder, parent.join(target_name.as_str()))
-        .map_err(|error| return format!("cannot move the data path {kind} aside: {error}"))?;
+    std::fs::rename(folder, parent.join(target_name.as_str())).map_err(|error| {
+        // What: Turn the system error into the accepted sentence's detail.
+        // Why: The rule-core sentence names the item kind and why moving failed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const detail: string = String(error);
+        // ```
+        let detail: String = error.to_string();
+        return text::cannot_move_data_path_aside(kind, detail.as_str());
+    })?;
     return Ok(target_name);
 }
 
@@ -350,7 +450,15 @@ fn apply_admin_owner_and_dacl(path: &Path) -> Result<(), String> {
         )
     };
     if let Err(error) = converted {
-        return Err(format!("cannot build the data folder ACL: {error}"));
+        // What: Turn the Windows error into accepted text detail.
+        // Why: The rule-core sentence says the permission text itself was refused.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const detail: string = String(error);
+        // ```
+        let detail: String = error.to_string();
+        return Err(text::cannot_build_data_acl(detail.as_str()));
     }
     let mut present = windows::core::BOOL(0);
     let mut dacl: *mut ACL = std::ptr::null_mut();
@@ -363,7 +471,7 @@ fn apply_admin_owner_and_dacl(path: &Path) -> Result<(), String> {
         unsafe {
             let _ = LocalFree(Some(HLOCAL(descriptor.0)));
         }
-        return Err("the built ACL has no DACL".to_string());
+        return Err(text::built_acl_has_no_dacl().to_string());
     }
     let admin_text: HSTRING = HSTRING::from("S-1-5-32-544");
     let mut admin_sid: PSID = PSID::default();
@@ -375,7 +483,15 @@ fn apply_admin_owner_and_dacl(path: &Path) -> Result<(), String> {
         unsafe {
             let _ = LocalFree(Some(HLOCAL(descriptor.0)));
         }
-        return Err(format!("cannot parse the Administrators SID: {error}"));
+        // What: Turn the Windows error into accepted text detail.
+        // Why: The rule-core sentence says the Administrators account text was refused.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const detail: string = String(error);
+        // ```
+        let detail: String = error.to_string();
+        return Err(text::cannot_parse_administrators_sid(detail.as_str()));
     }
     let wide: HSTRING = HSTRING::from(path.as_os_str());
     // SAFETY: the wide path, SID and descriptor's DACL outlive the call.
@@ -398,10 +514,17 @@ fn apply_admin_owner_and_dacl(path: &Path) -> Result<(), String> {
         let _ = LocalFree(Some(HLOCAL(descriptor.0)));
     }
     if status != ERROR_SUCCESS {
-        return Err(format!(
-            "cannot repair the data folder {}: Windows error {}",
-            path.display(),
-            status.0
+        // What: Turn the folder path into text for the accepted refusal sentence.
+        // Why: The rule-core sentence names the folder and Windows' error number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pathText: string = String(path);
+        // ```
+        let path_text: String = path.display().to_string();
+        return Err(text::cannot_repair_data_folder(
+            path_text.as_str(),
+            status.0,
         ));
     }
     return Ok(());
@@ -430,30 +553,47 @@ pub fn check_data_folder() -> Result<(), String> {
 /// function checkDataFolderAt(folder: string): void
 /// ```
 pub fn check_data_folder_at(folder: &Path) -> Result<(), String> {
-    if is_reparse_point(folder)? {
-        return Err(format!(
-            "the data folder {} is a link or junction; remove it before the service can trust it",
-            folder.display()
-        ));
+    // What: Turn the data folder path into text for the accepted refusal sentences.
+    // Why: Every refusal below names the folder the person can repair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathText: string = String(folder);
+    // ```
+    let path_text: String = folder.display().to_string();
+    // What: Inspect the folder's kind and rights through the one shared Windows reader.
+    // Why: A link, file or missing path must never count as a trusted data folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state: FolderState = inspectFolderState(folder);
+    // ```
+    let state: FolderState =
+        inspect_folder_state(folder).map_err(|error| return error.message().to_string())?;
+    // What: Judge the folder by its state.
+    // Why: Only an ordinary folder with the shared admin-only decision is trusted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (state.kind) { ... }
+    // ```
+    match state {
+        FolderState::Link => {
+            return Err(text::data_folder_is_link_for_trust(path_text.as_str()));
+        }
+        FolderState::Missing | FolderState::NotFolder => {
+            return Err(text::data_folder_not_a_folder(path_text.as_str()));
+        }
+        FolderState::Directory(report) => {
+            if !report.protected || !report.owner_trusted {
+                return Err(text::data_folder_wrong_owner(path_text.as_str()));
+            }
+            if !folder_is_admin_only_writable(&report) {
+                return Err(text::data_folder_not_admin_only(path_text.as_str()));
+            }
+            return Ok(());
+        }
     }
-    let report: DaclReport = inspect_dacl(folder)?;
-    if !report.protected || !report.owner_trusted {
-        return Err(format!(
-            "the data folder {} has the wrong owner or inherits permissions; run install to repair it",
-            folder.display()
-        ));
-    }
-    if report.foreign_allow
-        || report.foreign_writer
-        || report.non_admin_allow
-        || report.allowed_count == 0
-    {
-        return Err(format!(
-            "the data folder {} must be readable and writable only by the system account and administrators; run install to repair it",
-            folder.display()
-        ));
-    }
-    return Ok(());
 }
 /// What:
 ///     `check_state_file` verifies the state file allows only SYSTEM and Administrators and is not a link.
@@ -468,23 +608,27 @@ pub fn check_state_file(path: &Path) -> Result<(), String> {
     if !path.exists() {
         return Ok(());
     }
+    // What: Turn the state file path into text for the accepted refusal sentences.
+    // Why: Every refusal below names the file the person can remove or repair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathText: string = String(path);
+    // ```
+    let path_text: String = path.display().to_string();
     if is_reparse_point(path)? {
-        return Err(format!(
-            "the state file {} is a link or junction; remove it before the service can trust it",
-            path.display()
-        ));
+        return Err(text::state_file_is_link(path_text.as_str()));
     }
+    // What: Read and judge the state file's owner and entries once.
+    // Why: The shared decision answers whether only trusted accounts may use it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const report: DaclReport = inspectDacl(path);
+    // ```
     let report: DaclReport = inspect_dacl(path)?;
-    if !report.owner_trusted
-        || report.foreign_allow
-        || report.foreign_writer
-        || report.non_admin_allow
-        || report.allowed_count == 0
-    {
-        return Err(format!(
-            "the state file {} must be readable and writable only by the system account and administrators",
-            path.display()
-        ));
+    if !access_is_trusted_only(&report) {
+        return Err(text::state_file_not_admin_only(path_text.as_str()));
     }
     return Ok(());
 }

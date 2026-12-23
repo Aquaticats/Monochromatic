@@ -186,7 +186,8 @@ pub fn refusing_ancestor_replacement(path: &str) -> String {
 /// What:
 ///     `refusing_program_owner` names a program folder or file whose owner can change its rights.
 /// Why:
-///     The owner may grant themselves write access later, so the folder cannot be trusted.
+///     The owner may grant themselves write access later,
+///     so the folder cannot be trusted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

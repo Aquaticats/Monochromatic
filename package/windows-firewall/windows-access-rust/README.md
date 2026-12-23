@@ -71,6 +71,25 @@ write and delete sharing so a running program or updater is not in the way.
 `refused_connections_recorded` and `set_refused_connections_recorded` read and
 switch the Filtering Platform Connection failure audit.
 
+## Folder rights
+
+`inspect_dacl` reads one path's owner and access entries through Windows and returns `FolderRights`.
+`inspect_folder_state` also tells a missing path,
+a file and a link or junction apart before reading its rights.
+`classify_folder_rights` makes the same decision on Linux from the same raw entries.
+`TRUSTED_ACCOUNT_SIDS` names the system account,
+administrators and TrustedInstaller;
+`PROGRAM_READER_SIDS` names the read-only accounts a program folder may show to.
+`WRITE_RIGHTS_MASK`,
+`REPLACE_RIGHTS_MASK` and `ANCESTOR_REPLACE_RIGHTS_MASK` are the one list of rights that count as writing,
+replacing or re-permissioning.
+`folder_is_admin_only_writable` decides whether a protected folder admits only the trusted accounts,
+`path_is_admin_only_folder` asks that of one path,
+`access_is_trusted_only` asks it without the protected bit for the state file,
+`program_folder_is_safe` and `ancestor_folder_is_safe` judge the service's program folder and its parents,
+and `top_folder_foreign_writer` reports a writer or unknown entry on the program folder.
+The service and the commands both call this shared decision and carry no list of accounts or rights of their own.
+
 ## Programs, ports and folders
 
 `running_programs` lists running program image paths.

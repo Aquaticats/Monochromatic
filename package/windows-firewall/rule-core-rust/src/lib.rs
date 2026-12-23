@@ -48,6 +48,8 @@
 //!   recognizing paths and numbers and comparing names.
 //! - `word_lookup.rs`:
 //!   finding which program file or folder one typed word means.
+//! - `folder_permission_text.rs`:
+//!   the sentences a person reads when wfwc checks who may change a folder.
 //! - `screen/text.rs`:
 //!   spoken counts and times,
 //!   display width and safe external names.

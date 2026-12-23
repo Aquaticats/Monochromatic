@@ -66,16 +66,6 @@ pub mod acl;
 /// ```
 mod acl_data_folder;
 /// What:
-///     `mod acl_inspect` declares the shared DACL reader used by the permission checks.
-/// Why:
-///     The permission checks compare one path's descriptor entries through this file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as acl_inspect from './acl_inspect';
-/// ```
-mod acl_inspect;
-/// What:
 ///     `pub mod eventlog` declares the Windows event log failure reporter.
 /// Why:
 ///     The runtime,

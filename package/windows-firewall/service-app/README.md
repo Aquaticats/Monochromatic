@@ -22,6 +22,11 @@ administrators or TrustedInstaller,
 its DACL is protected,
 and only those accounts may touch it;
 links and junctions are refused.
+The owner and rights reader,
+the trusted accounts and what counts as writing stand once in `windows-access-rust`,
+and the service's data folder,
+state file,
+program folder and ancestors use that one decision.
 Above the program folder only inherit-only entries and reading accounts are harmless;
 `FILE_DELETE_CHILD`,
 delete,

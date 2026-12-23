@@ -53,6 +53,20 @@ use std::path::Path;
 /// ```
 use crate::takeover_trust::WatchFileTrust;
 /// What:
+///     `DaclReport, inspect_dacl` read the watch file owner and DACL report.
+/// Why:
+///     Trust checks compare every allowed,
+///     writer and replacer account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DaclReport, inspect_dacl } from 'crate::win::acl';
+/// ```
+use crate::win::acl::{
+    DaclReport,
+    inspect_dacl,
+};
+/// What:
 ///     `is_reparse_point` detect reparse points on Windows entries.
 /// Why:
 ///     A link or junction in the older watch path is refused,
@@ -63,20 +77,6 @@ use crate::takeover_trust::WatchFileTrust;
 /// import { is_reparse_point } from 'crate::win::acl_data_folder';
 /// ```
 use crate::win::acl_data_folder::is_reparse_point;
-/// What:
-///     `DaclReport, inspect_dacl` read the watch file owner and DACL report.
-/// Why:
-///     Trust checks compare every allowed,
-///     writer and replacer account.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DaclReport, inspect_dacl } from 'crate::win::acl_inspect';
-/// ```
-use crate::win::acl_inspect::{
-    DaclReport,
-    inspect_dacl,
-};
 
 /// What:
 ///     `REPARSE_POINT_ATTRIBUTE` is the Windows file attribute marking links and junctions.

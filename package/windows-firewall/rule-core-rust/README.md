@@ -264,6 +264,9 @@ and [`testdata/further-screens.txt`](testdata/further-screens.txt),
 which also holds the offer to take an older `wfwc`'s place and what it refuses.
 The pop-up's button labels,
 sentences and diagnostics are compared with [`testdata/pop-up-text.txt`](testdata/pop-up-text.txt).
+The sentences shown when a folder's owner and rights are checked or repaired live in
+[`folder_permission_text`](src/folder_permission_text.rs) and are compared with
+[`testdata/folder-permission-text.txt`](testdata/folder-permission-text.txt).
 
 ## Public functions
 

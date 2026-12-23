@@ -148,7 +148,8 @@ fn section(name: &str) -> Vec<String> {
 }
 
 /// What:
-///     Checks owner, entry and missing-list sentences against the fixture.
+///     Checks owner,
+///     entry and missing-list sentences against the fixture.
 /// Why:
 ///     These are the words shown when reading a folder's security fails.
 ///
@@ -194,7 +195,8 @@ fn program_folder_refusals_match_the_fixture() {
 }
 
 /// What:
-///     Checks the data folder, state file and repair sentences against the fixture.
+///     Checks the data folder,
+///     state file and repair sentences against the fixture.
 /// Why:
 ///     Service start and install show these while checking and repairing the data folder.
 ///
