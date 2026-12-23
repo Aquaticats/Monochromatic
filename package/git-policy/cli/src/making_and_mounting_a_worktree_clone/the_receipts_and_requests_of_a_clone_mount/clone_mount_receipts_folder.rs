@@ -323,7 +323,7 @@ impl ReceiptsFolder {
     ///  and a newer answer than the one an unanswered-proof record saw
     ///  shows the handler works again.
     ///  An absent or unreadable folder or receipt is no trace of an answer.
-    pub fn latest_receipt_millis(&self) -> Option<u64> {
+    pub(crate) fn latest_receipt_millis(&self) -> Option<u64> {
         let opened: std::fs::File = open_the_directory(self.directory.as_path(), self.owner).ok()?;
         let names: Vec<std::ffi::OsString> = entry_names(&opened).ok()?;
         let mut latest: Option<u64> = None;

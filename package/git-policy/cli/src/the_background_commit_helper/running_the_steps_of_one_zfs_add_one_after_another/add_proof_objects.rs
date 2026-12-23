@@ -13,12 +13,14 @@
 //! await destroyTheAddedObjects(steps, record);
 //! ```
 
+use super::add_proof_compare_clone_cleanup::TheLiveCompareCloneCleanup;
 use super::add_proof_fresh_clone::{
     TheFillsProof,
     fill_proof_for_settle,
     proof_names_the_adds_origin,
     the_clone_holds_only_the_adds_changes,
 };
+use super::add_proof_fresh_clone_cleanup_outcome::clear_the_compare_clone_before_the_kept_tree_shortcut;
 use super::add_proof_tree::{
     digest_for_rollback,
     the_tree_is_kept_line,
@@ -189,16 +191,38 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
         if the_clone_mount_stands(path, record).map_err(StepRefusal::refused)? {
             prove_the_recorded_tree(steps, record, baseline, &fills)
         } else {
-            let mut unmounted = UnmountedTreeProof {
-                steps,
-                record,
-                baseline,
-                fills: &fills,
-                writes: None,
+            let worktrees_parent: &Path = match path.parent() {
+                Some(parent) => parent,
+                None => {
+                    return Err(StepRefusal::refused(String::from(
+                        "the clone root has no worktrees parent",
+                    )));
+                }
             };
-            match prove_an_unmounted_clone(&mut unmounted) {
-                Ok(()) => Ok(unmounted.writes.take()),
+            match clear_the_compare_clone_before_the_kept_tree_shortcut(
+                &TheLiveCompareCloneCleanup,
+                steps.route.common_dir.as_path(),
+                steps.home_path,
+                slot,
+                record,
+                path,
+                worktrees_parent,
+                steps.device,
+            ) {
                 Err(reason) => Err(reason),
+                Ok(()) => {
+                    let mut unmounted = UnmountedTreeProof {
+                        steps,
+                        record,
+                        baseline,
+                        fills: &fills,
+                        writes: None,
+                    };
+                    match prove_an_unmounted_clone(&mut unmounted) {
+                        Ok(()) => Ok(unmounted.writes.take()),
+                        Err(reason) => Err(reason),
+                    }
+                }
             }
         };
     return match proved {
