@@ -93,7 +93,9 @@ async function runLibrariesStep(): Promise<void> {
   /**
    The runner output file, which workflow steps always set.
    */
-  const output = process.env.GITHUB_OUTPUT ?? '';
+  const output = process.env
+    .GITHUB_OUTPUT
+    ?? '';
   /**
    The Ubuntu packages the step published.
    */

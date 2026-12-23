@@ -1010,7 +1010,7 @@ await describe({
             },);
             expect(install,).toBeDefined();
             const installText = (install?.lines ?? []).join('\n',);
-            expect(installText,).toContain('LIBRARIES: ${{ steps.closure-libraries.outputs.libraries }}',);
+            expect(installText,).toContain(`LIBRARIES: \${{ steps.closure-libraries.outputs.libraries }}`,);
             expect(installText,).toContain('pkg-config $LIBRARIES',);
             // The shell line holds no expression; the value reaches it only through the environment.
             const installLines = install?.lines ?? [];
@@ -1105,8 +1105,8 @@ await describe({
                   // The Oxlint and closure record steps record the packages that passed even when another package is
                   // red, so they run whenever the lint step wrote its state rather than only on a green outcome.
                   expect(guard,).toContain(`check-${check.id}-record != 'never'`,);
-                  expect(guard,).toContain(`steps.${check.id}.outputs.record-state != \'\'`,);
-                  expect(guard,).not.toContain(`steps.${check.id}.outcome == \'success\'`,);
+                  expect(guard,).toContain(`steps.${check.id}.outputs.record-state != ''`,);
+                  expect(guard,).not.toContain(`steps.${check.id}.outcome == 'success'`,);
                 }
                 else {
                   expect(guard,).toContain(`check-${check.id}-record == 'on-success'`,);

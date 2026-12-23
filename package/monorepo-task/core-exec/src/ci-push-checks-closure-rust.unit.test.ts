@@ -17,21 +17,23 @@ import {
 
 import {
   CHECK_CATALOGUE,
+  type DependencyGraph,
+  planOf,
+  type PushCheck,
+  type ChangedPaths,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
   closureChangedPackages,
   closureRunProblemOf,
   closureShardCountOf,
   CLOSURE_CONFIG_PATH,
   CLOSURE_RULE_CODE,
   encodeClosureRecordState,
+  PACKAGE_SYSTEM_LIBRARIES,
+  systemLibrariesFor,
   type ClosureProgramAnswer,
   type ClosureProgramRunner,
-  type DependencyGraph,
-  PACKAGE_SYSTEM_LIBRARIES,
-  planOf,
-  type PushCheck,
-  systemLibrariesFor,
-  type ChangedPaths,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import { findingLineOf, } from './ci-push-checks-lint-fixture.ts';
 
 //region Fixtures
@@ -337,7 +339,7 @@ await describe({
             /**
              The packages that ended red, as the record step receives them.
              */
-            let recorded: readonly string[] | undefined;
+            const recorded: (readonly string[])[] = [];
             /**
              The step's status.
              */
@@ -352,11 +354,11 @@ await describe({
                 // The lines go to the step's log in the job.
               },
               onRecord: async function record({ redPackages, },) {
-                recorded = redPackages;
+                recorded.push(redPackages,);
               },
             },);
             expect(status,).toBe(0,);
-            expect(recorded,).toStrictEqual([],);
+            expect(recorded,).toStrictEqual([[],],);
             expect(requests.map(function asked(request,) {
               return `${request.file} ${request.args.join(' ',)}`;
             },),).toStrictEqual([
@@ -390,7 +392,7 @@ await describe({
             /**
              The packages that ended red.
              */
-            let recorded: readonly string[] | undefined;
+            const recorded: (readonly string[])[] = [];
             /**
              The step's status.
              */
@@ -405,11 +407,11 @@ await describe({
                 // Nothing read.
               },
               onRecord: async function record({ redPackages, },) {
-                recorded = redPackages;
+                recorded.push(redPackages,);
               },
             },);
             expect(status,).toBe(1,);
-            expect(recorded,).toStrictEqual(['package/a/core',],);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
           },
         },),
         it({
@@ -468,7 +470,7 @@ await describe({
             /**
              The packages that ended red.
              */
-            let recorded: readonly string[] | undefined;
+            const recorded: (readonly string[])[] = [];
             /**
              The step's status.
              */
@@ -483,11 +485,11 @@ await describe({
                 // Nothing read.
               },
               onRecord: async function record({ redPackages, },) {
-                recorded = redPackages;
+                recorded.push(redPackages,);
               },
             },);
             expect(status,).toBe(1,);
-            expect(recorded,).toStrictEqual(['package/a/core',],);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
           },
         },),
         it({
@@ -503,7 +505,7 @@ await describe({
             /**
              The packages that ended red.
              */
-            let recorded: readonly string[] | undefined;
+            const recorded: (readonly string[])[] = [];
             /**
              The step's status.
              */
@@ -518,11 +520,11 @@ await describe({
                 // Nothing read.
               },
               onRecord: async function record({ redPackages, },) {
-                recorded = redPackages;
+                recorded.push(redPackages,);
               },
             },);
             expect(status,).toBe(1,);
-            expect(recorded,).toStrictEqual(['package/a/core',],);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
             expect(requests.some(function isLinter(request,) {
               return request.file === 'monochromatic-lint';
             },),).toBe(false,);

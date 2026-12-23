@@ -55,44 +55,6 @@ export {
   type OxlintFindings,
 } from './ci-push-checks-oxlint-packages.ts';
 export {
-  CLOSURE_RUST_CHECK_ID,
-  CLOSURE_RUST_MARKER,
-  CLOSURE_RECORD_STATE_PREFIX,
-  decodeClosureRecordState,
-  encodeClosureRecordState,
-  isClosurePackageFolder,
-  mergeClosureRecordStates,
-  type ClosureRecordStateRead,
-} from './ci-push-checks-closure-record-state.ts';
-export {
-  allClosurePackages,
-  CLOSURE_SHARED_READ_PATTERNS,
-  decideClosureRustCheck,
-  isClosureSharedReadPath,
-  selectClosurePackages,
-  type ClosureSelection,
-} from './ci-push-checks-closure-package-selection.ts';
-export {
-  CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
-  CLOSURE_MEASURED_SETUP_MILLISECONDS,
-  CLOSURE_SHARD_TARGET_MILLISECONDS,
-  closureShardCountOf,
-  closureShardMatrixOf,
-} from './ci-push-checks-closure-shards.ts';
-export {
-  CLOSURE_CONFIG_PATH,
-  CLOSURE_RULE_CODE,
-  closureChangedPackages,
-  closureRunProblemOf,
-  type ClosureCheckPrinter,
-  type ClosureProgramAnswer,
-  type ClosureProgramRunner,
-} from './ci-push-checks-closure-packages.ts';
-export {
-  PACKAGE_SYSTEM_LIBRARIES,
-  systemLibrariesFor,
-} from './ci-push-checks-closure-system-libraries.ts';
-export {
   buildDependencyFolders,
   buildTaskNameOf,
   hasBuildTask,

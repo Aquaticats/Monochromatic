@@ -5,9 +5,10 @@ description: >
   of the `cargo:monochromatic-git-policy-cli` tool, of the `cargo:monochromatic-lint` tool, of the `caddy` tool and of the
   `uv` tool in the lock (a GitHub release, never crates.io) and are checked against the SHA-256 recorded there. `file-enforcer` and
   `cargo-shadow` come from the release of the version the lock names for `cargo:monochromatic-file-enforcer-cli` and
-  `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest` has no
-  archive in its own row: the step installs it with the locked `cargo-binstall` (installed from that row's archive and
-  SHA-256) at the version the lock records, and switches off the strategies that would build it from source. `pagefind`
+  `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest`, `cargo-dylint`
+  and `dylint-link` have no archive in their own rows: the step installs them with the locked `cargo-binstall` (installed
+  from that row's archive and SHA-256) at the version the lock records, and switches off the strategies that would build
+  them from source. `pagefind`
   and `agent-browser` are npm packages whose rows hold a version and no archive: the step installs each one with
   `npm install --global --prefix <its own folder>` at the version the lock records, and runs whatever else the tool
   needs to be usable (for `agent-browser`, the browser it drives). The work is

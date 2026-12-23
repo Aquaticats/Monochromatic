@@ -1957,6 +1957,42 @@ the recorded red list,
 and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.
 
+### The closure rule check
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-23 that gave `rust/avoidable-closure` a job of its own,
+citing the owner's answer in `doc/decision/owner-answers-of-2026-12-23-on-the-repository-linter.md`,
+no review by another vendor has read it.
+
+The quick job's lint step keeps skipping the closure rule because `cargo-dylint` is not installed there.
+The `closure-rust` job beside it checks the Rust packages a push changed,
+installing the pinned Rust toolchain with `rustc-dev`,
+the locked `cargo-dylint` and `dylint-link`,
+and the Ubuntu packages the selected package folders need before any package runs.
+`src/ci-push-checks-closure-system-libraries.ts` holds that map as `PACKAGE_SYSTEM_LIBRARIES`,
+and `systemLibrariesFor` reads it as an argument so the branch that writes the full map joins it in one place.
+
+`src/ci-push-checks-closure-package-selection.ts` selects the changed Rust packages,
+every package whose check reads a changed package or shared input,
+and the packages that were red at the last run that looked at them;
+`src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
+and the plan writes the package list and shard matrix into the quick job's outputs.
+`src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
+fetches each package's locked Cargo dependencies,
+then checks the package with `closure-lint.config.jsonc`,
+which selects only `rust/avoidable-closure` at error severity.
+
+`src/ci-push-checks-closure-packages.ts` turns the job red for any error finding,
+any package whose linter output says the rule skipped it or could not run,
+and any status other than 0,
+even when the linter ended with 0.
+A package that cannot fetch its Cargo dependencies is red without running the linter.
+The red packages are written into the record step's state token so the next push checks them again;
+`src/ci-push-checks-closure-rust.unit.test.ts` controls the plan's selection cases,
+the judgement cases,
+and the system-library mapping.
+
 ### The workflow permission check the lint step runs
 
 Status:

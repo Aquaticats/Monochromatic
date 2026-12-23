@@ -123,38 +123,77 @@ function isClosureRuleGapLine(line: string,): boolean {
  */
 export function closureRunProblemOf({ answer, }: { readonly answer: ClosureProgramAnswer; },): string {
   /**
-   The findings the linter printed, or an error saying why its output cannot be read.
+   The findings the linter printed, or why its output cannot be read.
    */
-  let findings: ReturnType<typeof findingsOf>;
-  try {
-    findings = findingsOf({ text: answer.stdout, },);
-  }
-  catch (error) {
-    if (error instanceof LintOutputError) return error.message;
-    throw error;
-  }
+  const read = findingsOrReason({ answer, },);
+  if (!read.present) return read.reason;
   /**
    Every error finding the linter printed.
    */
-  const errorFindings = findings.filter(function isError(finding,) {
-    return finding.severity === ERROR_SEVERITY;
-  },);
+  const errorFindings = read.findings
+    .filter(function isError(finding,) {
+      return finding.severity === ERROR_SEVERITY;
+    },);
   if (errorFindings.length > 0) {
     /**
      The first error finding, as code and file.
      */
-    const first = errorFindings[0];
+    const [first,] = errorFindings;
     return `the linter printed ${String(errorFindings.length,)} error finding(s), first ${first?.code ?? ''} at ${first?.filename ?? ''}`;
   }
-  for (const finding of findings) {
+  for (const finding of read.findings) {
     if (isClosureRuleGapLine(finding.message,)) return `the closure rule reported a gap: ${finding.message}`;
   }
-  for (const line of answer.stderr.split('\n',)) {
+  for (const line of answer.stderr
+    .split('\n',)) {
     if (!isClosureRuleGapLine(line,)) continue;
     return `the closure rule reported a gap: ${line.trim()}`;
   }
   if (answer.status !== 0) return `the linter ended with status ${String(answer.status,)}`;
   return '';
+}
+
+/**
+ What reading a linter run's findings answered.
+ */
+type ClosureFindingsRead =
+  | {
+    readonly present: true;
+    readonly findings: ReturnType<typeof findingsOf>;
+  }
+    | {
+      readonly present: false;
+      readonly reason: string;
+    };
+
+/**
+ Reads the linter's findings, or answers why its output cannot be read.
+
+ @param answer - what the linter printed
+
+ @returns the findings, or the unreadable-output reason
+
+ @example
+ ```ts
+ const read = findingsOrReason({ answer });
+ ```
+ */
+function findingsOrReason({ answer, }: { readonly answer: ClosureProgramAnswer; },): ClosureFindingsRead {
+  try {
+    return {
+      present: true,
+      findings: findingsOf({ text: answer.stdout, },),
+    };
+  }
+  catch (error) {
+    if (error instanceof LintOutputError) {
+      return {
+        present: false,
+        reason: error.message,
+      };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -180,10 +219,12 @@ function sayLinterOutput({
   readonly print: ClosureCheckPrinter;
   readonly printError: ClosureCheckPrinter;
 },): void {
-  for (const line of answer.stdout.split('\n',)) {
+  for (const line of answer.stdout
+    .split('\n',)) {
     if (line !== '') print(line,);
   }
-  for (const line of answer.stderr.split('\n',)) {
+  for (const line of answer.stderr
+    .split('\n',)) {
     if (line !== '') printError(line,);
   }
 }

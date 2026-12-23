@@ -555,10 +555,15 @@ export async function decideRun({
    */
   const cargoFolders = new Set(manifests
     .filter(function isCargoManifest(manifest,) {
-      return manifest.path.endsWith('/Cargo.toml',);
+      return manifest.path
+        .endsWith('/Cargo.toml',);
     },)
     .map(function folderOf(manifest,) {
-      return manifest.path.slice(0, -'/Cargo.toml'.length,);
+      return manifest.path
+        .slice(
+        0,
+        -'/Cargo.toml'.length,
+        );
     },),);
   /**
    Every check's answer for this run.

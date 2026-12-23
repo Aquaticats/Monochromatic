@@ -17,10 +17,8 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import {
-  CLOSURE_RUST_CHECK_ID,
-  decideClosureRustCheck,
-} from './ci-push-checks-closure-package-selection.ts';
+import { decideClosureRustCheck, } from './ci-push-checks-closure-check-decision.ts';
+import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { closureShardMatrixOf, } from './ci-push-checks-closure-shards.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
