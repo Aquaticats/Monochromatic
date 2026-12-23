@@ -82,6 +82,16 @@ const MAXIMUM_MIRROR_ATTEMPTS = 2;
  */
 const MIRRORS_WRITE_BOUND_MILLISECONDS = 30_000;
 
+/**
+ How long an APT command may go on after it was asked to end at its bound, before it is killed.
+ */
+const APT_KILL_AFTER_SECONDS = 10;
+
+/**
+ How much longer than APT's own bound and its last grace the whole `sudo` command may take before the step gives up on it.
+ */
+const SUDO_MARGIN_MILLISECONDS = 30_000;
+
 //endregion The bound and the files the step reads
 
 //region The plan and its messages
@@ -383,6 +393,12 @@ async function runBoundedAptCommand({
    The mirror index this command starts with.
    */
   const { index: startingIndex, } = progress;
+  /**
+   When the step gives up on a `sudo` that does not come back: after APT's own bound, its last grace and the margin.
+   */
+  const sudoBoundMilliseconds = plan.boundMilliseconds
+    + (APT_KILL_AFTER_SECONDS * MILLISECONDS_PER_SECOND)
+    + SUDO_MARGIN_MILLISECONDS;
   /* oxlint-disable eslint/no-await-in-loop -- one mirror is tried to its bound before the next, because the mirror list is rewritten between attempts. */
   for (let index = startingIndex; index < attemptLimit; index += 1) {
     /**
@@ -391,18 +407,36 @@ async function runBoundedAptCommand({
     const current = mirrors[index];
     if ((current !== undefined) && (!tried.includes(current.url,))) tried.push(current.url,);
     /**
+     When this apt-get run started.
+     */
+    const startedAt = performance.now();
+    // The bound stands behind `sudo`, because only root may end what `sudo` started: a signal this step sends ends
+    // `sudo` and leaves apt-get running with its lock on /var/cache/apt/archives, and the next attempt then fails on it.
+    /**
      What this apt-get run left.
      */
     const result = await runBoundedProgram({
       file: 'sudo',
       args: [
+        'timeout',
+        `--kill-after=${String(APT_KILL_AFTER_SECONDS,)}s`,
+        `${String(plan.boundMilliseconds / MILLISECONDS_PER_SECOND,)}s`,
         'apt-get',
         ...args,
       ],
       cwd: process.cwd(),
-      boundMilliseconds: plan.boundMilliseconds,
+      boundMilliseconds: sudoBoundMilliseconds,
     },);
-    if (!result.timedOut) {
+    /**
+     Whether apt-get did all it was asked to.
+     */
+    const succeeded = (result.kind === 'exited') && (result.status === 0);
+    /**
+     Whether the bound ended the run: `timeout` counts from after its own start, so a run it ended took at least the bound.
+     */
+    const reachedBound = result.timedOut
+      || ((!succeeded) && ((performance.now() - startedAt) >= plan.boundMilliseconds));
+    if (!reachedBound) {
       if ((result.kind !== 'exited') || (result.status !== 0)) {
         failWith({
           message: aptFailureMessageOf({
