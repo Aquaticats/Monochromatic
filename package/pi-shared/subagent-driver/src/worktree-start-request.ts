@@ -1,9 +1,9 @@
 /**
  The typed inputs of one worktree start: the run's settings, the placement chosen beforehand when a caller already counted the
- pools, the session file the caller found, and the launcher a wake starts again.
+ pools, the session file the caller found, and the wake count a resumed launch carries.
 
  Each input has one meaning, so a caller that chose where the run goes never has its choice counted or decided a second time, and a
- wake started by a gate-started run runs the launcher and not the gate.
+ wake starts the same sequence with a typed request instead of rebuilding the launcher's words.
 
  @module
  */
@@ -73,8 +73,33 @@ export type WorktreeStartOptions = Omit<WorktreeLauncherOptions, 'session'>;
 export type WorktreePlacedStartOptions = Omit<WorktreeStartOptions, 'provider' | 'model' | 'wallSeconds' | 'noEnforceTaskTimeLimit' | 'namedByTheCommandLine'>;
 
 /**
+ The settings a wake repeats: this run's settings without its prompt and run folder number, which the wake replaces.
+ */
+export type WorktreeWakeOptions = Omit<WorktreePlacedStartOptions, 'promptFile' | 'runNumber'>;
+
+/**
+ The typed start a wake repeats: the run's settings, the placement it was given, and the shared start sequence that starts it again.
+ */
+export type WorktreeWakeStart = {
+  /**
+   The run's settings without its prompt and run number, which the wake supplies its own.
+   */
+  readonly options: WorktreeWakeOptions;
+
+  /**
+   The placement this run took, so the resumed run keeps its provider, model, wall clock and task-time-limit exception.
+   */
+  readonly placement: WorktreeStartPlacement;
+
+  /**
+   The shared start sequence the wake calls with the typed request.
+   */
+  readonly start: (request: WorktreeStartRequest,) => Promise<WorktreeStartResult>;
+};
+
+/**
  What one start in a worktree was asked for: the run's typed settings, the session file it resumes, the placement when one was
- chosen beforehand, and the launcher a wake starts again.
+ chosen beforehand, and the count of wakes a resumed launch carries.
  */
 export type WorktreeStartRequest =
   | {
@@ -94,9 +119,14 @@ export type WorktreeStartRequest =
     readonly placement?: undefined;
 
     /**
-     The launcher a wake starts again.
+     How many times this run's name was woken before this launch, when a wake started it.
      */
-    readonly launcher: WorktreeLauncherProgram;
+    readonly wakesSoFar?: number;
+
+    /**
+     The launcher a wake starts again, when a caller still carries the program its command line named.
+     */
+    readonly launcher?: WorktreeLauncherProgram;
   }
     | {
     /**
@@ -115,9 +145,14 @@ export type WorktreeStartRequest =
       readonly placement: WorktreeStartPlacement;
 
     /**
-     The launcher a wake starts again.
+     How many times this run's name was woken before this launch, when a wake started it.
      */
-      readonly launcher: WorktreeLauncherProgram;
+      readonly wakesSoFar?: number;
+
+    /**
+     The launcher a wake starts again, when a caller still carries the program its command line named.
+     */
+      readonly launcher?: WorktreeLauncherProgram;
     };
 
 /**

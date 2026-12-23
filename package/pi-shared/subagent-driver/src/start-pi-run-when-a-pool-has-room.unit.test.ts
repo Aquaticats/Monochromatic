@@ -13,6 +13,7 @@ import {
   readdir,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
@@ -72,6 +73,12 @@ const execFileAsync = promisifyExecFile(execFile,);
  The pool gate's entry, run from source so the test exercises the same file the task runs.
  */
 const GATE = new URL('start-pi-run-when-a-pool-has-room.ts', import.meta.url,).pathname;
+
+/**
+ The worktree launcher's entry, run from source so a test compares a run started through the gate with one started through the
+ launcher itself.
+ */
+const LAUNCHER = new URL('start-pi-run-in-a-worktree.ts', import.meta.url,).pathname;
 
 /**
  Bytes of a stand-in's record that reach the log in its first append here, read from the two appends the launcher's unit command
@@ -134,6 +141,31 @@ const THE_BOUND_THIS_FILE_GIVES = 60_000;
  The stand-in key the gate reads with, which no real account holds and which nothing may print.
  */
 const A_STAND_IN_KEY = 'sk-stand-in-of-this-test-do-not-print';
+
+/**
+ The run name both the gate-started and launcher-started runs of the wake test use.
+ */
+const WAKE_TEST_RUN_NAME = 'copy-route';
+
+/**
+ The session file name the fixture's summary names, relative to the fixture folder.
+ */
+const WAKE_TEST_SESSION_FILE_NAME = 'a-session.jsonl';
+
+/**
+ The process number the fixture's own-work process carries.
+ */
+const WAKE_TEST_OWN_WORK_PID = '9001';
+
+/**
+ The boot clock the fixture's process folder reads as now, in seconds.
+ */
+const WAKE_TEST_BOOT_CLOCK = 1_000;
+
+/**
+ Seconds the wake waits for the run's own work before it resumes, short enough to run beside the other cases.
+ */
+const WAKE_TEST_GRACE_SECONDS = 2;
 
 /**
  Room on the build volume of a test that lets a run start, which is above the floor.
@@ -656,63 +688,92 @@ function runAStandIn({
 }
 
 /**
- Runs the pool gate.
+ The environment one fixture command runs with, so the gate and the launcher read the same stand-ins and answers.
 
- @param folder - the folder whose programs and runs the gate uses
+ @param request - the fixture folder, the limits a test sets and the extra variables a case adds
 
- @param words - the gate's own words
+ @returns the environment
 
- @param poolLimits - the limits the gate is told to use, when a test sets one
+ @example
+ ```ts
+ const environment = fixtureEnvironmentOf({ folder, });
+ ```
+ */
+function fixtureEnvironmentOf({
+  folder,
+  poolLimits,
+  environment = {},
+}: {
+  readonly folder: BareFolder;
+  readonly poolLimits?: string;
+  readonly environment?: Readonly<Record<string, string>>;
+},): Record<string, string> {
+  /**
+   The programs the command may run, then the node that runs it.
+   */
+  const path = programsPathOf({ folder, },);
+  return {
+    PATH: path,
+    HOME: folder.path,
+    FAKE_LOG: folder.log,
+    FAKE_CHECKOUT: folder.path,
+    FAKE_PATH: path,
+    FAKE_UNITS: '',
+    FAKE_EXEC_START: '',
+    PI_RUNS_PROCESS_FOLDER: folder.processes,
+    PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
+    [FLEX_FLOOR_ENDPOINT_VARIABLE]: folder.endpoint,
+    // The read's bound is widened for this file, which checks the wiring of a start: a scheduler stall of a loaded machine is
+    // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
+    [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
+    [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
+    ...(poolLimits === undefined ? {} : { [POOL_LIMITS_VARIABLE]: poolLimits, }),
+    ...environment,
+  };
+}
+
+/**
+ Runs one command as a program in a fixture folder.
+
+ @param request - the program, the folder, its words, the limits a test sets and extra variables
 
  @returns the status and both streams
 
  @example
  ```ts
- const ran = await runTheGate({ folder, words: ['--counts-only',], });
+ const ran = await runInFixture({ command: GATE, folder, words: ['--counts-only',], });
  ```
  */
-async function runTheGate({
+async function runInFixture({
+  command,
   folder,
   words,
   poolLimits,
+  environment,
 }: {
+  readonly command: string;
   readonly folder: BareFolder;
   readonly words: readonly string[];
   readonly poolLimits?: string;
+  readonly environment?: Readonly<Record<string, string>>;
 }): Promise<{
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string;
 }> {
-  /**
-   The programs the gate may run, then the node that runs it.
-   */
-  const path = programsPathOf({ folder, },);
   try {
     /**
-     What the gate printed.
+     What the command printed.
      */
     const done = await execFileAsync(process.execPath, [
-      GATE,
+      command,
       ...words,
     ], {
-      env: {
-        PATH: path,
-        HOME: folder.path,
-        FAKE_LOG: folder.log,
-        FAKE_CHECKOUT: folder.path,
-        FAKE_PATH: path,
-        FAKE_UNITS: '',
-        FAKE_EXEC_START: '',
-        PI_RUNS_PROCESS_FOLDER: folder.processes,
-        PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
-        [FLEX_FLOOR_ENDPOINT_VARIABLE]: folder.endpoint,
-        // The read's bound is widened for this file, which checks the wiring of a start: a scheduler stall of a loaded machine is
-        // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
-        [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
-        [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
-        ...(poolLimits === undefined ? {} : { [POOL_LIMITS_VARIABLE]: poolLimits, }),
-      },
+      env: fixtureEnvironmentOf({
+        folder,
+        ...(poolLimits === undefined ? {} : { poolLimits, }),
+        ...(environment === undefined ? {} : { environment, }),
+      },),
       encoding: 'utf8',
       timeout: 60_000,
     },);
@@ -737,6 +798,78 @@ async function runTheGate({
       stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
     };
   }
+}
+
+/**
+ Runs the pool gate.
+
+ @param request - the folder whose programs and runs the gate uses, the gate's own words, its limits and extra variables
+
+ @returns the status and both streams
+
+ @example
+ ```ts
+ const ran = await runTheGate({ folder, words: ['--counts-only',], });
+ ```
+ */
+async function runTheGate({
+  folder,
+  words,
+  poolLimits,
+  environment,
+}: {
+  readonly folder: BareFolder;
+  readonly words: readonly string[];
+  readonly poolLimits?: string;
+  readonly environment?: Readonly<Record<string, string>>;
+}): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  return await runInFixture({
+    command: GATE,
+    folder,
+    words,
+    ...(poolLimits === undefined ? {} : { poolLimits, }),
+    ...(environment === undefined ? {} : { environment, }),
+  },);
+}
+
+/**
+ Runs the worktree launcher.
+
+ @param request - the folder whose programs and runs the launcher uses, its words, its limits and extra variables
+
+ @returns the status and both streams
+
+ @example
+ ```ts
+ const ran = await runTheLauncher({ folder, words: ['--name=a',], });
+ ```
+ */
+async function runTheLauncher({
+  folder,
+  words,
+  poolLimits,
+  environment,
+}: {
+  readonly folder: BareFolder;
+  readonly words: readonly string[];
+  readonly poolLimits?: string;
+  readonly environment?: Readonly<Record<string, string>>;
+}): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  return await runInFixture({
+    command: LAUNCHER,
+    folder,
+    words,
+    ...(poolLimits === undefined ? {} : { poolLimits, }),
+    ...(environment === undefined ? {} : { environment, }),
+  },);
 }
 
 /**
@@ -823,6 +956,200 @@ function recordsAskedOf({
     }
   }
   return asked;
+}
+
+/**
+ Writes the stand-ins and the session file a gate-started or launcher-started run needs to wake: the unit records its words and
+ writes a summary whose session names an ordinary file, and the process folder holds one process the run left working.
+
+ @param folder - the fixture folder
+
+ @example
+ ```ts
+ await writeWakeStandIns({ folder });
+ ```
+ */
+async function writeWakeStandIns({ folder, }: { readonly folder: BareFolder },): Promise<void> {
+  await writeStandIns({
+    folder: folder.bins,
+    units: '',
+    execStart: '',
+  },);
+  /**
+   The session file the summary names, which a resumed run continues.
+   */
+  const sessionFile = join(
+    folder.path,
+    WAKE_TEST_SESSION_FILE_NAME,
+  );
+  await writeFile(
+    sessionFile,
+    `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,
+  );
+  /**
+   The summary every unit write leaves, which names the session file.
+   */
+  const summary = JSON.stringify({ endReason: 'idle', sessionStats: { sessionFile, }, },);
+  await writeProgram({
+    folder: folder.bins,
+    name: 'systemd-run',
+    body: [
+      'case "$*" in',
+      '  *-manager-check*) exit 0 ;;',
+      'esac',
+      'runFolder=""',
+      'for word in "$@"; do',
+      '  case "$word" in',
+      '    --run-folder=*) runFolder="${word#--run-folder=}" ;;',
+      '  esac',
+      'done',
+      `printf '%s\\n' '${summary}' > "$runFolder/summary.json"`,
+      `printf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"`,
+      'exit 0',
+    ].join('\n',),
+  },);
+}
+
+/**
+ Clears the runs, processes and worktree of the previous run, so the next start claims the same folders and sees the same own
+ work.
+
+ @param folder - the fixture folder
+
+ @example
+ ```ts
+ await resetWakeFixture({ folder });
+ ```
+ */
+async function resetWakeFixture({ folder, }: { readonly folder: BareFolder },): Promise<void> {
+  await rm(
+    folder.runs,
+    { recursive: true, force: true, },
+  );
+  await mkdir(folder.runs, { recursive: true, },);
+  await rm(
+    folder.processes,
+    { recursive: true, force: true, },
+  );
+  await mkdir(folder.processes, { recursive: true, },);
+  await rm(
+    join(
+      folder.path,
+      '.claude',
+    ),
+    { recursive: true, force: true, },
+  );
+  await writeFile(folder.log, '',);
+  await writeFile(
+    join(
+      folder.processes,
+      'uptime',
+    ),
+    `${String(WAKE_TEST_BOOT_CLOCK,)}.00 4000.00\n`,
+  );
+  /**
+   The folder of the run's own process.
+   */
+  const processFolder = join(
+    folder.processes,
+    WAKE_TEST_OWN_WORK_PID,
+  );
+  await mkdir(processFolder, { recursive: true, },);
+  await writeFile(join(processFolder, 'comm',), 'bash\n',);
+  await symlink(
+    join(
+      folder.runs,
+      `${WAKE_TEST_RUN_NAME}-1`,
+    ),
+    join(processFolder, 'cwd',),
+  );
+  await writeFile(
+    join(processFolder, 'stat',),
+    `9001 (${WAKE_TEST_RUN_NAME}) S 1 9001 9001 0 -1 4194560 100 0 0 0 1 0 0 0 20 0 1 0 ${String(
+      WAKE_TEST_BOOT_CLOCK * 100,
+    )} 20000 1000 18446744073709551615\n`,
+  );
+  await writeFile(
+    join(processFolder, 'cgroup',),
+    `0::/user.slice/user-1000.slice/user@1000.service/app.slice/agent-work.slice/pi-${WAKE_TEST_RUN_NAME}.service\n`,
+  );
+  await writeFile(
+    join(processFolder, 'cmdline',),
+    'node\0--input-type=commonjs\0-e\0setInterval(() => {}, 1000)\0',
+  );
+}
+
+/**
+ Starts a run through the gate or the launcher, lets it wake, and answers the unit words of its second start.
+
+ @param request - the fixture folder and which command starts the run
+
+ @returns the words the second start's unit was given
+
+ @example
+ ```ts
+ const words = await secondStartUnitWords({ folder, via: 'gate' });
+ ```
+ */
+async function secondStartUnitWords({
+  folder,
+  via,
+}: {
+  readonly folder: BareFolder;
+  readonly via: 'gate' | 'launcher';
+},): Promise<string> {
+  await resetWakeFixture({ folder, },);
+  /**
+   The words both commands are given, on the virtual writer so a pool factor stretches the wall above the task time limit.
+   */
+  const words = [
+    `--name=${WAKE_TEST_RUN_NAME}`,
+    `--runs-folder=${folder.runs}`,
+    '--branch=feat/copy-route',
+    `--prompt=${join(
+      folder.path,
+      'prompt.md',
+    )}`,
+    '--cpu-percent=800',
+    '--memory=1G',
+    '--tasks=100',
+    '--wall=3000',
+    '--turn-cap=10',
+    `--checkout-folder=${folder.path}`,
+    `--provider=${VIRTUAL_WRITER.provider}`,
+    `--model=${VIRTUAL_WRITER.model}`,
+  ];
+  await writeFile(
+    join(
+      folder.path,
+      'prompt.md',
+    ),
+    'Answer with one line.\n',
+  );
+  /**
+   What the command answered.
+   */
+  const ran = (via === 'gate')
+    ? await runTheGate({
+      folder,
+      words,
+      environment: { PI_RUNS_OWN_WORK_GRACE_SECONDS: String(WAKE_TEST_GRACE_SECONDS,), },
+    },)
+    : await runTheLauncher({
+      folder,
+      words,
+      environment: { PI_RUNS_OWN_WORK_GRACE_SECONDS: String(WAKE_TEST_GRACE_SECONDS,), },
+    },);
+  expect(ran.status,).toBe(0,);
+  /**
+   The unit commands the fixture's manager was asked for, first start and second start.
+   */
+  const units = (await programsAsked(folder,)).filter(function isTheRunUnit(line,) {
+    return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',)
+      && line.includes(`--unit=pi-${WAKE_TEST_RUN_NAME}.service`,);
+  },);
+  expect(units,).toHaveLength(2,);
+  return units.at(-1) ?? '';
 }
 
 await describe({
@@ -1115,6 +1442,46 @@ await describe({
           wallSeconds: 3_000,
           poolLimits,
         },).join(' ',),);
+      },
+    },),
+    it({
+      name: 'wakes a run it started with the same second start words as a run started through the launcher, keeping its placement, session and time-limit exception',
+      timeout: 120_000,
+      fn: async () => {
+        await using gateFolder = await makeBareFolder();
+        await writeWakeStandIns({ folder: gateFolder, },);
+        await using launcherFolder = await makeBareFolder();
+        await writeWakeStandIns({ folder: launcherFolder, },);
+        /**
+         The unit words of the second start each command made.
+         */
+        const fromTheGate = await secondStartUnitWords({
+          folder: gateFolder,
+          via: 'gate',
+        },);
+        /**
+         The unit words of the second start of a run started through the launcher itself.
+         */
+        const fromTheLauncher = await secondStartUnitWords({
+          folder: launcherFolder,
+          via: 'launcher',
+        },);
+        /**
+         The second start words with each fixture's own folder replaced, so the two starts are compared as the same words.
+         */
+        const normalizedGate = fromTheGate.replaceAll(gateFolder.path, '<fixture>',);
+        const normalizedLauncher = fromTheLauncher.replaceAll(launcherFolder.path, '<fixture>',);
+        expect(normalizedGate,).toBe(normalizedLauncher,);
+        expect(fromTheGate,).toContain(`--provider=${VIRTUAL_WRITER.provider}`,);
+        expect(fromTheGate,).toContain(`--model=${VIRTUAL_WRITER.model}`,);
+        expect(fromTheGate,).toContain(`--session=${join(
+          gateFolder.path,
+          WAKE_TEST_SESSION_FILE_NAME,
+        )}`,);
+        expect(fromTheGate,).toContain('--wall=6000',);
+        expect(fromTheGate,).toContain(TASK_TIME_LIMIT_NOT_ENFORCED_WORD,);
+        expect(fromTheGate,).toContain('--run-folder=',);
+        expect(fromTheGate,).toContain(`${WAKE_TEST_RUN_NAME}-2`,);
       },
     },),
     it({

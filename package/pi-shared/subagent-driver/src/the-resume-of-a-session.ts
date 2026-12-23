@@ -1,6 +1,6 @@
 /**
  The step that resumes one run's session after its turn ended: the session file its summary names, the note the agent reads, the
- record of the processes that wake named, and the launcher it starts again.
+ record of the processes that wake named, and the typed request that starts the shared start sequence again.
 
  It stands in a file of its own because the step after a unit ended had outgrown the lines a file is allowed, and because a resume is
  the one thing here that spends a whole session of the owner's own: it reads best on its own page.
@@ -15,10 +15,6 @@ import type {
   OwnWorkProcess,
 } from './own-work-of-a-run.ts';
 import {
-  runCommandShowingItsOutput,
-  type ShownCommandEnding,
-} from './run-command.ts';
-import {
   SessionFileUnreadableError,
   sessionFileOfRun,
 } from './session-file-of-a-run.ts';
@@ -28,19 +24,17 @@ import {
   wakePromptOf,
   wokenAboutRecordOf,
 } from './the-words-of-a-wake.ts';
-import {
-  type WakeResumeAnswer,
-  wakeResumeWordsOf,
-} from './wake-a-run-whose-work-outlives-its-turn.ts';
+import type {
+  WorktreeStartRequest,
+  WorktreeWakeStart,
+} from './worktree-start-request.ts';
+import type { WakeResumeAnswer, } from './wake-a-run-whose-work-outlives-its-turn.ts';
 
 /**
- Writes the note a resumed agent reads, the record of the processes that wake named, and starts the launcher that carries them.
+ Writes the note a resumed agent reads, the record of the processes that wake named, and starts the shared start sequence with the
+ typed request that repeats this run.
 
- @param commandLine - the launcher's own words, which a resumed run is started with again
-
- @param launcherEntry - the launcher's entry, which the resumed run is started by
-
- @param environment - the environment the resumed launcher gets
+ @param wake - the run's typed settings, its placement and the shared start sequence the wake calls
 
  @param runFolder - this run's own folder, where the note and its record are written
 
@@ -58,13 +52,11 @@ import {
 
  @example
  ```ts
- const answer = await resumeTheSession({ commandLine: [], launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts', environment: process.env, runFolder: '/runs/a-1', runsFolder: '/runs', wakesSoFar: 0, stillWorking: [], waitedSeconds: 300, runStartedSecondsAfterBoot: 1_000, },);
+ const answer = await resumeTheSession({ wake, runFolder: '/runs/a-1', runsFolder: '/runs', wakesSoFar: 0, stillWorking: [], waitedSeconds: 300, runStartedSecondsAfterBoot: 1_000, },);
  ```
  */
 export async function resumeTheSession({
-  commandLine,
-  launcherEntry,
-  environment,
+  wake,
   runFolder,
   runsFolder,
   wakesSoFar,
@@ -72,9 +64,7 @@ export async function resumeTheSession({
   waitedSeconds,
   runStartedSecondsAfterBoot,
 }: {
-  readonly commandLine: readonly string[];
-  readonly launcherEntry: string;
-  readonly environment: NodeJS.ProcessEnv;
+  readonly wake: WorktreeWakeStart;
   readonly runFolder: string;
   readonly runsFolder: string;
   readonly wakesSoFar: number;
@@ -122,27 +112,40 @@ export async function resumeTheSession({
       { encoding: 'utf8', },
     );
     /**
-     What the resumed launch answered.
+     The typed request the shared start sequence is called with: this run's settings, its placement, the note as its prompt, the
+     summary's session file and the next wake count, with no run number so the resumed run takes a folder of its own.
      */
-    const resumed: ShownCommandEnding = await runCommandShowingItsOutput({
-      command: process.execPath,
-      words: [
-        launcherEntry,
-        ...wakeResumeWordsOf({
-          commandLine,
-          wakePrompt,
-          sessionFile,
-        },),
-      ],
-      environment: {
-        ...environment,
-        PI_RUN_WAKES: String(wakesSoFar + 1,),
+    const request: WorktreeStartRequest = {
+      options: {
+        ...wake.options,
+        promptFile: wakePrompt,
       },
-    },);
-    return {
-      resumed: true,
-      ...((resumed.status === undefined) ? {} : { status: resumed.status, }),
+      session: sessionFile,
+      placement: {
+        ...wake.placement,
+        lines: [],
+      },
+      wakesSoFar: wakesSoFar + 1,
     };
+    try {
+      /**
+       What the resumed launch answered.
+       */
+      const resumed = await wake.start(request,);
+      return {
+        resumed: true,
+        status: resumed.status,
+      };
+    }
+    catch (error) {
+      // A direct start that throws is the same answer a launched process that ended without a status gave, so the wake reports
+      // the status it ended with rather than taking the launcher down with it.
+      console.error(error,);
+      return {
+        resumed: true,
+        status: 1,
+      };
+    }
   }
   catch (error) {
     // A run whose summary names no session cannot be resumed; its worktree is kept because its work may still be there.

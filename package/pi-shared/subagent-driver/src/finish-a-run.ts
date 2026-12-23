@@ -44,12 +44,12 @@ import {
   removeWorktree,
   worktreeOutcomeOf,
 } from './worktree-of-a-run.ts';
+import type { WorktreeWakeStart, } from './worktree-start-request.ts';
 import {
   OWN_WORK_NAMED_IN_A_NOTE,
   type WakeOutcome,
   type WakeResumeAnswer,
   wakeIfItsOwnWorkOutlivesItsTurn,
-  wakeResumeWordsOf,
   workWaitMillisecondsOf,
 } from './wake-a-run-whose-work-outlives-its-turn.ts';
 import {
@@ -149,14 +149,9 @@ export type FinishRequest = {
   readonly processFolder: string;
 
   /**
-   The launcher's own words, which a resumed run is started with again.
+   The typed start a wake repeats, when this run leaves work of its own still running after its turn ended.
    */
-  readonly commandLine: readonly string[];
-
-  /**
-   The launcher's entry, which the resumed run is started by.
-   */
-  readonly launcherEntry: string;
+  readonly wake?: WorktreeWakeStart;
 
   /**
    How many times this run's name has been resumed after its turn ended.
@@ -164,7 +159,7 @@ export type FinishRequest = {
   readonly wakesSoFar: number;
 
   /**
-   The environment the resumed launcher gets.
+   The environment the resumed launch reads its wait bound from.
    */
   readonly environment: NodeJS.ProcessEnv;
 
@@ -283,7 +278,7 @@ async function ownWorkStillRunning({
 
  @example
  ```ts
- const finished = await finishTheRun({ runName: 'a', runFolder: '/runs/a-1', unitStatus: 0, unitEnded: true, agentScratchFolder: '~/temp/agent', wallSeconds: 600, readOnlyInMain: false, worktree: '/repo/.claude/worktrees/pi-a', checkoutFolder: '/repo', processFolder: '/proc', runsFolder: '/runs', commandLine: [], launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts', wakesSoFar: 0, environment: process.env, git, run, report: console.log, wait, now: Date.now, },);
+ const finished = await finishTheRun({ runName: 'a', runFolder: '/runs/a-1', unitStatus: 0, unitEnded: true, agentScratchFolder: '~/temp/agent', wallSeconds: 600, readOnlyInMain: false, worktree: '/repo/.claude/worktrees/pi-a', checkoutFolder: '/repo', processFolder: '/proc', runsFolder: '/runs', wakesSoFar: 0, environment: process.env, git, run, report: console.log, wait, now: Date.now, },);
  ```
  */
 export async function finishTheRun(finishing: FinishRequest,): Promise<FinishedRun> {
@@ -372,10 +367,11 @@ export async function finishTheRun(finishing: FinishRequest,): Promise<FinishedR
         stillWorking,
         waitedSeconds,
       },): Promise<WakeResumeAnswer> {
+        if (request.wake === undefined) {
+          throw new Error('a run whose work outlives its turn cannot be resumed without the typed settings of its wake',);
+        }
         return await resumeTheSession({
-          commandLine: request.commandLine,
-          launcherEntry: request.launcherEntry,
-          environment: request.environment,
+          wake: request.wake,
           runFolder: request.runFolder,
           runsFolder: request.runsFolder,
           wakesSoFar: request.wakesSoFar,
