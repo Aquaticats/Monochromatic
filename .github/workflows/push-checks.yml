@@ -604,9 +604,9 @@ jobs:
     if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
-# Shards are sized by the plan from the measured per-package times of the owner's decision of 2026-12-23: 43 seconds
-# for the driver and library once, 33 to 52 seconds for a small package, 267 seconds for package/git-policy/cli. A small
-# selection stays one shard.
+# Shards are sized by the plan from the measured per-package times of the job logs of run 51378725186 on 2026-12-23: 282
+# seconds for package/git-policy/cli.mutation, 231 for cli.container-tests and cli.e2e, 201 for cli, 187 for
+# file-manager/variant-qt, 133 for before-enter/cli, and 26 to 60 seconds for most; a selection of one shard stays one shard.
     strategy:
       fail-fast: false
       matrix:
@@ -625,12 +625,11 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-libraries.ts
       - name: Install the system libraries the selected Rust packages need
-# The names come through an environment variable the previous step wrote, never through a shell expression.
+# The names come through an environment variable the previous step wrote, never through a shell expression. The step
+# bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.closure-libraries.outputs.libraries }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config $LIBRARIES
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts
       - name: Install the pinned Rust toolchain and the component the closure rule reads
 # The rule's driver and library are built by rustc with `rustc-dev`, which the lock's rust row installs; the rustup
 # proxies this action puts first on PATH are the cargo the driver build needs

@@ -1008,21 +1008,16 @@ await describe({
              The step that installs the Ubuntu packages, which must read them through an environment variable.
              */
             const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
-              return step.lines.some(function namesApt(line: string,): boolean {
-                return line.includes('apt-get install',);
+              return step.lines.some(function namesInstall(line: string,): boolean {
+                return line.includes('ci-push-checks-closure-install.ts',);
               },);
             },);
             expect(install,).toBeDefined();
             const installText = (install?.lines ?? []).join('\n',);
             expect(installText,).toContain(`LIBRARIES: \${{ steps.closure-libraries.outputs.libraries }}`,);
-            expect(installText,).toContain('pkg-config $LIBRARIES',);
-            // The shell line holds no expression; the value reaches it only through the environment.
-            const installLines = install?.lines ?? [];
-            const runAt = installLines.findIndex(function isRun(line: string,): boolean {
-              return line.trim() === 'run: |';
-            },);
-            expect(runAt,).toBeGreaterThanOrEqual(0,);
-            expect(installLines.slice(runAt + 1,).join('\n',),).not.toContain('${{');
+            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts',);
+            // The command holds no expression; the value reaches the step only through the environment.
+            expect(install?.fields.get('run',) ?? '',).not.toContain('${{');
             /**
              The step that runs the closure rule check.
              */

@@ -1970,14 +1970,43 @@ The `closure-rust` job beside it checks the Rust packages a push changed,
 installing the pinned Rust toolchain with `rustc-dev`,
 the locked `cargo-dylint` and `dylint-link`,
 and the Ubuntu packages the selected package folders need before any package runs.
-`src/ci-push-checks-closure-system-libraries.ts` holds that map as `PACKAGE_SYSTEM_LIBRARIES`,
-and `systemLibrariesFor` reads it as an argument so the branch that writes the full map joins it in one place.
+`src/rust-closure-ubuntu-packages.ts` holds that map as `RUST_CLOSURE_UBUNTU_PACKAGES`,
+and `src/ci-push-checks-closure-system-libraries.ts` reads it through `systemLibrariesFor`.
+The install step is `src/ci-push-checks-closure-install.ts`,
+whose logic lives in `src/ci-push-checks-closure-libraries-install.ts`.
+It runs `apt-get update`,
+then `apt-get install --download-only` for `pkg-config` and the leg's libraries,
+then `apt-get install` from the archives already downloaded.
+The download is bounded at 300 seconds:
+run 51378725186 of 2026-12-23 measured the same 225 MB at 3 seconds,
+252 seconds at 891 kB/s and 1602 seconds at
+140 kB/s from the first mirror,
+which kept sending bytes so APT's own timeout never moved.
+When the bound is reached the step puts the second mirror of `/etc/apt/apt-mirrors.txt` first and retries,
+keeping the archives already downloaded in `/var/cache/apt/archives`;
+when the second mirror reaches the bound too,
+it ends red naming the packages,
+the bound and both mirrors.
+`src/ci-push-checks-closure-install.unit.test.ts` controls that step with a stand-in `sudo` and `apt-get`.
 
 `src/ci-push-checks-closure-package-selection.ts` selects the changed Rust packages,
 every package whose check reads a changed package or shared input,
 and the packages that were red at the last run that looked at them;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the quick job's outputs.
+`src/ci-push-checks-closure-shards.ts` sizes the shards from the package times measured in run 51378725186:
+282 seconds for `package/git-policy/cli.mutation`,
+231 for `package/git-policy/cli.container-tests` and
+`package/git-policy/cli.e2e`,
+201 for `package/git-policy/cli`,
+187 for `package/file-manager/variant-qt`,
+133 for `package/before-enter/cli`,
+and the small-package default of 60 seconds elsewhere.
+`src/ci-push-checks-closure-package-times.ts` holds the measured table.
+The assignment fills the longest package first onto the lightest part,
+so no part of the run 51378725186 selection is estimated more than a quarter above the mean
+and every selected package is in exactly one part;
+`src/ci-push-checks-closure-rust.unit.test.ts` controls that property.
 `src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
 fetches each package's locked Cargo dependencies,
 then runs `monochromatic-lint` over the package folder with the repository's own `monochromatic-lint.config.jsonc`,
