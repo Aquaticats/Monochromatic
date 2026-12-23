@@ -38,11 +38,14 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 
 /// Commands that write the index in every form.
-pub const ALWAYS_WRITING_COMMANDS: [&[u8]; 15] = [
+pub const ALWAYS_WRITING_COMMANDS: [&[u8]; 16] = [
     b"add",
     b"am",
     b"checkout",
     b"cherry-pick",
+    // `git history drop` writes the index and the files, and `fixup` reads what is staged. The other forms move
+    //  branches alone and wait here too, as a `rebase` that changes nothing does.
+    b"history",
     b"merge",
     b"mv",
     b"pull",

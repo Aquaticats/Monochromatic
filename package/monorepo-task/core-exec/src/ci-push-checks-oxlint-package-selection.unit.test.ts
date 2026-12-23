@@ -385,6 +385,7 @@ await describe({
               dayStart: '',
               checks: [oxlintCheck(),],
               graph: GRAPH,
+              cargoFolders: new Set<string>(),
               recordOf: function recordOf() {
                 return {
                   kind: 'found',

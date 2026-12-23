@@ -365,6 +365,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     toMatrixRows(desktopHosts(PLATFORMS,),),
   ],
   [
+    'needs.quick.outputs.check-closure-rust-matrix',
+    [{ shard: 1, shards: 1, },],
+  ],
+  [
     'needs.quick.outputs.check-oxlint-packages-matrix',
     [{ shard: 1, shards: 1, },],
   ],

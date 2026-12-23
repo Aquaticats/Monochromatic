@@ -216,4 +216,5 @@ and logs a `RESULT` line under the `PeakBench` tag with the per-minute series.
 Drive it with `am instrument` against the installed debug app and its test APK,
 granting `READ_MEDIA_AUDIO`,
 looping the variants with cooldowns and a `scaling_cur_freq` sampler.
-Keep the device awake with `svc power stayon true` so a ninety-minute matrix is not interrupted.
+Keep the device awake with `settings put global stay_on_while_plugged_in 15` so a ninety-minute matrix is not interrupted,
+and [write the earlier value back afterwards](../../../doc/troubleshooting/android-svc-power-stayon-false-turns-off-the-phones-own-stay-awake-setting.md).

@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+
+/**
+ The closure rule check of `.github/workflows/push-checks.yml`: the Rust packages the plan selected, each fetched and
+ checked with `rust/avoidable-closure` alone.
+
+ This entry reads the plan's `PACKAGES` list and the matrix's `SHARD` value, warms the Dylint driver the rule loads with
+ the same warm command `lint-monochromatic-lint.ts` runs, checks each package through
+ `ci-push-checks-closure-packages.ts`, writes the state token the record step carries, and turns the check's status into
+ the step's. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.
+
+ @example
+ ```bash
+ PACKAGES='package/wg/cli-quicker-exempt' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts
+ ```
+ */
+
+import { closureChangedPackages, } from './ci-push-checks-closure-packages.ts';
+import { encodeClosureRecordState, } from './ci-push-checks-closure-record-state.ts';
+import {
+  parseOxlintShard,
+  shardTokenOf,
+} from './ci-push-checks-oxlint-shards.ts';
+import {
+  CLOSURE_LIBRARY_PATH,
+  isProgramFile,
+  warmClosureDriver,
+} from './lint-monochromatic-lint-warm.ts';
+import {
+  appendToRunnerFile,
+  runProgram,
+  runStep,
+  sayOnStandardError,
+  StepExitError,
+} from './github-actions-step-support.ts';
+
+/**
+ The environment variable holding the plan's package list.
+ */
+const PACKAGES_VARIABLE = 'PACKAGES';
+
+/**
+ The environment variable holding the matrix leg's shard value.
+ */
+const SHARD_VARIABLE = 'SHARD';
+
+/**
+ The environment variable the record state is written into.
+ */
+const OUTPUT_VARIABLE = 'GITHUB_OUTPUT';
+
+/**
+ Warms the Dylint driver and returns the environment every child of the check reads.
+
+ @param cwd - the checkout root
+
+ @returns the environment with the lock's toolchain and the rustup proxies first on `PATH`
+
+ @example
+ ```ts
+ const environment = await warmedEnvironment(process.cwd());
+ ```
+ */
+async function warmedEnvironment(cwd: string,): Promise<NodeJS.ProcessEnv> {
+  /**
+   The warm run's answer, with the environment the linter and Cargo must use.
+   */
+  const warm = await warmClosureDriver({
+    cwd,
+    baseEnvironment: process.env,
+    holdsProgram: isProgramFile,
+    library: CLOSURE_LIBRARY_PATH,
+  },);
+  if (!warm.proxiesPresent) {
+    sayOnStandardError('::warning::No rustup proxy directory was found on PATH, so the closure rule may read the '
+      + 'repository shadows and skip every package for a missing rustc-dev',);
+  }
+  if (warm.status !== 0) {
+    sayOnStandardError(`::error::Warming the Dylint driver the closure rule loads ended with status ${String(warm.status,)}; no package could be checked`,);
+    throw new StepExitError(1,);
+  }
+  return warm.environment;
+}
+
+/**
+ Runs the closure rule check for this step.
+
+ @throws {@link StepExitError} With status 1 when the driver warm failed or any selected package is red
+
+ @example
+ ```ts
+ await runClosureCheck();
+ ```
+ */
+async function runClosureCheck(): Promise<void> {
+  /**
+   The checkout root.
+   */
+  const cwd = process.cwd();
+  /**
+   The plan's package list, the matrix shard and the runner output file.
+   */
+  const {
+    PACKAGES,
+    SHARD,
+    GITHUB_OUTPUT,
+  } = process.env;
+  /**
+   The shard this matrix leg checks, or the one only shard when the variable is unset.
+   */
+  const shard = parseOxlintShard({ text: SHARD ?? '', },);
+  /**
+   The record token that marks this shard's state.
+   */
+  const partToken = shardTokenOf({ shard, },);
+  /**
+   The environment every child of the check reads.
+   */
+  const environment = await warmedEnvironment(cwd,);
+  /**
+   The status the check ended with.
+   */
+  const status = await closureChangedPackages({
+    packages: PACKAGES ?? '',
+    cwd,
+    shard,
+    run: async function runInToolchain(request,) {
+      /**
+       What the program left, with the toolchain and proxy path the warm step settled.
+       */
+      const result = await runProgram({
+        ...request,
+        captureStdout: true,
+        captureStderr: true,
+        env: {
+          PATH: environment.PATH ?? '',
+          RUSTUP_TOOLCHAIN: environment.RUSTUP_TOOLCHAIN ?? '',
+        },
+      },);
+      return {
+        status: result.status,
+        stdout: result.stdout,
+        stderr: result.stderr,
+      };
+    },
+    onRecord: async function writeState({ redPackages, },): Promise<void> {
+      if ((GITHUB_OUTPUT === undefined) || (GITHUB_OUTPUT === '')) return;
+      await appendToRunnerFile({
+        variable: OUTPUT_VARIABLE,
+        text: `record-state=${encodeClosureRecordState(redPackages,)}${partToken === '' ? '' : ` ${partToken}`}\n`,
+      },);
+    },
+  },);
+  if (status !== 0) throw new StepExitError(status,);
+}
+
+await runStep(runClosureCheck,);

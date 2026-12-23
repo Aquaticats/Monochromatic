@@ -62,6 +62,8 @@ pub const CONCLUSION_STATE_FILES: &[&str] = &[
     "MERGE_AUTOSTASH",
     "MERGE_MSG",
     "MERGE_MODE",
+    // The names of the two sides a conflict shows, which Git 2.98 writes and native `git commit` removes.
+    "MERGE_LABELS",
     "SQUASH_MSG",
     "AUTO_MERGE",
     "CHERRY_PICK_HEAD",
@@ -80,6 +82,7 @@ pub const REMOVED_CONCLUSION_FILES: &[&str] = &[
     "AUTO_MERGE",
     "MERGE_AUTOSTASH",
     "MERGE_HEAD",
+    "MERGE_LABELS",
     "MERGE_MODE",
     "MERGE_MSG",
     "SQUASH_MSG",

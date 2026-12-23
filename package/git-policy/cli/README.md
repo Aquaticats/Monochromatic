@@ -9445,7 +9445,8 @@ on the blocking pool and never on the landing thread:
   `pull`,
   `checkout`,
   `switch`,
-  `rebase` or `reset` exits 0,
+  `rebase`,
+  `history` or `reset` exits 0,
   the client compares a digest of the rules text it would load before and after,
   and when it differs sends a one-way `warm` message to the service of that worktree that already runs.
   The client writes no unit,
@@ -9604,10 +9605,11 @@ a ref store the configuration or the environment moves away
 (`extensions.refStorage` other than exactly `files`,
 including a `files://` or `reftable://` payload,
 a `reftable` folder in the common directory or a linked worktree's,
-`GIT_REFERENCE_BACKEND` other than exactly `files`,
+`GIT_REF_STORAGE_FORMAT` or its older name `GIT_REFERENCE_BACKEND` other than exactly `files`,
 an unparseable or over-large configuration),
-an object store or replacement base the environment moves away
-(`GIT_OBJECT_DIRECTORY`,
+an object store or replacement base the configuration or the environment moves away
+(`extensions.objectStorage` other than exactly `files`,
+`GIT_OBJECT_DIRECTORY`,
 `GIT_ALTERNATE_OBJECT_DIRECTORIES`,
 `GIT_REPLACE_REF_BASE`),
 and configuration keys that can change the output.

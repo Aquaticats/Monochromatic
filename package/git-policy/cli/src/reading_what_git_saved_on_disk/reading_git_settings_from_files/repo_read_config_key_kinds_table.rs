@@ -31,6 +31,7 @@ pub(crate) const BOOLEAN_KEYS: &[&str] = &[
     "core.sparsecheckoutcone",
     "core.symlinks",
     "core.trustctime",
+    "core.usenanosec",
     "core.usereplacerefs",
     "core.warnambiguousrefs",
     "diff.autorefreshindex",

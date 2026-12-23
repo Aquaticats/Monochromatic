@@ -94,6 +94,43 @@ and the generated `BUILD` files embed that variable.
 `src/processor-allowance.unit.test.ts` covers the quota,
 fallback and malformed-file cases.
 
+## Preparing the closure check's package prerequisites
+
+`src/prepare-rust-closure-packages.ts` prepares the package folders whose closure check needs more than the Ubuntu
+packages in `RUST_CLOSURE_UBUNTU_PACKAGES`:
+
+```bash
+node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts package/ide/app package/terminal/app
+```
+
+It reads each folder's `monochromatic-lint.prerequisites.jsonc` and acts only on the kinds no Ubuntu package provides.
+`ide-runtime-artifacts` writes the placeholder runtime and crate-license artifacts that the IDE's `build.rs` embeds for
+`cargo check` on a GitHub Actions runner (`GITHUB_ACTIONS=true`) only;
+without that variable it writes nothing and ends red with a sentence naming the IDE's `runtime` and `notices` tasks,
+because `target/crate-licenses.json` is shared by debug and release builds.
+The placeholder files say so in their notices and never replace artifacts that are already present.
+`libghostty-offline-inputs` checks the Zig version `chromapm.lock.json` pins is on `PATH`
+(`repo-tools-setup` installs that archive on a GitHub runner and `chromapm` installs it on a developer machine),
+says how to install it when it is missing,
+runs `cargo fetch --locked` for the package,
+then runs the package's Ghostty offline-input fetch task.
+The fetch task reads `cargo metadata --locked --offline`,
+which exits 101 on an empty Cargo cache,
+so the fetch task
+runs after `cargo fetch --locked` instead of relying on a warm cache.
+A `rust-target` entry adds its target from the lock
+to the locked toolchain with `rustup target add --toolchain`.
+Every other folder gets no command and one line saying
+nothing was prepared for it.
+Each successful folder prints its preparation seconds;
+a failed command stops the program
+with that command's status.
+
+The test `src/prepare-rust-closure-packages.unit.test.ts` injects the command runner and environment,
+and uses a disposable checkout,
+showing
+the commands each folder receives and that a failed command ends the program red.
+
 ## Fetching locked Rust dependencies together
 
 `pants --no-pantsd run //:fetch.rust-dependencies` overlaps up to four directories on the same Cargo home.
@@ -1957,6 +1994,78 @@ the recorded red list,
 and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.
 
+### The closure rule check
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-23 that gave `rust/avoidable-closure` a job of its own,
+citing the owner's answer in `doc/decision/owner-answers-of-2026-12-23-on-the-repository-linter.md`,
+no review by another vendor has read it.
+
+The quick job's lint step keeps skipping the closure rule because `cargo-dylint` is not installed there.
+The `closure-rust` job beside it checks the Rust packages a push changed,
+installing the pinned Rust toolchain with `rustc-dev`,
+the locked `cargo-dylint` and `dylint-link`,
+and the Ubuntu packages the selected package folders need before any package runs.
+`src/rust-closure-ubuntu-packages.ts` holds that map as `RUST_CLOSURE_UBUNTU_PACKAGES`,
+and `src/ci-push-checks-closure-system-libraries.ts` reads it through `systemLibrariesFor`.
+The install step is `src/ci-push-checks-closure-install.ts`,
+whose logic lives in `src/ci-push-checks-closure-libraries-install.ts`.
+It runs `apt-get update`,
+then `apt-get install --download-only` for `pkg-config` and the leg's libraries,
+then `apt-get install` from the archives already downloaded.
+The download is bounded at 300 seconds:
+run 51378725186 of 2026-12-23 measured the same 225 MB at 3 seconds,
+at 252 seconds when it arrived at 891 kB/s,
+and at 1602 seconds when it arrived at 140 kB/s from the first mirror,
+which kept sending bytes so APT's own timeout never moved.
+When the bound is reached the step puts the second mirror of `/etc/apt/apt-mirrors.txt` first and retries,
+keeping the archives already downloaded in `/var/cache/apt/archives`;
+when the second mirror reaches the bound too,
+it ends red naming the packages,
+the bound and both mirrors.
+`src/ci-push-checks-closure-install.unit.test.ts` controls that step with a stand-in `sudo` and `apt-get`.
+
+`src/ci-push-checks-closure-package-selection.ts` selects the changed Rust packages,
+every package whose check reads a changed package or shared input,
+and the packages that were red at the last run that looked at them;
+`src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
+and the plan writes the package list and shard matrix into the quick job's outputs.
+`src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
+which `src/ci-push-checks-closure-package-times.ts` holds with the run it comes from.
+The assignment fills the longest package first onto the lightest part,
+so no part of the whole selection is estimated more than a quarter above the mean
+and every selected package is in exactly one part;
+`src/ci-push-checks-closure-rust.unit.test.ts` controls that property.
+`src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
+fetches each package's locked Cargo dependencies,
+then runs `monochromatic-lint` over the package folder with the repository's own `monochromatic-lint.config.jsonc`,
+which gives each finding the severity that configuration selects for its file.
+
+`src/ci-push-checks-closure-packages.ts` reads from that output only findings of `rust/avoidable-closure` and runs that
+cannot be trusted:
+a closure finding at warning severity passes and the count of warnings is printed,
+a closure finding at error severity turns the job red,
+and a processing failure,
+a line naming the rule as skipped or unable to run,
+unreadable output,
+or a status other than the linter's completed finding statuses turns it red,
+even when the linter ended with 0.
+A finding of another rule is left to the step that lints the changed Markdown,
+Rust and workflow files.
+A package that cannot fetch its Cargo dependencies is red without running the linter.
+Measured on this checkout on 2026-12-23:
+the check passed `package/before-enter/cli` with 103 warnings printed and `package/terminal/app` with no warning,
+after `pants --no-pantsd export-codegen //package/terminal/app:fetch.ghostty-offline-inputs` prepared that package's offline
+inputs.
+The job does not yet prepare a package's own lint prerequisites:
+a package whose prerequisite is missing is skipped and turns the job red,
+which `package/terminal/app` did before its offline inputs were fetched.
+The red packages are written into the record step's state token so the next push checks them again;
+`src/ci-push-checks-closure-rust.unit.test.ts` controls the plan's selection cases,
+the judgement cases,
+and the system-library mapping.
+
 ### The workflow permission check the lint step runs
 
 Status:
@@ -2555,6 +2664,14 @@ and the id in the step's name is what tells their records apart:
   a `v2` record has no state token and its check linted the whole range.
   `v4` is the bump the matrix shards took:
   a `v3` record has no `part` token and its check ran as one job.
+- `ci-push-checks-closure-rust-v2`:
+  `closure-rust`,
+  the Rust packages the plan selected,
+  and the state token the record step carries.
+  `v2` is the bump that made the check judge `rust/avoidable-closure` by the severity the repository configuration gives
+  each file,
+  read from a linter run without `--config`:
+  a `v1` record was written by a check that ran the rule at error severity for every file.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:
