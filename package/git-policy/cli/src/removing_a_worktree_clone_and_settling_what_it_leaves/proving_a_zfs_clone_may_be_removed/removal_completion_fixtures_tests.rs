@@ -57,6 +57,10 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::RemovalClock;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::{
+    CompareCloneCleanup,
+    NoCompareCloneCleanup,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
@@ -785,6 +789,78 @@ pub fn complete_with_the_arm(
     arm: &dyn TheHoldersAForceEnds,
 ) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>
 {
+    return complete_with_the_cleanup_and_arm(
+        the,
+        moment,
+        staging,
+        unmount,
+        force,
+        arm,
+        &NoCompareCloneCleanup,
+    );
+}
+
+/// What:
+///  The same call over a cleanup seam a control answers.
+/// Why:
+///  A control of the comparison clone's own clearing hands in its seam,
+///  and every other control keeps the no-op cleanup through the call above.
+///
+/// # Throws
+/// The stop the removal takes,
+/// the cleanup's own refusal,
+/// or the arm's own refusal carried as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = completeTheRemoval(theCompletion({...}, cleanup));
+/// ```
+pub fn complete_with_the_compare_clone_cleanup(
+    the: &TheCompletion<'_>,
+    compare_clone_cleanup: &dyn CompareCloneCleanup,
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>
+{
+    let recorded = the.fixture.recorded();
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid: recorded.clone_guid,
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    return complete_with_the_cleanup_and_arm(
+        the,
+        NOW,
+        &staging,
+        &unmount,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup,
+    );
+}
+
+/// What:
+///  The same call over every seam including the comparison clone's cleanup.
+/// Why:
+///  One body keeps each control's arrangement identical but for the seams it names,
+///  so no control passes for a difference another seam made.
+///
+/// # Throws
+/// The stop the removal takes,
+/// the cleanup's own refusal,
+/// or the arm's own refusal carried as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = completeTheRemoval(theCompletion({...}, staging, unmount, force, arm, cleanup));
+/// ```
+pub fn complete_with_the_cleanup_and_arm(
+    the: &TheCompletion<'_>,
+    moment: &str,
+    staging: &dyn RemovalStagingFolder,
+    unmount: &dyn crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalUnmount,
+    force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce,
+    arm: &dyn TheHoldersAForceEnds,
+    compare_clone_cleanup: &dyn CompareCloneCleanup,
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>
+{
     let recorded = the.fixture.recorded();
     let at: RemovalEntry<'_> = RemovalEntry {
         common_dir: the.fixture.common(),
@@ -801,6 +877,7 @@ pub fn complete_with_the_arm(
         snapshots: the.device,
         head: the.head,
         holders: the.holders,
+        compare_clone_cleanup,
         settle: the.settle,
         cancelling: the.cancelling,
         budget: the.budget,

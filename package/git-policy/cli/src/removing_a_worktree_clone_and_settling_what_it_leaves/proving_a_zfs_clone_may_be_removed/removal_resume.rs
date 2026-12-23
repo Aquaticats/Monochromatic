@@ -48,6 +48,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::RemovalClock;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
     EnteredRemoval,
     EnteringTheRemoval,
@@ -160,6 +161,7 @@ pub fn start_the_removal(
         force: RemovalForce::none(),
         holders: None,
         forced_arm: None,
+        compare_clone_cleanup: &NoCompareCloneCleanup,
     });
 }
 
@@ -225,6 +227,7 @@ pub fn start_the_removal_with_force(
                 forced_before: ForcedActs::nothing(),
                 holders: request.holders,
                 forced_arm: request.forced_arm,
+                compare_clone_cleanup: request.compare_clone_cleanup,
             })?,
         });
     };

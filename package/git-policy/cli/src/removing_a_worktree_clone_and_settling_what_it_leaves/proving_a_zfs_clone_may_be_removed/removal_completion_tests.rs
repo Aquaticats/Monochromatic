@@ -72,11 +72,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     a_scan_with_more_refused_links_than_a_result_names,
     an_intent_property,
     complete,
+    complete_with_the_compare_clone_cleanup,
     the_budget,
     the_checks_pool,
     the_checks_pool_of,
     the_origin_full_name,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::CompareCloneCleanup;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
@@ -111,6 +113,22 @@ use std::path::{
 use std::rc::Rc;
 
 //endregion
+
+/// One comparison-clone cleanup that refuses with the reason it carries.
+struct ACompareCleanupThatRefuses {
+    /// The reason the cleanup answers.
+    reason: &'static str,
+}
+
+impl CompareCloneCleanup for ACompareCleanupThatRefuses {
+    fn clean_up(
+        &self,
+        _common_dir: &Path,
+        _slot: &str,
+    ) -> Result<(), String> {
+        return Err(String::from(self.reason));
+    }
+}
 
 /// The bytes a person's `git worktree lock --reason 'ZFS test underlay'` leaves,
 /// which is the reason measurement item 6's guest gave and the newline Git's `write_file`
@@ -1455,6 +1473,7 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
         now: NOW,
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
     };
     let stopped = complete_the_removal(&input);
     let stop: RemovalStop = match stopped {
@@ -1554,6 +1573,7 @@ fn a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal() {
         now: NOW,
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
     };
     let stop: RemovalStop = complete_the_removal(&input)
         .expect_err("a plan that cannot be read while the clone is gone stops the removal");
@@ -1642,6 +1662,7 @@ fn a_persons_lock_that_cannot_be_deleted_stops_the_removal() {
         now: NOW,
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
     };
     let stop: RemovalStop =
         complete_the_removal(&input).expect_err("a lock that cannot be deleted stops the removal");
@@ -1751,6 +1772,7 @@ fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
         now: NOW,
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
     };
     let stop: RemovalStop = complete_the_removal(&input)
         .expect_err("a pool that cannot prove the clone's absence stops the removal");
@@ -1838,6 +1860,7 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
         now: NOW,
         force: RemovalForce::of_count(0),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
     };
 
     let checked = Cell::new(false);
@@ -1924,5 +1947,66 @@ fn a_following_copy_in_the_stale_scan_writes_no_held_worktree_record() {
         !held.exists(),
         "a following copy named by the stale scan is not written as a held worktree: {}",
         held.display()
+    );
+}
+
+/// A comparison clone the removal cannot clear stops the removal before it destroys anything
+/// and leaves every record that finds the comparison clone still standing.
+#[test]
+fn a_comparison_clone_that_cannot_be_cleared_stops_the_removal_with_its_records_standing() {
+    let fixture: RemovalFixture = a_fixture("compare-clone-refuses");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let refusing: ACompareCleanupThatRefuses = ACompareCleanupThatRefuses {
+        reason: "the root handler did not answer the unmount",
+    };
+    let stop: RemovalStop = complete_with_the_compare_clone_cleanup(
+        &TheCompletion {
+            fixture: &fixture,
+            pool: &pool,
+            check: &probe,
+            probe: &probe,
+            device: &device,
+            head: &head,
+            holders: &holders,
+            settle: &settle,
+            cancelling: None,
+            budget: the_budget(),
+        },
+        &refusing,
+    )
+    .expect_err("a comparison clone that cannot be cleared stops the removal");
+    assert!(
+        matches!(stop, RemovalStop::CompareCloneNotCleared { .. }),
+        "the stop names the comparison clone, not {stop:?}"
+    );
+    let words: String = stop.message();
+    assert!(words.contains("fix-flaky-test"), "{words}");
+    assert!(words.contains(refusing.reason), "{words}");
+    assert!(words.contains("git worktree remove -- fix-flaky-test"), "{words}");
+    assert!(
+        device.sent.borrow().is_empty(),
+        "the removal sent no snapshot destroy"
+    );
+    assert!(
+        head.sent.borrow().is_empty(),
+        "the removal sent no head destroy"
+    );
+    assert!(
+        a_record_stands(&fixture, binding_name("fix-flaky-test").as_str()),
+        "the binding record the comparison clone is checked against still stands"
     );
 }

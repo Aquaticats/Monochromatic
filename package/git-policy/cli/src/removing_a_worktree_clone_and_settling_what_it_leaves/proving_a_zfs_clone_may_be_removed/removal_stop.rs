@@ -194,6 +194,13 @@ pub enum WhatThePlanCouldNotDo {
 pub enum RemovalStop {
     /// A worktree check under the claim kept the clone before any unmount.
     WorktreeKept(String),
+    /// The comparison clone of a proof could not be cleared before the removal changed anything.
+    CompareCloneNotCleared {
+        /// The slot whose comparison clone stands.
+        slot: String,
+        /// Why the comparison clone could not be cleared.
+        reason: String,
+    },
     /// The add's binding record for this slot could not be read.
     NoBinding {
         /// The slot the record is filed under.

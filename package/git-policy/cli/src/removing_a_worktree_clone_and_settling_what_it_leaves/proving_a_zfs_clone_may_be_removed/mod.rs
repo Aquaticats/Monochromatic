@@ -259,6 +259,9 @@
 //!   unmount and plan take,
 //!   and every step of it that changes nothing.
 //!
+//! - `removal_compare_clone_cleanup.rs`:
+//!   the seam one whole removal asks to clear the comparison clone a proof left behind.
+//!
 //! - `removal_completion_inputs.rs`:
 //!   everything one whole removal drives,
 //!   as named seams a control answers without a pool.
@@ -406,6 +409,8 @@ mod removal_completion_owe;
 pub(crate) mod holder_pidfd;
 
 pub mod removal_completion_holder_scan;
+
+pub mod removal_compare_clone_cleanup;
 
 pub mod removal_completion_inputs;
 

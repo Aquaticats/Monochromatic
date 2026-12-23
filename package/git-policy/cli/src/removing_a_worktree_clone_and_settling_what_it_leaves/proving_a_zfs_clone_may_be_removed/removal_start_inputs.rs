@@ -27,6 +27,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     EnteredRemoval,
     RemovalEntry,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::CompareCloneCleanup;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
@@ -103,4 +104,7 @@ pub struct TheStartingRemoval<'a> {
     /// The arm a two-force removal makes the refusals from its reads through,
     /// and nothing for a way in of one force or none.
     pub(crate) forced_arm: Option<&'a dyn TheHoldersAForceEnds>,
+    /// The cleanup of the comparison clone an interrupted proof left behind,
+    /// called after the read-only proof and before the first unmount or destroy.
+    pub(crate) compare_clone_cleanup: &'a dyn CompareCloneCleanup,
 }

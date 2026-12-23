@@ -23,7 +23,29 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::staging_claim_path;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_the_plan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::CleanupByFunction;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::{
+    ClearingDevice,
+    EpochProbe,
+    LivePool,
+    ORIGIN_OWN_NAME,
+    ScriptedHead,
+    ScriptedHolders,
+    ScriptedSettle,
+    TheCompletion,
+    a_clear_scan,
+    a_fixture,
+    complete_with_the_compare_clone_cleanup,
+    the_budget,
+    the_checks_pool,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    RemovalFixture,
+    SLOT,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
@@ -430,6 +452,165 @@ fn a_compare_record_before_its_clone_clears_on_the_next_cleanup() {
     assert!(cleared.is_ok(), "{cleared:?}");
     assert_no_compare_clone_left(&fixture);
     remove(fixture.root.as_path());
+}
+
+/// What:
+///  The compare-clone fixture over a whole removal's own repository,
+///  so the removal's slot,
+///  records and paths are the ones the comparison clone's cleanup reads.
+/// Why:
+///  The removal finds the comparison clone through the same binding record the add wrote,
+///  so a fixture on another repository would leave the removal looking at a slot with no comparison clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const compare = aCompareCloneOverRemoval(removalFixture);
+/// ```
+fn a_compare_clone_over_removal(fixture: &RemovalFixture) -> ACompareCloneFixture {
+    let root: PathBuf = fixture
+        .common_dir
+        .parent()
+        .expect("the common directory's repository")
+        .to_path_buf();
+    let home: PathBuf = home_folder(fixture.common_dir.as_path());
+    let slot: String = String::from(SLOT);
+    let record: BindingRecord =
+        read_binding(home.as_path(), slot.as_str()).expect("the removal fixture's binding reads");
+    let temp_slot: String =
+        super::super::add_proof_compare_clone_record::recovery_slot(slot.as_str());
+    let (temp_slot_path, folder) = super::super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot(
+        &record,
+        fixture.slot_path.as_path(),
+        temp_slot.as_str(),
+    )
+    .expect("the recovery slot");
+    let container: &str = record.clone_dataset.rsplit_once('/').expect("a container").0;
+    let clone: String = format!("{container}/{temp_slot}");
+    let text: String = format!(
+        "slot={slot}\ntempSlot={temp_slot}\nclone={clone}\nsnapshot={}\nfolder={}\nnonce={}\n",
+        record.origin_snapshot,
+        folder.encode(),
+        record.nonce.as_str()
+    );
+    let compare_record: PathBuf = home.join(
+        super::super::add_proof_compare_clone_record::compare_clone_name(slot.as_str()),
+    );
+    std::fs::write(compare_record.as_path(), text.as_bytes()).expect("compare record");
+    let guid: DatasetGuid = record.clone_guid.expect("fixture clone guid");
+    let worktrees_parent: PathBuf = fixture
+        .slot_path
+        .parent()
+        .expect("the slot's worktrees folder")
+        .to_path_buf();
+    return ACompareCloneFixture {
+        root,
+        common: fixture.common_dir.clone(),
+        home,
+        worktrees_parent,
+        slot,
+        record,
+        clone,
+        temp_slot_path,
+        guid,
+    };
+}
+
+/// A removal clears the comparison clone an add's own cleanup failed to clear,
+/// leaving no compare record,
+/// recovery slot folder,
+/// plan,
+/// claim or live comparison clone.
+#[test]
+fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind() {
+    let fixture: RemovalFixture = a_fixture("compare-clone-removal");
+    let compare: ACompareCloneFixture = a_compare_clone_over_removal(&fixture);
+    let cleanup: ATestCleanup = ATestCleanup::new(&compare);
+    let stopped: Result<(), String> =
+        run_the_cleanup(&compare, &cleanup, &StopAt(CompareCloneSeam::PlanStands));
+    assert!(
+        stopped.is_err(),
+        "the add's cleanup failed and left the comparison clone behind"
+    );
+    assert!(
+        compare
+            .home
+            .join(super::super::add_proof_compare_clone_record::compare_clone_name(
+                compare.slot.as_str()
+            ))
+            .exists(),
+        "the compare record stands before the removal"
+    );
+    assert!(
+        compare.temp_slot_path.exists(),
+        "the recovery slot folder stands before the removal"
+    );
+    assert!(
+        the_plan_naming_the_clone(
+            compare.common.as_path(),
+            Some(compare.guid),
+            compare.clone.as_str(),
+        )
+        .expect("the plan is readable")
+        .is_some(),
+        "the compare clone's plan stands before the removal"
+    );
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let called: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let call = |common_dir: &std::path::Path, slot: &str| -> Result<(), String> {
+        assert_eq!(common_dir, compare.common.as_path());
+        assert_eq!(slot, compare.slot.as_str());
+        called.set(true);
+        return run_the_cleanup(&compare, &cleanup, &NoCompareCloneStop);
+    };
+    let adapter: CleanupByFunction<'_> = CleanupByFunction {
+        call: &call,
+    };
+    let done = complete_with_the_compare_clone_cleanup(
+        &TheCompletion {
+            fixture: &fixture,
+            pool: &pool,
+            check: &probe,
+            probe: &probe,
+            device: &device,
+            head: &head,
+            holders: &holders,
+            settle: &settle,
+            cancelling: None,
+            budget: the_budget(),
+        },
+        &adapter,
+    )
+    .expect("the removal clears the comparison clone and finishes");
+    assert!(called.get(), "the removal asked for the comparison clone's cleanup");
+    assert!(
+        cleanup.destroyed.get(),
+        "the comparison clone is destroyed"
+    );
+    assert!(!cleanup.mounted.get(), "the comparison clone is unmounted");
+    assert_no_compare_clone_left(&compare);
+    assert_eq!(
+        done.head,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Gone
+    );
+    assert!(
+        device.sent.borrow().len() >= 2,
+        "the removal destroyed the clone's snapshots and the origin snapshot"
+    );
+    remove(compare.root.as_path());
 }
 
 /// The plan the compare clone wrote before its request is valid for the handler's read.
