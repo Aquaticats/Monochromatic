@@ -300,7 +300,8 @@ building the Opus locks from content IDs the caller already knows.
 Opening an Opus lock ranks each folder's Opus files by size alone,
 reads a lock's `K + EXTRA` candidate files,
 and checks only that lock index before moving on,
-so a fallback reads at most one lock's candidates per folder and lock index tried.
+for at most `OPUS_TRY_LOCKS` lock indices per folder,
+so a fallback that gives up reads at most `OPUS_TRY_LOCKS * (K + EXTRA)` candidate files per folder.
 `seal_session_selected`,
 `open_session_selected`,
 and `opaque_ref` derive sealed session or plain-state references under the working secret.

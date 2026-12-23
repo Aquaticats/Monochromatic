@@ -236,14 +236,14 @@ impl Cache {
                 // const opusSalt = this.salt ^ OPUS_SALT;
                 // ```
                 let opus_salt = self.salt ^ cache_locks::OPUS_SALT;
-                // What:     Visit each stored lock index in order and stop when one opens.
-                // Why:      Only that lock's `K + EXTRA` candidates need their content IDs read.
+                // What:     Visit a bounded prefix of the stored lock indices and stop when one opens.
+                // Why:      Each tried lock reads at most `K + EXTRA` candidates, so giving up opens a small sample.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // for (let lockIndex = 0; lockIndex < count; lockIndex++) { ... }
+                // for (let lockIndex = 0; lockIndex < Math.min(count, OPUS_TRY_LOCKS); lockIndex++) { ... }
                 // ```
-                for lock_index in 0..count {
+                for lock_index in 0..count.min(cache_locks::OPUS_TRY_LOCKS) {
                     // What:     Select this lock's candidate positions from the folder's sizes alone.
                     // Why:      No Opus file outside these candidates is read for this lock.
                     //

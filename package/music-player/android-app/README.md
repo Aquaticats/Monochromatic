@@ -362,7 +362,8 @@ When times do not fit and an Opus lock must open the store,
 [`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
 ranks each folder's Opus files by size alone,
 reads only one lock's `K + EXTRA` candidates,
-and moves to the next lock index only when that lock does not open.
+moves to the next lock index only when that lock does not open,
+and stops after `OPUS_TRY_LOCKS` lock indices per folder.
 
 ## Early cache start and locked selections
 

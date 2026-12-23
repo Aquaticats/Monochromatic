@@ -36,6 +36,19 @@ pub const MIN_FILES: usize = 8;
 pub const REC_LEN: usize = 48;
 /// Salt XOR mask distinguishing Opus locks from time locks.
 pub const OPUS_SALT: u64 = 0x6f70_7573;
+/// The number of Opus lock indices one unlock attempt tries per folder.
+/// What:
+///     `OPUS_TRY_LOCKS` caps how far opening walks a folder's Opus locks,
+///     so one unlock attempt reads at most `OPUS_TRY_LOCKS * (K + EXTRA)` file contents per folder.
+/// Why:
+///     A fallback over thousands of Opus files must open a small sample,
+///     never every file of a folder it could not open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OPUS_TRY_LOCKS = 4;
+/// ```
+pub const OPUS_TRY_LOCKS: usize = 4;
 
 /// One file as a lock sees it.
 #[derive(Clone, Copy, Debug)]

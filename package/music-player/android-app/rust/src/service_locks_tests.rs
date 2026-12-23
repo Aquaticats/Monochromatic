@@ -35,6 +35,7 @@ use truepeak_core::{
         K,
         L_ROOT,
         L_SUB,
+        OPUS_TRY_LOCKS,
     },
     cache_flow::Opened,
     content_id,
@@ -60,6 +61,17 @@ const CANDIDATE_ALBUM_TRACKS: usize = 30;
 /// Number of files one Opus lock may read:
 /// its members plus the tolerated changes.
 const LOCK_CANDIDATES: usize = K + EXTRA;
+/// Number of files in the album whose Opus lock fallback must give up.
+/// What:
+///     `GIVE_UP_ALBUM_TRACKS` is twice the most files a capped fallback may read.
+/// Why:
+///     An album larger than the cap shows whether giving up stays inside the sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GIVE_UP_ALBUM_TRACKS = OPUS_TRY_LOCKS * LOCK_CANDIDATES * 2;
+/// ```
+const GIVE_UP_ALBUM_TRACKS: usize = OPUS_TRY_LOCKS * LOCK_CANDIDATES * 2;
 /// Byte width of one album folder in the test view.
 const ALBUM: &str = "Album 0";
 /// Unit identity standing in for the media library's external volume.
@@ -470,10 +482,10 @@ fn prepare_large_store(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const album = buildAlbum(scratch.path(), name, perFolder, folder * 1000);
+        // const album = buildAlbum(scratch.path(), name, perFolder, folder * perFolder);
         // ```
         let (mut album_listed, mut album_uris) =
-            build_album(scratch.path(), &name, per_folder, folder as u32 * 1000);
+            build_album(scratch.path(), &name, per_folder, (folder * per_folder) as u32);
         view.append(&mut album_listed);
         uris.append(&mut album_uris);
     }
@@ -744,10 +756,15 @@ fn a_rescan_with_three_new_files_opens_at_most_those_three() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [newListed, newUris] = buildAlbum(scratch.path(), 'New Album', NEW_TRACKS, 99_000);
+    // const [newListed, newUris] = buildAlbum(scratch.path(), 'New Album', NEW_TRACKS, LARGE_FOLDERS * LARGE_TRACKS_PER_FOLDER);
     // ```
     let (new_listed, new_uris) =
-        build_album(scratch.path(), "New Album", NEW_TRACKS, 99_000);
+        build_album(
+            scratch.path(),
+            "New Album",
+            NEW_TRACKS,
+            (LARGE_FOLDERS * LARGE_TRACKS_PER_FOLDER) as u32,
+        );
     // What:     Join the cached rows and the three new rows into the rescanned view.
     // Why:      Android registers the whole rescan as one unit view.
     //
@@ -828,6 +845,144 @@ fn a_rescan_with_three_new_files_opens_at_most_those_three() {
     );
 }
 
+/// An Opus lock fallback that cannot open gives up after a small sample of files.
+#[test]
+fn an_opus_lock_fallback_gives_up_after_a_small_sample() {
+    // What:     Build a disposable folder for this test's cache and album.
+    // Why:      The fixture writes synthetic Opus files outside the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scratch = new Scratch('opus-give-up');
+    // ```
+    let scratch = Scratch::new("opus-give-up");
+    // What:     Choose the cache root inside this test's scratch folder.
+    // Why:      The reopened actor loads the closed store from this root.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cacheRoot = join(scratch.path(), 'peak-cache');
+    // ```
+    let cache_root = scratch.path().join("peak-cache");
+    // What:     Write the album of several dozen Opus files.
+    // Why:      The album is larger than the capped fallback sample so the cap is visible.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [view, uris] = buildAlbum(scratch.path(), ALBUM, GIVE_UP_ALBUM_TRACKS, 0);
+    // ```
+    let (view, uris) = build_album(scratch.path(), ALBUM, GIVE_UP_ALBUM_TRACKS, 0);
+    // What:     Create an opener that counts opens while the store is prepared.
+    // Why:      Preparation stores measurements without the view opener.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const firstOpener = new CountingOpener();
+    // ```
+    let first_opener = Arc::new(CountingOpener {
+        opens: AtomicUsize::new(0),
+    });
+    // What:     Open an actor over the fresh cache root with no keystore secret.
+    // Why:      The first unlock creates the generation whose locks the test uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let actor = openActor(cacheRoot, KeystoreAnswer.Lost);
+    // ```
+    let mut actor = open_actor(&cache_root, KeystoreAnswer::Lost);
+    // What:     Register the album view and check a new generation opened.
+    // Why:      A fresh store has no locks to recover its secret from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(actor.registerView(payloadOf(view, uris, firstOpener))); assert(actor.opened === Opened.New);
+    // ```
+    assert!(actor.register_view(payload_of(&view, &uris, &first_opener)));
+    assert_eq!(actor.opened, Some(Opened::New));
+    // What:     Store one measured decision per track, save, and build its locks.
+    // Why:      The reopened actor must fail to match these stored Opus lock records later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // measureView(actor, view, uris); actor.flush(); actor.finishView(UNIT);
+    // ```
+    measure_view(&mut actor, &view, &uris);
+    actor.flush();
+    let written = actor.finish_view(UNIT);
+    assert!(written > 0, "the measured album wrote its locks");
+    drop(actor);
+    // What:     Overwrite the album's files with new Opus content of the same sizes.
+    // Why:      Every lock member digest changes while the time lock still misses after the shift.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // buildAlbum(scratch.path(), ALBUM, GIVE_UP_ALBUM_TRACKS, GIVE_UP_ALBUM_TRACKS);
+    // ```
+    let replaced = build_album(
+        scratch.path(),
+        ALBUM,
+        GIVE_UP_ALBUM_TRACKS,
+        GIVE_UP_ALBUM_TRACKS as u32,
+    );
+    assert_eq!(replaced.0.len(), GIVE_UP_ALBUM_TRACKS);
+    // What:     Shift every track's time in the listing so the time lock misses.
+    // Why:      Only the Opus fallback runs, and it must give up inside the capped sample.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changedView = view.map(listed => ({ ...listed, mtimeNs: listed.mtimeNs + CHANGED_MTIME_SHIFT_NS }));
+    // ```
+    let changed_view: Vec<PrivacyCacheListed> = view
+        .iter()
+        .map(|listed| {
+            return PrivacyCacheListed {
+                mtime_ns: listed.mtime_ns + CHANGED_MTIME_SHIFT_NS,
+                ..listed.clone()
+            };
+        })
+        .collect();
+    // What:     Create an opener that counts the Opus fallback's file opens.
+    // Why:      The count must stay within the cap's candidates instead of the whole album.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opener = new CountingOpener();
+    // ```
+    let opener = Arc::new(CountingOpener {
+        opens: AtomicUsize::new(0),
+    });
+    // What:     Open a fresh actor over the closed store with no keystore secret.
+    // Why:      Its unlock fallback tries the Opus locks and must give up bounded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let giveUpActor = openActor(cacheRoot, KeystoreAnswer.Lost);
+    // ```
+    let mut give_up_actor = open_actor(&cache_root, KeystoreAnswer::Lost);
+    // What:     Register the time-shifted view, which cannot open from any stored lock.
+    // Why:      The count of files opened before giving up is the claim under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // giveUpActor.registerView(payloadOf(changedView, uris, opener));
+    // ```
+    let _ = give_up_actor.register_view(payload_of(&changed_view, &uris, &opener));
+    // What:     Check the opens stayed within the capped candidates of the tried locks.
+    // Why:      A fallback that walked every lock index would open the whole album.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(opener.opens > 0 && opener.opens <= OPUS_TRY_LOCKS * LOCK_CANDIDATES);
+    // ```
+    let bound = OPUS_TRY_LOCKS * LOCK_CANDIDATES;
+    let opened = opener.opens.load(Ordering::SeqCst);
+    assert!(opened > 0, "the fallback read candidate files before giving up");
+    assert!(
+        opened <= bound,
+        "a giving-up Opus lock fallback opens at most the capped sample of files"
+    );
+}
+
 /// A rescan renews the locks with content IDs taken from cache records,
 /// opening no music file.
 #[test]
@@ -900,9 +1055,10 @@ fn a_rescan_takes_cached_contents_from_records_for_the_locks() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [newListed, newUris] = buildAlbum(scratch.path(), 'New Album', 1, 99_000);
+    // const [newListed, newUris] = buildAlbum(scratch.path(), 'New Album', 1, CANDIDATE_ALBUM_TRACKS);
     // ```
-    let (new_listed, new_uris) = build_album(scratch.path(), "New Album", 1, 99_000);
+    let (new_listed, new_uris) =
+        build_album(scratch.path(), "New Album", 1, CANDIDATE_ALBUM_TRACKS as u32);
     // What:     Join the cached rows and the one new row into the rescanned view.
     // Why:      The rescan renews root locks with the cached members' contents known.
     //
