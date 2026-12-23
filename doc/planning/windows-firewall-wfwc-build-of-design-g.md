@@ -258,22 +258,45 @@ and how each piece is shown to work.
   and counts the minute until the person typed `wfwc undo`.
   Both are in the service on that branch;
   the command has to send that moment.
-- Being tried on Windows again since 2026-12-23,
-  because the window's code changed after they were first seen:
-  locking,
-  signing out,
-  an ordinary person,
-  a full-screen program,
-  two programs at once and a stopped service.
+- Seen again on Windows on 2026-12-23,
+  because the window's code changed after it was first seen:
+  a locked screen shows nothing of the window and ends the question;
+  the program stays stopped and is asked about when it tries again.
+  Signing out leaves no window behind.
+  An ordinary person gets no window,
+  because they may not decide,
+  and finds the program in the list of `wfwc`.
+  `wfwc undo` works from another terminal,
+  and for an ordinary person with an administrator's password.
+  Over a full-screen program the window takes no key and can be answered;
+  two programs are asked about one after the other;
+  a stopped service takes the window away without claiming an answer;
+  and what is typed elsewhere never lands in it.
+  Found on the way,
+  being mended on `fix/windows-firewall-window-under-the-pointer`:
+  when the window opens right under the pointer,
+  a button looks ready and ignores the click.
+- `wfwc undo` promised more than is true:
+  after a block "It will be allowed again" stood there
+  although Windows blocks by default.
+  Being mended on `fix/windows-firewall-what-undo-brings-back`.
 - Being built since 2026-12-23,
   each on a branch of its own that starts from the joined one:
-  - `feat/windows-firewall-offer-the-take-over`:
-    `wfwc` says what it would keep from the older version and asks once.
-    Carrying it out from there,
-    with a line that counts on,
-    comes after it.
-  - `feat/windows-firewall-why-rules-were-left-alone`:
-    `wfwc rules` says why the taking over left an old rule alone.
+  - `feat/windows-firewall-run-the-take-over`:
+    after a yes `wfwc` takes the older version's place,
+    with a line that counts on.
+    The offer before it is in the joined branch:
+    what is kept,
+    what is left alone,
+    how long it takes,
+    and one question.
+    Switching on the firewall keeps a question of its own.
+- `wfwc rules` says why the taking over left an old rule alone,
+  and `wfwc rules left alone` lists them all,
+  grouped by reason.
+  Both are in the joined branch since 2026-12-23.
+  The reasons come from the service,
+  which believes only a report that administrators own.
   `wfwc rules` shows the person's own decisions first since `547ef56f9f5`,
   and what nobody answered as a short group with the newest on top.
 - A block stops visitors too,
