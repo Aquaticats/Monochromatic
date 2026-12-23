@@ -7,8 +7,7 @@
 //!  An ordinary removal writes a plan once it reaches its destruction,
 //!  while a comparison clone's plan is written before the request,
 //!  with the request's own nonce,
-//!  and kept until the handler answers so a killed command still leaves a request the
-//!  handler may answer safely.
+//!  and kept until the handler answers so a killed command still leaves a request the handler may answer safely.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,7 +40,8 @@ use std::path::{
 /// What:
 ///  The facts the compare-clone plan's fields are built from.
 /// Why:
-///  The plan names the clone, the shared origin snapshot and the comparison slot,
+///  The plan names the clone,
+///  the shared origin snapshot and the comparison slot,
 ///  and one value carries them so no caller pairs one clone's GUID with another clone's name.
 ///
 /// In TS you'd write (pseudocode):
@@ -98,8 +98,14 @@ pub(super) fn publish_the_compare_clone_plan(
         return Err(String::from("the add record names no origin snapshot transaction group for the compare clone plan"));
     };
     let clock: TheLiveClock = TheLiveClock;
-    let run: RequestNonce = clock.run().map_err(|stop| stop.message())?;
-    let owner: String = clock.owner().map_err(|stop| stop.message())?;
+    let run: RequestNonce = match clock.run() {
+        Ok(run) => run,
+        Err(stop) => return Err(stop.message()),
+    };
+    let owner: String = match clock.owner() {
+        Ok(owner) => owner,
+        Err(stop) => return Err(stop.message()),
+    };
     let facts: PlanFacts = PlanFacts {
         run,
         owner,
@@ -120,21 +126,27 @@ pub(super) fn publish_the_compare_clone_plan(
     };
     let plan: DestructionPlan = DestructionPlan::first_write(facts, &[]);
     let folder_path: PathBuf = plans_folder(source.common_dir);
-    let folder: PlanFolder = PlanFolder::open_or_create(source.common_dir).map_err(|refusal| {
-        format!(
-            "the compare clone's destruction plan folder {} cannot be made ({})",
-            folder_path.display(),
-            refusal.message(folder_path.as_path())
-        )
-    })?;
+    let folder: PlanFolder = match PlanFolder::open_or_create(source.common_dir) {
+        Ok(folder) => folder,
+        Err(refusal) => {
+            return Err(format!(
+                "the compare clone's destruction plan folder {} cannot be made ({})",
+                folder_path.display(),
+                refusal.message(folder_path.as_path())
+            ));
+        }
+    };
     let plan_path: PathBuf = folder.path().join(source.clone_guid.file_name());
-    folder.publish(&plan).map_err(|refusal| {
-        format!(
-            "the compare clone's destruction plan {} cannot be written ({})",
-            plan_path.display(),
-            refusal.message(plan_path.as_path())
-        )
-    })?;
+    match folder.publish(&plan) {
+        Ok(_written) => {}
+        Err(refusal) => {
+            return Err(format!(
+                "the compare clone's destruction plan {} cannot be written ({})",
+                plan_path.display(),
+                refusal.message(plan_path.as_path())
+            ));
+        }
+    }
     return Ok(plan);
 }
 
@@ -181,12 +193,15 @@ pub(super) fn remove_the_compare_clone_plan(
             ));
         }
     };
-    remove_the_plan(common_dir, &plan).map_err(|said| {
-        format!(
-            "the compare clone's destruction plan {} cannot be removed ({said})",
-            path.display()
-        )
-    })?;
+    match remove_the_plan(common_dir, &plan) {
+        Ok(()) => {}
+        Err(said) => {
+            return Err(format!(
+                "the compare clone's destruction plan {} cannot be removed ({said})",
+                path.display()
+            ));
+        }
+    }
     let _gone: bool = remove_the_folder_when_empty(folder.as_path());
     return Ok(());
 }

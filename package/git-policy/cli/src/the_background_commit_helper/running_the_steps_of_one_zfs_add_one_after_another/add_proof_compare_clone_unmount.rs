@@ -46,7 +46,8 @@ use std::path::Path;
 /// What:
 ///  Everything one comparison clone's unmount request names.
 /// Why:
-///  The staging claim, the plan and the unmount intent share the clone's GUID,
+///  The staging claim,
+///  the plan and the unmount intent share the clone's GUID,
 ///  the dataset name and the recovery slot path,
 ///  so one value carries them and no request can pair one clone's claim with another's plan.
 ///
@@ -88,7 +89,7 @@ impl BuildsTheIntentValues for TheCompareCloneIntentValues<'_> {
         self,
         nonce: &RequestNonce,
     ) -> Result<NvList, RemovalStop> {
-        if let Err(reason) = self.seams.stop_at(CompareCloneSeam::AfterStagingClaim) {
+        if let Err(reason) = self.seams.stop_at(CompareCloneSeam::StagingClaimStands) {
             return Err(RemovalStop::TheIntentValuesCouldNotBeNamed {
                 said: reason,
             });
@@ -101,7 +102,7 @@ impl BuildsTheIntentValues for TheCompareCloneIntentValues<'_> {
                 });
             }
         }
-        if let Err(reason) = self.seams.stop_at(CompareCloneSeam::AfterPlan) {
+        if let Err(reason) = self.seams.stop_at(CompareCloneSeam::PlanStands) {
             return Err(RemovalStop::TheIntentValuesCouldNotBeNamed {
                 said: reason,
             });
@@ -184,8 +185,7 @@ fn is_the_handler_naming_another_mount(stop: &RemovalStop) -> bool {
 /// Why:
 ///  The staging claim is made before the plan,
 ///  the plan with the request's nonce before the intent,
-///  and the plan stays through the handler's wait so a killed command still leaves
-///  a request the handler may answer.
+///  and the plan stays through the handler's wait so a killed command still leaves a request the handler may answer.
 ///  Once the handler answered,
 ///  the plan is removed whatever the answer was.
 ///
@@ -215,7 +215,7 @@ pub(super) fn unmount_the_compare_clone(
         staging,
         unmount,
     };
-    let mut after_the_intent = || seams.stop_at(CompareCloneSeam::AfterRequest);
+    let mut after_the_intent = || return seams.stop_at(CompareCloneSeam::RequestWritten);
     let asked: Result<AddedCloneUnmount, RemovalStop> =
         staged.request_the_intent_with_named_seams_and_hook(
             &intent,
@@ -232,9 +232,7 @@ pub(super) fn unmount_the_compare_clone(
         );
     match &asked {
         Ok(answer) => {
-            if let Err(reason) = seams.stop_at(CompareCloneSeam::AfterAnswer) {
-                return Err(reason);
-            }
+            seams.stop_at(CompareCloneSeam::HandlerAnswered)?;
             return Ok(match answer {
                 AddedCloneUnmount::Unmounted => AddedCloneUnmount::Unmounted,
                 AddedCloneUnmount::HeldByAnotherNamespace => {

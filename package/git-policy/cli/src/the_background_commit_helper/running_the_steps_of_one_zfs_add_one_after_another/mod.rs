@@ -27,12 +27,6 @@
 //!   the kill points a control stops the compare clone's cleanup at.
 //! - `add_proof_compare_clone_plan.rs`:
 //!   the destruction plan a compare clone carries before its unmount request.
-//! - `add_proof_compare_clone_unmount.rs`:
-//!   unmounting a compare clone through the handler with its plan already standing.
-//! - `add_proof_compare_clone_cleanup_operations.rs`:
-//!   the operations a compare-clone cleanup makes, as a seam a control answers.
-//! - `add_proof_compare_clone_cleanup.rs`:
-//!   removing the compare clone and clearing its plan, claim, slot and record.
 //! - `add_proof_origin_tree_walk.rs`:
 //!   walking both trees for the fresh-copy comparison.
 //! - `add_proof_kept_path.rs`:
@@ -67,6 +61,15 @@
 //!   the comparison of a mounted clone with a fresh copy of its origin snapshot.
 //! - `add_proof_recovery_slot_cleanup.rs`:
 //!   removing the recovery slot folder after a served unmount.
+//! - `add_proof_compare_clone_unmount.rs`:
+//!   unmounting a compare clone through the handler with its plan already standing.
+//! - `add_proof_compare_clone_cleanup_operations.rs`:
+//!   the operations a compare-clone cleanup makes,
+//!   as a seam a control answers.
+//! - `add_proof_compare_clone_cleanup.rs`:
+//!   removing the compare clone and clearing its plan,
+//!   claim,
+//!   slot and record.
 //! - `add_proof_fresh_clone_cleanup.rs`:
 //!   setting up the private recovery slot.
 //! - `add_proof_fresh_clone.rs`:
@@ -171,10 +174,13 @@ pub(crate) mod add_proof_compare_clone_plan;
 /// Unmounting a compare clone through the handler with its plan already standing.
 pub(crate) mod add_proof_compare_clone_unmount;
 
-/// The operations a compare-clone cleanup makes, as a seam a control answers.
+/// The operations a compare-clone cleanup makes,
+/// as a seam a control answers.
 pub(crate) mod add_proof_compare_clone_cleanup_operations;
 
-/// Removing the compare clone and clearing its plan, claim, slot and record.
+/// Removing the compare clone and clearing its plan,
+/// claim,
+/// slot and record.
 pub(crate) mod add_proof_compare_clone_cleanup;
 
 /// Walking both trees for the fresh-copy comparison.

@@ -19,26 +19,26 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CompareCloneSeam = 'after-staging-claim' | 'after-plan' | 'after-request' | 'after-answer' | 'after-staging-cleanup' | 'after-handler-record' | 'after-recovery-slot' | 'after-destroy';
+/// type CompareCloneSeam = 'staging-claim-stands' | 'plan-stands' | 'request-written' | 'handler-answered' | 'staging-cleaned' | 'handler-record-ended' | 'recovery-slot-removed' | 'clone-destroyed';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum CompareCloneSeam {
     /// The staging claim and its folder stand before the plan is written.
-    AfterStagingClaim,
+    StagingClaimStands,
     /// The destruction plan stands before the unmount intent is written.
-    AfterPlan,
+    PlanStands,
     /// The unmount request was written and waits for the handler.
-    AfterRequest,
+    RequestWritten,
     /// The handler answered the unmount request before the plan or claim is cleaned.
-    AfterAnswer,
+    HandlerAnswered,
     /// The staging claim and its folder were cleaned after the answer.
-    AfterStagingCleanup,
+    StagingCleaned,
     /// The handler's slot record ended after the unmount.
-    AfterHandlerRecord,
+    HandlerRecordEnded,
     /// The private recovery slot folder was removed.
-    AfterRecoverySlot,
+    RecoverySlotRemoved,
     /// The compare clone was destroyed before the compare-clone record is removed.
-    AfterDestroy,
+    CloneDestroyed,
 }
 
 /// What:

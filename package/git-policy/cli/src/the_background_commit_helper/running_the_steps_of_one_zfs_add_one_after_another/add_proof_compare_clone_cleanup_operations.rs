@@ -1,5 +1,7 @@
 //! What:
-//!  The pool, staging, unmount and cleanup operations one compare-clone cleanup makes,
+//!  The pool,
+//!  staging,
+//!  unmount and cleanup operations one compare-clone cleanup makes,
 //!  as a seam a host control answers without a ZFS pool.
 //! Why:
 //!  A host control proves every kill point clears itself without a ZFS pool,
@@ -21,14 +23,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::staged_unmount::clean_up_after_the_unmount;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
-    LiveRemovalUnmount,
-    RemovalUnmount,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::live_removal_unmount::LiveRemovalUnmount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalUnmount;
 use std::path::Path;
 
 /// What:
-///  The pool, staging and unmount operations one compare-clone cleanup makes.
+///  The pool,
+///  staging and unmount operations one compare-clone cleanup makes.
 /// Why:
 ///  A host control proves every kill point clears itself without a ZFS pool,
 ///  while the release answers every method with the production route.
@@ -38,12 +39,14 @@ use std::path::Path;
 /// interface TheCompareCloneCleanup extends RemovalStagingFolder { liveClone; originOf; destroyClone; openUnmount; releaseStaging }
 /// ```
 pub(super) trait TheCompareCloneCleanup: RemovalStagingFolder {
-    /// The live clone's identity, or nothing when the dataset does not answer.
+    /// The live clone's identity,
+    /// or nothing when the dataset does not answer.
     fn live_clone(
         &self,
         clone: &str,
     ) -> Result<Option<ObjectIdentity>, String>;
-    /// The live clone's origin snapshot, or nothing when it has none.
+    /// The live clone's origin snapshot,
+    /// or nothing when it has none.
     fn origin_of(
         &self,
         clone: &str,
@@ -177,6 +180,9 @@ impl TheCompareCloneCleanup for LiveCompareCloneCleanup<'_> {
         destination: &Path,
         clone: &str,
     ) -> Result<bool, String> {
-        return the_mount_at(destination, clone).map(|found| found.is_some());
+        return match the_mount_at(destination, clone) {
+            Ok(found) => Ok(found.is_some()),
+            Err(said) => Err(said),
+        };
     }
 }

@@ -37,7 +37,8 @@ use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-/// One compare clone's fixture with its record, slot and fake pool.
+/// One compare clone's fixture with its record,
+/// slot and fake pool.
 struct ACompareCloneFixture {
     root: PathBuf,
     common: PathBuf,
@@ -64,7 +65,8 @@ struct ATestUnmount {
     guid: DatasetGuid,
 }
 
-/// Stop at one seam, or go on.
+/// Stop at one seam,
+/// or go on.
 struct StopAt(CompareCloneSeam);
 
 fn an_empty_fixture(name: &str) -> ACompareCloneFixture {
@@ -325,23 +327,23 @@ fn kills_then_the_next_cleanup_clears(seam: CompareCloneSeam, name: &str) {
     remove(fixture.root.as_path());
 }
 
-/// A kill after the staging claim and before the plan clears on the next cleanup.
+/// A kill when the staging claim stands clears on the next cleanup.
 #[test]
-fn a_kill_after_staging_claim_clears_on_the_next_cleanup() {
+fn a_kill_when_the_staging_claim_stands_clears_on_the_next_cleanup() {
     kills_then_the_next_cleanup_clears(
-        CompareCloneSeam::AfterStagingClaim,
+        CompareCloneSeam::StagingClaimStands,
         "compare-clone-kill-claim",
     );
 }
 
-/// A kill after the plan and before the intent clears on the next cleanup,
+/// A kill when the plan stands clears on the next cleanup,
 /// and the plan names the request's nonce before the handler is asked.
 #[test]
-fn a_kill_after_plan_clears_on_the_next_cleanup() {
+fn a_kill_when_the_plan_stands_clears_on_the_next_cleanup() {
     let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-plan");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
     let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterPlan));
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::PlanStands));
     assert!(stopped.is_err());
     the_plan_and_claim_name_the_same_request(&fixture);
     let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
@@ -350,13 +352,13 @@ fn a_kill_after_plan_clears_on_the_next_cleanup() {
     remove(fixture.root.as_path());
 }
 
-/// A kill after the request is written and before the handler answers clears on the next cleanup.
+/// A kill when the request is written clears on the next cleanup.
 #[test]
-fn a_kill_after_request_clears_on_the_next_cleanup() {
+fn a_kill_when_the_request_is_written_clears_on_the_next_cleanup() {
     let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-request");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
     let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterRequest));
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::RequestWritten));
     assert!(stopped.is_err());
     assert!(cleanup.mounted.get(), "the request before its answer left the clone mounted");
     the_plan_and_claim_name_the_same_request(&fixture);
@@ -366,13 +368,13 @@ fn a_kill_after_request_clears_on_the_next_cleanup() {
     remove(fixture.root.as_path());
 }
 
-/// A kill after the handler answered and before its records clear clears on the next cleanup.
+/// A kill when the handler answered clears on the next cleanup.
 #[test]
-fn a_kill_after_answer_clears_on_the_next_cleanup() {
+fn a_kill_when_the_handler_answered_clears_on_the_next_cleanup() {
     let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-answer");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
     let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterAnswer));
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::HandlerAnswered));
     assert!(stopped.is_err());
     assert!(!cleanup.mounted.get());
     the_plan_and_claim_name_the_same_request(&fixture);
@@ -382,38 +384,38 @@ fn a_kill_after_answer_clears_on_the_next_cleanup() {
     remove(fixture.root.as_path());
 }
 
-/// A kill after the staging cleanup clears on the next cleanup.
+/// A kill when the staging claim is cleaned clears on the next cleanup.
 #[test]
-fn a_kill_after_staging_cleanup_clears_on_the_next_cleanup() {
+fn a_kill_when_the_staging_claim_is_cleaned_clears_on_the_next_cleanup() {
     kills_then_the_next_cleanup_clears(
-        CompareCloneSeam::AfterStagingCleanup,
+        CompareCloneSeam::StagingCleaned,
         "compare-clone-kill-staging",
     );
 }
 
-/// A kill after the handler's slot record ends clears on the next cleanup.
+/// A kill when the handler's slot record ended clears on the next cleanup.
 #[test]
-fn a_kill_after_handler_record_clears_on_the_next_cleanup() {
+fn a_kill_when_the_handler_record_ended_clears_on_the_next_cleanup() {
     kills_then_the_next_cleanup_clears(
-        CompareCloneSeam::AfterHandlerRecord,
+        CompareCloneSeam::HandlerRecordEnded,
         "compare-clone-kill-record",
     );
 }
 
-/// A kill after the slot folder goes clears on the next cleanup.
+/// A kill when the recovery slot folder is removed clears on the next cleanup.
 #[test]
-fn a_kill_after_recovery_slot_clears_on_the_next_cleanup() {
+fn a_kill_when_the_recovery_slot_is_removed_clears_on_the_next_cleanup() {
     kills_then_the_next_cleanup_clears(
-        CompareCloneSeam::AfterRecoverySlot,
+        CompareCloneSeam::RecoverySlotRemoved,
         "compare-clone-kill-slot",
     );
 }
 
-/// A kill after the destroy and before the compare record goes clears on the next cleanup.
+/// A kill when the compare clone is destroyed clears on the next cleanup.
 #[test]
-fn a_kill_after_destroy_clears_on_the_next_cleanup() {
+fn a_kill_when_the_clone_is_destroyed_clears_on_the_next_cleanup() {
     kills_then_the_next_cleanup_clears(
-        CompareCloneSeam::AfterDestroy,
+        CompareCloneSeam::CloneDestroyed,
         "compare-clone-kill-destroy",
     );
 }
@@ -436,7 +438,7 @@ fn the_compare_plan_parses_and_names_the_clone_and_nonce() {
     let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-plan-read");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
     let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterRequest));
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::RequestWritten));
     assert!(stopped.is_err());
     the_plan_and_claim_name_the_same_request(&fixture);
     let plan = read_the_plan(fixture.common.as_path(), fixture.guid).expect("the plan parses");

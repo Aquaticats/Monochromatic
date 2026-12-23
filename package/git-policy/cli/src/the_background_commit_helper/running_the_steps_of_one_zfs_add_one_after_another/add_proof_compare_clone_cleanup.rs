@@ -6,8 +6,7 @@
 //!  The second clone is temporary,
 //!  so its unmount needs the handler's proof that a request waited for an answer:
 //!  a live staging claim or a destruction plan carrying the request's nonce.
-//!  A concurrent cleanup can remove the staging claim folder between the request and the
-//!  handler's answer,
+//!  A concurrent cleanup can remove the staging claim folder between the request and the handler's answer,
 //!  so the plan is written before the request and kept until the answer.
 //!  A kill at every point leaves a state the next cleanup clears by itself.
 //!
@@ -55,7 +54,8 @@ use std::path::{
 /// What:
 ///  Every input of one compare-clone cleanup.
 /// Why:
-///  One value keeps the common directory, the compare record and the pool seam paired,
+///  One value keeps the common directory,
+///  the compare record and the pool seam paired,
 ///  so a control hands in a fixture and the release hands in the command's own values.
 ///
 /// In TS you'd write (pseudocode):
@@ -73,7 +73,8 @@ pub(super) struct TheCompareCloneCleanupRun<'a> {
     pub(super) record: &'a BindingRecord,
     /// The folder holding the private recovery slot.
     pub(super) worktrees_parent: &'a Path,
-    /// The pool, staging and unmount operations.
+    /// The pool,
+    /// staging and unmount operations.
     pub(super) cleanup: &'a dyn TheCompareCloneCleanup,
 }
 
@@ -157,9 +158,10 @@ pub(super) fn clean_up_the_compare_clone(
                 clone_guid: identity.guid,
             };
             let unmount: Box<dyn RemovalUnmount> =
-                run.cleanup
-                    .open_unmount(run.common_dir, pending.clone.as_str())
-                    .map_err(|stop| stop.message())?;
+                match run.cleanup.open_unmount(run.common_dir, pending.clone.as_str()) {
+                    Ok(unmount) => unmount,
+                    Err(stop) => return Err(stop.message()),
+                };
             let answer: AddedCloneUnmount =
                 unmount_the_compare_clone(&the, run.cleanup, unmount.as_ref(), seams)?;
             if answer == AddedCloneUnmount::HeldByAnotherNamespace {
@@ -173,26 +175,18 @@ pub(super) fn clean_up_the_compare_clone(
             }
         }
         let _lines: Vec<String> = run.cleanup.release_staging(run.common_dir, identity.guid);
-        if let Err(reason) = seams.stop_at(CompareCloneSeam::AfterStagingCleanup) {
-            return Err(reason);
-        }
+        seams.stop_at(CompareCloneSeam::StagingCleaned)?;
         let _ended: bool = run.cleanup.wait_for_slot_record_end(pending.temp_slot.as_str());
-        if let Err(reason) = seams.stop_at(CompareCloneSeam::AfterHandlerRecord) {
-            return Err(reason);
-        }
+        seams.stop_at(CompareCloneSeam::HandlerRecordEnded)?;
         remove_the_recovery_slot_holding(run, &pending)?;
-        if let Err(reason) = seams.stop_at(CompareCloneSeam::AfterRecoverySlot) {
-            return Err(reason);
-        }
+        seams.stop_at(CompareCloneSeam::RecoverySlotRemoved)?;
         run.cleanup.destroy_clone(
             pending.clone.as_str(),
             identity.guid,
             identity.createtxg,
             pending.snapshot.as_str(),
         )?;
-        if let Err(reason) = seams.stop_at(CompareCloneSeam::AfterDestroy) {
-            return Err(reason);
-        }
+        seams.stop_at(CompareCloneSeam::CloneDestroyed)?;
         remove_the_compare_clone_plan(run.common_dir, identity.guid)?;
     } else {
         remove_any_plan_naming_the_clone(run.common_dir, pending.clone.as_str())?;

@@ -34,6 +34,11 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::path::Path;
 
+/// A hook that does nothing before the wait.
+fn no_after_the_intent() -> Result<(), String> {
+    return Ok(());
+}
+
 /// What:
 ///  The four seams one staged unmount request uses.
 /// Why:
@@ -174,7 +179,7 @@ impl AStagedUnmount<'_> {
         Values: BuildsTheIntentValues,
         Check: ChecksTheUnmountAnswer<T>,
     {
-        let mut no_hook = || Ok(());
+        let mut no_hook = no_after_the_intent;
         return self.request_the_intent_with_named_seams_and_hook(
             intent,
             values_of,
