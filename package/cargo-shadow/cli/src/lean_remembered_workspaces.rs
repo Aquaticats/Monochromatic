@@ -157,6 +157,26 @@ pub(crate) struct Entry {
 }
 
 /// What:
+/// The folder of the list inside a state directory.
+/// Why:
+/// The reading and the writing name it the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listIn = (state: string): string => join(state, REMEMBERED_FOLDER)
+/// ```
+fn list_in(state: &Path) -> PathBuf {
+    // What: `join` answers a new owned path, and with no `;` it is the answer of the function.
+    // Why: callers keep the path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(state, REMEMBERED_FOLDER)
+    // ```
+    return state.join(REMEMBERED_FOLDER);
+}
+
+/// What:
 /// What the list says:
 /// the entries read,
 /// and each file or folder that could not be read with its reason.
@@ -209,7 +229,7 @@ pub(crate) fn read_remembered(state: Option<&Path>) -> Remembered {
     let Some(directory) = state else {
         return found;
     };
-    let folder: PathBuf = directory.join(REMEMBERED_FOLDER);
+    let folder: PathBuf = list_in(directory);
     // What: `match` on the `Result` of the listing: `Ok` is the listing, `Err` the reason.
     // Why: a folder that is not there is an empty list; any other failure is a list nobody read.
     //
@@ -316,7 +336,7 @@ fn forget_gone(
     // ```ts
     // for (const name of readdirSync(folder)) if (name.endsWith('.new')) unlinkSync(join(folder, name))
     // ```
-    if let Ok(listing) = fs::read_dir(state.join(REMEMBERED_FOLDER)) {
+    if let Ok(listing) = fs::read_dir(list_in(state)) {
         for listed in listing.flatten() {
             if is_staging(&listed.path()) {
                 let _ = fs::remove_file(listed.path());
@@ -341,17 +361,17 @@ fn remember(
     folder: &Path,
     workspace: &Path,
 ) -> Result<bool, String> {
-    // What: `to_str()` answers the path as text, or nothing when its bytes are not UTF-8; `ok_or_else` turns nothing into
-    // the failure, and `?` returns that failure to the caller.
+    // What: `to_str()` answers the path as text, or nothing when its bytes are not UTF-8;
+    // `let Some(text) = .. else` takes the text out, or returns the failure.
     // Why: the writer takes text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const text = workspace
     // ```
-    let text: &str = workspace
-        .to_str()
-        .ok_or_else(|| return format!("{} is not UTF-8", workspace.display()))?;
+    let Some(text) = workspace.to_str() else {
+        return Err(format!("{} is not UTF-8", workspace.display()));
+    };
     // What: `Sha256::digest` hashes the bytes of the text, and `hex` spells the hash in hex digits.
     // Why: one workspace always lands on one file name.
     //
@@ -360,14 +380,14 @@ fn remember(
     // const name = createHash('sha256').update(text).digest('hex')
     // ```
     let name: String = crate::verify::hex(&Sha256::digest(text.as_bytes()));
-    // What: `is_ok_and` asks the closure only when the read succeeded.
+    // What: `matches!` answers true when the read succeeded and the guard after `if` holds.
     // Why: an entry that already says this needs no write.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (tryRead(join(folder, name)) === text) return false
     // ```
-    if read_small_text(&folder.join(&name), ENTRY_BYTES).is_ok_and(|held| return held == text) {
+    if matches!(read_small_text(&folder.join(&name), ENTRY_BYTES), Ok(held) if held == text) {
         return Ok(false);
     }
     save_staged(folder, &name, text)?;
@@ -396,6 +416,32 @@ fn sync_folder(folder: &Path) -> io::Result<()> {
 }
 
 /// What:
+/// Puts the list's new names on the disk,
+/// and the list's own name,
+/// which is new on the first run.
+/// Why:
+/// Either one lost to a power cut loses the entry after its build folder went.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function syncList(list: string, state: string): void
+/// ```
+fn sync_list(
+    list: &Path,
+    state: &Path,
+) -> io::Result<()> {
+    // What: `?` returns the first failure at once.
+    // Why: the second sync means nothing without the first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // syncFolder(list); syncFolder(state)
+    // ```
+    sync_folder(list)?;
+    return sync_folder(state);
+}
+
+/// What:
 /// The build folders the step must leave:
 /// each folder and why.
 /// Why:
@@ -411,7 +457,8 @@ pub(crate) type HeldBack = Vec<(PathBuf, String)>;
 /// What:
 /// Forgets the workspaces that are gone,
 /// then writes down the workspace of every listed build folder.
-/// It answers the folders that may not be taken:
+/// It takes out of `trees` the folders that may not be taken,
+/// and answers them:
 /// those whose ledger could not be read and those whose workspace could not be written.
 /// A folder the deadline left unasked is in that answer too.
 /// Why:
@@ -420,24 +467,38 @@ pub(crate) type HeldBack = Vec<(PathBuf, String)>;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rememberBeforeRemoval(state: string | undefined, trees: Tree[], deadline: Deadline): HeldBack
+/// function rememberBeforeRemoval(state: string | undefined, trees: Tree[], deadline: Deadline): HeldBack // edits trees
 /// ```
 pub(crate) fn remember_before_removal(
     state: Option<&Path>,
-    trees: &[Tree],
+    trees: &mut Vec<Tree>,
     deadline: &Deadline,
 ) -> HeldBack {
     if let Some(directory) = state {
         forget_gone(directory, deadline);
     }
-    let folder: Option<PathBuf> = state.map(|directory| return directory.join(REMEMBERED_FOLDER));
+    // What: `state.map(list_in)` calls `list_in` on the path when there is one.
+    // Why: the list is inside the state directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = state === undefined ? undefined : listIn(state)
+    // ```
+    let folder: Option<PathBuf> = state.map(list_in);
     let mut held: HeldBack = Vec::new();
     // The folders whose entry this run wrote, held back if the write does not reach the disk.
-    let mut written: Vec<PathBuf> = Vec::new();
-    for tree in trees {
+    let mut written: Vec<Tree> = Vec::new();
+    // What: `std::mem::take(trees)` moves the list out and leaves an empty one, which is filled with the trees that may go.
+    // Why: each tree is then moved to exactly one of the two answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = trees.splice(0)
+    // ```
+    for tree in std::mem::take(trees) {
         if deadline.passed() {
             held.push((
-                tree.path.clone(),
+                tree.path,
                 String::from("the deadline passed before its workspace was written down"),
             ));
             continue;
@@ -450,13 +511,16 @@ pub(crate) fn remember_before_removal(
         // if (answer === 'absent') continue; if (answer.unread) { held.push([tree, answer.why]); continue }
         // ```
         let workspace: PathBuf = match read_ledger_answer(&tree.path) {
-            Ledger::Absent => continue,
+            Ledger::Absent => {
+                trees.push(tree);
+                continue;
+            }
             Ledger::Unread {
                 why,
                 ..
             } => {
                 held.push((
-                    tree.path.clone(),
+                    tree.path,
                     format!("its ledger could not be read, so its workspace could not be written down: {why}"),
                 ));
                 continue;
@@ -464,6 +528,7 @@ pub(crate) fn remember_before_removal(
             Ledger::Named(named) => named,
         };
         if confirmed_gone(&workspace) {
+            trees.push(tree);
             continue;
         }
         let answer: Result<bool, String> = match &folder {
@@ -471,31 +536,34 @@ pub(crate) fn remember_before_removal(
             None => Err(String::from("there is no state directory")),
         };
         match answer {
-            Ok(true) => written.push(tree.path.clone()),
-            Ok(false) => {}
+            Ok(true) => written.push(tree),
+            Ok(false) => trees.push(tree),
             Err(why) => held.push((
-                tree.path.clone(),
+                tree.path,
                 format!("its workspace could not be written down: {why}"),
             )),
         }
     }
-    // What: `(state, &folder)` is a pair, and the pattern runs the body only when both are there; `and_then` runs the
-    // second sync only when the first succeeded.
-    // Why: the new names are in the folder, and on the first run the folder is a new name in the state directory.
+    // What: `(state, &folder)` is a pair, and the pattern matches only when both are there.
+    // Why: entries written now go to the disk before their folders are offered for removal.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (written.length) try { syncFolder(folder); syncFolder(state) } catch (e) { held.push(...written) }
+    // if (written.length) try { syncList(folder, state); trees.push(...written) } catch (e) { held.push(...written) }
     // ```
-    if !written.is_empty()
-        && let (Some(directory), Some(found)) = (state, &folder)
-        && let Err(error) = sync_folder(found).and_then(|()| return sync_folder(directory))
-    {
-        for tree in written {
-            held.push((
-                tree,
-                format!("its workspace could not be written down: {error}"),
-            ));
+    let synced: io::Result<()> = match (state, &folder) {
+        (Some(directory), Some(found)) if !written.is_empty() => sync_list(found, directory),
+        _ => Ok(()),
+    };
+    match synced {
+        Ok(()) => trees.append(&mut written),
+        Err(error) => {
+            for tree in written {
+                held.push((
+                    tree.path,
+                    format!("its workspace could not be written down: {error}"),
+                ));
+            }
         }
     }
     return held;

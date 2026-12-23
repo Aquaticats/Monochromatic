@@ -98,21 +98,6 @@ use crate::lean_keyed_folder::{
 use crate::lean_mounts::{
     Absence,
     absence_of,
-    confirmed_gone,
-};
-/// What:
-/// `use crate::lean_remembered_workspaces::{Remembered, read_remembered};` imports the list of workspaces whose build folder
-/// may have gone.
-/// Why:
-/// Their pin files are read like those a ledger leads to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Remembered, readRemembered } from '../lean_remembered_workspaces.ts'
-/// ```
-use crate::lean_remembered_workspaces::{
-    Remembered,
-    read_remembered,
 };
 /// What:
 /// `use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;` imports the variable a checkout's environment file names its toolchain
@@ -181,6 +166,20 @@ pub(in crate::lean_rustup_toolchains) use self::folders_above::{
     pins_in_ancestors_of,
     pins_in_folders_above,
 };
+/// What:
+/// `mod remembered;` declares the reading of the workspaces written down before their build folder went.
+/// Why:
+/// Their ledgers are gone,
+/// so no other walk here reaches them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as remembered from './pin_sources/remembered.ts'
+/// ```
+mod remembered;
+/// Imports the pin reading of the remembered workspaces.
+pub(in crate::lean_rustup_toolchains) use self::remembered::pins_in_remembered_workspaces;
+
 /// What:
 /// `mod workspace_members;` declares the reading of the directories a workspace's manifest names as members.
 /// Why:
@@ -512,51 +511,6 @@ fn pins_of_workspace(
         return;
     }
     pins_in_folders_above(root, pins);
-}
-
-/// What:
-/// `fn pins_in_remembered_workspaces(state: Option<&Path>, seen: &mut HashSet<PathBuf>, pins: &mut PinScan)` reads the pin
-/// files of every workspace written down before its build folder was taken.
-/// Why:
-/// Such a workspace has no ledger left to name it,
-/// and its nightly is in use while the workspace is there.
-/// One that is confirmed gone pins nothing and is skipped;
-/// one that may be on a file system that is not mounted is read,
-/// and `pins_in` then keeps every dated nightly.
-/// An entry that could not be read may name any workspace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsInRememberedWorkspaces(state: string | undefined, seen: Set<string>, pins: PinScan): void
-/// ```
-pub(super) fn pins_in_remembered_workspaces(
-    state: Option<&Path>,
-    seen: &mut HashSet<PathBuf>,
-    pins: &mut PinScan,
-) {
-    let remembered: Remembered = read_remembered(state);
-    // What: `for (path, why) in &remembered.not_read` walks borrowed pairs.
-    // Why: each one is named in the line that keeps every dated nightly.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const [path, why] of remembered.notRead) pins.notRead(path, why)
-    // ```
-    for (path, why) in &remembered.not_read {
-        pins.result.not_read(
-            path,
-            &format!("the list of remembered workspaces was not read whole: {why}"),
-        );
-    }
-    for entry in &remembered.entries {
-        if pins.out_of_time() {
-            return;
-        }
-        if confirmed_gone(&entry.workspace) {
-            continue;
-        }
-        pins_of_workspace(&entry.workspace, seen, pins);
-    }
 }
 
 /// What:
