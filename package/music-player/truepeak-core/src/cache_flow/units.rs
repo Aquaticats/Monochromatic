@@ -37,7 +37,7 @@ use aes_gcm::{
 };
 
 /// Import the atomic write helper.
-use super::atomic_write;
+use super::replace_through_rename;
 
 /// Content-derived unit key (smallest `Stat` ID in `view[0].folder` plus depth),
 /// never a path.
@@ -226,7 +226,7 @@ pub(super) fn read_units(
     return Ok(out);
 }
 
-/// Encrypt and atomically write the sealed `units` table.
+/// Encrypt and write the sealed `units` table through a rename.
 pub(super) fn write_units(
     root: &Path,
     lib: &Key,
@@ -251,5 +251,5 @@ pub(super) fn write_units(
     let mut out: Vec<u8> = Vec::with_capacity(12 + ciphertext.len());
     out.extend_from_slice(&nonce_bytes);
     out.extend_from_slice(&ciphertext);
-    return atomic_write(&root.join("units"), &out);
+    return replace_through_rename(&root.join("units"), &out);
 }

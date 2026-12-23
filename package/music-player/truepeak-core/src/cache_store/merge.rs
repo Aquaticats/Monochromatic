@@ -208,15 +208,29 @@ impl Store {
         let plain_len = chunk_plain_len(seg.levels[array][0], rec_len, *chunk_idx);
         let step = (records_per_chunk(rec_len) * rec_len + 16) as u64;
         buf.resize(plain_len + 16, 0);
-        read_exact_at(&seg.files[array][0], buf, *chunk_idx * step)?;
+        let loaded: io::Result<()> = read_exact_at(&seg.files[array][0], buf, *chunk_idx * step).and_then(|()| {
+            return decrypt_chunk_in_place(
+                &seg.cipher,
+                chunk_nonce(self.cfg.family, array, 0, *chunk_idx),
+                buf,
+                plain_len,
+            );
+        });
+        // What:     `InvalidData` is how a failed authentication is reported; remember which input it was.
+        // Why:      `save` drops that segment instead of failing this merge forever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.kind === "invalidData") this.brokenInput = segIndex; throw error;
+        // ```
+        if let Err(error) = loaded {
+            if error.kind() == io::ErrorKind::InvalidData {
+                self.broken_input = Some(seg_index);
+            }
+            return Err(error);
+        }
         self.stats.read_calls += 1;
-        self.stats.read_bytes += buf.len() as u64;
-        decrypt_chunk_in_place(
-            &seg.cipher,
-            chunk_nonce(self.cfg.family, array, 0, *chunk_idx),
-            buf,
-            plain_len,
-        )?;
+        self.stats.read_bytes += (plain_len + 16) as u64;
         *chunk_idx += 1;
         return Ok(true);
     }

@@ -26,16 +26,45 @@ use std::io;
 /// Import the path type.
 use std::path::Path;
 
-/// Import the atomic write helper.
-use super::atomic_write;
+/// Import the unforced replacing write.
+use super::replace_through_rename;
 /// Import the sealed units reader.
 use super::units::read_units;
+
+/// What:
+///     `fn whole_check(bytes: &[u8]) -> Option<[u8; 8]>` answers the stored check,
+///     or `None` for one a power loss left empty,
+///     cut short or zeroed.
+///     `&[u8]` is a borrowed byte slice (not an owned `Vec<u8>`) and `[u8; 8]` exactly eight bytes.
+/// Why:
+///     A torn check must not refuse the store's own secret.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wholeCheck = (bytes) => bytes.length === 8 && bytes.some((b) => b !== 0) ? bytes : undefined;
+/// ```
+pub(super) fn whole_check(bytes: &[u8]) -> Option<[u8; 8]> {
+    let check: [u8; 8] = bytes.try_into().ok()?;
+    return (check != [0_u8; 8]).then_some(check);
+}
 
 /// Store accessors and secret installation for the unlocked generation.
 impl Cache {
     /// Whether a store has been initialized in this directory (`check` exists).
     pub fn has_store(&self) -> bool {
-        return self.root.join("check").exists();
+        // What:     A check that reads but is torn counts as absent; one that cannot be read at all does not.
+        //           `is_none_or` is true when there is no error kind to object to.
+        // Why:      The check is not forced to the disk, so a power loss can leave it empty.
+        //           A permission or input/output error must not look like a new store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return whole(readFileSync(check)); } catch (error) { return error.code !== "ENOENT"; }
+        // ```
+        return match fs::read(self.root.join("check")) {
+            Ok(bytes) => whole_check(&bytes).is_some(),
+            Err(error) => error.kind() != io::ErrorKind::NotFound,
+        };
     }
 
     /// Whether `key` matches this store's `check` file (true when no store exists yet).
@@ -44,7 +73,7 @@ impl Cache {
         key: &Key,
     ) -> bool {
         match fs::read(self.root.join("check")) {
-            Ok(bytes) => return bytes == cache_derive::secret_check(key),
+            Ok(bytes) => return whole_check(&bytes).is_none_or(|expected| return expected == cache_derive::secret_check(key)),
             Err(_) => return true,
         }
     }
@@ -174,7 +203,7 @@ impl Cache {
     ) -> io::Result<()> {
         self.lib = Some(key);
         if !self.has_store() {
-            atomic_write(&self.root.join("check"), &cache_derive::secret_check(&key))?;
+            replace_through_rename(&self.root.join("check"), &cache_derive::secret_check(&key))?;
         }
         let ids_store = Store::open(
             &self.root.join("ids"),
