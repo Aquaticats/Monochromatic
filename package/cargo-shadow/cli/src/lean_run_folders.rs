@@ -236,6 +236,28 @@ pub(crate) fn collection_lines(
     if !kept_parts.is_empty() {
         lines.push(format!("  kept by reason: {}", kept_parts.join("; ")));
     }
+    // What: `filter_map` keeps what the closure answers with `Some`, and `&outcome.verdict else` leaves for every other verdict.
+    // Why: the folders kept because the process table was not read share one reason, which is said once with their count and
+    // not once for each folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unread = outcomes.flatMap((o) => o.verdict.keep?.cause === 'process-table-unread' ? [o.verdict.keep.why] : [])
+    // if (unread.length > 0) lines.push(`  ${unread.length} build folder(s) stay: ${unread[0]}`)
+    // ```
+    let unread: Vec<&str> = collection
+        .outcomes
+        .iter()
+        .filter_map(|outcome| {
+            let FolderVerdict::Keep(kept) = &outcome.verdict else {
+                return None;
+            };
+            return (kept.cause == FolderKeepCause::ProcessTableUnread).then_some(kept.why.as_str());
+        })
+        .collect();
+    if let Some(why) = unread.first() {
+        lines.push(format!("  {} build folder(s) stay: {why}", unread.len()));
+    }
     let notes: Vec<String> = collection
         .outcomes
         .iter()

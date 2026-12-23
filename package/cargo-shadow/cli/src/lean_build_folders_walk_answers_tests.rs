@@ -115,6 +115,16 @@ use crate::lean_identity::Deadline;
 /// ```
 use crate::lean_proc_scan::ScanReport;
 /// What:
+///     `UnreadTable` says the process table was not read whole.
+/// Why:
+///     The judgement takes the scan as a report or this refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable } from './lean_proc_scan.ts'
+/// ```
+use crate::lean_proc_scan::UnreadTable;
+/// What:
 ///     `TRASH_DIRECTORY_NAME` is the folder a removal moves a tree into.
 /// Why:
 ///     A removal that stopped leaves none.
@@ -314,7 +324,7 @@ fn a_removal_whose_profile_walk_the_deadline_stopped_removes_nothing() {
     // ```ts
     // const scan = emptyScanReport()
     // ```
-    let scan: ScanReport = ScanReport::default();
+    let scan: Result<ScanReport, UnreadTable> = Ok(ScanReport::default());
 
     let attempt = claim_candidate(ClaimCandidateRequest {
         folder: &tree,

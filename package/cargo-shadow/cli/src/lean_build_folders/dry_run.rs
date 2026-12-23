@@ -37,6 +37,18 @@ use crate::lean_guard::GuardEnvironment;
 use crate::lean_identity::Deadline;
 /// The process scan.
 use crate::lean_proc_scan::ScanReport;
+/// What:
+///     `UnreadTable` says the process table was not read whole.
+/// Why:
+///     The dry run hands the scan's answer,
+///     report or refusal,
+///     to the same judgement as a real run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable } from '../lean-proc-scan.ts'
+/// ```
+use crate::lean_proc_scan::UnreadTable;
 /// The path types.
 use std::path::Path;
 /// The kept and skipped outcomes shared with the real phase.
@@ -64,7 +76,7 @@ pub(super) fn prepare_dry_run(
     age_bar_seconds: i64,
     now: i64,
     environment: &GuardEnvironment,
-    scan: &ScanReport,
+    scan: &Result<ScanReport, UnreadTable>,
     trash: &Path,
     deadline: &Deadline,
 ) -> FolderCollection {

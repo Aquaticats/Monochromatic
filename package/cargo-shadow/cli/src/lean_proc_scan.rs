@@ -85,6 +85,127 @@ pub struct ProcessUse {
     pub path: PathBuf,
 }
 
+/// What:
+///     `UnreadTable` says the process table was not read whole:
+///     it could not be listed at all,
+///     or its listing broke off.
+///     It is the error side of the scan's `Result`,
+///     the sibling of `ScanReport`.
+/// Why:
+///     A process the listing never reached may use anything,
+///     so no report exists then.
+///     Code that wants one has to say what it does without it,
+///     which an empty list of uses with a mark beside it did not make it do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnreadTable = { why: string }
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UnreadTable {
+    /// The sentence a report prints:
+    /// what could not be read,
+    /// and the kernel's reason.
+    pub why: String,
+}
+
+/// What:
+///     `list_process_table` reads every entry of the procfs at `proc_root`,
+///     or answers why it could not.
+///     `Result<Vec<fs::DirEntry>, UnreadTable>` is either the whole list or the refusal,
+///     never a shorter list.
+/// Why:
+///     Every question a removal asks the process table goes through this one listing,
+///     so a listing that breaks off is never taken for a shorter table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listProcessTable(procRoot: string): fs.Dirent[] // throws UnreadTable
+/// ```
+pub(crate) fn list_process_table(proc_root: &Path) -> Result<Vec<fs::DirEntry>, UnreadTable> {
+    // What: `match` takes the two sides of the `Result`; `return Err(..)` leaves at once with the refusal.
+    // Why: a folder that cannot be opened answers for no process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let opened; try { opened = fs.opendirSync(procRoot) } catch (error) { throw new UnreadTable(...) }
+    // ```
+    let opened: fs::ReadDir = match fs::read_dir(proc_root) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(UnreadTable {
+                why: format!(
+                    "the process table could not be listed ({}: {error})",
+                    proc_root.display()
+                ),
+            });
+        }
+    };
+    // What: `#[cfg(not(test))]` and `#[cfg(test)]` compile one of the two lines: the shipped program reads the listing as it is,
+    // and a test build reads it through the switch that makes one entry fail.
+    // Why: no real folder can be made to break off in the middle of its listing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = underTest ? withTheArmedFailure(procRoot, opened) : opened
+    // ```
+    #[cfg(not(test))]
+    let entries: fs::ReadDir = opened;
+    #[cfg(test)]
+    let entries = crate::failpoints::directory_listing::with_the_armed_failure(proc_root, opened);
+    let mut found: Vec<fs::DirEntry> = Vec::new();
+    for listing in entries {
+        // What: each entry of a listing is itself a `Result`.
+        // Why: skipping a failed one would answer a table with processes missing from it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (listing instanceof Error) throw new UnreadTable(...)
+        // ```
+        match listing {
+            Ok(entry) => found.push(entry),
+            Err(error) => {
+                return Err(UnreadTable {
+                    why: format!(
+                        "the process table could be read only in part (the listing of {} broke off: {error})",
+                        proc_root.display()
+                    ),
+                });
+            }
+        }
+    }
+    return Ok(found);
+}
+
+/// What:
+///     `unread_table_line` is the one line a step prints for everything it kept because the process table was not read.
+///     `&[UnreadTable]` borrows one refusal for each thing kept (its sibling `Vec` would take the list over),
+///     and `Option<String>` is that line or nothing.
+/// Why:
+///     A step says once that the table could not be read and that what was due stays,
+///     with how many stayed,
+///     and says nothing when nothing did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unreadTableLine = (unread: UnreadTable[], stay: string): string | undefined =>
+///     unread[0] && `  ${unread[0].why}, so ${unread.length} ${stay}`
+/// ```
+pub(crate) fn unread_table_line(
+    unread: &[UnreadTable],
+    stay: &str,
+) -> Option<String> {
+    // What: `first()?` answers the first entry, or returns nothing from this function when the list is empty.
+    // Why: the reason is the same sentence for every one of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = unread[0]; if (first === undefined) return undefined
+    // ```
+    let first: &UnreadTable = unread.first()?;
+    return Some(format!("  {}, so {} {stay}", first.why, unread.len()));
+}
+
 /// What the scan saw.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ScanReport {
@@ -106,9 +227,6 @@ pub struct ScanReport {
     pub foreign_namespace: usize,
     /// Every use found under a root.
     pub uses: Vec<ProcessUse>,
-    /// Whether the process table itself could not be listed,
-    /// so that no process was asked at all.
-    pub table_not_read: bool,
 }
 
 /// Reading a scan report.
@@ -450,9 +568,10 @@ fn note_without_entries(
 }
 
 /// What:
-/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32, deadline: &Deadline) -> Option<ScanReport>`
+/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32, deadline: &Deadline) -> Option<Result<ScanReport, UnreadTable>>`
 /// reads every process of the procfs at `proc_root`,
-/// and answers nothing when the deadline passed before it read them all.
+/// and answers nothing when the deadline passed before it read them all,
+/// and `UnreadTable` in place of a report when the table could not be listed whole.
 /// Why:
 /// It finds the processes whose working directory,
 /// program,
@@ -472,7 +591,7 @@ fn note_without_entries(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number, deadline: Deadline): ScanReport | undefined
+/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number, deadline: Deadline): ScanReport | UnreadTable | undefined
 /// ```
 pub fn scan_processes(
     proc_root: &Path,
@@ -480,7 +599,7 @@ pub fn scan_processes(
     identities: &[Identity],
     skip_pid: i32,
     deadline: &Deadline,
-) -> Option<ScanReport> {
+) -> Option<Result<ScanReport, UnreadTable>> {
     let mut report: ScanReport = ScanReport::default();
     let own_namespace: Option<PathBuf> = fs::read_link(proc_root.join("self/ns/mnt")).ok();
     // Both spellings of every root: the one a caller spelled, and the one the kernel holds.
@@ -503,18 +622,18 @@ pub fn scan_processes(
     if deadline.passed() {
         return None;
     }
-    let Ok(entries) = fs::read_dir(proc_root) else {
-        // What: `report.table_not_read = true` marks the answer as one that asked nobody.
-        // Why: an empty list of uses would otherwise read as "nothing runs from it".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // report.tableNotRead = true
-        // ```
-        report.table_not_read = true;
-        return Some(report);
+    // What: `Some(Err(unread))` is "the scan answered, and its answer is that the table was not read".
+    // Why: `None` already means the deadline passed; an empty report would read as "nothing runs from it".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { entries = listProcessTable(procRoot) } catch (unread) { return unread }
+    // ```
+    let entries: Vec<fs::DirEntry> = match list_process_table(proc_root) {
+        Ok(found) => found,
+        Err(unread) => return Some(Err(unread)),
     };
-    for entry in entries.flatten() {
+    for entry in entries {
         // What: `deadline.passed()` answers nothing at all, which every caller reads as "nothing is proven about this path".
         // Why: the processes this scan never reached are the uncertain part of the proof, and a scan that reported the ones it read
         // would count a use it did not see as no use.
@@ -569,7 +688,7 @@ pub fn scan_processes(
         }
         note_command_line(&mut report, pid, &path, &compared);
     }
-    return Some(report);
+    return Some(Ok(report));
 }
 
 /// What:

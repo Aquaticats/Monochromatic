@@ -37,6 +37,20 @@ use crate::lean_podman_cleanup::clean_podman;
 use crate::lean_podman_real::RealPodman;
 /// Imports the number of the cleanup and where a profile directory sits.
 use crate::lean_policy::GRACE_SECONDS;
+/// What:
+///     `UnreadTable` says the process table was not read whole,
+///     and `unread_table_line` is the line a step prints for what it then kept.
+/// Why:
+///     The units step prints it once for all its profile directories.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable, unreadTableLine } from './lean-proc-scan.ts'
+/// ```
+use crate::lean_proc_scan::{
+    UnreadTable,
+    unread_table_line,
+};
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::allocated_bytes_of;
 /// Re-exports the toolchain step,
@@ -113,6 +127,8 @@ pub fn sweep_and_cap(
     let (mut age_without_a_use_file, mut age_withheld): (usize, usize) = (0, 0);
     let mut notes: Vec<String> = Vec::new();
     let mut busy: usize = 0;
+    // One refusal for each profile directory that kept something because the process table was not read.
+    let mut unread: Vec<UnreadTable> = Vec::new();
     let mut judged: usize = 0;
     // What: `standing` is whether an access time can decide anything here, and `recorded_since` the moment the bar counts from.
     // Why: the answer is about the whole build folder rather than one unit, and a mount that records no read keeps everything.
@@ -204,6 +220,19 @@ pub fn sweep_and_cap(
             &mut log,
         );
         judged += 1;
+        // What: `find_map` answers the first of the three passes that has a refusal, and `extend` adds it when there is one.
+        // Why: a directory counts once, however many of its passes met the unread table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const refusal = [sweep, aged, capped].find((o) => o?.tableUnread)?.tableUnread; if (refusal) unread.push(refusal)
+        // ```
+        unread.extend(
+            [Some(&sweep), aged.as_ref(), Some(&capped)]
+                .into_iter()
+                .flatten()
+                .find_map(|outcome| return outcome.table_unread.clone()),
+        );
         sweep_units += sweep.units;
         sweep_incremental += sweep.incremental;
         sweep_bytes += sweep.bytes;
@@ -255,6 +284,10 @@ pub fn sweep_and_cap(
             "profile directories with a running or queued build, retried by the next run: {busy}"
         ),
     ];
+    lines.extend(unread_table_line(
+        &unread,
+        "profile director(ies) keep what was due in them",
+    ));
     lines.extend(
         crate::lean_run_report::unique_notes(notes)
             .into_iter()

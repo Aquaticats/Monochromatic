@@ -610,7 +610,11 @@ fn an_old_folder_stays_when_the_process_table_cannot_be_listed() {
     let judged = judge_an_old_folder(|root, _tree| {
         return environment_reading(empty_lock_table(root), root.join("no-such-proc"));
     });
-    assert_kept(judged, FolderKeepCause::Other, "the process table could not be listed");
+    assert_kept(
+        judged,
+        FolderKeepCause::ProcessTableUnread,
+        "the process table could not be listed",
+    );
 }
 
 #[test]
