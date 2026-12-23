@@ -480,6 +480,83 @@ fn delete_answer_and_undo_restores_exact_list() {
     assert_eq!(core.data.rules, vec![answer]);
 }
 
+/// When `wfwc undo` says that a deleted decision is back,
+/// its rule goes to Windows with the same change and not after the next look at the disk.
+/// Otherwise a program that was blocked could go out in between.
+#[test]
+fn undoing_a_deletion_brings_the_windows_rules_back_at_once() {
+    let program: Rule = program_answer("answer-1");
+    let mut folder: Rule = program_answer("answer-2");
+    folder.target = Target::Folder {
+        path: WindowsPath::new(r"C:\Apps"),
+    };
+    for answer in [program, folder] {
+        let mut data: ServiceData = ServiceData::new();
+        data.rules.push(answer.clone());
+        data.present.push(PresentFile {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: Signature::Unchecked,
+        });
+        let mut core: ServiceCore = ServiceCore::new(data);
+        // With no rule in Windows yet, the plan adds every rule this answer needs.
+        let needed: Vec<FirewallRule> = core.reconcile_plan(&[], 100, 1).additions;
+        assert!(!needed.is_empty(), "{answer:?}");
+        let deleted: ChangeOutcome = core.apply_change(
+            &Request::DeleteAnswer {
+                seen: answer.clone(),
+            },
+            &ObservedTarget::Missing,
+            None,
+            &[],
+            100,
+            1,
+        );
+        // The service finishes every change this way after Windows took the rules.
+        core.finish_plan(&deleted.plan.expect("deleting changes the rules"));
+        let undone: ChangeOutcome = core.apply_change(
+            &Request::Undo {
+                asked_at_unix_seconds: 120,
+                seen_made_at_unix_seconds: 100,
+            },
+            &ObservedTarget::Missing,
+            None,
+            &[],
+            130,
+            1,
+        );
+        let plan: FirewallPlan = undone.plan.expect("undoing changes the rules");
+        assert_eq!(plan.additions, needed);
+    }
+}
+
+/// A program that no decision covers and undo cannot bring back is forgotten.
+#[test]
+fn a_program_is_forgotten_when_undo_is_no_longer_possible() {
+    let answer: Rule = program_answer("answer-1");
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(answer.clone());
+    data.present.push(PresentFile {
+        path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        signer: Signature::Unchecked,
+    });
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let deleted: ChangeOutcome = core.apply_change(
+        &Request::DeleteAnswer {
+            seen: answer,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    core.data.undo = None;
+    core.finish_plan(&deleted.plan.expect("deleting changes the rules"));
+    assert!(core.data.present.is_empty());
+}
+
 /// Changing an answer keeps its id and replaces the old rule.
 #[test]
 fn change_answer_keeps_id_and_replaces() {
