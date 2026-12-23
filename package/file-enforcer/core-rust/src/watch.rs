@@ -36,6 +36,9 @@ use crate::run::{
 use crate::server::Shared;
 /// Imports `RpcSink` from `crate::server_connection`.
 use crate::server_connection::RpcSink;
+/// Imports `WatchCacheSlot` from `crate::watch_cache_slot`,
+/// which registers the shared cache handle and releases it when the watch ends.
+use crate::watch_cache_slot::WatchCacheSlot;
 /// Imports `Observed` from `crate::view_types`.
 use crate::view_types::Observed;
 /// Imports the change classification helpers from `crate::watch_changes`.
@@ -44,14 +47,21 @@ use crate::watch_changes::{
     collect_changed,
     events_lost,
     needs_full_rescan,
-    pending_matters,
 };
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
+/// Imports the open-write helpers from `crate::watch_pending_writes`,
+/// which filter,
+/// announce and prune the pending paths whose write is still open.
+use crate::watch_pending_writes::{
+    announce_open_writes,
+    blocked_open_writes,
+    prune_missing_pending,
+    prune_pending_in_forgotten,
+};
 /// Imports the one-round helpers from `crate::watch_round`.
 use crate::watch_round::{
     cycle,
-    emit_waiting,
     forget_registered_watches,
     forget_watches,
     path_text,
@@ -140,190 +150,6 @@ pub(crate) fn clock_lost(
     mono_delta: Duration,
 ) -> bool {
     return wall_delta > mono_delta + WAKE_GAP || mono_delta > wall_delta + WAKE_GAP;
-}
-
-/// What:
-///  The pending paths this watch depends on.
-/// Why:
-///  Only a source,
-///  output or config file may hold the cycle back;
-///  a swap file must not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function blockedOpenWrites(pending: Set<string>, config: string | undefined, paths: WatchPaths): string[]
-/// ```
-fn blocked_open_writes(
-    pending: &BTreeSet<String>,
-    config_relative: Option<&str>,
-    paths: &WatchPaths,
-) -> Vec<String> {
-    let mut blocked: Vec<String> = Vec::new();
-    for path in pending {
-        if pending_matters(path, config_relative, paths) {
-            blocked.push(path.clone());
-        }
-    }
-    return blocked;
-}
-
-/// What:
-///  Tell the client each open write the cycle waits for and say whether one holds it.
-/// Why:
-///  Every path that skips a cycle for an open write names itself once,
-/// whether the wait came from an event,
-///  a wakeup or a renamed watched folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function announceOpenWrites(sink: RpcSink, blocked: string[], announced: Set<string>): boolean
-/// ```
-fn announce_open_writes(
-    sink: &mut RpcSink,
-    blocked: &[String],
-    announced: &mut BTreeSet<String>,
-) -> bool {
-    if blocked.is_empty() {
-        return false;
-    }
-    for path in blocked {
-        if !announced.contains(path) {
-            emit_waiting(sink, path, "its write is still open");
-            announced.insert(path.clone());
-        }
-    }
-    return true;
-}
-
-/// What:
-///  Drop pending open writes whose path no longer exists.
-/// Why:
-///  Renaming or removing a watched folder can take an open write's close event away,
-/// and a path that is gone must not hold every later cycle back forever.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pruneMissingPending(root: string, pending: Set<string>): void
-/// ```
-fn prune_missing_pending(
-    root: &Path,
-    pending: &mut BTreeSet<String>,
-) {
-    let mut missing: Vec<String> = Vec::new();
-    for path in pending.iter() {
-        if !root.join(path).symlink_metadata().is_ok() {
-            missing.push(path.clone());
-        }
-    }
-    for path in &missing {
-        pending.remove(path);
-    }
-}
-
-/// What:
-///  Drop pending open writes under a watch registration that was just forgotten.
-/// Why:
-///  A close event for such a path could have been lost while its directory was unwatched,
-/// and a path that still exists there belongs to a different entry the old write never named.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function prunePendingInForgotten(root: string, pending: Set<string>, forgotten: Set<string>): void {
-///   for (const path of pending) {
-///     const parent = join(root, dirname(path));
-///     if (forgotten.has(parent)) pending.delete(path);
-///   }
-/// }
-/// ```
-fn prune_pending_in_forgotten(
-    root: &Path,
-    pending: &mut BTreeSet<String>,
-    forgotten: &BTreeSet<PathBuf>,
-) {
-    if forgotten.is_empty() {
-        return;
-    }
-    let mut dropped: Vec<String> = Vec::new();
-    for path in pending.iter() {
-        let absolute = root.join(path);
-        if let Some(parent) = absolute.parent()
-            && forgotten.contains(parent)
-        {
-            dropped.push(path.clone());
-        }
-    }
-    for path in &dropped {
-        pending.remove(path);
-    }
-}
-
-/// What:
-///  Registers one watch connection's cache in the server state and removes it when the watch ends.
-/// Why:
-///  Client requests share the cache only while a watch is attached;
-///  when the last watch leaves,
-///  the server keeps no cached copies for later requests.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class WatchCacheSlot { constructor(shared: Shared, cache: Arc<Mutex<WatchCache>>); close(): void }
-/// ```
-struct WatchCacheSlot<'a> {
-    /// The shared server state whose slot names the cache.
-    shared: &'a Shared,
-}
-
-/// What:
-///  Building and dropping the registration.
-/// Why:
-///  The registration must happen before the first cycle and go on every return path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class WatchCacheSlot { static register(shared, cache): WatchCacheSlot }
-/// ```
-impl<'a> WatchCacheSlot<'a> {
-    /// What:
-    ///  Publish the cache handle to the server state.
-    /// Why:
-    ///  A client request clones it under the run lock and validates the same cached facts.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function register(shared: Shared, cache: Arc<Mutex<WatchCache>>): WatchCacheSlot
-    /// ```
-    fn register(
-        shared: &'a Shared,
-        cache: Arc<Mutex<WatchCache>>,
-    ) -> WatchCacheSlot<'a> {
-        // What: Put the cache handle in the shared slot when the slot can be locked.
-        // Why: A poisoned slot leaves clients on the ordinary full-scan path instead of failing.
-        if let Ok(mut slot) = shared.watch_cache.lock() {
-            *slot = Some(cache);
-        }
-        return WatchCacheSlot {
-            shared,
-        };
-    }
-}
-
-/// What:
-///  Dropping the registration.
-/// Why:
-///  The slot goes and the shared state releases its last handle when this watch returns.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class WatchCacheSlot { close(): void }
-/// ```
-impl Drop for WatchCacheSlot<'_> {
-    /// Clear the shared slot;
-    /// a poisoned slot is already unusable.
-    fn drop(&mut self) {
-        if let Ok(mut slot) = self.shared.watch_cache.lock() {
-            *slot = None;
-        }
-    }
 }
 
 /// What:
