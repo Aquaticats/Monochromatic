@@ -1,0 +1,86 @@
+//! The controls of the walk over every process by several threads:
+//! several are read at once,
+//! every one is read and their uses keep the order of the list,
+//! and a deadline that passes part way answers nothing.
+
+use std::{
+    path::PathBuf,
+    sync::atomic::{
+        AtomicUsize,
+        Ordering,
+    },
+    time::{
+        Duration,
+        Instant,
+    },
+};
+
+use super::super::{
+    ProcessUse,
+    ScanReport,
+};
+use super::{
+    Listed,
+    read_every_process,
+};
+use crate::lean_identity::Deadline;
+
+/// How many processes the fixture lists,
+/// more than the threads of any reading.
+const LISTED: i32 = 100;
+
+/// A list of processes numbered from zero.
+fn listed() -> Vec<Listed> {
+    return (0..LISTED).map(|pid| return (pid, PathBuf::new())).collect();
+}
+
+#[test]
+fn several_processes_are_read_at_once() {
+    if std::thread::available_parallelism().map_or(1, |count| return count.get()) < 2 {
+        eprintln!("one core: nothing to show");
+        return;
+    }
+    let entered: AtomicUsize = AtomicUsize::new(0);
+    let report = read_every_process(&listed(), &Deadline::after(Duration::from_secs(60)), |_, _| {
+        entered.fetch_add(1, Ordering::SeqCst);
+        // No reading ends before a second one began.
+        let started: Instant = Instant::now();
+        while entered.load(Ordering::SeqCst) < 2 {
+            assert!(started.elapsed() < Duration::from_secs(10), "the processes are read one at a time");
+            std::thread::yield_now();
+        }
+    });
+    assert!(report.is_some());
+}
+
+#[test]
+fn every_process_is_read_and_the_uses_keep_the_order_of_the_list() {
+    let report: ScanReport =
+        read_every_process(&listed(), &Deadline::after(Duration::from_secs(60)), |report, one| {
+            // The first ones are slow, so a later one is read before them.
+            if one.0 < 4 {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            report.scanned += 1;
+            report.uses.push(ProcessUse {
+                pid: one.0,
+                how: "cwd",
+                path: PathBuf::new(),
+            });
+        })
+        .expect("the deadline did not pass");
+    assert_eq!(report.scanned, LISTED as usize);
+    let pids: Vec<i32> = report.uses.iter().map(|used| return used.pid).collect();
+    assert_eq!(pids, (0..LISTED).collect::<Vec<i32>>());
+}
+
+#[test]
+fn a_deadline_that_passes_part_way_answers_nothing() {
+    let deadline: Deadline = Deadline::after(Duration::from_millis(200));
+    let report = read_every_process(&listed(), &deadline, |_, _| {
+        while !deadline.passed() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    });
+    assert_eq!(report, None);
+}

@@ -64,6 +64,11 @@ use std::sync::atomic::{
     Ordering,
 };
 
+/// The controls of this walk.
+#[cfg(test)]
+#[path = "every_process_tests.rs"]
+mod every_process_tests;
+
 /// The most threads one reading uses.
 /// Why:
 ///     The same as the workers that delete claimed folders.

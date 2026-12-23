@@ -1,7 +1,6 @@
 //! The tests of the whole-folder step:
 //! old folders go,
 //! young folders stay while there is room,
-//! too little room removes the oldest first and stops once room is restored,
 //! a held build lock and a running program each keep a folder at any age,
 //! and 10,000 fixture folders are judged and set aside in under a minute.
 
@@ -20,10 +19,6 @@ use std::{
     },
     sync::{
         Arc,
-        atomic::{
-            AtomicUsize,
-            Ordering,
-        },
     },
     time::{
         Duration,
@@ -227,83 +222,6 @@ fn a_younger_folder_stays_while_there_is_room() {
         "{collection:?}"
     );
     assert_eq!(collection.removed_for_age + collection.removed_for_room, 0);
-}
-
-#[test]
-fn too_little_room_removes_the_oldest_young_folder_first_and_stops_once_room_exists() {
-    let root = scratch();
-    let base: PathBuf = root.path().join("base");
-    let now: i64 = test_now();
-    let oldest: PathBuf = make_tree(&base, "ab/00000000000009", None);
-    let middle: PathBuf = make_tree(&base, "ab/00000000000003", None);
-    let newest: PathBuf = make_tree(&base, "ab/00000000000005", None);
-    age_everything(&oldest, now - 3 * HOUR);
-    age_everything(&middle, now - 2 * HOUR);
-    age_everything(&newest, now - HOUR);
-    let bound: u64 = FREE_SPACE_BOUND_BYTES;
-    let removed: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let order: Arc<std::sync::Mutex<Vec<String>>> =
-        Arc::new(std::sync::Mutex::new(Vec::new()));
-    let removed_flag: Arc<AtomicUsize> = Arc::clone(&removed);
-    let order_log: Arc<std::sync::Mutex<Vec<String>>> = Arc::clone(&order);
-    let deleter: FolderClaimDeleter = Arc::new(move |path: &Path, identity| {
-        let result = delete_claimed(path, identity, allocated_bytes_of);
-        if result.is_ok() {
-            let name: String = path
-                .file_name()
-                .map(|found| return found.to_string_lossy().to_string())
-                .unwrap_or_default();
-            order_log.lock().expect("order lock").push(name);
-            removed_flag.fetch_add(1, Ordering::SeqCst);
-        }
-        return result;
-    });
-    let removed_for_room: Arc<AtomicUsize> = Arc::clone(&removed);
-    let free_room = move || {
-        if removed_for_room.load(Ordering::SeqCst) >= 2 {
-            return Some(bound);
-        }
-        return Some(bound / 2);
-    };
-    let deadline = a_deadline_that_does_not_pass();
-    let trees = trees_of(&base);
-    let collection: FolderCollection = collect_build_folders(
-        FolderCollectionRequest {
-            base: &base,
-            trees: &trees,
-            age_bar_seconds: DAY_SECONDS,
-            environment: &real_environment(),
-            now,
-            drive_total_bytes: fixture_drive_size(),
-            free_room: Box::new(free_room),
-            dry_run: false,
-            deadline: &deadline,
-            deleter: Some(deleter),
-        },
-        &mut Vec::new(),
-    );
-    assert_eq!(removed.load(Ordering::SeqCst), 2, "two folders restore the room");
-    let deleted: Vec<String> = order.lock().expect("order lock").clone();
-    assert!(
-        deleted[0].ends_with("00000000000009")
-            && deleted[1].ends_with("00000000000003"),
-        "the oldest build is removed first, then the next oldest: {deleted:?}"
-    );
-    assert!(!oldest.exists(), "{collection:?}");
-    assert!(!middle.exists(), "{collection:?}");
-    assert!(newest.exists(), "the youngest stays once room is restored: {collection:?}");
-    assert_eq!(collection.removed_for_room, 2);
-    assert_eq!(collection.removed_for_age, 0);
-    assert!(
-        matches!(
-            verdict_of(&collection, &oldest),
-            FolderVerdict::Removed {
-                reason: RemovalReason::RoomBelowBound,
-                ..
-            }
-        ),
-        "{collection:?}"
-    );
 }
 
 #[test]
@@ -674,9 +592,10 @@ fn a_read_of_the_rustc_cache_keeps_a_folder_and_a_read_of_anything_else_does_not
     assert!(!stays_when_read(&|path| return !path.ends_with(".rustc_info.json")));
 }
 
-/// Two young folders while room is short,
-/// where `while_removing_the_first` runs inside the first one's deletion.
-/// Answers the second folder's verdict and whether it is still there.
+/// Young folders while room is short,
+/// where `while_removing_the_first` runs inside the first one's deletion on the last one,
+/// which more than a batch of folders puts into a later batch.
+/// Answers the last folder's verdict and whether it is still there.
 fn second_folder_changed_after_the_survey(
     while_removing_the_first: impl Fn(&Path) + Send + Sync + 'static,
 ) -> (FolderVerdict, bool) {
@@ -684,8 +603,13 @@ fn second_folder_changed_after_the_survey(
     let base: PathBuf = root.path().join("base");
     let now: i64 = test_now();
     let first: PathBuf = make_tree(&base, "ab/00000000000012", None);
-    let second: PathBuf = make_tree(&base, "ab/00000000000013", None);
     age_everything(&first, now - 3 * HOUR);
+    // As many folders as a batch holds, between the first and the last.
+    for index in 0..super::deletion_workers::worker_count(usize::MAX) {
+        let between: PathBuf = make_tree(&base, &format!("cd/{index:014x}"), None);
+        age_everything(&between, now - 3 * HOUR + 1);
+    }
+    let second: PathBuf = make_tree(&base, "ab/00000000000013", None);
     age_everything(&second, now - 2 * HOUR);
     let changed: PathBuf = second.clone();
     let deleter: FolderClaimDeleter = Arc::new(move |path: &Path, identity| {
