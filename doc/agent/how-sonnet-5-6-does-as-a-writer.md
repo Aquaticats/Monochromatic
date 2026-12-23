@@ -594,3 +594,30 @@ A run that went badly belongs here as much as one that went well.
   nothing to send back.
 - **Rounds:**
   one.
+
+### Every fsync of the music player earns its place, 2026-12-23
+
+- **Asked:**
+  each fsync in three packages gone or with the reason beside it that holds,
+  and proof that a power loss at any moment leaves a store that opens and says nothing false.
+- **Time:**
+  39 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  Its model of a power loss found four faults older than the task,
+  among them a private cache that deleted all its levels after one.
+- **Report against diff:**
+  every claim that was checked held.
+  It answered two readings of the brief with a reason why they do not hold,
+  and was right in both.
+  It edited the design document,
+  which the brief forbade;
+  the lines were right and stayed.
+- **Found by the session:**
+  one hole in the same place:
+  a start reads what the system still holds in memory,
+  so the manifest it protects may not be on the disk while the forced one gets overwritten.
+  The session added the failing test and the fix.
+- **Rounds:**
+  one.
