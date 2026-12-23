@@ -187,8 +187,8 @@ impl ClickSource {
     /// function hardware(device: InputDevice): ClickSource
     /// ```
     pub fn hardware(device: InputDevice) -> ClickSource {
-        // What: Pair the device with the hardware origin.
-        // Why: Callers can pass one copied value.
+        // What: Pair the given device with the hardware origin `true`.
+        // Why: Tests and callers that mean real hardware input construct their source here.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -210,8 +210,8 @@ impl ClickSource {
     /// function notHardware(device: InputDevice): ClickSource
     /// ```
     pub fn not_hardware(device: InputDevice) -> ClickSource {
-        // What: Pair the device with the other origin.
-        // Why: Callers can pass one copied value.
+        // What: Pair the given device with the non-hardware origin `false`.
+        // Why: Tests and callers that mean injected input construct their source here.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -240,9 +240,12 @@ use windows_sys::Win32::UI::Input::GetCurrentInputMessageSource;
 
 /// Import the hardware-origin constant.
 /// What:
-///     `IMO_HARDWARE` is the origin id for input from a hardware device.
+///     `IMO_HARDWARE` is the origin id `INPUT_MESSAGE_SOURCE` reports for input
+///     a hardware device generated.
 /// Why:
-///     Comparing against the named constant avoids a bare number.
+///     `current_click_source` compares the message's origin with this constant
+///     to set `ClickSource::hardware`,
+/// which decides whether a click counts as a person's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,9 +256,10 @@ use windows_sys::Win32::UI::Input::IMO_HARDWARE;
 
 /// Import the mouse device constant.
 /// What:
-///     `IMDT_MOUSE` labels input from a mouse.
+///     `IMDT_MOUSE` is the device kind `INPUT_MESSAGE_SOURCE` reports for a mouse.
 /// Why:
-///     Mouse input keeps the pointer rest rule.
+///     `current_click_source` maps this kind to `InputDevice::Mouse`,
+///     the device the pointer rest rule applies to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,9 +270,10 @@ use windows_sys::Win32::UI::Input::IMDT_MOUSE;
 
 /// Import the pen device constant.
 /// What:
-///     `IMDT_PEN` labels input from a pen or stylus.
+///     `IMDT_PEN` is the device kind `INPUT_MESSAGE_SOURCE` reports for a pen or stylus.
 /// Why:
-///     Pen contact is direct contact and skips pointer rest.
+///     `current_click_source` maps this kind to `InputDevice::Pen`,
+///     whose contact answers directly after the window settle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -279,9 +284,10 @@ use windows_sys::Win32::UI::Input::IMDT_PEN;
 
 /// Import the touch device constant.
 /// What:
-///     `IMDT_TOUCH` labels input from a touch screen.
+///     `IMDT_TOUCH` is the device kind `INPUT_MESSAGE_SOURCE` reports for a touch screen.
 /// Why:
-///     Touch contact is direct contact and skips pointer rest.
+///     `current_click_source` maps this kind to `InputDevice::Touch`,
+///     whose contact answers directly after the window settle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -292,9 +298,10 @@ use windows_sys::Win32::UI::Input::IMDT_TOUCH;
 
 /// Import the touchpad device constant.
 /// What:
-///     `IMDT_TOUCHPAD` labels input from a touchpad.
+///     `IMDT_TOUCHPAD` is the device kind `INPUT_MESSAGE_SOURCE` reports for a touchpad.
 /// Why:
-///     A touchpad moves a pointer and stays under the mouse rule.
+///     `current_click_source` maps this kind to `InputDevice::Touchpad`,
+///     which moves a pointer and so keeps the mouse pointer rest rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,9 +312,10 @@ use windows_sys::Win32::UI::Input::IMDT_TOUCHPAD;
 
 /// Import the structure the call fills with device type and origin.
 /// What:
-///     `INPUT_MESSAGE_SOURCE` has the device kind and origin fields Windows wrote.
+///     `INPUT_MESSAGE_SOURCE` holds the `deviceType` and `originId` fields
+///     `GetCurrentInputMessageSource` writes.
 /// Why:
-///     The call needs a mutable place to write its answer.
+///     `current_click_source` declares one on its stack as the place the call writes its answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

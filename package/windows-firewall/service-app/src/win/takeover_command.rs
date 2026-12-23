@@ -14,122 +14,146 @@
 //! ```
 
 /// What:
-///     `BufRead` provide the read,
-///     buffered-line and write methods this module calls.
+///     `BufRead` is the standard library's trait for reading a buffered source line by line;
+///     its method `read_line` fills a `String` with one line of input.
 /// Why:
-///     Files and command input are read and written through standard IO traits.
+///     The confirmation prompt reads the person's typed answer from locked standard input
+///     with `read_line`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BufRead } from 'std::io';
+/// import { createInterface } from 'node:readline';
 /// ```
 use std::io::BufRead;
 /// What:
-///     `PathBuf` name file and folder places as borrowed or owned paths.
+///     `PathBuf` is the standard library's owned file-system path;
+///     its sibling `Path` is a borrowed view,
+///     as `String` and `&str` are for text.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     The parsed `--program-folder` override is stored as an owned `PathBuf`,
+///     and `current_exe` returns the running program's owned path for the entry calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::PathBuf;
 
 /// What:
-///     `TakeoverOutcome` holds the result and `confirm_and_apply, plan_command, rollback_command` run the commands.
+///     `TakeoverFailure` is the failure value a failed takeover or rollback command returns,
+///     carrying the ending name and a readable message.
 /// Why:
-///     The command line enters takeover through these one-way functions.
+///     The command holds each `Result<..., TakeoverFailure>` so a failure still prints its
+///     structured ending line and the readable error text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverOutcome } from 'crate::win::takeover_apply';
-/// import { confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_entry';
+/// import { TakeoverFailure } from './takeover_command_failure.ts';
 /// ```
 use crate::takeover_command_failure::TakeoverFailure;
 /// What:
-///     `TakeoverPhase` carry the takeover journal version,
-///     phases and file helpers.
+///     `TakeoverPhase` names the takeover phases from `Prepared` through `Done`
+///     and the rolling-back ones.
 /// Why:
-///     Every phase is recorded before the next step so a killed takeover can resume.
+///     `parse_phase` maps a `--pause-at-phase` word to its `TakeoverPhase`,
+///     and `TakeoverOptions` carries the optional phase a kill test pauses at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverPhase } from 'crate::takeover_journal';
+/// import { TakeoverPhase } from './takeover_journal.ts';
 /// ```
 use crate::takeover_journal::TakeoverPhase;
 /// What:
-///     `TakeoverPlan` hold the report numbers and kept-reason types the plan prints.
+///     `TakeoverPlan` holds the report counts,
+///     trust state and kept reasons the plan prints.
 /// Why:
-///     The person confirms the same values that apply later writes.
+///     `print_plan` reads those values,
+///     `plan_command` returns the plan to the command,
+///     and both confirmation callbacks receive it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverPlan } from 'crate::takeover_report';
+/// import { TakeoverPlan } from './takeover_report.ts';
 /// ```
 use crate::takeover_report::TakeoverPlan;
 /// What:
-///     `is_elevated` provide the data folder,
-///     elevation check and system-admin ACL helper.
+///     `is_elevated` tells whether this process runs with administrator rights.
 /// Why:
-///     Takeover runs elevated and repairs its folders through the same ACL code.
+///     `takeover` and `takeover-rollback` refuse to run before changing anything
+///     when the caller is not elevated.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_elevated } from 'crate::win::acl';
+/// import { isElevated } from './acl.ts';
 /// ```
 use crate::win::acl::is_elevated;
 /// What:
-///     `TakeoverOutcome` names how the take-over or rollback ended.
+///     `TakeoverOutcome` names how the take-over or rollback ended:
+///     `Done` with its plan,
+///     `Declined` or `RolledBack`.
 /// Why:
-///     The command prints the ending line for each outcome.
+///     The command matches on the outcome to print its human line and its structured ending line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverOutcome } from 'crate::win::takeover_apply';
+/// import { TakeoverOutcome } from './takeover_apply.ts';
 /// ```
 use crate::win::takeover_apply::TakeoverOutcome;
 /// What:
-///     `confirm_and_apply, plan_command, rollback_command` run the entry point commands.
+///     `confirm_and_apply` asks once,
+///     checks the plan again and applies it;
+///     `plan_command` computes and prints the dry-run plan.
 /// Why:
-///     The command line hands options and callbacks to these functions.
+///     `takeover-plan` calls `plan_command`,
+///     and a confirmed `takeover` calls `confirm_and_apply`
+///     with the progress reporter and confirmation callback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_entry';
+/// import { confirmAndApply, planCommand } from './takeover_entry.ts';
 /// ```
 use crate::win::takeover_entry::{
     confirm_and_apply,
     plan_command,
 };
 /// What:
-///     `rollback_command` runs the rollback after confirmation.
+///     `rollback_command` asks for confirmation and runs the rollback entry point.
 /// Why:
-///     The command line keeps one import per entry point.
+///     `takeover-rollback` hands it the confirmation callback and the progress reporter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rollback_command } from 'crate::win::takeover_roll_command';
+/// import { rollbackCommand } from './takeover_roll_command.ts';
 /// ```
 use crate::win::takeover_roll_command::rollback_command;
 /// What:
-///     `print_rule_progress` writes the human-readable rule counts.
+///     `print_rule_progress` writes one readable rule progress line,
+///     such as `added 100 of N rules`.
 /// Why:
-///     Human progress keeps the existing wording while JSON progress is new.
+///     `ProgressReporter::emit` calls it in human mode,
+///     while JSON mode builds its own line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { print_rule_progress } from 'crate::win::takeover_rules';
+/// import { printRuleProgress } from './takeover_rules.ts';
 /// ```
 use crate::win::takeover_rules::print_rule_progress;
 /// What:
-///     `TakeoverEnding, format_takeover_ending_line` name and write the structured ending.
+///     `TakeoverEnding` names how a run ended (`Done`,
+///     `Declined`,
+///     `RolledBack`,
+///     `PlanChanged`,
+///     `Failed`,
+///     `RollbackFailed`),
+///     and `format_takeover_ending_line` builds the one JSON line
+///     carrying `what: "ending"` and that name.
 /// Why:
-///     The console reads how the run ended from this line,
-///     not from error text.
+///     `ProgressReporter::ending` writes that line for each outcome and the command prints each outcome
+///     in human mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverEnding, format_takeover_ending_line } from 'wfwc_rule_core';
+/// import { TakeoverEnding, formatTakeoverEndingLine } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     TakeoverEnding,

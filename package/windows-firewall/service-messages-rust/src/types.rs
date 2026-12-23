@@ -225,6 +225,18 @@ impl Request {
     /// function isChanging(request: Request): boolean
     /// ```
     pub fn is_changing(&self) -> bool {
+        // What: `matches!(self, pattern)` tests whether `self` is one of the listed `Request`
+        // variants and yields a `bool`;
+        // `|` combines alternatives into one pattern and `{ .. }` ignores a variant's fields.
+        // Why: One exhaustive list keeps the service's administrator-only pipe
+        // from accepting a read, and its read pipe from accepting a change.
+        // Gotcha: A newly added `Request` variant is not in this list unless added here;
+        // the tests in `types_tests.rs` pin the known variants.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return request.kind === 'put_answer' || request.kind === 'delete_answer' || ...;
+        // ```
         return matches!(
             self,
             Request::PutAnswer { .. }
@@ -242,9 +254,12 @@ impl Request {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test module `types_tests.rs`,
+///     which checks which requests belong on the changing pipe
+///     and that an older `LastChangeView` without `after` still parses.
 /// Why:
-///     It keeps the request classification controls in a separate file.
+///     The read/changing pipe split and the backward-compatible reply shape
+///     must be pinned by tests without shipping them in the library.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

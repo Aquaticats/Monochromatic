@@ -4,27 +4,45 @@
 //! countdown marking,
 //! failure quiet and the pending permission path.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `crate::data::{ UndoAction, UndoRecord }` build an earlier person's undo record.
+///     `super::*` brings the pop-up flow methods and types of `popup_flow.rs`
+///     into this test file,
+///     private names included.
 /// Why:
-///     The countdown test proves it leaves that record alone.
+///     The controls apply pop-up answers and confirm permission answers
+///     through the core's pop-up flow methods.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UndoAction, UndoRecord } from '../data';
+/// import * as popupFlow from './popup_flow.ts';
+/// ```
+use super::*;
+/// What:
+///     `ChangeOutcome` is what one change produced:
+///     its reply,
+///     optional plan,
+///     undo record and last-change values.
+/// Why:
+///     The controls read the `ChangeOutcome` that `apply_change` and
+///     `confirm_pending_permission` return to check the stored answer and reply.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeOutcome } from './changes_types.ts';
 /// ```
 use crate::changes_types::ChangeOutcome;
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, Rule, Target }` inspect stored answers.
+///     `ServiceData` is the stored service state record,
+///     `UndoAction` is what a change did
+///     (rules edit or other rule),
+///     and `UndoRecord` is one last change with its time and action.
 /// Why:
-///     The tests check the exact rule a pop-up answer stored.
+///     The controls store an earlier person's `UndoRecord` with an `UndoAction` in `ServiceData`
+///     and check that a countdown answer leaves that record alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, Rule, Target } from 'wfwc_rule_core';
+/// import { ServiceData, UndoAction, UndoRecord } from './data.ts';
 /// ```
 use crate::data::{
     ServiceData,
@@ -32,9 +50,13 @@ use crate::data::{
     UndoRecord,
 };
 /// What:
-///     `crate::refusals::{ RefusalOutcome, remove_ended_rules }` record refusals and expire answers.
+///     `RefusalOutcome` says what recording a refusal did (explained,
+///     queued,
+///     known or ignored),
+///     and `remove_ended_rules` drops answers whose expiry passed.
 /// Why:
-///     The flow tests start from a real queued refusal and check when it asks again.
+///     The controls start from a real queued refusal through the core and check the outcome
+///     and the answers left after `remove_ended_rules` runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,9 +67,14 @@ use crate::refusals::{
     remove_ended_rules,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, Rule, Target, WindowsPath }` are the stored rule types.
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `Rule` one stored answer,
+///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
-///     The tests compare stored answers and build earlier person rules.
+///     The controls build an earlier person's rules,
+///     compare the exact rule a pop-up answer stored
+///     and give a file stamp its program path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,9 +88,17 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ DecidedBy, Reply, Request, SeenTarget, UndecidedEvent }` inspect replies.
+///     `DecidedBy` says whether a person or the countdown decided an answer,
+///     `Reply` is a read or
+///     change reply,
+///     `Request` a read or change message,
+///     `SeenTarget` the observed state a change
+///     was made against,
+///     and `UndecidedEvent` one refused connection waiting for a question.
 /// Why:
-///     The tests read the reply and answers list values the read channel sends.
+///     The controls read `Reply::Changed` and the answers list,
+///     send `Request` values to the core
+///     and match the `DecidedBy` and `SeenTarget` values they expect.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,9 +112,12 @@ use wfwc_service_messages::{
     UndecidedEvent,
 };
 /// What:
-///     `wfwc_windows_access::{ ConnectionProtocol, RefusedConnection }` build refusal fixtures.
+///     `RefusedConnection` is one logged refused connection with its program,
+///     ports and protocol,
+///     and `ConnectionProtocol` is TCP or UDP.
 /// Why:
-///     Every question starts from one refused outgoing connection.
+///     `refused` builds one outgoing refusal fixture with `ConnectionProtocol::Tcp`
+///     that every question control starts from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

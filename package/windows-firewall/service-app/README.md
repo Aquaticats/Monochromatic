@@ -22,6 +22,11 @@ administrators or TrustedInstaller,
 its DACL is protected,
 and only those accounts may touch it;
 links and junctions are refused.
+The owner and rights reader,
+the trusted accounts and what counts as writing stand once in `windows-access-rust`,
+and the service's data folder,
+state file,
+program folder and ancestors use that one decision.
 Above the program folder only inherit-only entries and reading accounts are harmless;
 `FILE_DELETE_CHILD`,
 delete,
@@ -75,8 +80,12 @@ A trusted folder is left alone at every later install.
   never both.
   Incoming scans of many ports of one program are one entry with a port count,
   and the list stops at a fixed limit and reports how many rows were left out.
-  Only our own blocking answer that covers the port or address hides a refusal;
-  an allow answer never hides one.
+  Our own blocking answer that covers the port or address hides a refusal.
+  An allow answer takes the refusals from before it off the list,
+  because the list says that nothing allows them yet;
+  one that happens after it is listed,
+  since another rule of Windows still stops the program then.
+  Reading the log again at start leaves out what is allowed now.
   An open question is kept inside the service,
   only for outgoing refusals with no answer covering that program,
   port and address,

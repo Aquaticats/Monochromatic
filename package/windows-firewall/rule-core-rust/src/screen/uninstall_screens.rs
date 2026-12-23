@@ -15,9 +15,11 @@
 //! ```
 
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and at most one question.
 /// Why:
-///     These screens are lines with at most one question at the end.
+///     `wfwc uninstall` shows each removal screen through this one value,
+///     with the `k` or `d` question only on the screens that ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

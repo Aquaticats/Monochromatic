@@ -27,15 +27,25 @@
 /// ```
 use crate::change_reply::changed_reply;
 /// What:
-///     `crate::changes_types::{ ChangeOutcome, ObservedTarget, normalize_put_answer, refused }`
-///     are the shared observation,
-///     outcome and answer-normalizing values.
+///     `ChangeOutcome` is a change's reply,
+///     plan and undo record;
+///     `ObservedTarget` is the state
+///     the person saw;
+///     `normalize_put_answer` normalizes a put answer;
+///     `refused` and `not_as_seen`
+///     build refused and stale-precondition outcomes;
+///     `seen_matches` and `target_matches_seen`
+///     compare the current target with what the person saw;
+///     and `seen_matches` also compares
+///     the seen rule.
 /// Why:
-///     The answer changes call the same outcome builders and seen checks as other changes.
+///     Every answer change in this module checks the seen target with these helpers
+///     and returns `ChangeOutcome` values built by `refused` or `not_as_seen`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ChangeOutcome, ObservedTarget, normalizePutAnswer, refused } from './changes_types';
+/// import { ChangeOutcome, ObservedTarget, normalizePutAnswer, notAsSeen, refused, seenMatches,
+///   targetMatchesSeen } from './changes_types.ts';
 /// ```
 use crate::changes_types::{
     ChangeOutcome,
@@ -67,14 +77,22 @@ use crate::core::ServiceCore;
 /// ```
 use crate::undo_earlier::earlier_decision;
 /// What:
-///     `wfwc_rule_core::{ Action, PresentFile, Rule, Target, put_answer }`
-///     are the stored answer pieces and replacement operation.
+///     `Action` is allow or block,
+///     `PresentFile` one known program file,
+///     `Rule` one stored answer,
+///     `Signature` a signer state (signed,
+///     unsigned or unchecked),
+///     `Target` what an answer covers,
+///     and `put_answer` replaces or adds one answer in a rule list.
 /// Why:
-///     Changing answers validates targets and uses the rule core's replacement semantics.
+///     The answer changes build `Rule` values at their `Target`,
+///     compare the file's `Signature`
+///     with the person's seen signer,
+///     and store answers through `put_answer`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, PresentFile, Rule, Target, putAnswer } from 'wfwc_rule_core';
+/// import { Action, PresentFile, Rule, Signature, Target, putAnswer } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
@@ -336,13 +354,13 @@ impl ServiceCore {
         let replacement: wfwc_rule_core::AnswerReplacement =
             put_answer(&mut self.data.rules, adjusted);
         self.set_undo_rules(
-            Some(added),
+            Some(added.clone()),
             replacement.replaced.clone(),
             earlier,
             now_unix_seconds,
         );
         let mut outcome: ChangeOutcome =
-            self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
+            self.plan_answer_change(Some(&added), existing, now_unix_seconds, current_boot_id);
         if let Some(plan) = outcome.plan.as_mut() {
             for conflict in port_conflicts {
                 if !plan.conflicts.contains(&conflict) {

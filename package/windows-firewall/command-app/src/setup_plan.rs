@@ -38,13 +38,15 @@ use wfwc_rule_core::screen::{
     SetupStep,
 };
 /// What:
-///     `wfwc_rule_core::{ SetupPlan, SetupStep }` are the setup steps the screen lists.
+///     `wfwc_rule_core::{ FileFingerprint, InstallMarker }` are the checked bytes of a service
+///     program and the marker text left in the install folder.
 /// Why:
-///     The planner returns the shared setup plan value.
+///     The planner packs the service fingerprint into the take-over step and reads the marker
+///     to decide whether an older wfwc is installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupPlan, SetupStep } from 'wfwc_rule_core';
+/// import { FileFingerprint, InstallMarker } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     FileFingerprint,

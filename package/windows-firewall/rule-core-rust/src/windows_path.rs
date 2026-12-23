@@ -13,11 +13,12 @@
 //! ```
 
 /// What:
-///     `serde::{ Deserialize, Serialize }` are the traits that turn a value into stored data
-///     and build it back from stored data.
+///     `serde::{ Deserialize, Serialize }` are the traits that turn `WindowsPath` into its
+///     stored text and build it back;
+///     `#[serde(transparent)]` keeps the JSON a bare string.
 /// Why:
 ///     The stored rules file is JSON,
-///     and every path in it is a `WindowsPath`.
+///     and every path in it is a `WindowsPath` written as the path text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

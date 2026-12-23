@@ -111,9 +111,10 @@ pub fn plain_path_text(path: &str) -> String {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/path_text_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls round-trip drive and network paths through verbatim form and leave relative and already-verbatim paths unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

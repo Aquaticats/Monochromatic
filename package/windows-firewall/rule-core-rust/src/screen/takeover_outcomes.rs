@@ -26,9 +26,10 @@
 /// ```
 use super::question::takeover_put_back_question;
 /// What:
-///     `crate::screen::takeover_refusals::warning_line` builds the emphasised warning heading.
+///     `crate::screen::takeover_refusals::warning_line` builds one warning-styled heading line.
 /// Why:
-///     Failure and cut-off screens start with one warning line.
+///     Failure, cut-off and not-built screens in this file start with one warning line,
+///     so their first word carries the warning emphasis.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,9 +37,12 @@ use super::question::takeover_put_back_question;
 /// ```
 use super::takeover_refusals::warning_line;
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and no question.
 /// Why:
-///     These outcome screens return lines without a question.
+///     Each take-over outcome screen reports a finished or refused state
+///     and asks nothing,
+///     so the `Screen` carries `None` as its question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,9 +50,10 @@ use super::takeover_refusals::warning_line;
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::Line` builds one logical screen line from spans.
+///     `crate::screen::layout::Line` is one logical screen line built from text runs.
 /// Why:
-///     Every outcome line uses the shared wrapping and sanitizing path.
+///     Every outcome sentence and warning heading is a `Line`,
+///     so it wraps and sanitizes like every other screen line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,6 +71,7 @@ use crate::screen::layout::Line;
 /// function takeoverNoOlderScreen(): Screen
 /// ```
 pub fn takeover_no_older_screen() -> Screen {
+    // `None` is the absent variant of `Option`: this screen asks no question.
     let lines: Vec<Line> = Vec::from([
         Line::plain("  No older version of wfwc was found on this PC."),
         Line::plain("  Run wfwc again."),
@@ -201,6 +207,7 @@ pub fn takeover_declined_screen() -> Screen {
 /// function takeoverDoctorUnreadableReason(): string
 /// ```
 pub fn takeover_doctor_unreadable_reason() -> String {
+    // `.to_string()` copies the borrowed message into the owned `String` the signature returns.
     return "what the older wfwc keeps could not be read".to_string();
 }
 

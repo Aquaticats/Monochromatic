@@ -624,9 +624,11 @@ fn render_event_xml(event: EVT_HANDLE) -> Result<String, AccessError> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/event_log_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows event log controls in a separate file.
+///     Its controls read and watch a real refusal event on Windows,
+///     so they need the Security log and the audit switch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

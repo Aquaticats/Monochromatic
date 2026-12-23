@@ -305,7 +305,14 @@ impl ServiceCore {
     ) -> RefusalOutcome {
         self.reset_day_if_needed(day);
         let entry: StoppedEntry = stopped_entry_from_connection(connection);
-        if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id) {
+        if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
+            || self.is_refusal_from_before_an_allow(
+                &entry,
+                now_unix_seconds,
+                current_boot_id,
+                from_log,
+            )
+        {
             return RefusalOutcome::Explained;
         }
         let mut found: bool = false;
@@ -469,9 +476,11 @@ impl ServiceCore {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `refusals_tests.rs` beside `refusals.rs`,
+///     where the refusal and stopped-list controls live.
 /// Why:
-///     It keeps the refusal and stopped-list controls in a separate file.
+///     The refusal and stopped-list checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

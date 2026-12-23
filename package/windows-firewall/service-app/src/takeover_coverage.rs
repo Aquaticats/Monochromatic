@@ -10,13 +10,21 @@
 //! ```
 
 /// What:
-///     `BTreeMap` provide the ordered map and set types this module groups values with.
+///     `BTreeMap` is the standard library's sorted map (owned keys,
+///     a value each)
+///     and `BTreeSet` its sorted unique key set;
+///     their siblings are `HashMap` and `HashSet`,
+///     which are hashed and unordered.
 /// Why:
-///     Ordered keys make report and rule output deterministic.
+///     Coverage counts kept rules by reason in a `BTreeMap<String, usize>`,
+///     looks up availability
+///     and program decisions by key,
+///     and indexes desired rules in two `BTreeSet<WindowsRule>` values,
+///     so sorted keys keep the printed reason counts in one stable order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BTreeMap } from 'std::collections';
+/// // Built in: `new Map()` and `new Set()`.
 /// ```
 use std::collections::{
     BTreeMap,
@@ -24,56 +32,79 @@ use std::collections::{
 };
 
 /// What:
-///     `RuleOrigin` classify which older watch or manual decision a rule came from.
+///     `RuleOrigin` says whether an older Windows rule came from a folder watch,
+///     a manual rule,
+///     an unreadable identity or another source.
 /// Why:
-///     Coverage and single-program answers need the rule origin.
+///     `apply_coverage` reads each old rule's origin to decide whether the rule is foreign,
+///     from a watch or from a manual decision,
+///     and what may remove or keep it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RuleOrigin } from 'crate::takeover_origin';
+/// import { RuleOrigin } from './takeover_origin.ts';
 /// ```
 use crate::takeover_origin::RuleOrigin;
 /// What:
-///     `WatchAvailability` compute the takeover plan and its folder,
-///     program and rule values.
+///     `WatchAvailability` says whether one older folder watch was `Supported` with an action,
+///     or `Unsupported` with a reason.
 /// Why:
-///     Dry-run and apply share one pure computation.
+///     Coverage looks up a watch rule's availability to decide whether the watch became an answer
+///     or was kept,
+///     and with what reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WatchAvailability } from 'crate::takeover_plan';
+/// import { WatchAvailability } from './takeover_plan.ts';
 /// ```
 use crate::takeover_plan::WatchAvailability;
 /// What:
-///     `ProgramDecision` group older single-program rules into one answer with its signer.
+///     `ProgramDecision` is one program's grouped older-rule outcome:
+///     an answer,
+///     kept with a reason,
+///     or nothing.
 /// Why:
-///     A single program keeps one decision and conflicting decisions stay unchanged.
+///     Coverage looks up a manual rule's program decision to see whether the program became an answer
+///     that covers the rule or was kept with its reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ProgramDecision } from 'crate::takeover_programs';
+/// import { ProgramDecision } from './takeover_programs.ts';
 /// ```
 use crate::takeover_programs::ProgramDecision;
 /// What:
-///     `KeptRuleReport` hold the report numbers and kept-reason types the plan prints.
+///     `KeptRuleReport` is one kept old rule in the plan report:
+///     its reason,
+///     description and stored properties.
 /// Why:
-///     The person confirms the same values that apply later writes.
+///     `apply_coverage` pushes one for each old rule it leaves untouched
+///     so the dry-run and apply report print every kept rule with its reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { KeptRuleReport } from 'crate::takeover_report';
+/// import { KeptRuleReport } from './takeover_report.ts';
 /// ```
 use crate::takeover_report::KeptRuleReport;
 /// What:
-///     `crate::takeover_stored_rule::StoredFirewallRule` is the plain JSON copy of one older Windows rule.
+///     `StoredFirewallRule` is one Windows firewall rule as plain JSON fields.
 /// Why:
 ///     The report carries each kept rule's exact properties so a later change removes its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
+/// ```
 use crate::takeover_stored_rule::StoredFirewallRule;
 /// What:
-///     `Action, Direction, Networks, WindowsPath, WindowsRule` provide the answer,
-///     target and Windows-rule values takeover plans with.
+///     `Action` is allow or block;
+///     `Direction` is incoming or outgoing;
+///     `Networks` is the set of network profiles a rule covers;
+///     `WindowsPath` is a normalized Windows path string;
+///     and `WindowsRule` is one desired Windows firewall rule.
 /// Why:
-///     The new service state and desired rules use the shared rule model.
+///     Coverage compares `rule.direction` and `rule.action` for incoming allows,
+///     keys decisions by `WindowsPath`,
+///     and indexes desired `WindowsRule` values by their fields and by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,14 +118,16 @@ use wfwc_rule_core::{
     WindowsRule,
 };
 /// What:
-///     `FirewallRule, windows_rule_from_firewall_rule` read,
-///     change and translate Windows firewall rules and program files.
+///     `FirewallRule` is the plain record of one Windows firewall rule,
+///     and `windows_rule_from_firewall_rule` translates it into a desired `WindowsRule`.
 /// Why:
-///     Takeover works on the exact Windows rules and plain firewall fields.
+///     Coverage translates each old rule with `windows_rule_from_firewall_rule` to match it
+///     against the desired rules by fields or by name,
+///     and keeps unmatched `FirewallRule` values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FirewallRule, windows_rule_from_firewall_rule } from 'wfwc_windows_access';
+/// import { FirewallRule, windowsRuleFromFirewallRule } from 'wfwc_windows_access';
 /// ```
 use wfwc_windows_access::{
     FirewallRule,

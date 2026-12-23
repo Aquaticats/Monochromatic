@@ -277,9 +277,16 @@ pub fn run_program(args: &[String]) -> i32 {
         }
     }
     let is_uninstall: bool = args.iter().skip(1).any(|word| return word == "uninstall");
-    let own_console: bool = is_uninstall && console::owns_console();
+    // A double click or the Run box gives wfwc a window of its own, which closes with it.
+    let own_console: bool =
+        crate::own_window::waits_before_its_window_closes(args) && console::owns_console();
     if own_console {
-        console::set_title("wfwc uninstall");
+        let title: &str = if is_uninstall {
+            "wfwc uninstall"
+        } else {
+            "wfwc"
+        };
+        console::set_title(title);
     }
     let color: bool = console::color_enabled();
     let mut windows_host: host::WindowsHost = host::WindowsHost::new();

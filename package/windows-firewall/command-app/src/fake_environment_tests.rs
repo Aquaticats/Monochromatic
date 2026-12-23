@@ -8,15 +8,49 @@
 //! export class FakeEnvironment implements Environment { ... }
 //! ```
 
+/// What:
+///     `std::collections::{ BTreeMap, VecDeque }` are the ordered map and the double-ended queue.
+///     Their siblings are the hash map and the plain growable `Vec`.
+/// Why:
+///     The fake stores scripted program descriptions in the ordered map and queued answers in the deque.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A plain `Map` and `Array.shift()` do the same job.
+/// ```
 use std::collections::{
     BTreeMap,
     VecDeque,
 };
 
+/// What:
+///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep }` are what holds after setup and one
+///     confirmed setup step.
+/// Why:
+///     The fake scripts setup outputs and records the steps passed to `perform_setup`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupHolds, SetupStep } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     SetupHolds,
     SetupStep,
 };
+/// What:
+///     `wfwc_rule_core::{ FileFingerprint, ProgramMatch, RefusedProgram, ResolvedWord, WindowsPath }`
+///     are the file fingerprint,
+///     matched program,
+///     refused line,
+///     resolved word and Windows path values.
+/// Why:
+///     The fake returns these plain command values for setup,
+///     lookup and stopped-list scripts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint, ProgramMatch, RefusedProgram, ResolvedWord, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     FileFingerprint,
     ProgramMatch,
@@ -24,6 +58,19 @@ use wfwc_rule_core::{
     ResolvedWord,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ AnswersView, OtherRule, ServiceStateView, StoppedView, TakeoverKeptView }`
+///     are the service replies for answers,
+///     rules,
+///     state,
+///     stopped list and kept report.
+/// Why:
+///     The fake scripts each service reply field with these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswersView, OtherRule, ServiceStateView, StoppedView, TakeoverKeptView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswersView,
     OtherRule,
@@ -32,6 +79,17 @@ use wfwc_service_messages::{
     TakeoverKeptView,
 };
 
+/// What:
+///     `crate::environment::{ ChangeAnswer, ConfirmedChange, Environment, ProgramDescription, ReadAnswer, SetupOutcome }`
+///     are the environment trait,
+///     its change and setup outcomes and its read and change reply kinds.
+/// Why:
+///     The fake implements every trait method and records the change it was asked to apply.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ConfirmedChange, Environment, ProgramDescription, ReadAnswer, SetupOutcome } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
@@ -40,7 +98,25 @@ use crate::environment::{
     ReadAnswer,
     SetupOutcome,
 };
+/// What:
+///     `crate::saved::SavedRulesList` is the rules list saved per person.
+/// Why:
+///     The fake stores the saved list the same way the Windows host does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SavedRulesList } from './saved.ts';
+/// ```
 use crate::saved::SavedRulesList;
+/// What:
+///     `crate::setup_plan::SetupState` is what setup found on this PC.
+/// Why:
+///     Each control scripts the state `inspect_setup` returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupState } from './setup_plan.ts';
+/// ```
 use crate::setup_plan::SetupState;
 /// What:
 ///     `crate::takeover_plan::TakeoverPlan` is the report the fake returns for an older wfwc.
@@ -52,6 +128,16 @@ use crate::setup_plan::SetupState;
 /// import { TakeoverPlan } from './takeover_plan.ts';
 /// ```
 use crate::takeover_plan::TakeoverPlan;
+/// What:
+///     `crate::uninstall_types::{ UninstallInventory, UninstallOutcome }` are what removal found
+///     and what removal reported.
+/// Why:
+///     The fake returns scripted inventory values and removal outcomes for the uninstall controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallInventory, UninstallOutcome } from './uninstall_types.ts';
+/// ```
 use crate::uninstall_types::{
     UninstallInventory,
     UninstallOutcome,

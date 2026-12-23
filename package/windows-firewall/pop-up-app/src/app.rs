@@ -106,11 +106,13 @@ use crate::app_error::AppError;
 /// ```
 use crate::question::Question;
 
-/// Import the pop-up's fixed diagnostics from rule core.
+/// Import the window start-up and event-loop failure sentences from rule core.
 /// What:
 ///     `wfwc_rule_core::pop_up_text` holds the window start-up and event-loop failure sentences.
 /// Why:
-///     Every sentence the pop-up reads is written in rule core.
+///     `run` and `finish_shared` return or print these shared sentences when Slint fails to start,
+///     create shows or runs the window,
+///     so a start-up failure names the step that failed in the owner's wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -435,7 +437,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
             // ```
             let detail = error.to_string();
             let reason = pop_up_text::pop_up_create_error(&detail);
-            // What: Return the wrapped failure.
+            // What: Return the pop-up creation failure as an `AppError`.
             // Why: Main exits without printing an answer.
             //
             // In TS you'd write (pseudocode):
@@ -553,7 +555,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```
         let detail = error.to_string();
         let reason = pop_up_text::pop_up_show_error(&detail);
-        // What: Return the wrapped failure.
+        // What: Return the window show failure as an `AppError`.
         // Why: No answer line is printed when the window never shows.
         //
         // In TS you'd write (pseudocode):
@@ -674,7 +676,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```
         let detail = error.to_string();
         let reason = pop_up_text::event_loop_failed(&detail);
-        // What: Return the wrapped failure.
+        // What: Return the event-loop failure as an `AppError`.
         // Why: Main exits with the window-failed code.
         //
         // In TS you'd write (pseudocode):
@@ -725,7 +727,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```
         Some(answer) => return Ok(answer),
         // What: Return an error when no path recorded an answer.
-        // Why: The exit code must say no answer exists.
+        // Why: No answer exists to print, so the exit code must report that.
         //
         // In TS you'd write (pseudocode):
         // ```ts

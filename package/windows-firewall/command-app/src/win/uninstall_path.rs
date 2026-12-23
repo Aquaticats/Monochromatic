@@ -12,6 +12,11 @@
 ///     `crate::win::setup_registry::{ read_machine_path, write_machine_path }` read and write machine PATH.
 /// Why:
 ///     Removal keeps the same registry value type and broadcast as setup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMachinePath, writeMachinePath } from './setup_registry.ts';
+/// ```
 use crate::win::setup_registry::{
     read_machine_path,
     write_machine_path,

@@ -122,9 +122,11 @@ pub fn waiting_program_views(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `waiting_program_views_tests.rs` beside `waiting_program_views.rs`,
+///     where the waiting-program mapping controls live.
 /// Why:
-///     It keeps the waiting-program mapping controls in a separate file.
+///     The waiting-program mapping checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

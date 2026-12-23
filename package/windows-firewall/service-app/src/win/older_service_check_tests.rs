@@ -1,6 +1,18 @@
 //! Controls for reading the installed service configuration on Windows.
 
-/// Everything in the file under test.
+/// What:
+///     `super::*` brings the service-configuration readers of `older_service_check.rs`
+///     into this test file,
+///     private names included:
+///     `service_config_buffer_words` and `multi_strings`.
+/// Why:
+///     The controls check the aligned buffer helper and the double-null UTF-16
+///     dependency list parser against `QUERY_SERVICE_CONFIGW` and `PWSTR` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as olderServiceCheck from './older_service_check.ts';
+/// ```
 use super::*;
 
 /// The buffer helper yields alignment that fits QUERY_SERVICE_CONFIGW.

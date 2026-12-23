@@ -1,9 +1,48 @@
-//! Controls for the doctor,
-//! offered-setup and firewall screens added later.
+//! What:
+//!     Controls for the doctor,
+//!     offered-setup and firewall screens.
+//! Why:
+//!     These screens have no recording,
+//!     so their words and wrapping are checked directly.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // Screens are rendered through the shared test helpers.
+//! ```
 
+/// What:
+///     `super::fixture_support` holds the shared test builders:
+///     `program_match`,
+///     `stopped_entry`,
+///     `program_rule`,
+///     `folder_rule`,
+///     `rule_entry` and `NOW`.
+/// Why:
+///     The doctor and setup controls build their plain screen values with these helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOW, folderRule, programMatch, programRule, ruleEntry, stoppedEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
+/// What:
+///     `super::*` is the `screen` module:
+///     its `Screen`,
+///     `RenderOptions`,
+///     `Lines` and the doctor,
+///     setup and firewall builders under control here.
+/// Why:
+///     These controls call `doctor_screen`,
+///     `setup_offer_screen`,
+///     `firewall_off_screen` and the rest through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
+/// Renders one screen plain at the given width for the text checks.
 fn plain_text(
     screen: &Screen,
     width: usize,
@@ -11,6 +50,7 @@ fn plain_text(
     return screen.render(RenderOptions::plain(width));
 }
 
+/// Every doctor check and the closing sentence appear in the doctor screen.
 #[test]
 fn doctor_screen_lists_every_check_and_last_line() {
     let report: DoctorReport = DoctorReport {
@@ -46,6 +86,7 @@ fn doctor_screen_lists_every_check_and_last_line() {
     assert!(text.contains("  1 thing needs your attention."));
 }
 
+/// The offered setup screens and the firewall confirmation say what happens.
 #[test]
 fn setup_offer_and_firewall_screens_say_what_happens() {
     let plan: SetupPlan = SetupPlan {
@@ -70,6 +111,7 @@ fn setup_offer_and_firewall_screens_say_what_happens() {
     assert!(nonterminal.contains("--yes does not switch Windows Firewall on."));
 }
 
+/// The firewall-off and open-port blocked screens say what is true.
 #[test]
 fn firewall_and_chain_screens_say_what_is_true() {
     let off: String = plain_text(&firewall_off_screen("a public network", false, true), 80);
@@ -90,8 +132,12 @@ fn firewall_and_chain_screens_say_what_is_true() {
     assert!(blocked.contains("wfwc allow java.exe"));
 }
 
+/// A failed setup lists what happened and every firewall line keeps one indent.
 #[test]
 fn setup_failed_screen_and_firewall_paragraph_wrap_with_one_indent() {
+    // What: `Vec::from([...])` makes an owned list from a fixed array of owned strings;
+    //       `.to_string()` copies each borrowed literal into owned text.
+    // Why: The failure detail lines are passed as one owned list.
     let details: Vec<String> = Vec::from([
         "Step 2 (install the background service) did not work: no access".to_string(),
         "Done: put the programs in C:\\Program Files\\wfwc".to_string(),
@@ -115,8 +161,10 @@ fn setup_failed_screen_and_firewall_paragraph_wrap_with_one_indent() {
     }
 }
 
+/// Stopped and rule lists keep the path right under the name at three widths.
 #[test]
 fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
+    // `&str` borrows the literal text without copying it; no `String` is needed here.
     let long_path: &str = r"C:\Users\someone\a-very-long-folder-name\another-long-folder-name\even-longer-folder\program-with-a-long-name.exe";
     let stopped: StoppedList = StoppedList {
         entries: vec![stopped_entry(
@@ -201,6 +249,7 @@ fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
     }
 }
 
+/// Long paths break at a backslash only when terminal options ask for it.
 #[test]
 fn long_paths_break_at_backslash_only_with_terminal_options() {
     let path_text: &str =
@@ -243,8 +292,12 @@ fn long_paths_break_at_backslash_only_with_terminal_options() {
     assert!(broken.contains("program.exe"));
 }
 
+/// A long rules list starts with its heading and ends with the question.
 #[test]
 fn long_rules_list_starts_with_heading_and_ends_with_question() {
+    // What: `Vec::new()` starts an empty owned list of rule entries;
+    //       `0..49usize` is a half-open range of indexes used by the `for` loop.
+    // Why: Forty-nine folder entries and ten program entries push the list past its cap.
     let mut entries: Vec<RuleEntry> = Vec::new();
     for index in 0..49usize {
         entries.push(rule_entry(
@@ -301,6 +354,7 @@ fn long_rules_list_starts_with_heading_and_ends_with_question() {
     );
 }
 
+/// A wrapped doctor line and the lines after it start under the check text.
 #[test]
 fn doctor_wrapped_line_and_following_lines_start_under_check_text() {
     let report: DoctorReport = DoctorReport {

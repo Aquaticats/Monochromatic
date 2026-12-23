@@ -1,5 +1,16 @@
 //! Controls for the SHA-256 file fingerprint that proves a program is the one checked.
 
+/// What:
+///     `crate::file_fingerprint::FileFingerprint` is a file's byte length and SHA-256 digest,
+///     and `fingerprint_bytes` computes it from bytes.
+/// Why:
+///     The controls compute fingerprints from test bytes and read the stored length and digest,
+///     then check the JSON form round-trips.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint, fingerprintBytes } from './file_fingerprint.ts';
+/// ```
 use crate::file_fingerprint::{
     FileFingerprint,
     fingerprint_bytes,

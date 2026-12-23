@@ -519,9 +519,11 @@ impl ServiceCore {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `core_tests.rs` beside `core.rs`,
+///     where the core controls live.
 /// Why:
-///     It keeps the core controls in a separate file.
+///     The core checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,12 +1,21 @@
 //! Controls for the answers that apply to one present file.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `precedence` module under test:
+///     `answers_for_file` and the stored rule names it reads.
+/// Why:
+///     The controls call `answers_for_file` directly with stored rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as precedence from './precedence.ts';
+/// ```
 use super::*;
 /// What:
-///     `crate::WindowsPath` is the crate's case-insensitive Windows path text.
+///     `crate::WindowsPath` is the crate root's re-export of `windows_path::WindowsPath`,
+///     one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     The tests build paths for program and folder rules.
+///     The tests build present file paths and program and folder targets as Windows paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

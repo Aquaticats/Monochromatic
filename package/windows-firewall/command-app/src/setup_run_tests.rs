@@ -1,16 +1,57 @@
 //! Controls for mapping setup failures to console outcomes and raised results.
 
+/// What:
+///     `wfwc_rule_core::screen::{ OlderVersionState, TakeoverFailureReport, TakeoverResult }`
+///     are the older install's state,
+///     a take-over failure report and its mapped result.
+/// Why:
+///     The controls build a failure report and compare the mapped take-over results.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OlderVersionState, TakeoverFailureReport, TakeoverResult } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     OlderVersionState,
     TakeoverFailureReport,
     TakeoverResult,
 };
+/// What:
+///     `wfwc_rule_core::{ TakeoverEnding, TakeoverProgressLine }` are how a take-over ended and
+///     one progress line it reports.
+/// Why:
+///     The controls check the mapped endings and progress values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverEnding, TakeoverProgressLine } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     TakeoverEnding,
     TakeoverProgressLine,
 };
 
+/// What:
+///     `crate::environment::SetupOutcome` is what running setup returned to the command.
+/// Why:
+///     The controls compare mapped failures with this outcome value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupOutcome } from './environment.ts';
+/// ```
 use crate::environment::SetupOutcome;
+/// What:
+///     `crate::setup_run::{ SetupRunFailure, TakeoverStepFailure, setup_outcome_from_failure,
+///     setup_outcome_from_takeover_result, takeover_result_from_failure, takeover_step_result }`
+///     are the failure kinds and the mappers that turn them into outcomes and results.
+/// Why:
+///     These controls cover every mapping of a failed step or take-over ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupRunFailure, TakeoverStepFailure, setupOutcomeFromFailure, setupOutcomeFromTakeoverResult, takeoverResultFromFailure, takeoverStepResult } from './setup_run.ts';
+/// ```
 use crate::setup_run::{
     SetupRunFailure,
     TakeoverStepFailure,

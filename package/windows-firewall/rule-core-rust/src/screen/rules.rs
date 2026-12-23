@@ -213,6 +213,8 @@ pub fn rules_list_screen(
     list: &RulesList,
     now_unix_seconds: i64,
 ) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The rules list builds its notices, rows, hints and summary in order.
     let mut lines: Vec<Line> = Vec::new();
     let notices: Vec<Line> = notice_lines(&list.notices, true);
     if !notices.is_empty() {
@@ -238,6 +240,7 @@ pub fn rules_list_screen(
     for entry in &list.entries {
         unanswered_flags.push(entry.nobody_answered);
     }
+    // `.as_slice()` lends the owned flag list as a borrowed slice `&[bool]`.
     let shown_positions: Vec<usize> = shown_rule_positions(unanswered_flags.as_slice());
     let hidden: usize = hidden_unanswered_count(unanswered_flags.as_slice());
     // Collect shown entries in display order; `Vec::new()` starts both groups empty.
@@ -247,6 +250,7 @@ pub fn rules_list_screen(
         // `*position` copies the zero-based index out of the borrow for the slice lookup.
         let entry: &RuleEntry = &list.entries[*position];
         if entry.nobody_answered {
+            // `.clone()` duplicates the owned entry so the grouped list can keep its own copy.
             unanswered_entries.push(entry.clone());
             continue;
         }
@@ -255,6 +259,7 @@ pub fn rules_list_screen(
     let total_shown: usize = shown_positions.len();
     let max_digits: usize = max_index_digits(total_shown);
     if !own_entries.is_empty() {
+        // `Vec::from([...])` builds the heading line's spans from a fixed array.
         let heading_spans: Vec<Span> = Vec::from([
             Span::plain("  "),
             Span::styled("What you decided:", Emphasis::Heading),
@@ -314,16 +319,19 @@ pub fn rules_list_screen(
 /// function ruleChoicesScreen(list: RuleChoiceList): Screen
 /// ```
 pub fn rule_choices_screen(list: &RuleChoiceList) -> Screen {
+    // `&&` joins both conditions: no rule matched and only left-alone folders exist.
     if list.choices.is_empty() && !list.folders_left_alone.is_empty() {
         return left_alone_folders_screen(&list.folders_left_alone);
     }
     let mut lines: Vec<Line> = Vec::new();
     let count: usize = list.choices.len();
     let count_text: String = count_word(count);
+    // `&str` borrows the fixed noun and verb literals chosen by count.
     let noun: &str = if count == 1 { "rule" } else { "rules" };
     let verb: &str = if count == 1 { "is" } else { "are" };
     let rule_name: String = sanitize_external(&list.name);
     // An inside name is hidden, so the heading starts with no quoted name.
+    // `.trim().is_empty()` is true when the name contains only whitespace.
     let first_sentence: String = if list.name.trim().is_empty() {
         format!("  {count_text} {noun} {verb} listed below.")
     } else {
@@ -335,6 +343,9 @@ pub fn rule_choices_screen(list: &RuleChoiceList) -> Screen {
             windows_count += 1;
         }
     }
+    // What: `Option<String>` is either a second sentence or nothing;
+    //       `Some(...)` wraps the present variant and `None` the absent one.
+    // Why: A list of only non-Windows rules needs no "came with Windows" sentence.
     let second_sentence: Option<String> = if windows_count == 0 {
         None
     } else if windows_count == count {

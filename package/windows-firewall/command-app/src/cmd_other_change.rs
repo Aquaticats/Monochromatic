@@ -24,9 +24,12 @@ use crate::change_flow::{
     perform_confirmed_change,
 };
 /// What:
-///     `crate::deletion_facts` reads other rules and Windows' outbound default.
+///     `crate::deletion_facts::{ home_still_reaches, other_program_rules, other_visitors_rule,
+///     readable_outbound_default }` read other rules and Windows' outbound default.
 /// Why:
-///     Deleting a rule says when another rule still lets visitors in or the program out.
+///     Deleting a rule says when home still reaches it,
+///     when another rule still lets visitors or the program through,
+///     and what Windows does to programs with no rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,9 +55,10 @@ use crate::environment::{
     Environment,
 };
 /// What:
-///     `crate::output::{ ask_question, confirm_screen, show_screen }` print and ask through the environment.
+///     `crate::output::{ ask_question, confirm_screen, show_screen }` print a screen,
+///     read the chosen answer and ask `y` with the one confirmation rule.
 /// Why:
-///     Every choice and confirmation goes through one asking path.
+///     Every choice and confirmation of an other rule goes through one asking path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,14 +87,20 @@ use crate::rule_shapes::{
     rule_choice_from_other,
 };
 /// What:
-///     `wfwc_rule_core::screen::{ ... }` are the screens for choosing,
+///     `wfwc_rule_core::screen::{ AnswerMeaning, AudienceChoice, OtherRuleChange, RuleChangeConfirmation,
+///     RuleChoice, RuleDeletion, Screen, change_audience_screen, change_port_screen,
+///     delete_rule_confirmation_screen, nothing_changed_screen, other_rule_change_screen,
+///     rule_action_screen, rule_change_confirmation_screen }` are the answer meaning,
+///     audience choices,
+///     change and deletion data,
+///     the Screen type and every screen for choosing,
 ///     changing and deleting another rule.
 /// Why:
 ///     Every word of changing another rule comes from the one screen place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ... } from 'wfwc_rule_core';
+/// import { AnswerMeaning, AudienceChoice, OtherRuleChange, RuleChangeConfirmation, RuleChoice, RuleDeletion, Screen, changeAudienceScreen, changePortScreen, deleteRuleConfirmationScreen, nothingChangedScreen, otherRuleChangeScreen, ruleActionScreen, ruleChangeConfirmationScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     AnswerMeaning,
@@ -109,9 +119,16 @@ use wfwc_rule_core::screen::{
     rule_change_confirmation_screen,
 };
 /// What:
-///     `wfwc_service_messages::OtherRule` is every property of a rule of Windows or another program.
+///     `wfwc_service_messages::OtherRule` is the serializable shape of one rule of Windows or
+///     another program:
+///     its name,
+///     action,
+///     direction,
+///     networks,
+///     ports and program path.
 /// Why:
-///     Delete and change send the exact rule the person saw.
+///     Delete and change send the exact rule the person saw,
+///     and each change replaces only the one property the person chose.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,6 +153,15 @@ fn confirm_other_change(
     old: RuleChoice,
     yes: bool,
 ) -> i32 {
+    // What:     `.to_string()` copies the borrowed name into an owned `String`;
+    //           `.clone()` duplicates the old choice so the confirmation owns both sides.
+    //           `rule_choice_from_other(&replacement)` describes the new rule.
+    // Why:      The confirmation holds owned values and names the old and new effect as choices.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const confirmation: RuleChangeConfirmation = { name: name, old: structuredClone(old), new: ruleChoiceFromOther(replacement) };
+    // ```
     let confirmation: RuleChangeConfirmation = RuleChangeConfirmation {
         name: name.to_string(),
         old: old.clone(),
@@ -145,6 +171,14 @@ fn confirm_other_change(
     if !confirm_screen(env, &screen, yes) {
         return 1;
     }
+    // What:     `Box::new(replacement)` stores the replacement rule on the heap behind one owner
+    //           pointer; its siblings are `Rc` and `Arc`, which share ownership.
+    // Why:      The change enum stays small while each variant owns its full rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const change: ConfirmedChange = { kind: 'change-other-rule', seen: structuredClone(seen), replacement: replacement };
+    // ```
     let change: ConfirmedChange = ConfirmedChange::ChangeOtherRule {
         seen: seen.clone(),
         replacement: Box::new(replacement),
@@ -190,6 +224,16 @@ fn change_other_port(
 ) -> i32 {
     let screen: Screen = change_port_screen();
     let meaning: AnswerMeaning = ask_question(env, &screen);
+    // What:     `let AnswerMeaning::NewPort { port } = meaning else { ... }` takes the typed port
+    //           or runs the `else` branch and returns 1.
+    // Why:      Leaving the question changes nothing,
+    //           and the person sees the nothing-changed screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (meaning.kind !== 'new-port') { showScreen(env, nothingChangedScreen()); return 1; }
+    // const port = meaning.port;
+    // ```
     let AnswerMeaning::NewPort {
         port,
     } = meaning
@@ -228,6 +272,8 @@ fn change_other_audience(
         show_screen(env, &left);
         return 1;
     };
+    // `.get(index - 1)` returns the chosen audience or `None`;
+    // `*audience` copies the borrowed choice out of the slice element.
     let Some(audience) = AudienceChoice::ALL.get(index - 1) else {
         let left: Screen = nothing_changed_screen();
         show_screen(env, &left);
@@ -261,7 +307,10 @@ fn delete_other_rule(
     yes: bool,
 ) -> i32 {
     let home: bool = home_still_reaches(group, other, &choice);
+    // `Option<String>` is the other visitors rule's name when one still lets visitors in,
+    // or `None` when none does.
     let visitors: Option<String> = other_visitors_rule(group, other, &choice);
+    // `let (allows, blocks) = ...` unpacks the pair of booleans the helper returns.
     let (allows, blocks) = other_program_rules(group, other, &choice);
     let deletion: RuleDeletion = RuleDeletion {
         rule: choice.clone(),

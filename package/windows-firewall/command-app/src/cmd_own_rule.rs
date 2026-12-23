@@ -23,24 +23,28 @@ use crate::change_flow::{
     perform_confirmed_change,
 };
 /// What:
-///     `crate::rule_shapes::action_flipped` returns the opposite action.
+///     `crate::cmd_own_duration::change_duration` shows the duration choices and applies one.
 /// Why:
-///     Changing an answer's action offers the opposite action instead.
+///     Changing how long an answer lasts has its own choice,
+///     confirmation and change in that small file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { actionFlipped } from './rule_shapes.ts';
+/// import { changeDuration } from './cmd_own_duration.ts';
 /// ```
-/// What:
-///     `crate::cmd_own_duration::change_duration` shows the duration choices and applies one.
-/// Why:
-///     Changing how long an answer lasts lives in its own small file.
 use crate::cmd_own_duration::change_duration;
 /// What:
-///     `crate::deletion_facts` reads other rules and folder program decisions.
+///     `crate::deletion_facts::{ other_incoming_allow_on_port, programs_with_own_decision, readable_outbound_default }`
+///     find another rule still letting visitors in,
+///     count folder programs with their own decision and read Windows' outbound default.
 /// Why:
-///     An own port decision names another rule that still lets visitors in,
-///     and a folder decision counts programs keeping their own decision.
+///     An own port deletion names the rule that still lets visitors in,
+///     and a folder deletion counts programs keeping their own decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherIncomingAllowOnPort, programsWithOwnDecision, readableOutboundDefault } from './deletion_facts.ts';
+/// ```
 use crate::deletion_facts::{
     other_incoming_allow_on_port,
     programs_with_own_decision,
@@ -74,25 +78,41 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::rule_shapes::action_flipped` returns the opposite action.
+///     `crate::rule_shapes::action_flipped` returns the opposite of an allow or block action.
 /// Why:
-///     Changing an answer's action offers the opposite action instead.
-use crate::rule_shapes::action_flipped;
-/// What:
-///     `crate::rule_shapes::rule_choice_from_rule` turns a stored rule into a screen choice.
-/// Why:
-///     Confirmations and undo records name rules through this shape.
-use crate::rule_shapes::rule_choice_from_rule;
-/// What:
-///     `wfwc_rule_core::screen::{ AnswerMeaning, ExpiryChoice, Screen, change_expiry_screen,
-///     delete_own_answer_confirmation_screen, nothing_changed_screen, own_duration_confirmation_screen,
-///     own_rule_change_screen, rule_action_screen, rule_change_confirmation_screen }` are the screens.
-/// Why:
-///     Every word of changing one's own answer comes from the one screen place.
+///     Changing an answer's action offers the opposite action in the confirmation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswerMeaning, ExpiryChoice, Screen, ... } from 'wfwc_rule_core';
+/// import { actionFlipped } from './rule_shapes.ts';
+/// ```
+use crate::rule_shapes::action_flipped;
+/// What:
+///     `crate::rule_shapes::rule_choice_from_rule` turns a stored answer into the screen
+///     description of its action,
+///     direction,
+///     networks,
+///     port and program.
+/// Why:
+///     The action confirmation names the old and new rule through these choices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleChoiceFromRule } from './rule_shapes.ts';
+/// ```
+use crate::rule_shapes::rule_choice_from_rule;
+/// What:
+///     `wfwc_rule_core::screen::{ AnswerMeaning, Screen, delete_own_answer_confirmation_screen,
+///     nothing_changed_screen, own_rule_change_screen, rule_action_screen,
+///     rule_change_confirmation_screen }` are the answer meaning,
+///     the Screen type and the screens for acting on,
+///     changing and deleting one own answer.
+/// Why:
+///     Every word of changing or deleting one's own answer comes from the one screen place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerMeaning, Screen, deleteOwnAnswerConfirmationScreen, nothingChangedScreen, ownRuleChangeScreen, ruleActionScreen, ruleChangeConfirmationScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     AnswerMeaning,
@@ -104,23 +124,32 @@ use wfwc_rule_core::screen::{
     rule_change_confirmation_screen,
 };
 /// What:
-///     This import brings the names below into this file.
+///     `wfwc_rule_core::screen::{ OwnAnswerDeletion, OwnRuleChange, RuleChangeConfirmation }`
+///     are the deletion description,
+///     the change choice screen data and the old-and-new confirmation data.
 /// Why:
-///     The file uses those names directly.
+///     The delete confirmation,
+///     the change menu and the action confirmation each take one of these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OwnAnswerDeletion, OwnRuleChange, RuleChangeConfirmation } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     OwnAnswerDeletion,
     OwnRuleChange,
     RuleChangeConfirmation,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, OwnAnswerDeletion, OwnRuleChange, OwnDurationChange, Rule,
-///     RuleChangeConfirmation, Target, UndoneChange }` are the stored answer and screen values.
+///     `wfwc_rule_core::{ Action, Rule, Target }` are the allow or block action,
+///     one stored answer and what it applies to.
 /// Why:
-///     Deleting and changing an own answer use the stored rule and its screen values.
+///     Deleting and changing an own answer read its action and target,
+///     and replacements are copies of the stored rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, OwnAnswerDeletion, OwnRuleChange, OwnDurationChange, Rule, RuleChangeConfirmation, Target, UndoneChange } from 'wfwc_rule_core';
+/// import { Action, Rule, Target } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
@@ -128,9 +157,16 @@ use wfwc_rule_core::{
     Target,
 };
 /// What:
-///     `wfwc_service_messages::AnswerView` is one stored answer with who gave it.
+///     `wfwc_service_messages::AnswerView` is one stored answer with its folder program count
+///     and who decided it.
 /// Why:
-///     Choosing an answer needs the answer list to compute folder effects.
+///     Deleting an own answer reads the other answers to count folder effects,
+///     and the command receives the shown answers as these views.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::AnswerView;
 
 /// What:
@@ -273,6 +309,8 @@ fn change_action(
     yes: bool,
 ) -> i32 {
     let new_action: Action = action_flipped(rule.action);
+    // `.clone()` copies the stored rule so the replacement can change one field
+    // while the seen rule keeps the old action.
     let mut replacement: Rule = rule.clone();
     replacement.action = new_action;
     let confirmation: RuleChangeConfirmation = RuleChangeConfirmation {
@@ -330,9 +368,18 @@ pub fn run_own_rule(
     answers: &[AnswerView],
     yes: bool,
 ) -> i32 {
+    // The action screen asks delete,
+    // change or leaving the answer alone.
     let action_screen: Screen = rule_action_screen();
     let action: AnswerMeaning = ask_question(env, &action_screen);
-    // `match` picks delete, change or leaving the rule alone.
+    // What:     `match` over `AnswerMeaning` runs the delete or change arm;
+    //           `_` catches every other answer, such as Enter, and leaves the rule alone.
+    // Why:      Nothing changes unless the person chose delete or change explicitly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (action.kind) { case 'delete': ...; case 'change': ...; default: showScreen(env, nothingChangedScreen()); return 1; }
+    // ```
     match action {
         AnswerMeaning::Delete => {
             let outbound_allows: Option<bool> = readable_outbound_default(env);

@@ -120,6 +120,7 @@ pub enum LeftAloneReason {
 impl Default for LeftAloneReason {
     /// Returns the unknown reason so a made-up report shows only a safe sentence.
     fn default() -> Self {
+        // `Self::Unknown` names the variant of this enum without repeating its name.
         return Self::Unknown;
     }
 }
@@ -143,7 +144,9 @@ impl Default for LeftAloneReason {
 /// }
 /// ```
 pub fn person_reason(reason: LeftAloneReason) -> &'static str {
-    // `match` picks one fixed sentence per reason without allocating text at runtime.
+    // What: `match` picks one arm per enum variant; each arm returns a `&'static str` literal
+    //       that lives as long as the program.
+    // Why: Every reason has one fixed sentence a person can read, with no runtime allocation.
     match reason {
         LeftAloneReason::ServiceTied => {
             return "Tied to a Windows service";

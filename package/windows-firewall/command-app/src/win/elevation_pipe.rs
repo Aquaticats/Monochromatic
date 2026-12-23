@@ -21,6 +21,11 @@
 /// Why:
 ///     Both ends use the same overlapped stream and connection wait,
 ///     and a lost raised part stays a typed no-answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PipeStream, connectOverlapped } from './elevation_pipe_io.ts';
+/// ```
 use crate::win::elevation_pipe_io::{
     ConnectFailure,
     PipeStream,
@@ -46,6 +51,11 @@ use windows::Win32::Foundation::{
 ///     fill the pipe name with system random bytes.
 /// Why:
 ///     Another process cannot guess the pipe name before the console creates it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Security Cryptography.
+/// ```
 use windows::Win32::Security::Cryptography::{
     BCRYPT_USE_SYSTEM_PREFERRED_RNG,
     BCryptGenRandom,
@@ -56,6 +66,11 @@ use windows::Win32::Security::Cryptography::{
 ///     open the console's pipe with the right sharing and client security.
 /// Why:
 ///     The client lets the server identify it but never act as it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Storage FileSystem.
+/// ```
 use windows::Win32::Storage::FileSystem::{
     CreateFileW,
     FILE_FLAG_OVERLAPPED,
@@ -89,6 +104,11 @@ use windows::Win32::System::Pipes::{
 ///     create the connect event and read the launched process id.
 /// Why:
 ///     Connect waits on the event and the process handle and compares the client id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 System Threading.
+/// ```
 use windows::Win32::System::Threading::{
     CreateEventW,
     GetProcessId,
@@ -100,6 +120,11 @@ use windows::Win32::System::Threading::{
 ///     `windows::core::{HSTRING, PCWSTR}` own and lend UTF-16 names and SDDL text.
 /// Why:
 ///     The Windows calls take wide strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 core.
+/// ```
 use windows::core::{
     HSTRING,
     PCWSTR,

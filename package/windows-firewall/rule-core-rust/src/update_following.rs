@@ -12,10 +12,11 @@
 //! ```
 
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     An update comparison looks at path parts and the file name,
-///     not at a filesystem.
+///     `follows_update` and `compare_version_paths` split the old and new paths into parts
+///     and compare their folder names and file name as text,
+///     not against a filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

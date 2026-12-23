@@ -15,13 +15,17 @@
 //! ```
 
 /// What:
-///     `Path, PathBuf` name file and folder places as borrowed or owned paths.
+///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
+///     as `&str` and `String` are for text.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     Every file helper here takes borrowed `&Path` folder arguments and joins a file name onto an
+///     owned `PathBuf` for each staged,
+///     swapped,
+///     kept or restored file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Path, PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::{
     Path,
@@ -29,15 +33,25 @@ use std::path::{
 };
 
 /// What:
-///     `COMMAND_PROGRAM_FILE, NEW_SERVICE_STATE_FILE, OLD_LOGS_FOLDER, OLD_POLICY_BACKUP_FILE, OLD_WATCHES_FILE, SERVICE_PROGRAM_FILE, kept_older_name` name the older,
-///     new and kept files takeover reads and writes.
+///     `SERVICE_PROGRAM_FILE`,
+///     `COMMAND_PROGRAM_FILE` and `POPUP_PROGRAM_FILE` are the three installed
+///     program names (`wfwc-svc.exe`,
+///     `wfwc.exe`,
+///     `wfwc-popup.exe`);
+///     `NEW_SERVICE_STATE_FILE` is the new state file;
+///     `OLD_WATCHES_FILE`,
+///     `OLD_POLICY_BACKUP_FILE` and `OLD_LOGS_FOLDER` are the older data entries;
+///     and `kept_older_name` appends the kept suffix to one of those names.
 /// Why:
-///     One set of names keeps the plan,
-///     rename and rollback in step.
+///     Staging,
+///     swapping and keeping files here join these names to the program and data folders,
+///     so every phase moves the same named file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { COMMAND_PROGRAM_FILE, NEW_SERVICE_STATE_FILE, OLD_LOGS_FOLDER, OLD_POLICY_BACKUP_FILE, OLD_WATCHES_FILE, SERVICE_PROGRAM_FILE, kept_older_name } from 'crate::takeover_files';
+/// import { COMMAND_PROGRAM_FILE, NEW_SERVICE_STATE_FILE, OLD_LOGS_FOLDER,
+///   OLD_POLICY_BACKUP_FILE, OLD_WATCHES_FILE, POPUP_PROGRAM_FILE,
+///   SERVICE_PROGRAM_FILE, keptOlderName } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::{
     COMMAND_PROGRAM_FILE,
@@ -124,14 +138,15 @@ fn copy_synced(
         .open(target)
         .map_err(|error| return format!("cannot open {}: {error}", target.display()))?;
     /// What:
-    ///     `Write` provide the read,
-    ///     buffered-line and write methods this module calls.
+    ///     `Write` is the standard library's trait for writing bytes to an output;
+    ///     it provides `write_all` and `flush`.
     /// Why:
-    ///     Files and command input are read and written through standard IO traits.
+    ///     `copy_synced` writes the copied program bytes into the staged file
+    ///     and flushes its buffered writes before returning.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// import { Write } from 'std::io';
+    /// import { writeFileSync, openSync, fsyncSync } from 'node:fs';
     /// ```
     use std::io::Write;
     file.write_all(bytes.as_slice())

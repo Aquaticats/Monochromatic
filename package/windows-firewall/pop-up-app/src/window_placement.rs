@@ -130,9 +130,10 @@ use crate::layout::PixelRect;
 
 /// Import the action button names used by the pointer presence check.
 /// What:
-///     `crate::click_guard::ActionButton` names Allow and Block.
+///     `crate::click_guard::ActionButton` names Allow and Block,
+///     the two buttons the pointer presence check maps the real pointer onto.
 /// Why:
-///     The pointer presence check maps the point under the real pointer to one action button.
+///     `pointer_presence` returns which action button currently has the pointer over it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,7 +224,7 @@ pub fn system_scale_factor() -> f32 {
 /// function initialMainPosition(scale: number): { x: number; y: number } | undefined
 /// ```
 pub fn initial_main_position(scale: f32) -> Option<(i32, i32)> {
-    // What: Read the primary monitor's work area.
+    // What: Read the work area the initial bottom-right corner sits in.
     // Why: The corner sits above the taskbar inside that rectangle.
     //
     // In TS you'd write (pseudocode):
@@ -489,7 +490,7 @@ fn window_rect(handle: HWND) -> Option<PixelRect> {
     // if (ok === 0) return undefined;
     // ```
     if ok == 0 {
-        // What: Return the absent rectangle.
+        // What: Return no window rectangle when `GetWindowRect` failed.
         // Why: The caller skips placement on this failure.
         //
         // In TS you'd write (pseudocode):
@@ -610,7 +611,7 @@ pub fn place_main_window(
     // applyNoActivateStyle(handle);
     // ```
     apply_no_activate_style(handle);
-    // What: Read the primary monitor's work area.
+    // What: Read the work area the placed main window's corner sits in.
     // Why: The corner is relative to the area above the taskbar.
     //
     // In TS you'd write (pseudocode):
@@ -720,7 +721,7 @@ pub fn place_main_window(
     // if (ok === 0) return undefined;
     // ```
     if ok == 0 {
-        // What: Return the absent rectangle.
+        // What: Return no placed window rectangle when `SetWindowPos` failed.
         // Why: The caller retries or reports that the window never appeared.
         //
         // In TS you'd write (pseudocode):
@@ -835,7 +836,7 @@ pub fn place_list_window(
     // if (ok === 0) return undefined;
     // ```
     if ok == 0 {
-        // What: Return the absent rectangle.
+        // What: Return no placed list rectangle when `SetWindowPos` failed.
         // Why: The caller can keep the list hidden or leave it.
         //
         // In TS you'd write (pseudocode):

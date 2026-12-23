@@ -254,9 +254,11 @@ pub fn recent_refused_query(within: std::time::Duration) -> String {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/refused_connection_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls turn parsed 5157 events into refused connections,
+///     covering outbound and inbound direction and an unknown protocol.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -220,9 +220,11 @@ pub fn to_json_line(question: &PopupQuestion) -> Result<String, String> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `popup_question_tests.rs` beside `popup_question.rs`,
+///     where the question controls live.
 /// Why:
-///     It keeps the question controls in a separate file.
+///     The question checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

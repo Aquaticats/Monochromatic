@@ -1,22 +1,77 @@
 //! Controls for every changing request,
 //! seen preconditions and undo.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `wfwc_rule_core::{ Expiry, PortProtocol }` build stored answers in the tests.
+///     `super::*` brings `ServiceCore` and the changing methods of `changes.rs`
+///     into this test file,
+///     private names included.
 /// Why:
-///     The tests build program,
-///     folder and port answer values.
+///     The controls start a core and send changing requests through its methods.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Expiry, PortProtocol } from 'wfwc_rule_core';
+/// import * as changes from './changes.ts';
+/// ```
+use super::*;
+/// What:
+///     `ServiceData` is the stored service state record:
+///     answers,
+///     undo,
+///     stopped list,
+///     present files,
+///     wanted rules and signature cache.
+/// Why:
+///     The controls start a core from `ServiceData::new()` and look at the answers,
+///     present rows and undo records the requests changed in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceData } from './data.ts';
 /// ```
 use crate::data::ServiceData;
+/// What:
+///     `firewall_rule_from_other` turns one other-rule message value into a plain
+///     Windows firewall rule.
+/// Why:
+///     The other-rule controls compare the rule the change applied with
+///     `firewall_rule_from_other(&seen)` and pass one as the existing Windows rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { firewallRuleFromOther } from './other_rule.ts';
+/// ```
 use crate::other_rule::firewall_rule_from_other;
+/// What:
+///     `FirewallPlan` holds the rule changes a reconcile computes:
+///     rules to add and remove,
+///     conflicts and the undo window.
+/// Why:
+///     The controls read `outcome.plan` as a `FirewallPlan` after each change
+///     to check which rules it planned and which conflicts it reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallPlan } from './reconcile.ts';
+/// ```
 use crate::reconcile::FirewallPlan;
+/// What:
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `PortProtocol` the port's protocol,
+///     `PresentFile` one known program file,
+///     `Rule` one stored answer,
+///     `Signature` a signer state,
+///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
+/// Why:
+///     The controls build program,
+///     folder and port answer values and present rows
+///     with `Signature::Unchecked` for the changing requests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, PortProtocol, PresentFile, Rule, Signature, Target, WindowsPath }
+///   from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
@@ -28,13 +83,23 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ OtherRule, RefusalProtocol, SeenTarget }` build request values.
+///     `Request` is a changing or read message,
+///     `Reply` its answer,
+///     `AnswersView` the answers list,
+///     `OtherRule` another program's rule description,
+///     `RefusalProtocol` a refusal's TCP or UDP
+///     protocol,
+///     and `SeenTarget` the observed state a change was made against.
 /// Why:
-///     The tests send the same message values the pipe carries.
+///     The controls send `Request` values through the core,
+///     read `Reply` and `AnswersView` results,
+///     and build `OtherRule`,
+///     `RefusalProtocol` and `SeenTarget` fixtures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OtherRule, RefusalProtocol, SeenTarget } from 'wfwc_service_messages';
+/// import { AnswersView, OtherRule, RefusalProtocol, Reply, Request, SeenTarget }
+///   from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
     AnswersView,
@@ -44,6 +109,16 @@ use wfwc_service_messages::{
     Request,
     SeenTarget,
 };
+/// What:
+///     `FirewallRule` is the plain record of one Windows firewall rule.
+/// Why:
+///     The other-rule controls type both the applied rule and the existing rule
+///     they hand to the change as `FirewallRule` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::FirewallRule;
 
 /// Builds one program answer for the test file.

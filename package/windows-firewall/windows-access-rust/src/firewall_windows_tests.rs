@@ -1,17 +1,49 @@
 //! Controls for the Windows firewall rule store on a real Windows machine.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `use super::*;` pulls every name of `firewall_windows.rs` into this test module,
+///     including `firewall_rules`,
+///     `add_firewall_rule`,
+///     `apply_firewall_changes` and `delete_firewall_rule`,
+///     and any private helper.
+/// Why:
+///     The controls below add,
+///     read and delete real Windows firewall rules through those functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as firewallWindows from './firewall_windows.ts';
+/// ```
 use super::*;
 
-/// `crate::firewall_rule` translates between exact Windows rules and firewall rules.
+/// What:
+///     `crate::firewall_rule` translates between an exact `WindowsRule` and the plain `FirewallRule`:
+///     `firewall_rule_from_windows_rule` goes one way,
+///     `windows_rule_from_firewall_rule` goes back,
+///     `firewall_rule_matches_windows_rule` compares both,
+///     and `is_wfwc_rule` checks the wfwc group.
+/// Why:
+///     Every control writes an exact rule and then checks what Windows stored as the plain rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { firewallRuleFromWindowsRule, firewallRuleMatchesWindowsRule, isWfwcRule, windowsRuleFromFirewallRule } from './firewall_rule.ts';
+/// ```
 use crate::firewall_rule::{
     firewall_rule_from_windows_rule,
     firewall_rule_matches_windows_rule,
     is_wfwc_rule,
     windows_rule_from_firewall_rule,
 };
-/// `wfwc_rule_core` holds the exact rule value the plan logic decides on.
+/// What:
+///     `wfwc_rule_core` holds the exact rule value the controls build:
+///     `Action`,
+///     `Direction`,
+///     `Networks` and `Protocol` are its enums,
+///     `WindowsPath` is the exact program path
+///     and `WindowsRule` is the rule itself.
+/// Why:
+///     The controls start from one exact rule and check Windows stores it as intended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,22 +58,34 @@ use wfwc_rule_core::{
     WindowsRule,
 };
 
-/// `GetAdaptersAddresses` lists this PC's network adapters by friendly name.
+/// What:
+///     `windows::Win32::Foundation::{ ERROR_BUFFER_OVERFLOW, NO_ERROR }` are two status codes:
+///     `ERROR_BUFFER_OVERFLOW` says the adapter buffer was too small and the needed size came back,
+///     and `NO_ERROR` says the call worked.
+/// Why:
+///     `GetAdaptersAddresses` uses two calls,
+///     first for the size and then for the data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native FFI binding to the adapter address table.
+/// // Native FFI status codes.
 /// ```
 use windows::Win32::Foundation::{
     ERROR_BUFFER_OVERFLOW,
     NO_ERROR,
 };
 
-/// `IP_ADAPTER_ADDRESSES_LH` holds one linked-list entry of adapter names.
+/// What:
+///     `windows::Win32::NetworkManagement::IpHelper::{ GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses, IP_ADAPTER_ADDRESSES_LH }`
+///     list this PC's network adapters:
+///     `GetAdaptersAddresses` fills a linked list of `IP_ADAPTER_ADDRESSES_LH` entries,
+///     and the three `GAA_FLAG_SKIP_*` flags leave out fields this test does not read.
+/// Why:
+///     One control limits a rule to a named adapter and needs to know this PC's first adapter's friendly name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native FFI adapter entry.
+/// // Native FFI adapter address table.
 /// ```
 use windows::Win32::NetworkManagement::IpHelper::{
     GAA_FLAG_SKIP_ANYCAST,
@@ -51,7 +95,12 @@ use windows::Win32::NetworkManagement::IpHelper::{
     IP_ADAPTER_ADDRESSES_LH,
 };
 
-/// `AF_UNSPEC` asks for adapters of every address family.
+/// What:
+///     `windows::Win32::Networking::WinSock::AF_UNSPEC` is the address family value that asks
+///     for every family.
+/// Why:
+///     The adapter lookup only needs the friendly name,
+///     so one call for all families is enough.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,6 +118,8 @@ const BATCH_RULE_COUNT: usize = 120;
 
 /// The system tests serialise their rule changes through this lock.
 fn system_lock() -> std::sync::MutexGuard<'static, ()> {
+    // `.lock()` blocks until no other test holds the shared mutex;
+    // `.unwrap_or_else(|poisoned| return poisoned.into_inner())` recovers the guard after a panic.
     return crate::SYSTEM_TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| return poisoned.into_inner());
@@ -83,6 +134,8 @@ struct RuleCleanup {
 impl RuleCleanup {
     /// Holds one rule the test added.
     fn one(rule: FirewallRule) -> Self {
+        // `vec![rule]` moves the rule into a one-element list;
+        // `Self { rules }` uses shorthand to fill the field of the same name.
         return Self {
             rules: vec![rule],
         };
@@ -90,6 +143,7 @@ impl RuleCleanup {
 
     /// Holds several rules the test added.
     fn many(rules: Vec<FirewallRule>) -> Self {
+        // `Self { rules }` moves the list straight into the guard.
         return Self {
             rules,
         };
@@ -100,6 +154,17 @@ impl Drop for RuleCleanup {
     fn drop(&mut self) {
         // Only rules still present are removed, so a rule the test already
         // deleted does not stop the guard from removing the rest.
+        // What:     `let Ok(present) = firewall_rules() else { return; }` returns early when the read failed;
+        //           `.iter().filter(|candidate| { ... })` keeps the rules whose name is in `self.rules`,
+        //           `.cloned()` copies each kept rule and `.collect()` gathers them into a list.
+        // Why:      A destructor cannot report a failure, so only rules that exist are removed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let present;
+        // try { present = firewallRules(); } catch { return; }
+        // const remaining = present.filter((c) => this.rules.some((r) => r.name === c.name));
+        // ```
         let Ok(present) = firewall_rules() else {
             return;
         };
@@ -114,6 +179,7 @@ impl Drop for RuleCleanup {
             .cloned()
             .collect();
         if !remaining.is_empty() {
+            // `&[]` passes an empty add list and `&remaining` lends the rules to remove.
             let _result = apply_firewall_changes(&[], &remaining);
         }
     }
@@ -121,6 +187,8 @@ impl Drop for RuleCleanup {
 
 /// Makes a name no other test or process uses for this rule.
 fn unique_rule_name(label: &str) -> String {
+    // `format!(...next_counter())` puts the process-wide counter into the name;
+    // `crate::com::next_counter()` also mixes in the process id, so other processes cannot collide.
     return format!("wfwc-build4-{label}-{}", crate::com::next_counter());
 }
 
@@ -130,6 +198,17 @@ fn block_rule(
     program: &str,
     remote_port: Option<u16>,
 ) -> FirewallRule {
+    // What:     `WindowsRule { ... }` names every exact field;
+    //           `.to_string()` copies the borrowed name,
+    //           `Some(WindowsPath::new(program))` wraps the exact path,
+    //           and `remote_port` is an `Option<u16>` passed straight through.
+    // Why:      The controls need one plain block rule built from an exact rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = { name, direction: Direction.Outgoing, program: WindowsPath.new(program), action: Action.Block, protocol: Protocol.Tcp, localPort: undefined, remotePort: remotePort, address: undefined, networks: Networks.ALL };
+    // return firewallRuleFromWindowsRule(wanted, '');
+    // ```
     let wanted: WindowsRule = WindowsRule {
         name: name.to_string(),
         direction: Direction::Outgoing,
@@ -141,22 +220,37 @@ fn block_rule(
         address: None,
         networks: Networks::ALL,
     };
+    // `&wanted` lends the exact rule to the translator and the empty text is the description.
     return firewall_rule_from_windows_rule(&wanted, "");
 }
 
 /// Reads the first network adapter's friendly name from Windows.
 fn first_adapter_name() -> Option<String> {
+    // `|` combines the three skip flags into one bit set.
     let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
     let mut size: u32 = 0;
     // SAFETY: the first call only reports the buffer size in `size`.
+    // What:     `AF_UNSPEC.0 as u32` reads the number inside the constant and widens it to the `u32` the call takes;
+    //           `&mut size` lends the size slot the call fills.
+    // Why:      The first call learns how many bytes the adapter list needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let size = 0;
+    // const probe = GetAdaptersAddresses(AF_UNSPEC, flags, null, null, sizeSlot);
+    // ```
     let probe: u32 =
         unsafe { GetAdaptersAddresses(AF_UNSPEC.0 as u32, flags, None, None, &mut size) };
     if probe != ERROR_BUFFER_OVERFLOW.0 {
         return None;
     }
     // `Vec<u64>` gives the buffer alignment the adapter structures need.
+    // `usize::try_from(size).ok()?.div_ceil(8)` converts the byte count, returns `None` on overflow
+    // through `?`, and rounds up to whole 64-bit words.
     let mut storage: Vec<u64> = vec![0u64; usize::try_from(size).ok()?.div_ceil(8)];
     // SAFETY: storage has at least `size` bytes and `size` receives the used count.
+    // `storage.as_mut_ptr().cast()` lends a writable pointer of the inferred element type;
+    // `Some(...)` wraps the pointer for the optional parameter.
     let code: u32 = unsafe {
         GetAdaptersAddresses(
             AF_UNSPEC.0 as u32,
@@ -169,15 +263,30 @@ fn first_adapter_name() -> Option<String> {
     if code != NO_ERROR.0 {
         return None;
     }
+    // What:     `storage.as_ptr().cast()` takes a raw pointer to the storage and casts it
+    //           to a pointer to the adapter entry struct;
+    //           `.is_null()` checks it is not the null pointer.
+    // Why:      Windows returns the entries as a linked list through this pointer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let current: AdapterPointer = storagePointer;
+    // while (current !== null) { ... }
+    // ```
     let mut current: *const IP_ADAPTER_ADDRESSES_LH = storage.as_ptr().cast();
     while !current.is_null() {
+        // `&*current` turns the raw pointer into a borrowed struct reference inside `unsafe`.
         let adapter = unsafe { &*current };
+        // `.to_string()` reads the wide name into an owned `String` and `.ok()` turns the `Result`
+        // into an `Option`, dropping the error.
         let name = unsafe { adapter.FriendlyName.to_string().ok() };
+        // `if let Some(text) = name && !text.is_empty()` runs only on a non-empty name.
         if let Some(text) = name
             && !text.is_empty()
         {
             return Some(text);
         }
+        // `adapter.Next` follows the linked list to the next adapter.
         current = adapter.Next;
     }
     return None;

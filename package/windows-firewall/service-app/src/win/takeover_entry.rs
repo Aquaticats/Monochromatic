@@ -13,13 +13,16 @@
 //! ```
 
 /// What:
-///     `Path, PathBuf` name file and folder places as borrowed or owned paths.
+///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
+///     as `&str` and `String` are for text.
 /// Why:
-///     The commands pass the program folder and journal path as standard paths.
+///     `plan_command` and `confirm_and_apply` take borrowed `&Path` arguments for the current program
+///     and overridden program folder,
+///     and build the journal and program folder as owned `PathBuf` values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Path, PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::{
     Path,
@@ -27,45 +30,50 @@ use std::path::{
 };
 
 /// What:
-///     `ServiceData` hold the stored service state records this module writes.
+///     `ServiceData` is the stored service state record the new state file keeps.
 /// Why:
-///     The journal carries the prepared service state whole.
+///     A fresh apply builds the prepared `ServiceData` from the fresh computation
+///     and stores it in the journal for rollback and later writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceData } from 'crate::data';
+/// import { ServiceData } from './data.ts';
 /// ```
 use crate::data::ServiceData;
 /// What:
-///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, write_journal` carry the takeover journal version,
-///     phases and file helpers.
+///     `TakeoverFailure` is the failure value with its ending name and a readable message.
 /// Why:
-///     Every phase is recorded before the next step so a killed takeover can resume.
+///     `confirm_and_apply` returns `Result<TakeoverOutcome, TakeoverFailure>` and builds it
+///     through `failed`,
+///     `plan_changed` and `rollback_failed` for each failure ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, write_journal } from 'crate::takeover_journal';
+/// import { TakeoverFailure } from './takeover_command_failure.ts';
 /// ```
 use crate::takeover_command_failure::TakeoverFailure;
 /// What:
-///     `TAKEOVER_JOURNAL_FILE` names the takeover journal inside the data folder.
+///     `TAKEOVER_JOURNAL_FILE` is the journal file name `takeover-state.json` from `src/takeover_files.rs`.
 /// Why:
-///     All three commands load the same trusted record path.
+///     Both `plan_command` and `confirm_and_apply` join this name onto the service data folder
+///     to reach the one trusted record path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TAKEOVER_JOURNAL_FILE } from 'crate::takeover_files';
+/// import { TAKEOVER_JOURNAL_FILE } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::TAKEOVER_JOURNAL_FILE;
 /// What:
 ///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, plan_flags_for_phase, write_journal` handle the record.
 /// Why:
-///     The entry points read,
-///     resume and write the trusted take-over journal.
+///     The entry points load the journal,
+///     branch on its phase to resume or refuse,
+///     build a fresh journal at `JOURNAL_VERSION` and write it;
+///     `plan_command` names unfinished and put-back states from the record and marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, plan_flags_for_phase, write_journal } from 'crate::takeover_journal';
+/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, planFlagsForPhase, writeJournal } from './takeover_journal.ts';
 /// ```
 use crate::takeover_journal::{
     JOURNAL_VERSION,
@@ -75,23 +83,30 @@ use crate::takeover_journal::{
     write_journal,
 };
 /// What:
-///     `old_removed_rules, state_from_computation` build the prepared state and old rule list.
+///     `state_from_computation` builds the new `ServiceData` from a takeover computation.
 /// Why:
-///     Both files must exist whole before the older service stops.
+///     `confirm_and_apply` stores the freshly computed service state as the journal's `new_state`
+///     before the forward phases write it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { old_removed_rules, state_from_computation } from 'crate::takeover_prepared';
+/// import { stateFromComputation } from './takeover_prepared.ts';
 /// ```
 use crate::takeover_prepared::state_from_computation;
 /// What:
-///     `TakeoverPlan, no_older_plan, refused_record_plan, unreadable_plan` hold the report values the commands print.
+///     `TakeoverPlan` is the report record with counts,
+///     trust state and kept reasons;
+///     `no_older_plan` builds the plan for a PC with no older version;
+///     `refused_record_plan` builds a refused plan carrying record trust problems;
+///     and `unreadable_plan` builds a plan naming unreadable inputs.
 /// Why:
-///     The person confirms the same values that apply later writes.
+///     `plan_command` returns one of these plans,
+///     and `confirm_and_apply` compares the confirmed plan
+///     with the fresh one and keeps the final plan in the `Done` outcome.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverPlan, no_older_plan, refused_record_plan, unreadable_plan } from 'crate::takeover_report';
+/// import { TakeoverPlan, noOlderPlan, refusedRecordPlan, unreadablePlan } from './takeover_report.ts';
 /// ```
 use crate::takeover_report::{
     TakeoverPlan,
@@ -100,61 +115,77 @@ use crate::takeover_report::{
     unreadable_plan,
 };
 /// What:
-///     `StoredFirewallRule` store a firewall rule as plain JSON fields in the journal.
+///     `StoredFirewallRule` is one Windows firewall rule stored as plain serializable fields in the journal.
 /// Why:
-///     Rollback restores the exact old rule removed during takeover.
+///     `confirm_and_apply` converts the fresh computation's old rules to remove into `StoredFirewallRule`
+///     values for the journal,
+///     so rollback restores each exact removed rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StoredFirewallRule } from 'crate::takeover_stored_rule';
+/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
 /// ```
 use crate::takeover_stored_rule::StoredFirewallRule;
 /// What:
-///     `data_folder` names the shared data folder.
+///     `data_folder` returns the service data folder path `%ProgramData%\wfwc`.
 /// Why:
-///     The takeover record lives inside it.
+///     Both entry points join the journal name onto it,
+///     and the fresh journal stores that folder as text for the later phases and rollback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { data_folder } from 'crate::win::acl';
+/// import { dataFolder } from './acl.ts';
 /// ```
 use crate::win::acl::data_folder;
 /// What:
-///     `TakeoverOutcome, run_with_rollback` run the resumable step and return its result.
+///     `TakeoverOutcome` names how an apply ended (`Done` with its plan,
+///     `Declined` or `RolledBack`),
+///     and `run_with_rollback` runs the forward phases and rolls back on a failed step.
 /// Why:
-///     The commands share one resumable implementation.
+///     `confirm_and_apply` returns the outcome values and runs both a fresh and a resumed apply
+///     through `run_with_rollback`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverOutcome, run_with_rollback } from './takeover_apply';
+/// import { TakeoverOutcome, runWithRollback } from './takeover_apply.ts';
 /// ```
 use crate::win::takeover_apply::{
     TakeoverOutcome,
     run_with_rollback,
 };
 /// What:
-///     `TakeoverPreparation, prepare_takeover` observe the older installation,
-///     folders,
-///     programs and firewall rules.
+///     `TakeoverPreparation` is the result of observing the installation
+///     (`NoOlder`,
+///     `Refused` with a plan or `Ready` with the observed values),
+///     and `prepare_takeover` checks for an older install and computes the plan.
 /// Why:
-///     The commander receives plain observations from the Windows boundary.
+///     Both `plan_command` and `confirm_and_apply` call `prepare_takeover`
+///     and branch on those three variants to build their plan or journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverPreparation, prepare_takeover } from 'crate::win::takeover_observe';
+/// import { TakeoverPreparation, prepareTakeover } from './takeover_observe.ts';
 /// ```
 use crate::win::takeover_observe::{
     TakeoverPreparation,
     prepare_takeover,
 };
 /// What:
-///     `JournalLoad, load_takeover_record, UntrustedRecordAction, plan_untrusted_record, resolve_untrusted_record` load the trusted record and handle untrusted items.
+///     `JournalLoad` is the result of reading the record (`Trusted`,
+///     `Refused` or `Absent`);
+///     `load_takeover_record` checks trust and reads the record;
+///     `UntrustedRecordAction` is `Refused` or `PutAside`;
+///     `plan_untrusted_record` names the untrusted items a plan would put aside;
+///     and `resolve_untrusted_record` puts them aside before apply.
 /// Why:
-///     An ordinary user can create a made-up record and only trusted records may drive takeover.
+///     `plan_command` uses `plan_untrusted_record` to report untrusted items,
+///     `confirm_and_apply` uses `resolve_untrusted_record` to move them,
+///     and both load the record through `load_takeover_record`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JournalLoad, UntrustedRecordAction, load_takeover_record, plan_untrusted_record, resolve_untrusted_record } from 'crate::win::takeover_record';
+/// import { JournalLoad, UntrustedRecordAction, loadTakeoverRecord, planUntrustedRecord,
+///   resolveUntrustedRecord } from './takeover_record.ts';
 /// ```
 use crate::win::takeover_record::{
     JournalLoad,
@@ -164,13 +195,17 @@ use crate::win::takeover_record::{
     resolve_untrusted_record,
 };
 /// What:
-///     `rollback_journal` restores the older version from the journal.
+///     `rollback_journal` restores the older version from the journal:
+///     old rules,
+///     data files,
+///     programs,
+///     settings and the old service.
 /// Why:
-///     A failed or requested rollback uses the same idempotent steps.
+///     A resumed command whose journal phase is `RollingBack` calls it to finish the rollback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rollback_journal } from 'crate::win::takeover_rollback';
+/// import { rollbackJournal } from './takeover_rollback.ts';
 /// ```
 use crate::win::takeover_rollback::rollback_journal;
 

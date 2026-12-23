@@ -1,8 +1,32 @@
 //! Controls that every undo confirmation reads as a full sentence.
 
-/// Shared screen values and the plain renderer.
+/// What:
+///     `super::fixture_support` holds the shared test builders and comparison helpers:
+///     `assert_wrapped_screen_matches_section`,
+///     `path`,
+///     `rendered`,
+///     `rendered_block` and `NOW`.
+/// Why:
+///     These controls build undo confirmations and compare their whole wrapped sentences
+///     with further-screens fixture sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOW, assertWrappedScreenMatchesSection, path, rendered, renderedBlock } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `RuleChoice`,
+///     `UndoAfter`,
+///     `UndoneChange` and `UndoConfirmation` values and the `undo_confirmation_screen` builder under control.
+/// Why:
+///     The controls build every undo sentence through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// Builds one rule description with the fields the wording reads.

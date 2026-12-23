@@ -26,13 +26,16 @@ use crate::changes_types::{
     ObservedTarget,
 };
 /// What:
-///     `crate::core::ServiceCore` is the decision state these methods update.
+///     `ServiceCore` is the service decision state,
+///     with `data`,
+///     the open question and the queues.
 /// Why:
-///     Inherent methods live beside the core type and use its public fields.
+///     `confirm_pending_permission` is an inherent method that takes `self.pending_permission`
+///     and stores the confirmed answer in `self.data.rules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceCore } from './core';
+/// import { ServiceCore } from './core.ts';
 /// ```
 use crate::core::ServiceCore;
 /// What:

@@ -5,23 +5,44 @@
 //!     and a failure says what is done and what comes next.
 
 /// What:
-///     This import brings the names used in this file.
+///     `std::path::PathBuf` is an owned filesystem path that can grow and change;
+///     its borrowed sibling is `&Path`.
 /// Why:
-///     The names are listed beside the code that uses them.
+///     The install folder and program paths are built during setup and copied
+///     into several destination paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node has no separate owned/borrowed path type; `string` or `URL` is used.
+/// ```
 use std::path::PathBuf;
 
 /// What:
-///     This import brings the names used in this file.
+///     `wfwc_rule_core::screen::{ SetupHolds as ScreenSetupHolds, SetupStep as ScreenSetupStep }`
+///     are the setup result and the step kinds the screens use.
+///     `as` renames them here so they do not clash with the same names imported through `setup_run`.
 /// Why:
-///     The names are listed beside the code that uses them.
+///     This runner receives screen step values and returns screen holds,
+///     and the aliases keep those two names apart from the crate's own setup types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupHolds as ScreenSetupHolds, SetupStep as ScreenSetupStep } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     SetupHolds as ScreenSetupHolds,
     SetupStep as ScreenSetupStep,
 };
 /// What:
-///     This import brings the names used in this file.
+///     `wfwc_windows_access::refused_connections_recorded` reads whether Windows records refused connections.
 /// Why:
-///     The names are listed beside the code that uses them.
+///     The fresh check after setup reports that recording is on,
+///     and a read failure counts as off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { refusedConnectionsRecorded } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::refused_connections_recorded;
 
 /// What:
@@ -50,9 +71,19 @@ use crate::setup_run::{
     SetupRunResult,
 };
 /// What:
-///     This import brings the names used in this file.
+///     `crate::win::setup::{ MARKER_FILE, MARKER_TEXT, folder_path, install_folder, path_has_folder, programs_present, run_service_command }`
+///     are the installer's own paths,
+///     marker file,
+///     PATH test,
+///     programs check and service command runner.
 /// Why:
-///     The names are listed beside the code that uses them.
+///     Running a step writes the marker and copies programs to the same folder
+///     and checks the same marker and PATH that setup inspection uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MARKER_FILE, MARKER_TEXT, folderPath, installFolder, pathHasFolder, programsPresent, runServiceCommand } from './setup.ts';
+/// ```
 use crate::win::setup::{
     MARKER_FILE,
     MARKER_TEXT,
@@ -63,14 +94,27 @@ use crate::win::setup::{
     run_service_command,
 };
 /// What:
-///     This import brings the names used in this file.
+///     `crate::win::setup_registry` reads and writes the machine PATH value in the Windows registry.
 /// Why:
-///     The names are listed beside the code that uses them.
+///     The PATH step appends the install folder with the same registry value type
+///     and broadcast that inspection reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as setupRegistry from './setup_registry.ts';
+/// ```
 use crate::win::setup_registry;
 /// What:
-///     This import brings the names used in this file.
+///     `crate::win::setup_system` probes,
+///     stops and starts the service,
+///     copies program files and sets folder permissions.
 /// Why:
-///     The names are listed beside the code that uses them.
+///     Each setup step that changes the machine calls one of these system helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as setupSystem from './setup_system.ts';
+/// ```
 use crate::win::setup_system;
 /// What:
 ///     `crate::win::takeover_run::run_takeover` runs the checked service takeover as the take-over step.
@@ -98,10 +142,33 @@ pub fn perform_setup_steps(
 ) -> Result<SetupRunResult, SetupRunFailure> {
     let folder: PathBuf = folder_path();
     let probe_before = setup_system::service_probe();
+    // `mut` marks a binding that changes later; `service_was_running` tracks whether
+    // this run stopped the service before copying programs.
     let mut service_was_running: bool = probe_before.running;
     let mut restart_after_copy: bool = false;
+    // `Vec<usize>` is a growable list of unsigned index values, one per finished step.
     let mut done: Vec<usize> = Vec::new();
+    // What:     `|step: &ScreenSetupStep| return ...` is a closure, the same as a TS arrow
+    //           function; it is stored in `step_label` and called by the two closures below.
+    // Why:      The step label and the failure text are used in several branches,
+    //           and a closure keeps each one defined beside the steps it explains.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stepLabel = (step: ScreenSetupStep): string => setupStepLabel(step);
+    // ```
     let step_label = |step: &ScreenSetupStep| return wfwc_rule_core::screen::setup_step_label(step);
+    // What:     This closure takes the step index,
+    //           step,
+    //           error message and finished indexes,
+    //           and returns one multi-line failure message as an owned `String`.
+    // Why:      Every failed step reports what failed,
+    //           what was already done and what is still left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failure = (index: number, step: ScreenSetupStep, message: string, doneSteps: number[]): string => { ... };
+    // ```
     let failure =
         |index: usize, step: &ScreenSetupStep, message: &str, done_steps: &[usize]| -> String {
             let mut lines: Vec<String> = Vec::from([format!(
@@ -112,12 +179,24 @@ pub fn perform_setup_steps(
             if done_steps.is_empty() {
                 lines.push("Done: nothing".to_string());
             } else {
+                // What:     `.iter()` walks the finished indexes,
+                //           `.map(|position| ...)` turns each into its step label,
+                //           and `.collect()` gathers the results into one growable `Vec<String>`.
+                //           `*position` copies the borrowed index out of the reference.
+                // Why:      The message names finished steps in the order they ran.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const doneLabels: string[] = doneSteps.map(position => stepLabel(steps[position]));
+                // ```
                 let done_labels: Vec<String> = done_steps
                     .iter()
                     .map(|position| return step_label(&steps[*position]))
                     .collect();
                 lines.push(format!("Done: {}", done_labels.join("; ")));
             }
+            // `.enumerate()` pairs each step with its position; the closure filters out
+            // finished steps and the failed one, then maps the rest to labels.
             let remaining: Vec<String> = steps
                 .iter()
                 .enumerate()
@@ -138,7 +217,8 @@ pub fn perform_setup_steps(
             return lines.join("\n");
         };
     if steps.is_empty() {
-        // `map_err` wraps a firewall read failure as an ordinary setup failure message.
+        // `map_err` rewrites a failed `Result`'s error, and the `?` after the call
+        // returns that error early from this function when the firewall read fails.
         let after_empty = wfwc_windows_access::firewall_policy_state().map_err(|error| {
             return SetupRunFailure::Message(format!("cannot read Windows Firewall: {error}"));
         })?;
@@ -152,6 +232,16 @@ pub fn perform_setup_steps(
                 firewall_still_off = true;
             }
         }
+        // What:     `Ok(ScreenSetupHolds { ... })` wraps the success value in `Result::Ok`.
+        //           `.unwrap_or(false)` takes the inner boolean or falls back to `false`
+        //           when a read failed, dropping the error.
+        // Why:      A failed recording or PATH read counts as not set,
+        //           so setup will not claim that piece holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { ok: true, value: { folder: installFolder(), ..., recording: refusedConnectionsRecorded() ?? false, ... } };
+        // ```
         return Ok(SetupRunResult::Holds(ScreenSetupHolds {
             folder: install_folder(),
             programs_present: programs_present(),
@@ -166,6 +256,7 @@ pub fn perform_setup_steps(
             adopted_decisions: 0,
         }));
     }
+    // `if let Err(error) = ...` runs only when creating the folder failed.
     if let Err(error) = std::fs::create_dir_all(folder.as_path()) {
         // `SetupRunFailure::Message` carries the existing step failure lines.
         return Err(SetupRunFailure::Message(failure(
@@ -178,6 +269,8 @@ pub fn perform_setup_steps(
     // `has_takeover` says whether step progress lines and take-over endings belong to this run.
     let has_takeover: bool = has_takeover_step(steps);
     for (index, step) in steps.iter().enumerate() {
+        // `if let` with a struct pattern runs only for the TakeOverOlder step,
+        // binding its plan and service fingerprint.
         if let ScreenSetupStep::TakeOverOlder {
             plan,
             service_fingerprint,
@@ -215,6 +308,9 @@ pub fn perform_setup_steps(
         let result: Result<(), String> = match step {
             ScreenSetupStep::SwitchOnFirewall => wfwc_windows_access::switch_firewall_on()
                 .map_err(|error| return format!("cannot switch on Windows Firewall: {error}")),
+            // Both program-copy steps share one arm; the immediately invoked closure
+            // `(|| -> Result<(), String> { ... })()` lets `?` return from the step
+            // without leaving the whole loop.
             ScreenSetupStep::PutPrograms {
                 ..
             }
@@ -317,6 +413,7 @@ pub fn perform_setup_steps(
                 )));
             }
         };
+        // `if let Err(message)` catches one failed step and turns its message into the report.
         if let Err(message) = result {
             // `SetupRunFailure::Message` keeps the existing step failure lines.
             return Err(SetupRunFailure::Message(failure(

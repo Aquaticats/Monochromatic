@@ -110,9 +110,10 @@ pub fn waiting_program_from_views(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test module for the waiting-program mapping.
 /// Why:
-///     It keeps the waiting-program mapping controls in a separate file.
+///     The mapping controls live in `waiting_program_tests.rs` beside this file,
+///     so this file stays under the line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

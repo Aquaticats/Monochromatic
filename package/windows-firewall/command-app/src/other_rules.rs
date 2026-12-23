@@ -45,9 +45,17 @@ use wfwc_rule_core::{
     Direction,
 };
 /// What:
-///     `wfwc_service_messages::OtherRule` is every property of a rule of Windows or another program.
+///     `wfwc_service_messages::OtherRule` is the serializable shape of one rule of Windows or
+///     another program:
+///     its name,
+///     action,
+///     direction,
+///     networks,
+///     ports and program path.
 /// Why:
-///     Search and blocking detection read those plain properties.
+///     Search reads the name and description,
+///     and blocking detection reads the action,
+///     direction and program path from these plain properties.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,6 +116,17 @@ pub fn matching_other_rules(
 /// function sortOtherRules(rules: OtherRule[]): void
 /// ```
 fn sort_other_rules(rules: &mut [OtherRule]) {
+    // What:     `rules.sort_by(...)` sorts the borrowed slice in place using the closure's ordering.
+    //           `(bool, String, String)` is a tuple compared field by field:
+    //           Windows-builtin flag, then lower-case name, then lower-case description.
+    //           `.cmp(&right_key)` returns the ordering of the two tuples.
+    // Why:      A stable sort keeps same-named rules in their original order,
+    //           and the first tuple field puts other programs' rules before Windows' own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rules.sort((left, right) => compareTuples([isWindowsBuiltinOther(left), left.name.toLowerCase(), left.description.toLowerCase()], [isWindowsBuiltinOther(right), right.name.toLowerCase(), right.description.toLowerCase()]));
+    // ```
     rules.sort_by(|left, right| {
         let left_key: (bool, String, String) = (
             is_windows_builtin_other(left),

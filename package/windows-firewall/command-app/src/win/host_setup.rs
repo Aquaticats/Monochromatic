@@ -16,6 +16,11 @@
 ///     `crate::environment::{ ChangeAnswer, ConfirmedChange, SetupOutcome }` are the host trait's answer kinds.
 /// Why:
 ///     These functions speak the same outcome kinds as the environment trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ConfirmedChange, SetupOutcome } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
@@ -39,6 +44,11 @@ use crate::setup_plan::{
 ///     `crate::uninstall_types::UninstallOutcome` is the command-side removal outcome.
 /// Why:
 ///     A non-raised removal reports the same outcome kinds as every other removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallOutcome } from './uninstall_types.ts';
+/// ```
 use crate::uninstall_types::UninstallOutcome;
 /// What:
 ///     `crate::win::elevation::{ RaisedError, RaisedSetup, SetupSessionStart, launch_for_change, launch_setup_session, launch_uninstall, send_change, stop }`
@@ -64,6 +74,11 @@ use crate::win::elevation::{
 ///     `wfwc_rule_core::screen::SetupStep` is one confirmed setup step.
 /// Why:
 ///     Setup hands these steps to the raised part as data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupStep } from 'wfwc_rule_core::screen';
+/// ```
 use wfwc_rule_core::screen::SetupStep;
 
 /// What:

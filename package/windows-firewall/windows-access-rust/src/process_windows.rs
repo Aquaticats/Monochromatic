@@ -261,9 +261,10 @@ pub(crate) fn process_image(pid: u32) -> ListeningProgram {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/process_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows running-program controls in a separate file.
+///     Its controls list running programs on Windows and resolve this test executable's own path by process id.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

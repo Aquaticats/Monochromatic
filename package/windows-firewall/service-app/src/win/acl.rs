@@ -49,17 +49,29 @@ pub(crate) use crate::win::acl_data_folder::{
     repair_data_folder,
 };
 /// What:
-///     `crate::win::acl_inspect::{ DaclReport, inspect_dacl }` read and compare one path's DACL.
+///     `folder_permission_text` holds every folder refusal sentence a person reads.
 /// Why:
-///     The folder and file checks inspect one descriptor through the shared reader.
+///     The words live in rule core with accepted testdata rather than in this crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DaclReport, inspectDacl } from './acl_inspect';
+/// import * as text from 'wfwc-rule-core/folder_permission_text';
 /// ```
-use crate::win::acl_inspect::{
-    DaclReport,
-    inspect_dacl,
+use wfwc_rule_core::folder_permission_text as text;
+/// What:
+///     `wfwc_windows_access::{ FolderRights, inspect_dacl }` are the shared folder rights reader and result.
+/// Why:
+///     The service and the commands judge one folder through this one reader and report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderRights, inspectDacl } from 'wfwc-windows-access';
+/// ```
+use wfwc_windows_access::{
+    FolderRights,
+    ancestor_folder_is_safe,
+    inspect_dacl as inspect_folder_rights,
+    top_folder_foreign_writer,
 };
 
 /// What:
@@ -164,51 +176,31 @@ use windows::core::{
 /// ```
 pub(crate) const DATA_FOLDER_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
 /// What:
-///     `WRITE_MASK` is every access right that lets an account change a file or folder.
+///     `data_folder` returns `%ProgramData%\wfwc`.
 /// Why:
-///     A folder an ordinary user can write to could replace the service program.
+///     The service runs as the system account with no user profile and owns one folder there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WRITE_MASK = 0x00000002 | 0x00000004 | 0x00000010 | 0x00000100
-///   | 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
+/// function dataFolder(): string { return path.join(knownFolder('ProgramData'), "wfwc"); }
 /// ```
-pub(super) const WRITE_MASK: u32 = 0x0000_0002
-    | 0x0000_0004
-    | 0x0000_0010
-    | 0x0000_0040
-    | 0x0000_0100
-    | 0x0001_0000
-    | 0x0004_0000
-    | 0x0008_0000
-    | 0x1000_0000
-    | 0x4000_0000;
+pub(crate) type DaclReport = FolderRights;
+
 /// What:
-///     `REPLACE_MASK` is every right that lets an account rename,
-///     delete or re-permission a folder.
+///     `inspect_dacl` reads one path's owner and access entries through the shared Windows reader.
 /// Why:
-///     An ancestor folder that someone can rename or re-permission lets them replace everything below it.
+///     The service keeps its existing string error type while the reading and decision live once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const REPLACE_MASK = 0x40 | 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
+/// function inspectDacl(path: Path): Result<FolderRights, string>
 /// ```
-pub(super) const REPLACE_MASK: u32 =
-    0x0000_0040 | 0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x1000_0000 | 0x4000_0000;
-/// What:
-///     `ANCESTOR_REPLACE_MASK` is every right that lets an account rename,
-///     delete or re-permission a folder above the program,
-///     or delete what is inside it.
-/// Why:
-///     Reading,
-///     inherited entries and generic write on an ancestor do not let an account replace the program folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ANCESTOR_REPLACE_MASK = 0x40 | 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000;
-/// ```
-pub(super) const ANCESTOR_REPLACE_MASK: u32 =
-    0x0000_0040 | 0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x1000_0000;
+pub(crate) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
+    return match inspect_folder_rights(path) {
+        Ok(rights) => Ok(rights),
+        Err(error) => Err(error.message().to_string()),
+    };
+}
 
 /// What:
 ///     `data_folder` returns `%ProgramData%\wfwc`.
@@ -276,7 +268,15 @@ pub fn apply_system_admin_dacl(path: &Path) -> Result<(), String> {
         )
     };
     if let Err(error) = converted {
-        return Err(format!("cannot build the data folder ACL: {error}"));
+        // What: Build the error detail text once.
+        // Why: The rule-core sentence takes the Windows message as a borrowed string.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const detail: string = String(error);
+        // ```
+        let detail: String = error.to_string();
+        return Err(text::cannot_build_data_acl(detail.as_str()));
     }
     let mut present = windows::core::BOOL(0);
     let mut dacl: *mut ACL = std::ptr::null_mut();
@@ -301,14 +301,18 @@ pub fn apply_system_admin_dacl(path: &Path) -> Result<(), String> {
         if status == ERROR_SUCCESS {
             Ok(())
         } else {
-            Err(format!(
-                "cannot set the data ACL on {}: Windows error {}",
-                path.display(),
-                status.0
-            ))
+            // What: Turn the path into text for the accepted failure sentence.
+            // Why: The rule-core sentence names the folder and Windows' error number.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pathText: string = String(path);
+            // ```
+            let path_text: String = path.display().to_string();
+            Err(text::cannot_set_data_acl(path_text.as_str(), status.0))
         }
     } else {
-        Err("the built ACL has no DACL".to_string())
+        Err(text::built_acl_has_no_dacl().to_string())
     };
     // SAFETY: the descriptor came from the conversion call and is freed once.
     unsafe {
@@ -331,7 +335,7 @@ pub fn apply_system_admin_dacl(path: &Path) -> Result<(), String> {
 pub fn check_program_folder_safe(exe: &Path) -> Result<(), String> {
     let folder: &Path = match exe.parent() {
         Some(parent) => parent,
-        None => return Err("the program has no folder".to_string()),
+        None => return Err(text::program_has_no_folder().to_string()),
     };
     let mut ancestors: Vec<PathBuf> = Vec::new();
     let mut current: Option<&Path> = folder.parent();
@@ -340,40 +344,54 @@ pub fn check_program_folder_safe(exe: &Path) -> Result<(), String> {
         current = path.parent();
     }
     for path in ancestors {
+        // What: Turn this ancestor into text for the accepted refusal sentence.
+        // Why: The person sees which folder above the program is unsafe.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pathText: string = String(path);
+        // ```
+        let path_text: String = path.display().to_string();
         if is_reparse_point(path.as_path())? {
-            return Err(format!(
-                "refusing to run from {}: it is a link or junction",
-                path.display()
-            ));
+            return Err(text::refusing_link(path_text.as_str()));
         }
+        // What: Judge this ancestor through the one shared folder rights reader.
+        // Why: The service and the commands share who may replace a folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const report: FolderRights = inspectDacl(path);
+        // ```
         let report: DaclReport = inspect_dacl(path.as_path())?;
-        if !report.owner_trusted || report.foreign_unknown_ace || report.ancestor_foreign_replacer {
-            return Err(format!(
-                "refusing to run from {}: an ordinary account can replace or re-permission a folder above it",
-                path.display()
-            ));
+        if !ancestor_folder_is_safe(&report) {
+            return Err(text::refusing_ancestor_replacement(path_text.as_str()));
         }
     }
     for path in [folder.to_path_buf(), exe.to_path_buf()] {
+        // What: Turn this folder or file into text for the accepted refusal sentence.
+        // Why: The person sees exactly which program path failed the check.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pathText: string = String(path);
+        // ```
+        let path_text: String = path.display().to_string();
         if is_reparse_point(path.as_path())? {
-            return Err(format!(
-                "refusing to run from {}: it is a link or junction",
-                path.display()
-            ));
+            return Err(text::refusing_link(path_text.as_str()));
         }
+        // What: Judge this folder or file through the one shared folder rights reader.
+        // Why: The service and the commands share who may write the program.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const report: FolderRights = inspectDacl(path);
+        // ```
         let report: DaclReport = inspect_dacl(path.as_path())?;
         if !report.owner_trusted {
-            return Err(format!(
-                "refusing to run from {}: its owner can change its rights; move wfwc-svc.exe to a folder only administrators own",
-                path.display()
-            ));
+            return Err(text::refusing_program_owner(path_text.as_str()));
         }
-        if report.program_foreign_writer || report.foreign_unknown_ace || report.allowed_count == 0
-        {
-            return Err(format!(
-                "refusing to run from {}: ordinary accounts can write or change it; move wfwc-svc.exe to a folder only administrators can write",
-                path.display()
-            ));
+        if top_folder_foreign_writer(&report) {
+            return Err(text::refusing_program_writable(path_text.as_str()));
         }
     }
     return Ok(());

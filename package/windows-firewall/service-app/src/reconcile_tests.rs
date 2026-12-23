@@ -1,16 +1,29 @@
 //! Controls for reconciling wanted Windows rules without touching others.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, Target, WindowsPath }` build stored answers in the tests.
+///     `super::*` brings `Reconcile` helpers and every name of `reconcile.rs` into this test file,
+///     private names included.
 /// Why:
-///     The tests add and remove program answers and compare the resulting plan.
+///     The controls call the reconcile planner with answers and existing rules
+///     and check the resulting plan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, Target, WindowsPath } from 'wfwc_rule_core';
+/// import * as reconcile from './reconcile.ts';
+/// ```
+use super::*;
+/// What:
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `Signature` a signer state,
+///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
+/// Why:
+///     The controls add and remove program answers with these values
+///     and compare the resulting reconcile plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Signature, Target, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,

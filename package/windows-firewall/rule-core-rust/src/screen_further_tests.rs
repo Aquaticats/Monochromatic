@@ -1,8 +1,42 @@
 //! Controls for the further and added accepted screens.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders and fixture parsers:
+///     `assert_screen_matches_section`,
+///     `assert_wrapped_screen_matches_section`,
+///     `further_section`,
+///     `program_rule`,
+///     `folder_rule`,
+///     `rule_entry`,
+///     `program_match`,
+///     `path`,
+///     `rendered`,
+///     `rendered_block` and `NOW`.
+/// Why:
+///     These controls build each further accepted screen
+///     and compare its whole rendered text with its further-screens fixture section.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOW, assertScreenMatchesSection, assertWrappedScreenMatchesSection,
+///   folderRule, furtherSection, path, programMatch, programRule, rendered, renderedBlock,
+///   ruleEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its screen builders and plain values
+///     (`StatusNotices`,
+///     `RulesList`,
+///     `BlockConflict`,
+///     `UndoConfirmation` and the rest).
+/// Why:
+///     The controls build every further accepted screen through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// The two status notices match their further fixture sections.

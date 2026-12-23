@@ -34,9 +34,10 @@ pub fn catalog_member_tag(hash: &[u8]) -> String {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/catalog_tag_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls cover an empty hash and the two uppercase hex digits each byte becomes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

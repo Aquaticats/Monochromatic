@@ -1,8 +1,29 @@
 //! Controls for forgetting one of the person's own answers.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders:
+///     `path`,
+///     `rendered_block` and `assert_wrapped_screen_matches_section`.
+/// Why:
+///     Each control builds one own-answer deletion screen and compares
+///     its rendered words with a further-screens fixture section.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertWrappedScreenMatchesSection, path, renderedBlock } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `OwnAnswerDeletion` value and the `delete_own_answer_confirmation_screen` builder under control here.
+/// Why:
+///     The controls build the deletion screen through the same module a command uses
+///     and compare its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// The five added deletion screens match their further fixture sections as whole text.

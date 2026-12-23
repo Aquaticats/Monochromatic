@@ -30,17 +30,25 @@ use std::os::windows::fs::MetadataExt;
 /// Why:
 ///     Removal moves and deletes the install,
 ///     data and person folders through these paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
 /// What:
-///     `windows::Win32::Storage::FileSystem::{ MOVEFILE_DELAY_UNTIL_REBOOT, MOVEFILE_REPLACE_EXISTING, MoveFileExW }`
-///     rename the running program now and schedule it for deletion on the next start.
+///     `windows::Win32::Storage::FileSystem::{ FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
+///     MOVEFILE_DELAY_UNTIL_REBOOT, MOVEFILE_REPLACE_EXISTING, MoveFileExW }` are the folder and
+///     junction attribute bits and the move call that renames the running program now and schedules
+///     it for deletion on the next start.
 /// Why:
 ///     Windows cannot delete a running exe,
-///     so it is moved out of the folder and removed by Windows at boot without any script.
+///     so it is moved out of the folder and removed by Windows at boot without any script,
+///     and the attribute bits tell a junction from a real folder before deleting it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,6 +315,20 @@ pub fn remove_install_folder() -> Result<RemovalFiles, String> {
 /// ```
 pub fn remove_data_folder() -> Result<(), String> {
     let base: PathBuf = crate::win::program_data_folder();
+    return remove_data_folder_in(base.as_path());
+}
+
+/// What:
+///     `remove_data_folder_in` deletes one data folder under the given base folder without following links.
+/// Why:
+///     Production passes Windows' ProgramData,
+///     and tests pass a disposable base of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeDataFolderIn(base: string): Result<void, string>
+/// ```
+fn remove_data_folder_in(base: &Path) -> Result<(), String> {
     let folder: PathBuf = base.join("wfwc");
     if let Ok(metadata) = std::fs::symlink_metadata(folder.as_path()) {
         if entry_is_directory(&metadata) {
@@ -322,8 +344,8 @@ pub fn remove_data_folder() -> Result<(), String> {
                 .map_err(|error| return format!("cannot remove the data file: {error}"))?;
         }
     }
-    remove_untrusted_siblings(base.as_path())?;
-    remove_old_running_copies(base.as_path());
+    remove_untrusted_siblings(base)?;
+    remove_old_running_copies(base);
     return Ok(());
 }
 

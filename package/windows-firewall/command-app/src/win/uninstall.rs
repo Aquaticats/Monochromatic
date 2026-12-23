@@ -21,18 +21,35 @@
 ///     `std::path::PathBuf` owns the state and data folder paths removal reads.
 /// Why:
 ///     Removal reads stored answers before deleting the folder that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::PathBuf;
 
 /// What:
 ///     `crate::environment::ReadAnswer` is the command-side read reply kind.
 /// Why:
 ///     The inventory tries the service's read channel first when it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::ReadAnswer;
 /// What:
-///     `crate::uninstall_plan::{ own_rules, rules_of_ending_answers, split_answers, unknown_own_rules }`
-///     decide which rules go and which answers last.
+///     `crate::uninstall_plan::{ rule_belongs_to_ending_answer, rule_is_unknown_wfwc, rule_is_wfwc_own,
+///     split_answers }` decide which rules go,
+///     which are wfwc's own or unknown,
+///     and which answers last.
 /// Why:
 ///     These choices are pure and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleBelongsToEndingAnswer, ruleIsUnknownWfwc, ruleIsWfwcOwn, splitAnswers } from './uninstall_plan.ts';
+/// ```
 use crate::uninstall_plan::{
     rule_belongs_to_ending_answer,
     rule_is_unknown_wfwc,
@@ -43,6 +60,11 @@ use crate::uninstall_plan::{
 ///     `crate::uninstall_types::{ DecisionsChoice, UninstallInventory }` are the inventory values.
 /// Why:
 ///     The command reads one plain inventory value from this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DecisionsChoice, UninstallInventory } from './uninstall_types.ts';
+/// ```
 use crate::uninstall_types::{
     DecisionsChoice,
     UninstallInventory,
@@ -51,11 +73,21 @@ use crate::uninstall_types::{
 ///     `wfwc_rule_core::Rule` is one stored answer read from state or kept file.
 /// Why:
 ///     Removal counts and splits stored answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Rule;
 /// What:
 ///     `wfwc_service_messages::{ Request, Reply }` read the stored answers when the service runs.
 /// Why:
 ///     An ordinary person asks the service rather than the protected state file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Reply, Request } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     Reply,
     Request,
@@ -65,6 +97,11 @@ use wfwc_service_messages::{
 ///     read and change Windows Firewall rules.
 /// Why:
 ///     Removal deletes only rules wfwc owns and never touches another rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule, applyFirewallChanges, firewallRules } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::{
     FirewallRule,
     apply_firewall_changes,
@@ -86,31 +123,30 @@ fn data_folder_path() -> PathBuf {
 }
 
 /// What:
-///     `data_folder_is_trusted` says whether only trusted accounts can change the data folder.
+///     `data_folder_is_trusted` says whether only trusted accounts can change the given data folder.
 /// Why:
 ///     Ordinary users may create a folder there that only looks like wfwc's,
-///     so raised removal reads its state file only from a folder owned and protected by trusted accounts.
+///     so callers check the exact folder they read from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function dataFolderIsTrusted(): boolean
+/// function dataFolderIsTrusted(folder: string): boolean
 /// ```
-fn data_folder_is_trusted() -> bool {
-    return wfwc_windows_access::path_is_admin_only_folder(data_folder_path().as_path())
-        .unwrap_or(false);
+fn data_folder_is_trusted(folder: &std::path::Path) -> bool {
+    return wfwc_windows_access::path_is_admin_only_folder(folder).unwrap_or(false);
 }
 
 /// What:
-///     `state_file_path` returns the versioned state file inside the data folder.
+///     `state_file_path_in` returns the versioned state file inside one given data folder.
 /// Why:
-///     Removal reads its `rules` array before deleting the data folder.
+///     Production and each test read the state file from the folder they named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stateFilePath(): string
+/// function stateFilePathIn(folder: string): string
 /// ```
-fn state_file_path() -> PathBuf {
-    return data_folder_path().join("service-state.json");
+fn state_file_path_in(folder: &std::path::Path) -> PathBuf {
+    return folder.join("service-state.json");
 }
 
 /// What:
@@ -140,19 +176,20 @@ fn rules_from_state_text(text: &str) -> Vec<Rule> {
 }
 
 /// What:
-///     `rules_from_state_file` reads the service state file when it exists and can be read.
+///     `rules_from_state_file` reads the service state file inside the given data folder when it is trusted.
 /// Why:
-///     Removal and setup use this one reader for the data folder's stored answers.
+///     Removal reads its stored answers from the exact folder the caller named,
+///     so tests use a folder of their own and never the real one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rulesFromStateFile(): Rule[]
+/// function rulesFromStateFile(folder: string): Rule[]
 /// ```
-fn rules_from_state_file() -> Vec<Rule> {
-    if !data_folder_is_trusted() {
+fn rules_from_state_file(folder: &std::path::Path) -> Vec<Rule> {
+    if !data_folder_is_trusted(folder) {
         return Vec::new();
     }
-    let path: PathBuf = state_file_path();
+    let path: PathBuf = state_file_path_in(folder);
     let Ok(text) = std::fs::read_to_string(path.as_path()) else {
         return Vec::new();
     };
@@ -185,7 +222,8 @@ fn answers_for_inventory() -> Vec<Rule> {
         }
         return rules;
     }
-    let from_state: Vec<Rule> = rules_from_state_file();
+    let data_folder: PathBuf = data_folder_path();
+    let from_state: Vec<Rule> = rules_from_state_file(data_folder.as_path());
     if !from_state.is_empty() {
         return from_state;
     }
@@ -304,7 +342,7 @@ pub fn inventory() -> UninstallInventory {
         || crate::win::installed_apps::install_entry_exists()
         || path_has_install_folder()
         || crate::win::uninstall_service::event_source_exists()
-        || data_folder_is_trusted()
+        || data_folder_is_trusted(data_folder_path().as_path())
         || crate::win::uninstall_marker::is_removal_pending()
         || crate::win::kept_answers::kept_answers_present()
         || any_wfwc_rules_exist();
@@ -374,8 +412,11 @@ fn perform_removal(
 ) -> Result<wfwc_rule_core::screen::UninstallSummary, String> {
     crate::win::uninstall_marker::mark_removal_started()?;
     let answers_before: Vec<Rule> = {
-        let from_state: Vec<Rule> = rules_from_state_file();
-        if data_folder_is_trusted() && (!from_state.is_empty() || state_file_path().exists()) {
+        let data_folder: PathBuf = data_folder_path();
+        let from_state: Vec<Rule> = rules_from_state_file(data_folder.as_path());
+        if data_folder_is_trusted(data_folder.as_path())
+            && (!from_state.is_empty() || state_file_path_in(data_folder.as_path()).exists())
+        {
             from_state
         } else {
             crate::win::kept_answers::read_kept_answers()

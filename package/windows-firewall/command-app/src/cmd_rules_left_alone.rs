@@ -45,9 +45,10 @@ use crate::kept_reasons::{
     read_takeover_kept,
 };
 /// What:
-///     `crate::output::{ ask_question, show_screen }` print and ask through the environment.
+///     `crate::output::{ ask_question, show_screen }` print a screen and read the chosen number.
 /// Why:
-///     A numbered rule asks for its number and a folder-only list just prints.
+///     A numbered rule asks for its number and a folder-only list just prints,
+///     both through the environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,9 +59,11 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::saved::{ RulesListKind, SavedRulesList }` is the list saved per person.
+///     `crate::saved::{ RulesListKind, SavedRulesList }` are the kind of saved list and the list
+///     itself saved per person.
 /// Why:
-///     A typed number picks the line the person last saw.
+///     A typed number picks the line the person last saw,
+///     so the shown kept rules are saved before the number is asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,6 +119,16 @@ pub fn run_left_alone_search(
     env: &mut dyn Environment,
     yes: bool,
 ) -> i32 {
+    // What:     `Result<Vec<OtherRule>, String>` is either the owned Windows rule list or the
+    //           error text; `match` reads the list or prints the failure screen.
+    // Why:      Without the current rules the kept reasons cannot be checked,
+    //           and the command ends with code 1 instead of listing nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let rules: OtherRule[];
+    // try { rules = env.allOtherRules(); } catch (message) { showScreen(env, changeFailedScreen(message)); return 1; }
+    // ```
     let rules_result: Result<Vec<OtherRule>, String> = env.all_other_rules();
     let rules: Vec<OtherRule> = match rules_result {
         Ok(list) => list,
@@ -141,6 +154,15 @@ pub fn run_left_alone_search(
     }
     // `Vec::new()` starts the saved other rules empty.
     let mut shown_others: Vec<OtherRule> = Vec::new();
+    // What:     `shown` holds row indexes; `current_kept.get(*index)` looks up each one and
+    //           returns `Option<(OtherRule, reason)>`.
+    //           `if let Some((other, _)) = ...` binds the rule and ignores the reason (`_`).
+    // Why:      The saved list must hold exactly the rules behind the rows the person saw.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const index of shown) { const entry = currentKept[index]; if (entry) shownOthers.push(structuredClone(entry.other)); }
+    // ```
     for index in &shown {
         if let Some((other, _)) = current_kept.get(*index) {
             shown_others.push(other.clone());

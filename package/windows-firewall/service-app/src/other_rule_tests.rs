@@ -1,7 +1,17 @@
 //! Controls for translating another program's rule both ways.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings both translation functions of `other_rule.rs` into this test file:
+///     `firewall_rule_from_other` and `other_rule_from_firewall`,
+///     private names included.
+/// Why:
+///     The one round-trip control calls both in turn to check that a complete other rule
+///     survives the translation unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as otherRule from './other_rule.ts';
+/// ```
 use super::*;
 /// What:
 ///     `wfwc_rule_core::{ Action, Direction, Networks }` build one complete rule value.

@@ -47,6 +47,12 @@ with their decisions kept apart from everything that touches Windows.
   it changes nothing and needs no raised rights.
 - `wfwc uninstall` removes wfwc and asks once whether your decisions stay in Windows Firewall or go too.
 
+Started by a double click or from the Run box,
+`wfwc` has a window of its own and waits for Enter before it closes,
+so that its last sentence can be read.
+With `--yes` it does not wait,
+because a script has nobody to press a key.
+
 `<what>` is a number from the list last shown,
 a file name,
 a full path or a folder.
@@ -199,6 +205,7 @@ the take-over lookup and its lock check ask Windows for Program Files the same w
 - When Windows Firewall is off for the network the PC is on,
   or a policy overrules local rules,
   every command says so first because nothing decided here has any effect.
+- Doctor reads whether ordinary accounts can change the install folder through the same shared folder rights decision as the service.
 - Doctor reports every check in the same order with its name and result,
   puts what trouble means and the command that mends it under that line,
   and ends with one sentence on how the PC stands.
@@ -213,6 +220,11 @@ because nothing would end them later.
 Without a terminal it needs `--yes` and `--decisions keep` or `--decisions delete`.
 
 Removal runs in one raised copy behind Windows' permission window.
+It reads the service state file only from a folder that only administrators can write to,
+using the same owner,
+rights,
+trusted-account and writing decision that the service uses from `windows-access-rust`,
+and its Windows tests use disposable folders under `C:\wfwc-review-tests` rather than the real data or program folder.
 It stops and removes the service,
 deletes the rules it chose,
 restores refusal recording,

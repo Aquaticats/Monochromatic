@@ -24,9 +24,11 @@
 /// ```
 use super::takeover_outcomes::takeover_no_older_screen;
 /// What:
-///     `crate::screen::Screen` is the screen value this builder returns.
+///     `crate::screen::Screen` is the screen value this builder returns:
+///     its lines and the yes-or-Enter offer question.
 /// Why:
-///     The offer returns lines and one question without printing.
+///     `takeover_offer_screen` hands the whole offer to the command loop
+///     as one `Screen` without printing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,9 +50,11 @@ use crate::screen::command_values::{
     SetupStep,
 };
 /// What:
-///     `crate::screen::layout::Line` builds one logical screen line from spans.
+///     `crate::screen::layout::Line` is one logical screen line built from text runs.
 /// Why:
-///     Every offer line uses the shared wrapping and sanitizing path.
+///     Every keep,
+///     stay and duration sentence in the offer is a `Line`
+///     so it wraps and sanitizes like the rest of the screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,26 +93,60 @@ use crate::screen::setup_screens::setup_step_label;
 use crate::screen::text::format_plural;
 
 /// What:
-///     `MEASURED_RULES`,
-///     `MEASURED_SECONDS_LOW` and `MEASURED_SECONDS_HIGH` are the one takeover measurement.
+///     `MEASURED_RULES` is the rule count the owner measured a take-over at,
+///     about two thousand rules.
 /// Why:
-///     The offer scales a duration from 80 to 160 seconds for about 2000 rules and states nothing stronger.
+///     The duration phrase scales its range from this count,
+///     the one number the measurement covered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const MEASURED_RULES = 2000;
-/// const MEASURED_SECONDS_LOW = 80;
-/// const MEASURED_SECONDS_HIGH = 160;
 /// ```
 const MEASURED_RULES: usize = 2000;
-/// The shortest measured time for about 2000 rules.
+/// What:
+///     `MEASURED_SECONDS_LOW` is the shortest measured take-over time for `MEASURED_RULES` rules,
+///     in seconds.
+/// Why:
+///     The offer speaks a range and never claims a shorter time than measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASURED_SECONDS_LOW = 80;
+/// ```
 const MEASURED_SECONDS_LOW: usize = 80;
-/// The longest measured time for about 2000 rules.
+/// What:
+///     `MEASURED_SECONDS_HIGH` is the longest measured take-over time for `MEASURED_RULES` rules,
+///     in seconds.
+/// Why:
+///     The offer's upper bound is the slowest measured run,
+///     not a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASURED_SECONDS_HIGH = 160;
+/// ```
 const MEASURED_SECONDS_HIGH: usize = 160;
-/// The seconds in one minute.
+/// What:
+///     `SECONDS_PER_MINUTE` is the number of seconds in one minute.
+/// Why:
+///     The duration phrase divides seconds by it to speak whole minutes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SECONDS_PER_MINUTE = 60;
+/// ```
 const SECONDS_PER_MINUTE: usize = 60;
-/// Ninety seconds,
-/// where the offer rounds a minute and a half to two minutes.
+/// What:
+///     `NINETY_SECONDS` is the one-and-a-half-minute mark in seconds.
+/// Why:
+///     The offer rounds a minute and a half up to two minutes,
+///     so the display never shows a half minute.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NINETY_SECONDS = 90;
+/// ```
 const NINETY_SECONDS: usize = 90;
 
 /// What:

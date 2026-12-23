@@ -191,6 +191,7 @@ pub mod confirmed_check;
 /// Why:
 ///     The raised data file shapes stay under the line limit with one sibling file.
 pub mod confirmed_check_setup;
+/// What:
 ///     `mod deletion_facts` declares facts for deletion,
 ///     opening and undo confirmations.
 /// Why:
@@ -221,6 +222,16 @@ pub mod other_rules;
 /// Why:
 ///     No command repeats the non-terminal `--yes` rule.
 pub mod output;
+/// What:
+///     `own_window` decides whether `wfwc` waits for Enter before a window of its own closes.
+/// Why:
+///     Somebody who starts it by a double click has to be able to read the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as own_window from './own_window.ts';
+/// ```
+pub mod own_window;
 /// What:
 ///     `mod rule_shapes` declares plain rule choice and changed-rule values.
 /// Why:
@@ -280,24 +291,28 @@ pub mod uninstall_types;
 pub mod waiting_program;
 
 /// What:
-///     `mod allow_block_tests` declares Allow and block command controls.
+///     `mod allow_block_tests` declares the controls for `wfwc allow` and `wfwc block`,
+///     their questions and every service reply.
 /// Why:
-///     These controls cover the branch these tests reach.
+///     These controls cover the lookup results,
+///     folder and program confirmations and the allow/block exit codes.
 #[cfg(test)]
 #[path = "allow_block_tests.rs"]
 mod allow_block_tests;
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `mod cli_tests` declares the command line parsing,
+///     help,
+///     mistyped command and question-answering controls.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     These controls cover every parsed line kind and the nearest-command spelling.
 #[cfg(test)]
 #[path = "cli_tests.rs"]
 mod cli_tests;
 /// What:
-///     `mod cli_tests` declares Command line parsing,
-///     help and confirmation controls.
+///     `mod doctor_tests` declares the `wfwc doctor` controls for every check,
+///     its endings and the exit codes.
 /// Why:
-///     These controls cover the branch these tests reach.
+///     These controls prove doctor reports each check result and changes nothing.
 #[cfg(test)]
 #[path = "doctor_tests.rs"]
 mod doctor_tests;
@@ -317,25 +332,31 @@ mod fake_environment_tests;
 #[path = "left_alone_tests.rs"]
 mod left_alone_tests;
 /// What:
-///     `mod open_undo_tests` declares Open port and undo command controls.
+///     `mod open_undo_tests` declares the `wfwc open` and `wfwc undo` controls,
+///     their questions and every service reply.
 /// Why:
-///     These controls cover the branch these tests reach.
+///     These controls cover the port check,
+///     blocking-rule deletion and undo endings.
 #[cfg(test)]
 #[path = "open_undo_tests.rs"]
 mod open_undo_tests;
 /// What:
-///     `mod pure_tests` declares Saved state,
-///     time and elevated data controls.
+///     `mod pure_tests` declares the isolated pure-decision controls:
+///     saved state,
+///     Windows time text,
+///     elevated data and rule filters.
 /// Why:
-///     These controls cover the branch these tests reach.
+///     These controls cover the decisions that need no Windows host.
 #[cfg(test)]
 #[path = "pure_tests.rs"]
 mod pure_tests;
 /// What:
-///     `mod rules_setup_tests` declares Rules list,
-///     rule changes and setup controls.
+///     `mod rules_setup_tests` declares the controls for `wfwc rules`,
+///     rule changes and `wfwc setup`.
 /// Why:
-///     These controls cover the branch these tests reach.
+///     These controls cover the list,
+///     search,
+///     own-answer changes and the setup offer and steps.
 #[cfg(test)]
 #[path = "rules_setup_tests.rs"]
 mod rules_setup_tests;
@@ -347,9 +368,10 @@ mod rules_setup_tests;
 #[path = "rules_unanswered_tests.rs"]
 mod rules_unanswered_tests;
 /// What:
-///     `mod stopped_tests` declares Stopped list and service state controls.
+///     `mod stopped_tests` declares the controls for plain `wfwc` and every service state
+///     around the stopped list.
 /// Why:
-///     These controls cover the branch these tests reach.
+///     These controls cover the stopped list grouping and the service state screens.
 #[cfg(test)]
 #[path = "stopped_tests.rs"]
 mod stopped_tests;

@@ -330,6 +330,16 @@ pub mod reconcile;
 /// ```
 pub mod refusals;
 /// What:
+///     `mod refusals_before_an_allow` takes refusals off the list that an allow has overtaken.
+/// Why:
+///     Recording a refusal and changing a decision both need it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './refusals_before_an_allow.ts';
+/// ```
+mod refusals_before_an_allow;
+/// What:
 ///     `mod refusals_questions` declares the hiding and question rules.
 /// Why:
 ///     These rules live in a sibling file under the repository line limit.

@@ -50,13 +50,17 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `wfwc_rule_core::screen::{ ... }` are the undo screens.
+///     `wfwc_rule_core::screen::{ Screen, UndoAfter, UndoConfirmation, UndoneChange, change_failed_screen,
+///     done_after_undo_screen, not_as_seen_screen, nothing_to_undo_screen, permission_denied_screen,
+///     permission_window_screen, service_not_answering_screen, service_not_running_screen,
+///     undo_confirmation_screen, undo_too_late_screen }` are the Screen type,
+///     the last-change values and every undo outcome and question screen.
 /// Why:
 ///     Every word of undo comes from the one screen place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ... } from 'wfwc_rule_core';
+/// import { Screen, UndoAfter, UndoConfirmation, UndoneChange, changeFailedScreen, doneAfterUndoScreen, notAsSeenScreen, nothingToUndoScreen, permissionDeniedScreen, permissionWindowScreen, serviceNotAnsweringScreen, serviceNotRunningScreen, undoConfirmationScreen, undoTooLateScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     Screen,

@@ -22,22 +22,35 @@
 /// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     This import brings the names below into this file.
+///     `wfwc_rule_core::screen::{ AudienceChoice, RuleChoice }` are the fixed audience choices
+///     (home network,
+///     private networks,
+///     everyone) and one rule's screen description.
 /// Why:
-///     The file uses those names directly.
+///     The conversions return `RuleChoice` values and map an audience choice to network profiles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AudienceChoice, RuleChoice } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     AudienceChoice,
     RuleChoice,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Direction, Limit, Networks, Protocol, Rule, RuleChoice, Target }`
-///     are the stored answer pieces and the screen-side rule choice.
+///     `wfwc_rule_core::{ Action, Direction, Limit, Networks, Protocol, Rule, Target }`
+///     are the allow or block action,
+///     traffic direction,
+///     an optional program limit,
+///     network profiles,
+///     TCP or UDP or any protocol,
+///     one stored answer and what it applies to.
 /// Why:
-///     Every conversion here between the service rule and the screen description uses these values.
+///     Every conversion here between a service rule and the screen description uses these values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Limit, Networks, Protocol, Rule, RuleChoice, Target } from 'wfwc_rule_core';
+/// import { Action, Direction, Limit, Networks, Protocol, Rule, Target } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
@@ -49,18 +62,21 @@ use wfwc_rule_core::{
     Target,
 };
 /// What:
-///     `wfwc_service_messages::OtherRule` is every property of a rule of Windows or another program.
+///     `wfwc_service_messages::OtherRule` is the serializable shape of one rule of Windows or
+///     another program:
+///     its name,
+///     action,
+///     direction,
+///     networks,
+///     ports and program path.
 /// Why:
-///     Commands read and change other rules through this serializable shape.
+///     Rule choices map to and from other rules,
+///     and commands read and change other rules through this shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { OtherRule } from 'wfwc_service_messages';
 /// ```
-/// What:
-///     `wfwc_service_messages::OtherRule` is one Windows or program rule.
-/// Why:
-///     Rule choices map to and from other rules.
 use wfwc_service_messages::OtherRule;
 
 /// What:
@@ -75,7 +91,18 @@ use wfwc_service_messages::OtherRule;
 /// const PORT_UDP = 17;
 /// ```
 const PORT_TCP: i32 = 6;
-/// The IP protocol number of UDP.
+/// What:
+///     `PORT_UDP` is the IP protocol number of UDP.
+///     `i32` is a signed 32-bit integer (its siblings are `u32`,
+///     `i64` and `usize`),
+///     the width the rule's protocol field uses.
+/// Why:
+///     An other rule's protocol number is compared with this value to recognise UDP.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PORT_UDP = 17;
+/// ```
 const PORT_UDP: i32 = 17;
 
 /// What:
@@ -92,7 +119,16 @@ fn parse_one_port(text: &str) -> Option<u16> {
     if trimmed.is_empty() || trimmed.contains(',') || trimmed.contains('-') {
         return None;
     }
-    // `trimmed.parse::<u16>()` reads one whole port or fails.
+    // What:     `trimmed.parse::<u16>()` tries to read the whole text as an unsigned 16-bit
+    //           port number and returns `Result<u16, ParseIntError>`;
+    //           `Result` is `Ok(value)` on success or `Err(error)` on failure.
+    // Why:      Windows stores ports as arbitrary text like `80,443` or `8000-8010`,
+    //           and only one plain port can be shown as a number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed: { ok: true; value: number } | { ok: false; error: unknown } = parsePort(trimmed);
+    // ```
     let parsed: Result<u16, _> = trimmed.parse::<u16>();
     // `match` returns the port or nothing.
     match parsed {
@@ -127,6 +163,15 @@ pub fn is_windows_builtin_other(rule: &OtherRule) -> bool {
 /// function ruleChoiceFromOther(rule: OtherRule): RuleChoice
 /// ```
 pub fn rule_choice_from_other(rule: &OtherRule) -> RuleChoice {
+    // What:     `Option<WindowsPath>` is either `Some(path)` or `None`;
+    //           here it is `Some` only when the rule names a program file.
+    // Why:      A rule for a port or a whole folder has no program path,
+    //           and the screen shows nothing for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const programPath: WindowsPath | undefined = rule.application_name.trim() === '' ? undefined : new WindowsPath(rule.application_name);
+    // ```
     let program_path: Option<WindowsPath> = if rule.application_name.trim().is_empty() {
         None
     } else {

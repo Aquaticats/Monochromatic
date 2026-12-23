@@ -11,13 +11,21 @@
 //! ```
 
 /// What:
-///     `BTreeMap` provide the ordered map and set types this module groups values with.
+///     `BTreeMap` is the standard library's sorted map (owned keys,
+///     a value each)
+///     and `BTreeSet` its sorted unique key set;
+///     their siblings are `HashMap` and `HashSet`,
+///     which are hashed and unordered.
 /// Why:
-///     Ordered keys make report and rule output deterministic.
+///     The plan keys folder scans,
+///     program observations,
+///     folder counts and availability by path or id,
+///     and keeps present files in a set,
+///     so sorted keys make report and rule output deterministic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BTreeMap } from 'std::collections';
+/// // Built in: `new Map()` and `new Set()`.
 /// ```
 use std::collections::{
     BTreeMap,
@@ -25,52 +33,61 @@ use std::collections::{
 };
 
 /// What:
-///     `NEW_SERVICE_STATE_FILE, old_kept_names` name the older,
-///     new and kept files takeover reads and writes.
+///     `NEW_SERVICE_STATE_FILE` is the new state file's name `service-state.json`,
+///     and `old_kept_names` is the list of older data file and folder names takeover keeps.
 /// Why:
-///     One set of names keeps the plan,
-///     rename and rollback in step.
+///     The plan reports that file name as `state_file` and those names as `old_files_kept`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NEW_SERVICE_STATE_FILE, old_kept_names } from 'crate::takeover_files';
+/// import { NEW_SERVICE_STATE_FILE, oldKeptNames } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::{
     NEW_SERVICE_STATE_FILE,
     old_kept_names,
 };
 /// What:
-///     `OldWatchConfig` hold the older watch list,
-///     rule metadata and id readers.
+///     `OldWatchConfig` is the parsed version 1 watch list with its watch entries and manual metadata.
 /// Why:
-///     Takeover reads older files directly without calling the older code.
+///     `plan_takeover` turns each `Supported` watch into one folder answer
+///     and scans the folders its watches name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OldWatchConfig } from 'crate::takeover_old';
+/// import { OldWatchConfig } from './takeover_old.ts';
 /// ```
 use crate::takeover_old::OldWatchConfig;
 /// What:
-///     `RuleOrigin, classify_old_origin` classify which older watch or manual decision a rule came from.
+///     `RuleOrigin` says whether an older Windows rule came from a folder watch,
+///     a manual rule
+///     or another source,
+///     and `classify_old_origin` reads that origin from one rule.
 /// Why:
-///     Coverage and single-program answers need the rule origin.
+///     `plan_takeover` classifies every old rule once and then adds present files only for
+///     `RuleOrigin::Watch` rules of a supported watch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RuleOrigin, classify_old_origin } from 'crate::takeover_origin';
+/// import { RuleOrigin, classifyOldOrigin } from './takeover_origin.ts';
 /// ```
 use crate::takeover_origin::{
     RuleOrigin,
     classify_old_origin,
 };
 /// What:
-///     `ProgramDecision, ProgramObservation, add_program_answers` group older single-program rules into one answer with its signer.
+///     `ProgramDecision` is one program's grouped answer kind:
+///     `Answer`,
+///     `Kept` or unchanged;
+///     `ProgramObservation` is the looked-up signer and real path of one existing program;
+///     and `add_program_answers` turns older manual rules into program answers and present rows.
 /// Why:
-///     A single program keeps one decision and conflicting decisions stay unchanged.
+///     `plan_takeover` passes the observations to `add_program_answers`,
+///     gets one decision per program
+///     and reports an `AnswerReport` only for programs whose decision is an `Answer`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ProgramDecision, ProgramObservation, add_program_answers } from 'crate::takeover_programs';
+/// import { ProgramDecision, ProgramObservation, addProgramAnswers } from './takeover_programs.ts';
 /// ```
 use crate::takeover_programs::{
     ProgramDecision,
@@ -78,13 +95,19 @@ use crate::takeover_programs::{
     add_program_answers,
 };
 /// What:
-///     `AnswerReport, KeptFolderReport, TakeoverPlan` hold the report numbers and kept-reason types the plan prints.
+///     `AnswerReport` is one answer's kind,
+///     path and action in the report;
+///     `KeptFolderReport` is one untouched folder's id,
+///     root and reason;
+///     and `TakeoverPlan` is the report record of counts,
+///     trust state and kept reasons.
 /// Why:
-///     The person confirms the same values that apply later writes.
+///     `plan_takeover` fills the kept-folder and answer report lists
+///     and returns the plan inside its `TakeoverComputation`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswerReport, KeptFolderReport, TakeoverPlan } from 'crate::takeover_report';
+/// import { AnswerReport, KeptFolderReport, TakeoverPlan } from './takeover_report.ts';
 /// ```
 use crate::takeover_report::{
     AnswerReport,
@@ -92,14 +115,27 @@ use crate::takeover_report::{
     TakeoverPlan,
 };
 /// What:
-///     `Action, Expiry, PresentFile, Rule, Signature, Target, WindowsPath, WindowsRule, compute_windows_rules` provide the answer,
-///     target and Windows-rule values takeover plans with.
+///     `Action` is allow or block;
+///     `Expiry` is when an answer ends (forever,
+///     at a time or at a boot count);
+///     `PresentFile` is one known program file with its paths and signer;
+///     `Rule` is one stored answer;
+///     `Signature` is signed,
+///     unsigned or unchecked;
+///     `Target` is what an answer covers (program,
+///     folder or port);
+///     `WindowsPath` is a normalized Windows path string;
+///     `WindowsRule` is one desired Windows firewall rule;
+///     and `compute_windows_rules` turns answers and present files into the desired rules.
 /// Why:
-///     The new service state and desired rules use the shared rule model.
+///     The planner turns each supported watch into a folder `Rule` ending `Forever`,
+///     collects `PresentFile` rows,
+///     computes the desired `WindowsRule` values and compares their paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, PresentFile, Rule, Signature, Target, WindowsPath, WindowsRule, compute_windows_rules } from 'wfwc_rule_core';
+/// import { Action, Expiry, PresentFile, Rule, Signature, Target, WindowsPath, WindowsRule,
+///   computeWindowsRules } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
@@ -113,10 +149,11 @@ use wfwc_rule_core::{
     compute_windows_rules,
 };
 /// What:
-///     `FirewallRule` read,
-///     change and translate Windows firewall rules and program files.
+///     `FirewallRule` is the plain record of one Windows firewall rule.
 /// Why:
-///     Takeover works on the exact Windows rules and plain firewall fields.
+///     `plan_takeover` classifies each current `FirewallRule` into old rules to remove
+///     and old rules kept untouched,
+///     and the computation carries both lists as `FirewallRule` values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

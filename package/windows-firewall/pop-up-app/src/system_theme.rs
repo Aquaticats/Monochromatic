@@ -76,18 +76,16 @@ use windows_sys::Win32::System::Registry::{
     RegGetValueW,
 };
 
-/// Import the session and process lookup calls.
+/// Import the session and session-token lookup calls.
 /// What:
-///     `GetCurrentProcessId` names this process,
-/// `ProcessIdToSessionId` gives its Windows session,
-/// and `WTSQueryUserToken` gets that session's user token.
+///     `ProcessIdToSessionId` turns a process number into the Windows session that owns it,
+///     and `WTSQueryUserToken` gets that session's user token.
 /// Why:
-///     The service may run the window as the system account,
-/// so the session is how this module finds the person in front of the screen.
+///     `session_user_hive_path` calls both to reach the signed-in person's token,
+///     because the service may run the window as the system account.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GetCurrentProcessId } from 'windows-sys/Win32/System/Threading';
 /// import { ProcessIdToSessionId, WTSQueryUserToken } from 'windows-sys/Win32/System/RemoteDesktop';
 /// ```
 use windows_sys::Win32::System::RemoteDesktop::{
@@ -277,8 +275,8 @@ fn session_user_hive_path() -> Option<String> {
     // if (!mapped) return undefined;
     // ```
     if mapped == 0 {
-        // What: Return no hive path.
-        // Why: The caller falls back to the current user's hive.
+        // What: Return `None` when the process session could not be read.
+        // Why: Without a session number the caller falls back to the current user's hive.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -310,8 +308,8 @@ fn session_user_hive_path() -> Option<String> {
     // if (!queried) return undefined;
     // ```
     if queried == 0 {
-        // What: Return no hive path.
-        // Why: The caller falls back to the current user's hive.
+        // What: Return `None` when the session user's token could not be queried.
+        // Why: A caller without that privilege falls back to the current user's hive.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -394,8 +392,8 @@ fn session_user_hive_path() -> Option<String> {
         unsafe {
             CloseHandle(token);
         }
-        // What: Return no hive path.
-        // Why: The caller falls back to the current user's hive.
+        // What: Return `None` when the token's user structure could not be read.
+        // Why: Without the user SID the caller falls back to the current user's hive.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -445,8 +443,8 @@ fn session_user_hive_path() -> Option<String> {
     // if (!converted || sidText === null) return undefined;
     // ```
     if converted == 0 || sid_text.is_null() {
-        // What: Return no hive path.
-        // Why: The caller falls back to the current user's hive.
+        // What: Return `None` when the SID could not be turned into text.
+        // Why: Without the string SID the caller falls back to the current user's hive.
         //
         // In TS you'd write (pseudocode):
         // ```ts

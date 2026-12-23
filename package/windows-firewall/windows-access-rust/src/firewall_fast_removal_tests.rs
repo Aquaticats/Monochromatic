@@ -1,17 +1,50 @@
 //! Controls for fast exact batch removal,
 //! name grouping and taking back failed changes on Windows.
 
-/// Everything in the file under test,
-/// its private names included.
+/// Import what `firewall_windows.rs` defines.
+/// What:
+///     `super::*` brings the reading of all rules and the changes that are applied as one.
+/// Why:
+///     The tests add hundreds of rules with these functions,
+///     remove them again and count what is left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as firewall from './firewall_windows';
+/// ```
 use super::*;
 
-/// `crate::firewall_rule` translates exact Windows rules to plain firewall rules.
+/// What:
+///     `firewall_rule_from_windows_rule` and `windows_rule_from_firewall_rule` translate between a wanted rule
+///     and the rule as Windows stores it,
+///     and `is_wfwc_rule` knows the ones `wfwc` made.
+/// Why:
+///     The tests write the rules they want in the short form,
+///     and check that the rules of others were not touched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { firewallRuleFromWindowsRule, isWfwcRule, windowsRuleFromFirewallRule } from './firewall_rule';
+/// ```
 use crate::firewall_rule::{
     firewall_rule_from_windows_rule,
     is_wfwc_rule,
     windows_rule_from_firewall_rule,
 };
-/// `wfwc_rule_core` holds the exact Windows rule values the tests build.
+/// What:
+///     `Action`,
+///     `Direction`,
+///     `Networks`,
+///     `Protocol`,
+///     `WindowsPath` and `WindowsRule` make up a wanted rule.
+/// Why:
+///     The tests build one per made-up program,
+///     as many as a large folder has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Networks, Protocol, WindowsPath, WindowsRule } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Direction,

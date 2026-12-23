@@ -1,8 +1,25 @@
 //! Controls for watch roots,
 //! version roots and folder notices.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings the path helpers of `paths.rs` into this test file,
+///     private names included:
+///     `parent_folder`,
+///     `is_plain_version`,
+///     `is_version_folder`,
+///     `version_roots`,
+///     `all_watch_roots`,
+///     `watch_roots_for_rule`,
+///     `root_covering_path`,
+///     `path_segments` and `join_segments`.
+/// Why:
+///     The controls pass Windows path strings to those helpers and check the roots
+///     and parent folders they return.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as paths from './paths.ts';
+/// ```
 use super::*;
 /// What:
 ///     `wfwc_rule_core::{ Action, Expiry }` build rules for the watch-root controls.

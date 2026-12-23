@@ -19,13 +19,16 @@
 /// ```
 use crate::answer_name::windows_rule_name;
 /// What:
-///     `wfwc_rule_core::{ Action, Direction, Rule, Target, WindowsPath }` are the rule values used here.
+///     `crate::rule::{ Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target }`
+///     are the stored rule pieces this helper turns into Windows rules.
 /// Why:
-///     The helper builds the outgoing and incoming Windows rules from one stored answer.
+///     `windows_rule_for_file` reads the answer's action,
+///     target and limit and maps them to a Windows rule's direction,
+///     protocol and networks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Rule, Target, WindowsPath } from './index';
+/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule';
 /// ```
 use crate::rule::{
     Action,
@@ -38,9 +41,10 @@ use crate::rule::{
     Target,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is the case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     The rules name one exact program file.
+///     `windows_rules_for_file` names one exact program file as a `WindowsPath`
+///     and clones it into the outgoing rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,10 +76,18 @@ pub(super) fn windows_rules_for_file(
     file_path: &WindowsPath,
     rule: &Rule,
 ) -> Vec<WindowsRule> {
+    // What: `let Some(outgoing) = ... else { return Vec::new(); }` binds the present rule
+    //       and returns an empty owned list when the answer makes no Windows rule.
+    // Why: A port answer never answers for one program file.
     let Some(outgoing) = windows_rule_for_file(file_path, rule) else {
         return Vec::new();
     };
+    // `vec![outgoing]` is the macro building a one-element owned list;
+    // `mut` allows pushing the incoming rule after it.
     let mut rules: Vec<WindowsRule> = vec![outgoing];
+    // What: `&&` joins the block action with a `match` that is true when the target has no limit;
+    //       `limit.is_none()` is true for a folder and an unlimited program, false for a port.
+    // Why: Only an unlimited block must also stop traffic arriving at this PC.
     let unlimited_block: bool = rule.action == Action::Block
         && match &rule.target {
             Target::Program {
@@ -90,7 +102,10 @@ pub(super) fn windows_rules_for_file(
             } => false,
         };
     if unlimited_block {
+        // `.clone()` copies the outgoing rule so the incoming one owns its own fields;
+        // indexing `rules[0]` borrows the first rule to clone it.
         let mut incoming: WindowsRule = rules[0].clone();
+        // `incoming.direction = ...` changes the copy's direction field.
         incoming.direction = Direction::Incoming;
         rules.push(incoming);
     }
@@ -133,6 +148,9 @@ fn windows_rule_for_file(
     // `.clone()` copies the borrowed path into the owned Windows rule.
     let program: Option<WindowsPath> = Some(file_path.clone());
     let name: String = windows_rule_name(rule);
+    // What: `Some(WindowsRule { ... })` wraps the present variant of `Option`;
+    //       `local_port: None` records that an outgoing program rule names no local port.
+    // Why: The caller gets one rule or nothing when the answer makes none.
     return Some(WindowsRule {
         name,
         direction: Direction::Outgoing,

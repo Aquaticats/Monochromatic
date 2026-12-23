@@ -14,6 +14,11 @@
 ///     `crate::saved::{ PersonState, decode_person_state, encode_person_state }` are the saved person values.
 /// Why:
 ///     The host loads and saves this person's list and last change as JSON.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PersonState, decodePersonState, encodePersonState } from './saved.ts';
+/// ```
 use crate::saved::{
     PersonState,
     decode_person_state,
@@ -23,11 +28,21 @@ use crate::saved::{
 ///     `wfwc_service_messages::OtherRule` is the serializable message shape.
 /// Why:
 ///     Rules read from Windows cross to the commands in the message shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OtherRule } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::OtherRule;
 /// What:
 ///     `wfwc_windows_access::FirewallRule` is one Windows firewall rule.
 /// Why:
 ///     Windows access returns rules in this shape before copying.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::FirewallRule;
 
 /// What:

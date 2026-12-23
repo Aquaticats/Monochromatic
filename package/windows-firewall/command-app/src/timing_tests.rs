@@ -1,12 +1,44 @@
 //! Timing measurement of commands with 2000 stored rules.
 
+/// What:
+///     `std::time::Instant` is a monotonic clock reading taken before and after a command.
+/// Why:
+///     The timing controls measure how long a command takes with 2000 stored rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `performance.now()` in Node.
+/// ```
 use std::time::Instant;
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, Target, WindowsPath }` are the action,
+///     expiry,
+///     target and Windows path values of a stored answer.
+/// Why:
+///     The fixture builds 2000 stored program answers from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
     Target,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ AnswerView, AnswersView, Remaining, StoppedView }` are one stored
+///     answer,
+///     the whole list,
+///     its remaining time and the stopped list.
+/// Why:
+///     The 2000-answer and 2000-row fixtures fill service replies with these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, AnswersView, Remaining, StoppedView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
@@ -14,7 +46,26 @@ use wfwc_service_messages::{
     StoppedView,
 };
 
+/// What:
+///     `crate::environment::ReadAnswer` is the service's three-way read reply.
+/// Why:
+///     The controls script the service replies the timed commands read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::ReadAnswer;
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls time the real command line against the fake host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,

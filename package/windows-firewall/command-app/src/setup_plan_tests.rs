@@ -1,8 +1,31 @@
 //! Controls for the marker cuts around a take-over and the healthy no-look promise.
 
+/// What:
+///     `wfwc_rule_core::InstallMarker` is the marker text left in the install folder:
+///     final,
+///     taking over,
+///     missing or other.
+/// Why:
+///     The controls pass each marker kind to the older-version check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { InstallMarker } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::InstallMarker;
 use wfwc_rule_core::screen::OlderTakeover;
 
+/// What:
+///     `crate::setup_plan::older_version_from_marker` decides from the marker and files whether
+///     an older wfwc is installed,
+///     asking for the take-over plan only when needed.
+/// Why:
+///     The controls prove a healthy final marker never starts the plan program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { olderVersionFromMarker } from './setup_plan.ts';
+/// ```
 use crate::setup_plan::{
     older_version_from_marker,
     plan_takeover_setup,

@@ -23,6 +23,11 @@
 ///     are the data shapes and encoders.
 /// Why:
 ///     The console sends one encoded action and reads one encoded result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ElevatedAction, ElevatedResult, decodeElevatedResult, encodeElevatedAction } from './confirmed_check.ts';
+/// ```
 use crate::confirmed_check::{
     ElevatedAction,
     ElevatedResult,
@@ -33,6 +38,11 @@ use crate::confirmed_check::{
 ///     `crate::environment::{ ChangeAnswer, ConfirmedChange }` are the command-side change values.
 /// Why:
 ///     The raised part converts the confirmed change into service requests and back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ConfirmedChange } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
@@ -41,6 +51,11 @@ use crate::environment::{
 ///     `crate::win::elevation_apply::apply_confirmed_change` turns a change into service requests.
 /// Why:
 ///     The raised part and an already raised prompt share one request sender.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { applyConfirmedChange } from './elevation_apply.ts';
+/// ```
 pub use crate::win::elevation_apply::apply_confirmed_change;
 /// What:
 ///     `LaunchProcessFailure` is why opening the raised copy stopped.
@@ -96,6 +111,11 @@ pub enum RaisedError {
 ///     create the private pipe and accept only the raised process.
 /// Why:
 ///     One pipe replaces every writable data file in the pending folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { acceptClient, createServerPipe, randomPipeName, waitForProcessExit } from './elevation_pipe.ts';
+/// ```
 use crate::win::elevation_pipe::{
     accept_client,
     create_server_pipe,
@@ -106,6 +126,11 @@ use crate::win::elevation_pipe::{
 ///     `crate::win::elevation_pipe_io::PipeStream` is the connected stream both ends read and write.
 /// Why:
 ///     The shared frame reader and writer work over this stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PipeStream } from './elevation_pipe_io.ts';
+/// ```
 use crate::win::elevation_pipe_io::PipeStream;
 /// What:
 ///     `crate::win::elevation_setup_session::{ SetupSessionStart, launch_setup_session }`
@@ -125,6 +150,11 @@ pub use crate::win::elevation_setup_session::{
 ///     `wfwc_service_messages::{ read_frame, write_frame }` are the shared framed message helpers and size limit.
 /// Why:
 ///     Partial reads and oversized messages are already handled once in the shared crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFrame, writeFrame } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     read_frame,
     write_frame,
@@ -133,6 +163,11 @@ use wfwc_service_messages::{
 ///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` own handles.
 /// Why:
 ///     The parent closes the raised process handle once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Foundation.
+/// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
@@ -142,6 +177,11 @@ use windows::Win32::Foundation::{
 ///     read whether this process already has raised rights.
 /// Why:
 ///     In a prompt that is already raised no permission window opens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Security.
+/// ```
 use windows::Win32::Security::{
     GetTokenInformation,
     TOKEN_ELEVATION,
@@ -152,6 +192,11 @@ use windows::Win32::Security::{
 ///     `windows::Win32::System::Threading::{ GetCurrentProcess, OpenProcessToken }` open this process token.
 /// Why:
 ///     Elevation is checked from this process's token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 System Threading.
+/// ```
 use windows::Win32::System::Threading::{
     GetCurrentProcess,
     OpenProcessToken,

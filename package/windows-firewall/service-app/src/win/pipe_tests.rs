@@ -1,20 +1,83 @@
 //! Controls for the pipe first-instance rule and silent-client limits.
 
-/// Everything in the file under test and its crate helpers.
-use super::*;
 /// What:
-///     `client_user_key` names the client user SID for connection limits.
+///     `super::*` brings the pipe server and first-instance helpers of `pipe.rs`
+///     into this test file,
+///     private names included.
 /// Why:
-///     The tests inspect the key reported for different impersonation levels.
+///     The controls start the test pipe server through them and check the first-instance
+///     rule and connection limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { clientUserKey } from './pipe_user_key';
+/// import * as pipe from './pipe.ts';
+/// ```
+use super::*;
+/// What:
+///     `create_pipe_instance` creates one local named-pipe instance with an SDDL permission
+///     list and an optional first-instance flag.
+/// Why:
+///     The control creates the same pipe name twice with the flag set and checks the second
+///     creation is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createPipeInstance } from './pipe_connection.ts';
 /// ```
 use crate::win::pipe_connection::create_pipe_instance;
+/// What:
+///     `client_connection_key` names the client user key used for connection limits,
+///     read from the server-side pipe handle.
+/// Why:
+///     The controls check that an anonymous client is still keyed by its process owner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clientConnectionKey } from './pipe_user_key.ts';
+/// ```
 use crate::win::pipe_user_key::client_connection_key;
+/// What:
+///     `OpenOptions` builds a file open with explicit flags such as read and write.
+/// Why:
+///     The silent-client control opens the read pipe directly as a file to connect
+///     forty clients that send a request and never read the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `fs.openSync(path, 'r+')`.
+/// ```
 use std::fs::OpenOptions;
+/// What:
+///     `Instant` is a monotonic clock used to measure elapsed time,
+///     imported as `PipeInstant`;
+///     its sibling `SystemTime` is a wall clock.
+/// Why:
+///     The silent-client controls measure how long the honest client waits with `Instant::now()`
+///     and `elapsed` without the test name clashing with any `Instant` in this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `performance.now()`.
+/// ```
 use std::time::Instant as PipeInstant;
+/// What:
+///     `ClientMessage` is one framed message,
+///     `PROTOCOL_VERSION` its version number,
+///     `READ_PIPE_NAME` the read pipe's name,
+///     `Request` the request value,
+///     `encode_client_message` turns a message into its body bytes,
+///     and `write_frame` writes one length-prefixed frame to a stream.
+/// Why:
+///     The controls open `READ_PIPE_NAME` as a client,
+///     send one `ClientMessage`
+///     with `Request::ReadState` encoded by `encode_client_message` through `write_frame`,
+///     and call the honest read request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ClientMessage, PROTOCOL_VERSION, READ_PIPE_NAME, Request, encodeClientMessage,
+///   writeFrame } from 'wfwc-service-messages';
+/// ```
 use wfwc_service_messages::{
     ClientMessage,
     PROTOCOL_VERSION,
@@ -237,6 +300,18 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
 
 /// Opens one ordinary identified client on one pipe and sends one read-state request.
 fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, String> {
+    /// What:
+    ///     `FromRawHandle` is the Windows trait that turns a raw Win32 handle into an owned
+    ///     `std::fs::File`,
+    ///     which closes the handle when dropped.
+    /// Why:
+    ///     `honest_call_on_pipe` wraps the handle `CreateFileW` returned so the file
+    ///     can be written and closed by the standard library.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: `fs.createReadStream` or a raw handle wrapper from `node:fs`.
+    /// ```
     use std::os::windows::io::FromRawHandle;
     let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
     let flags = windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(

@@ -47,11 +47,12 @@ use serde::Deserialize;
 /// ```
 use crate::question::Protocol;
 
-/// Import the pop-up's fixed words from rule core.
+/// Import the duration labels from rule core.
 /// What:
 ///     `wfwc_rule_core::pop_up_text` holds the duration labels and diagnostics a person reads.
 /// Why:
-///     Every word the window shows is written in rule core.
+///     `DurationOption::label` and `to_json` print these shared words,
+///     so the time choices and a failed answer carry the same owner wording as the rest of the window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -461,9 +462,12 @@ pub fn to_json(answer: &Answer) -> Result<String, String> {
 }
 
 /// What:
-///     `mod tests;` pulls in the sidecar test file for this module.
+///     `mod tests;` pulls in the sidecar test file `answer_tests.rs`,
+///     which pins the duration order,
+///     labels and the exact answer JSON the service reads.
 /// Why:
-///     The repository keeps unit tests in `*_tests.rs` records beside the code.
+///     The service reads these field and enum names,
+///     so the protocol text must fail a test if it drifts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

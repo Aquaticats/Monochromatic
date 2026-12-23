@@ -10,9 +10,16 @@
 //! ```
 
 /// What:
-///     `crate::change_flow` supplies the names this file uses.
+///     `crate::change_flow::{ ChangeKind, perform_confirmed_change }` run a confirmed change
+///     through the raised part and tell the outcome screen which change finished.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     After confirming,
+///     both program and folder answers go through the shared permission-window and outcome path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeKind, performConfirmedChange } from './change_flow.ts';
+/// ```
 use crate::change_flow::{
     ChangeKind,
     perform_confirmed_change,
@@ -28,26 +35,47 @@ use crate::change_flow::{
 /// ```
 use crate::deletion_facts::programs_with_own_decision;
 /// What:
-///     `crate::environment` supplies the names this file uses.
+///     `crate::environment::{ ConfirmedChange, Environment, ReadAnswer }` are the change request,
+///     the machine boundary and the service's three-way reply.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     Both confirmations ask the service for stored answers and send one confirmed change as data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConfirmedChange, Environment, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     ConfirmedChange,
     Environment,
     ReadAnswer,
 };
 /// What:
-///     `crate::output` supplies the names this file uses.
+///     `crate::output::{ confirm_screen, show_screen }` print a screen and ask its yes-or-leave question.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     Both confirmations show their screen,
+///     ask `y` with the one confirmation rule and print failure screens through the environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { confirmScreen, showScreen } from './output.ts';
+/// ```
 use crate::output::{
     confirm_screen,
     show_screen,
 };
 /// What:
-///     `wfwc_rule_core::screen` supplies the names this file uses.
+///     `wfwc_rule_core::screen::{ BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange,
+///     Screen, already_holds_screen, change_failed_screen, folder_allow_confirmation_screen,
+///     folder_block_confirmation_screen, program_change_confirmation_screen, service_not_answering_screen }`
+///     are the confirmation data and every screen these changes can print.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     The confirmation wording and the blocked-folder note come from the shared screen module,
+///     so this file only fills the request values and prints the screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange, Screen, alreadyHoldsScreen, changeFailedScreen, folderAllowConfirmationScreen, folderBlockConfirmationScreen, programChangeConfirmationScreen, serviceNotAnsweringScreen } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     BlockedFolder,
     FolderAllowRequest,
@@ -62,9 +90,19 @@ use wfwc_rule_core::screen::{
     service_not_answering_screen,
 };
 /// What:
-///     `wfwc_rule_core` supplies the names this file uses.
+///     `wfwc_rule_core::{ Action, Expiry, ProgramMatch, Rule, Target, WindowsPath }` are the allow or block
+///     action,
+///     how long an answer lasts,
+///     the matched program,
+///     one stored rule,
+///     what it targets and the path text.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     The confirmations build one `Rule` with a forever expiry and compare its target with saved answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, ProgramMatch, Rule, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
@@ -74,9 +112,15 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages` supplies the names this file uses.
+///     `wfwc_service_messages::{ AnswerView, AnswersView, SeenTarget }` are one stored answer,
+///     the whole list of answers and the program or folder a change was shown as.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     Both confirmations read the current answers and send the seen target in the confirmed change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, AnswersView, SeenTarget } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
@@ -97,12 +141,30 @@ fn answer_already_holds(
     action: Action,
     target: &Target,
 ) -> bool {
+    // What:     `answers` is a borrowed slice;
+    //           `&view.rule` lends the rule stored inside the answer instead of copying it.
+    //           `let rule: &Rule` names that borrowed rule.
+    // Why:      The check only reads the action and target,
+    //           so it never clones a whole stored answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const view of answers) { const rule: Rule = view.rule; if (rule.action !== action) continue; ... }
+    // ```
     for view in answers {
         let rule: &Rule = &view.rule;
         if rule.action != action {
             continue;
         }
-        // `match` compares only the same target kind.
+        // What:     `match` compares a pair of targets; the `if left == right` after each arm
+        //           is a match guard and `..` ignores the remaining fields.
+        // Why:      A stored program answer with no time limit or folder answer on the same
+        //           path means the asked action already holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (rule.target.kind === 'program' && rule.target.limit === undefined && target.kind === 'program' && rule.target.path === target.path) return true;
+        // ```
         match (&rule.target, target) {
             (
                 Target::Program {
@@ -163,11 +225,25 @@ fn blocked_folder_for(
         };
         if longer {
             best_path = Some(folder_path.clone());
+            // `unwrap_or(0)` takes the optional count or falls back to zero.
             let count: u32 = view.folder_program_count.unwrap_or(0);
+            // `usize::try_from(count)` converts `u32` to `usize` and returns a `Result`
+            // that fails only when the number does not fit; `unwrap_or(0)` turns that
+            // impossible case into zero.
             best_count = usize::try_from(count).unwrap_or(0);
         }
     }
+    // What:     The `?` after `best_path` returns `None` from this function early when no folder
+    //           matched, and otherwise unwraps the winning owned path.
+    // Why:      A program with no blocking folder above it needs no note.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path: WindowsPath = bestPath!; // after checking bestPath !== undefined
+    // ```
     let path: WindowsPath = best_path?;
+    // `.saturating_sub(1)` subtracts without going below zero, so the count
+    // of other blocked programs never wraps around.
     let other: usize = best_count.saturating_sub(1);
     // `Some(...)` wraps the blocked folder note before the confirmation screen.
     return Some(wfwc_rule_core::screen::BlockedFolder {
@@ -197,6 +273,8 @@ pub(crate) fn confirm_program_change(
         limit: None,
     };
     let answers_answer: ReadAnswer<AnswersView> = env.service_answers();
+    // The service reply is matched: a value goes on, a refusal names its reason on a failure screen,
+    // and silence gets the not-answering screen; both failures end the command with code 1.
     let answers: AnswersView = match answers_answer {
         ReadAnswer::Value(value) => value,
         ReadAnswer::Refused(reason) => {
@@ -210,6 +288,7 @@ pub(crate) fn confirm_program_change(
             return 1;
         }
     };
+    // `.as_slice()` borrows the list of answers without copying it.
     if answer_already_holds(answers.answers.as_slice(), action, &target) {
         let value: wfwc_rule_core::screen::AnswerAlreadyHolds =
             wfwc_rule_core::screen::AnswerAlreadyHolds {
@@ -242,12 +321,15 @@ pub(crate) fn confirm_program_change(
     };
     let confirmed: ConfirmedChange = ConfirmedChange::PutAnswer {
         seen,
+        // `.clone()` duplicates the rule so the change owns one copy while `rule` stays here
+        // for the optional undo record passed below.
         answer: rule.clone(),
     };
     let kind: ChangeKind = ChangeKind::Program {
         action,
         program,
     };
+    // `Some(&rule)` passes the optional borrowed undo rule; `&confirmed` lends the request.
     return perform_confirmed_change(env, &confirmed, kind, Some(&rule));
 }
 
@@ -268,6 +350,15 @@ pub(crate) fn confirm_folder_change(
     yes: bool,
 ) -> i32 {
     let count_result: Result<usize, String> = env.folder_program_count(&path);
+    // What:     `Result<usize, String>` is either `Ok(count)` or `Err(message)`;
+    //           this `match` reads the count or prints why the folder could not be counted.
+    // Why:      A folder that cannot be counted must not be confirmed as if it held no programs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let programCount: number;
+    // try { programCount = env.folderProgramCount(path); } catch (message) { showScreen(env, changeFailedScreen(message)); return 1; }
+    // ```
     let program_count: usize = match count_result {
         Ok(value) => value,
         Err(message) => {
@@ -291,6 +382,8 @@ pub(crate) fn confirm_folder_change(
         }
     };
     let own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
+    // The allow and block confirmations take different request shapes,
+    // so the screen is built in the branch matching the action.
     let screen: Screen = if action == Action::Allow {
         let request: FolderAllowRequest = FolderAllowRequest {
             path: path.clone(),

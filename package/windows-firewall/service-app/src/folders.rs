@@ -447,9 +447,11 @@ impl ServiceCore {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `folders_tests.rs` beside `folders.rs`,
+///     where the folder scan and scheduling controls live.
 /// Why:
-///     It keeps the folder scan and scheduling controls in a separate file.
+///     The folder scan and scheduling checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

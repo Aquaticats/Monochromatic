@@ -11,10 +11,11 @@
 //! ```
 
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Source paths,
-///     existing paths and result paths all compare without regard to letter case.
+///     `ProgramFile`,
+///     `ProgramMatch` and `ExistingPath` hold their paths as `WindowsPath`,
+///     so a typed word and a found file compare without regard to letter case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -22,10 +23,13 @@
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
-///     `serde::{ Deserialize, Serialize }` are the traits that turn a value into stored data
-///     and build it back from stored data.
+///     `serde::{ Deserialize, Serialize }` are the traits that turn the lookup inputs
+///     and results (`LookupInput`,
+///     `ResolvedWord`,
+///     `ProgramMatch` and their parts) into JSON and back.
 /// Why:
-///     The lookup inputs and results are passed between the command and the screens as data.
+///     The console sends a `LookupInput` to the service program and reads its `ResolvedWord` back,
+///     so both sides share these records as JSON data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

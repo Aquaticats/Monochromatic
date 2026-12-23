@@ -1,10 +1,32 @@
 //! Controls for plain `wfwc` and every service state around the stopped list.
 
+/// What:
+///     `wfwc_rule_core::{ Action, Direction, WindowsPath }` are an allow or block action,
+///     a traffic direction and Windows path text.
+/// Why:
+///     The stopped-list controls build rules and paths for refusal rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Direction,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ RefusalProtocol, ServiceStateView, StoppedEntry, StoppedView }`
+///     are one refused row's protocol,
+///     the service state,
+///     one refused entry and the stopped list.
+/// Why:
+///     The controls script stopped lists and service states for plain `wfwc`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RefusalProtocol, ServiceStateView, StoppedEntry, StoppedView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     RefusalProtocol,
     ServiceStateView,
@@ -12,10 +34,30 @@ use wfwc_service_messages::{
     StoppedView,
 };
 
+/// What:
+///     `crate::environment::{ Environment, ReadAnswer }` are the machine boundary and the
+///     service's three-way read reply.
+/// Why:
+///     The controls call the environment and script each stopped-list reply.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     Environment,
     ReadAnswer,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls run plain `wfwc` and other commands end to end on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,

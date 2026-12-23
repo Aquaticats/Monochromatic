@@ -1,8 +1,34 @@
 //! Controls for the screens about rules and folders this wfwc left as they were.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders and comparison helpers:
+///     `assert_screen_matches_section`,
+///     `program_rule`,
+///     `rule_entry`,
+///     `path`,
+///     `rendered`,
+///     `rendered_block` and `NOW`.
+/// Why:
+///     These controls build left-alone screens and compare their whole text with further-screens fixture sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOW, assertScreenMatchesSection, path, programRule, rendered, renderedBlock,
+///   ruleEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `LeftAloneFolder`,
+///     `LeftAloneList`,
+///     `RuleChoiceList` values and `left_alone_screen` / `left_alone_none_screen` builders.
+/// Why:
+///     The controls build every left-alone screen through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 /// What:
 ///     `crate::left_alone::{ LeftAloneReason, person_reason }` are the reason kinds and cause sentences under test.

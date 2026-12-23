@@ -92,9 +92,10 @@ pub fn now_unix_seconds() -> Result<i64, AccessError> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/clock_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls fix the expected numbers against the Unix epoch and check that a time before 1970 keeps the system message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

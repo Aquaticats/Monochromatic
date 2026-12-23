@@ -1,7 +1,19 @@
 //! Controls for choosing the one signed-in session that may show a pop-up.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings the session choice of `popup_session.rs` into this test file,
+///     private names included:
+///     `choose_popup_session`,
+///     `SessionRow`,
+///     `SessionChoice` and `group_grants_administrator`.
+/// Why:
+///     The controls build session rows and check which single signed-in session
+///     `choose_popup_session` picks for the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popupSession from './popup_session.ts';
+/// ```
 use super::*;
 
 /// Builds the ordinary active console session of an administrator without raised rights.

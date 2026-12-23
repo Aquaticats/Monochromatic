@@ -1,18 +1,78 @@
 //! Controls for the last-change view built from the service undo record.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings `last_change_view` and `change_description` from `undo_view.rs`
+///     into this test file,
+///     private names included.
+/// Why:
+///     The controls build undo records and call the view builder and description helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as undoView from './undo_view.ts';
+/// ```
 use super::*;
 /// What:
-///     `crate::data::{ ReplacedRule, UndoRecord }` build undo records for the tests.
+///     `UndoRecord` is one last change with its time and action.
 /// Why:
-///     The tests pass the persisted undo action through the view builder.
+///     The controls build an `UndoRecord` with a rules edit and an other-rule change
+///     and pass it to `last_change_view`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UndoRecord } from './data.ts';
+/// ```
 use crate::data::UndoRecord;
+/// What:
+///     `ReplacedRule` is one rule answer a change removed or replaced,
+///     with its decision.
+/// Why:
+///     The undo record fixture lists removed rules as `ReplacedRule` values
+///     so the view restores them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReplacedRule } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::ReplacedRule;
+/// What:
+///     `UndoneChange` names what undo changes,
+///     such as `ProgramAllowed`;
+///     `RuleChoice` is the
+///     earlier decision choice (blocked,
+///     allowed,
+///     port allowed,
+///     nobody decided).
+/// Why:
+///     The controls compare the described undone changes with `UndoneChange` values
+///     and the earlier decision with `RuleChoice` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleChoice, UndoneChange } from 'wfwc_rule_core/screen';
+/// ```
 use wfwc_rule_core::screen::{
     RuleChoice,
     UndoneChange,
 };
+/// What:
+///     `Action` is allow or block,
+///     `Direction` incoming or outgoing,
+///     `Expiry` when an answer ends,
+///     `Networks` the covered profiles,
+///     `PortProtocol` a port's protocol,
+///     `Rule` one stored answer,
+///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
+/// Why:
+///     The controls build program,
+///     folder and port rules with these values
+///     for the undo views and their descriptions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Expiry, Networks, PortProtocol, Rule, Target, WindowsPath }
+///   from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Direction,
@@ -23,6 +83,15 @@ use wfwc_rule_core::{
     Target,
     WindowsPath,
 };
+/// What:
+///     `OtherRule` is another program's rule as the message protocol describes it.
+/// Why:
+///     The controls build an `OtherRule` fixture for an undo record of another program's rule change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OtherRule } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::OtherRule;
 
 /// Builds one program rule at the test path.

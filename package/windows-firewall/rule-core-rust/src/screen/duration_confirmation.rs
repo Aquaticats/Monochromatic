@@ -24,9 +24,11 @@ use crate::rule::{
     Target,
 };
 /// What:
-///     `crate::screen::Screen` is the screen value this builder returns.
+///     `crate::screen::Screen` is the screen value this builder returns:
+///     its lines and the shared `y` question.
 /// Why:
-///     The confirmation is lines plus the shared `y` question.
+///     The duration confirmation names the rule and both durations
+///     and returns one `Screen` whose question the command loop reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,9 +56,11 @@ use crate::screen::command_values::OwnDurationChange;
 /// ```
 use crate::screen::layout::Line;
 /// What:
-///     `crate::screen::question::confirmation_question` builds the `y` or Enter question.
+///     `crate::screen::question::confirmation_question` builds the `y` or Enter question
+///     with the shared confirmation meanings.
 /// Why:
-///     A duration change confirms with the same words as every other change.
+///     Changing a duration asks with the same words as every other change,
+///     and Enter alone leaves the duration as it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,8 +109,10 @@ fn duration_phrase(
         Expiry::At {
             unix_seconds,
         } => {
+            // `.saturating_sub` subtracts without going below zero for an already passed time.
             let remaining: i64 = unix_seconds.saturating_sub(now_unix_seconds);
             let spoken: String = format_remaining(remaining);
+            // `.strip_prefix("for ")` returns the rest without the prefix or `None`.
             let without_for: &str = match spoken.strip_prefix("for ") {
                 Some(rest) => rest,
                 None => spoken.as_str(),
@@ -161,6 +167,7 @@ pub fn own_duration_confirmation_screen(
     change: &OwnDurationChange,
     now_unix_seconds: i64,
 ) -> Screen {
+    // `&str` borrows the two fixed words chosen by the stored action.
     let action_word: &str = if change.rule.action == Action::Allow {
         "Allowed"
     } else {
@@ -169,6 +176,9 @@ pub fn own_duration_confirmation_screen(
     let target: String = target_phrase(&change.rule.target);
     let new_duration: String = duration_phrase(&change.new_expiry, now_unix_seconds);
     let old_duration: String = duration_phrase(&change.rule.expiry, now_unix_seconds);
+    // What: `Vec::from([...])` makes the owned line list from a fixed array;
+    //       `format!` builds each indented sentence as owned text.
+    // Why: The confirmation shows the new duration and the old one before asking.
     let lines: Vec<Line> = Vec::from([
         Line::plain(&format!(
             "  {action_word}: {target} will now last {new_duration}."

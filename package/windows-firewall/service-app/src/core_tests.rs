@@ -1,17 +1,37 @@
 //! Controls for the read replies,
 //! signature cache and plan state of the core.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, LookupInput, ProgramFile, Rule, Target }` build read fixtures.
+///     `super::*` brings `ServiceCore` and every name of `core.rs` into this test file,
+///     private names included.
 /// Why:
-///     The tests build stored answers and lookup sources directly.
+///     The controls build a `ServiceCore` and call its read,
+///     cache and plan methods directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, LookupInput, ProgramFile, Rule, Target } from 'wfwc_rule_core';
+/// import * as core from './core.ts';
+/// ```
+use super::*;
+/// What:
+///     `Action`,
+///     `Expiry`,
+///     `PortProtocol`,
+///     `ProgramFile`,
+///     `Rule`,
+///     `Signature` and `Target` are
+///     the stored answer values,
+///     and `LookupInput`,
+///     `PresentFile` and `ProgramFile` feed
+///     present-file and word lookups.
+/// Why:
+///     The controls build stored answers,
+///     present rows and lookup sources as these rule-core values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, LookupInput, PortProtocol, PresentFile, ProgramFile, Rule,
+///   Signature, Target } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
@@ -25,13 +45,18 @@ use wfwc_rule_core::{
     Target,
 };
 /// What:
-///     `wfwc_service_messages::{ ClientMessage, Request, SeenTarget }` build requests in the tests.
+///     `Request` is a read or change message,
+///     `SeenTarget` the observed state a change was made against,
+///     and `KeptFolderView`,
+///     `KeptRuleView` and `TakeoverKeptView` are the read-channel values
+///     for taken-over items left alone.
 /// Why:
-///     The tests pass read requests through the same message values the service receives.
+///     The controls send `Request` values through the core and store takeover-kept views on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Request } from 'wfwc_service_messages';
+/// import { KeptFolderView, KeptRuleView, Request, SeenTarget, TakeoverKeptView }
+///   from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
     KeptFolderView,

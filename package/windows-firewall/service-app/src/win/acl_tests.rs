@@ -1,13 +1,14 @@
 //! Controls for the Windows owner and DACL checks.
 
-use crate::win::acl::check_program_folder_safe;
+use crate::win::acl::{
+    DaclReport,
+    check_program_folder_safe,
+    inspect_dacl,
+};
 use crate::win::acl_data_folder::{
     RepairReport,
+    check_data_folder_at,
     repair_data_folder_at,
-};
-use crate::win::acl_inspect::{
-    DaclReport,
-    inspect_dacl,
 };
 use std::path::{
     Path,
@@ -178,6 +179,64 @@ fn windows_root_text_as_ancestor_is_safe() {
         program_under_ancestor("root-text-safe", WINDOWS_ROOT_SDDL, WINDOWS_ROOT_OWNER_SID);
     check_program_folder_safe(exe.as_path()).expect("Windows 11 root DACL is safe");
     let _ = std::fs::remove_dir_all(root);
+}
+
+/// The Windows 11 root entries are accepted above the program folder and refused on it.
+#[test]
+fn windows_root_text_on_program_folder_is_refused() {
+    let (root, exe) = program_under_ancestor(
+        "root-text-program",
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)",
+        WINDOWS_ROOT_OWNER_SID,
+    );
+    let program_folder: PathBuf = exe.parent().expect("program folder").to_path_buf();
+    apply_sddl(
+        program_folder.as_path(),
+        WINDOWS_ROOT_SDDL,
+        Some(WINDOWS_ROOT_OWNER_SID),
+    );
+    apply_sddl(
+        exe.as_path(),
+        WINDOWS_ROOT_SDDL,
+        Some(WINDOWS_ROOT_OWNER_SID),
+    );
+    assert!(
+        check_program_folder_safe(exe.as_path()).is_err(),
+        "the Windows root DACL must be refused on the program folder itself"
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// The Windows 11 root entries are refused in the service data folder.
+#[test]
+fn windows_root_text_on_data_folder_is_refused() {
+    let (root, folder) = folder_with_sddl("data-root-entries", WINDOWS_ROOT_SDDL, None);
+    assert!(
+        check_data_folder_at(folder.as_path()).is_err(),
+        "entries Windows sets above the program folder must never trust a data folder"
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// A file at the data folder path is refused even with a protected trusted ACL.
+#[test]
+fn data_folder_check_refuses_a_file() {
+    ensure_review_parent();
+    let root: PathBuf = PathBuf::from(format!(
+        r"C:\wfwc-review-tests\{}-data-file",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(root.as_path());
+    std::fs::create_dir_all(root.as_path()).expect("create root");
+    let file: PathBuf = root.join("not-a-folder");
+    std::fs::write(file.as_path(), b"not a folder").expect("write file");
+    apply_sddl(file.as_path(), "D:P(A;;FA;;;SY)(A;;FA;;;BA)", None);
+    let result = check_data_folder_at(file.as_path());
+    let _ = std::fs::remove_dir_all(root.as_path());
+    assert!(
+        result.is_err(),
+        "a plain file at the data folder path must be refused"
+    );
 }
 
 /// Each right that lets an ordinary account replace a folder above the program is refused.
@@ -408,35 +467,45 @@ fn repair_renames_untrusted_state() {
 }
 
 /// What:
+///     `environment_probe_child` is the child process that checks both Windows folder paths.
+/// Why:
+///     It runs only when another test starts it with planted process variables.
+#[test]
+#[ignore = "runs only as a child process started by the folder path test"]
+fn environment_probe_child() {
+    let data: PathBuf = crate::win::acl::data_folder();
+    let programs: PathBuf = crate::win::acl::program_files_folder();
+    assert_eq!(data, PathBuf::from(r"C:\ProgramData\wfwc"));
+    assert_eq!(programs, PathBuf::from(r"C:\Program Files"));
+}
+
+/// What:
 ///     `data_folder_and_program_files_ignore_user_environment` proves the service asks Windows for both folders.
 /// Why:
 ///     A person can set ProgramData and ProgramFiles in their own environment,
 ///     and the service and takeover run with administrator rights.
 #[test]
 fn data_folder_and_program_files_ignore_user_environment() {
-    let original_program_data: Option<std::ffi::OsString> = std::env::var_os("ProgramData");
-    let original_program_files: Option<std::ffi::OsString> = std::env::var_os("ProgramFiles");
     let bogus: PathBuf = PathBuf::from(r"C:\wfwc-review-tests\planted-environment");
-    // SAFETY: this settings test runs alone and restores both variables before returning.
-    unsafe {
-        std::env::set_var("ProgramData", bogus.as_os_str());
-        std::env::set_var("ProgramFiles", bogus.as_os_str());
-    }
-    let data: PathBuf = crate::win::acl::data_folder();
-    let programs: PathBuf = crate::win::acl::program_files_folder();
-    // SAFETY: this settings test restores both original values before returning.
-    unsafe {
-        match original_program_data {
-            Some(value) => std::env::set_var("ProgramData", value),
-            None => std::env::remove_var("ProgramData"),
-        }
-        match original_program_files {
-            Some(value) => std::env::set_var("ProgramFiles", value),
-            None => std::env::remove_var("ProgramFiles"),
-        }
-    }
-    assert_eq!(data, PathBuf::from(r"C:\ProgramData\wfwc"));
-    assert_eq!(programs, PathBuf::from(r"C:\Program Files"));
+    let executable: PathBuf = match std::env::current_exe() {
+        Ok(path) => path,
+        Err(error) => panic!("the test binary path must be readable: {error}"),
+    };
+    let status = std::process::Command::new(executable)
+        .arg("--ignored")
+        .arg("--nocapture")
+        .arg("environment_probe_child")
+        .env("ProgramData", bogus.as_os_str())
+        .env("ProgramFiles", bogus.as_os_str())
+        .status();
+    let passed: bool = match status {
+        Ok(finished) => finished.success(),
+        Err(_) => false,
+    };
+    assert!(
+        passed,
+        "the service must ask Windows for ProgramData and ProgramFiles, never take the process variables"
+    );
 }
 
 /// What:
@@ -484,26 +553,9 @@ fn start_failure_record_does_not_follow_links_or_create_the_folder() {
     std::fs::hard_link(&target, &hard_link).expect("create hard link");
     let missing_root: PathBuf = root.join("missing-root");
     std::fs::create_dir_all(&missing_root).expect("create missing root");
-    let original: Option<std::ffi::OsString> = std::env::var_os("ProgramData");
-    // SAFETY: this test runs alone and restores ProgramData before returning.
-    unsafe {
-        std::env::set_var("ProgramData", root.as_os_str());
-    }
     crate::win::registry_start_failure::record_start_failure("cannot read state file");
     let recorded: Option<String> = crate::win::registry_start_failure::read_start_failure();
-    // SAFETY: this test runs alone and restores ProgramData before returning.
-    unsafe {
-        std::env::set_var("ProgramData", missing_root.as_os_str());
-    }
-    crate::win::registry_start_failure::record_start_failure("missing folder reason");
     let folder_created: bool = missing_root.join("wfwc").exists();
-    // SAFETY: this test restores the original environment value before returning.
-    unsafe {
-        match original {
-            Some(value) => std::env::set_var("ProgramData", value),
-            None => std::env::remove_var("ProgramData"),
-        }
-    }
     let target_text: String = std::fs::read_to_string(&target).expect("read target");
     crate::win::registry_start_failure::clear_start_failure();
     let _ = std::fs::remove_dir_all(&root);

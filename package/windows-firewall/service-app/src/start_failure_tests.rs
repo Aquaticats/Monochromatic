@@ -1,6 +1,17 @@
 //! Controls for the stopped-start message.
 
-/// Everything in the file under test.
+/// What:
+///     `super::*` brings `describe_stopped_start` from `start_failure.rs`
+///     into this test file,
+///     private names included.
+/// Why:
+///     Both controls call `describe_stopped_start` with and without a recorded failure reason
+///     and check the sentence it builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as startFailure from './start_failure.ts';
+/// ```
 use super::*;
 
 /// A recorded failure reason is named in the message without Event Viewer.

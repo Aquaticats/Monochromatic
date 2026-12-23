@@ -1,7 +1,16 @@
 //! Controls for turning service reply rows into the program a screen names.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `use super::*` imports every name of `waiting_program.rs`,
+///     including the private ones.
+/// Why:
+///     The tests build reply rows and call `waiting_program_from_views` directly,
+///     so they need the mapper and its private helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as waitingProgram from './waiting_program.ts';
+/// ```
 use super::*;
 /// What:
 ///     `wfwc_rule_core::screen::WaitingProgram` is the expected value kind.

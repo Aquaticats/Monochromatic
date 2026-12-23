@@ -1,7 +1,20 @@
 //! Controls for building the pop-up question JSON line.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings the question builder of `popup_question.rs` into this test file,
+///     private names included:
+///     `build_question`,
+///     `to_json_line`,
+///     `PopupQuestion`,
+///     `PopupProtocol` and `PopupConnection`.
+/// Why:
+///     The controls build a question from a refusal event and read its JSON line back
+///     to check the exact fields the window reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popupQuestion from './popup_question.ts';
+/// ```
 use super::*;
 /// What:
 ///     `serde_json::Value` reads the built line back for exact field checks.

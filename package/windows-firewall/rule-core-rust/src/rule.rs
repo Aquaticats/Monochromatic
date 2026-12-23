@@ -17,9 +17,10 @@
 //! ```
 
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Both program and folder targets name a Windows path as text.
+///     A stored `Rule` names a program file or folder in its `Target` as a `WindowsPath`,
+///     so two rules for the same path written in different case compare equal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

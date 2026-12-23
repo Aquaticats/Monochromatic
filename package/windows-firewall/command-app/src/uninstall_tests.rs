@@ -15,13 +15,15 @@
 //! ```
 
 /// What:
-///     `FakeEnvironment` is the scripted host implementing the environment trait.
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
 /// Why:
-///     Removal commands run without Windows through this fake.
+///     Removal commands run without Windows through this fake,
+///     and `run_words` drives the full command line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FakeEnvironment } from './fake_environment_tests.ts';
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
 /// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
@@ -32,6 +34,11 @@ use crate::fake_environment_tests::{
 ///     are the pure removal decisions under control.
 /// Why:
 ///     These choices decide which rules go and which stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleBelongsToEndingAnswer, ruleIsUnknownWfwc, ruleIsWfwcOwn, splitAnswers } from './uninstall_plan.ts';
+/// ```
 use crate::uninstall_plan::{
     rule_belongs_to_ending_answer,
     rule_is_unknown_wfwc,
@@ -42,6 +49,11 @@ use crate::uninstall_plan::{
 ///     `crate::uninstall_types::{ UninstallInventory, UninstallOutcome }` are the scripted removal values.
 /// Why:
 ///     Each control scripts what the PC reports and what removal returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallInventory, UninstallOutcome } from './uninstall_types.ts';
+/// ```
 use crate::uninstall_types::{
     UninstallInventory,
     UninstallOutcome,
@@ -50,11 +62,21 @@ use crate::uninstall_types::{
 ///     `wfwc_rule_core::screen::UninstallSummary` is the summary the fake removal returns.
 /// Why:
 ///     The done screen words come from that summary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallSummary } from 'wfwc_rule_core::screen';
+/// ```
 use wfwc_rule_core::screen::UninstallSummary;
 /// What:
 ///     `wfwc_rule_core::{ Action, Expiry, Rule, Target, WindowsPath }` build stored answers.
 /// Why:
 ///     The controls need lasting and ending answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Rule, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,

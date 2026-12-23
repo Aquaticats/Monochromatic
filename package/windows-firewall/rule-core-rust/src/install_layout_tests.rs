@@ -1,5 +1,18 @@
 //! Controls for classifying the install marker that tells setup which version owns the folder.
 
+/// What:
+///     `crate::install_layout` holds the marker text constants,
+///     the `InstallMarker` states,
+///     `classify_install_marker` and `install_marker_leads_to_plan`.
+/// Why:
+///     The control checks that each marker text becomes its own state
+///     and that only the take-over text leads to reading the plan again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { INSTALL_LAYOUT_MARKER_TEXT, INSTALL_LAYOUT_TAKEOVER_TEXT, InstallMarker,
+///   classifyInstallMarker, installMarkerLeadsToPlan } from './install_layout.ts';
+/// ```
 use crate::install_layout::{
     INSTALL_LAYOUT_MARKER_TEXT,
     INSTALL_LAYOUT_TAKEOVER_TEXT,

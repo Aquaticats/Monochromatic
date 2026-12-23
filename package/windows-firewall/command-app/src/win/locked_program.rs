@@ -73,12 +73,23 @@ use wfwc_rule_core::{
 ///     `windows::Win32::Foundation::GENERIC_READ` asks for reading bytes only.
 /// Why:
 ///     The raised part hashes the program and never changes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Foundation.
+/// ```
 use windows::Win32::Foundation::GENERIC_READ;
 /// What:
-///     `windows::Win32::Storage::FileSystem::{ CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, OPEN_EXISTING }`
-///     open the program file with read sharing only.
+///     `windows::Win32::Storage::FileSystem::{ CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_DELETE,
+///     FILE_SHARE_READ, OPEN_EXISTING }` open the program file with read and delete sharing.
 /// Why:
-///     `FILE_SHARE_READ` without write or delete sharing keeps any other program from replacing the file.
+///     `FILE_SHARE_DELETE` lets cleanup remove the file while `FILE_SHARE_READ` keeps any other
+///     program from writing to or replacing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Storage FileSystem.
+/// ```
 use windows::Win32::Storage::FileSystem::{
     CreateFileW,
     FILE_ATTRIBUTE_NORMAL,
@@ -90,6 +101,11 @@ use windows::Win32::Storage::FileSystem::{
 ///     `windows::core::{ HSTRING, PCWSTR }` own and lend the wide file name.
 /// Why:
 ///     `CreateFileW` takes UTF-16 text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 core.
+/// ```
 use windows::core::{
     HSTRING,
     PCWSTR,

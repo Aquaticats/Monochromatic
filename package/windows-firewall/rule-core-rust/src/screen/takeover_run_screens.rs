@@ -13,9 +13,12 @@
 //! ```
 
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and no question.
 /// Why:
-///     Each line and end screen is rendered through the shared layout and sanitizing path.
+///     A progress line,
+///     a failure screen and the end screen all return one `Screen`
+///     so the console renders them through the shared path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,9 +39,11 @@ use crate::screen::command_values::{
     SetupStep,
 };
 /// What:
-///     `crate::screen::layout::Line` builds one logical screen line from spans.
+///     `crate::screen::layout::Line` is one logical screen line built from text runs.
 /// Why:
-///     Progress lines and outcome sentences wrap like every other screen line.
+///     The progress line,
+///     the still-working line and every outcome sentence are built as `Line` values
+///     so they wrap and sanitize like the rest of the screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

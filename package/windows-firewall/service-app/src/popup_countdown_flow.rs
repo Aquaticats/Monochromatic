@@ -31,13 +31,16 @@ use crate::change_reply::changed_reply;
 /// ```
 use crate::changes_types::ChangeOutcome;
 /// What:
-///     `crate::core::ServiceCore` is the decision state these methods update.
+///     `ServiceCore` is the service decision state,
+///     with `data`,
+///     the open question and the queues.
 /// Why:
-///     Inherent methods live beside the core type and share its public fields.
+///     The countdown answer method is an inherent method that records the block's rule id
+///     in `self.data.countdown_rule_ids` and stores its rule in `self.data.rules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceCore } from './core';
+/// import { ServiceCore } from './core.ts';
 /// ```
 use crate::core::ServiceCore;
 /// What:

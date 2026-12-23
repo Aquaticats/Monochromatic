@@ -61,6 +61,9 @@ impl Screen {
         lines: Vec<crate::screen::Line>,
         question: Option<Question>,
     ) -> Self {
+        // What: `Self { ... }` builds `Screen` without naming the type again;
+        //       `Option<Question>` is Rust's "value or nothing" wrapper.
+        // Why: The two fields arrive from the caller and are stored as given.
         return Self {
             lines,
             question,
@@ -104,7 +107,11 @@ pub fn render_screen(
     screen: &Screen,
     options: RenderOptions,
 ) -> String {
+    // What: `Vec::new()` starts an empty owned list of rendered text lines;
+    //       `Vec<String>` is growable where `&[String]` would borrow and `[String; N]` has fixed length.
+    // Why: Wrapping one logical line may produce several output lines to push.
     let mut rendered_lines: Vec<String> = Vec::new();
+    // `&screen.lines` borrows the screen's lines read-only without copying them.
     for line in &screen.lines {
         for wrapped in layout::render_line(line, options) {
             rendered_lines.push(wrapped);
@@ -118,6 +125,7 @@ pub fn render_screen(
         }
     }
     if rendered_lines.is_empty() {
+        // `String::new()` is the empty owned text, so an empty screen renders as nothing.
         return String::new();
     }
     let mut output: String = String::new();

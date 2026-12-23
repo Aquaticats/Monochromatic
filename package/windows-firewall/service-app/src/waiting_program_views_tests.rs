@@ -1,7 +1,18 @@
 //! Controls for turning listening rows into the read channel's waiting-program value.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` brings the waiting-program mapper of `waiting_program_views.rs` into this
+///     test file:
+///     `listening_protocol_matches` and `waiting_program_views`,
+///     private names included.
+/// Why:
+///     The controls turn listening rows into read-channel waiting-program rows and check
+///     which protocols and rows are kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as waitingProgramViews from './waiting_program_views.ts';
+/// ```
 use super::*;
 /// What:
 ///     `wfwc_windows_access::ListeningProtocol` names the protocol of one listening row.

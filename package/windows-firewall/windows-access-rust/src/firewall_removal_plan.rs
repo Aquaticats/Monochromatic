@@ -386,9 +386,12 @@ fn plan_partial_group(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/firewall_removal_plan_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the removal planning controls in a separate file.
+///     Its controls cover name deletion,
+///     exact netsh lines,
+///     exact COM deletion and how duplicate criteria select existing rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

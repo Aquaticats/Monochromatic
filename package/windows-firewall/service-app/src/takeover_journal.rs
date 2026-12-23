@@ -11,45 +11,53 @@
 //! ```
 
 /// What:
-///     `OsString` hold a file name as an owned OS string.
+///     `OsString` is the standard library's owned file-system string,
+///     holding text the platform allows
+///     in a file name;
+///     its siblings `String` and `&str` require valid Unicode text.
 /// Why:
-///     The kept-file suffix must be appended without losing Windows text.
+///     The temporary file beside the journal is named by taking the target's `OsString` file name
+///     and appending `.new` without losing platform text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OsString } from 'std::ffi';
+/// // Built in: a string file name is enough in Node.
 /// ```
 use std::ffi::OsString;
 /// What:
-///     `OpenOptions` provide the explicit file options for writing a temporary journal file.
+///     `OpenOptions` builds a file open with explicit flags such as write,
+///     create and truncate.
 /// Why:
-///     The journal file is written,
-///     flushed and synced before rename.
+///     `write_text_atomically` creates and truncates the temporary journal file through it
+///     before writing the text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OpenOptions } from 'std::fs';
+/// // Built in: `fs.openSync(path, 'w')`.
 /// ```
 use std::fs::OpenOptions;
 /// What:
-///     `Write` provide the read,
-///     buffered-line and write methods this module calls.
+///     `Write` is the standard library's trait for writing bytes to an output;
+///     it provides `write_all` and `flush`.
 /// Why:
-///     Files and command input are read and written through standard IO traits.
+///     `write_text_atomically` writes the journal text into the temporary file and flushes it
+///     before the rename puts the journal in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Write } from 'std::io';
+/// // Built in: `fs.writeFileSync` and `fs.fsyncSync`.
 /// ```
 use std::io::Write;
 /// What:
-///     `Path, PathBuf` name file and folder places as borrowed or owned paths.
+///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
+///     as `&str` and `String` are for text.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     `read_journal` and `write_journal` take the journal file as a borrowed `&Path`,
+///     and `temporary_beside` returns the temporary file's path as an owned `PathBuf`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Path, PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::{
     Path,
@@ -57,13 +65,15 @@ use std::path::{
 };
 
 /// What:
-///     `Deserialize, Serialize` turn the journal and report values into JSON and read them back.
+///     `Serialize` turns a value into JSON and `Deserialize` builds it back from JSON;
+///     both work through the derive attribute `#[derive(..., Serialize, Deserialize)]`.
 /// Why:
-///     The journal and report are plain JSON files the commands and person can read.
+///     `TakeoverPhase` and `TakeoverJournal` derive both so the journal file is plain JSON
+///     the commands and a person can read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Deserialize, Serialize } from 'serde';
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
 /// ```
 use serde::{
     Deserialize,
@@ -71,55 +81,68 @@ use serde::{
 };
 
 /// What:
-///     `ServiceData` hold the stored service state records this module reads or writes.
+///     `ServiceData` is the stored service state record:
+///     answers,
+///     undo,
+///     stopped list,
+///     present files,
+///     wanted rules and signature cache.
 /// Why:
-///     The persisted state is the one source of answers and present files after a takeover.
+///     The journal carries the newly prepared state whole in `new_state`
+///     so the prepared write and rollback use the exact state the takeover planned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceData } from 'crate::data';
+/// import { ServiceData } from './data.ts';
 /// ```
 use crate::data::ServiceData;
 /// What:
-///     `FileFingerprint` is the fingerprint of the staged new service program.
+///     `FileFingerprint` is the byte length and SHA-256 digest of one program file.
 /// Why:
-///     The end of takeover checks that the active program is the staged one.
+///     The journal records the staged new service program's fingerprint in `new_service_fingerprint`,
+///     and the end of takeover compares the active program against it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FileFingerprint } from 'crate::takeover_fingerprint';
+/// import { FileFingerprint } from './takeover_fingerprint.ts';
 /// ```
 use crate::takeover_fingerprint::FileFingerprint;
 /// What:
-///     `TakeoverPlan` hold the report numbers and kept-reason types the plan prints.
+///     `TakeoverPlan` is the report record of counts,
+///     trust state and kept reasons.
 /// Why:
-///     The person confirms the same values that apply later writes.
+///     The journal stores the confirmed plan in `plan`,
+///     so a resumed takeover or rollback carries the values the person agreed to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverPlan } from 'crate::takeover_report';
+/// import { TakeoverPlan } from './takeover_report.ts';
 /// ```
 use crate::takeover_report::TakeoverPlan;
 /// What:
-///     `ServiceConfiguration` holds the full old service settings rollback restores.
+///     `ServiceConfiguration` holds the full service settings:
+///     service and start type,
+///     binary path,
+///     dependencies,
+///     display name and failure policy.
 /// Why:
-///     Display name,
-///     failure policy,
-///     start type and dependencies are read before change and kept in the journal.
+///     The journal keeps the settings read before any change in `old_service_configuration`,
+///     so rollback restores every one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceConfiguration } from 'crate::takeover_service_settings';
+/// import { ServiceConfiguration } from './takeover_service_settings.ts';
 /// ```
 use crate::takeover_service_settings::ServiceConfiguration;
 /// What:
-///     `StoredFirewallRule` store a firewall rule as plain JSON fields in the journal.
+///     `StoredFirewallRule` is one Windows firewall rule stored as plain serializable fields.
 /// Why:
-///     Rollback restores the exact old rule removed during takeover.
+///     The journal keeps the older rules the takeover removed in `old_rules_removed`,
+///     so rollback can add each exact rule back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StoredFirewallRule } from 'crate::takeover_stored_rule';
+/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
 /// ```
 use crate::takeover_stored_rule::StoredFirewallRule;
 

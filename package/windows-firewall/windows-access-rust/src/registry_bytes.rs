@@ -85,9 +85,10 @@ pub fn wide_text_from_bytes(bytes: &[u8]) -> Result<String, AccessError> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/registry_bytes_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls read little-endian DWORDs and wide text from raw bytes and refuse wrong and odd lengths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

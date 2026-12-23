@@ -2,8 +2,19 @@
 //! the conflicts they report,
 //! and the smallest additions and removals against the rules that exist.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `windows_rules` module under test:
+///     `compute_windows_rules`,
+///     `plan_changes`,
+///     `reconcile` and the rule and change types.
+/// Why:
+///     The controls compute exact Windows rules,
+///     conflicts and smallest changes through the module's own names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as windowsRules from './windows_rules.ts';
+/// ```
 use super::*;
 /// What:
 ///     `crate::{ Action, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, WindowsPath }`

@@ -1,8 +1,38 @@
 //! Controls for the added accepted screens and the rule-change choices.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders and fixture parsers:
+///     `rule_entry`,
+///     `program_rule`,
+///     `folder_rule`,
+///     `path`,
+///     `program_match`,
+///     `further_section`,
+///     `rendered`,
+///     `rendered_block` and `assert_screen_matches_section`.
+/// Why:
+///     These controls build the added rule-change and confirmation screens
+///     and compare their whole rendered text with the further-screens fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertScreenMatchesSection, folderRule, furtherSection, path, programMatch,
+///   programRule, rendered, renderedBlock, ruleEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `Screen` value and every `RuleChoice`,
+///     `RuleChangeConfirmation` and change-confirmation builder under control here.
+/// Why:
+///     The controls call `own_rule_change_screen`,
+///     `rule_change_confirmation_screen`,
+///     `undo_confirmation_screen` and the rest through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// Builds the public `File sharing` rule used by the change screens.

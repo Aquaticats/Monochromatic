@@ -73,14 +73,32 @@ use wfwc_rule_core::WindowsPath;
 use wfwc_rule_core::screen::DoctorCheck;
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `check_programs` reports whether the three programs are in the install folder and
+///     whether ordinary users can change them.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     A missing program or a writable install folder would let another person replace wfwc;
+///     doctor names which of the two is wrong.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkPrograms(env: Environment, state: SetupState | undefined, inspectError: string | undefined): DoctorCheck
+/// ```
 pub(super) fn check_programs(
     env: &mut dyn Environment,
     state: &Option<SetupState>,
     inspect_error: &Option<String>,
 ) -> DoctorCheck {
+    // What:     `let Some(current) = state else { ... }` takes the present state or returns
+    //           the `unknown` result from the `else` block.
+    //           `.as_deref().unwrap_or(...)` borrows the optional error text or uses the fallback.
+    // Why:      A failed inspection is reported as a check that could not be made,
+    //           not as a missing program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const current = state;
+    // if (current === undefined) return unknown('Programs folder', inspectError ?? 'setup state could not be read');
+    // ```
     let Some(current) = state else {
         return unknown(
             "Programs folder",
@@ -91,12 +109,26 @@ pub(super) fn check_programs(
     };
     let folder: WindowsPath = env.install_folder();
     if !current.programs_present {
+        // `format!` formats the borrowed folder text into the reason,
+        // and `Vec::from([...])` builds the one-line details list.
         return trouble(
             "Programs folder",
             &format!("the programs are not in {}", folder.as_str()),
             Vec::from(["wfwc.exe, wfwc-svc.exe and wfwc-popup.exe must all be there.".to_string()]),
         );
     }
+    // What:     `install_folder_protected()` returns `Result<bool, String>`:
+    //           `Ok(true)` means only administrators can write there.
+    // Why:      A writable install folder lets an ordinary user replace the programs,
+    //           and a read failure is reported instead of guessed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let protected: boolean;
+    // try { protected = env.installFolderProtected(); } catch (message) { return unknown('Programs folder', message); }
+    // if (protected) return fine(...);
+    // return trouble('Programs folder', 'ordinary users can change the programs', []);
+    // ```
     match env.install_folder_protected() {
         Ok(true) => return fine("Programs folder", "others cannot change the programs"),
         Ok(false) => {
@@ -111,9 +143,16 @@ pub(super) fn check_programs(
 }
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `check_recording` reports whether Windows records refused connections and whether
+///     the stopped list can be read.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Without recording the stopped list stays empty,
+///     and a service that refuses or stays silent explains why the list cannot be checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkRecording(env: Environment, state: SetupState | undefined, inspectError: string | undefined): DoctorCheck
+/// ```
 pub(super) fn check_recording(
     env: &mut dyn Environment,
     state: &Option<SetupState>,
@@ -127,6 +166,18 @@ pub(super) fn check_recording(
                 .unwrap_or("setup state could not be read"),
         );
     };
+    // What:     `ReadAnswer<bool>` is the service's three-way reply; `match` reads the
+    //           recording flag or returns an unknown check with the refusal reason.
+    // Why:      The service is the only place that knows the recording setting,
+    //           and one unavailable service should not look like recording being off.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reply = env.serviceState();
+    // if (reply.kind === 'refused') return unknown('What Windows stops', `cannot read the service state: ${reply.reason}`);
+    // if (reply.kind === 'no-answer') return unknown('What Windows stops', 'needs the service');
+    // const recording: boolean = reply.value.recording;
+    // ```
     let recording: bool = match env.service_state() {
         ReadAnswer::Value(view) => view.recording,
         ReadAnswer::Refused(reason) => {
@@ -145,6 +196,7 @@ pub(super) fn check_recording(
         );
     }
     let stopped = env.service_stopped();
+    // `ReadAnswer::Value(_)` accepts any stopped view: only its readability matters here.
     match stopped {
         ReadAnswer::Value(_) => return fine("What Windows stops", "recorded and can be read"),
         ReadAnswer::Refused(reason) => {
@@ -158,9 +210,15 @@ pub(super) fn check_recording(
 }
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `check_path` reports whether the `wfwc` word is on PATH and works in every terminal.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     A program missing from PATH cannot be run from another terminal,
+///     and doctor tells that apart from a failed inspection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkPath(state: SetupState | undefined, inspectError: string | undefined): DoctorCheck
+/// ```
 pub(super) fn check_path(
     state: &Option<SetupState>,
     inspect_error: &Option<String>,

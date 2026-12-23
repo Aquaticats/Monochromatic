@@ -1,8 +1,37 @@
 //! Tests for planning the takeover of older folders,
 //! programs and rules.
 
+/// What:
+///     `BTreeMap` is the standard library's sorted map of owned keys to values;
+///     its siblings `HashMap` (hashed,
+///     unordered) and `BTreeSet` (keys only) differ.
+/// Why:
+///     `empty_scans` and `empty_observations` return empty `BTreeMap` values
+///     for the planner's folder-scan and observation arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Map()`.
+/// ```
 use std::collections::BTreeMap;
 
+/// What:
+///     The `RULE_*_REASON` constants are the notice texts coverage reports for an older rule
+///     it leaves untouched:
+///     disabled,
+///     incoming only,
+///     networks scoped,
+///     not a program rule,
+///     service tied or unexpressible.
+/// Why:
+///     The controls compare the kept-rule report reasons the planner gives against these constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RULE_DISABLED_REASON, RULE_IN_ONLY_REASON, RULE_NETWORKS_REASON,
+///   RULE_NOT_PROGRAM_REASON, RULE_SERVICE_REASON, RULE_UNEXPRESSIBLE_REASON }
+///   from './takeover_coverage.ts';
+/// ```
 use crate::takeover_coverage::{
     RULE_DISABLED_REASON,
     RULE_IN_ONLY_REASON,
@@ -11,6 +40,23 @@ use crate::takeover_coverage::{
     RULE_SERVICE_REASON,
     RULE_UNEXPRESSIBLE_REASON,
 };
+/// What:
+///     `ALL_PROFILES_MASK` marks every network profile;
+///     `OldAction` and `OldDirection` are the
+///     older action and direction values;
+///     `OldWatch` is one older folder watch;
+///     and `OldWatchConfig` is the whole older watch list.
+/// Why:
+///     `watch` builds one `OldWatch` with `OldAction`,
+///     `OldDirection` values and
+///     `ALL_PROFILES_MASK`,
+///     and `watches` wraps them in one `OldWatchConfig`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ALL_PROFILES_MASK, OldAction, OldDirection, OldWatch, OldWatchConfig }
+///   from './takeover_old.ts';
+/// ```
 use crate::takeover_old::{
     ALL_PROFILES_MASK,
     OldAction,
@@ -18,6 +64,28 @@ use crate::takeover_old::{
     OldWatch,
     OldWatchConfig,
 };
+/// What:
+///     The `FOLDER_*_REASON` constants are the notice texts for an older folder watch left
+///     unchanged (depth,
+///     duplicate,
+///     exceptions,
+///     extension,
+///     flat,
+///     incoming only,
+///     networks,
+///     no directions,
+///     no id,
+///     switched off),
+///     and `plan_takeover` computes the takeover plan.
+/// Why:
+///     The controls call `plan_takeover` and compare each kept-folder reason against its constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLDER_DEPTH_REASON, FOLDER_DUPLICATE_REASON, FOLDER_EXCLUDES_REASON,
+///   FOLDER_EXT_REASON, FOLDER_FLAT_REASON, FOLDER_IN_ONLY_REASON, FOLDER_NETWORKS_REASON,
+///   FOLDER_NO_ID_REASON, FOLDER_OFF_REASON, planTakeover } from './takeover_plan.ts';
+/// ```
 use crate::takeover_plan::{
     FOLDER_DEPTH_REASON,
     FOLDER_DUPLICATE_REASON,
@@ -30,10 +98,44 @@ use crate::takeover_plan::{
     FOLDER_OFF_REASON,
     plan_takeover,
 };
+/// What:
+///     `PROGRAM_MULTIPLE_REASON` is the notice for a program with conflicting older decisions,
+///     and `ProgramObservation` is the looked-up signer and real path of one program.
+/// Why:
+///     The controls build `ProgramObservation` values for single programs
+///     and check the kept reason is `PROGRAM_MULTIPLE_REASON` when decisions conflict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PROGRAM_MULTIPLE_REASON, ProgramObservation } from './takeover_programs.ts';
+/// ```
 use crate::takeover_programs::{
     PROGRAM_MULTIPLE_REASON,
     ProgramObservation,
 };
+/// What:
+///     `Action` is allow or block,
+///     `Direction` incoming or outgoing,
+///     `Limit` the port or program
+///     limit,
+///     `Networks` the covered network profiles,
+///     `PortLimit` and `PortProtocol` the port
+///     restrictions,
+///     `PresentFile` one known program,
+///     `Protocol` the traffic protocol,
+///     `Signature` a signer state,
+///     `Target` what an answer covers,
+///     `WindowsPath` a normalized
+///     path and `WindowsRule` one desired Windows rule.
+/// Why:
+///     The fixtures build exact `WindowsRule` values and older rules with these types
+///     before calling `plan_takeover`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Limit, Networks, PortLimit, PortProtocol, PresentFile,
+///   Protocol, Signature, Target, WindowsPath, WindowsRule } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Direction,
@@ -48,6 +150,20 @@ use wfwc_rule_core::{
     WindowsPath,
     WindowsRule,
 };
+/// What:
+///     `FirewallRule` is the plain record of one Windows rule,
+///     `firewall_rule_from_windows_rule`
+///     builds one from a desired rule,
+///     and `windows_rule_from_firewall_rule` translates one back.
+/// Why:
+///     The controls convert sample rules between the plain Windows form and desired form
+///     and hand the plain `FirewallRule` list to `plan_takeover`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule, firewallRuleFromWindowsRule, windowsRuleFromFirewallRule }
+///   from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::{
     FirewallRule,
     firewall_rule_from_windows_rule,

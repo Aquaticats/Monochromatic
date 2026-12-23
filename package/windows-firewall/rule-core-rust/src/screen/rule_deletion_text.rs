@@ -39,13 +39,15 @@ use crate::screen::values::{
 ///     `people_network_phrase` names the people a visitors rule covers,
 ///     such as `public networks` or `your home network`.
 /// Why:
-///     Deleting a port rule says which people can no longer reach the port.
+///     Deleting a port rule says which people can no longer reach the port,
+///     using the same audience words the rule descriptions use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function peopleNetworkPhrase(rule: RuleChoice): string
 /// ```
 fn people_network_phrase(rule: &RuleChoice) -> String {
+    // `!` negates a flag and `.to_string()` copies the literal into owned text.
     if rule.networks.public && !rule.networks.private && !rule.networks.domain {
         return "public networks".to_string();
     }
@@ -70,9 +72,14 @@ fn people_network_phrase(rule: &RuleChoice) -> String {
 /// ```
 pub fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
     let rule: &RuleChoice = &deletion.rule;
-    // `match` handles incoming visitors rules and outgoing program rules separately.
+    // What: `match rule.direction` picks the incoming and outgoing arms;
+    //       `Direction` is the stored enum of the two traffic directions.
+    // Why: Visitors lose a port while programs lose permission to reach the internet.
     match rule.direction {
         Direction::Incoming => {
+            // What: `.or(...)` picks the local port when present and the remote port otherwise,
+            //       both `Option<u16>`; `let Some(port_number) = ... else` returns early on `None`.
+            // Why: A visitors rule without a port has nothing a visitor could reach.
             let port_choice: Option<u16> = rule.local_port.or(rule.remote_port);
             let Some(port_number) = port_choice else {
                 return "The rule no longer applies.".to_string();
@@ -80,7 +87,9 @@ pub fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
             let people: String = people_network_phrase(rule);
             if rule.action == Action::Allow {
                 if let Some(other_name) = &deletion.other_visitors_rule {
+                    // `sanitize_external` returns owned text with control characters escaped.
                     let safe_name: String = crate::screen::text::sanitize_external(other_name);
+                    // `mut` allows `.push_str` to append to the owned sentence.
                     let mut text: String = format!(
                         "People on {people} will still reach port {port_number}: the rule \"{safe_name}\" lets them in."
                     );
@@ -101,6 +110,7 @@ pub fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
             );
         }
         Direction::Outgoing => {
+            // `match` on a borrow of the optional program path extracts the path or falls back.
             let name: String = match &rule.program_path {
                 Some(path) => crate::screen::rows::program_file_name(path),
                 None => "That program".to_string(),
