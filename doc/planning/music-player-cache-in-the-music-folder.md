@@ -29,6 +29,9 @@ which stays for libraries that cannot be written.
   also this applies to Android.
   Think!"
 
+- On the private cache that stays for libraries that cannot be written:
+  "That doesn't mean we shouldn't take low hanging fruits for the read-only lib path."
+
 Earlier words that still hold:
 "nothing ever should block showing the tracks.",
 "On a normal launch it should not even have to show the "loading your library" screen.",
