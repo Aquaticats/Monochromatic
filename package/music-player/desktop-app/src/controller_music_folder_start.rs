@@ -10,15 +10,15 @@ impl Controller {
     /// or test paths.
     fn cache_paths(&self) -> Option<(PathBuf, PathBuf)> {
         #[cfg(test)]
-        if let Some(paths) = self.music_folder_test_paths.as_ref() {
-            return Some(paths.clone());
+        {
+            return self.music_folder_test_paths.clone();
         }
-        let app: PathBuf = crate::identity::config_dir()?;
-        #[cfg(test)]
-        let home: PathBuf = crate::test_scratch::scratch_root();
         #[cfg(not(test))]
-        let home: PathBuf = directories::BaseDirs::new()?.home_dir().to_path_buf();
-        return Some((app, home));
+        {
+            let app: PathBuf = crate::identity::config_dir()?;
+            let home: PathBuf = directories::BaseDirs::new()?.home_dir().to_path_buf();
+            return Some((app, home));
+        }
     }
 
     /// Build the OpenRequest for one folder.
