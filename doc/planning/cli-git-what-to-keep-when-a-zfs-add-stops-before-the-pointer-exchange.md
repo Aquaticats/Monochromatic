@@ -612,3 +612,68 @@ The same-size rewrite is what defeated the byte totals in [issue 7133][overwrite
 - With `atime=on` reading a file writes to the dataset.
 - The root handler would get a new duty,
   which is for the owner to decide.
+
+## The same on the owner's pool, and a comparison only after an interruption at 2026-12-22T22:58:25-05:00
+
+The owner allowed the root handler to take and delete snapshots of a new clone
+([answer](../decision/cli-git-automatic-rollback-of-an-untouched-mounted-clone.md)).
+The measurement that answer asked for points to a way that needs no such snapshot.
+Claude Code measured and proposes it.
+It is not built.
+
+### What the busy pool showed
+
+A throwaway worktree on the encrypted pool,
+with a load between 17 and 21 on 30 threads:
+
+- Reading `written@<origin snapshot>` took 5 to 11 milliseconds and works for the account.
+- In eight rounds a pool sync took 361 milliseconds to 24.3 seconds,
+  with 1 second in the middle.
+  The account may ask for it without root.
+- A snapshot took 33 milliseconds to 7.3 seconds.
+- Without a pool sync the value stayed zero right after a write.
+  So a zero proves nothing before a sync.
+- A page changed through a memory map and not written back stayed invisible after a pool sync in one of two tries.
+  So the file system has to be synced before the pool.
+- A draft written just before a snapshot is part of that snapshot.
+  The value since that snapshot is zero,
+  so a snapshot taken between two phases can hide a person's draft.
+- `zfs diff` refuses,
+  because it looks for `.zfs/shares` and `snapdir` is `disabled`.
+
+### The proposal
+
+A normal add records no tree at all.
+Only a command that meets an interrupted add compares:
+
+1.  It syncs the clone's file system and then the pool.
+2.  When `written` since the origin snapshot is zero,
+    nobody wrote anything,
+    the add included,
+    and the clone can go.
+    That is the state right after the mount.
+3.  Otherwise it makes a second clone of the same origin snapshot and has it mounted the way every clone is mounted.
+    It walks both trees.
+    A difference is the add's own when the add's records explain it:
+    a path it leaves out,
+    or a path the restore wrote,
+    with the content of the commit.
+    Any other difference is a person's work,
+    and everything is kept as today.
+4.  It removes the second clone.
+
+The origin snapshot stands until the add ends,
+and the rollback checks its identity already.
+The walks cost what they cost today,
+but only after an interruption.
+
+### What this would change for safety
+
+- Today the first record is read from the clone after its mount,
+  so a draft written before that walk ends counts as the add's own.
+  The origin snapshot is from before the mount,
+  so such a draft would be found.
+- The same holds for a draft written while the add leaves folders out or restores files.
+- An unexplained difference keeps the tree.
+  A record that is missing or cannot be read explains nothing,
+  so it keeps the tree too.
