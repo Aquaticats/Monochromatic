@@ -1319,3 +1319,65 @@ fn a_visible_lookup_of_known_rows_reads_the_file_facts_not_the_private_cache() {
     assert_eq!(crate::duration_probe::duration_probes(), 0, "the visible lookup opened no music file");
     assert_eq!(controller.peaks.upsert_calls(), 0, "the visible lookup wrote nothing to the private cache");
 }
+
+/// The reports of the measuring sweeps go into the returned list.
+fn listen_to_sweeps(controller: &mut Controller) -> Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> {
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let report_sink = Arc::clone(&reports);
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    return reports;
+}
+
+/// Whether a sweep measured a track.
+fn a_track_was_measured(reports: &Arc<Mutex<Vec<crate::sweep_report::SweepReport>>>) -> bool {
+    return reports
+        .lock()
+        .expect("reports")
+        .iter()
+        .any(|report| return matches!(report, crate::sweep_report::SweepReport::Measures { measures, .. } if !measures.is_empty()));
+}
+
+/// Measuring waits for the first answer about a write.
+/// When the library in the folder cannot be opened at all,
+/// that answer never comes.
+#[test]
+fn a_library_that_cannot_be_opened_is_measured_all_the_same() {
+    let tree = TempTree::new("mf-cannot-open");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    std::fs::write(&app, "a file where the app's own folder belongs").expect("file");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let reports = listen_to_sweeps(&mut controller);
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
+}
+
+/// One device's file that cannot be read keeps this device neither from writing nor from measuring.
+#[cfg(unix)]
+#[test]
+fn an_unreadable_file_of_another_device_stops_neither_writing_nor_measuring() {
+    use std::os::unix::fs::PermissionsExt;
+    let tree = TempTree::new("mf-unreadable-other");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let other_app = tree.path("other-app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &other_app, &home, &[("a.flac", Some(0.42))]);
+    let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    for entry in std::fs::read_dir(&cache_folder).expect("cache folder") {
+        let path = entry.expect("entry").path();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0)).expect("unreadable");
+    }
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let reports = listen_to_sweeps(&mut controller);
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut controller, |state| return state.music_folder_start.folder_writable == Some(true), "the first write");
+    wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
+}

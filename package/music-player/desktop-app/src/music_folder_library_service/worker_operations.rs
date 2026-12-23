@@ -132,7 +132,21 @@ impl Worker {
         };
         let report: LookReport = self.library.apply_look(&cache_look, day);
         let present: Vec<ObservedFile> = cache_look.files.clone();
-        let takeover: TakeOverReport = self.library.take_over(&present)?;
+        let takeover: TakeOverReport = match self.library.take_over(&present) {
+            Ok(found) => found,
+            // What:     Go on with an empty report after a failure.
+            // Why:      One device's file that cannot be read must not keep this device from writing its own,
+            //           because measuring waits for the answer about that write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // catch (error) { log.warn("...", error); takeover = emptyReport(); }
+            // ```
+            Err(error) => {
+                tracing::warn!(?error, "another device's facts could not be taken over; this device's own are written all the same");
+                TakeOverReport::default()
+            }
+        };
         let shared_flush: shared::FlushResult = self.library.flush_facts();
         let flush: FlushResult = self.facts_result(shared_flush);
         let took_over: Option<TakeOverReport> = if takeover.records_to_add.is_empty() && flush.written.is_empty() && flush.failure.is_none() {
