@@ -149,3 +149,23 @@ fn a_pause_given_while_a_load_is_still_waiting_is_not_overwritten_by_it() {
     assert!(!engine.is_playing());
     assert!(!engine.play_when_ready());
 }
+
+#[test]
+fn an_output_that_stays_away_is_told_and_a_play_tries_it_without_waiting() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let track = wav_track(&[FIRST; 64]);
+    engine.load(track.as_raw_fd(), true, 1.0).expect("the load is queued");
+    wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
+    speaker.refuse_openings();
+    speaker.disconnect();
+    // The report comes some seconds after the loss, and by then the wait between attempts is at its longest.
+    wait_for("the report", || return (engine.output_failures() == 1).then_some(()));
+    engine.pause();
+    speaker.accept_openings();
+    let asked = Instant::now();
+    engine.play();
+    wait_for("the second output", || return (speaker.opened().len() == 2).then_some(()));
+    // Well under the longest wait of 5 s, which the output would otherwise have sat out.
+    assert!(asked.elapsed() < Duration::from_millis(2500), "waited {:?}", asked.elapsed());
+}

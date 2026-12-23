@@ -215,4 +215,6 @@ fn a_load_that_fails_while_the_output_is_away_opens_nothing() {
     assert_eq!(control.failed_load.load(Ordering::Acquire), 2);
     assert!(state.stream.is_none());
     assert_eq!(speaker.opened().len(), 1);
+    // With no track there is no output to miss.
+    assert!(!control.output_refused.load(Ordering::Acquire));
 }
