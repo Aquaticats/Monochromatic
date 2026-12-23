@@ -5,8 +5,6 @@
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
 import { VM_PREFIX, } from '../../config.ts';
 import {
   iapNatPairLeftover,
@@ -28,18 +26,12 @@ import {
 import { resolveGcloudProject, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
-import { storedImageAgeWords, } from '../stored-cloud-images/index.ts';
-import { readGcloudStoredImagesAt, } from './stored-image-store.ts';
-
-/**
- Logger root for mvm after removing the package log shim.
-
- @example
- ```ts
- const rl = tagged({ tag: someFunction.name, l, });
- ```
- */
-const l = tagged({ tag: 'mvm', },);
+import {
+  isStoredCloudImageExpired,
+  storedImageAgeWords,
+  storedImagesAt,
+} from '../stored-cloud-images/index.ts';
+import { listGcloudStoredImages, } from './stored-image-store.ts';
 
 //region Helpers
 
@@ -84,13 +76,6 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
    The project the commands run in.
    */
   const project = await resolveGcloudProject();
-  /**
-   Logger the expired image sweep reports through.
-   */
-  const rl = tagged({
-    tag: gcloudLeftovers.name,
-    l,
-  },);
   /**
    Ordered zones searched for machines.
    */
@@ -150,12 +135,12 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
    */
   const nowMs = Date.now();
   /**
-   Stored dev-tools images left fresh after the expired sweep.
+   Stored dev-tools images, split by age and all left in place: `leftovers`
+   removes nothing, and the next create or `update` takes the expired ones.
    */
-  const storedImages = await readGcloudStoredImagesAt({
+  const storedImages = storedImagesAt({
+    images: await listGcloudStoredImages({ project, },),
     nowMs,
-    project,
-    rl,
   },);
   return [
     ...folders.map(function folderEntry(name,) {
@@ -165,13 +150,23 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
       },);
     },),
     ...templates,
-    ...storedImages.fresh.map(function storedImageEntry(image,) {
+    ...[
+      ...storedImages.fresh,
+      ...storedImages.expired,
+    ].map(function storedImageEntry(image,) {
       return storedImageLeftover({
         backend: 'gcloud',
         display: `stored dev-tools image ${image.name} (digest ${image.digest}, ${storedImageAgeWords({
           image,
           nowMs,
-        },)})`,
+        },)}${
+          isStoredCloudImageExpired({
+              image,
+              nowMs,
+            },)
+            ? ', expired: the next create or `mvm update` removes it'
+            : ''
+        })`,
         name: image.name,
       },);
     },),

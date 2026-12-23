@@ -1101,12 +1101,20 @@ await describe({
           nowMs: Date.now(),
         },);
         /**
-         State directory holding the stored image.
+         Image past its day, which only a create or an update removes.
+         */
+        const expired = devToolsImageOfAge({
+          ageMs: STORED_IMAGE_LIFETIME_MS + 3_600_000,
+          name: 'mvm-devtools-expired',
+          nowMs: Date.now(),
+        },);
+        /**
+         State directory holding both stored images.
          */
         const state = await prepareGcloudWorld({
           sandbox,
           world: {
-            images: [fresh,],
+            images: [fresh, expired,],
             project: 'blue-example-project',
             zones: ZONES,
           },
@@ -1126,7 +1134,14 @@ await describe({
         expect(result.stdout,).toContain('mvm-devtools-fresh',);
         expect(result.stdout,).toContain('hours old',);
         expect(result.stdout,).toContain('mvm --backend gcloud remove-image mvm-devtools-fresh',);
-        expect((await readGcloudWorld({ state, },)).images,).toHaveLength(1,);
+        expect(result.stdout,).toMatch(/mvm-devtools-expired .*expired: the next create or `mvm update` removes it/u,);
+        expect(result.stdout,).not
+          .toMatch(/mvm-devtools-fresh .*expired/u,);
+        expect(result.stdout,).not
+          .toContain('removed the expired',);
+        expect((await readGcloudWorld({ state, },)).images?.map(function nameOf(image,) {
+          return image.name;
+        },),).toEqual(['mvm-devtools-fresh', 'mvm-devtools-expired',],);
       },
     },),
     it({
