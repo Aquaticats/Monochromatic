@@ -57,12 +57,34 @@ use std::path::Path;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlantedControlsCommandError {
     /// A container limit option was rejected.
-    ContainerLimits(ContainerToolingError),
+    ContainerLimits(
+        /// What:
+        /// `ContainerToolingError` is the shared crate's typed refusal for container limit options;
+        /// its sibling `MutationToolingError` holds image argument refusals instead.
+        /// Why:
+        /// a rejected memory or CPU limit keeps its own container refusal type.
+        ContainerToolingError,
+    ),
     /// An image option or leftover argument was rejected.
-    MutationArguments(MutationToolingError),
+    MutationArguments(
+        /// What:
+        /// `MutationToolingError` is the shared crate's typed refusal for image options and leftover arguments;
+        /// its sibling `ContainerToolingError` holds container limit refusals instead.
+        /// Why:
+        /// a rejected image option or leftover argument keeps its own mutation refusal type.
+        MutationToolingError,
+    ),
     /// An image inspection,
     /// filesystem or context refusal.
-    Evidence(PlantedEvidenceError),
+    Evidence(
+        /// What:
+        /// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
+        /// filesystem and context checks;
+        /// its sibling the two tooling error types cover option parsing instead.
+        /// Why:
+        /// an evidence refusal keeps its own error class name and sentence.
+        PlantedEvidenceError,
+    ),
 }
 
 /// Helpers that read one top-level refusal as its JavaScript fields.

@@ -35,7 +35,8 @@ use std::io::{
 /// ```
 use std::path::Path;
 /// What:
-///  `AtomicBool`, `Ordering` and `Arc` signal the holder to end when stdin closes.
+///  `AtomicBool`,
+///  `Ordering` and `Arc` signal the holder to end when stdin closes.
 /// Why:
 ///  a child with no signal handler ends through its input pipe.
 ///
@@ -206,7 +207,8 @@ fn service_mode(arguments: &[String]) -> ! {
 /// What:
 ///  Answer the service status question from files in the sample home.
 /// Why:
-///  controls set status, stderr or a signal ending and compare the wrapper failure text.
+///  controls set status,
+///  stderr or a signal ending and compare the wrapper failure text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,7 +280,8 @@ fn status_mode() -> ! {
 /// What:
 ///  Answer one wrapped `git` call as the benchmark's captured stand-in.
 /// Why:
-///  the measure controls observe event order, failures and commit timing lines.
+///  the measure controls observe event order,
+///  failures and commit timing lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

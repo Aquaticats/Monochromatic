@@ -55,6 +55,19 @@ use crate::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
 };
+/// What:
+/// imports DEV_TOOLS_LINTER_DIR,
+/// DEV_TOOLS_NODE_DIR,
+/// DEV_TOOLS_PNPM_DIR.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_LINTER_DIR,
+    DEV_TOOLS_NODE_DIR,
+    DEV_TOOLS_PNPM_DIR,
+    dev_tools_log_line_of,
+    dev_tools_marker_lines_of,
+};
 
 /// What:
 ///  `GATE_PREPARATION_ALREADY_LINE` is the line a caller greps for to confirm the gate preparation ran.
@@ -146,6 +159,9 @@ fn indented_download_lines_of(
 /// ```
 fn container_engine_lines() -> Vec<String> {
     let mut lines: Vec<String> = vec![
+        format!("if dev_tools_has podman {RENTED_PODMAN_RELEASE}; then"),
+        String::from("  dev_tools_record_used podman"),
+        String::from("else"),
         String::from("if test ! -x /usr/local/bin/podman; then"),
         format!(
             "  echo \"RENTED-MACHINE: installing the static podman {RENTED_PODMAN_RELEASE}\""
@@ -165,6 +181,7 @@ fn container_engine_lines() -> Vec<String> {
             "  cp --recursive --force {PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/usr/. /usr/"
         ),
         String::from("  rm --force /root/podman-static.tar.gz"),
+        String::from("  dev_tools_record_installed podman"),
         String::from("fi"),
         format!("if test ! -f {SECCOMP_PROFILE}; then"),
         String::from("  mkdir --parents /usr/share/containers"),
@@ -196,6 +213,7 @@ fn container_engine_lines() -> Vec<String> {
             "  cp --force {PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/etc/containers/containers.conf /etc/containers/containers.conf"
         ),
         String::from("fi"),
+        String::from("fi"),
         String::from(
             "podman info --format \"{{.Host.Security.Rootless}}\" > /dev/null",
         ),
@@ -219,7 +237,11 @@ fn node_lines(
     release: &DownloadedRelease,
 ) -> Vec<String> {
     let mut lines: Vec<String> = vec![
-        format!("if test ! -x {RENTED_NODE_PREFIX}/bin/node; then"),
+        format!("if dev_tools_has node {}; then", release.release),
+        String::from("  dev_tools_record_used node"),
+        format!("  rm --recursive --force {RENTED_NODE_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_NODE_DIR} {RENTED_NODE_PREFIX}"),
+        format!("elif test ! -x {RENTED_NODE_PREFIX}/bin/node; then"),
         format!("  echo \"RENTED-MACHINE: installing Node {}\"", release.release),
         format!("  mkdir --parents {RENTED_NODE_PREFIX}"),
     ];
@@ -233,6 +255,7 @@ fn node_lines(
             "  tar --extract --gzip --file /root/node.tar.gz --directory {RENTED_NODE_PREFIX} --strip-components=1"
         ),
         String::from("  rm --force /root/node.tar.gz"),
+        String::from("  dev_tools_record_installed node"),
         String::from("fi"),
         format!(
             "ln --force --symbolic {RENTED_NODE_PREFIX}/bin/node /usr/local/bin/node"
@@ -257,6 +280,11 @@ fn workspace_pnpm_lines(
     release: &DownloadedRelease,
 ) -> Vec<String> {
     let mut lines: Vec<String> = vec![
+        format!("if dev_tools_has pnpm {}; then", release.release),
+        String::from("  dev_tools_record_used pnpm"),
+        format!("  rm --recursive --force {RENTED_PNPM_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_PNPM_DIR} {RENTED_PNPM_PREFIX}"),
+        String::from("else"),
         format!("if test ! -x {RENTED_PNPM_PREFIX}/pnpm; then"),
         format!(
             "  echo \"RENTED-MACHINE: installing pnpm {}\"",
@@ -274,8 +302,10 @@ fn workspace_pnpm_lines(
             "  tar --extract --gzip --file /root/pnpm.tar.gz --directory {RENTED_PNPM_PREFIX}"
         ),
         String::from("  rm --force /root/pnpm.tar.gz"),
+        String::from("  dev_tools_record_installed pnpm"),
         String::from("fi"),
         format!("chmod 0755 {RENTED_PNPM_PREFIX}/pnpm"),
+        String::from("fi"),
         format!("ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm"),
         String::from("pnpm --version --silent"),
         format!(
@@ -299,6 +329,11 @@ fn linter_lines(
     release: &DownloadedRelease,
 ) -> Vec<String> {
     let mut lines: Vec<String> = vec![
+        format!("if dev_tools_has monochromatic-lint {}; then", release.release),
+        String::from("  dev_tools_record_used monochromatic-lint"),
+        format!("  rm --recursive --force {RENTED_LINTER_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_LINTER_DIR} {RENTED_LINTER_PREFIX}"),
+        String::from("else"),
         format!("if test ! -x {RENTED_LINTER_PREFIX}/monochromatic-lint; then"),
         format!(
             "  echo \"RENTED-MACHINE: installing the repository linter {}\"",
@@ -316,8 +351,10 @@ fn linter_lines(
             "  tar --extract --gzip --file /root/monochromatic-lint.tar.gz --directory {RENTED_LINTER_PREFIX} --strip-components=1"
         ),
         String::from("  rm --force /root/monochromatic-lint.tar.gz"),
+        String::from("  dev_tools_record_installed monochromatic-lint"),
         String::from("fi"),
         format!("chmod 0755 {RENTED_LINTER_PREFIX}/monochromatic-lint"),
+        String::from("fi"),
         format!(
             "ln --force --symbolic {RENTED_LINTER_PREFIX}/monochromatic-lint /usr/local/bin/monochromatic-lint"
         ),
@@ -339,14 +376,16 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export DEBIAN_FRONTEND=noninteractive"),
-        format!("mkdir --parents {RENTED_MACHINE_ROOT}"),
     ];
+    lines.extend(dev_tools_marker_lines_of());
+    lines.push(format!("mkdir --parents {RENTED_MACHINE_ROOT}"));
     lines.extend(container_engine_lines());
     lines.extend(node_lines(&pins.node));
     lines.extend(workspace_pnpm_lines(&pins.pnpm));
     lines.extend(pants_lines_of(&pins.pants));
     lines.extend(launcher_lines_of());
     lines.extend(linter_lines(&pins.lint));
+    lines.push(dev_tools_log_line_of("RENTED-MACHINE"));
     lines.push(format!(
         "echo {}",
         serde_json::to_string(GATE_PREPARATION_ALREADY_LINE)

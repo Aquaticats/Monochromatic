@@ -2,8 +2,7 @@
 
 ## Source state
 
-Capture the TypeScript implementation at commit
-`b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
+Capture the TypeScript implementation at commit `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
 The captured modules are listed with digests in `workflow.json`.
 
 The Node version used for capture was `v26.15.1` with built-in TypeScript type stripping.

@@ -26,6 +26,18 @@ use crate::concurrent_report_work_record::{
     POLL_MILLISECONDS,
     RECORD_TIMEOUT_MS,
 };
+/// What:
+///  `BranchMoveWait` is the outcome of waiting for a branch to move,
+///  and `wait_for_branch_move_with` waits for that move with an injected clock.
+///  Its sibling `wait_for_branch_move` in the same module is the same wait with the real clock.
+/// Why:
+///  the kill check below waits until the killed commit moved the branch or its bound ran out,
+///  using the timeout and poll pause this module imports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitForBranchMove } from './work-record-fixture.ts';
+/// ```
 use crate::concurrent_report_work_record_wait::{
     BranchMoveWait,
     wait_for_branch_move_with,
@@ -90,6 +102,18 @@ use crate::concurrent_worker_attempt_launch::StartedAttempt;
 /// victim.kill(): Promise<void>
 /// ```
 use std::future::Future;
+/// What:
+///  `Pin` fixes a value at its address in memory,
+///  so a future holding a borrowed reference can be polled without moving it.
+///  Its sibling `Box` alone moves the value when it is moved,
+///  which a self-referencing future cannot survive.
+/// Why:
+///  the trait method below returns a boxed pinned future so the kill can be awaited through a trait object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS engines move their promises freely; Rust needs Pin for this.
+/// ```
 use std::pin::Pin;
 
 /// Import the duration type for the wait bound.

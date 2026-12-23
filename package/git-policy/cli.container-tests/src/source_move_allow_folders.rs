@@ -1,5 +1,10 @@
 //! What:
-//!  The folders an allow-list line names: module paths, source folders, groups, entries, shelves and text use.
+//!  The folders an allow-list line names:
+//!  module paths,
+//!  source folders,
+//!  groups,
+//!  entries,
+//!  shelves and text use.
 //! Why:
 //!  Allow-list branches ask whether a folder stands inside another,
 //!  which entry a target folder belongs to and whether rewritten text names a folder.
@@ -75,7 +80,8 @@ pub fn source_folders_inside(
     return Ok(names);
 }
 
-/// Every group folder the target tree holds, each as a path under `src/`.
+/// Every group folder the target tree holds,
+/// each as a path under `src/`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,7 +111,8 @@ pub fn group_paths_of(
     return paths;
 }
 
-/// One shelf or library folder path, raised one level when the move takes the level.
+/// One shelf or library folder path,
+/// raised one level when the move takes the level.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,7 +129,8 @@ fn path_of_group_folder(
     return under_source_root_path(source_root, name);
 }
 
-/// The outermost group above one folder, or the folder itself outside every group.
+/// The outermost group above one folder,
+/// or the folder itself outside every group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,7 +155,8 @@ pub fn entry_of(
     }
 }
 
-/// Whether one target folder's moved files use a folder, read from rewritten text.
+/// Whether one target folder's moved files use a folder,
+/// read from rewritten text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,7 +193,9 @@ pub fn target_uses_folder(
     return false;
 }
 
-/// The shelves one move's target folders stand under, each once, in code-unit order.
+/// The shelves one move's target folders stand under,
+/// each once,
+/// in code-unit order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,7 +257,8 @@ pub fn folder_text_names_folder(
     );
 }
 
-/// The target path of one target folder, including `src/`.
+/// The target path of one target folder,
+/// including `src/`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -116,8 +116,7 @@ pub fn check_tree_case(case_name: &str) -> Value {
 /// What:
 ///  Run every committed tree case of one operation.
 /// Why:
-///  A loop over the corpus keeps every captured case covered even when a named
-///  test only points at one of them.
+///  A loop over the corpus keeps every captured case covered even when a named test only points at one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

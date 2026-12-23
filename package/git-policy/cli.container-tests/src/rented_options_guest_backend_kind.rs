@@ -74,6 +74,16 @@ pub enum GuestBackendKind {
     Ovh,
 }
 
+/// What:
+///  `impl GuestBackendKind` turns one backend kind back into the lower-case word `mvm` understands.
+/// Why:
+///  sizing and image refusal sentences quote that word,
+///  so it stands in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function backendWordOf(kind: GuestBackendKind): string
+/// ```
 impl GuestBackendKind {
     /// What:
     ///  `as_str` returns the backend word every `mvm` command and refusal line uses.

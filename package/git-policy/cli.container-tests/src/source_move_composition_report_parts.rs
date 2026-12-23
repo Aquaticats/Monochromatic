@@ -5,6 +5,19 @@
 
 /// Import the plan and report records.
 use crate::source_move_model_records::WritePlan;
+/// What:
+///  The report records both movers fill:
+///  the item list part,
+///  the widened items,
+///  the widened fields and the widening summary.
+///  Their sibling the plan record `WritePlan` holds what was planned before reporting.
+/// Why:
+///  the two report builders return these records for both movers' reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parts: WideningSummary = wideningSummaryOf({ ... });
+/// ```
 use crate::source_move_model_report_records::{
     ReportItemList,
     Widened,
@@ -17,6 +30,16 @@ use crate::source_move_visibility_types::{
     WidenedItem,
     WideningOfMoveAnswer,
 };
+/// What:
+///  `widening_summary_of` reduces the widening answer to its reported line counts.
+///  Its sibling `widening_of_the_move` computes the wider answer itself.
+/// Why:
+///  the report parts are derived from one widening answer without recounting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const summary = wideningSummaryOf(answer);
+/// ```
 use crate::source_move_visibility_widenings_of_move::widening_summary_of;
 /// Import the path widening records.
 use crate::source_move_path_types::{

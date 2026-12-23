@@ -5,8 +5,7 @@
 //!  the guest and host commands each step runs,
 //!  and the refusal and output each outcome produces.
 //! Why:
-//!  This is the Rust port of
-//!  `package/git-policy/cli/e2e/shutdown-unmount-guest.ts`.
+//!  This is the Rust port of `package/git-policy/cli/e2e/shutdown-unmount-guest.ts`.
 //!  Every command uses the shared container-tests guest operations,
 //!  bounds,
 //!  argument builders,
@@ -84,13 +83,11 @@ use git_policy_cli_container_tests::guest_execution_host_command::recipe;
 
 /// Import the shared guest program runner.
 /// What:
-///     `ProgramRunner` is the injectable boundary every command step runs
-///     through,
+///     `ProgramRunner` is the injectable boundary every command step runs through,
 ///     and `SupervisorProgramRunner` is its production implementation.
 /// Why:
 ///     The driver's functions accept any runner,
-///     so tests can replay recorded answers while production uses the
-///     accepted supervisor.
+///     so tests can replay recorded answers while production uses the accepted supervisor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,8 +124,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 ///     `GuestFacts` carries the guest name and log folder,
 ///     and `GuestDriverOptions` adds the step word and keep flag.
 /// Why:
-///     Standalone steps take the smaller facts record while `all` reads the
-///     whole driver options.
+///     Standalone steps take the smaller facts record while `all` reads the whole driver options.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,12 +132,25 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 /// import type { GuestDriverOptions } from '../bin/mvm-guest-options.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     The entry reads the step word,
+///     guest name and log folder from it,
+///     and the whole-run step set holds one for its run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from './mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 
 /// Import the shared path resolution helper.
 /// What:
-///     `resolve_path` makes a path absolute and resolves `.` and `..`
-///     lexically without touching the filesystem.
+///     `resolve_path` makes a path absolute and resolves `.` and `..` lexically without touching the filesystem.
 /// Why:
 ///     The TypeScript default log folder uses `path.resolve`,
 ///     so the Rust default uses the same lexical normalization.
@@ -154,11 +163,9 @@ use git_policy_cli_container_tests::release_smoke_paths::resolve_path;
 
 /// Import the listing bridge built over the shared program runner.
 /// What:
-///     `ProgramRunnerRemoteMachine` presents the driver runner to the shared
-///     machine-listing module.
+///     `ProgramRunnerRemoteMachine` presents the driver runner to the shared machine-listing module.
 /// Why:
-///     The create step asks the same three-answer listing question as the
-///     TypeScript driver.
+///     The create step asks the same three-answer listing question as the TypeScript driver.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,12 +190,10 @@ use crate::guest_check_home::supervisor_runner_from_inherited_environment;
 /// Import the shared listing outcomes and refusal builder.
 /// What:
 ///     `MachineListing` is the three-answer listing result and
-///     `machine_listing` and `refusal_of_a_listing_that_could_not_be_read`
-///     own the listing command,
+///     `machine_listing` and `refusal_of_a_listing_that_could_not_be_read` own the listing command,
 ///     its last lines and its refusal sentence.
 /// Why:
-///     The create step must not create a guest when the listing could not be
-///     read or already names this guest.
+///     The create step must not create a guest when the listing could not be read or already names this guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,8 +209,7 @@ use git_policy_cli_container_tests::remote_machine_listing::{
 /// What:
 ///     `GuestChosen` names the guest and its log folder.
 /// Why:
-///     The whole-run step set passes this smaller record to each lifecycle
-///     step.
+///     The whole-run step set passes this smaller record to each lifecycle step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,8 +219,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// Import the shared guest refusal record.
 /// What:
-///     `GuestScriptRefusal` carries the refusal's TypeScript class name and
-///     exact sentence,
+///     `GuestScriptRefusal` carries the refusal's TypeScript class name and exact sentence,
 ///     and distinguishes `GuestDriverError` from a plain `Error`.
 /// Why:
 ///     Every driver step reports the captured refusal kind and message.
@@ -235,8 +238,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 ///     builds the crate,
 ///     runs the arm and judges the pulled arm log.
 /// Why:
-///     The whole-run work step and the standalone run step call one shared
-///     run body.
+///     The whole-run work step and the standalone run step call one shared run body.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,17 +249,26 @@ use crate::check_guest_shutdown_unmount_run::run;
 /// Import filesystem directory building and its mode option.
 /// What:
 ///     `DirBuilder` makes the log folder recursively,
-///     and `DirBuilderExt::mode` gives every created directory the owner-only
-///     folder mode.
+///     and `DirBuilderExt::mode` gives every created directory the owner-only folder mode.
 /// Why:
-///     The captured driver creates `logs` with mode `700` without relying on
-///     the process umask.
+///     The captured driver creates `logs` with mode `700` without relying on the process umask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// await mkdir(logDir, { recursive: true, mode: 0o700 });
 /// ```
 use std::fs::DirBuilder;
+/// Import the Unix extension trait that states a directory builder's permission bits.
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder.
+/// Why:
+///     The driver's log folder builder calls `builder.mode(FOLDER_MODE)`,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(logDir, { recursive: true, mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
 
 /// Import owned and borrowed filesystem path types.
@@ -314,8 +325,7 @@ const RUN_LABEL: &str = "git-policy shutdown-unmount guest";
 /// What:
 ///  The five step words this driver knows.
 /// Why:
-///  A typed enum keeps the dispatch exhaustive and one refusal sentence lists
-///  every accepted word in order.
+///  A typed enum keeps the dispatch exhaustive and one refusal sentence lists every accepted word in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -323,10 +333,18 @@ const RUN_LABEL: &str = "git-policy shutdown-unmount guest";
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum DriverStep {
+    /// Create the guest through the shared recipe.
     Create,
+    /// Prepare OpenZFS for the guest through the shared recipe.
     Prepare,
+    /// Push the snapshot and run the guest arm script.
     Run,
+    /// Destroy the guest through the shared recipe,
+    /// or print the kept line.
     Destroy,
+    /// Create,
+    /// prepare,
+    /// run and destroy in order through the shared lifecycle.
     All,
 }
 
@@ -357,8 +375,7 @@ fn parse_step(step: &str) -> Result<DriverStep, GuestScriptRefusal> {
 /// What:
 ///  The resolved default log folder beside this package's build folder.
 /// Why:
-///  A run naming no `--log-dir` writes to the same folder the TypeScript
-///  driver resolves,
+///  A run naming no `--log-dir` writes to the same folder the TypeScript driver resolves,
 ///  normalized lexically without touching the filesystem.
 ///
 /// In TS you'd write (pseudocode):
@@ -401,8 +418,7 @@ fn create_log_directory(log_directory: &str) -> Result<(), GuestScriptRefusal> {
 ///  Create the guest after refusing a name the listing already holds or cannot be read.
 /// Why:
 ///  A listing that failed is not an absent guest,
-///  so the create step creates nothing in that case and says the same call is
-///  safe to run again.
+///  so the create step creates nothing in that case and says the same call is safe to run again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -466,8 +482,7 @@ pub fn prepare<Runner: ProgramRunner>(
 /// What:
 ///  Destroy the guest a run created.
 /// Why:
-///  The recipe owns guest destruction and its failure names the step and
-///  status,
+///  The recipe owns guest destruction and its failure names the step and status,
 ///  including when it is reported beside the work step's own refusal.
 ///
 /// In TS you'd write (pseudocode):
@@ -487,8 +502,7 @@ pub fn destroy<Runner: ProgramRunner>(
 /// What:
 ///  The four steps of one whole run over the driver runner and package folder.
 /// Why:
-///  The shared lifecycle runs this step set in order and destroys after a
-///  refused preparation or work step.
+///  The shared lifecycle runs this step set in order and destroys after a refused preparation or work step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -518,8 +532,7 @@ struct AllSteps<'runner, Runner: ProgramRunner> {
     /// What:
     ///  The package folder the snapshot push copies from.
     /// Why:
-    ///  A test can hand a disposable package-shaped tree without touching the
-    ///  checkout's sources.
+    ///  A test can hand a disposable package-shaped tree without touching the checkout's sources.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -528,6 +541,19 @@ struct AllSteps<'runner, Runner: ProgramRunner> {
     package_root: &'runner Path,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> GuestRunStepSet for AllSteps<'_, Runner>` supplies the four steps the whole-run
+///     lifecycle calls:
+///     create,
+///     prepare and destroy through the driver's recipe helper,
+///     and `work` running the snapshot push and the arm script.
+/// Why:
+///     The `all` step delegates to that lifecycle so the guest is destroyed even after a refused preparation or arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work, destroy };
+/// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for AllSteps<'_, Runner> {
     /// Run the create step from the shared lifecycle.
     ///
@@ -650,8 +676,7 @@ pub fn all<Runner: ProgramRunner, Reporter: GuestRunReporter>(
 ///  backend resolution,
 ///  step validation,
 ///  log-folder creation,
-///  child-environment binding and
-///  dispatch.
+///  child-environment binding and dispatch.
 ///  The reporter parameter keeps tests from printing into a shared process's streams.
 ///
 /// In TS you'd write (pseudocode):

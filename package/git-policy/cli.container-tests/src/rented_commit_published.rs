@@ -19,6 +19,19 @@ use crate::rented_commit_address::is_full_commit_hash_of;
 use crate::rented_commit_error::RentedMachineError;
 /// Import the Git query seam and its outcome record.
 use crate::rented_commit_git_query::GitQueries;
+/// Import the record one Git query answers with,
+/// its exit status and its printed standard output.
+/// What:
+///     `GitQueryOutcome` is what a `GitQueries` implementation hands back for one command.
+///     Its sibling a bare `String` would lose the status that separates a failed query from an empty answer.
+/// Why:
+///     every read here decides on the status first,
+///     because a nonzero `ls-remote` is an unanswered remote and not an empty ref list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitQueryOutcome = { status: number; stdout: string };
+/// ```
 use crate::rented_commit_git_query::GitQueryOutcome;
 /// Import the ordered set that keeps one copy of each remote-listed sha.
 /// What:

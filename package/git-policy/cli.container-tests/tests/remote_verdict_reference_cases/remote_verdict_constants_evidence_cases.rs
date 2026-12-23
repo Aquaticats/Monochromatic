@@ -142,7 +142,8 @@ fn replay_evidence(input: &Value, expected: &Value) {
     assert_eq!(actual, strings(&expected["value"]));
 }
 
-/// Replay one constants or evidence case, answering whether it was handled.
+/// Replay one constants or evidence case,
+/// answering whether it was handled.
 pub fn replay(
     group: &str,
     operation: &str,

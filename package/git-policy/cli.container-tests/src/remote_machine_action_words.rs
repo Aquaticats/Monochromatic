@@ -1,18 +1,28 @@
 //! Action words,
 //! fail modes and shell word lines for rented machine actions.
 
+/// Import the shell quoting helper that turns each action's words into one safe shell line.
 use crate::guest_script_script_text::shell_quote;
+/// Import the folder name where a rented machine keeps its sidecar files.
 use crate::remote_machine_layout::RENTED_SIDECAR_DIR;
 
 /// The actions a round runs on a rented machine.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RentedAction {
+    /// The wrapper's check action,
+    /// the first gate step.
     Check,
+    /// The Clippy lint action,
+    /// run under the locked toolchain.
     Clippy,
+    /// The test action running the nextest suites.
     Test,
+    /// The test action limited to one already built test binary.
     TestBinary,
 }
 
+/// Reads and prints an action's command-line word,
+/// parses a word back and lists its shell words.
 impl RentedAction {
     /// The action's word on the command line and in log names.
     pub fn as_str(self) -> &'static str {

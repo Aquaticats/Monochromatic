@@ -4,8 +4,7 @@
 //! Why:
 //!  A container's scope exists only while the container does,
 //!  and it gives its files up one at a time as it goes,
-//!  so a reading that lost a part of its predecessor is refused and
-//!  the last whole reading is what a gate reports.
+//!  so a reading that lost a part of its predecessor is refused and the last whole reading is what a gate reports.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

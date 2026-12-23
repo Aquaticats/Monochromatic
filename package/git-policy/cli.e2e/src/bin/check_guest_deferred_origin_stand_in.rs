@@ -1,13 +1,11 @@
 //! What:
-//!  An inert native stand-in program for the deferred-origin guest driver's
-//!  command-line tests.
+//!  An inert native stand-in program for the deferred-origin guest driver's command-line tests.
 //! Why:
 //!  The TypeScript capture used Node stand-in programs named `node`,
 //!  `mvm` and `tar`.
 //!  Native stand-ins in one fixed PATH replay the same scripted answers
 //!  and record the same calls,
-//!  so the Rust tests need no Node or shell fixture
-//!  program.
+//!  so the Rust tests need no Node or shell fixture program.
 //!  The stand-in starts no guest,
 //!  service or network action.
 //!
@@ -21,8 +19,7 @@
 /// calls and counters.
 /// What:
 ///     `Deserialize` reads the case config,
-/// `Serialize` writes one recorded
-///     call,
+/// `Serialize` writes one recorded call,
 /// and `BTreeMap` orders the per-program queues and counters (sibling
 ///     `HashMap` is unordered and `Vec` would need linear search).
 /// Why:
@@ -36,6 +33,18 @@ use serde::{
     Deserialize,
     Serialize,
 };
+/// Import the sorted map that keeps the stand-in's state in a fixed order.
+///
+/// What:
+///     `BTreeMap` is a sorted map of owned keys to values;
+///     its sibling `HashMap` keeps no order and would make a written JSON file unstable.
+/// Why:
+///     the stand-in reads and writes its state map in a fixed key order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const state = new Map<string, string>();
+/// ```
 use std::collections::BTreeMap;
 
 /// Import the filesystem and write calls the stand-in uses.
@@ -45,8 +54,7 @@ use std::collections::BTreeMap;
 /// and `write` stores counters
 ///     (sibling `File::create` uses default mode).
 /// Why:
-///     Calls must accumulate in order and the pulled log's mode must not depend
-///     on the test process's umask.
+///     Calls must accumulate in order and the pulled log's mode must not depend on the test process's umask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,14 +65,49 @@ use std::fs::{
     read_to_string,
     write,
 };
+/// Import the `Write` trait that gives a file handle its writing methods.
+///
+/// What:
+///     `Write` is the trait with the writing methods of a byte sink;
+///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
+/// Why:
+///     each recorded call is written to the call log as one whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(callsPath, `${line}\n`);
+/// ```
 use std::io::Write;
+/// Import the trait that sets a file's mode when opening it.
+///
+/// What:
+///     `OpenOptionsExt` adds `mode` to the open options on Unix;
+///     its sibling `set_permissions` would set the mode only after the file exists.
+/// Why:
+///     a pulled file the stand-in writes gets its stated mode at creation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(file, text, { mode: 0o644 });
+/// ```
 use std::os::unix::fs::OpenOptionsExt;
+/// Import the borrowed filesystem path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     its sibling a `&str` would keep the platform separator in the path text.
+/// Why:
+///     the stand-in reads its state and log paths as paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readonly paths
+/// ```
 use std::path::Path;
 
 /// Import `ExitCode` for the scripted status the stand-in answers with.
 /// What:
-///     `ExitCode` returns the status after output flushes (sibling
-///     `process::exit` skips destructors).
+///     `ExitCode` returns the status after output flushes (sibling `process::exit` skips destructors).
 /// Why:
 ///     The driver reads the command's exit status from the child process.
 ///

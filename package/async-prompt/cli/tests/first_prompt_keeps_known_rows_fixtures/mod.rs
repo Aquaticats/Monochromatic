@@ -30,7 +30,8 @@ use std::time::Duration;
 /// What:
 /// `ELLIPSIS` is the `…` character the layout puts on the last row when it cuts rows.
 /// Why:
-/// The first prompt must show every known row, so neither its segment row nor its character row may carry the cut mark.
+/// The first prompt must show every known row,
+/// so neither its segment row nor its character row may carry the cut mark.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,7 +57,9 @@ use crate::screen_reading_fixtures::{
 
 /// What:
 /// The text every first-prompt test types onto the prompt line.
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// The owner's report typed `ls` after the missing prompt row,
 /// so the same text shows whether it lands on the character row.
@@ -69,7 +72,11 @@ const TYPED_TEXT: &str = "ls";
 
 /// What:
 /// The prompt character both bash and PowerShell draw at the start of their typing row.
-/// `char` is one Unicode character (siblings: `u8`, one byte; `&str`, borrowed text).
+/// `char` is one Unicode character (siblings:
+/// `u8`,
+/// one byte;
+/// `&str`,
+/// borrowed text).
 /// Why:
 /// Finding this character beside the shell marker finds the row where typing belongs.
 ///
@@ -81,7 +88,9 @@ const PROMPT_CHARACTER: char = '❯';
 
 /// What:
 /// Returns the index of the prompt row whose row above holds `folder_name` and which shows the shell marker and prompt character.
-/// `snapshot` is borrowed; `prompt_marker` and `folder_name` are borrowed text; `Option<usize>` is the row index or nothing.
+/// `snapshot` is borrowed;
+/// `prompt_marker` and `folder_name` are borrowed text;
+/// `Option<usize>` is the row index or nothing.
 /// Why:
 /// An older prompt in another folder can stay on the screen after `cd`,
 /// so tests find the character row by the folder shown directly above it.
@@ -137,8 +146,10 @@ fn prompt_row_in_folder(
 
 /// What:
 /// Types the first-prompt test text and waits until it lands on a character row directly under the folder row.
-/// `session` is borrowed mutably; `prompt_marker` and `folder_name` are borrowed;
-/// `wait_limit` is copied; the returned snapshot owns the matching screen rows and cursor.
+/// `session` is borrowed mutably;
+/// `prompt_marker` and `folder_name` are borrowed;
+/// `wait_limit` is copied;
+/// the returned snapshot owns the matching screen rows and cursor.
 /// Why:
 /// The owner's case had no character row and typing followed the cut first row;
 /// this wait fails with that screen when the first prompt does not keep every known row.

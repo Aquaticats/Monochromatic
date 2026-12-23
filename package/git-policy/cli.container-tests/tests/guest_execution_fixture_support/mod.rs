@@ -253,7 +253,8 @@ pub fn normalize(
     return replace_text(&with_case, repo_root.to_string_lossy().as_ref(), "<repo>");
 }
 
-/// Create one disposable case folder with its log, bin and stand-in folders.
+/// Create one disposable case folder with its log,
+/// bin and stand-in folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

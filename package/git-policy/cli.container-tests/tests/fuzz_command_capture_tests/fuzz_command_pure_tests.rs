@@ -5,8 +5,7 @@
 //!  vendored configuration,
 //!  capture bounds and the verified nextest cache seam.
 //! Why:
-//!  These guards have no container side effects and are checked directly
-//!  beside the captured end-to-end cases.
+//!  These guards have no container side effects and are checked directly beside the captured end-to-end cases.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

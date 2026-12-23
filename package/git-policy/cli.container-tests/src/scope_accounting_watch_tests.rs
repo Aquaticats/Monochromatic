@@ -8,7 +8,8 @@ use crate::scope_accounting_cgroup_reader::{
 };
 /// Import the FIFO creation call for the held-read fixture.
 /// What:
-///     `mkfifoat`, `Mode` and `CWD` make a named pipe at one fixture path;
+///     `mkfifoat`,
+/// `Mode` and `CWD` make a named pipe at one fixture path;
 ///     their sibling `std::fs` calls make regular files only.
 /// Why:
 ///     the held read blocks on a pipe until the test releases it.

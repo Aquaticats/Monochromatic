@@ -55,7 +55,7 @@ pub struct FilesOfEachFolder {
     pub below: BTreeMap<String, Vec<SourceFile>>,
 }
 
-// Sort one folder's files by the path each stands at.
+/// Sort one folder's files by the path each stands at.
 fn sort_by_path(files: &mut [SourceFile]) {
     files.sort_by(|left, right| return left.path.cmp(&right.path));
     return;
@@ -64,8 +64,7 @@ fn sort_by_path(files: &mut [SourceFile]) {
 /// What:
 ///  Build each source folder's files from one walked tree.
 /// Why:
-///  One walk answers both the mover's own folder lists and the sidecar subject
-///  lookups,
+///  One walk answers both the mover's own folder lists and the sidecar subject lookups,
 ///  with each file's module,
 ///  text,
 ///  sidecar fact,

@@ -70,7 +70,9 @@ use git_policy_cli_e2e::concurrent_repository_model::path_text;
 
 /// Import production real-Git execution and configuration helpers.
 /// What:
-///     `RealGitTarget`, `configure`, `git_arguments` and `real_git` are the behavior under test.
+///     `RealGitTarget`,
+/// `configure`,
+/// `git_arguments` and `real_git` are the behavior under test.
 /// Why:
 ///     The captured cases exercise these exact public functions.
 ///

@@ -24,10 +24,11 @@ use std::fmt;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiftedCrateNamesError {
-    // The refusal sentence.
+    /// The refusal sentence.
     message: String,
 }
 
+/// The constructor that builds one refusal from its sentence.
 impl LiftedCrateNamesError {
     /// What:
     ///  Build one refusal from its sentence.
@@ -71,6 +72,7 @@ impl LiftedCrateNamesError {
     }
 }
 
+/// Prints the stored refusal sentence.
 impl fmt::Display for LiftedCrateNamesError {
     /// What:
     ///  Write the stored sentence.
@@ -84,4 +86,6 @@ impl fmt::Display for LiftedCrateNamesError {
     }
 }
 
+/// Marks the refusal as a standard error,
+/// so callers can propagate it with `?`.
 impl std::error::Error for LiftedCrateNamesError {}

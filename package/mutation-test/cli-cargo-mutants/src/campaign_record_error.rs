@@ -74,7 +74,7 @@ pub enum CampaignRecordError {
     /// ```ts
     /// throw new CargoMutantsToolingError(message);
     /// ```
-    Tooling(String),
+    Tooling(/** The exact sentence the tooling explains without a stack trace. */ String),
     /// What:
     ///  `JsonSyntax(String)` is a malformed or torn JSON document.
     ///       `String` owns the parser diagnostic because fixtures normalize its text but keep its class name.
@@ -85,7 +85,7 @@ pub enum CampaignRecordError {
     /// ```ts
     /// JSON.parse(tornText); // throws SyntaxError
     /// ```
-    JsonSyntax(String),
+    JsonSyntax(/** The parser diagnostic of the malformed or torn document. */ String),
     /// What:
     ///  `Io(io::Error)` is a failed filesystem operation on a record or report path.
     ///       `io::Error` owns the operating-system detail and can name the failing path through its source.
@@ -97,7 +97,7 @@ pub enum CampaignRecordError {
     /// ```ts
     /// await readFile(path, 'utf8'); // rejects with Error having code ENOENT
     /// ```
-    Io(io::Error),
+    Io(/** The operating-system failure with its Node code detail. */ io::Error),
 }
 
 /// What:

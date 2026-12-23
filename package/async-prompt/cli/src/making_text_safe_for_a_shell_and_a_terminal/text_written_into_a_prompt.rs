@@ -43,18 +43,24 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::style_sequence_in_prompt
 
 /// What:
 /// The two control bytes GNU Readline treats as the start and end of non-printing prompt text.
-/// `char` is one Unicode scalar value (sibling: `u8`, one byte);
+/// `char` is one Unicode scalar value (sibling:
+/// `u8`,
+/// one byte);
 /// `char` is used because it is appended with `String::push`.
 /// Why:
 /// Bash reads the prompt variable's bytes through Readline,
 /// and Readline's own documentation names these two markers.
-/// In GNU Readline's manual, function `rl_set_prompt` (the section on `rl_expand_prompt` and the prompt),
+/// In GNU Readline's manual,
+/// function `rl_set_prompt` (the section on `rl_expand_prompt` and the prompt),
 /// applications bracket sequences that take no screen space with
 /// `RL_PROMPT_START_IGNORE` and `RL_PROMPT_END_IGNORE`,
-/// "declared in readline.h as '\001' and '\002', respectively",
+/// "declared in readline.h as '\001' and '\002',
+/// respectively",
 /// and warn that without them redisplay produces screen contents that do not match the line buffer
-/// (`/usr/share/doc/readline/readline.html`, lines 3594 to 3607;
-/// `/usr/include/readline/readline.h`, lines 908 and 909).
+/// (`/usr/share/doc/readline/readline.html`,
+/// lines 3594 to 3607;
+/// `/usr/include/readline/readline.h`,
+/// lines 908 and 909).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,13 +83,18 @@ const READLINE_END_IGNORE: char = '\u{2}';
 
 /// What:
 /// Zsh's `%{` opener for a literal escape sequence that takes no cursor columns.
-/// `&str` is a borrowed fixed text slice (sibling: `String`, owned and growable).
+/// `&str` is a borrowed fixed text slice (sibling:
+/// `String`,
+/// owned and growable).
 /// Why:
 /// Zsh's `PROMPT` counts `%{...%}` as zero width;
-/// `zshmisc(1)`, section `Prompt Expansion`, `%{...%}` says:
+/// `zshmisc(1)`,
+/// section `Prompt Expansion`,
+/// `%{...%}` says:
 /// "Include a string as a literal escape sequence.
 /// The string within the braces should not change the cursor position."
-/// (read from `/usr/share/man/man1/zshmisc.1.gz`, lines 2622 to 2625 of its rendered form).
+/// (read from `/usr/share/man/man1/zshmisc.1.gz`,
+/// lines 2622 to 2625 of its rendered form).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,13 +161,19 @@ const ZSH_STYLE_END: &str = "%}";
 /// Zsh doubles `%` because `PROMPT` reads `%` escapes,
 /// and our text is never subject to `PROMPT_SUBST`.
 /// Fish's prompt layout counts a sequence beginning with ESC as width 0:
-/// fish-shell 4.9.3 `src/screen.rs`, lines 1706 to 1715 in `measure_run_from`,
-/// says "This is the start of an escape code; we assume it has width 0",
+/// fish-shell 4.9.3 `src/screen.rs`,
+/// lines 1706 to 1715 in `measure_run_from`,
+/// says "This is the start of an escape code;
+/// we assume it has width 0",
 /// and `escape_code_length` recognizes CSI sequences ending in `m` (lines 1543 to 1557),
 /// so fish needs no marker around styles.
 /// PowerShell's PSReadLine counts a CSI sequence ending in `m` as zero width:
-/// PSReadLine v2.4.5 `PSReadLine/Render.Helper.cs`, lines 49 to 72, `LengthInBufferCells`,
-/// skips `0x1b` `[` through the next `m`, and `PSReadLine/Render.cs`, lines 42 to 64,
+/// PSReadLine v2.4.5 `PSReadLine/Render.Helper.cs`,
+/// lines 49 to 72,
+/// `LengthInBufferCells`,
+/// skips `0x1b` `[` through the next `m`,
+/// and `PSReadLine/Render.cs`,
+/// lines 42 to 64,
 /// repeats that skip for physical line counting;
 /// so PowerShell needs no marker either.
 ///

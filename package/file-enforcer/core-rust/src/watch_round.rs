@@ -77,7 +77,8 @@ use std::path::{
 };
 /// Imports `Mutex` from `std::sync`.
 /// What:
-///     `Mutex` is a lock around a value (TS has no equivalent: threads share memory).
+///     `Mutex` is a lock around a value (TS has no equivalent:
+/// threads share memory).
 /// Why:
 ///     The watch's cache is shared with client requests while the watch is attached,
 /// so both sides lock it after the run lock.

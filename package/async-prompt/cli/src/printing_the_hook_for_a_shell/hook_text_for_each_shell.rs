@@ -11,7 +11,9 @@
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
 /// The `init` command parses its shell word into this enum,
 /// and this file chooses the matching hook from it.

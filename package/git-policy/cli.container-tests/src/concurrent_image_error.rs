@@ -55,6 +55,19 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::Car
 /// // NativeVerificationError | NodeJS.ErrnoException
 /// ```
 use crate::gate_checks_error::NativeVerificationError;
+/// Import the test base error that carries both verification and filesystem refusals.
+///
+/// What:
+///     `TestBaseError` keeps a `NativeVerificationError` refusal apart from an operating-system error;
+///     its sibling a single string would lose the recorded class name.
+/// Why:
+///     the derived base image handle answers this error for its pull,
+///     build and read failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // NativeVerificationError | NodeJS.ErrnoException
+/// ```
 use crate::gate_checks_test_base_layers::TestBaseError;
 
 /// Import the snapshot module's refusal type.

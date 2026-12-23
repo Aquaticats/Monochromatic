@@ -1,8 +1,7 @@
 //! What:
 //!  Disposable repository and normalization helpers for the workload fixture controls.
 //! Why:
-//!  The tests build one concrete scenario repository under a temporary root and compare
-//!  normalized options,
+//!  The tests build one concrete scenario repository under a temporary root and compare normalized options,
 //!  ledger snapshots,
 //!  files and invocations against the committed TypeScript oracle.
 //!
@@ -69,8 +68,7 @@ const FIXTURE_TEXT: &str =
 use crate::commit_helper_hook_program::HookEvent;
 /// Import the trace and seeded random types.
 /// What:
-///     `CommitShapeTrace` fills the context trace field and
-///     `SeededRandom` replays the captured workload generator.
+///     `CommitShapeTrace` fills the context trace field and `SeededRandom` replays the captured workload generator.
 /// Why:
 ///     Both scenarios ignore the trace but the context requires one value.
 ///
@@ -155,10 +153,20 @@ use crate::concurrent_worker_test_support::{
     normalize_auxiliary,
     path_text,
 };
+/// What:
+///     `RepositoryOverrides` carries only the non-default repository options,
+/// and `repository_options` fills every other field with the shared defaults.
+/// Why:
+///     the test fixture builds its repository from these overrides plus the defaults.
 use crate::scenario_worker_plans::{
     RepositoryOverrides,
     repository_options,
 };
+/// What:
+///     `SeededRandom` forks per label and draws deterministic values,
+/// and `derive_seed_from_number` mixes a numeric seed and label into one root seed.
+/// Why:
+///     the test fixture replays each captured workload from its printed numeric seed.
 use crate::seeded_random::{
     SeededRandom,
     derive_seed_from_number,
@@ -167,8 +175,7 @@ use crate::seeded_random::{
 /// filesystem and paths.
 /// What:
 ///     `BTreeMap` is the sorted environment map,
-///     `fs` creates fixture folders and reads worktree files and
-///     `PathBuf` owns repository paths.
+///     `fs` creates fixture folders and reads worktree files and `PathBuf` owns repository paths.
 /// Why:
 ///     Repository setup and file checks use the disposable root.
 ///
@@ -177,7 +184,18 @@ use crate::seeded_random::{
 /// import { mkdirSync, readFileSync } from 'node:fs';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///     `fs` gives plain functions to create fixture folders and read worktree files;
+///     its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+///     the fixture creates its disposable directories and reads files back to compare.
 use std::fs;
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` an owned growable one;
+///     their sibling `String` would lose platform separator handling.
+/// Why:
+///     the fixture joins,
+///     creates and compares paths under its disposable root.
 use std::path::{
     Path,
     PathBuf,

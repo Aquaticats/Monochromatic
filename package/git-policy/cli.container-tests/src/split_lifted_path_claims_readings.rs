@@ -9,8 +9,7 @@
 //!  9,
 //!  10 and 11 read one typed record per library,
 //!  and a manifest standing while a file remains in the crate is not a lift.
-//!  Captured from
-//!  `the-crate-split-rounds-left-whether-a-library-has-left-the-library-readings.ts`.
+//!  Captured from `the-crate-split-rounds-left-whether-a-library-has-left-the-library-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,6 +21,19 @@ use crate::split_file_placement::{
     PlacementsInput,
     placements_in,
 };
+/// Import the builders of the placement data and its tree facts.
+///
+/// What:
+///     `placement_data_of` reads the plan's data from the crate's sources,
+///     and `placement_tree_of` builds the tree facts the placement rules need;
+///     their sibling a hand-built record would drift from the readers the mover uses.
+/// Why:
+///     a lifted library's owed paths are read from the same data the mover places with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { placementDataOf, placementTreeOf } from './split-placement-tree.ts';
+/// ```
 use crate::split_placement_tree::{
     placement_data_of,
     placement_tree_of,
@@ -38,6 +50,18 @@ use crate::split_placement_inputs::{
 };
 /// Import the source reader and tree namer.
 use crate::split_placement_inputs::read_text;
+/// Import the reader of the crate's source root folder.
+///
+/// What:
+///     `source_root_of` returns the folder under `src` the crate's sources stand in;
+///     its sibling `CrateSources` keeps the files without naming the root.
+/// Why:
+///     the tree facts name their source root beside the files they hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sourceRootOf } from './split-placement-inputs.ts';
+/// ```
 use crate::split_placement_inputs::source_root_of;
 /// Import the lifted package contents readers.
 use crate::split_package_contents::{
@@ -74,15 +98,73 @@ use crate::split_lifted_path_claims_conversions::{
     tree_sources_from_inputs,
     tree_sources_from_lifted,
 };
+/// Import the refusal this reading answers with.
+///
+/// What:
+///     `LiftPathClaimsError` is the typed refusal of the lifted path readings,
+///     carrying the tree,
+///     input or placement refusal it came from;
+///     its sibling a bare `String` would lose the JavaScript error class name fixtures compare.
+/// Why:
+///     each lifted path reading answers this one refusal type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LiftPathClaimsError } from './split-lifted-path-claims-error.ts';
+/// ```
 use crate::split_lifted_path_claims_error::LiftPathClaimsError;
+/// Import the reader of the paths one lifted library owes.
+///
+/// What:
+///     `PathsALiftOwesInput` is the borrowed inputs of one library's owed paths,
+///     and `paths_the_placing_gives_a_library` answers the paths the placing gives it
+///     and the ones no file stands at;
+///     their sibling a fresh walk per file would read the tree again for each.
+/// Why:
+///     the reading prints which of a library's owed paths still stand in the program crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathsThePlacingGivesALibrary, type PathsALiftOwesInput } from './split-lifted-path-claims-owed.ts';
+/// ```
 use crate::split_lifted_path_claims_owed::{
     PathsALiftOwesInput,
     paths_the_placing_gives_a_library,
 };
+/// Import the sentence writer for a library's missing files.
+///
+/// What:
+///     `unplaced_files_sentence_of` answers the sentence a library's line owes for missing files,
+///     and `UnplacedFilesSentenceInput` is its input record;
+///     their sibling a sentence built inline would repeat the shelf checks.
+/// Why:
+///     an unreadable shelf comes first,
+///     then a shelf holding none of the owed paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unplacedFilesSentenceOf, type UnplacedFilesSentenceInput } from './split-lifted-path-claims-shapes.ts';
+/// ```
 use crate::split_lifted_path_claims_shapes::{
     UnplacedFilesSentenceInput,
     unplaced_files_sentence_of,
 };
+/// Import the record shapes of the lifted path readings.
+///
+/// What:
+///     `CrateUnderOf` maps each source file to its path under its crate's `src`,
+///     `DeclaredFilesByFile` maps each declaring file to the files it declares,
+///     `GivenFile` is one file the placing gives a library with its row or rule,
+///     `LiftedLibraryReading` is one library's lift as the tree facts answer it,
+///     and `NamedRow` is a plan row naming a library;
+///     their sibling loose maps would let the readers drift apart.
+/// Why:
+///     the readers hand these records between each other and print them as one answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CrateUnderOf, DeclaredFilesByFile, GivenFile, LiftedLibraryReading, NamedRow } from './split-lifted-path-claims-types.ts';
+/// ```
 use crate::split_lifted_path_claims_types::{
     CrateUnderOf,
     DeclaredFilesByFile,

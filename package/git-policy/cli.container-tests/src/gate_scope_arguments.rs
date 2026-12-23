@@ -1,4 +1,5 @@
-//! Gate command option names, deadlines and caps read from a parsed command line.
+//! Gate command option names,
+//! deadlines and caps read from a parsed command line.
 //!
 //! What:
 //!  Holds the six cap option spellings,
@@ -56,7 +57,8 @@ use crate::gate_verdict_constants::MILLISECONDS_PER_SECOND;
 /// Import the gate caps record and validators.
 ///
 /// What:
-///     `GateCaps`, `checked_gate_caps` and `default_gate_caps` build and validate the launch caps.
+///     `GateCaps`,
+///     `checked_gate_caps` and `default_gate_caps` build and validate the launch caps.
 /// Why:
 ///     option overrides become one checked cap record.
 ///
@@ -148,7 +150,8 @@ pub const CONTAINER_PIDS_LIMIT_OPTION: &str = "--container-pids-limit";
 /// ```
 pub const CONTAINER_MEMORY_OPTION: &str = "--container-memory";
 
-/// Every option that overrides a gate's caps, in the order refusals list them.
+/// Every option that overrides a gate's caps,
+/// in the order refusals list them.
 ///
 /// What:
 ///     `GATE_CAPS_OPTION_NAMES` holds the six cap flags in captured order.
@@ -173,7 +176,8 @@ pub const GATE_CAPS_OPTION_NAMES: [&str; 6] = [
 /// What:
 ///     `LARGEST_TIMER_MILLISECONDS` is 2147483647.
 /// Why:
-///     a larger timeout is cut to one millisecond, so the option must refuse it.
+///     a larger timeout is cut to one millisecond,
+///     so the option must refuse it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,7 +185,9 @@ pub const GATE_CAPS_OPTION_NAMES: [&str; 6] = [
 /// ```
 const LARGEST_TIMER_MILLISECONDS: u64 = 2_147_483_647;
 
-/// Read a deadline option, in seconds, as the milliseconds a step is stopped after.
+/// Read a deadline option,
+/// in seconds,
+/// as the milliseconds a step is stopped after.
 ///
 /// What:
 ///     reads the whole-number seconds option,
@@ -215,7 +221,8 @@ pub fn deadline_milliseconds_option(
     return Ok(seconds * MILLISECONDS_PER_SECOND);
 }
 
-/// Read the caps one gate is started with, every one overridable.
+/// Read the caps one gate is started with,
+/// every one overridable.
 ///
 /// What:
 ///     reads each cap option with its recorded default,

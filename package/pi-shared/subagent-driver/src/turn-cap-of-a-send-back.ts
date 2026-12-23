@@ -24,7 +24,11 @@ import {
   fieldsOf,
   isRecord,
 } from './read-pi-fields.ts';
-import { TURN_CAP_MARGIN, } from './turn-cap-of-finished-runs.ts';
+import {
+  SEND_BACK_TURN_CAP_FALLBACK,
+  TURN_CAP_WINDOW_DAYS,
+  turnCapSizedAbove,
+} from './run-settings-of-one-run.ts';
 
 /**
  The code the operating system gives a path that is not there.
@@ -70,15 +74,10 @@ const MILLISECONDS_PER_DAY = SECONDS_PER_MINUTE
   * HOURS_PER_DAY
   * MILLISECONDS_PER_SECOND;
 
-/**
- The days of finished runs a send-back reads its turn cap from.
- */
-export const TURN_CAP_WINDOW_DAYS = 7;
-
-/**
- The cap a send-back gives a run when no finished run in the window names a length, as `send-back.py` did.
- */
-export const SEND_BACK_TURN_CAP_FALLBACK = 400;
+export {
+  SEND_BACK_TURN_CAP_FALLBACK,
+  TURN_CAP_WINDOW_DAYS,
+} from './run-settings-of-one-run.ts';
 
 /**
  What one finished run says about the turns work of its length took.
@@ -326,5 +325,5 @@ export async function turnCapOfASendBack({
       },
       0,
     );
-  return Math.ceil(longest * TURN_CAP_MARGIN,);
+  return turnCapSizedAbove({ longestTurns: longest, },);
 }

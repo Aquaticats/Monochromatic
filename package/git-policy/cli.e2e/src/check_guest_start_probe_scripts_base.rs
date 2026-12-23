@@ -2,9 +2,29 @@
 //! the shared probe script header and the fixture arms' scripts.
 //! Why:
 //! every arm begins with the same exported shell state,
-//! and the red and
-//! probe-dataset arms create the fixture the others read.
+//! and the red and probe-dataset arms create the fixture the others read.
 
+/// What:
+///  These constants are the guest fixture's fixed names and paths:
+///  `ACCOUNT` the managed account the configuration pins,
+///  `CHECKOUT` the checkout path it pins,
+///  `CONFIGURATION` the wrapper configuration file,
+///  `HANDLER` and `RAISED_DEADLINE_HANDLER` the two installed handler word lists,
+///  `OPEN_ZFS_PATH` and `OPEN_ZFS_PREFIX` the guest OpenZFS userspace,
+///  `POOL` and `POOL_IMAGE` and `POOL_IMAGE_SIZE` the file-backed pool,
+///  `PROBE_DATASET` and `PROBE_ENCRYPTED` the two fixture datasets,
+///  `PROBE_KEY_FILE` the encrypted dataset's passphrase file,
+///  `RECORD` the result file the probe writes,
+///  and `RECORD_LINE_ASSERTION` the shell lines the M1 controls share.
+///  Their sibling `GREEN_MARKERS` in the same module lists what a green log must hold.
+/// Why:
+///  the shared header below writes every one of these into the script as a shell variable,
+///  and the red and probe-dataset arms build paths from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ACCOUNT, CHECKOUT, CONFIGURATION, HANDLER, OPEN_ZFS_PATH, OPEN_ZFS_PREFIX, POOL, POOL_IMAGE, POOL_IMAGE_SIZE, PROBE_DATASET, PROBE_ENCRYPTED, PROBE_KEY_FILE, RAISED_DEADLINE_HANDLER, RECORD, RECORD_LINE_ASSERTION } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::{
     ACCOUNT,
     CHECKOUT,

@@ -1,6 +1,5 @@
 //! What:
-//!  Replaying every captured call against the ported inline module and
-//!  re-export path functions,
+//!  Replaying every captured call against the ported inline module and re-export path functions,
 //!  and checking the captured round 6 readings against the counted results.
 //! Why:
 //!  The committed capture is the durable oracle for every named test,

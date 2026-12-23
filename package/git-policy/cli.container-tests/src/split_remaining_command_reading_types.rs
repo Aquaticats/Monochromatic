@@ -1,9 +1,7 @@
 //! What:
-//!  The conversions between the shared reader records and the records
-//!  the crate-split round readers take.
+//!  The conversions between the shared reader records and the records the crate-split round readers take.
 //! Why:
-//!  The command reads the crate's sources once and hands the same walk to all
-//!  thirteen rounds,
+//!  The command reads the crate's sources once and hands the same walk to all thirteen rounds,
 //!  while round eight and the placement readers keep their own record shapes.
 //!
 //! In TS you'd write (pseudocode):
@@ -29,8 +27,7 @@ use std::collections::BTreeMap;
 /// What:
 ///  Convert the shared crate source walk into round eight's source record.
 /// Why:
-///  Round eight reads the same files and texts but its record keys them by
-///  path text rather than by `PathBuf`.
+///  Round eight reads the same files and texts but its record keys them by path text rather than by `PathBuf`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

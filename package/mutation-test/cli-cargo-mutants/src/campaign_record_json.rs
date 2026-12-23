@@ -35,7 +35,7 @@ pub enum JsNumber {
     /// ```ts
     /// 2
     /// ```
-    Integer(i64),
+    Integer(/** The signed whole JSON number value. */ i64),
     /// What:
     ///  `Float(f64)` holds a JSON number with a fraction or an exponent.
     ///       `f64` matches JavaScript's double-precision number (siblings `f32`,
@@ -47,7 +47,7 @@ pub enum JsNumber {
     /// ```ts
     /// 1.5
     /// ```
-    Float(f64),
+    Float(/** The fractional or exponential JSON number value. */ f64),
 }
 
 /// What:
@@ -720,7 +720,7 @@ pub enum JsValue {
     /// ```ts
     /// true
     /// ```
-    Bool(bool),
+    Bool(/** The JSON true or false value. */ bool),
     /// What:
     ///  `Number(JsNumber)` is a JSON number value.
     /// Why:
@@ -730,7 +730,7 @@ pub enum JsValue {
     /// ```ts
     /// 42
     /// ```
-    Number(JsNumber),
+    Number(/** The JavaScript number with its integer or floating-point form. */ JsNumber),
     /// What:
     ///  `String(String)` is an owned JSON string value.
     ///       `String` owns the UTF-8 text because a parsed document outlives the input buffer (sibling `&str` borrows).
@@ -741,7 +741,7 @@ pub enum JsValue {
     /// ```ts
     /// 'text'
     /// ```
-    String(String),
+    String(/** The owned UTF-8 JSON string text. */ String),
     /// What:
     ///  `Array(Vec<JsValue>)` is an ordered JSON list.
     ///       `Vec<JsValue>` owns a growable list (siblings `&[JsValue]` and `[JsValue; N]`);
@@ -753,7 +753,7 @@ pub enum JsValue {
     /// ```ts
     /// [1, 2]
     /// ```
-    Array(Vec<JsValue>),
+    Array(/** The owned ordered list of JSON elements. */ Vec<JsValue>),
     /// What:
     ///  `Object(JsObject)` is an insertion-ordered JSON object.
     /// Why:
@@ -763,7 +763,7 @@ pub enum JsValue {
     /// ```ts
     /// { a: 1 }
     /// ```
-    Object(JsObject),
+    Object(/** The owned insertion-ordered object of JSON members. */ JsObject),
 }
 
 /// What:

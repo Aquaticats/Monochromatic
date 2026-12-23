@@ -31,6 +31,17 @@ use crate::source_move_allow_text::{
     target_path_under_src,
     targets_of,
 };
+/// What:
+///  `use_proof` collects the files that prove one allow-list line's use before and after a move,
+///  with `below_only` reading only files below the group folder.
+///  Its sibling `names_group_proof` follows a group folder name rather than a `crate::` module path.
+/// Why:
+///  a rewritten `summary-missing` line is kept only where files below that group use it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proof = useProof({ placements, oldSourceText, folder: groupFolder, target, movedEnd: 'right', splitIndexes, sourceRoot, belowOnly: true });
+/// ```
 use crate::source_move_allow_use_proof::use_proof;
 
 /// The count of words a `summary-missing` line writes before kept words.

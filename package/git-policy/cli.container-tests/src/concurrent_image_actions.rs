@@ -48,6 +48,22 @@ use std::path::{
 /// // import { buildLimitArguments, parallelJobs, runLimitArguments } from './container-limits.ts';
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight_types::DiskWeightOptions;
+/// Import the shared container limits and their flag builders.
+///
+/// What:
+///     `ContainerLimits` is the parsed bounds record,
+///     `build_limit_arguments` writes the build-time memory and CPU flags,
+///     `parallel_jobs` derives the job count,
+///     and `run_limit_arguments` writes the started-container flags;
+///     their sibling `DiskWeightOptions` is not named here.
+/// Why:
+///     the base,
+///     image and run actions hand these helpers the same bounds the other runners use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { buildLimitArguments, parallelJobs, runLimitArguments } from './container-limits.ts';
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
     build_limit_arguments,
@@ -251,7 +267,27 @@ const IMAGE_CONTEXT_PREFIX: &str = "cli-git-e2e-native-";
 /// usage_seed; usage_scenario; usage_git
 /// ```
 pub const USAGE_SEED_VARIABLE: &str = "usage_seed";
+/// What:
+///  `USAGE_SCENARIO_VARIABLE` is the variable name the mise task forwards the `--scenario` value through.
+/// Why:
+///  the runner reads the suite scenario from this variable,
+///  so the spelling lives in one constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const USAGE_SCENARIO_VARIABLE = 'usage_scenario';
+/// ```
 pub const USAGE_SCENARIO_VARIABLE: &str = "usage_scenario";
+/// What:
+///  `USAGE_GIT_VARIABLE` is the variable name the mise task forwards the `--git` value through.
+/// Why:
+///  the runner reads the Git versions to test from this variable,
+///  so the spelling lives in one constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const USAGE_GIT_VARIABLE = 'usage_git';
+/// ```
 pub const USAGE_GIT_VARIABLE: &str = "usage_git";
 
 /// Ensure the end-to-end base image exists and print its built or found line.

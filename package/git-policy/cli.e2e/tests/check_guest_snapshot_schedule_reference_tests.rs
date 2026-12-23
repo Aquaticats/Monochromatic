@@ -1,6 +1,5 @@
 //! What:
-//!  Corpus replay controls for the ported Sanoid snapshot schedule guest
-//!  driver.
+//!  Corpus replay controls for the ported Sanoid snapshot schedule guest driver.
 //! Why:
 //!  Every committed TypeScript reference case is replayed through the reusable
 //!  module and compared with the captured record.
@@ -74,8 +73,7 @@ use guest_snapshot_schedule_support as support;
 /// What:
 ///     `run_check_guest_snapshot_schedule` runs one corpus case,
 ///     `CheckGuestSnapshotScheduleEnvironment` carries provider lookup values,
-///     and `default_check_guest_snapshot_schedule_log_directory` names the
-///     default log folder;
+///     and `default_check_guest_snapshot_schedule_log_directory` names the default log folder;
 ///     the sibling executable calls the same entry.
 /// Why:
 ///     Corpus cases drive the reusable module directly.
@@ -89,8 +87,7 @@ use git_policy_cli_e2e::check_guest_snapshot_schedule_options::default_check_gue
 use git_policy_cli_e2e::check_guest_snapshot_schedule_run::run_check_guest_snapshot_schedule;
 /// Import the shared supervisor-backed runner.
 /// What:
-///     `SupervisorProgramRunner::with_environment` runs commands with one
-///     disposable environment;
+///     `SupervisorProgramRunner::with_environment` runs commands with one disposable environment;
 ///     the sibling recording runner answers scripted outputs in unit tests.
 /// Why:
 ///     Corpus cases reach only the case's native stand-in links.

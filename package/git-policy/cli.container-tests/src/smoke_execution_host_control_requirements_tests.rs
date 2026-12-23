@@ -4,8 +4,7 @@
 //!  nextest status readers,
 //!  not-run lines and last lines.
 //! Why:
-//!  The release gate's parsing and required table are compared with the
-//!  committed TypeScript capture.
+//!  The release gate's parsing and required table are compared with the committed TypeScript capture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +24,7 @@
 use super::*;
 /// What:
 ///  Imports serde's JSON value for reading the committed fixture.
-///  The sibling `serde_json::from_str::<Struct>` would need one struct per
-///  operation case;
+///  The sibling `serde_json::from_str::<Struct>` would need one struct per operation case;
 ///  a `Value` keeps the shared case list shape.
 /// Why:
 ///  One JSON file holds every captured reader branch.
@@ -130,8 +128,7 @@ fn names_from_json(value: &Value) -> Vec<HostControlName> {
 /// Why:
 ///  A changed task,
 ///  deadline,
-///  tag or required control refuses or misreads a
-///  run.
+///  tag or required control refuses or misreads a run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,11 +153,9 @@ fn constants_match_the_captured_values() {
 }
 
 /// What:
-///  `captured_requirement_reader_cases_match` replays every captured operation
-///  over the pure readers.
+///  `captured_requirement_reader_cases_match` replays every captured operation over the pure readers.
 /// Why:
-///  Every accepted and rejected parsing branch is held by the TypeScript
-///  capture.
+///  Every accepted and rejected parsing branch is held by the TypeScript capture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

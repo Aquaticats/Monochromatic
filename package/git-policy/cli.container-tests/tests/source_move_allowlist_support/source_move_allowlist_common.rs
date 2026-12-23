@@ -1,5 +1,6 @@
 //! What:
-//!  Shared outcome, JSON and disposable-folder helpers for the allow-list fixture replay.
+//!  Shared outcome,
+//!  JSON and disposable-folder helpers for the allow-list fixture replay.
 //! Why:
 //!  Both dispatch halves build the same outcome wrapper,
 //!  serialize records and materialize synthetic fixture folders under the package target directory.
@@ -122,7 +123,8 @@ pub fn fixture_folder() -> tempfile::TempDir {
         .expect("disposable fixture directory is created");
 }
 
-/// Materialize the recorded files, links and folders into one disposable root.
+/// Materialize the recorded files,
+/// links and folders into one disposable root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

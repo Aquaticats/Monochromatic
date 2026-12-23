@@ -1,6 +1,5 @@
 //! What:
-//!  The typed integration point through which the gate container runner asks for
-//!  a run id,
+//!  The typed integration point through which the gate container runner asks for a run id,
 //!  a container identity,
 //!  its podman arguments and the printed lines that name it.
 //! Why:

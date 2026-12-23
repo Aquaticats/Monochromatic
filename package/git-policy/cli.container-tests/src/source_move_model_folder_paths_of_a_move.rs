@@ -1,8 +1,8 @@
 //! What:
 //!  The target folder maps and nested-folder rewrite pairs a move plans.
 //! Why:
-//!  Rewrites and widening read each target folder's path, module path and
-//!  placed file folder from one set of maps,
+//!  Rewrites and widening read each target folder's path,
+//!  module path and placed file folder from one set of maps,
 //!  and a nested folder's whole path is rewritten once per folder.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-the-folder-paths-of-a-move.ts`.
 //!
@@ -15,13 +15,75 @@
 use serde::Serialize;
 /// Import the placement records the maps read.
 use crate::source_placement::FilePlacement;
-/// Import the moved path, rewrite and module-prefix records and helper.
+/// Import the moved path,
+/// rewrite and module-prefix records and helper.
 use crate::source_move_model_boundaries::FolderModulePaths;
+/// What:
+///  `node_relative` spells one path relative to another by Node's rules.
+///  Its sibling `node_join` builds a path from its parts instead.
+/// Why:
+///  each rewritten path is spelled relative to the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const relative = nodeRelative({ from, to });
+/// ```
 use crate::source_move_model_node_paths::node_relative;
+/// What:
+///  `module_prefix_of` names the module path prefix of one moved file,
+///  such as `crate::folder::file`.
+///  Its sibling `target_folder_paths` gives each target folder's path rather than a module name.
+/// Why:
+///  the folder maps record each placed file's module prefix after the move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prefix = modulePrefixOf({ path });
+/// ```
 use crate::source_move_model_path_of_each_move::module_prefix_of;
+/// What:
+///  `target_folder_paths` answers the path of each target folder under `src/` after the move.
+///  Its sibling `module_prefix_of` names a file's module path instead.
+/// Why:
+///  the folder maps read the target folder paths from the move's placements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = targetFolderPaths({ placements });
+/// ```
 use crate::source_move_model_path_of_each_move::target_folder_paths;
+/// What:
+///  `MovedPath` is one path before and after the move.
+///  Its sibling `PathRewrite` is one textual rewrite of a path rather than a pair of ends.
+/// Why:
+///  the nested folder rewrites are answered as moved paths for the folder maps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const moved: MovedPath = { from, to };
+/// ```
 use crate::source_move_model_records::MovedPath;
+/// What:
+///  `PathRewrite` is one textual rewrite of a path naming a moved file or folder.
+///  Its sibling `MovedPath` is just the two ends of one moved path.
+/// Why:
+///  the folder maps return their rewrites in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rewrites: PathRewrite[] = [];
+/// ```
 use crate::source_move_model_records::PathRewrite;
+/// What:
+///  `dirname_of` is the directory part of one forward-slash path.
+///  Its sibling `node_relative` is one path relative to another instead.
+/// Why:
+///  each folder's own path is read as the folder part of a file's path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = dirname(path);
+/// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import sorted maps for deterministic lookups.
 use std::collections::BTreeMap;
@@ -29,7 +91,8 @@ use std::collections::BTreeMap;
 /// What:
 ///  The maps a move reads a placed file's folders from.
 /// Why:
-///  One record carries the target folder paths, module paths,
+///  One record carries the target folder paths,
+///  module paths,
 ///  each file's folder and each moved file's new path.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,7 +128,8 @@ pub struct FolderMapsInput<'a> {
 /// What:
 ///  The path each target folder has after the move and each placed file's folders.
 /// Why:
-///  Rewrites, widening and the write plan all read these four maps.
+///  Rewrites,
+///  widening and the write plan all read these four maps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,7 +185,8 @@ pub struct NestedFolderRewritesInput<'a> {
 }
 
 /// What:
-///  The whole path of every folder standing inside the moved folder, once per folder.
+///  The whole path of every folder standing inside the moved folder,
+///  once per folder.
 /// Why:
 ///  A brace group naming several re-exports writes the folder's path and no module of it,
 ///  so the folder's own path needs its rewrite pair.

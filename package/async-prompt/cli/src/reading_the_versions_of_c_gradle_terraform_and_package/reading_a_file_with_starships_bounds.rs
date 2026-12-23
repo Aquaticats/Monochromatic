@@ -13,20 +13,33 @@
 //! function readAFileWithStarshipsBounds(path: string): string;
 //! ```
 
-/// Import the file opening options and error types.
+/// Import the file module.
 /// What:
-/// `fs` is the standard library's file module.
-/// `OpenOptions` describes how to open a file,
-/// and `Error` and `ErrorKind` carry a failed read's reason.
+/// `fs` is the standard library's file module,
+/// which holds `metadata` and `File`;
+/// its siblings are the `std::fs` types imported on their own below.
 /// Why:
-/// Opening with a flag and classifying a missing file need these.
+/// The read and the executable check both ask the file system for metadata.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { openSync, readSync, statSync } from 'node:fs';
+/// import { statSync } from 'node:fs';
 /// ```
 #[cfg(unix)]
 use std::fs;
+/// Import the file opening options.
+/// What:
+/// `OpenOptions` describes how to open a file,
+/// such as the nonblocking flag;
+/// its sibling `File::open` takes no flags.
+/// Why:
+/// Opening a named pipe must not wait,
+/// so the read passes `O_NONBLOCK` through `OpenOptions`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
 use std::fs::OpenOptions;
 
 /// Import the input/output error type and kind.
@@ -124,8 +137,10 @@ const EXECUTABLE_MODE_MASK: u32 = 0o111;
 /// What:
 /// Reads one file as a whole text with Starship's file precautions.
 /// `Result<String, Error>` is either the owned text or the reason it could not be read;
-/// its siblings are `Option<String>`, which loses the reason,
-/// and a plain `String`, which cannot say "could not be read".
+/// its siblings are `Option<String>`,
+/// which loses the reason,
+/// and a plain `String`,
+/// which cannot say "could not be read".
 /// Why:
 /// Terraform's workspace tells a missing environment file apart from any other read failure by the error kind.
 ///
@@ -347,15 +362,16 @@ pub fn is_executable_file(path: &Path) -> bool {
     if !metadata.is_file() {
         return false;
     }
-    // What:
-    // Import the permission extension trait locally so `.mode()` is available on a file's permissions.
-    // Why:
-    // Only the Unix branch needs the mode bits.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // Built in: statSync(path).mode holds the permission bits.
-    // ```
+    /// What:
+    /// Imports the permission extension trait,
+    /// which adds `.mode()` to a file's permissions.
+    /// Why:
+    /// Only the Unix branch needs the mode bits to ask whether a `PATH` entry is executable.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: statSync(path).mode holds the permission bits.
+    /// ```
     use std::os::unix::fs::PermissionsExt;
     // What:
     // `.permissions().mode()` reads the full mode as `u32`;

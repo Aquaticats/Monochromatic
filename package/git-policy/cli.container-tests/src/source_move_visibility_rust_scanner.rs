@@ -1,8 +1,7 @@
 //! What:
 //!  The regex-free scanners the visibility readers share.
 //! Why:
-//!  The TypeScript modules build regular expressions around identifiers and
-//!  visibilities,
+//!  The TypeScript modules build regular expressions around identifiers and visibilities,
 //!  while the Rust port walks bytes and characters in one pass.
 //!  Captured from the scanners in `native-source-folder-move-widening-the-visibility.ts`
 //!  and `native-source-folder-move-a-user-in-another-folder.ts`.

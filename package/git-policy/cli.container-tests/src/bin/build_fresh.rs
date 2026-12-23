@@ -91,6 +91,18 @@ use git_policy_cli_container_tests::fresh_build_command::{
     BuildFreshCommand,
     run_build_fresh_command,
 };
+/// Import the published binary name.
+///
+/// What:
+///     `DEFAULT_BIN_NAME` is the executable name the wrapper package publishes.
+/// Why:
+///     `main` puts it in `BuildFreshCommand.bin_name`,
+///     so the step proves the binary the package installs is the fresh build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { DEFAULT_BIN_NAME } from './native-build-fresh-steps.ts';
+/// ```
 use git_policy_cli_container_tests::fresh_build_steps::DEFAULT_BIN_NAME;
 
 /// What:

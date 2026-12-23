@@ -15,24 +15,163 @@
 //! return await awaitDetachedGuestScript({ chosen, log: BUILD_LOG, finishTimeoutMilliseconds: CRATE_BUILD_TIMEOUT_MS + BUILD_FINISH_MARGIN_MS });
 //! ```
 
+/// Import the driver's typed error record.
+/// What:
+///     `CheckGuestSlotMoveError` holds a shared-helper refusal or a snapshot verification error,
+/// keeping the original class name beside the sentence.
+/// Why:
+///     The detached build returns that error when a helper refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSlotMoveError } from './check-guest-slot-move-error.ts';
+/// ```
 use crate::check_guest_slot_move_error::CheckGuestSlotMoveError;
+/// Import the shared detached-script completion.
+/// What:
+///     `complete_detached_with_runner` waits for one detached script's status line through the runner and pulls its log.
+/// Why:
+///     The detached build waits that way for the crate build script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await awaitDetachedGuestScript({ chosen, log: BUILD_LOG, finishTimeoutMilliseconds });
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_completion::complete_detached_with_runner;
+/// Import the shared shared-folder preparation.
+/// What:
+///     `ensure_guest_shared_folder` makes the guest's shared folder once and records the guest in `PreparedGuests`.
+/// Why:
+///     The detached start receives it as its callback to prepare the share before launching.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await ensureTheGuestSharedFolder({ chosen, backend });
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     The detached build is generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared step runners.
+/// What:
+///     `run_required_step_command` and `run_quiet_step_command` wrap the runner with their log and failure behaviour.
+/// Why:
+///     The detached start takes both as the logged and quiet command callbacks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runQuietStepCommand, runRequiredStepCommand } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::{
     run_quiet_step_command,
     run_required_step_command,
 };
+/// Import the resolved guest backend record.
+/// What:
+///     `GuestBackend` names the backend,
+///     its `mvm` argument words and its hostname rule.
+/// Why:
+///     The detached build takes the resolved backend to build its script words and shared-folder command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the provider-aware backend words record.
+/// What:
+///     `GuestScriptBackendWords` holds the guest name words,
+///     hostname rule and shared folder that guest script helpers read.
+/// Why:
+///     The build takes one from the caller to name and quote paths in the crate-build script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from './mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The detached build takes one to name its guest and write its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the shared detached guest script starter.
+/// What:
+///     `start_detached_guest_script` writes and pushes a detached script's files,
+///     prepares the share through the callbacks and starts the launcher.
+/// Why:
+///     The detached build starts its crate-build script through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startDetachedGuestScript } from './mvm-guest-detached-script.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_detached_start::start_detached_guest_script;
+/// Import the choice of whether a started script's hostname check runs.
+/// What:
+///     `GuestNameCheck::Launcher` puts the hostname check in the launcher script only.
+/// Why:
+///     The crate-build launcher refuses a wrong guest before the build starts,
+///     while the build script itself carries no check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// nameCheck: 'launcher'
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::GuestNameCheck;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     The detached build hands its caller's preparation state to the shared start and completion helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// Import the two request records the runner closures take.
+/// What:
+///     `GuestStepCommandRequest` holds a logged step's log folder,
+///     program,
+///     argument words,
+///     log and bound;
+///     `GuestQuietCommandRequest` is the same without a log.
+/// Why:
+///     The detached build hands these to the shared command callbacks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GuestStepCommandRequest { logDirectory: string; program: string; argumentWords: string[]; log: string; timeoutMilliseconds: number }
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
+/// Import `RefCell` for sharing one mutable runner across helper closures.
+/// What:
+///     `RefCell` gives interior mutable access while each closure keeps an immutable capture.
+/// Why:
+///     The detached start's callbacks each borrow the one runner the build borrowed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // one runner object shared by the closures
+/// ```
 use std::cell::RefCell;
 
 /// What:

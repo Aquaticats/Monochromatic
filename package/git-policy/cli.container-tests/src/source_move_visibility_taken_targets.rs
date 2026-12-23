@@ -16,17 +16,72 @@ use std::collections::BTreeSet;
 
 /// Import path types for the injected crate root.
 use std::path::Path;
+/// What:
+///  `PathBuf` is an owned growable filesystem path.
+///  Its sibling `Path` is borrowed and would not outlive the check that resolved it.
+/// Why:
+///  each placement's target path is resolved and kept while the collisions are collected.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const target = resolve(crateRoot, path);
+/// ```
 use std::path::PathBuf;
 
 /// Import the shared file walk.
 use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import path helpers and path-kind reading.
 use crate::source_move_visibility_source_paths::PathKind;
+/// What:
+///  `path_kind_of` says what stands at one path as the collision refusal reads it:
+///  a file,
+///  a folder or nothing.
+///  Its sibling `relative_path` spells one path from another.
+/// Why:
+///  a target path that already holds a file is refused before anything is written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kind = await pathKindOf({ path });
+/// ```
 use crate::source_move_visibility_source_paths::path_kind_of;
+/// What:
+///  `relative_path` is the relative path from one absolute folder to another,
+///  with `/` separators.
+///  Its sibling `path_kind_of` says what stands at a path instead.
+/// Why:
+///  a collision sentence names the target relative to the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// relativePath({ from, to });
+/// ```
 use crate::source_move_visibility_source_paths::relative_path;
 /// Import records and the refusal type.
 use crate::source_move_visibility_types::RetiredIndexReference;
+/// What:
+///  `SourceMoveVisibilityError` is a refusal carrying the TypeScript error class name and sentence.
+///  Its sibling `VisibilityPlacement` is one file placement rather than a refusal.
+/// Why:
+///  a taken target or a retired index with a standing child is refused with that error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new SourceFolderMoveRefusalError(message);
+/// ```
 use crate::source_move_visibility_types::SourceMoveVisibilityError;
+/// What:
+///  `VisibilityPlacement` is one file placement as the visibility helpers read it:
+///  its source,
+///  target folder and module.
+///  Its sibling `SourceMoveVisibilityError` is a refusal rather than a placement.
+/// Why:
+///  the collision check compares each placement's target with the paths that already stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: VisibilityPlacement = { source, targetFolder, module };
+/// ```
 use crate::source_move_visibility_types::VisibilityPlacement;
 
 /// Refuse the two collisions a dry run must show as well as a real one does.

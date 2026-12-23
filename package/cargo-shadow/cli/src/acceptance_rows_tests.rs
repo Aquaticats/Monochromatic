@@ -336,12 +336,25 @@ fn the_acknowledge_subcommand_acknowledges_the_journal_the_refusal_named() {
 /// Three entries of `i64::MAX` bytes exceed `u64::MAX` together;
 /// no content is written or read,
 /// only the length is set.
-/// A file system that refuses a length that large cannot show the schedule;
-/// the test says so and stops (btrfs,
-/// this host,
-/// allows it).
+/// A file system whose maximum file size is smaller than that (ext4's)
+/// gets a tmpfs mounted at the fixture root inside a private user and mount namespace,
+/// because tmpfs's maximum is `MAX_LFS_FILESIZE`,
+/// `LLONG_MAX` on 64-bit
+/// (`include/linux/fs.h:1325`).
+/// Where this host lets no such namespace,
+/// the control says by the package's line that it did not run.
 #[test]
 fn kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse() {
+    // What:    `in_a_fixture_root_taking_a_huge_sparse_length` answers whether this half may make the huge sparse entries
+    //  at the scratch root, and where the file system refuses that length, starts this same test again inside a user
+    //  and mount namespace with a tmpfs mounted at the scratch root.
+    // Why: ext4's `ext4_max_size` (`fs/ext4/super.c`) caps a file at 16 TiB less one block with 4 KiB blocks, so the
+    //  overflow schedule cannot be built there without a file system that takes `i64::MAX`.
+    if !crate::test_scratch::fixture_root_taking_a_huge_sparse_length::in_a_fixture_root_taking_a_huge_sparse_length(
+        crate::test_scratch::scratch_root().as_path(),
+    ) {
+        return;
+    }
     let root = repository("original");
     let kept = root.path().join(QUARANTINE_DIR);
     fs::create_dir_all(&kept).expect("kept directory");
@@ -353,11 +366,9 @@ fn kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse() {
     ];
     for name in big_names {
         let file = fs::File::create(kept.join(name)).expect("a kept entry");
-        if let Err(error) = file.set_len(huge) {
-            crate::test_scratch::skip_or_fail(&format!(
-                "this file system refuses a length of {huge} bytes ({error}), so the overflow schedule cannot be built here"
-            ));
-        }
+        file.set_len(huge).unwrap_or_else(|error| {
+            panic!("the fixture root refused a sparse length of {huge} bytes after its probe took it: {error}")
+        });
     }
     for index in 0..KEPT_FILES_WARNING_COUNT {
         fs::write(kept.join(format!("Cargo.lock.displaced.{index}")), "kept")

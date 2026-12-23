@@ -3,16 +3,14 @@
 //!  order captured from `native-install.unit.test.ts`.
 //! Why:
 //!  The floor decides the root-mode check by a release's place,
-//!  and equal or
-//!  newer machine-global lock rows stay untouched through the installer.
+//!  and equal or newer machine-global lock rows stay untouched through the installer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // import './native-install.unit.test.ts';
 //! ```
 
-/// Import the disposable install fixture programs directly for the machine-global
-/// lock rows test.
+/// Import the disposable install fixture programs directly for the machine-global lock rows test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,8 +32,7 @@ mod assert_install_version_order_support;
 ///  checks every captured root-mode floor answer and the Rust rule sentence.
 /// Why:
 ///  The floor alone decides the root-mode check,
-///  including for a release no
-///  witness-list entry names,
+///  including for a release no witness-list entry names,
 ///  and the Rust module states that rule.
 ///
 /// In TS you'd write (pseudocode):
@@ -50,8 +47,7 @@ fn the_floor_rule_is_documented_and_decides_unlisted_releases_by_their_place() {
 
 /// What:
 ///  `machine_global_lock_equal_and_newer_rows_are_left_alone_through_the_installer`
-///  replays the captured equal and newer machine-global lock rows through the
-///  installer fixture.
+///  replays the captured equal and newer machine-global lock rows through the installer fixture.
 /// Why:
 ///  Both rows keep status zero,
 ///  leave the lock byte-identical and record no chromapm call.

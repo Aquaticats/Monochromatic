@@ -299,6 +299,12 @@ export const GCLOUD_DEFAULT_IMAGE_FAMILY = 'ubuntu-2404-lts-amd64';
 export const GCLOUD_DEFAULT_IMAGE_PROJECT = 'ubuntu-os-cloud';
 
 /**
+ Image name asking for the plain default family and no stored dev-tools image,
+ so that create starts no bake either.
+ */
+export const GCLOUD_PLAIN_IMAGE_NAME: string = 'ubuntu-plain';
+
+/**
  Login user the default Ubuntu image accepts, which `gcloud compute ssh`
  connects as.
  */

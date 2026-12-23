@@ -1,0 +1,79 @@
+/**
+ The dev-tools recipe, its pins, its marker path and its image choices, exposed
+ for built-artifact verification and for the backends that bake it.
+
+ @module
+ */
+
+export {
+  DEV_TOOLS_LOCK_ROOT_ENV,
+  devToolsImageChoiceOf,
+  devToolsLockRoot,
+  isDevToolsImage,
+  NO_LOCK_PLAIN_TEMPLATE_NOTE,
+  PLAIN_UBUNTU_IMAGE_NAME,
+  plainUbuntuSpec,
+} from './dev-tools-image.ts';
+export {
+  DEV_TOOLS_GUEST_SCRIPT_PATH,
+  DEV_TOOLS_MANIFEST_PATH,
+  DEV_TOOLS_PACKAGES,
+  DEV_TOOLS_ROOT,
+  devToolsPinsOf,
+  type DevToolsRecipePins,
+  type DevToolsRelease,
+} from './dev-tools-recipe-pins.ts';
+export {
+  devToolsRecipeOf,
+  machineTracesRemovalScript,
+  type DevToolsRecipe,
+} from './dev-tools-recipe.ts';
+export {
+  privateMaterialFindingsIn,
+  type PrivateMaterialFinding,
+} from './image-private-material-scan.ts';
+export {
+  DEV_TOOLS_TEMPLATE_BAKE_UNIT,
+  devToolsPlainFallbackLine,
+  startDevToolsTemplateBake,
+} from './dev-tools-template-bake-start.ts';
+export {
+  DEV_TOOLS_RELEASES_SIDECAR_SUFFIX,
+  NO_DEV_TOOLS_RELEASES,
+  devToolsReleaseDiffLineOf,
+  devToolsReleaseRowsFromLock,
+  devToolsReleasesSidecarPath,
+  readDevToolsReleasesFile,
+  readDevToolsTemplateReleases,
+  type DevToolsReleaseRows,
+  writeDevToolsReleasesFile,
+  writeDevToolsTemplateReleases,
+} from './dev-tools-template-releases.ts';
+export {
+  PODMAN_DEV_TOOLS_BAKE_UNIT,
+  podmanImagePlainFallbackLine,
+  startPodmanDevToolsImageBake,
+} from './backend/podman/dev-tools-image-bake-start.ts';
+export {
+  DEV_TOOLS_BUILD_MEMORY,
+  podmanDevToolsReleasesPathOf,
+} from './backend/podman/dev-tools-image.ts';
+export { podmanImageNamed, } from './backend/podman/image-of-a-name.ts';
+export {
+  LOWEST_CPU_SHARES,
+  LOWEST_PRIORITY_OF_A_BAKE_UNIT,
+} from './priority-of-an-image-bake.ts';
+export {
+  imageBakeUnitCouldNotStartLine,
+  imageBakeUnitRefusalReason,
+  type ImageBakeUnitLimits,
+  type ImageBakeUnitRefusal,
+  type ImageBakeUnitStartOutcome,
+  startImageBakeInItsOwnUnit,
+} from './start-an-image-bake-in-its-own-unit.ts';
+export {
+  startWindowsDevToolsBakeUnit,
+  type WindowsDevToolsBakeStartOutcome,
+} from './windows-dev-tools-bake-start.ts';
+export * from './backend/stored-cloud-images/index.ts';
+export * from './backend/gcloud/exports-for-stored-image-verification.ts';

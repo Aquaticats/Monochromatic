@@ -21,6 +21,17 @@
 /// import type { PreparedArrivalEntry, PreparedArrival } from './prepared-commit-barrier-fixture.ts';
 /// ```
 use crate::concurrent_process_markers::MarkerWait;
+/// What:
+///  `PreparedArrivalEntry` is one entry of a scenario's prepared arrival list:
+///  its attempt and the waits that attempt's markers ended in.
+///  Its sibling `MarkerWait` above is the wait result one entry holds.
+/// Why:
+///  the arrival expectation below walks these entries in order and checks each one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PreparedArrivalEntry = { attempt: string; waits: MarkerWait[] };
+/// ```
 use crate::scenario_arrival_barrier_prepared_commit::PreparedArrivalEntry;
 
 /// Import the expectation observation record.

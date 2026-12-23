@@ -2,8 +2,9 @@
 //!  The step and host command helpers a guest driver calls,
 //!  over the injectable program runner.
 //! Why:
-//!  The TypeScript module `mvm-guest-step-command.ts` runs a command under its
-//!  bound, keeps a failed call's output, reads a log and answers host queries;
+//!  The TypeScript module `mvm-guest-step-command.ts` runs a command under its bound,
+//!  keeps a failed call's output,
+//!  reads a log and answers host queries;
 //!  separating those decisions from the runner keeps both testable.
 //!
 //! In TS you'd write (pseudocode):
@@ -12,25 +13,27 @@
 //! await runRequiredStepCommand(request);
 //! ```
 
-// Import the runner seam and its host answer record.
-// Why: Every command helper here delegates the actual process call to it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { spawn } from 'node:child_process';
-// ```
+/// Import the runner seam and its host answer record.
+/// Why:
+/// Every command helper here delegates the actual process call to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use crate::guest_execution_program_runner::{
     GuestHostCommandOutcome,
     ProgramRunner,
 };
 
-// Import the existing request records and failure helpers.
-// Why: The typed models and refusal text are shared with the pure guest helpers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
-// ```
+/// Import the existing request records and failure helpers.
+/// Why:
+/// The typed models and refusal text are shared with the pure guest helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
+/// ```
 use crate::guest_script_step_ending::{
     GuestHostCommandAnswer,
     GuestHostCommandRequest,
@@ -39,13 +42,14 @@ use crate::guest_script_step_ending::{
     run_required_step_command as run_required_with,
 };
 
-// Import the guest driver refusal type.
-// Why: A failed read or wait is reported with the guest driver class name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// throw new GuestDriverError(message);
-// ```
+/// Import the guest driver refusal type.
+/// Why:
+/// A failed read or wait is reported with the guest driver class name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError(message);
+/// ```
 use crate::guest_script_refusal::GuestScriptRefusal;
 
 /// Run one step command and answer the status it exited with.
@@ -68,7 +72,8 @@ pub fn run_step_command<Runner: ProgramRunner>(
     return runner.run_step(request);
 }
 
-/// Run one step command that must succeed, keeping its failed output beside its log.
+/// Run one step command that must succeed,
+/// keeping its failed output beside its log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +141,8 @@ pub fn run_visible_step_command<Runner: ProgramRunner>(
     return runner.run_visible(request);
 }
 
-/// Read one log back, by its own path.
+/// Read one log back,
+/// by its own path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +183,8 @@ pub fn status_of<Runner: ProgramRunner>(
     return Ok(outcome.status);
 }
 
-/// Run one host command and answer both streams, its status and its timeout flag.
+/// Run one host command and answer both streams,
+/// its status and its timeout flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

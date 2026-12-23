@@ -2,8 +2,7 @@
 //!  A bounded shell-free host command and its gate-style refusals.
 //! Why:
 //!  Gate snapshot Git queries,
-//!  the gate preparation's commands and the gate image steps run argument arrays
-//!  under deadlines and report status,
+//!  the gate preparation's commands and the gate image steps run argument arrays under deadlines and report status,
 //!  captured streams and timed-out or failed starts.
 //!  Captured from `package/git-policy/cli/bin/native-gate-run.ts` and `native-verification-process.ts`.
 //!

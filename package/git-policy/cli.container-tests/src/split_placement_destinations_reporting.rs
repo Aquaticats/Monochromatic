@@ -11,13 +11,40 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-placements-where-a-row-puts-a-file.ts
 //! ```
 
-/// Import current target shelf and placement row types.
+/// Import the current target shelf record.
 use crate::crate_loop_placement_data::TargetStands;
+/// Import the shape one placement row is read in.
+///
+/// What:
+///     `PlacementRow` is one placement row:
+///     crate,
+///     target folder and new file name;
+///     its sibling `source_placement::PlacementRow` is the mover's own type of the same shape.
+/// Why:
+///     a report names the row whose destination it prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PlacementRow } from './crate-loop-reading-steps.ts';
+/// ```
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import the target folder standing reader.
 use crate::split_placement_destinations_target_folder_rules::standing_of;
 /// Import ordered sets and host path handling.
 use std::collections::BTreeSet;
+/// Import the borrowed filesystem path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path,
+///     and `PathBuf` is its owned sibling;
+///     its sibling a `&str` would keep the platform separator in the last name.
+/// Why:
+///     the last name a report prints is read from the path's own last component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from 'node:path';
+/// ```
 use std::path::Path;
 
 /// The program crate's own name in the placement data.

@@ -13,8 +13,7 @@
 ///
 /// What:
 ///     `Profile`,
-///     `profile_of_words` and `refuse_a_foreign_target_directory`
-///     are the step's pure option and guard functions;
+///     `profile_of_words` and `refuse_a_foreign_target_directory` are the step's pure option and guard functions;
 ///     their siblings are the workspace readers tested below.
 /// Why:
 ///     the profile fixture pins words,
@@ -39,8 +38,7 @@ use git_policy_cli_container_tests::fresh_build_steps::{
 /// What:
 ///     `CargoMember`,
 ///     `CargoWorkspace`,
-///     `member_of` and `workspace_of`
-///     read Cargo's metadata answer and find this crate's member;
+///     `member_of` and `workspace_of` read Cargo's metadata answer and find this crate's member;
 ///     their siblings are the step that calls them.
 /// Why:
 ///     the workspace fixture pins both accepted shapes and all refusal branches.
@@ -61,8 +59,7 @@ use git_policy_cli_container_tests::fresh_build_workspace::{
 /// What:
 ///     `read_fixture`,
 ///     `strings`,
-///     `assert_fixed_message` and `error_record`
-///     read and compare captured cases;
+///     `assert_fixed_message` and `error_record` read and compare captured cases;
 ///     their siblings are the disposable-root helpers used by the build step test.
 /// Why:
 ///     both fixture files share one replay shape.

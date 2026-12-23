@@ -27,7 +27,9 @@ use clap::Parser;
 
 /// Import the shared service constants.
 /// What:
-///     `FAULT_VARIABLE`, `HELPER_FAIL_START_VARIABLE`, `HELPER_NO_LISTEN_VARIABLE` and `HELPER_RECORD_DIRECTORY_VARIABLE` name the environment switches.
+///     `FAULT_VARIABLE`,
+/// `HELPER_FAIL_START_VARIABLE`,
+/// `HELPER_NO_LISTEN_VARIABLE` and `HELPER_RECORD_DIRECTORY_VARIABLE` name the environment switches.
 /// Why:
 ///     The helper reads the same names the lifecycle controls and captured fixture use.
 ///
@@ -74,7 +76,8 @@ use std::fs::{
 /// What:
 ///     `Write` adds `writeln!` for stderr and the event file (siblings `Read` and `BufRead` read streams).
 /// Why:
-///     The started, fault and refusal lines go to standard error for the service log.
+///     The started,
+/// fault and refusal lines go to standard error for the service log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,7 +104,8 @@ use std::os::unix::net::UnixListener;
 /// What:
 ///     `PathBuf` owns each parsed path option (siblings `Path` borrowed and `String` UTF-8 text).
 /// Why:
-///     Clap parses the journal, Git and socket path options into owned paths.
+///     Clap parses the journal,
+/// Git and socket path options into owned paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,7 +204,8 @@ unsafe extern "C" {
 /// What:
 ///  The `SIGTERM` signal handler.
 /// Why:
-///  It sets only the atomic flag; all allocation and file writing stays in the main loop.
+///  It sets only the atomic flag;
+///  all allocation and file writing stays in the main loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,7 +218,9 @@ extern "C" fn request_stop(_signal_number: i32) {
 /// What:
 ///  The parsed service mode words and options of one helper launch.
 /// Why:
-///  The same arguments the TypeScript fixture passes select the helper's socket, journal, Git path and instance.
+///  The same arguments the TypeScript fixture passes select the helper's socket,
+///  journal,
+///  Git path and instance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,7 +248,9 @@ struct Arguments {
 /// What:
 ///  One JSONL event line recorded in the helper record directory.
 /// Why:
-///  Lifecycle tests compare the exact launch words, paths, fault and selected environment with the captured fixture.
+///  Lifecycle tests compare the exact launch words,
+///  paths,
+///  fault and selected environment with the captured fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -249,7 +258,9 @@ struct Arguments {
 /// ```
 #[derive(Serialize)]
 struct HelperEvent<'reference> {
-    /// The event name: `start`, `listening` or `stop`.
+    /// The event name:
+    /// `start`,
+    /// `listening` or `stop`.
     event: &'reference str,
     /// The helper process number.
     pid: u32,
@@ -263,7 +274,8 @@ struct HelperEvent<'reference> {
     socket: String,
     /// The worktree instance name.
     instance: String,
-    /// The armed fault point, absent when none is set.
+    /// The armed fault point,
+    /// absent when none is set.
     fault: Option<String>,
     /// Selected environment entries sorted by variable name.
     env: Vec<(String, String)>,
@@ -305,7 +317,9 @@ fn environment_flag(name: &str) -> bool {
 /// What:
 ///  Append one event line to `<record directory>/events.jsonl` when a record directory is set.
 /// Why:
-///  Captures and Rust controls read back launch order, arguments, fault and selected environment.
+///  Captures and Rust controls read back launch order,
+///  arguments,
+///  fault and selected environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -407,7 +421,8 @@ fn pause_briefly() {
 /// What:
 ///  Serve accepted connections by closing them and watch for the stop flag.
 /// Why:
-///  The `listening` probe connects and disconnects; draining accepted connections keeps the backlog clear.
+///  The `listening` probe connects and disconnects;
+///  draining accepted connections keeps the backlog clear.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

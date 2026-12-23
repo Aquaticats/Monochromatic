@@ -3,8 +3,7 @@
 //! Why:
 //!  Every passing,
 //!  notice,
-//!  refusal and runner-error gate branch is compared with the committed
-//!  TypeScript capture.
+//!  refusal and runner-error gate branch is compared with the committed TypeScript capture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,8 +38,7 @@ use crate::smoke_execution_host_control_records::{
     HostControlRunError,
 };
 /// What:
-///  Imports serde's JSON value for reading the fixture and comparing nested
-///  arrays.
+///  Imports serde's JSON value for reading the fixture and comparing nested arrays.
 /// Why:
 ///  One fixture holds judge and gate cases with nested expected lines.
 ///
@@ -168,8 +166,7 @@ fn run_from_json(value: &Value) -> HostControlRun {
 }
 
 /// What:
-///  `assert_verdict_matches` compares a judged verdict with the fixture's
-///  green or refused shape.
+///  `assert_verdict_matches` compares a judged verdict with the fixture's green or refused shape.
 ///  `&HostControlVerdict` borrows the verdict because only its fields are read;
 ///  the sibling consuming the verdict would prevent further checks.
 /// Why:
@@ -212,11 +209,9 @@ fn assert_verdict_matches(
 }
 
 /// What:
-///  `captured_host_control_judgement_cases_match` replays every captured judge
-///  case and the distinct-suite question.
+///  `captured_host_control_judgement_cases_match` replays every captured judge case and the distinct-suite question.
 /// Why:
-///  The gate's decision on each ending and notice branch is held by the
-///  TypeScript capture.
+///  The gate's decision on each ending and notice branch is held by the TypeScript capture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -268,8 +263,7 @@ fn captured_host_control_judgement_cases_match() {
 }
 
 /// What:
-///  `captured_host_control_gate_cases_match` replays every captured gate case
-///  through an injected runner and printer.
+///  `captured_host_control_gate_cases_match` replays every captured gate case through an injected runner and printer.
 /// Why:
 ///  The waiting line,
 ///  notices,

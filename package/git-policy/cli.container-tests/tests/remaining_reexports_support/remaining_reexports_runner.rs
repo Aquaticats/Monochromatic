@@ -130,8 +130,7 @@ fn check_text_reading(
 /// What:
 ///  Run one captured case through the real round six function.
 /// Why:
-///  Each named TypeScript case keeps its own Rust test and compares the full
-///  reading including number,
+///  Each named TypeScript case keeps its own Rust test and compares the full reading including number,
 ///  round,
 ///  done,
 ///  read count,

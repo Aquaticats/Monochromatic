@@ -1,10 +1,8 @@
 //! What:
-//!  The `uses/` graph one sweep's order is read from and the bottom-first
-//!  order itself.
+//!  The `uses/` graph one sweep's order is read from and the bottom-first order itself.
 //! Why:
 //!  A folder's `uses/` links name the folders its code uses,
-//!  so a folder comes after every folder it uses and before the folders that
-//!  use it,
+//!  so a folder comes after every folder it uses and before the folders that use it,
 //!  while a loop on the walk's stack is left where the walk found it.
 //!  Captured from `native-move-every-source-folder-the-order-the-sweep-takes.ts`.
 

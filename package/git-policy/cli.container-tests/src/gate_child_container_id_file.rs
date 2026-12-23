@@ -3,8 +3,7 @@
 //!  the bounded wait for that ID,
 //!  and the lines that put the ID before the container's own output.
 //! Why:
-//!  `podman run --cidfile` writes the file once the container exists and before
-//!  its command runs,
+//!  `podman run --cidfile` writes the file once the container exists and before its command runs,
 //!  so a gate prints the ID while the container is starting and stops waiting
 //!  the moment its client ends or its bound passes.
 //!
@@ -30,6 +29,20 @@ use std::fs;
 use std::future::Future;
 /// Import the duration between two looks.
 use std::pin::Pin;
+/// Import the duration type of the polling interval.
+///
+/// What:
+///     `Duration` is a length of time in seconds and nanoseconds,
+///     not a moment on the clock;
+///     its sibling `Instant` marks a moment.
+/// Why:
+///     the wait computes the pause between two looks at the ID file as a `Duration`,
+///     so the loop's step and its remaining bound compare in one unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // delay between two polls, in milliseconds
+/// ```
 use std::time::Duration;
 /// Import the client-settlement watch receiver.
 use tokio::sync::watch;
@@ -149,7 +162,10 @@ pub fn read_container_id(cid_file: &str) -> Result<Option<String>, NativeVerific
     return Ok(Some(id.to_owned()));
 }
 
-/// Wait, bounded, for a container's client to write its ID, and stop when it ends.
+/// Wait,
+/// bounded,
+/// for a container's client to write its ID,
+/// and stop when it ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

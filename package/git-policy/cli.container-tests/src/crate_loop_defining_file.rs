@@ -32,13 +32,47 @@ use crate::crate_loop_use_shapes::UnfollowedKind;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DefiningResult {
-    // The files that define the item.
-    Files(Vec<String>),
-    // The kind of stop that left the item defined nowhere.
-    Stopped(UnfollowedKind),
+    /// The defining files that were found,
+    /// in the order the walk reached them,
+    /// each listed once.
+    Files(
+        /// The file paths,
+        /// relative to the crate's source folder,
+        /// that define the item.
+        Vec<String>,
+    ),
+    /// The walk stopped without a defining file;
+    /// the kind names the reason.
+    Stopped(
+        /// Why the walk could not follow further:
+        /// a private alias,
+        /// a re-export outside the crate,
+        /// or no defining file at all.
+        UnfollowedKind,
+    ),
 }
 
+/// What:
+///  `impl Serialize for DefiningResult` writes the result as a one-key JSON object:
+///  `files` for a found list or `kind` for a stop.
+/// Why:
+///  the JSON reading names the two shapes as the captured TypeScript record did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { files: [...] } | { kind: 'no-defining-file' }
+/// ```
 impl Serialize for DefiningResult {
+    /// What:
+    ///  write either the `files` entry or the `kind` entry,
+    ///  then close the object.
+    /// Why:
+    ///  the document's `definitions` value holds one of those two shapes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this.files ? { files: this.files } : { kind: this.kind };
+    /// ```
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
@@ -54,7 +88,16 @@ impl Serialize for DefiningResult {
     }
 }
 
-// Add one file to the result list once, keeping first-seen order.
+/// What:
+///  add `file` to `files` only when it is not already listed.
+/// Why:
+///  a module reached through two re-export paths is one defining file,
+///  and the result list keeps first-seen order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!files.includes(file)) files.push(file);
+/// ```
 fn push_file(files: &mut Vec<String>, file: String) {
     if !files.contains(&file) {
         files.push(file);
@@ -83,7 +126,22 @@ pub fn defining_files_of(
     }
 }
 
-// Walk the re-export graph from one file and item.
+/// What:
+///  walk the re-export graph from one reached item and item name until it finds the defining files,
+///  or until the work stack is empty;
+///  answer the files found or the kind of stop.
+/// Why:
+///  a file that only re-exports an item is no definition,
+///  and a re-export cycle ends once a `(file, item)` pair has been asked.
+/// The walk ends with `PrivateUseAlias` when a private alias of the name was seen,
+/// `ReexportOutside` when the name reached outside the crate,
+/// and `NoDefiningFile` otherwise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = [[file, item]]; const asked = new Set();
+/// while (pending.length > 0) { const [f, i] = pending.pop(); ... }
+/// ```
 fn walk_defining_files(
     file: &str,
     item: &str,

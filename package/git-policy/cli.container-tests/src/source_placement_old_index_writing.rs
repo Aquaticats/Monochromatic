@@ -27,20 +27,70 @@ use crate::source_placement_old_index_parts::{
     TargetFolderIndex,
 };
 /// Import the body and list carriers.
+///
+/// `carried_items_of` splits the index's body into carried `mod` and `use` lines,
+/// `module_of_file_of` maps each listed file to the module declaring it,
+/// and `carried_entries_of` moves each list entry to its module's target folder.
 use crate::source_placement_old_index_carrying_body::carried_items_of;
+/// Import the carrier that moves each list entry to its target folder.
+///
+/// What:
+///     `carried_entries_of` renames every file-list entry of the old index
+///     and `module_of_file_of` says which `mod` line declares each file;
+///     their sibling a lookup by file name alone would miss a `#[path]` module.
+/// Why:
+///     an entry must name the file its module takes in the new folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { carriedEntriesOf, moduleOfFileOf } from './native-one-index-per-target-folder-carrying-the-lines-of-the-list.ts';
+/// ```
 use crate::source_placement_old_index_carrying_list::{
     carried_entries_of,
     module_of_file_of,
 };
 /// Import the findings sentence writer.
+///
+/// `findings_of` turns each refused line into its one-sentence `UnsplitLine` naming the folder,
+/// line and reason.
 use crate::source_placement_old_index_findings::findings_of;
-/// Import the parse reader and fence renamer.
+/// Import the parse reader.
+///
+/// `parse_old_index` reads one old index's text into its paragraph,
+/// list,
+/// fence and body items,
+/// which the writer rebuilds each new index from.
 use crate::source_placement_old_index_parse::parse_old_index;
+/// Import the helper that rewrites the fence's folder name.
+///
+/// What:
+///     `fence_for` replaces the old folder name in the copied pseudocode fence with the target folder's name;
+///     its sibling copying the fence unchanged would name a folder the file left.
+/// Why:
+///     each new index keeps the old pseudocode fence and names its own folder there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fenceFor } from './native-one-index-per-target-folder-renaming.ts';
+/// ```
 use crate::source_placement_old_index_renaming::fence_for;
 /// Import the line splitter without a trailing empty line.
 use crate::source_placement_text_lines::lines_without_trailing_empty;
 /// Import sorted maps and sets for deterministic folder order.
 use std::collections::BTreeMap;
+/// Import the sorted set that deduplicates the target folders.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings kept in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     the report iterates every target folder in a fixed order,
+///     once each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mentioned = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// The one line separating top-doc paragraphs.

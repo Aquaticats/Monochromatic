@@ -921,6 +921,11 @@ The kinds:
   `cargo ndk-env --target arm64-v8a` must print the NDK variables,
   which are set for the build,
   and the check compiles for `aarch64-linux-android`.
+- `rust-target`:
+  one target triple from the `rustTargets` of the `rust` row in the nearest `chromapm.lock.json`;
+  the active compiler's sysroot must hold the target's standard library,
+  a `-windows-gnu` target must have its GNU C compiler such as `x86_64-w64-mingw32-gcc` or `zig` on `PATH`,
+  and the check compiles for that target with `--target`.
 
 A missing prerequisite skips the package with a warning finding that names it.
 There is no kind that runs a `mise` task:

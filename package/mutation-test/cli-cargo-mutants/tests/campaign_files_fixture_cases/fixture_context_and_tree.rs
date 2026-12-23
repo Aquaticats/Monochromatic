@@ -52,7 +52,8 @@ pub struct CaseContext {
     pub self_pid: u64,
     /// This process birth text.
     pub self_birth: String,
-    /// This process PID namespace link text, empty when unknown.
+    /// This process PID namespace link text,
+    /// empty when unknown.
     pub self_namespace: String,
     /// First process id the kernel never hands out.
     pub unused_pid: u64,

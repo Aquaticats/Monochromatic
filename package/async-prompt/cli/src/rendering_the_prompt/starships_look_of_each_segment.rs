@@ -1,15 +1,26 @@
 //! What:
-//! Builds one segment's visible, styled text using Starship 1.28.0's default style, symbol and format,
-//! with the owner's `no-nerd-font` preset changes and the owner's shell names, clock and duration texts.
+//! Builds one segment's visible,
+//! styled text using Starship 1.28.0's default style,
+//! symbol and format,
+//! with the owner's `no-nerd-font` preset changes and the owner's shell names,
+//! clock and duration texts.
+//! The git,
+//! clock,
+//! duration,
+//! shell and exit-status texts live in `segment_texts_of_git_clock_shell_and_exit_status.rs`.
 //! Why:
 //! The owner chose
-//! "https://starship.rs/presets/no-nerd-font , because it's the future default of starship.",
+//! "<https://starship.rs/presets/no-nerd-font> ,
+//! because it's the future default of starship.",
 //! chose "Dimmed (Recommended)" for a slow segment's old value,
-//! and chose "The shell names, pw for pwsh. Duration and clock doesn't keep at or took."
+//! and chose "The shell names,
+//! pw for pwsh.
+//! Duration and clock doesn't keep at or took."
 //! Every Starship default below is cited to the Starship 1.28.0 clone at tag v1.28.0
 //! (`docs/public/presets/toml/no-nerd-font.toml` and `src/configs/<module>.rs`),
 //! the preset changes only `nodejs` among the segments this prompt draws,
-//! and the shell names, clock and duration follow the owner's answer instead.
+//! and the shell names,
+//! clock and duration follow the owner's answer instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,9 +30,37 @@
 //! function textFromStoredValue(name: string, value: string, dimmed: boolean): string | undefined;
 //! ```
 
+/// Import the git,
+/// clock,
+/// duration,
+/// shell and exit-status segment texts.
+/// What:
+/// `git_branch_segment` and `git_operation_segment` draw the Git segments,
+/// `clock_segment` and `duration_segment` draw the time segments,
+/// and `shell_segment` and `character_segment` draw the shell and prompt character.
+/// Why:
+/// The known-at-once dispatch reads each segment's text from those helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gitBranchSegment, gitOperationSegment, clockSegment, durationSegment, shellSegment, characterSegment } from './segment_texts_of_git_clock_shell_and_exit_status.ts';
+/// ```
+use crate::rendering_the_prompt::segment_texts_of_git_clock_shell_and_exit_status::{
+    character_segment,
+    clock_segment,
+    duration_segment,
+    git_branch_segment,
+    git_operation_segment,
+    shell_segment,
+};
+
 /// Import the request record.
 /// What:
-/// `PromptRenderInput` holds the shell, window width, status, times, folder and known-at-once values.
+/// `PromptRenderInput` holds the shell,
+/// window width,
+/// status,
+/// times,
+/// folder and known-at-once values.
 /// Why:
 /// The known segments and result segments read their inputs from this one record.
 ///
@@ -51,7 +90,11 @@ use crate::rendering_the_prompt::styles_of_text_and_colours::{
 /// What:
 /// `visible` replaces every character a terminal would obey or hide with a visible name.
 /// Why:
-/// A folder name, branch name, user, host, container name or tool output is untrusted text
+/// A folder name,
+/// branch name,
+/// user,
+/// host,
+/// container name or tool output is untrusted text
 /// and is made visible before styling.
 ///
 /// In TS you'd write (pseudocode):
@@ -59,42 +102,6 @@ use crate::rendering_the_prompt::styles_of_text_and_colours::{
 /// import { visible } from '../making_text_safe_for_a_shell_and_a_terminal/visible_text_for_a_terminal.ts';
 /// ```
 use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_terminal::visible;
-
-/// Import the shell enum.
-/// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
-/// Why:
-/// The shell segment's indicator and the prompt character's style depend on it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { PromptShell } from '../making_text_safe_for_a_shell_and_a_terminal/shell_whose_prompt_receives_text.ts';
-/// ```
-use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
-
-/// Import the branch value enum.
-/// What:
-/// `BranchFromHead` is either a branch name or a detached short object id.
-/// Why:
-/// The `git-branch` segment shows whichever `HEAD` gave.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { BranchFromHead } from '../reading_what_is_known_at_once/reading_the_branch_from_head.ts';
-/// ```
-use crate::reading_what_is_known_at_once::reading_the_branch_from_head::BranchFromHead;
-
-/// Import the Git operation kind enum.
-/// What:
-/// `OperationKind` names the unfinished Git operation a marker file reported.
-/// Why:
-/// The `git-operation` segment maps each kind to Starship's label.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { OperationKind } from '../reading_what_is_known_at_once/what_operation_is_in_progress.ts';
-/// ```
-use crate::reading_what_is_known_at_once::what_operation_is_in_progress::OperationKind;
 
 /// Import the container marker enum.
 /// What:
@@ -127,7 +134,8 @@ use crate::reading_what_is_known_at_once::reading_the_container_or_network_names
 pub enum KnownSegmentText {
     /// The name is not one of the known-at-once segments.
     NotKnownAtOnce,
-    /// The name is known at once, but its condition or value is absent.
+    /// The name is known at once,
+    /// but its condition or value is absent.
     Absent,
     /// The name is known at once and has styled text.
     Text(
@@ -137,13 +145,15 @@ pub enum KnownSegmentText {
 }
 
 /// What:
-/// Formats a version result the way Starship's default `version_format` does: `v` before the raw version.
+/// Formats a version result the way Starship's default `version_format` does:
+/// `v` before the raw version.
 /// `segment_name` is borrowed text choosing the one rewrite prefix;
 /// `shown` is the borrowed visible result text;
 /// `String` is the owned version text.
 /// Why:
 /// Starship 1.28.0's tool module defaults use `version_format: "v${raw}"` for every tool segment;
-/// the shipped default's `zig` rewrite prefixes `"zig "`, which is removed before adding `v`.
+/// the shipped default's `zig` rewrite prefixes `"zig "`,
+/// which is removed before adding `v`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,108 +216,6 @@ fn version_text(
     return format!("v{raw}");
 }
 
-/// What:
-/// Formats Starship's `cmd_duration` duration text from a millisecond count.
-/// `raw_millis` is an unsigned count (siblings: `u64` and `i64`, which would need sign handling);
-/// `String` is the owned duration text.
-/// Why:
-/// Starship 1.28.0 `src/utils/mod.rs:818-856` renders days, hours, minutes and seconds,
-/// starting at the first nonzero component; default `show_milliseconds` is false.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderDuration(rawMillis: number): string {
-///   const seconds = Math.floor(rawMillis / 1000);
-///   const days = Math.floor(seconds / 86400);
-///   const hours = Math.floor(seconds / 3600) % 24;
-///   const minutes = Math.floor(seconds / 60) % 60;
-///   const secs = seconds % 60;
-///   const parts: [number, string][] = [[days, 'd'], [hours, 'h'], [minutes, 'm'], [secs, 's']];
-///   let out = '';
-///   for (const [value, suffix] of parts) {
-///     if (out === '' && value === 0) continue;
-///     out += String(value) + suffix;
-///   }
-///   return out;
-/// }
-/// ```
-fn render_duration(raw_millis: u128) -> String {
-    // What:
-    // `raw_millis / 1000` gives whole seconds; `% 1000` gives leftover milliseconds,
-    // which default `show_milliseconds = false` omits.
-    // Why:
-    // Starship's default duration text stops at seconds.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rawSeconds = Math.floor(rawMillis / 1000);
-    // ```
-    let raw_seconds: u128 = raw_millis / 1000;
-    // `(seconds, raw_minutes)` splits whole seconds and the minutes above them.
-    let (seconds, raw_minutes): (u128, u128) = (raw_seconds % 60, raw_seconds / 60);
-    // `(minutes, raw_hours)` splits minutes and hours.
-    let (minutes, raw_hours): (u128, u128) = (raw_minutes % 60, raw_minutes / 60);
-    // `(hours, days)` splits hours and whole days.
-    let (hours, days): (u128, u128) = (raw_hours % 24, raw_hours / 24);
-    // What:
-    // `components` lists the four units in Starship's order with their suffixes.
-    // `[(u128, &str); 4]` is a fixed array (siblings: `Vec<(u128, &str)>`, growable).
-    // Why:
-    // The loop prints from the first nonzero unit onward.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const components: [number, string][] = [[days, 'd'], [hours, 'h'], [minutes, 'm'], [seconds, 's']];
-    // ```
-    let components: [(u128, &str); 4] = [(days, "d"), (hours, "h"), (minutes, "m"), (seconds, "s")];
-    // `String::new()` starts the owned duration text.
-    // Why:
-    // Components append one after another until the final `s` part.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let result = '';
-    // ```
-    let mut result: String = String::new();
-    // What:
-    // `for (value, suffix) in components` destructures each array pair.
-    // `value` is the copied `u128` count and `suffix` borrows the unit word.
-    // Why:
-    // Each unit that is not a leading zero becomes part of the text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const [value, suffix] of components) { ... }
-    // ```
-    for (value, suffix) in components {
-        // What:
-        // `if result.is_empty() && value == 0` skips leading zero units.
-        // Why:
-        // Starship omits days and hours that are zero until the first nonzero unit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (result === '' && value === 0) continue;
-        // ```
-        if result.is_empty() && value == 0 {
-            continue;
-        }
-        // What:
-        // `result.push_str(&value.to_string())` appends the decimal count;
-        // `result.push_str(suffix)` appends its unit letter.
-        // Why:
-        // Starship prints counts without separators, such as `2h48m30s`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // result += String(value) + suffix;
-        // ```
-        result.push_str(&value.to_string());
-        result.push_str(suffix);
-    }
-    // `return result;` hands the owned duration text back explicitly.
-    return result;
-}
 
 /// What:
 /// Builds Starship's default `directory` segment text from the working folder.
@@ -316,8 +224,12 @@ fn render_duration(raw_millis: u128) -> String {
 /// Why:
 /// Starship 1.28.0 `src/configs/directory.rs:56-71` defaults:
 /// `format: "[$path]($style)[$read_only]($read_only_style) "`,
-/// `style: "cyan bold"`, `read_only: "🔒"`, `read_only_style: "red"`,
-/// `truncation_length: 3`, `truncation_symbol: ""`, `home_symbol: "~"`.
+/// `style: "cyan bold"`,
+/// `read_only: "🔒"`,
+/// `read_only_style: "red"`,
+/// `truncation_length: 3`,
+/// `truncation_symbol: ""`,
+/// `home_symbol: "~"`.
 /// `src/modules/utils/directory.rs:5-24` truncates to the last three components.
 ///
 /// In TS you'd write (pseudocode):
@@ -482,357 +394,14 @@ fn directory_segment(
 }
 
 /// What:
-/// Returns the styled `git-branch` segment text for the branch `HEAD` gave.
-/// `branch` is borrowed; `String` is the owned styled text.
-/// Why:
-/// Starship 1.28.0 `src/configs/git_branch.rs:27-29` defaults:
-/// `format: "on [$symbol$branch(:$remote_branch)]($style) "`,
-/// `symbol: " "`, `style: "bold purple"`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function gitBranchSegment(branch: BranchFromHead): string {
-///   const name = branch.kind === 'on-branch' ? branch.name : branch.shortObjectId;
-///   return `on ${paint(` ${visible(name)}`, styleFromStarship('bold purple'), false)} `;
-/// }
-/// ```
-fn git_branch_segment(branch: &BranchFromHead) -> String {
-    // What:
-    // `match branch` reads the two variants of `BranchFromHead`.
-    // `OnBranch(name)` and `DetachedAtShortObjectId(id)` borrow their owned text.
-    // Why:
-    // The design says an attached branch shows its name and a detached head shows its short id.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const name = branch.kind === 'on-branch' ? branch.name : branch.shortObjectId;
-    // ```
-    let branch_name: &str = match branch {
-        // What: `BranchFromHead::OnBranch(name)` borrows the branch name.
-        // Why: The branch's name is what the prompt shows on a branch.
-        BranchFromHead::OnBranch(name) => name.as_str(),
-        // What: `BranchFromHead::DetachedAtShortObjectId(id)` borrows the short object id.
-        // Why: The design says a detached head shows the short object id.
-        BranchFromHead::DetachedAtShortObjectId(id) => id.as_str(),
-    };
-    // `visible(branch_name)` returns an owned safe copy of the branch text.
-    let shown: String = visible(branch_name);
-    // What:
-    // `format!(" {shown}")` puts Starship's default ` ` symbol before the branch name.
-    // Why:
-    // `git_branch.symbol` default is ` ` and the format puts `$symbol$branch` inside the styled group.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const content = ` ${shown}`;
-    // ```
-    let content: String = format!(" {shown}");
-    // `paint(&content, style_from_starship("bold purple"), false)` styles the symbol and branch.
-    let painted: String = paint(&content, style_from_starship("bold purple"), false);
-    // What:
-    // `format!("on {painted} ")` adds Starship's unstyled `"on "` prefix and trailing space.
-    // Why:
-    // `git_branch.format` is `on [$symbol$branch(:$remote_branch)]($style) `.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `on ${painted} `;
-    // ```
-    return format!("on {painted} ");
-}
-
-/// What:
-/// Returns the styled `git-operation` segment text for an unfinished Git operation.
-/// `operation` is borrowed; `String` is the owned styled text.
-/// Why:
-/// Starship 1.28.0 `src/configs/git_state.rs:26-34` defaults:
-/// labels `REBASING`, `MERGING`, `REVERTING`, `CHERRY-PICKING`, `BISECTING`, `AM`, `AM/REBASE`,
-/// `style: "bold yellow"`,
-/// `format: "\\([$state( $progress_current/$progress_total)]($style)\\) "`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function gitOperationSegment(operation: OperationInProgress): string {
-///   const label = labelOf(operation.kind);
-///   const state = operation.progress ? `${label} ${operation.progress.step}/${operation.progress.total}` : label;
-///   return `(${paint(state, styleFromStarship('bold yellow'), false)}) `;
-/// }
-/// ```
-fn git_operation_segment(
-    operation: &crate::reading_what_is_known_at_once::what_operation_is_in_progress::OperationInProgress
-) -> String {
-    // What:
-    // `match operation.kind` maps each `OperationKind` variant to Starship's default label.
-    // The labels come from `src/configs/git_state.rs:26-32`.
-    // Why:
-    // The prompt shows `REBASING`, `MERGING` and the other Starship default state words.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const label = switch (operation.kind) { case 'rebase': 'REBASING'; ... };
-    // ```
-    let label: &str = match operation.kind {
-        OperationKind::Rebase => "REBASING",
-        OperationKind::ApplyMailbox => "AM",
-        OperationKind::ApplyMailboxOrRebase => "AM/REBASE",
-        OperationKind::Merge => "MERGING",
-        OperationKind::CherryPick => "CHERRY-PICKING",
-        OperationKind::Revert => "REVERTING",
-        OperationKind::Bisect => "BISECTING",
-    };
-    // What:
-    // `if let Some(progress) = &operation.progress` borrows the optional progress numbers.
-    // Why:
-    // Starship appends ` step/total` only when the progress files gave both numbers.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let state = label;
-    // if (operation.progress) state += ` ${operation.progress.step}/${operation.progress.total}`;
-    // ```
-    let state_text: String = match &operation.progress {
-        // What: `Some(progress)` borrows the step and total texts.
-        // Why: They are formatted after the operation label.
-        Some(progress) => {
-            // `visible` makes each untrusted progress text safe before styling.
-            let step: String = visible(&progress.step);
-            let total: String = visible(&progress.total);
-            // What: `format!("{label} {step}/{total}")` builds `LABEL step/total`.
-            // Why: Starship's format puts ` $progress_current/$progress_total` inside the optional group.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return `${label} ${step}/${total}`;
-            // ```
-            format!("{label} {step}/{total}")
-        }
-        // What: `None` means Git wrote no progress numbers.
-        // Why: The state text is the label alone.
-        None => label.to_string(),
-    };
-    // `paint(&state_text, style_from_starship("bold yellow"), false)` styles the state word.
-    let painted: String = paint(&state_text, style_from_starship("bold yellow"), false);
-    // What:
-    // `format!("({painted}) ")` adds Starship's literal parentheses and trailing space.
-    // Why:
-    // `git_state.format` is `\\([$state( $progress_current/$progress_total)]($style)\\) `,
-    // so the parentheses and trailing space are outside the styled group.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `(${painted}) `;
-    // ```
-    return format!("({painted}) ");
-}
-
-/// What:
-/// Returns the styled `clock` segment text for the moment `now_ms`.
-/// `now_ms` is Unix epoch milliseconds;
-/// `String` is the owned styled text.
-/// Why:
-/// Starship 1.28.0 `src/configs/time.rs:33-39` defaults:
-/// `format: "at [$time]($style) "`, `style: "bold yellow"`, `use_12hr: false`, `time_format: None`,
-/// and `src/modules/time.rs:29-30` uses `%T` (24-hour `HH:MM:SS`) when `time_format` is `None`.
-/// The owner's answer removes `at ` from the format, leaving `[$time]($style) `.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function clockSegment(nowMs: number): string {
-///   const time = formatLocalTime(nowMs, '%T');
-///   return `${paint(time, styleFromStarship('bold yellow'), false)} `;
-/// }
-/// ```
-fn clock_segment(now_ms: i64) -> String {
-    // What:
-    // `jiff::Timestamp::from_millisecond(now_ms)` turns epoch milliseconds into an instant;
-    // `.unwrap_or(jiff::Timestamp::UNIX_EPOCH)` falls back to the epoch for an out-of-range value.
-    // Why:
-    // The instant is then rendered in the system's local time zone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const instant = new Date(nowMs);
-    // ```
-    let instant: jiff::Timestamp =
-        jiff::Timestamp::from_millisecond(now_ms).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
-    // What:
-    // `.to_zoned_datetime(jiff::tz::TimeZone::system())` shows the instant in local time.
-    // Why:
-    // Starship's default `utc_time_offset` is `local`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const local = new Date(nowMs);
-    // ```
-    let local: jiff::ZonedDateTime = instant.to_zoned_datetime(jiff::tz::TimeZone::system());
-    // What:
-    // `.strftime("%T")` lays out hours, minutes and seconds, and `.to_string()` makes owned text.
-    // Why:
-    // Starship's default time format is `%T` when `use_12hr` is false.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const time = local.toLocaleTimeString('en-GB', { hour12: false });
-    // ```
-    let time_text: String = local.strftime("%T").to_string();
-    // `paint(&time_text, style_from_starship("bold yellow"), false)` styles the time.
-    let painted: String = paint(&time_text, style_from_starship("bold yellow"), false);
-    // What:
-    // `format!("{painted} ")` keeps Starship's trailing space with no `at ` prefix.
-    // Why:
-    // The owner's answer removes `at ` from Starship's `time.format`, leaving `[$time]($style) `.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${painted} `;
-    // ```
-    return format!("{painted} ");
-}
-
-/// What:
-/// Returns the styled `duration` segment text for the elapsed milliseconds, or `None` when it is under the threshold.
-/// `elapsed_ms` is the command's runtime in milliseconds;
-/// `Option<String>` is the styled text or nothing when the segment is hidden.
-/// Why:
-/// Starship 1.28.0 `src/configs/cmd_duration.rs:26-29` defaults:
-/// `min_time: 2_000`, `format: "took [$duration]($style) "`, `show_milliseconds: false`, `style: "yellow bold"`.
-/// The owner's answer removes `took ` from the format, leaving `[$duration]($style) `.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function durationSegment(elapsedMs: number): string | undefined {
-///   if (elapsedMs < 2000) return undefined;
-///   return `${paint(renderDuration(elapsedMs), styleFromStarship('yellow bold'), false)} `;
-/// }
-/// ```
-fn duration_segment(elapsed_ms: u128) -> Option<String> {
-    // What:
-    // `2000` is Starship's default `cmd_duration.min_time` in milliseconds.
-    // `if elapsed_ms < 2000` hides durations shorter than that.
-    // Why:
-    // Starship shows the duration segment only at or above its minimum.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (elapsedMs < 2000) return undefined;
-    // ```
-    if elapsed_ms < 2_000 {
-        // `None` means the prompt leaves this segment out.
-        return None;
-    }
-    // `render_duration(elapsed_ms)` builds Starship's duration word such as `5s`.
-    let duration_text: String = render_duration(elapsed_ms);
-    // `paint(&duration_text, style_from_starship("yellow bold"), false)` styles it.
-    let painted: String = paint(&duration_text, style_from_starship("yellow bold"), false);
-    // What:
-    // `Some(format!("{painted} "))` keeps Starship's trailing space and wraps the text as present.
-    // Why:
-    // The owner's answer removes `took ` from `cmd_duration.format`, leaving `[$duration]($style) `.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${painted} `;
-    // ```
-    return Some(format!("{painted} "));
-}
-
-/// What:
-/// Returns the styled `shell` segment text for the shell running the prompt.
-/// `shell` is copied (`PromptShell` is Copy); `String` is the owned styled text.
-/// Why:
-/// Starship 1.28.0 `src/configs/shell.rs:32-46` defaults:
-/// `format: "[$indicator]($style) "`, indicators `bsh`, `fsh`, `zsh`, `psh`, `style: "white bold"`.
-/// The owner's answer chooses `ba`, `z`, `fi` and `pw` for those indicators.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function shellSegment(shell: PromptShell): string {
-///   const indicator = { bash: 'ba', zsh: 'z', fish: 'fi', powershell: 'pw' }[shell];
-///   return paint(indicator, styleFromStarship('white bold'), false) + ' ';
-/// }
-/// ```
-fn shell_segment(shell: PromptShell) -> String {
-    // What:
-    // `match shell` selects the owner's indicator word for each shell.
-    // Why:
-    // The owner's answer chooses `ba` for bash, `z` for zsh, `fi` for fish and `pw` for PowerShell.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const indicator = shell === 'bash' ? 'ba' : ...;
-    // ```
-    let indicator: &str = match shell {
-        PromptShell::Bash => "ba",
-        PromptShell::Zsh => "z",
-        PromptShell::Fish => "fi",
-        PromptShell::PowerShell => "pw",
-    };
-    // `paint(indicator, style_from_starship("white bold"), false)` styles the indicator.
-    let painted: String = paint(indicator, style_from_starship("white bold"), false);
-    // What:
-    // `format!("{painted} ")` appends the trailing space outside the styled group.
-    // Why:
-    // `shell.format` is `[$indicator]($style) `.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${painted} `;
-    // ```
-    return format!("{painted} ");
-}
-
-/// What:
-/// Returns the styled `character` segment text for the last exit status.
-/// `exit_status` is the copied `i32` status (siblings: `u8`, `i64`, which would not match `waitpid`'s signed status);
-/// `String` is the owned styled text.
-/// Why:
-/// Starship 1.28.0 `src/configs/character.rs:25-27` defaults:
-/// `format: "$symbol "`, `success_symbol: "[❯](bold green)"`, `error_symbol: "[❯](bold red)"`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function characterSegment(exitStatus: number): string {
-///   const style = exitStatus === 0 ? 'bold green' : 'bold red';
-///   return paint('❯', styleFromStarship(style), false) + ' ';
-/// }
-/// ```
-fn character_segment(exit_status: i32) -> String {
-    // What:
-    // `if exit_status == 0` picks Starship's success symbol style; any other status picks the error style.
-    // Why:
-    // `character.success_symbol` is `[❯](bold green)` and `error_symbol` is `[❯](bold red)`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const style = exitStatus === 0 ? 'bold green' : 'bold red';
-    // ```
-    let style_text: &str = if exit_status == 0 {
-        "bold green"
-    } else {
-        "bold red"
-    };
-    // `paint("❯", style_from_starship(style_text), false)` paints Starship's default prompt character.
-    let painted: String = paint("❯", style_from_starship(style_text), false);
-    // What:
-    // `format!("{painted} ")` adds the plain trailing space from `character.format: "$symbol "`.
-    // Why:
-    // The symbol's brackets style `❯` only; the space outside has no style.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${painted} `;
-    // ```
-    return format!("{painted} ");
-}
-
-/// What:
 /// Returns the styled `username` or `user` segment text when Starship's user condition holds.
 /// `user` is the optional borrowed user name;
 /// `user_is_root` chooses the red root style;
 /// `String` is the owned styled text.
 /// Why:
 /// Starship 1.28.0 `src/configs/username.rs:25-30` defaults:
-/// `format: "[$user]($style) in "` and `style_user: "yellow bold"`, `style_root: "red bold"`.
+/// `format: "[$user]($style) in "` and `style_user: "yellow bold"`,
+/// `style_root: "red bold"`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -895,7 +464,9 @@ fn user_segment(
 /// `String` is the owned styled text.
 /// Why:
 /// Starship 1.28.0 `src/configs/hostname.rs:25-30` defaults:
-/// `format: "[$ssh_symbol$hostname]($style) in "`, `ssh_symbol: "🌐 "`, `ssh_only: true`,
+/// `format: "[$ssh_symbol$hostname]($style) in "`,
+/// `ssh_symbol: "🌐 "`,
+/// `ssh_only: true`,
 /// `style: "green dimmed bold"`.
 ///
 /// In TS you'd write (pseudocode):
@@ -946,12 +517,15 @@ fn host_segment(host: Option<&String>) -> Option<String> {
 }
 
 /// What:
-/// Returns the styled `container` segment text for a container marker, or `None` for a network namespace or no marker.
+/// Returns the styled `container` segment text for a container marker,
+/// or `None` for a network namespace or no marker.
 /// `marker` is the optional borrowed marker;
 /// `String` is the owned styled text.
 /// Why:
 /// Starship 1.28.0 `src/configs/container.rs:20-22` defaults:
-/// `format: "[$symbol \\[$name\\]]($style) "`, `symbol: "⬢"`, `style: "red bold dimmed"`.
+/// `format: "[$symbol \\[$name\\]]($style) "`,
+/// `symbol: "⬢"`,
+/// `style: "red bold dimmed"`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1002,12 +576,15 @@ fn container_segment(marker: Option<&ContainerOrNetworkNamespaceMarker>) -> Opti
 }
 
 /// What:
-/// Returns the styled `netns` segment text for a network namespace marker, or `None` for a container or no marker.
+/// Returns the styled `netns` segment text for a network namespace marker,
+/// or `None` for a container or no marker.
 /// `marker` is the optional borrowed marker;
 /// `String` is the owned styled text.
 /// Why:
 /// Starship 1.28.0 `src/configs/netns.rs:20-22` defaults:
-/// `format: "[$symbol \\[$name\\]]($style) "`, `symbol: "🛜"`, `style: "blue bold dimmed"`.
+/// `format: "[$symbol \\[$name\\]]($style) "`,
+/// `symbol: "🛜"`,
+/// `style: "blue bold dimmed"`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1059,12 +636,19 @@ fn netns_segment(marker: Option<&ContainerOrNetworkNamespaceMarker>) -> Option<S
 
 /// What:
 /// Returns the styled `jobs` segment text when at least one background job exists.
-/// `background_jobs` is the copied count (siblings: `u32`, `i64`, which would need conversions);
+/// `background_jobs` is the copied count (siblings:
+/// `u32`,
+/// `i64`,
+/// which would need conversions);
 /// `String` is the owned styled text.
 /// Why:
 /// Starship 1.28.0 `src/configs/jobs.rs:23-28` defaults:
-/// `threshold: 1`, `symbol_threshold: 1`, `number_threshold: 2`,
-/// `format: "[$symbol$number]($style) "`, `symbol: "✦"`, `style: "bold blue"`.
+/// `threshold: 1`,
+/// `symbol_threshold: 1`,
+/// `number_threshold: 2`,
+/// `format: "[$symbol$number]($style) "`,
+/// `symbol: "✦"`,
+/// `style: "bold blue"`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1153,7 +737,8 @@ fn jobs_segment(background_jobs: usize) -> Option<String> {
 /// `dimmed` is true for a kept last value shown while its fresh result is coming;
 /// `Option<String>` is the styled text or nothing for an empty value.
 /// Why:
-/// Every slow segment's result is drawn with its Starship default style, symbol and format,
+/// Every slow segment's result is drawn with its Starship default style,
+/// symbol and format,
 /// and a kept last value adds the dim attribute to that same look.
 ///
 /// In TS you'd write (pseudocode):
@@ -1401,7 +986,8 @@ pub fn text_from_stored_value(
 /// `dimmed` is true for an old value;
 /// `String` is the owned styled segment.
 /// Why:
-/// Most tool modules share this exact Starship format, differing only in symbol and style.
+/// Most tool modules share this exact Starship format,
+/// differing only in symbol and style.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1447,10 +1033,13 @@ fn version_tool_segment(
 /// What:
 /// Builds the styled segment text for a segment whose value is known when the prompt appears,
 /// or says that the name belongs to a slow segment or has no value.
-/// `name` is the borrowed configured segment name; `input` is the borrowed request.
+/// `name` is the borrowed configured segment name;
+/// `input` is the borrowed request.
 /// `KnownSegmentText` separates a hidden known segment from a slow segment name.
 /// Why:
-/// Render must choose known values first, then fresh results, then kept last values,
+/// Render must choose known values first,
+/// then fresh results,
+/// then kept last values,
 /// and never show a last slow value for a hidden known segment such as `git-branch` outside a repository.
 ///
 /// In TS you'd write (pseudocode):

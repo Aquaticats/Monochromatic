@@ -2,12 +2,10 @@
 //!  The reusable entry point of the settling-command guest driver:
 //!  resolve the backend,
 //!  parse the shared options,
-//!  make the log folder and dispatch
-//!  one step.
+//!  make the log folder and dispatch one step.
 //! Why:
 //!  The TypeScript driver resolves its backend before reading options,
-//!  refuses an unknown step before making the log directory and then dispatches
-//!  the step;
+//!  refuses an unknown step before making the log directory and then dispatches the step;
 //!  the Rust entry keeps that order over typed records.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,8 +20,7 @@
 
 /// Import the shared guest backend resolution and refusal.
 /// What:
-///     `resolve_guest_backend` resolves `--backend` then `MVM_BACKEND` and
-///     returns the typed refusal.
+///     `resolve_guest_backend` resolves `--backend` then `MVM_BACKEND` and returns the typed refusal.
 /// Why:
 ///     A run that names no backend refuses before any step or folder.
 ///
@@ -32,6 +29,17 @@
 /// const backend = guestBackend();
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the backend resolution helper and its error class.
+/// What:
+///     `resolve_guest_backend(rawWord, envWord)` answers a `GuestBackend` or `GuestBackendChoiceError`,
+///     which carries the class name and sentence of a missing or unknown backend word.
+/// Why:
+///     The entry resolves the backend before options or step work and wraps that error as its own backend variant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend, type GuestBackendChoiceError } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     GuestBackendChoiceError,
     resolve_guest_backend,
@@ -40,23 +48,85 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 /// Import the shared bounds and guest models.
 /// What:
 ///     `FOLDER_MODE` is the owner-only folder mode;
-/// `GuestChosen` names the
-///     guest and log folder;
+/// `GuestChosen` names the guest and log folder;
 /// `GuestScriptRefusal` carries step refusals.
 /// Why:
-///     The entry creates the folder with the shared mode and dispatches the
-///     shared typed records.
+///     The entry creates the folder with the shared mode and dispatches the shared typed records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     The entry's run function is generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the trait whole-run messages are reported through.
+/// What:
+///     `GuestRunReporter` is the trait the whole-run lifecycle reports a kept guest,
+///     an uncreated guest and a failed destroy through.
+/// Why:
+///     The entry passes its caller's reporter to the `all` step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestRunReporter } from './mvm-guest-whole-run.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::GuestRunReporter;
+/// Import the guest facts record the recipe and snapshot helpers take.
+/// What:
+///     `GuestFacts` holds the guest's name and log folder.
+/// Why:
+///     The entry builds one from the options for the create,
+///     prepare and destroy recipe steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The entry builds one from the options and hands it to the run step and the whole-run lifecycle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal every step answers with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The entry's failure enum wraps one and the log-folder creation answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('the guest refused the step');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     The entry starts an empty one for the single run step and passes it on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 /// Import the shared recipe host command.
@@ -93,6 +163,22 @@ use crate::check_guest_settling_backend::{
     CheckGuestSettlingBackend,
     check_guest_settling_backend,
 };
+/// Import this driver's command parsing,
+/// step lookup and default folder builder.
+/// What:
+///     `CheckGuestSettlingCommand` is the parsed command,
+///     `CheckGuestSettlingOptions` its shared options and two recipe flags,
+///     `CheckGuestSettlingStep` the five step names,
+///     `check_guest_settling_options` and `check_guest_settling_step` convert the command,
+///     `default_log_directory` builds the default folder and `recipe_extra_arguments` builds the recipe's image words.
+/// Why:
+///     The entry parses its command,
+///     validates its step and builds its log folder and recipe words from these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkGuestSettlingOptions, checkGuestSettlingStep, defaultLogDirectory, recipeExtraArguments, type CheckGuestSettlingCommand, type CheckGuestSettlingOptions, type CheckGuestSettlingStep } from './check-guest-settling-command.ts';
+/// ```
 use crate::check_guest_settling_command::{
     CheckGuestSettlingCommand,
     CheckGuestSettlingOptions,
@@ -102,16 +188,50 @@ use crate::check_guest_settling_command::{
     default_log_directory,
     recipe_extra_arguments,
 };
+/// Import the host environment record of one run.
+/// What:
+///     `CheckGuestSettlingEnvironment` holds the optional `MVM_BACKEND` word,
+///     provider records override and home folder,
+///     and reads a virtual provider's record through them.
+/// Why:
+///     The entry receives one from its caller and hands it to backend resolution.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSettlingEnvironment } from './check-guest-settling-environment.ts';
+/// ```
 use crate::check_guest_settling_environment::CheckGuestSettlingEnvironment;
+/// Import the whole-run lifecycle.
+/// What:
+///     `run_whole_settling` runs create,
+///     prepare,
+///     work and destroy through the shared whole-run order.
+/// Why:
+///     The entry hands its `all` step to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runWholeSettling } from './check-guest-settling-lifecycle.ts';
+/// ```
 use crate::check_guest_settling_lifecycle::run_whole_settling;
+/// Import the driver's run step.
+/// What:
+///     `run_settling_command` pushes the snapshot,
+///     builds and runs the settling command inside the guest and judges its log.
+/// Why:
+///     The entry hands its `run` step to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runSettlingCommand } from './check-guest-settling-run.ts';
+/// ```
 use crate::check_guest_settling_run::run_settling_command;
 
 /// Import filesystem calls for the log folder.
 /// What:
 ///     `create_dir_all`,
 /// `metadata`,
-/// `set_permissions` and `Permissions` create
-///     the folder and give a newly created one owner-only permissions.
+/// `set_permissions` and `Permissions` create the folder and give a newly created one owner-only permissions.
 /// Why:
 ///     TypeScript's recursive mkdir applies `FOLDER_MODE` to the created folder.
 ///
@@ -120,6 +240,16 @@ use crate::check_guest_settling_run::run_settling_command;
 /// await mkdir(runOptions.logDir, { recursive: true, mode: FOLDER_MODE });
 /// ```
 use std::os::unix::fs::PermissionsExt;
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned one.
+/// Why:
+///     The entry borrows the package root and builds an owned log folder path from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -139,11 +269,28 @@ use std::path::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CheckGuestSettlingFailure {
     /// Backend resolution refused before options or step work.
-    Backend(GuestBackendChoiceError),
+    Backend(
+        /// The backend-choice error whose class name and sentence the failure prints.
+        GuestBackendChoiceError,
+    ),
     /// A guest driver step or held folder refused.
-    Guest(GuestScriptRefusal),
+    Guest(
+        /// The typed refusal the step or folder creation returned.
+        GuestScriptRefusal,
+    ),
 }
 
+/// What:
+///     `impl CheckGuestSettlingFailure` gives the failure type its two printed parts:
+///     `name` answers the JavaScript error class and `message` answers the refusal sentence.
+/// Why:
+///     The binary prints `<name>: <message>` and exits one,
+///     and the two wrapped error kinds both expose those parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl CheckGuestSettlingFailure {
     /// The error class name of this failure.
     ///

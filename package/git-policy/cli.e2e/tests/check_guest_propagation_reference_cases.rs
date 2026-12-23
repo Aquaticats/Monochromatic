@@ -85,8 +85,7 @@ fn captured_case<'cases>(
         .expect("the named captured case exists");
 }
 
-/// Replay every captured case that names its own log folder through the
-/// compiled binary.
+/// Replay every captured case that names its own log folder through the compiled binary.
 #[test]
 fn cli_cases_match_capture_through_binary() {
     // Read all captured cases once.
@@ -138,8 +137,7 @@ fn cli_cases_match_capture_through_binary() {
     );
 }
 
-/// Replay the default-folder and snapshot cases through the reusable library
-/// entry.
+/// Replay the default-folder and snapshot cases through the reusable library entry.
 #[test]
 fn library_cases_match_capture_with_disposable_roots_and_package() {
     // Read all captured cases.
@@ -190,8 +188,7 @@ fn library_cases_match_capture_with_disposable_roots_and_package() {
     );
 }
 
-/// Check that a missing backend refuses before an unknown step creates
-/// anything.
+/// Check that a missing backend refuses before an unknown step creates anything.
 #[test]
 fn missing_backend_refusal_precedes_step_validation_and_folder_creation() {
     // Find the captured missing-backend case with an unknown step.

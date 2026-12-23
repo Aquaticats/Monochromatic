@@ -1,7 +1,8 @@
 //! What:
 //!  Captured-fixture controls for absent-code checks and socket connection probes.
 //! Why:
-//!  The connection fixture pins accepted, refused and rejected socket paths.
+//!  The connection fixture pins accepted,
+//!  refused and rejected socket paths.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -10,7 +11,8 @@
 
 /// Import the parent module helpers under test.
 /// What:
-///     `super::*` brings `is_absent`, `listening` and the private error formatter into scope.
+///     `super::*` brings `is_absent`,
+/// `listening` and the private error formatter into scope.
 /// Why:
 ///     Both the accepted results and the rejected too-long path are covered.
 ///
@@ -22,7 +24,8 @@ use super::*;
 
 /// Import the Rust error-number type for building captured errno cases.
 /// What:
-///     `Errno` names the Linux error numbers `ENOENT`, `ECONNREFUSED` and `ENOTSOCK`.
+///     `Errno` names the Linux error numbers `ENOENT`,
+/// `ECONNREFUSED` and `ENOTSOCK`.
 /// Why:
 ///     Each captured code row becomes one standard I/O error with that raw number.
 ///
@@ -46,7 +49,8 @@ use serde_json::Value;
 
 /// Import filesystem setup and cleanup helpers.
 /// What:
-///     `create_dir_all` makes the short scratch parent, and `write` creates the regular-file case.
+///     `create_dir_all` makes the short scratch parent,
+/// and `write` creates the regular-file case.
 /// Why:
 ///     Each socket case needs one disposable path and no host state.
 ///
@@ -100,7 +104,8 @@ fn short_root() -> tempfile::TempDir {
 /// What:
 ///  Every captured error code row maps to the same absent decision.
 /// Why:
-///  Only `ENOENT` and `ECONNREFUSED` are absent; `ENOTSOCK` and absent codes are not.
+///  Only `ENOENT` and `ECONNREFUSED` are absent;
+///  `ENOTSOCK` and absent codes are not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,7 +137,8 @@ fn absent_cases_match_captured_reference() {
 }
 
 /// What:
-///  Every captured listening probe matches the live, absent or rejected path.
+///  Every captured listening probe matches the live,
+///  absent or rejected path.
 /// Why:
 ///  Launch polling depends on the accepted values and the too-long path must preserve its EINVAL text.
 ///

@@ -514,7 +514,10 @@ const SCOPE_IO_WEIGHT: u64 = 7;
 /// the manager accepts every spelling and the scope's own files read back the same values.
 /// The program of the scope prints its own `memory.max`,
 /// `cpu.max`,
-/// `pids.max` and `io.weight`.
+/// `pids.max` and `io.weight`,
+/// and where this host's cgroup subtree does not enable the io controller,
+/// so that the scope's `io.weight` is absent or empty,
+/// the test says so by the package's line that it did not run.
 #[test]
 fn a_real_scope_carries_the_limits_of_its_route() {
     let found = delegated_route();
@@ -529,7 +532,7 @@ fn a_real_scope_carries_the_limits_of_its_route() {
     };
     let planned = ControlGroup::plan(&route).expect("a scope name");
     let mut program = Command::new("sh");
-    program.arg("-c").arg("d=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup); for f in memory.max cpu.max pids.max io.weight; do echo \"$f=$(cat $d/$f | tr '\\n' ' ')\"; done");
+    program.arg("-c").arg("d=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup); for f in memory.max cpu.max pids.max io.weight; do if [ -e \"$d/$f\" ]; then echo \"$f=$(cat $d/$f | tr '\\n' ' ')\"; else echo \"$f=ABSENT\"; fi; done");
 
     let output = planned
         .launcher(&route, &program, false, TEST_SCOPE_RUNTIME_MAX, None)
@@ -553,14 +556,16 @@ fn a_real_scope_carries_the_limits_of_its_route() {
         format!("io.weight=default {SCOPE_IO_WEIGHT}"),
     ];
     for line in expected {
-        if line.starts_with("io.weight=")
-            && text.lines().any(|found_line| {
-                return found_line.trim_end() == "io.weight=";
-            })
-        {
-            crate::test_scratch::skip_or_fail(
-                "the scope's io.weight file is empty, so this host's cgroup subtree does not enable the io controller",
-            );
+        if line.starts_with("io.weight=") {
+            let io_weight_line: Option<&str> = text
+                .lines()
+                .find(|found_line| return found_line.trim_end().starts_with("io.weight="));
+            let observed: &str = io_weight_line.unwrap_or("<no io.weight line>");
+            if observed.trim_end() == "io.weight=" || observed.trim_end() == "io.weight=ABSENT" {
+                crate::test_scratch::skip_or_fail(&format!(
+                    "this host's cgroup subtree does not enable the io controller, so the scope's io.weight reads {observed:?}"
+                ));
+            }
         }
         assert!(
             text.lines().any(|found_line| {

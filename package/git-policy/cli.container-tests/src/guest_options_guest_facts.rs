@@ -1,11 +1,9 @@
 //! What:
 //!  The two host-side facts one guest run names:
-//!  the guest's `mvm` name and
-//!  the folder its host-side logs go in.
+//!  the guest's `mvm` name and the folder its host-side logs go in.
 //! Why:
 //!  A driver's own options type is wider;
-//!  a command that needs only the guest
-//!  name or the log folder can take one of these typed records without
+//!  a command that needs only the guest name or the log folder can take one of these typed records without
 //!  knowing what else a driver's command line carries.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,8 +15,7 @@
 /// What:
 ///  The folder one run writes its host-side logs in.
 ///  `String` is owned text because a parsed command line allocates its log
-///  folder (sibling `&str` would borrow from the argument array and could
-///  dangle when the record outlives it).
+///  folder (sibling `&str` would borrow from the argument array and could dangle when the record outlives it).
 /// Why:
 ///  Every host command's log lands in this folder.
 ///
@@ -60,13 +57,10 @@ pub struct GuestLogFolder {
 pub struct GuestFacts {
     /// What:
     ///  The guest's `mvm` name,
-    ///  which every command names so a run never
-    ///  reaches another run's guest.
-    ///  `String` owns the parsed name (sibling `&str` would borrow from the
-    ///  argv array).
+    ///  which every command names so a run never reaches another run's guest.
+    ///  `String` owns the parsed name (sibling `&str` would borrow from the argv array).
     /// Why:
-    ///  Guest commands pass the name to `mvm` and to the guest's hostname
-    ///  check.
+    ///  Guest commands pass the name to `mvm` and to the guest's hostname check.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

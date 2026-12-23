@@ -43,14 +43,25 @@ use std::path::Path;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LiftPathClaimsError {
     /// The placement data or tree facts could not be read.
-    PlacementData(SplitPlacementTreeError),
+    PlacementData(
+        /// The refusal naming the tree facts or data the reader could not read.
+        SplitPlacementTreeError,
+    ),
     /// A source file,
     /// manifest or package folder could not be read.
-    Inputs(SplitPlacementInputsError),
+    Inputs(
+        /// The refusal naming the file or folder the reader could not read.
+        SplitPlacementInputsError,
+    ),
     /// One file's placement was refused.
-    Placement(PlacementError),
+    Placement(
+        /// The refusal naming the file and why no rule placed it.
+        PlacementError,
+    ),
 }
 
+/// The inherent methods that name,
+/// print and describe the refusal.
 impl LiftPathClaimsError {
     /// What:
     ///  The TypeScript error class name this refusal stands for.
@@ -125,8 +136,7 @@ impl LiftPathClaimsError {
     /// What:
     ///  The I/O kind when a file read or folder listing failed.
     /// Why:
-    ///  Callers can treat missing paths separately from directory errors
-    ///  without inspecting text.
+    ///  Callers can treat missing paths separately from directory errors without inspecting text.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -148,6 +158,7 @@ impl LiftPathClaimsError {
 /// Why:
 ///  Display prints the same text `message` returns.
 impl fmt::Display for LiftPathClaimsError {
+    /// Writes the sentence `message` returns.
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -165,6 +176,7 @@ impl std::error::Error for LiftPathClaimsError {}
 
 /// Lift a placement data refusal into this reading's refusal.
 impl From<SplitPlacementTreeError> for LiftPathClaimsError {
+    /// Wraps the tree refusal in the `PlacementData` arm.
     fn from(error: SplitPlacementTreeError) -> Self {
         return Self::PlacementData(error);
     }
@@ -172,6 +184,7 @@ impl From<SplitPlacementTreeError> for LiftPathClaimsError {
 
 /// Lift a source reader refusal into this reading's refusal.
 impl From<SplitPlacementInputsError> for LiftPathClaimsError {
+    /// Wraps the source reader refusal in the `Inputs` arm.
     fn from(error: SplitPlacementInputsError) -> Self {
         return Self::Inputs(error);
     }
@@ -179,6 +192,7 @@ impl From<SplitPlacementInputsError> for LiftPathClaimsError {
 
 /// Lift a file placement refusal into this reading's refusal.
 impl From<PlacementError> for LiftPathClaimsError {
+    /// Wraps the placement refusal in the `Placement` arm.
     fn from(error: PlacementError) -> Self {
         return Self::Placement(error);
     }

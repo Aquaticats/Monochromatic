@@ -32,6 +32,16 @@ pub struct RentedMachineError {
     message: String,
 }
 
+/// What:
+///  `impl RentedMachineError` holds the error's stable name and its constructor and reader.
+/// Why:
+///  the option reader and the rented-call decision both raise the same error type,
+///  so its name and message are built one way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RentedMachineError extends Error { static NAME = 'RentedMachineError'; }
+/// ```
 impl RentedMachineError {
     /// What:
     ///  `NAME` is the stable class name the TypeScript error declares.

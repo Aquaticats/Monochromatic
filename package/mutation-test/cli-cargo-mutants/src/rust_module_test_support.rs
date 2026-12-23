@@ -1,14 +1,20 @@
 //! Shared fixture readers,
 //! outcome assertions and disposable crate copies for scanner tests.
 
+/// Import the tooling refusal type whose recorded name and message are compared.
 use crate::rust_module_error::CargoMutantsToolingError;
+/// Import the scanned target module shape that is normalized for fixtures.
 use crate::rust_module_target_scan::TargetModules;
+/// Import serialization so scanner results become JSON fixture values.
 use serde::Serialize;
+/// Import the JSON object and value types for fixture assertions.
 use serde_json::{
     Map,
     Value,
 };
+/// Import filesystem calls for reading and copying fixture files.
 use std::fs;
+/// Import borrowed and owned path types for fixture directories.
 use std::path::{
     Path,
     PathBuf,

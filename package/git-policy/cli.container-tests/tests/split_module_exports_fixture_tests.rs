@@ -2,8 +2,7 @@
 //!  The captured TypeScript tests for inline module shapes,
 //!  re-export paths and the round 6 lines that stay left out.
 //! Why:
-//!  Every named TypeScript test keeps its own Rust test through the committed
-//!  reference capture,
+//!  Every named TypeScript test keeps its own Rust test through the committed reference capture,
 //!  and the extra edge cases cover the negative branches beside them.
 //!
 //! In TS you'd write (pseudocode):

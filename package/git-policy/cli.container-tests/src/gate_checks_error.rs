@@ -2,8 +2,7 @@
 //!  The verification refusal type shared by the ported gate checks modules.
 //! Why:
 //!  `runGateChecks`,
-//!  the test base helpers and the download control throw one
-//!  `NativeVerificationError` class in the TypeScript;
+//!  the test base helpers and the download control throw one `NativeVerificationError` class in the TypeScript;
 //!  the existing base-image naming module owns a differently shaped enum with the same name,
 //!  so this module gives the message-carrying refusal its own type beside the port.
 //!

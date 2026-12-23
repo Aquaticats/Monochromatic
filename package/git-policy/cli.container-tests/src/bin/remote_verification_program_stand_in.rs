@@ -5,18 +5,108 @@
 //! `rustup`,
 //! `env` and a test fixture program.
 //! It records its argument array,
-//! reads scripted answers from a scenario JSON file and never reaches
-//! a real container engine,
+//! reads scripted answers from a scenario JSON file and never reaches a real container engine,
 //! registry,
 //! toolchain or network.
 
+/// Import the map kept sorted by key.
+///
+/// What:
+///     `BTreeMap` is a map whose keys stay in sorted order;
+///     its sibling `HashMap` makes no order promise.
+/// Why:
+///     `next_answer` parses the scenario JSON into a `BTreeMap<String, Vec<Answer>>` keyed by program name,
+///     so one program's answer list is looked up by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scenario: Record<string, Answer[]> = JSON.parse(text);
+/// ```
 use std::collections::BTreeMap;
+/// Import the argument and environment readers.
+///
+/// What:
+///     `env` reads the process argument vector and the `RV_*` environment variables;
+///     its sibling `std::env::args_os` keeps arguments that are not UTF-8.
+/// Why:
+///     `main` reads the program name from the argument vector
+///     and the scenario,
+///     call-log and state folders from `RV_SCENARIO`,
+///     `RV_CALLS` and `RV_STATE`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv; process.env.RV_SCENARIO;
+/// ```
 use std::env;
+/// Import the file opening builder for the call log.
+///
+/// What:
+///     `OpenOptions` builds how a file is opened (here create and append);
+///     its sibling `std::fs::write` truncates the file and cannot append.
+/// Why:
+///     each invocation appends one record line to `RV_CALLS`,
+///     so several calls in one case accumulate in that file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// appendFileSync(callsPath, line);
+/// ```
 use std::fs::OpenOptions;
+/// Import the stream writing trait.
+///
+/// What:
+///     `Write` is the trait whose `write_all` puts bytes on a stream;
+///     its sibling `println!` always writes the process's own standard output and adds a newline.
+/// Why:
+///     `main` writes the record line and the scripted answer's output and error bytes verbatim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text);
+/// ```
 use std::io::Write;
+/// Import the borrowed path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path;
+///     its sibling `PathBuf` is an owned path for one that must outlive the call that made it.
+/// Why:
+///     `program_name_of` takes the executable path's last component,
+///     and `next_answer` joins the state folder with the program's counter file name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from 'node:path';
+/// ```
 use std::path::Path;
+/// Import the process status type.
+///
+/// What:
+///     `ExitCode` is the status a program returns from `main`;
+///     its sibling `std::process::exit` ends the process at once and skips destructors.
+/// Why:
+///     `main` answers the scripted answer's status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = status;
+/// ```
 use std::process::ExitCode;
 
+/// Import serde's reading and writing traits.
+///
+/// What:
+///     `Deserialize` rebuilds `Answer` from the scenario JSON,
+///     and `Serialize` writes `RecordedCall` as the log line;
+///     their sibling a hand-built parser would drift from the scenario file shape.
+/// Why:
+///     the test writes the scenario the stand-in reads and then reads back its call log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(text); JSON.stringify(call);
+/// ```
 use serde::{
     Deserialize,
     Serialize,
@@ -25,8 +115,14 @@ use serde::{
 /// One recorded call written to the JSONL call log.
 #[derive(Serialize)]
 struct RecordedCall {
+    /// The program word the call came in under,
+    /// which is the executable file name the test linked.
     program: String,
+    /// The arguments after the program name,
+    /// in the order given.
     args: Vec<String>,
+    /// The working folder the call ran in when `RV_LOG_CWD` is `1`,
+    /// absent otherwise and then left out of the JSON line.
     #[serde(skip_serializing_if = "Option::is_none")]
     cwd: Option<String>,
 }
@@ -34,11 +130,27 @@ struct RecordedCall {
 /// One scripted answer of a stand-in program.
 #[derive(Deserialize)]
 struct Answer {
+    /// Which scripted behavior the answer asks for:
+    /// `hold`,
+    /// `nextest-pass`,
+    /// `cargo-metadata`,
+    /// `cargo-vendor`,
+    /// `rustup-which` or a static answer.
     kind: String,
+    /// The exit status a static answer ends with,
+    /// zero when absent.
     status: Option<i32>,
+    /// The standard output text a static answer writes,
+    /// empty when absent.
     stdout: Option<String>,
+    /// The standard error text a static answer writes,
+    /// empty when absent.
     stderr: Option<String>,
+    /// How long a `hold` answer sleeps before it answers,
+    /// five seconds when absent.
     milliseconds: Option<u64>,
+    /// The rustc path a `rustup-which` answer prints,
+    /// empty when absent.
     rustc: Option<String>,
 }
 

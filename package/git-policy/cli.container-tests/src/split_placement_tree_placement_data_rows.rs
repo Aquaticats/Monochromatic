@@ -79,8 +79,7 @@ pub fn placement_rows_in(
 /// What:
 ///  Read each source folder's target strings from one `after_the_reformat` object.
 /// Why:
-///  Only an array entry that is an object with a `target` string contributes a
-///  target;
+///  Only an array entry that is an object with a `target` string contributes a target;
 ///  other folder values and other rows are skipped.
 ///
 /// In TS you'd write (pseudocode):

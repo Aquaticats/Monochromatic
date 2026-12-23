@@ -77,7 +77,16 @@ use crate::source_placement::FilePlacement;
 /// Import paths.
 use std::path::Path;
 
-// Read one map value from an ordered pair list.
+/// What:
+///  `map_get` reads one value from an ordered list of name-value pairs.
+///  Its sibling `map_set` writes one entry instead of reading it.
+/// Why:
+///  the new-text pass keeps its texts in JavaScript `Map` insertion order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value = pairs.find(([held]) => held === key)?.[1];
+/// ```
 fn map_get<'a>(
     pairs: &'a [(String, String)],
     key: &str,
@@ -88,8 +97,16 @@ fn map_get<'a>(
         .map(|(_held, value)| return value);
 }
 
-// Set one map entry,
-// updating in place and keeping insertion order as Map.set does.
+/// What:
+///  `map_set` sets one entry in an ordered list of name-value pairs,
+///  updating in place and keeping insertion order as JavaScript's `Map.set` does.
+/// Why:
+///  a path that stands in the list keeps its position when its text changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pairs.set(key, value);
+/// ```
 fn map_set(
     pairs: &mut Vec<(String, String)>,
     key: String,

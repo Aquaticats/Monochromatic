@@ -111,6 +111,7 @@ export {
   type BeamDiscard,
 } from './machine-presence.ts';
 export { beamUpdate, } from './update.ts';
+export { beamBackend, } from './index.ts';
 /**
  Commit checkout and run-commit helpers, exposed for built-artifact verification.
 
@@ -177,3 +178,47 @@ export {
   type ToolchainPins,
 } from '../run-commit/toolchain-pins.ts';
 export { createMayStandSentence, } from './create-failure.ts';
+/**
+ Beam stored dev-tools template helpers, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  BEAM_BAKE_ROOT_ENV,
+  BEAM_BAKE_UNIT,
+  startBeamDevToolsImageBake,
+} from './stored-image-bake-start.ts';
+export {
+  bakeBeamDevToolsImage,
+  type BeamStoredImageBakeOptions,
+  type BeamStoredImageBakeOutcome,
+} from './stored-image-bake.ts';
+export {
+  beamBootImageOf,
+  lookUpBeamStoredImages,
+  type BeamBootImageChoice,
+  type BeamStoredImageListing,
+} from './stored-image-choice.ts';
+export {
+  BEAM_DATA_DIR_ENV,
+  BEAM_TEMPLATE_LIST_TIMEOUT_MS,
+  BEAM_TEMPLATE_TIMEOUT_MS,
+  beamDataDir,
+  listBeamTemplateRecords,
+  readBeamTemplatesAt,
+  removeBeamTemplateRecord,
+  type BeamStoredImagesState,
+  type ExpiredTemplateRemovalFailure,
+} from './stored-image-store.ts';
+export {
+  BEAM_DEVTOOLS_TEMPLATE_PREFIX,
+  BEAM_PLAIN_IMAGE_NAME,
+  beamBakeMachineNameOf,
+  beamDevToolsTemplateDescriptionOf,
+  beamDevToolsTemplateNameOf,
+  isBeamDevToolsTemplateName,
+  storedImageOfBeamTemplateRecord,
+  type BeamTemplateRecord,
+} from './stored-image-names.ts';
+export { isBeamTemplateRefusal, } from './stored-image-refusal.ts';
+export { beamRemoveStoredImage, } from './remove-image.ts';

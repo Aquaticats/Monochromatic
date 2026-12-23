@@ -1,6 +1,5 @@
 //! What:
-//!  The standard commit workloads ported from
-//!  `scenario-baseline-commit-fixture.ts` and
+//!  The standard commit workloads ported from `scenario-baseline-commit-fixture.ts` and
 //!  `scenario-concurrent-paths-fixture.ts`.
 //! Why:
 //!  The concurrent scenario runner needs the exact repository options and

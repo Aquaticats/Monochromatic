@@ -3,8 +3,7 @@
 //!  Node-compatible path resolution,
 //!  and the captured install timings.
 //! Why:
-//!  The install resolves a named checkout or finds the nearest folder above the
-//!  caller whose `.git` is a directory,
+//!  The install resolves a named checkout or finds the nearest folder above the caller whose `.git` is a directory,
 //!  and its step and journal bounds must stay the captured values.
 //!
 //! In TS you'd write (pseudocode):
@@ -40,11 +39,9 @@ use std::path::{
 };
 
 /// What:
-///  `DEFAULT_TOOLCHAIN_STEP_DEADLINE_SECONDS` is one toolchain step's bound when
-///  the command line names none.
+///  `DEFAULT_TOOLCHAIN_STEP_DEADLINE_SECONDS` is one toolchain step's bound when the command line names none.
 /// Why:
-///  The captured default gives a slow download or compile time and never leaves
-///  a step unbounded.
+///  The captured default gives a slow download or compile time and never leaves a step unbounded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,8 +50,7 @@ use std::path::{
 pub const DEFAULT_TOOLCHAIN_STEP_DEADLINE_SECONDS: u64 = 1_800;
 
 /// What:
-///  `JOURNAL_DEADLINE_MILLISECONDS` is the bound for reading one sample
-///  commit's service journal.
+///  `JOURNAL_DEADLINE_MILLISECONDS` is the bound for reading one sample commit's service journal.
 /// Why:
 ///  A local journal read answers in milliseconds and must still have a bound.
 ///
@@ -65,8 +61,7 @@ pub const DEFAULT_TOOLCHAIN_STEP_DEADLINE_SECONDS: u64 = 1_800;
 pub const JOURNAL_DEADLINE_MILLISECONDS: u64 = 60_000;
 
 /// What:
-///  `JOURNAL_START_MARGIN_MILLISECONDS` is how far before the sample commit the
-///  journal read starts.
+///  `JOURNAL_START_MARGIN_MILLISECONDS` is how far before the sample commit the journal read starts.
 /// Why:
 ///  The margin keeps the commit's whole service work inside the journal range.
 ///
@@ -83,8 +78,7 @@ pub const JOURNAL_START_MARGIN_MILLISECONDS: i64 = 2_000;
 ///  Its siblings would be booleans for directory and existence,
 ///  which cannot name the unreadable error branch.
 /// Why:
-///  The checkout lookup follows only folder `.git` markers and treats missing
-///  parents as the end of the walk.
+///  The checkout lookup follows only folder `.git` markers and treats missing parents as the end of the walk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +119,7 @@ pub enum PathKind {
 }
 
 /// What:
-///  `resolve_path` resolves `text` against `working_directory` the way Node's
-///  `path.resolve` does for POSIX paths.
+///  `resolve_path` resolves `text` against `working_directory` the way Node's `path.resolve` does for POSIX paths.
 ///  Its sibling `PathBuf::join` leaves `.` and `..` segments in the result.
 /// Why:
 ///  Captured install plans and recorded Git calls name normalized checkout paths.
@@ -347,13 +340,10 @@ pub fn path_kind_of(path: &Path) -> Result<PathKind, InstallationGateError> {
 }
 
 /// What:
-///  `repository_holding_checkout` finds the nearest folder above `from` whose
-///  `.git` is a folder.
-///  Its sibling `gateWorktreePath` computes a worktree path rather than finding
-///  a checkout.
+///  `repository_holding_checkout` finds the nearest folder above `from` whose `.git` is a folder.
+///  Its sibling `gateWorktreePath` computes a worktree path rather than finding a checkout.
 /// Why:
-///  A gate command started inside any folder of a checkout finds that checkout
-///  without asking Git.
+///  A gate command started inside any folder of a checkout finds that checkout without asking Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -461,8 +451,7 @@ pub fn repository_holding_checkout(from: &Path) -> Result<Option<PathBuf>, Insta
 }
 
 /// What:
-///  `checkout_repository_of` resolves the checkout from the named option or the
-///  folder tree.
+///  `checkout_repository_of` resolves the checkout from the named option or the folder tree.
 /// Why:
 ///  A dry run and a real install must agree on the checkout they name.
 ///
@@ -559,8 +548,7 @@ pub fn checkout_repository_of(
 }
 
 /// What:
-///  `environment_value` returns the last value of one variable in an explicit
-///  environment list.
+///  `environment_value` returns the last value of one variable in an explicit environment list.
 ///  Its sibling `std::env::var` reads this process's environment instead.
 /// Why:
 ///  Tests pass a disposable environment while the binary passes its own pairs.
@@ -607,12 +595,10 @@ pub fn environment_value<'a>(
 }
 
 /// What:
-///  `machine_global_environment_from` builds the captured lock-path environment
-///  from explicit pairs,
+///  `machine_global_environment_from` builds the captured lock-path environment from explicit pairs,
 ///  keeping only nonempty folders.
 /// Why:
-///  The machine-global repair reads only the config home and home folder named
-///  by the run's environment.
+///  The machine-global repair reads only the config home and home folder named by the run's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

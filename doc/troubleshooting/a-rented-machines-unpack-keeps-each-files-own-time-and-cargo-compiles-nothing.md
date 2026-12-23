@@ -76,7 +76,8 @@ tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory ~/git-polic
 `tar --extract` gives each file the modification time the archive holds,
 and the archive is made from the worktree itself with `tar --create`
 (`package/git-policy/cli.container-tests/src/remote_prepare_snapshot_entries.rs`,
-`snapshot_tar_words_of`, called by `push_the_worktree_snapshot` in
+`snapshot_tar_words_of`,
+called by `push_the_worktree_snapshot` in
 `package/git-policy/cli.container-tests/src/remote_prepare_worktree_snapshot.rs`),
 so each file arrives with the time the round's own worktree last wrote it.
 The build folder is outside the tree

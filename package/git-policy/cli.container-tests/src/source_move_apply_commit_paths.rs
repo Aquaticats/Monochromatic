@@ -1,5 +1,6 @@
 //! What:
-//!  Repository path spelling, emptied folder ordering and staging for the move commit.
+//!  Repository path spelling,
+//!  emptied folder ordering and staging for the move commit.
 //! Why:
 //!  The commit names every touched path from the repository root,
 //!  stages both ends of each rename once in touch order,
@@ -13,6 +14,17 @@
 
 /// Import the shared Git command boundary and context.
 use crate::source_move_apply_commit_paths_git_boundary::commit_git;
+/// What:
+///  `SourceMoveApplyError` is the failure type every apply step returns,
+///  carrying either an authored refusal or an operating-system failure.
+///  Its sibling a plain `String` would lose the class name the fixtures compare.
+/// Why:
+///  the commit-path step returns it when Git refuses the commit or a path cannot be staged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new SourceFolderMoveRefusalError(message);
+/// ```
 use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the narrow Git context record.
 use crate::source_move_apply_options::GitContext;
@@ -64,7 +76,8 @@ pub fn repository_path(
 }
 
 /// What:
-///  `emptied_folders` lists the folders a move may empty, deepest first.
+///  `emptied_folders` lists the folders a move may empty,
+///  deepest first.
 ///  Its sibling a sorted set would lose the insertion order ties keep.
 /// Why:
 ///  A stop records each removed folder in this order and folds its `uses` child in too.
@@ -138,10 +151,12 @@ pub fn emptied_folders(
 }
 
 /// What:
-///  `stage_every_path` stages both ends of every rename, each written text and both lists.
+///  `stage_every_path` stages both ends of every rename,
+///  each written text and both lists.
 ///  Its sibling `git add --all` would sweep up paths the move never touched.
 /// Why:
-///  The commit includes only paths this move wrote, in the order it touched them.
+///  The commit includes only paths this move wrote,
+///  in the order it touched them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

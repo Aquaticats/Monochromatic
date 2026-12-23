@@ -3,7 +3,8 @@
 //! Shared expectations for the shipped Google Cloud account mask.
 //! Why:
 //! The configuration tests and the worker test both need the mask the shipped default
-//! produces, and one helper keeps them from checking different shapes.
+//! produces,
+//! and one helper keeps them from checking different shapes.
 
 /// What:
 /// The mask the shipped default produces for a text,

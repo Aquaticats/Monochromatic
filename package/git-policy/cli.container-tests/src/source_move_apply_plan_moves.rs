@@ -1,9 +1,11 @@
 //! What:
 //!  The rename and link re-aiming step of applying an apply plan.
 //! Why:
-//!  Links are read before any moves, a moved link is re-aimed from its old target,
+//!  Links are read before any moves,
+//!  a moved link is re-aimed from its old target,
 //!  a link serving several target folders is written beside its first copy,
-//!  and every made folder, link and rename is recorded before the disk changes.
+//!  and every made folder,
+//!  link and rename is recorded before the disk changes.
 //!  Captured from `native-source-folder-move-applying-a-move.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -13,7 +15,8 @@
 
 /// Import the narrow apply options.
 use crate::source_move_apply_options::ApplyOptions;
-/// Import the plan, moved path and integration trait records.
+/// Import the plan,
+/// moved path and integration trait records.
 use crate::source_move_apply_plan_types::{
     ApplyMovedPath,
     ApplyPlan,

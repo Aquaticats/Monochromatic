@@ -20,11 +20,7 @@ export const NESTED_RUN_VARIABLE = 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING';
  */
 export const MILLISECONDS_PER_SECOND = 1_000;
 
-/**
- The idle window both commands use unless told otherwise. Zero adds no wait for a new steering message after Pi settles,
- as decided on 2026-11-18.
- */
-export const IDLE_SECONDS_OF_A_RUN = 0;
+export { IDLE_SECONDS_OF_A_RUN, } from './run-settings-of-one-run.ts';
 
 /**
  Milliseconds between looks at the inbox, the stop file, and whether the run is ready to end.

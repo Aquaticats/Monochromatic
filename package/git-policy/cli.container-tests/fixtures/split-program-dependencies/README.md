@@ -9,8 +9,7 @@ the Rust port under `src/split_program_dependencies*` and its planted-defect pro
 ## Boundary and revision
 
 The capture ran from source commit `dd1ed45fcae`,
-whose parent includes
-`d941dd868e8`.
+whose parent includes `d941dd868e8`.
 The assigned TypeScript modules under `package/git-policy/cli/bin/` are:
 
 - `the-crate-split-rounds-left-dependency-lines-the-program-keeps-lines-and-files.ts`
@@ -39,8 +38,7 @@ placement data and the lifted libraries decision at the same revision.
   the operation,
   any removals or modes,
   and the normalized expected outcome.
-  Round thirteen cases store the captured round thirteen reading and the
-  round eleven reading from the same tree,
+  Round thirteen cases store the captured round thirteen reading and the round eleven reading from the same tree,
   because the TypeScript test compares both lines.
   The Rust port compares round thirteen;
   round eleven remains pending under its own group.
@@ -87,8 +85,7 @@ invalid placement data and missing placement maps.
   machine identifiers,
   process identifiers or absolute checkout paths appear.
 - The capture generator is not committed.
-- The capture ran twice into separate fresh directories and `diff --recursive`
-  reported no difference.
+- The capture ran twice into separate fresh directories and `diff --recursive` reported no difference.
 
 ## Reproduction
 

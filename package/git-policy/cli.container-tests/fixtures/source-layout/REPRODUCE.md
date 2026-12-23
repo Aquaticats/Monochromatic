@@ -1,9 +1,7 @@
 # Reproducing the source layout fixtures
 
-The capture ran from the repository root at source commit
-`2d62fe86f14607f7458401a242d814985ab8f450`.
-A Node process imported the live TypeScript modules and wrote every case
-into a fresh disposable folder under
+The capture ran from the repository root at source commit `2d62fe86f14607f7458401a242d814985ab8f450`.
+A Node process imported the live TypeScript modules and wrote every case into a fresh disposable folder under
 `${HOME}/temp/agent/port-source-layout-for-git-6360-scratch`.
 The same capture ran twice into two separate output folders.
 `diff -r` reported no difference.

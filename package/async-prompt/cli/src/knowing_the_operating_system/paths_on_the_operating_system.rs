@@ -21,23 +21,19 @@
 /// ```
 use std::ffi::OsStr;
 
-/// Import the borrowed and owned path types.
+/// Import the owned path type.
 /// What:
-/// `Path` is a file path that belongs to someone else;
-/// its sibling `PathBuf` owns its text and can grow.
+/// `PathBuf` owns a file path's text and can grow;
+/// its sibling `Path` only borrows one.
 /// Why:
-/// Checking absoluteness borrows a path,
-/// while joining folder names builds a new path the caller keeps.
+/// Joining folder names builds a new path the caller keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { join } from 'node:path';
 /// // A path is a plain string in TS.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 /// Import the operating system choice.
@@ -84,18 +80,19 @@ pub fn path_is_absolute_on(
     match operating_system {
         OperatingSystem::Unix => {
             // What:
-            // `Path::new(value)` lends the operating system text as a path,
-            // and `.is_absolute()` asks whether the path starts at the file-tree root.
-            // `&` borrows the path without taking ownership.
+            // `.as_encoded_bytes()` borrows the text as bytes,
+            // and `.starts_with(b"/")` asks whether the first byte is `/`;
+            // `b"/"` is that character written as a byte.
             // Why:
-            // Unix accepts any path starting with `/`,
-            // which is the rule this machine's tests run under.
+            // Unix accepts any path starting with `/`.
+            // `Path::is_absolute` would answer by the host's rules,
+            // which on Windows call `/home` relative.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // return value.startsWith('/');
             // ```
-            return Path::new(value).is_absolute();
+            return value.as_encoded_bytes().starts_with(b"/");
         }
         OperatingSystem::Windows => {
             // `return windows_path_is_absolute(value);` hands back the Windows answer for this text.

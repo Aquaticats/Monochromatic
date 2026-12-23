@@ -9,8 +9,7 @@ its test binding and the owner's review.
 
 ## Boundary and revision
 
-`cases.json` freezes the host runner behavior of
-`package/git-policy/cli/bin/e2e-native-container.ts` at source commit
+`cases.json` freezes the host runner behavior of `package/git-policy/cli/bin/e2e-native-container.ts` at source commit
 `9d78fe0a37abd263bfef4b5f7e7d4f8239f4a0fb`.
 
 The captured source files are listed in `cases.json` under `sourceFiles`,

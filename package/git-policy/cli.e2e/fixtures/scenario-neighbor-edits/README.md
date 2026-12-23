@@ -10,10 +10,8 @@ what was checked and what stays open is stated in this file.
 
 ## Boundary
 
-These files are the durable oracle for
-`package/git-policy/cli/e2e/subsumption-adjacent-edits-fixture.ts`
-and
-`package/git-policy/cli/e2e/subsumption-adjacent-edits-expectations-fixture.ts`.
+These files are the durable oracle for `package/git-policy/cli/e2e/subsumption-adjacent-edits-fixture.ts`
+and `package/git-policy/cli/e2e/subsumption-adjacent-edits-expectations-fixture.ts`.
 They cover the shared-file constants,
 adjacent edit placement for the line after,
 the line before and an inserted line after,
@@ -28,10 +26,8 @@ shared interfaces or production rollout.
 
 ## Captured revision
 
-Captured from the checkout at
-`19c8ea515295aff8a610a5db84657ed54e8e2b7f`.
-The last changes to the captured TypeScript files are
-`03feeb79526185e3e9cfbbea28bb54d0b3b32a57`
+Captured from the checkout at `19c8ea515295aff8a610a5db84657ed54e8e2b7f`.
+The last changes to the captured TypeScript files are `03feeb79526185e3e9cfbbea28bb54d0b3b32a57`
 for `subsumption-adjacent-edits-fixture.ts`,
 `subsumption-adjacent-edits-expectations-fixture.ts`,
 `prepared-commit-barrier-fixture.ts`
@@ -61,11 +57,8 @@ wrapper invocation or real user state was used.
 
 The capture script is deliberately not committed.
 At the captured revision,
-run Node with a scratch script outside the repository that imports
-`subsumption-adjacent-edits-fixture.ts`
-and
-`subsumption-adjacent-edits-expectations-fixture.ts`
-by absolute path.
+run Node with a scratch script outside the repository that imports `subsumption-adjacent-edits-fixture.ts`
+and `subsumption-adjacent-edits-expectations-fixture.ts` by absolute path.
 Build the fixed line arrays,
 attempt records and planted runs recorded in these files,
 serialize both documents with two-space JSON indentation and a final newline,

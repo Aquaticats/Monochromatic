@@ -1,9 +1,11 @@
 //! What:
-//!  The Node path calculations the layout readers use: `dirname` and `relative`.
+//!  The Node path calculations the layout readers use:
+//!  `dirname` and `relative`.
 //! Why:
 //!  Refusal sentences name a module's file relative to the crate's folder,
 //!  and the manifest's paths are read with Node's spelling rules.
-//!  The existing mutation crate already ports `resolve`, so only `relative` is new.
+//!  The existing mutation crate already ports `resolve`,
+//!  so only `relative` is new.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,7 +17,16 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_paths::res
 /// Import the shared `dirname` implementation.
 pub use monochromatic_mutation_test_cli_cargo_mutants::rust_module_paths::dirname;
 
-// Split one normalized absolute path into its non-empty segments.
+/// What:
+///  `segments_of` splits one normalised absolute POSIX path into its non-empty segments.
+/// Why:
+///  the relative path calculation compares two paths segment by segment,
+///  and a leading slash would otherwise count as an empty segment the two paths both hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.split('/').filter((part) => part !== '');
+/// ```
 fn segments_of(path: &str) -> Vec<&str> {
     return path
         .split('/')
@@ -27,7 +38,8 @@ fn segments_of(path: &str) -> Vec<&str> {
 ///  Node's `path.relative(from, to)` for POSIX paths.
 /// Why:
 ///  Error sentences and source keys use paths relative to the crate folder,
-///  and the relative answer is empty for identical paths, not `.`.
+///  and the relative answer is empty for identical paths,
+///  not `.`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

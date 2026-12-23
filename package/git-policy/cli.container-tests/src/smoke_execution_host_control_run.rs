@@ -29,12 +29,10 @@ use crate::smoke_execution_host_control_records::{
 };
 /// What:
 ///  Imports the task name and nextest status tags.
-///  `PASSING_TAG` and `FAILING_TAG` are the tags the task already names in the
-///  requirements;
+///  `PASSING_TAG` and `FAILING_TAG` are the tags the task already names in the requirements;
 ///  the sibling literal strings would duplicate them here.
 /// Why:
-///  The child is asked to print passing and failing status lines through its
-///  environment.
+///  The child is asked to print passing and failing status lines through its environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,10 +41,8 @@ use crate::smoke_execution_host_control_records::{
 use crate::smoke_execution_host_control_requirements::HOST_CONTROL_TASK;
 /// What:
 ///  Imports the shared one-shot watched run and its terms.
-///  The sibling `std::process::Command::output` blocks with no deadline and
-///  keeps no process-tree stop;
-///  this module uses the shared supervisor that ends the whole tree at the
-///  deadline.
+///  The sibling `std::process::Command::output` blocks with no deadline and keeps no process-tree stop;
+///  this module uses the shared supervisor that ends the whole tree at the deadline.
 /// Why:
 ///  Program control must use `starting-and-watching-programs`.
 ///
@@ -84,8 +80,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 };
 /// What:
 ///  Imports the Unix signal reader for a child that exited by signal.
-///  `ExitStatusExt` is the Unix sibling of a cross-platform signal accessor that
-///  the standard library does not expose;
+///  `ExitStatusExt` is the Unix sibling of a cross-platform signal accessor that the standard library does not expose;
 ///  `signal()` returns the number Node names.
 /// Why:
 ///  A stopped run's ending carries the signal name rather than an exit status.
@@ -112,8 +107,7 @@ use std::process::{
 };
 /// What:
 ///  Imports `Duration` for the deadline and quiet window.
-///  Its sibling `u64` seconds would be a bare number and would need conversion
-///  at the supervisor call;
+///  Its sibling `u64` seconds would be a bare number and would need conversion at the supervisor call;
 ///  `Duration` matches the typed supervisor signature.
 /// Why:
 ///  The release deadline and fixture deadlines are both typed spans.
@@ -125,8 +119,7 @@ use std::process::{
 use std::time::Duration;
 /// What:
 ///  Imports `Write` for copying captured output to the parent streams.
-///  The sibling `print!` macro adds no capture and cannot write bytes to
-///  standard error separately;
+///  The sibling `print!` macro adds no capture and cannot write bytes to standard error separately;
 ///  `Write` writes each stream's text directly.
 /// Why:
 ///  The TypeScript tees each captured chunk to the parent's own streams.
@@ -151,8 +144,7 @@ use std::io::Write;
 const DEADLINE_VARIABLE: &str = "NATIVE_HOST_CONTROL_LIMIT";
 
 /// What:
-///  `MESSAGE_PREFIX` is the prefix the watch library would print before a
-///  notice.
+///  `MESSAGE_PREFIX` is the prefix the watch library would print before a notice.
 ///  `&'static str` matches the terms field;
 ///  the sibling `String` would allocate for one constant.
 /// Why:
@@ -165,13 +157,11 @@ const DEADLINE_VARIABLE: &str = "NATIVE_HOST_CONTROL_LIMIT";
 const MESSAGE_PREFIX: &str = "native-release-host-controls";
 
 /// What:
-///  `status_level_name` is the environment variable nextest reads for a
-///  passing line's status level.
+///  `status_level_name` is the environment variable nextest reads for a passing line's status level.
 ///  `&'static str` holds the fixed name without allocation;
 ///  the sibling `String` would own a copy for one constant.
 /// Why:
-///  The task's nextest configuration can hide passing lines unless this level
-///  is requested.
+///  The task's nextest configuration can hide passing lines unless this level is requested.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +170,7 @@ const MESSAGE_PREFIX: &str = "native-release-host-controls";
 const STATUS_LEVEL_NAME: &str = "NEXTEST_STATUS_LEVEL";
 
 /// What:
-///  `FINAL_STATUS_LEVEL_NAME` is the environment variable nextest reads for its
-///  final summary status level.
+///  `FINAL_STATUS_LEVEL_NAME` is the environment variable nextest reads for its final summary status level.
 ///  `&'static str` matches the other variable name;
 ///  the sibling `String` would allocate.
 /// Why:
@@ -245,8 +234,7 @@ fn signal_name_of(signal: i32) -> String {
 }
 
 /// What:
-///  `tee_output_to_parent` copies the captured output to the parent's standard
-///  streams.
+///  `tee_output_to_parent` copies the captured output to the parent's standard streams.
 ///  `&[u8]` borrows the captured bytes;
 ///  the sibling owned `Vec` would consume the bytes the run record still needs.
 /// Why:
@@ -277,8 +265,7 @@ fn tee_output_to_parent(
 ///  passes the Pants arguments,
 ///  sets the nextest status levels and returns the bounded run.
 ///  `program: &str` is a parameter so tests can point at a native stand-in;
-///  the sibling hard-coded `"pants"` would make every test depend on the host's
-///  Pants launcher.
+///  the sibling hard-coded `"pants"` would make every test depend on the host's Pants launcher.
 /// Why:
 ///  Production calls it with `pants`,
 ///  and the captured host-run cases call it with a fixture program.
@@ -401,11 +388,9 @@ pub fn run_host_controls_with_program(
 }
 
 /// What:
-///  `run_host_controls_on_this_host` runs the package's own task by starting
-///  `pants`,
+///  `run_host_controls_on_this_host` runs the package's own task by starting `pants`,
 ///  bounded by the supplied deadline.
-///  `filters: &[String]` borrows the test filters because the runner only
-///  forwards them;
+///  `filters: &[String]` borrows the test filters because the runner only forwards them;
 ///  the sibling owned `Vec` would copy every command-line filter.
 /// Why:
 ///  The release gate runs the full task,

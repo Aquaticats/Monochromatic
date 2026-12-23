@@ -2,11 +2,9 @@
 //!
 //! What:
 //!  Replays the committed arm script,
-//!  artifact and CLI cases against the
-//!  Rust port over disposable fixtures and native stand-ins.
+//!  artifact and CLI cases against the Rust port over disposable fixtures and native stand-ins.
 //! Why:
-//!  The TypeScript behavior recorded before the port is the durable oracle for
-//!  script text,
+//!  The TypeScript behavior recorded before the port is the durable oracle for script text,
 //!  artifact errors,
 //!  command order,
 //!  paths,

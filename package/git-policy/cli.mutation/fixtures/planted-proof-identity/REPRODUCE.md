@@ -2,8 +2,7 @@
 
 ## Source state
 
-Capture the TypeScript implementation at commit
-`e33bbf2bff6febea2a49a0867d0d7f13f4990df0`.
+Capture the TypeScript implementation at commit `e33bbf2bff6febea2a49a0867d0d7f13f4990df0`.
 `identity.json` lists the captured TypeScript modules with their SHA-256 digests and byte sizes.
 The Node version used for capture was `v26.15.1`.
 

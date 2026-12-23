@@ -358,7 +358,9 @@ and
 its readme can embed true video."
 
 - **How it is made**:
-  a committed TypeScript scenario starts an `mvm` guest of the image `windows-desktop` without network,
+  by `package/terminal-recording/windows-desktop-video`.
+  A committed TypeScript scenario starts an `mvm` guest of the image `windows-desktop` without network,
+  puts the program into it,
   types real keys through QEMU's monitor and saves the guest's screen again and again;
   `ffmpeg` joins the pictures into an H.264 file.
   Nothing inside Windows takes part in the recording,

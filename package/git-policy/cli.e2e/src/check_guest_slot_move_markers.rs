@@ -11,10 +11,67 @@
 //! const arm = ['set -eu', ...EXPECTED_MARKERS.map(...), 'cp ...'].join('\n');
 //! ```
 
+/// Import the constants naming the guest checkout,
+/// crate folder,
+/// pool and OpenZFS sbin.
+/// What:
+///     `CHECKOUT` is the guest's checkout folder,
+///     `CRATE_DIR` the unpacked crate folder,
+///     `POOL` the pool name and `SBIN` the OpenZFS tools folder.
+/// Why:
+///     The arm script quotes all four into its commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHECKOUT, CRATE_DIR, POOL, SBIN } from './check-guest-slot-move-build.ts';
+/// ```
 use crate::check_guest_slot_move_build::{CHECKOUT, CRATE_DIR, POOL, SBIN};
+/// Import the driver's typed error record.
+/// What:
+///     `CheckGuestSlotMoveError` holds a shared-helper refusal or a snapshot verification error,
+/// keeping the original class name beside the sentence.
+/// Why:
+///     `require_pulled_markers` answers it when a pulled arm log lacks an expected marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSlotMoveError } from './check-guest-slot-move-error.ts';
+/// ```
 use crate::check_guest_slot_move_error::CheckGuestSlotMoveError;
+/// Import the shared marker scan.
+/// What:
+///     `missing_markers(text, markers)` answers every marker the log text lacks,
+///     in the markers' order.
+/// Why:
+///     `require_pulled_markers` reports the first missing marker by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { missingMarkers } from './mvm-guest-arm-log.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::missing_markers;
+/// Import the provider-aware backend words record.
+/// What:
+///     `GuestScriptBackendWords` holds the guest name words,
+///     hostname rule and shared folder that guest script helpers read.
+/// Why:
+///     `arm_script` takes it to quote the shared arm log path and the guest-name guard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from './mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the shell quoting helper.
+/// What:
+///     `shell_quote` wraps one argument word in single quotes so the guest shell reads it as one value.
+/// Why:
+///     The arm script quotes the guest name and every marker grep word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from './mvm-guest-script-text.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 
 /// What:

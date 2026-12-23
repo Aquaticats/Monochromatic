@@ -3,8 +3,7 @@
 //! Why:
 //!  A move widens only a declaration it can name through a path,
 //!  and the TypeScript reader leaves out `use` items and undocumented shapes.
-//!  Captured from `narrowItemsOf` in
-//!  `native-source-folder-move-widening-the-visibility.ts`.
+//!  Captured from `narrowItemsOf` in `native-source-folder-move-widening-the-visibility.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -12,13 +12,65 @@
 //! const options = options();
 //! const backend = guestBackend();
 //! ```
+/// Import `clap`'s parse error type.
+///
+/// What:
+///     `clap` is the most used command line parser for Rust;
+///     its `Error` type holds the usage refusal a mistyped command line earns,
+///     whose sibling the refusal sentence is not the error itself;
+///     its sibling a plain `String` would lose the usage hint `clap` adds.
+/// Why:
+///     `parse_driver_command` passes the shared parser's refusal through unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ParseError } from './guest-options-clap.ts';
+/// ```
 use clap::error::Error as ClapError;
+/// Import the hooks that turn one parsed command into backend words and options.
+///
+/// What:
+///     `execution_backend_words_of` builds a concrete backend's script words,
+///     `execution_backend_words_with_provider` the same for a virtual provider,
+///     `guest_cli_backend_from_command` resolves the backend from the parsed command and environment,
+///     and `guest_cli_options_from_command` applies this workspace's option defaults;
+///     their sibling calling the shared parsers twice would let the two orders drift.
+/// Why:
+///     the driver resolves its backend and options through these shared hooks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   executionBackendWordsOf, executionBackendWordsWithProvider, guestCliBackendFromCommand,
+///   guestCliOptionsFromCommand,
+/// } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     execution_backend_words_of,
     execution_backend_words_with_provider,
     guest_cli_backend_from_command,
     guest_cli_options_from_command,
 };
+/// Import the backend record and the virtual provider helpers.
+///
+/// What:
+///     `GUEST_BACKEND_ENV_VAR` names the variable a command line without `--backend` falls back to,
+///     `GuestBackend` is the resolved backend record,
+///     `GuestBackendKind` names its kind,
+///     `PROVIDER_RECORDS_DIR_ENV` names the override variable for the provider record folder,
+///     `provider_records_folder` resolves that folder,
+///     and `recorded_provider_of` reads one guest's recorded provider;
+///     their sibling literals here would drift from the shared backend module.
+/// Why:
+///     the driver reads those variables to resolve its backend and virtual provider.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   GUEST_BACKEND_ENV_VAR, GuestBackend, GuestBackendKind, PROVIDER_RECORDS_DIR_ENV, providerRecordsFolder,
+///   recordedProviderOf,
+/// } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::{
     GUEST_BACKEND_ENV_VAR,
     GuestBackend,
@@ -27,37 +79,145 @@ use git_policy_cli_container_tests::guest_options_backend::{
     provider_records_folder,
     recorded_provider_of,
 };
+/// Import the owner-only folder mode new log folders get.
+///
+/// What:
+///     `FOLDER_MODE` is the permission number a new log folder gets so only its owner may enter;
+///     its sibling a literal here would drift from the shared bounds.
+/// Why:
+///     `make_log_folder` builds new folders with this mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLDER_MODE } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
+/// Import the parsed command record and its shared parser.
+///
+/// What:
+///     `GuestDriverCommand` is the raw parsed command line `clap` answers with,
+///     and `parse_guest_driver_command` parses one argument list with the shared grammar;
+///     their sibling a hand parser here would drift from the shared usage text.
+/// Why:
+///     the driver parses its command line through the shared parser and passes the result on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestDriverCommand, parseGuestDriverCommand } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_clap::{
     GuestDriverCommand,
     parse_guest_driver_command,
 };
+/// Import the parsed driver options record.
+///
+/// What:
+///     `GuestDriverOptions` holds the step word,
+///     guest name,
+///     log folder and keep flag the shared option reader resolved;
+///     its sibling the raw command would leave defaults unapplied.
+/// Why:
+///     the driver's resolved invocation carries these options into its steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestDriverOptions } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the smaller backend-words record the script helpers consume.
+///
+/// What:
+///     `GuestScriptBackendWords` holds the `mvm` argument words and hostname rule of the chosen backend;
+///     its sibling the full `GuestBackend` carries record fields the scripts never read.
+/// Why:
+///     the resolved invocation carries these words alongside the backend record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptBackendWords } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the refusal type this driver answers on a bad backend or failed command.
+///
+/// What:
+///     `GuestScriptRefusal` carries the refusal's class name and its sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the driver's resolution and step errors leave in that shared type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the sorted map type the process environment snapshot uses.
+///
+/// What:
+///     `BTreeMap` is Rust's ordered map keyed by any comparable type;
+///     its sibling `HashMap` would iterate in an arbitrary order,
+///     which makes the environment comparison against captured cases flaky.
+/// Why:
+///     the injected process environment keeps its variables sorted so tests compare deterministically.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a Map whose keys stay sorted, or Object.fromEntries(entries.sort())
+/// ```
 use std::collections::BTreeMap;
+/// Import the borrowed and owned filesystem path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     their sibling `String` would keep the platform separator in the path text.
+/// Why:
+///     the driver hands the package folder as a borrowed path and stores owned paths in its records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// Import this driver's default guest name and log folder resolver.
+/// What:
+///     `DEFAULT_GUEST_NAME` is the guest name a run uses when the command line names none,
+///     and `default_log_dir` resolves the default host log folder beside the wrapper's target folder;
+///     their sibling literals here would drift from the captured cases.
+/// Why:
+///     the option reader applies these defaults when the command line leaves them out.
 use crate::check_guest_cancel_and_settle_scripts::{
     DEFAULT_GUEST_NAME,
     default_log_dir,
 };
 
 /// Import the shared recursive directory builder for log folders.
+///
 /// What:
 ///     `DirBuilder` with `DirBuilderExt::mode` creates missing folders with owner-only mode;
-///     `create_dir_all` alone cannot state the new directory mode.
+///     its sibling `create_dir_all` alone cannot state the new directory mode.
 /// Why:
-///     The driver's log folder must be created with `0700` only where it does not exist.
+///     the driver's log folder must be created with `0700` only where it does not exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// await mkdir(logDir, { recursive: true, mode: 0o700 });
 /// ```
 use std::fs::DirBuilder;
+/// Import the trait that gives `DirBuilder` its mode setter.
+///
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` method states the permission number a new folder gets;
+///     its sibling `PermissionsExt` changes an existing path's permissions instead of a new folder's.
+/// Why:
+///     `make_log_folder` sets `FOLDER_MODE` on the builder before it creates the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: mkdirSync(path, { recursive: true, mode: FOLDER_MODE })
+/// ```
 use std::os::unix::fs::DirBuilderExt;
 
 /// One process environment as a sorted map,
@@ -73,6 +233,14 @@ pub struct ProcessEnvironment {
     pub variables: BTreeMap<String, String>,
 }
 
+/// Give the injected process environment snapshot its reader.
+///
+/// What:
+///     this `impl` block gives `ProcessEnvironment` one constructor that reads this process's
+///     variables once into the sorted map;
+///     its sibling reading the environment at each use would let two reads disagree in one run.
+/// Why:
+///     the driver reads the environment once and passes the snapshot to its tests.
 impl ProcessEnvironment {
     /// Read this process's environment once into a map.
     ///
@@ -104,6 +272,14 @@ pub struct DriverEnvironment {
     pub home: PathBuf,
 }
 
+/// Give the driver environment record its constructor from a snapshot.
+///
+/// What:
+///     this `impl` block gives `DriverEnvironment` one constructor that reads `MVM_BACKEND`,
+///     the provider record override and `HOME` out of an injected snapshot;
+///     its sibling reading the live process would make tests depend on the caller's environment.
+/// Why:
+///     the driver derives its backend resolution inputs from the injected snapshot through it.
 impl DriverEnvironment {
     /// Derive the driver environment from one injected process environment.
     ///

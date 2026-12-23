@@ -117,7 +117,8 @@ use std::os::unix::process::ExitStatusExt;
 /// `Path` is a file path lent to a function;
 /// its sibling `PathBuf` owns its text.
 /// Why:
-/// Commands take borrowed paths, while a found program path is returned owned.
+/// Commands take borrowed paths,
+/// while a found program path is returned owned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,7 +131,9 @@ use std::path::{
 
 /// Import the way to start another program.
 /// What:
-/// `Command` describes a program, its arguments, its folder and its variables;
+/// `Command` describes a program,
+/// its arguments,
+/// its folder and its variables;
 /// `Stdio` chooses what the child sees on its three streams.
 /// Why:
 /// Each tool command runs as a child with its output captured and its input closed.
@@ -148,7 +151,8 @@ use std::process::{
 /// What:
 /// `AtomicBool` is a shared true-or-false value safe to change from any thread;
 /// `AtomicU64` is a shared 64-bit unsigned counter safe to add to from any thread.
-/// Their siblings are a `Mutex<bool>` and a `Mutex<u64>`, which need a lock for every read.
+/// Their siblings are a `Mutex<bool>` and a `Mutex<u64>`,
+/// which need a lock for every read.
 /// Why:
 /// The caller of a command may end the prompt from another thread,
 /// and each started child needs a number that no other child shares.
@@ -181,7 +185,8 @@ use std::sync::Mutex;
 /// `Pid` is a process number,
 /// `PidfdFlags` are options for opening a process descriptor,
 /// `Signal::Kill` ends a process at once,
-/// `pidfd_open`, `pidfd_send_signal` and `kill_process` are the calls used here.
+/// `pidfd_open`,
+/// `pidfd_send_signal` and `kill_process` are the calls used here.
 /// Why:
 /// The repository's process groups and signals are written with rustix,
 /// and a process descriptor names exactly the child this runner started.
@@ -203,6 +208,18 @@ use rustix::process::{
 
 /// Import the Windows process calls.
 /// What:
+/// `HANDLE` is the opaque Windows kernel handle type.
+/// Why:
+/// `OpenProcess` returns one for the child process that `end_all` ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node names a child by its ChildProcess object.
+/// ```
+#[cfg(windows)]
+use windows::Win32::Foundation::HANDLE;
+/// Import the Windows threading calls.
+/// What:
 /// `OpenProcess` opens a handle to a running process,
 /// `TerminateProcess` ends it through that handle,
 /// and `PROCESS_TERMINATE` requests only the right to end it.
@@ -213,8 +230,6 @@ use rustix::process::{
 /// ```ts
 /// // Node calls process.kill(pid); a native handle would call TerminateProcess.
 /// ```
-#[cfg(windows)]
-use windows::Win32::Foundation::HANDLE;
 #[cfg(windows)]
 use windows::Win32::System::Threading::{
     OpenProcess,
@@ -239,7 +254,8 @@ use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::Machin
 const PATH_VARIABLE_NAME: &str = "PATH";
 
 /// The permission bits that let someone execute a file.
-/// It is the union of owner, group and other execute bits.
+/// It is the union of owner,
+/// group and other execute bits.
 #[cfg(unix)]
 const EXECUTE_BITS: u32 = 0o111;
 
@@ -247,7 +263,8 @@ const EXECUTE_BITS: u32 = 0o111;
 const FIRST_CHILD_NUMBER: u64 = 0;
 
 /// What:
-/// The text of a command that finished, one string for each output stream.
+/// The text of a command that finished,
+/// one string for each output stream.
 /// Why:
 /// Starship reads stdout first and stderr when stdout is empty,
 /// and the rust checks read a failed command's stderr for two exact messages.
@@ -258,9 +275,11 @@ const FIRST_CHILD_NUMBER: u64 = 0;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CommandText {
-    /// The bytes the child wrote on standard output, decoded as UTF-8 text.
+    /// The bytes the child wrote on standard output,
+    /// decoded as UTF-8 text.
     pub stdout: String,
-    /// The bytes the child wrote on standard error, decoded as UTF-8 text.
+    /// The bytes the child wrote on standard error,
+    /// decoded as UTF-8 text.
     pub stderr: String,
 }
 
@@ -278,7 +297,8 @@ pub struct CommandText {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CommandRun {
-    /// The child exited by itself; `success` is true only for exit status zero.
+    /// The child exited by itself;
+    /// `success` is true only for exit status zero.
     Finished {
         /// Whether the child exited with status zero.
         success: bool,
@@ -287,11 +307,23 @@ pub enum CommandRun {
         /// The bytes written on standard error.
         stderr: Vec<u8>,
     },
-    /// No usable result: the program was missing, the start failed,
-    /// the caller ended the child, or the child was killed by a signal.
+    /// No usable result:
+    /// the program was missing,
+    /// the start failed,
+    /// the caller ended the child,
+    /// or the child was killed by a signal.
     NoResult,
 }
 
+/// What:
+///  The methods that read the outcome of one command run.
+/// Why:
+///  The worker and the tool-version checks ask a finished run for its text without matching its variants each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CommandRun { successfulText(): CommandText | undefined }
+/// ```
 impl CommandRun {
     /// What:
     /// Returns the decoded streams only when the child exited successfully with UTF-8 output.
@@ -396,7 +428,8 @@ impl CommandRun {
 struct ActiveChild {
     /// The process number the operating system gave the child at its start.
     pid: Pid,
-    /// The process descriptor opened for that child, when opening it succeeded.
+    /// The process descriptor opened for that child,
+    /// when opening it succeeded.
     pidfd: Option<OwnedFd>,
 }
 
@@ -433,16 +466,30 @@ struct ActiveChild {
 /// }
 /// ```
 pub struct ToolCommands {
-    /// The variables every child receives, copied from the prompt's machine view.
+    /// The variables every child receives,
+    /// copied from the prompt's machine view.
     environment: BTreeMap<OsString, OsString>,
-    /// Set once the caller ends the prompt; no later child starts and no result returns.
+    /// Set once the caller ends the prompt;
+    /// no later child starts and no result returns.
     ended: AtomicBool,
     /// The next number given to a started child so its entry can be removed by identity.
     next_child_number: AtomicU64,
-    /// The children currently running, keyed by their unique number.
+    /// The children currently running,
+    /// keyed by their unique number.
     active_children: Mutex<BTreeMap<u64, ActiveChild>>,
 }
 
+/// What:
+///  The methods that start a child,
+///  track the running children and end them all.
+/// Why:
+///  A tool version is read by starting its program,
+///  and every child must be endable when the prompt ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ToolCommands { run(...): CommandRun; endAll(): void }
+/// ```
 impl ToolCommands {
     /// What:
     /// Builds a runner whose children see exactly the machine view's variables.
@@ -487,7 +534,9 @@ impl ToolCommands {
     }
 
     /// What:
-    /// Starts one program as a child, waits for it, and returns what it did.
+    /// Starts one program as a child,
+    /// waits for it,
+    /// and returns what it did.
     /// Why:
     /// Every tool source is one command whose output the reader parses,
     /// and the child stays reachable for `end_all` while it runs.
@@ -997,7 +1046,10 @@ fn kill_child(active_child: &ActiveChild) {
 /// What:
 /// Finds one program the way a shell does from a working folder and a `PATH` value.
 /// Why:
-/// Starship resolves `rustc`, `rustup`, `python`, `java` and the rest from the prompt's `PATH`,
+/// Starship resolves `rustc`,
+/// `rustup`,
+/// `python`,
+/// `java` and the rest from the prompt's `PATH`,
 /// and a test's snapshot must decide that search instead of this process's real path list.
 ///
 /// In TS you'd write (pseudocode):
@@ -1180,7 +1232,8 @@ fn is_executable_file(path: &Path) -> bool {
 /// What:
 /// Says whether a path is a regular file on Windows.
 /// Why:
-/// Windows has no Unix execute bits, so a regular file named on `PATH` counts as a program.
+/// Windows has no Unix execute bits,
+/// so a regular file named on `PATH` counts as a program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -244,6 +244,19 @@ fn is_staging_name(name: &str) -> bool {
     // ```ts
     // const SUFFIX_LENGTH = '.partial'.length;
     // ```
+    /// What:
+    ///  `SUFFIX_LENGTH` is the byte length of the literal `.partial`,
+    ///  held as `usize` because it is subtracted from a string's byte length for
+    ///  slicing (siblings `u32` and `u64` would need casts into slice indexing).
+    /// Why:
+    ///  the stem slice below starts after the leading dot and ends this many bytes
+    ///  before the name's end,
+    ///  and every character of the suffix is ASCII so bytes equal characters here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const SUFFIX_LENGTH = '.partial'.length;
+    /// ```
     const SUFFIX_LENGTH: usize = ".partial".len();
     // What: The stem is the text between the leading dot and the suffix.
     // Why: JavaScript `slice(1, -SUFFIX_LENGTH)` yields an empty string when the suffix starts at or before index one.

@@ -107,7 +107,8 @@ fn machine_names_in_a_page(text: &str) -> Vec<String> {
 /// What:
 ///  Checks every documented machine-shaped name is the sample and refused by the prefix check.
 /// Why:
-///  a page's copyable command line must reach no provider, and all pages must use the one sample.
+///  a page's copyable command line must reach no provider,
+///  and all pages must use the one sample.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -56,8 +56,7 @@ use std::path::{
 /// Import the existing helper-program installer and its typed records.
 /// What:
 ///     `HelperProgramSources` names the three built helper executables,
-///     `InstalledPrograms` holds their installed paths and `install_programs`
-///     copies them with executable mode.
+///     `InstalledPrograms` holds their installed paths and `install_programs` copies them with executable mode.
 /// Why:
 ///     The scenario tools directory gets the Rust native hook and editor programs.
 ///
@@ -83,6 +82,20 @@ use crate::commit_helper_hook_program::{
 /// import { realGit } from './real-git-fixture.ts';
 /// ```
 use crate::concurrent_repository_command::RepositoryCommandRunner;
+/// What:
+///  `RealGitTarget` is the real Git executable,
+///  its environment and its working folder as one borrowed record,
+///  `real_git` resolves the real Git executable,
+///  and `git_arguments` builds the shared argument words for one Git call.
+///  Its sibling `RepositoryCommandRunner` above runs the injected repository commands.
+/// Why:
+///  the fixture creation below builds a `RealGitTarget` for its bootstrap commits,
+///  so setup runs real Git outside the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type RealGitTarget, gitArguments, realGit } from './concurrent-repository-real-git.ts';
+/// ```
 use crate::concurrent_repository_real_git::{
     RealGitTarget,
     git_arguments,
@@ -91,8 +104,9 @@ use crate::concurrent_repository_real_git::{
 
 /// Import the repository model and the path-text helper.
 /// What:
-///     `RepositoryOptions`, `ScenarioRepository`, `ScenarioService` and
-///     `ScenarioServiceBinding` describe creation's inputs and answer.
+///     `RepositoryOptions`,
+/// `ScenarioRepository`,
+/// `ScenarioService` and `ScenarioServiceBinding` describe creation's inputs and answer.
 /// Why:
 ///     Creation turns options and service metadata into the public repository record.
 ///
@@ -111,8 +125,7 @@ use crate::concurrent_repository_model::{
 
 /// Import the seeded-repository and extras setup steps.
 /// What:
-///     `create_seeded_repository` creates the seed commit and
-///     `install_extras` adds signing and config hooks.
+///     `create_seeded_repository` creates the seed commit and `install_extras` adds signing and config hooks.
 /// Why:
 ///     Repository creation composes those setup steps around the worktree shape.
 ///
@@ -160,7 +173,8 @@ pub const WRAPPER_BIN: &str = WRAPPER_NATIVE_BIN_DIRECTORY;
 pub const SYSTEM_PATH: &str = "/usr/local/bin:/usr/bin:/bin";
 
 /// What:
-///  Directory of the image's installed Git, the only Git the suite runs.
+///  Directory of the image's installed Git,
+///  the only Git the suite runs.
 /// Why:
 ///  Setup runs real Git by absolute path under this directory.
 ///
