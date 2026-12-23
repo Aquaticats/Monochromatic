@@ -96,6 +96,11 @@ fn udp_refusal_keeps_its_protocol() {
 fn non_questionable_refusals_are_refused() {
     let svchost: UndecidedEvent = outgoing_event(r"C:\Windows\System32\svchost.exe", 443);
     assert!(build_question(&svchost, None).is_err());
+    let system: UndecidedEvent = outgoing_event("System", 445);
+    assert!(
+        build_question(&system, None).is_err(),
+        "System never gets a pop-up question"
+    );
     let mut incoming: UndecidedEvent = outgoing_event(r"C:\Apps\server.exe", 443);
     incoming.direction = Direction::Incoming;
     assert!(build_question(&incoming, None).is_err());

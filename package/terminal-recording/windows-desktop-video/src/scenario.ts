@@ -19,6 +19,11 @@ export type ScenarioStep
     | {
       readonly kind: 'wait';
       readonly ms: number
+    }
+    | {
+      readonly kind: 'click';
+      readonly x: number;
+      readonly y: number
     };
 
 /**

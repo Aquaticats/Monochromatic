@@ -86,6 +86,30 @@ fn a_new_program_that_is_gone_is_not_counted() {
     assert_eq!(core.new_today_in(&apps()), 0);
 }
 
+/// A program that a link in the folder leads to is found twice and counted once,
+/// among all programs and among the new ones.
+#[test]
+fn a_program_found_again_through_a_link_counts_once() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "answer-1",
+        Action::Block,
+        Target::Folder {
+            path: apps(),
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    look(&mut core, &["old.exe"]);
+    let mut files: Vec<PresentFile> = found(&["old.exe", r"1.2\tool.exe", r"current\tool.exe"]);
+    files[2].real_path = files[1].real_path.clone();
+    core.note_new_programs(&apps(), files.as_slice());
+    core.apply_folder_scan_parts(&apps(), files.as_slice(), &[], 200);
+    let view = core.answers_view(200, 1);
+    assert_eq!(view.answers[0].folder_program_count, Some(2));
+    assert_eq!(view.answers[0].folder_new_today, 1);
+}
+
 /// Tomorrow nothing of today is new any more,
 /// and the answers list carries the number until then.
 #[test]

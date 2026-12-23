@@ -97,7 +97,7 @@ fn mend_step_lines(
             if holds.programs_present {
                 Vec::from([format!("The programs are in {folder}.")])
             } else {
-                Vec::from([format!("The programs are not in {folder}.")])
+                Vec::from([format!("The programs of this build are not in {folder}.")])
             }
         }
         SetupStep::InstallService => {

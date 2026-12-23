@@ -262,6 +262,7 @@ fn other_rule_decisions_after_undo(
     let deciding: Vec<OtherRuleProgramDecision> = match change {
         UndoneChange::ProgramAllowed {
             path,
+            ..
         }
         | UndoneChange::ProgramBlocked {
             path,
@@ -371,23 +372,35 @@ pub fn run_undo(
             },
         };
     }
+    // What: `restored_rules_return` is true when undo itself brings blocking rules back.
+    // Why: The question then names those rules and the earlier decision,
+    // not some other rule currently deciding.
+    let restored_rules_return: bool = matches!(
+        &record.change,
+        UndoneChange::ProgramAllowed {
+            restored_rule_names,
+            ..
+        } if !restored_rule_names.is_empty()
+    );
     // A changed program or folder allow or block may leave a rule of Windows deciding afterwards,
     // and so may a restored own answer that Windows still blocks.
-    if matches!(
-        &record.change,
-        UndoneChange::ProgramAllowed { .. }
-            | UndoneChange::ProgramBlocked { .. }
-            | UndoneChange::FolderAllowed { .. }
-            | UndoneChange::FolderBlocked { .. }
-            | UndoneChange::RuleDeleted {
-                name: None,
-                ..
-            }
-            | UndoneChange::RuleChanged {
-                name: None,
-                ..
-            }
-    ) && let Ok(rules) = env.all_other_rules()
+    if !restored_rules_return
+        && matches!(
+            &record.change,
+            UndoneChange::ProgramAllowed { .. }
+                | UndoneChange::ProgramBlocked { .. }
+                | UndoneChange::FolderAllowed { .. }
+                | UndoneChange::FolderBlocked { .. }
+                | UndoneChange::RuleDeleted {
+                    name: None,
+                    ..
+                }
+                | UndoneChange::RuleChanged {
+                    name: None,
+                    ..
+                }
+        )
+        && let Ok(rules) = env.all_other_rules()
     {
         // `other_rule_decisions_after_undo` keeps rules still deciding after the earlier answer.
         let decisions: Vec<OtherRuleProgramDecision> =

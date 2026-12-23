@@ -23,15 +23,16 @@
 use serde::Serialize;
 
 /// What:
-///     `crate::refusals::is_svchost` checks the one program that never gets a question.
+///     `crate::refusals::is_never_asked_about` checks the programs that never get a question,
+///     `svchost.exe` and `System`.
 /// Why:
-///     A queued event must never become a window question for `svchost.exe`.
+///     A queued event must never become a window question for either of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isSvchost } from './refusals';
+/// import { isNeverAskedAbout } from './refusals';
 /// ```
-use crate::refusals::is_svchost;
+use crate::refusals::is_never_asked_about;
 /// What:
 ///     `wfwc_rule_core::Direction` says whether traffic leaves or arrives at this PC.
 /// Why:
@@ -170,8 +171,8 @@ pub fn build_question(
     if path_text.is_empty() {
         return Err("the refused program has no path".to_string());
     }
-    if is_svchost(path_text.as_str()) {
-        return Err("svchost.exe never gets a pop-up question".to_string());
+    if is_never_asked_about(path_text.as_str()) {
+        return Err("Windows itself never gets a pop-up question".to_string());
     }
     // `file_name()` lends the last path part, or `None` for an empty path.
     let name: String = match WindowsPath::new(path_text.as_str()).file_name() {

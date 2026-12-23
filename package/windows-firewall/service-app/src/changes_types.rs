@@ -52,6 +52,8 @@ use wfwc_service_messages::{
 ///     `ObservedTarget` is what the runtime observed about the target before a change:
 ///     missing,
 ///     a file with its signer,
+///     `System`,
+///     the core of Windows that has no file path,
 ///     a folder,
 ///     or a port.
 /// Why:
@@ -62,6 +64,7 @@ use wfwc_service_messages::{
 /// type ObservedTarget =
 ///   | { kind: 'missing' }
 ///   | { kind: 'file'; real_path: WindowsPath; signer: string | null; size: number; modified_seconds: number }
+///   | { kind: 'windows_itself' }
 ///   | { kind: 'folder' }
 ///   | { kind: 'port' };
 /// ```
@@ -81,6 +84,9 @@ pub enum ObservedTarget {
         /// The file's modification time in Unix seconds.
         modified_seconds: i64,
     },
+    /// `System` was observed,
+    /// the core of Windows that has no file path and no signature to read.
+    WindowsItself,
     /// A folder exists at the typed path.
     Folder {
         /// Subfolders that could not be read during the first search.
@@ -175,6 +181,21 @@ pub(crate) fn seen_matches(
             if signer != found {
                 return Err(format!(
                     "the file {} no longer has the signer the person saw",
+                    path.as_str()
+                ));
+            }
+            return Ok(());
+        }
+        (
+            SeenTarget::Program {
+                path,
+                signer,
+            },
+            ObservedTarget::WindowsItself,
+        ) => {
+            if signer.is_some() {
+                return Err(format!(
+                    "Windows itself {} is never signed as a file",
                     path.as_str()
                 ));
             }

@@ -31,12 +31,18 @@ Its default export is a `Scenario` with `name`,
 optional `pushFiles` with `hostPath` and `guestPath`,
 optional `commands`,
 and `steps` (`type`,
-`key` or `wait`).
+`key`,
+`wait` or `click`).
+A `click` names a point of the guest's 1024 by 768 screen;
+the pointer goes there at a pace a viewer can follow,
+rests and clicks through the guest's own mouse,
+which programs that refuse made-up clicks accept too.
 An empty `sentences` list is refused.
 Files are pushed with `mvm push` and commands run with `mvm exec` before the first picture;
 a command that fails ends the recording with its output.
 Before recording,
-Windows Terminal opens and four Ctrl+= presses enlarge its text.
+Windows Terminal opens maximized,
+with large text in every tab and without the start banner of PowerShell.
 `sourceFolder` is the tool folder that prints the sentences;
 tests,
 fixtures and build output are left out of the check.

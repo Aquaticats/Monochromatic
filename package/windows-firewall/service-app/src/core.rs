@@ -343,14 +343,17 @@ impl ServiceCore {
                 Target::Folder {
                     path,
                 } => {
-                    let mut count: u32 = 0;
+                    // A set keeps each value once,
+                    // so a program that is found again through a link counts as one.
+                    let mut programs: std::collections::BTreeSet<&wfwc_rule_core::WindowsPath> =
+                        std::collections::BTreeSet::new();
                     for file in &self.data.present {
                         if file.path.is_in_folder(path) {
-                            count = count.saturating_add(1);
+                            programs.insert(&file.real_path);
                         }
                     }
-                    // `Some(count)` wraps the folder's program count for this folder answer.
-                    Some(count)
+                    // `try_from` fails only for more programs than `u32` can count.
+                    Some(u32::try_from(programs.len()).unwrap_or(u32::MAX))
                 }
                 _ => None,
             };

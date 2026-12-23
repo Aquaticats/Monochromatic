@@ -71,6 +71,7 @@ use crate::takeover_journal::{
 /// import { restoreBinaries, restoreOldDataFiles } from './takeover_rollback_files.ts';
 /// ```
 use crate::takeover_rollback_files::{
+    remove_finished_journal,
     restore_binaries,
     restore_old_data_files,
 };
@@ -198,6 +199,8 @@ pub(crate) fn rollback_journal(
     }
     journal.phase = TakeoverPhase::RolledBack;
     write_journal(journal_path, journal)?;
+    // The finished record is no longer needed; only an unfinished put-back keeps it.
+    remove_finished_journal(journal_path);
     progress("rolled_back", 1, 1);
     return Ok(());
 }

@@ -14,7 +14,6 @@ use crate::takeover_ending::{
     TakeoverEnding,
     TakeoverEndingDetails,
     format_takeover_ending_line,
-    format_takeover_ending_line_with_state,
     parse_takeover_ending_details,
     parse_takeover_ending_line,
 };
@@ -31,19 +30,19 @@ fn every_ending_round_trips_through_its_own_line() {
         TakeoverEnding::RollbackFailed,
     ];
     for ending in endings {
-        let line: String = format_takeover_ending_line(ending);
+        let line: String = format_takeover_ending_line(TakeoverEndingDetails::only(ending));
         assert_eq!(parse_takeover_ending_line(line.as_str()), Some(ending));
     }
     assert_eq!(
-        format_takeover_ending_line(TakeoverEnding::Done),
+        format_takeover_ending_line(TakeoverEndingDetails::only(TakeoverEnding::Done)),
         r#"{"what":"ending","ending":"done","count":1,"of":1}"#
     );
     assert_eq!(
-        format_takeover_ending_line(TakeoverEnding::PlanChanged),
+        format_takeover_ending_line(TakeoverEndingDetails::only(TakeoverEnding::PlanChanged)),
         r#"{"what":"ending","ending":"plan_changed","count":0,"of":1}"#
     );
     assert_eq!(
-        format_takeover_ending_line(TakeoverEnding::RollbackFailed),
+        format_takeover_ending_line(TakeoverEndingDetails::only(TakeoverEnding::RollbackFailed)),
         r#"{"what":"ending","ending":"rollback_failed","count":0,"of":1}"#
     );
 }
@@ -72,29 +71,19 @@ fn other_lines_and_unknown_endings_are_not_endings() {
 #[test]
 fn rollback_ending_carries_the_old_service_before_state() {
     for running in [true, false] {
-        let line: String =
-            format_takeover_ending_line_with_state(TakeoverEnding::RolledBack, Some(running));
-        assert_eq!(
-            parse_takeover_ending_details(line.as_str()),
-            Some(TakeoverEndingDetails {
-                ending: TakeoverEnding::RolledBack,
-                old_service_was_running: Some(running),
-                reason: None,
-            })
-        );
+        let details: TakeoverEndingDetails = TakeoverEndingDetails {
+            old_service_was_running: Some(running),
+            ..TakeoverEndingDetails::only(TakeoverEnding::RolledBack)
+        };
+        let line: String = format_takeover_ending_line(details.clone());
+        assert!(line.contains(&format!(r#""old_service_was_running":{running}"#)));
+        assert_eq!(parse_takeover_ending_details(line.as_str()), Some(details));
     }
-    let without: String = format_takeover_ending_line(TakeoverEnding::RolledBack);
+    let unknown: TakeoverEndingDetails = TakeoverEndingDetails::only(TakeoverEnding::RolledBack);
+    let without: String = format_takeover_ending_line(unknown.clone());
     assert_eq!(
         parse_takeover_ending_details(without.as_str()),
-        Some(TakeoverEndingDetails {
-            ending: TakeoverEnding::RolledBack,
-            old_service_was_running: None,
-            reason: None,
-        })
-    );
-    assert!(
-        format_takeover_ending_line_with_state(TakeoverEnding::RolledBack, Some(false))
-            .contains(r#""old_service_was_running":false"#)
+        Some(unknown)
     );
 }
 
@@ -105,17 +94,42 @@ fn failed_ending_carries_its_structured_reason() {
         service: "wfwc".to_string(),
         message: "StartServiceW failed: denied".to_string(),
     };
-    let line: String = crate::format_takeover_ending_line_with_details(
-        TakeoverEnding::Failed,
-        None,
-        Some(reason.clone()),
-    );
-    assert_eq!(
-        parse_takeover_ending_details(line.as_str()),
-        Some(TakeoverEndingDetails {
-            ending: TakeoverEnding::Failed,
-            old_service_was_running: None,
-            reason: Some(reason),
-        })
-    );
+    let details: TakeoverEndingDetails = TakeoverEndingDetails {
+        reason: Some(reason),
+        ..TakeoverEndingDetails::only(TakeoverEnding::Failed)
+    };
+    let line: String = format_takeover_ending_line(details.clone());
+    assert_eq!(parse_takeover_ending_details(line.as_str()), Some(details));
+}
+
+/// A failed ending carries both distinct failure reasons through JSON.
+#[test]
+fn failed_ending_carries_a_put_back_reason() {
+    let first: crate::TakeoverFailureReason = crate::TakeoverFailureReason::Other {
+        message: "first failed".to_string(),
+    };
+    let back: crate::TakeoverFailureReason = crate::TakeoverFailureReason::Other {
+        message: "putting back failed".to_string(),
+    };
+    let details: TakeoverEndingDetails = TakeoverEndingDetails {
+        reason: Some(first),
+        going_back_reason: Some(back),
+        ..TakeoverEndingDetails::only(TakeoverEnding::RollbackFailed)
+    };
+    let line: String = format_takeover_ending_line(details.clone());
+    assert_eq!(parse_takeover_ending_details(line.as_str()), Some(details));
+}
+
+/// An ending line says whether the service program started in the put-back direction.
+#[test]
+fn ending_line_carries_the_started_direction() {
+    for putting_back in [true, false] {
+        let details: TakeoverEndingDetails = TakeoverEndingDetails {
+            old_service_was_running: Some(true),
+            putting_back: Some(putting_back),
+            ..TakeoverEndingDetails::only(TakeoverEnding::RolledBack)
+        };
+        let line: String = format_takeover_ending_line(details.clone());
+        assert_eq!(parse_takeover_ending_details(line.as_str()), Some(details));
+    }
 }

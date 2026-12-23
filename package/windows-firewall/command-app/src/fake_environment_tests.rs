@@ -158,7 +158,12 @@ pub struct FakeEnvironment {
     pub resolved_last_shown: Vec<RefusedProgram>,
     pub rules_list: Option<SavedRulesList>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
+    pub real_paths: BTreeMap<String, WindowsPath>,
     pub folder_count: Result<usize, String>,
+    /// Where a folder really is,
+    /// or nothing for a folder that is no link.
+    pub folder_leads_to: Option<WindowsPath>,
+    pub programs_in_folder: Option<Result<Vec<crate::environment::FolderProgram>, String>>,
     pub listening: ReadAnswer<wfwc_rule_core::screen::WaitingProgram>,
     pub all_other_rules: Result<Vec<OtherRule>, String>,
     pub change_answers: VecDeque<ChangeAnswer>,
@@ -268,7 +273,10 @@ impl FakeEnvironment {
             resolved_last_shown: Vec::new(),
             rules_list: None,
             descriptions: BTreeMap::new(),
+            real_paths: BTreeMap::new(),
             folder_count: Ok(0),
+            folder_leads_to: None,
+            programs_in_folder: None,
             listening: ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Nothing),
             all_other_rules: Ok(Vec::new()),
             change_answers: VecDeque::new(),
@@ -293,6 +301,8 @@ impl FakeEnvironment {
                 firewall_off: false,
                 firewall_kept_off_by_policy: false,
                 install_entry_present: true,
+
+                marker_taking_over: false,
             }),
             setup_outcomes: VecDeque::new(),
             setup_outcome: SetupOutcome::Done(SetupHolds {
@@ -392,7 +402,7 @@ impl FakeEnvironment {
             signer: signer.map(|text| return text.to_string()),
             source: wfwc_rule_core::ProgramSource::Refused,
             refused_count: count,
-            runs_many_services: path.to_lowercase().ends_with("svchost.exe"),
+            runs_many_services: wfwc_rule_core::is_shared_service_host(&WindowsPath::new(path)),
         };
     }
 
@@ -427,6 +437,7 @@ impl FakeEnvironment {
             name: name.to_string(),
             description: String::new(),
             grouping: "@FirewallAPI.dll,-28752".to_string(),
+            managed: false,
             application_name: String::new(),
             service_name: String::new(),
             protocol: 6,
@@ -506,11 +517,47 @@ impl Environment for FakeEnvironment {
             .cloned()
             .unwrap_or_default();
     }
-    fn folder_program_count(
+    fn program_real_path(
         &mut self,
-        _path: &WindowsPath,
-    ) -> Result<usize, String> {
-        return self.folder_count.clone();
+        path: &WindowsPath,
+    ) -> WindowsPath {
+        return self
+            .real_paths
+            .get(path.as_str())
+            .cloned()
+            .unwrap_or_else(|| return path.clone());
+    }
+    fn folder_programs(
+        &mut self,
+        path: &WindowsPath,
+    ) -> Result<Vec<crate::environment::FolderProgram>, String> {
+        if let Some(programs) = &self.programs_in_folder {
+            return programs.clone();
+        }
+        match &self.folder_count {
+            Ok(count) => {
+                let mut programs: Vec<crate::environment::FolderProgram> = Vec::new();
+                for index in 0..*count {
+                    let text = format!(r"{}\fake-p{}.exe", path.as_str(), index);
+                    programs.push(crate::environment::FolderProgram {
+                        path: WindowsPath::new(text.as_str()),
+                        real_path: WindowsPath::new(text.as_str()),
+                    });
+                }
+                return Ok(programs);
+            }
+            Err(message) => return Err(message.clone()),
+        }
+    }
+    fn what_a_folder_is(
+        &mut self,
+        path: &WindowsPath,
+    ) -> wfwc_rule_core::screen::WhatAFolderIs {
+        return wfwc_rule_core::screen::what_a_folder_is(
+            path,
+            self.folder_leads_to.clone(),
+            Some(&WindowsPath::new(r"C:\Windows")),
+        );
     }
     fn waiting_program(
         &mut self,
@@ -571,10 +618,25 @@ impl Environment for FakeEnvironment {
             self.permission_windows += 1;
         }
         self.setup_session_open = false;
-        return self
+        let answer: ChangeAnswer = self
             .change_answers
             .pop_front()
             .unwrap_or(ChangeAnswer::NoAnswer);
+        // A changed allow over rules deletes those rules from the host's rule list.
+        if matches!(answer, ChangeAnswer::Changed { .. })
+            && let ConfirmedChange::PutAnswerOverRules {
+                blocking_rules,
+                ..
+            } = change
+            && let Ok(rules) = &mut self.all_other_rules
+        {
+            rules.retain(|rule| {
+                return !blocking_rules
+                    .iter()
+                    .any(|removed| return removed.name == rule.name);
+            });
+        }
+        return answer;
     }
     fn install_folder(&mut self) -> WindowsPath {
         return WindowsPath::new(r"C:\Program Files\wfwc");
@@ -606,7 +668,10 @@ impl Environment for FakeEnvironment {
         };
         if !self.elevated && !steps.is_empty() {
             self.permission_windows += 1;
-            if matches!(next, SetupOutcome::Done(_)) {
+            if matches!(
+                next,
+                SetupOutcome::Done(_) | SetupOutcome::TakeoverDone { .. }
+            ) {
                 self.setup_session_open = true;
             }
         }

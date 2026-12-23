@@ -195,14 +195,33 @@ fn connect_and_read_key(
             }
         }
     });
-    // SAFETY: connects one waiting server instance to the test client.
-    let connected = unsafe { windows::Win32::System::Pipes::ConnectNamedPipe(server_handle, None) };
-    assert!(connected.is_ok());
+    // The client is there before the server begins to wait.
+    // Windows reports that as an error of its own,
+    // which the function the service waits with takes for connected.
+    // Without this pause it happened in one of many runs.
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    // SAFETY: two events of this test, closed below; nobody ever sets the second.
+    let (connect_event, never) = unsafe {
+        (
+            windows::Win32::System::Threading::CreateEventW(None, false, false, None)
+                .expect("connect event"),
+            windows::Win32::System::Threading::CreateEventW(None, false, false, None)
+                .expect("event nobody sets"),
+        )
+    };
+    let connected =
+        crate::win::pipe_io::connect_overlapped_until(server_handle, connect_event, never);
+    assert!(matches!(
+        connected,
+        Ok(crate::win::pipe_io::ConnectOutcome::Connected)
+    ));
     let key: Option<String> = Some(client_connection_key(server_handle));
     let _ = client_thread.join();
-    // SAFETY: the server instance was created by this test and is closed once.
+    // SAFETY: the server instance and both events were created by this test and are closed once.
     unsafe {
         let _ = CloseHandle(server_handle);
+        let _ = CloseHandle(connect_event);
+        let _ = CloseHandle(never);
     }
     return key;
 }

@@ -102,10 +102,14 @@ fn show_question_prompt(
 ///     Enter alone is always `Leave`,
 ///     a mistyped answer asks again,
 ///     and end of input leaves without changing anything.
+///     Without a terminal nothing is asked:
+///     with `wfwc rules > list.txt` the question would go into the file
+///     while the program waits for an answer nobody knows it wants.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function askQuestion(env: Environment, screen: Screen): AnswerMeaning {
+///   if (!env.isTerminal()) { showScreen(env, new Screen(screen.lines)); return 'leave'; }
 ///   showScreen(env, screen);
 ///   while (true) { const typed = env.readAnswer(); if (typed === undefined) return 'leave';
 ///     const meaning = screen.question?.interpret(typed); if (meaning) return meaning;
@@ -116,6 +120,11 @@ pub fn ask_question(
     env: &mut dyn Environment,
     screen: &Screen,
 ) -> AnswerMeaning {
+    if !env.is_terminal() {
+        let lines_only: Screen = Screen::new(screen.lines.clone(), None);
+        show_screen(env, &lines_only);
+        return AnswerMeaning::Leave;
+    }
     show_screen(env, screen);
     let question = match screen.question.as_ref() {
         Some(value) => value,

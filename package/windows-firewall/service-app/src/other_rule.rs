@@ -93,6 +93,7 @@ pub fn other_rule_from_firewall(rule: &FirewallRule) -> OtherRule {
         name: rule.name.clone(),
         description: rule.description.clone(),
         grouping: rule.grouping.clone(),
+        managed: false,
         application_name,
         service_name: rule.service_name.clone(),
         protocol: rule.protocol,

@@ -7,8 +7,7 @@ their version,
 size limit and framing,
 and the Windows client side that connects safely.
 
-This crate belongs to piece 5 of the design G build:
-[the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
+[The commands](../command-app/README.md) and [the service](../service-app/README.md) use it.
 
 ## Channels
 
@@ -52,6 +51,8 @@ The changing channel accepts:
   `DeleteAnswer` and `ChangeAnswer`:
   put,
   delete or change a stored answer.
+- `PutAnswerOverRules`:
+  put a program allow answer and delete every seen whole-program blocking rule as one change.
 - `OpenPort` and `OpenPortOverRule`:
   open a visitors port,
   with `OpenPortOverRule` removing one blocking rule in the same change.
@@ -69,6 +70,7 @@ Every changing request carries what the person saw
 (`SeenTarget`,
 a full stored `Rule`,
 or a full `OtherRule`).
+`OtherRule` carries `managed` when whoever manages the PC set that rule.
 When that is no longer so,
 nothing changes and the reply is `NotAsSeen`.
 
