@@ -177,9 +177,11 @@ internal class MusicFolderAppFiles(
      * Replaces one note whole through a temporary file and an atomic move.
      *
      * What:
-     * `writeNote` writes, flushes and syncs a temporary file, then atomically moves it over the note.
+     * `writeNote` writes a temporary file, then atomically moves it over the note. Nothing is forced to the disk.
      * Why:
-     * a reader sees either the old note or the complete new note, never a partial file.
+     * a reader sees the old note or the complete new one. A power loss can leave it old or empty, which the
+     * reader of notes treats as another writer's file or an unread one: a new writer number or a file read
+     * again, and nothing measured is lost. The desktop writes its notes the same way.
      *
      * In TS you'd write (pseudocode):
      * ```ts
@@ -204,8 +206,6 @@ internal class MusicFolderAppFiles(
         return try {
             FileOutputStream(temp).use { stream ->
                 stream.write(bytes)
-                stream.flush()
-                stream.fd.sync()
             }
             Files.move(
                 temp.toPath(),
@@ -388,9 +388,12 @@ internal class MusicFolderAppFiles(
      * Persists one writer number atomically in the app's own folder.
      *
      * What:
-     * `persistWriterNumber` writes the hex text to a temp file, syncs it and moves it over the target.
+     * `persistWriterNumber` writes the hex text to a temp file and moves it over the target.
+     * Nothing is forced to the disk.
      * Why:
-     * a crash leaves either the old number or the complete new number.
+     * a crash leaves the old number or the complete new one. A power loss can leave the file empty, which
+     * [readWriterNumberFile] rejects: a new number is drawn and the old files are taken over as another
+     * device's, so nothing measured is lost.
      */
     private fun persistWriterNumber(number: Long): Int {
         if (!appFolder.isDirectory && !appFolder.mkdirs()) {
@@ -408,8 +411,6 @@ internal class MusicFolderAppFiles(
                         number,
                     ).toByteArray(Charsets.US_ASCII),
                 )
-                stream.flush()
-                stream.fd.sync()
             }
             Files.move(
                 temp.toPath(),

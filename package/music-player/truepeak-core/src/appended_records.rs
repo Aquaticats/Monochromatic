@@ -9,7 +9,7 @@
 //!  The reader streams through an open file with bounded memory and linear work,
 //!  resynchronizing at the next mark whose record holds after damage.
 //!  The writer appends through an open file or writes a new file,
-//!  forces it to disk,
+//!  forces it to disk unless asked not to,
 //!  and reads it back whole before reporting success.
 //!
 //! File names are exact lower-case hexadecimal forms made from the file kind,

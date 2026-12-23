@@ -225,6 +225,9 @@ impl RecordFile for AndroidRecordFile {
     }
 
     /// Force the file to storage through one short-lived descriptor.
+    /// The shared logic asks this for facts files alone:
+    /// on a full card every write succeeds and only this fails,
+    /// and a file written anew is followed by the deletion of the older one.
     fn sync_all(&self) -> io::Result<()> {
         let handle: Box<dyn RecordFile> = self.handle()?;
         return handle.sync_all();

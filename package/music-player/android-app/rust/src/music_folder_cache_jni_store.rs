@@ -86,6 +86,9 @@ impl RecordFile for SyncMappedFile {
     /// Force the file to storage.
     /// The error keeps its error number,
     /// which the answer hands to Kotlin.
+    /// The shared logic asks this for facts files alone:
+    /// on a full card every write succeeds and only this fails,
+    /// and a file written anew is followed by the deletion of the older one.
     fn sync_all(&self) -> io::Result<()> {
         return self.file.sync_all();
     }
