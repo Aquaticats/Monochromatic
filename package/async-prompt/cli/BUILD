@@ -213,7 +213,7 @@ adhoc_tool(
 adhoc_tool(
     name="release.wait",
     runnable="//:node",
-    args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-async-prompt", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-sha256sums.txt"],
+    args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-async-prompt", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-x86_64-pc-windows-msvc.zip", "--asset-template", "{crate}-{version}-aarch64-pc-windows-msvc.zip", "--asset-template", "{crate}-{version}-sha256sums.txt"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
