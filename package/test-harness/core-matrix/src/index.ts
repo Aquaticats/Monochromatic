@@ -99,13 +99,13 @@ export {
   NoAlpineVariantError,
   readLoaderOutput,
   resolveBaseImage,
-} from './cachyos-image.ts';
+} from '@monochromatic-dev/cachyos-image-core/ts';
 export type {
   BaseImageKind,
   BaseImageResolution,
   CachyosLevel,
   ResolveBaseImageOptions,
-} from './cachyos-image.ts';
+} from '@monochromatic-dev/cachyos-image-core/ts';
 
 /**
  @internal Argument parsing core of the `cachyos-image` bin, exported for built-artifact tests.
