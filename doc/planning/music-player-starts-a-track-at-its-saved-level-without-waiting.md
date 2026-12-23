@@ -466,7 +466,12 @@ and "On a normal launch it should not even have to show the "loading your librar
 
 - The first frame came after 599 to 656 ms (five cold starts,
   a sixth took 1,307 ms),
-  and after 500 to 565 ms (eight) once the app was compiled.
+  and after 500 to 565 ms (nine) once the app was compiled.
+  In one compiled start of 474 ms from the process start to the first frame,
+  408 ms had passed when the native library began to load:
+  the app process runs a whole `ZygoteInit` of its own on this phone,
+  before any code of the app.
+  The app's own share was 66 ms.
   An installation through `adb` had left it uncompiled (`run-from-apk`),
   while the phone's other apps are compiled in full.
 - The app saves no track list.
