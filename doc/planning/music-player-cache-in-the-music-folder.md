@@ -286,8 +286,7 @@ the text names that app.
 
 #### A disc
 
-Recognized by the file system of a disc,
-or a disc drive.
+Recognized by a disc drive (device type 5 on Linux).
 
 > **Playing from a disc.**
 > Track levels and your place stay in this app,
@@ -295,9 +294,10 @@ or a disc drive.
 
 #### A snapshot or a disk image
 
-Recognized by a snapshot folder,
-a read-only subvolume,
-or an image connected as a drive.
+Recognized by the read-only flag of a btrfs subvolume,
+which is the only sign of it,
+or a file system for images (ISO 9660,
+SquashFS) on something that is no disc drive.
 
 > **This is a snapshot,
 > so nothing in it can change.**
@@ -308,8 +308,8 @@ For an image the first words are "This is a disk image".
 
 #### A shared folder
 
-Recognized by a network file system,
-with the write refused.
+Recognized by a network file system refusing the write,
+whatever the error is.
 
 > **This shared folder is read-only for you.**
 > Track levels and your place stay in this app,
@@ -320,8 +320,7 @@ with the write refused.
 
 #### A drive connected read-only
 
-Recognized by the connection itself being read-only,
-never seen otherwise.
+Recognized by the connection being read-only while the device itself is not (`ro=0` on Linux).
 
 > **This drive is connected read-only.**
 > Track levels and your place stay in this app,
@@ -331,7 +330,7 @@ never seen otherwise.
 
 #### A card or stick with its lock on
 
-Recognized by the device itself reporting write protection.
+Recognized by the device itself being write-protected (`ro=1` on Linux) and being a card reader or a removable drive.
 
 > **This card is write-protected.**
 > Track levels and your place stay in this app.
@@ -350,7 +349,8 @@ such as NTFS on macOS.
 
 #### Another account's folder
 
-Recognized by the write refused by permissions on a local drive that can be written.
+Recognized by the write refused by permissions,
+and the folder having another owner.
 
 > **This folder belongs to another account.**
 > Track levels and your place stay in this app,
@@ -374,7 +374,7 @@ and come each time it happens:
 
 #### A drive that turned read-only while in use
 
-Recognized by a write failing with the read-only error after earlier ones worked.
+Recognized by a write failing with the read-only error or an input/output error after earlier ones worked.
 
 > **This drive has just become read-only.**
 > Your music keeps playing,
@@ -394,7 +394,8 @@ Recognized by a refused write where this installation has a cache file.
 
 #### A full drive
 
-Recognized by the system's error for no space or an exceeded quota.
+Recognized by the system's error for no space or an exceeded quota,
+which comes with the first bytes and not when the file is made.
 
 > **This drive is full.**
 > New track levels and your place stay in this app until there is room.
@@ -419,6 +420,8 @@ by the system's privacy protection or by the folder's own permissions gets the l
 
 Each of these situations is therefore produced on a real system before its text is built,
 with the signs the app would recognize it by written down.
+[On Linux that was done on 2026-12-23](../audit/music-player-how-linux-tells-folders-that-cannot-be-written-apart-2026-12-23.md),
+except for a real disc and a real card.
 One that cannot be produced gets no text,
 and the last one covers it.
 
