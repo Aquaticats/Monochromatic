@@ -67,15 +67,60 @@ use crate::source_layout_node_paths::relative_posix;
 /// Import the repair layout failure.
 use crate::source_layout_repair_error::RepairLayoutError;
 
-// The program crate's folder relative to the repository root.
+/// What:
+///  `PACKAGE_FOLDER` is the program crate's folder relative to the repository root.
+///  Its sibling typing the folder at each join would let the walk and the manifest read different places.
+/// Why:
+///  the crate source walk starts from that folder's `src` directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PACKAGE_FOLDER = 'package/git-policy/cli';
+/// ```
 const PACKAGE_FOLDER: &str = "package/git-policy/cli";
-// The planning data file relative to the repository root.
+/// What:
+///  `PLACEMENT_DATA_FILE` is the planning data file's path relative to the repository root.
+///  Its sibling a path relative to the crate would move with the crate folder.
+/// Why:
+///  the repair reader reads the planning rows out of that file under the repository root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLACEMENT_DATA_FILE = 'doc/planning/cli-git-source-layout-groups.json';
+/// ```
 const PLACEMENT_DATA_FILE: &str = "doc/planning/cli-git-source-layout-groups.json";
-// The lifts decision file relative to the repository root.
+/// What:
+///  `LIFTED_LIBRARIES_FILE` is the lifts decision file's path relative to the repository root.
+///  Its sibling the placement data file holds the rows rather than the lifted crate names.
+/// Why:
+///  this reader takes the lifted crate names from that decision file under the repository root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIFTED_LIBRARIES_FILE = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
+/// ```
 const LIFTED_LIBRARIES_FILE: &str = "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json";
-// The decided rows folder relative to the repository root.
+/// What:
+///  `DECIDED_FOLDER` is the folder of decided rows relative to the repository root.
+///  Its sibling the planning data file holds the proposed rows instead.
+/// Why:
+///  the reader reads every decided row out of that folder under the repository root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DECIDED_FOLDER = 'package/git-policy/cli/layout-placement/decided';
+/// ```
 const DECIDED_FOLDER: &str = "package/git-policy/cli/layout-placement/decided";
-// The group record file relative to the repository root.
+/// What:
+///  `GROUP_FILE` is the group record file's path relative to the repository root.
+///  Its sibling the decided rows folder holds one file per decided row rather than the group record.
+/// Why:
+///  the reader reads the group of each target folder out of that file under the repository root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GROUP_FILE = 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json';
+/// ```
 const GROUP_FILE: &str = "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
 
 /// What:
@@ -89,15 +134,28 @@ const GROUP_FILE: &str = "package/git-policy/cli/layout-placement/the-group-of-e
 /// ```
 #[derive(Debug, Clone, Default)]
 pub struct RepairCrateSources {
-    // All files under the crate's `src`, in code-unit order.
+    /// All files under the crate's `src`,
+    /// in code-unit order and with links not followed.
     pub files: Vec<String>,
-    // The Rust sources among them.
+    /// The Rust sources among `files`,
+    /// the files a repair reads for moved names.
     pub sources: Vec<String>,
-    // Each source's text, keyed by absolute path.
+    /// Each source's whole text,
+    /// keyed by the file's absolute path so one lookup gives the text beside it.
     pub texts: BTreeMap<String, String>,
 }
 
-// The folder one file stands in, as its path under `src`.
+/// What:
+///  `folder_of` answers the folder one file stands in,
+///  as its path under `src`.
+/// Why:
+///  the placement rule keys each folder's own files by that path,
+///  and a file at the crate's root has no folder to give.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pathUnderSource.includes('/') ? pathUnderSource.slice(0, pathUnderSource.lastIndexOf('/')) : '';
+/// ```
 fn folder_of(path_under_source: &str) -> String {
     return match path_under_source.rfind('/') {
         Some(at) => path_under_source[..at].to_string(),
@@ -162,28 +220,47 @@ pub fn read_repair_crate_sources(root: &Path) -> Result<RepairCrateSources, Repa
 /// ```
 #[derive(Debug, Clone)]
 pub struct RepairPlacement {
-    // The crate's sources.
+    /// The crate's sources,
+    /// read once for the whole tree walk.
     pub crate_sources: RepairCrateSources,
-    // The source folder's absolute path.
+    /// The source folder's absolute path,
+    /// which every path under `src` is read against.
     pub source_root: PathBuf,
-    // The planning data.
+    /// The planning data the placement rule reads its rows from.
     pub data: crate::source_placement::PlacementData,
-    // Every decided row.
+    /// Every decided row,
+    /// keyed by the file it decides.
     pub decided: BTreeMap<String, PlacementRow>,
-    // The group record, when the tree holds one.
+    /// The group record,
+    /// or none when the tree holds no such file.
     pub group: Option<TheGroupOfEachTargetFolder>,
-    // The program crate's name.
+    /// The program crate's name,
+    /// which decides whether a moved file names it as its own crate.
     pub program_crate: String,
-    // The source root's path under `src`.
+    /// The source root's path under `src`,
+    /// empty when the root is `src` itself.
     pub source_folder: String,
-    // Every source file, in walk order.
+    /// Every source file,
+    /// in walk order.
     pub files: Vec<SourceFile>,
-    // Each folder's own files, keyed by its path under `src`.
+    /// Each folder's own files,
+    /// keyed by the folder's path under `src`.
     pub files_by_folder: BTreeMap<String, Vec<SourceFile>>,
-    // The last declaring file of each `#[path]` name.
+    /// The last file declaring each `#[path]` name,
+    /// which decides where that name resolves to.
     pub declarations: BTreeMap<String, String>,
 }
 
+/// What:
+///  `impl RepairPlacement` lets a caller ask the placement rule for one file's row.
+/// Why:
+///  the test file filter and the named-file placing ask the same rule of the same reading,
+///  so the rule is a method on the reading they share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RepairPlacement { rowOf(file) { ... } }
+/// ```
 impl RepairPlacement {
     /// What:
     ///  One file's placement row,

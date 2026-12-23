@@ -112,6 +112,16 @@ pub struct HostControlRunError {
     message: String,
 }
 
+/// What:
+///  `impl HostControlRunError` holds the runner error's constructor and its message reader.
+/// Why:
+///  the runner returns this error when it cannot start,
+///  and the gate prints the message it carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class HostControlRunError extends Error {}
+/// ```
 impl HostControlRunError {
     /// What:
     ///  `new` wraps a failure sentence for the gate to print.
@@ -145,7 +155,26 @@ impl HostControlRunError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for HostControlRunError` prints the error as its stored sentence alone.
+/// Why:
+///  a printed refusal must match the sentence the runner built,
+///  with no type name in front.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for HostControlRunError {
+    /// What:
+    ///  `fmt` writes the stored failure sentence into the formatter unchanged.
+    /// Why:
+    ///  the gate prints the error with `{}` and expects the runner's own words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// formatter.write(error.message);
+    /// ```
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -155,4 +184,14 @@ impl fmt::Display for HostControlRunError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for HostControlRunError` makes the runner error a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the gate's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class HostControlRunError extends Error {}
+/// ```
 impl std::error::Error for HostControlRunError {}
