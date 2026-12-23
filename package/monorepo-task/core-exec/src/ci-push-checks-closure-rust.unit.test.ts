@@ -23,7 +23,9 @@ import {
   type ChangedPaths,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
   closureChangedPackages,
+  closurePackageMillisecondsOf,
   closureRunJudgementOf,
   closureRunProblemOf,
   closureShardCountOf,
@@ -324,6 +326,98 @@ await describe({
             },)
               .join(' ',);
             expect(closureShardCountOf({ packages: large, },),).toBeGreaterThan(1,);
+          },
+        },),
+        it({
+          name: 'gives every part of the run 51378725186 selection at most a quarter more than the mean and places every package in exactly one part',
+          fn: async () => {
+            /**
+             The package list the plan selected for the closure job of run 51378725186, read from its job log.
+             */
+            const selection: readonly string[] = [
+              'package/async-prompt/cli',
+              'package/before-enter/cli',
+              'package/browser-selector/desktop-app',
+              'package/browserslist/core-rust',
+              'package/cargo-shadow/cli',
+              'package/catalog-specifier/core-rust',
+              'package/chromapm/cli',
+              'package/codex-plugin/bash-limit',
+              'package/cpu-temperature/cli',
+              'package/dependency-catalog/core-native',
+              'package/dependent-version-bump-check/core-rust',
+              'package/disposable-test-folders/core-rust',
+              'package/file-enforcer/cli',
+              'package/file-enforcer/core-rust',
+              'package/file-manager/app',
+              'package/file-manager/variant-gtk-sticky',
+              'package/file-manager/variant-qt',
+              'package/fix-packages-after-copying-a-folder/core-rust',
+              'package/forbidden-strings/cli',
+              'package/forbidden-strings/core',
+              'package/fs-id/c-library',
+              'package/fs-id/cli',
+              'package/fs-id/core-rust',
+              'package/fy/cli-rust',
+              'package/git-policy/cli',
+              'package/git-policy/cli.container-tests',
+              'package/git-policy/cli.e2e',
+              'package/git-policy/cli.mutation',
+              'package/ide/app',
+              'package/jsonc-edit/core-rust',
+              'package/linter/monochromatic-lint',
+              'package/linter/monochromatic-lint-closure',
+              'package/music-player/android-app/uniffi-bindgen',
+              'package/music-player/desktop-app',
+              'package/music-player/paired-text',
+              'package/music-player/search-core',
+              'package/music-player/truepeak-core',
+              'package/mutation-test/cli-cargo-mutants',
+              'package/nested-wayland-session/cli',
+              'package/parallel-work-within-a-budget/core-rust',
+              'package/pnpm-shadow/cli',
+              'package/search-shadow/cli',
+              'package/starting-and-watching-programs/core-rust',
+              'package/terminal/app',
+              'package/wg/cli-quicker-exempt',
+              'package/windows-firewall/cli',
+              'package/windows-firewall/core-rust',
+              'package/windows-firewall/windows-service',
+              'package/xml-edit/core-rust',
+              'package/zfs/request-to-openzfs-kernel-device',
+            ];
+            const packages = selection.join(' ',);
+            const shards = closureShardCountOf({ packages, },);
+            expect(shards,).toBeGreaterThan(1,);
+            const parts = Array.from({ length: shards, }, function partAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total: shards, }, },);
+            },);
+            const placed = parts.flat();
+            expect(placed.length,).toBe(selection.length,);
+            expect([...placed,].toSorted(),).toStrictEqual([...selection,].toSorted(),);
+            const estimates = parts.map(function estimateOf(part: readonly string[],) {
+              return part.reduce(function addFolder(sum: number, folder: string,) {
+                return sum + closurePackageMillisecondsOf({ folder, },);
+              }, 0,);
+            },);
+            const total = estimates.reduce(function add(sum: number, estimate: number,) {
+              return sum + estimate;
+            }, 0,);
+            const mean = total / shards;
+            for (const estimate of estimates) {
+              expect(estimate,).toBeLessThanOrEqual(mean * 1.25,);
+            }
+          },
+        },),
+        it({
+          name: 'estimates a measured folder from the measured table and any other folder at the small-package default',
+          fn: async () => {
+            expect(closurePackageMillisecondsOf({ folder: 'package/unmeasured/core', },),).toBe(
+              CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+            );
+            expect(closurePackageMillisecondsOf({ folder: 'package/git-policy/cli.mutation', },),).toBeGreaterThan(
+              CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+            );
           },
         },),
       ],

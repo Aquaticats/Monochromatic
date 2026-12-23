@@ -30,6 +30,10 @@ export {
 } from './ci-push-checks-closure-check-decision.ts';
 export {
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
+  closurePackageMillisecondsOf,
+} from './ci-push-checks-closure-package-times.ts';
+export {
   CLOSURE_MEASURED_SETUP_MILLISECONDS,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
   closureShardCountOf,

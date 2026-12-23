@@ -2,17 +2,15 @@
  Sharding for the closure rule check: how many matrix jobs a run starts from the measured package times, and the
  matrix the workflow expands.
 
- The owner's decision of 2026-12-23 measured on a rented machine with 4 processors and 16 GiB: the driver and the
- library took 43 seconds once, a small package 33 to 52 seconds, `package/git-policy/cli` 267 seconds and a repeat 1 to
- 6 seconds.
+ Each package has the measured check time {@link closurePackageMillisecondsOf} reads, so a shard's parts are filled
+ longest first onto the lightest shard rather than dealt round-robin over equal estimates. That keeps every part's
+ estimated time within the even share of the whole selection the test pins.
 
  @module
  */
 
-import {
-  type OxlintShard,
-  shardFoldersOf,
-} from './ci-push-checks-oxlint-shards.ts';
+import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-package-times.ts';
+import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
 
 //region The measured shard sizing
 
@@ -27,42 +25,32 @@ export const CLOSURE_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
  */
 export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 120_000;
 
-/**
- The measured time of one small Rust package, from the owner's decision of 2026-12-23.
- */
-export const CLOSURE_MEASURED_PACKAGE_MILLISECONDS: number = 60_000;
-
-/**
- The folder whose measured check is longer than a small package's.
- */
-const LONGEST_PACKAGE_FOLDER = 'package/git-policy/cli';
-
-/**
- The measured time of {@link LONGEST_PACKAGE_FOLDER}, from the owner's decision of 2026-12-23.
- */
-const LONGEST_PACKAGE_MILLISECONDS: number = 267_000;
-
 //endregion The measured shard sizing
 
 //region Sizing the shards
 
 /**
- The package folders a space-separated plan package list names.
+ The package folders a space-separated plan package list names, without repeats and sorted by path.
 
  @param packages - the plan's package list
 
- @returns each named folder, without empty words
+ @returns each named folder once, sorted by path
 
  @example
  ```ts
- foldersOfPackageList({ packages: 'package/a/core package/b/core' }); // ['package/a/core', 'package/b/core']
+ selectedFoldersOf({ packages: 'package/b/core package/a/core package/b/core' }); // ['package/a/core', 'package/b/core']
  ```
  */
-function foldersOfPackageList({ packages, }: { readonly packages: string; },): readonly string[] {
-  return packages.split(' ',)
+function selectedFoldersOf({ packages, }: { readonly packages: string; },): readonly string[] {
+  return [...new Set(packages.split(' ',)
     .filter(function hasText(folder: string,): boolean {
       return folder !== '';
-    },);
+    },),),].toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
+    return left.localeCompare(right,);
+  },);
 }
 
 /**
@@ -89,14 +77,65 @@ export function closureShardFoldersOf({
   readonly packages: string;
   readonly shard: OxlintShard;
 },): readonly string[] {
-  return shardFoldersOf({
-    folders: [...new Set(foldersOfPackageList({ packages, },),),].toSorted(function byPath(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },),
-    shard,
+  if (shard.total < 1) return [];
+  /**
+   Every selected folder, sorted by path.
+   */
+  const folders = selectedFoldersOf({ packages, },);
+  /**
+   Each shard's folders, filled as the assignment runs.
+   */
+  const parts: string[][] = Array.from(
+    { length: shard.total, },
+    function emptyPart() {
+      return [];
+    },
+  );
+  /**
+   Each shard's estimated milliseconds, filled as the assignment runs.
+   */
+  const totals: number[] = Array.from(
+    { length: shard.total, },
+    function emptyTotal() {
+      return 0;
+    },
+  );
+  /**
+   The folders longest first, so a long package lands before a short one fills the same shard.
+   */
+  const longestFirst = [...folders,].toSorted(function byEstimateThenPath(
+    left: string,
+    right: string,
+  ): number {
+    /**
+     The estimated difference between the two folders.
+     */
+    const difference = closurePackageMillisecondsOf({ folder: right, },)
+      - closurePackageMillisecondsOf({ folder: left, },);
+    if (difference !== 0) return difference;
+    return left.localeCompare(right,);
+  },);
+  for (const folder of longestFirst) {
+    /**
+     The index of the currently lightest shard, ties going to the lower index.
+     */
+    let lightest = 0;
+    for (let at = 1; at < shard.total; at += 1) {
+      if ((totals[at] ?? 0) < (totals[lightest] ?? 0)) lightest = at;
+    }
+    /**
+     The chosen shard's folder list, which the parts array always holds for a valid index.
+     */
+    const chosen = parts[lightest];
+    if (chosen === undefined) throw new Error(`Closure shard index ${String(lightest,)} is outside ${String(shard.total,)} parts`,);
+    chosen.push(folder,);
+    totals[lightest] = (totals[lightest] ?? 0) + closurePackageMillisecondsOf({ folder, },);
+  }
+  return (parts[shard.index - 1] ?? []).toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
+    return left.localeCompare(right,);
   },);
 }
 
@@ -114,15 +153,11 @@ export function closureShardFoldersOf({
  */
 function estimatedMillisecondsOf({ packages, }: { readonly packages: string; },): number {
   /**
-   The folders the list names.
-   */
-  const folders = foldersOfPackageList({ packages, },);
-  /**
    The total so far.
    */
   let total = 0;
-  for (const folder of folders) {
-    total += folder === LONGEST_PACKAGE_FOLDER ? LONGEST_PACKAGE_MILLISECONDS : CLOSURE_MEASURED_PACKAGE_MILLISECONDS;
+  for (const folder of selectedFoldersOf({ packages, },)) {
+    total += closurePackageMillisecondsOf({ folder, },);
   }
   return total;
 }
