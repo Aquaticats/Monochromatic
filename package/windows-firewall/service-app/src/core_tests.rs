@@ -34,8 +34,11 @@ use wfwc_rule_core::{
 /// import { Request } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
+    KeptFolderView,
+    KeptRuleView,
     Request,
     SeenTarget,
+    TakeoverKeptView,
 };
 
 /// Builds one folder answer over the test folder.
@@ -76,6 +79,41 @@ fn state_reply_reports_counts() {
     assert_eq!(state.older_rule_count, 2);
     assert_eq!(state.watched_folder_count, 1);
     assert_eq!(state.boot_id, 7);
+}
+
+/// The read channel returns the stored left-alone reasons and empty ones before any take-over.
+#[test]
+fn read_takeover_kept_reports_stored_reasons_and_defaults_empty() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let Reply::TakeoverKept {
+        list,
+    } = core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7)
+    else {
+        panic!("expected a takeover kept reply");
+    };
+    assert!(list.rules.is_empty());
+    assert!(list.folders.is_empty());
+    core.takeover_kept = TakeoverKeptView {
+        rules: vec![KeptRuleView {
+            name: "wfwc bbbb old.exe".to_string(),
+            program: r"C:\Tools\old.exe".to_string(),
+            reason: wfwc_rule_core::left_alone::LeftAloneReason::ServiceTied,
+            rule: None,
+        }],
+        folders: vec![KeptFolderView {
+            id: "aaaaaaaaaaaa".to_string(),
+            root: r"C:\Old".to_string(),
+            reason: wfwc_rule_core::left_alone::LeftAloneReason::FolderExceptions,
+        }],
+    };
+    let Reply::TakeoverKept {
+        list,
+    } = core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7)
+    else {
+        panic!("expected a takeover kept reply");
+    };
+    assert_eq!(list.rules.len(), 1);
+    assert_eq!(list.folders.len(), 1);
 }
 
 /// Answers report seconds,
