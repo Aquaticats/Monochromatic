@@ -59,7 +59,7 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
 
   search: 'the Search page over a query that matches several invented titles and folders',
   'search-none': 'the Search page over a query that matches nothing, with the page\'s own no-match headline',
-  settings: 'the Settings list with templates, playback, theme inversion and licenses',
+  settings: 'the Settings list with templates, playback, appearance, memory and licenses',
   licenses: 'the notices opened from Settings, beside the list when both panes fit',
   'template-none':
     'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
