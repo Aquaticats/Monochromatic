@@ -166,6 +166,33 @@ export const FS_ID_MASK: TextMask = {
 };
 
 /**
+ Spawn identifier text: a UUID after a `spawnId` field, a `SPAWN_ID` setting
+ or the spawns folder.
+
+ `spawn-claude` and `spawn-pi` generate a fresh random identifier for every
+ launch and print it beside its state record path. The label stays visible and
+ only the generated identifier is masked, so a changed message or a UUID
+ outside those contexts is still reported.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed spawn identifier context and UUID shape; linear scan.
+const SPAWN_ID_PATTERN = /(?<context>spawnId["']?\s*[:=]\s*["']?|SPAWN_ID=|spawns\/)(?<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gu;
+
+/**
+ Declared mask for generated spawn identifiers.
+ */
+export const SPAWN_ID_MASK: TextMask = {
+  name: 'spawn-id',
+  description:
+    'generated spawn identifiers after a spawnId field, a SPAWN_ID setting or the spawns folder',
+  apply: function applySpawnIdMask(text,): string {
+    return text.replaceAll(
+      SPAWN_ID_PATTERN,
+      '$<context><spawn-id>',
+    );
+  },
+};
+
+/**
  Name of the mask for positions inside the staged command file.
  */
 const STAGED_COMMAND_POSITION_MASK_NAME = 'staged-command-position';
@@ -298,7 +325,7 @@ export function stagedCommandPositionMask({
  @example
  ```ts
  COMPARISON_MASKS.map(mask => mask.name);
- // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id']
+ // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id', 'spawn-id']
  ```
  */
 export const COMPARISON_MASKS: readonly TextMask[] = [
@@ -308,6 +335,7 @@ export const COMPARISON_MASKS: readonly TextMask[] = [
   VERSION_MASK,
   PROCESS_MASK,
   FS_ID_MASK,
+  SPAWN_ID_MASK,
 ];
 
 /**

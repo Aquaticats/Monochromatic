@@ -1,0 +1,7 @@
+{
+  "example-tool": {
+    "crateDir": "package/example-tool/cli",
+    "scope": "example-tool/cli",
+    "checkBins": ["example-tool"]
+  }
+}
