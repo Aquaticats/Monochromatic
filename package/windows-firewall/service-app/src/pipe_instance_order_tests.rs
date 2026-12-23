@@ -22,7 +22,7 @@ fn next_instance_created_before_handover_or_close() {
         move || {
             assert!(alive_create.get(), "current instance already closed");
             order_create.borrow_mut().push("create");
-            Some(true)
+            return Some(true);
         },
         move |current| {
             order_action.borrow_mut().push("action");

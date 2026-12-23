@@ -2,6 +2,17 @@
 
 /// Everything in the file under test and its crate helpers.
 use super::*;
+/// What:
+///     `client_user_key` names the client user SID for connection limits.
+/// Why:
+///     The tests inspect the key reported for different impersonation levels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clientUserKey } from './pipe_user_key';
+/// ```
+use crate::win::pipe_connection::create_pipe_instance;
+use crate::win::pipe_user_key::client_user_key;
 use std::fs::OpenOptions;
 use std::time::Instant as PipeInstant;
 use wfwc_service_messages::{
@@ -12,6 +23,16 @@ use wfwc_service_messages::{
     encode_client_message,
     write_frame,
 };
+/// What:
+///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` release test pipe handles.
+/// Why:
+///     The test server instances are closed after each check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 handle helpers.
+/// ```
+use windows::Win32::Foundation::CloseHandle;
 
 /// The second creation with the first-instance flag is refused.
 #[test]
@@ -27,6 +48,87 @@ fn first_pipe_instance_flag_refuses_second_instance() {
             let _ = CloseHandle(handle);
         }
     }
+}
+
+/// A client that asks for anonymous impersonation gets no user key at all.
+#[test]
+fn anonymous_level_client_has_no_user_key() {
+    let name: &str = r"\\.\pipe\wfwc-review-anonymous-key-test";
+    let key: Option<String> = connect_and_read_key(
+        name,
+        windows::Win32::Storage::FileSystem::SECURITY_ANONYMOUS,
+    );
+    assert!(key.is_none(), "anonymous client must not get a user bucket");
+}
+
+/// A client asking for identification only still shares the key of the same user at impersonation level.
+#[test]
+fn same_user_with_identification_level_shares_the_key() {
+    let impersonation_name: &str = r"\\.\pipe\wfwc-review-level-key-test";
+    let first: Option<String> = connect_and_read_key(
+        impersonation_name,
+        windows::Win32::Storage::FileSystem::SECURITY_IMPERSONATION,
+    );
+    let second: Option<String> = connect_and_read_key(
+        impersonation_name,
+        windows::Win32::Storage::FileSystem::SECURITY_IMPERSONATION,
+    );
+    let identification: Option<String> = connect_and_read_key(
+        impersonation_name,
+        windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION,
+    );
+    assert!(first.is_some());
+    assert_eq!(first, second);
+    assert_eq!(first, identification);
+}
+
+/// Opens one client with the given impersonation level flags and returns the server's user key.
+fn connect_and_read_key(
+    name: &str,
+    security_flags: windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
+) -> Option<String> {
+    let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    let server = create_pipe_instance(name, READ_CHANNEL_SDDL, true);
+    assert!(server.is_ok());
+    let Ok(server_handle) = server else {
+        return None;
+    };
+    let flags = windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(
+        security_flags.0 | windows::Win32::Storage::FileSystem::SECURITY_SQOS_PRESENT.0,
+    );
+    let client_thread = std::thread::spawn(move || {
+        // SAFETY: opens the test pipe with the requested impersonation level.
+        let client = unsafe {
+            windows::Win32::Storage::FileSystem::CreateFileW(
+                windows::core::PCWSTR(wide.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
+                    | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
+                windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
+                None,
+                windows::Win32::Storage::FileSystem::OPEN_EXISTING,
+                flags,
+                None,
+            )
+        };
+        assert!(client.is_ok());
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        // SAFETY: closes this test's client handle once.
+        if let Ok(handle) = client {
+            unsafe {
+                let _ = CloseHandle(handle);
+            }
+        }
+    });
+    // SAFETY: connects one waiting server instance to the test client.
+    let connected = unsafe { windows::Win32::System::Pipes::ConnectNamedPipe(server_handle, None) };
+    assert!(connected.is_ok());
+    let key: Option<String> = client_user_key(server_handle);
+    let _ = client_thread.join();
+    // SAFETY: the server instance was created by this test and is closed once.
+    unsafe {
+        let _ = CloseHandle(server_handle);
+    }
+    return key;
 }
 
 /// Forty clients that never read do not stop another client from reading state.

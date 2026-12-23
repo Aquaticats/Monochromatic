@@ -128,6 +128,16 @@ mod pipe_io;
 /// ```
 mod pipe_listener;
 /// What:
+///     `mod pipe_user_key` declares the client user SID key reader.
+/// Why:
+///     It lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_user_key from './pipe_user_key';
+/// ```
+mod pipe_user_key;
+/// What:
 ///     `pub mod runtime` declares the runtime event loop.
 /// Why:
 ///     The service and console entry both start it.

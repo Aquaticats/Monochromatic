@@ -46,16 +46,6 @@ use std::sync::{
     mpsc::Sender,
 };
 /// What:
-///     `std::thread` starts listener and client worker threads.
-/// Why:
-///     The service runtime stays free to process events while clients connect and wait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Worker threads for pipe listeners and clients.
-/// ```
-use std::thread;
-/// What:
 ///     `std::time::{ Duration, Instant }` bound one client's send and reply waiting.
 /// Why:
 ///     A client gets ten seconds to send its message and read its reply,
@@ -71,36 +61,6 @@ use std::time::{
 };
 
 /// What:
-///     `crate::pipe_instance_order::replace_before_action` creates the next instance before an action.
-/// Why:
-///     The pipe name never goes without a waiting instance on any path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { replaceBeforeAction } from '../pipe_instance_order';
-/// ```
-use crate::pipe_instance_order::replace_before_action;
-/// What:
-///     `crate::win::pipe_connection::{ TimedPipe, client_has_raised_rights, create_pipe_instance, refused_message, request_allowed_on_channel, send_reply }`
-///     are the connected-pipe operations used by the listener and worker.
-/// Why:
-///     The server loop stays in this file and the per-connection code lives in its sibling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { TimedPipe, clientHasRaisedRights, createPipeInstance, refusedMessage, requestAllowedOnChannel, sendReply } from './pipe_connection';
-/// ```
-/// What:
-///     `crate::win::eventlog::error` writes a plain failure when the first pipe instance is refused.
-/// Why:
-///     Another program that made the pipe first must be named in the event log.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { error } from './eventlog';
-/// ```
-use crate::win::eventlog;
-/// What:
 ///     `crate::win::pipe_connection::{ TimedPipe, client_has_raised_rights, create_pipe_instance, refused_message, request_allowed_on_channel, send_reply }`
 ///     are the connected-pipe operations used by the listener and worker.
 /// Why:
@@ -113,26 +73,9 @@ use crate::win::eventlog;
 use crate::win::pipe_connection::{
     TimedPipe,
     client_has_raised_rights,
-    create_pipe_instance,
     refused_message,
     request_allowed_on_channel,
     send_reply,
-};
-/// What:
-///     `crate::win::pipe_io::{ client_user_key, connect_overlapped, drain_before_close }`
-///     connect and identify clients under time limits.
-/// Why:
-///     The listener uses bounded connect and per-user identification.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { clientUserKey, connectOverlapped, drainBeforeClose } from './pipe_io';
-/// ```
-use crate::win::pipe_io::{
-    ConnectOutcome,
-    client_user_key,
-    connect_overlapped_until,
-    drain_before_close,
 };
 /// What:
 ///     `wfwc_service_messages::{ ClientMessage, FrameError, MESSAGE_TIME_LIMIT_SECONDS, PROTOCOL_VERSION, Reply, Request, ServerMessage, decode_client_message, read_frame }`
@@ -164,11 +107,7 @@ use wfwc_service_messages::{
 /// ```ts
 /// // Native Win32 handle helpers.
 /// ```
-use windows::Win32::Foundation::{
-    CloseHandle,
-    HANDLE,
-    WAIT_OBJECT_0,
-};
+use windows::Win32::Foundation::HANDLE;
 /// What:
 ///     `windows::Win32::System::Threading::CreateEventW` creates the listener connect wait event.
 /// Why:
@@ -181,7 +120,6 @@ use windows::Win32::Foundation::{
 use windows::Win32::System::Threading::{
     CreateEventW,
     SetEvent,
-    WaitForSingleObject,
 };
 /// What:
 ///     `STOP_EVENT` stores the manual-reset Win32 event that ends pipe listener waits.
@@ -370,7 +308,7 @@ pub(crate) const MAX_ACTIVE_CLIENTS_PER_USER: usize = 8;
 /// ```
 pub(crate) struct SendHandle {
     /// The one connected pipe handle moved to its worker thread.
-    handle: HANDLE,
+    pub(crate) handle: HANDLE,
 }
 
 /// What:

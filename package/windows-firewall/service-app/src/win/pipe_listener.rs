@@ -9,6 +9,34 @@
 //! ```
 
 /// What:
+///     `windows::Win32::Foundation::{ CloseHandle, HANDLE, WAIT_OBJECT_0 }` own pipe handles and test the stop event.
+/// Why:
+///     Creating replacements and handing over handles needs these calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 handle helpers.
+/// ```
+use windows::Win32::Foundation::{
+    CloseHandle,
+    HANDLE,
+    WAIT_OBJECT_0,
+};
+/// What:
+///     `windows::Win32::System::Threading::{ CreateEventW, WaitForSingleObject }` create and check filter events.
+/// Why:
+///     The listener waits on connect and stop events.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 event calls.
+/// ```
+use windows::Win32::System::Threading::{
+    CreateEventW,
+    WaitForSingleObject,
+};
+
+/// What:
 ///     `crate::pipe_instance_order::replace_before_action` creates the next instance before acting on the current.
 /// Why:
 ///     The pipe name never goes without a waiting instance.
@@ -50,29 +78,26 @@ use crate::win::{
     },
 };
 /// What:
-///     `std::sync::Arc` shares connection limits between listener and workers.
+///     `std::sync::{ Arc, atomic::{ AtomicU64, Ordering }, mpsc::Sender }` share limits and send runtime events.
 /// Why:
-///     The listener claims a slot for each accepted client.
+///     Workers and listener share one counter and one event channel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Shared connection limits.
+/// // Shared counters and event sender.
 /// ```
-use std::sync::Arc;
-/// What:
-///     `std::sync::mpsc::Sender` sends runtime events from worker threads.
-/// Why:
-///     Workers hand decoded requests to the runtime loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Channel sender for runtime events.
-/// ```
-use std::sync::mpsc::Sender;
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicU64,
+        Ordering,
+    },
+    mpsc::Sender,
+};
 /// What:
 ///     `std::thread` starts listener and worker threads.
 /// Why:
-///     Clients are served on their own threads.
+///     Connections are served off the runtime thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +107,7 @@ use std::thread;
 /// What:
 ///     `std::time::{ Duration, Instant }` bound drains and retry waits.
 /// Why:
-///     The listener retries creation and workers drain with a bound.
+///     Retries and drains must end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,43 +116,6 @@ use std::thread;
 use std::time::{
     Duration,
     Instant,
-};
-/// What:
-///     `wfwc_service_messages::MESSAGE_TIME_LIMIT_SECONDS` is the protocol time limit.
-/// Why:
-///     Worker drains are bounded by the protocol limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MESSAGE_TIME_LIMIT_SECONDS } from 'wfwc-service-messages';
-/// ```
-use wfwc_service_messages::MESSAGE_TIME_LIMIT_SECONDS;
-/// What:
-///     `windows::Win32::Foundation::{ CloseHandle, HANDLE, WAIT_OBJECT_0 }` own pipe handles and test the stop event.
-/// Why:
-///     Creating replacements and handing over handles needs these calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 handle helpers.
-/// ```
-use windows::Win32::Foundation::{
-    CloseHandle,
-    HANDLE,
-    WAIT_OBJECT_0,
-};
-/// What:
-///     `windows::Win32::System::Threading::{ CreateEventW, WaitForSingleObject }` create and check filter events.
-/// Why:
-///     The listener waits on connect and stop events.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 event calls.
-/// ```
-use windows::Win32::System::Threading::{
-    CreateEventW,
-    WaitForSingleObject,
 };
 
 /// What:
@@ -253,6 +241,17 @@ fn create_replacement(
     }
 }
 /// What:
+///     `NEXT_UNKNOWN_USER` numbers fallback buckets for clients with no identity.
+/// Why:
+///     Each unidentified connection gets its own place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Monotonic fallback bucket number.
+/// ```
+static NEXT_UNKNOWN_USER: AtomicU64 = AtomicU64::new(1);
+
+/// What:
 ///     `hand_connected_to_worker` claims a slot and hands one connected pipe to a worker.
 /// Why:
 ///     Refused connections close at once while accepted ones work on their own thread.
@@ -267,7 +266,10 @@ fn hand_connected_to_worker(
     sender: Sender<crate::win::runtime::RuntimeEvent>,
     limits: Arc<crate::connection_limits::ConnectionLimits>,
 ) {
-    let user_key: String = client_user_key(handle).unwrap_or_else(|| return "unknown".to_string());
+    let user_key: String = client_user_key(handle).unwrap_or_else(|| {
+        let sequence: u64 = NEXT_UNKNOWN_USER.fetch_add(1, Ordering::SeqCst);
+        return crate::user_key_fallback::unknown_user_key(sequence);
+    });
     let Some(slot) = limits.try_acquire(user_key.as_str()) else {
         // SAFETY: the refused connection is closed at once.
         unsafe {

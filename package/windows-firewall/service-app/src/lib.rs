@@ -155,8 +155,8 @@ pub mod other_rule;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export * as paths from './paths.ts';
-pub mod paths;
 /// ```
+pub mod paths;
 /// What:
 ///     `pub mod pipe_instance_order` declares the ordering helper for waiting pipe instances.
 /// Why:
@@ -238,6 +238,16 @@ pub mod state_store;
 /// export * as trouble from './trouble.ts';
 /// ```
 pub mod trouble;
+/// What:
+///     `pub mod user_key_fallback` declares the unique fallback connection keys.
+/// Why:
+///     Unidentified clients never share a bucket with honest users.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as user_key_fallback from './user_key_fallback.ts';
+/// ```
+pub mod user_key_fallback;
 
 /// What:
 ///     `pub use core::ServiceCore` passes the pure decision core at the crate root.
