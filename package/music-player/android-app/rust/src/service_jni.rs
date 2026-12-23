@@ -323,9 +323,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpe
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const state = service.openSelected(sealedBytes, waitForUnlock !== 0);
+    // const state = service.openSelected(sealedBytes, waitForUnlock);
     // ```
-    let state: SelectedOpenState = service.open_selected(sealed_bytes, wait_for_unlock != 0);
+    let state: SelectedOpenState = service.open_selected(sealed_bytes, wait_for_unlock);
     // What:     Encode the answer as tagged bytes and copy them into a Java byte array.
     // Why:      Kotlin decodes the tag back into opened, locked or unusable.
     //

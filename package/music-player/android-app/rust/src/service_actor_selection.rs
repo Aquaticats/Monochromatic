@@ -207,10 +207,10 @@ impl ActorState {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const pending = this.pendingSelectionOpens.splice(0);
+        // const pending = this.pendingSelectionOpens; this.pendingSelectionOpens = [];
         // ```
         let pending: Vec<(Vec<u8>, SyncSender<SelectedOpenState>)> =
-            self.pending_selection_opens.drain(..).collect();
+            std::mem::take(&mut self.pending_selection_opens);
         for (sealed, reply) in pending {
             // What:     Answer each request with the state the unlocked cache gives its bytes.
             // Why:      The opened plaintext or the unusable answer is now known.

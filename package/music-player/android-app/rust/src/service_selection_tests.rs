@@ -180,15 +180,15 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
         SelectedOpenState::Locked => panic!("the unlocked cache reported its selection as locked"),
         SelectedOpenState::Unusable => panic!("the unlocked cache could not open its own sealed selection"),
     }
-    assert_eq!(
+    assert!(
         unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
-        true
+        "the unlock waiter learns the cache is unlocked"
     );
     let (after_tx, after_rx) = mpsc::sync_channel(1);
     actor.await_unlocked_request(after_tx);
-    assert_eq!(
+    assert!(
         after_rx.try_recv().expect("a waiter after unlock answers true at once"),
-        true
+        "a later unlock waiter answers true at once"
     );
     assert!(
         matches!(actor.selected_open_state(SEALED_PLAINTEXT), SelectedOpenState::Unusable),
@@ -215,9 +215,9 @@ fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
         matches!(reason, SelectedOpenState::Locked),
         "the cache stayed locked after the final answer"
     );
-    assert_eq!(
-        unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
-        false
+    assert!(
+        !unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        "the open waiter's unlock answer is false after the final lost answer"
     );
     let (later_tx, later_rx) = mpsc::sync_channel(1);
     actor.open_selected_request(sealed, true, later_tx);
@@ -227,9 +227,9 @@ fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
     assert!(matches!(later, SelectedOpenState::Locked), "a settled locked cache answers locked at once");
     let (settled_tx, settled_rx) = mpsc::sync_channel(1);
     actor.await_unlocked_request(settled_tx);
-    assert_eq!(
-        settled_rx.try_recv().expect("an unlock waiter after the final answer ends at once"),
-        false
+    assert!(
+        !settled_rx.try_recv().expect("an unlock waiter after the final answer ends at once"),
+        "an unlock waiter after the final answer answers false at once"
     );
 }
 
@@ -271,9 +271,9 @@ fn an_exhausted_retry_window_answers_waiting_requests_locked() {
         matches!(later_reason, SelectedOpenState::Locked),
         "the later request also ends locked at the window end"
     );
-    assert_eq!(
-        unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
-        false
+    assert!(
+        !unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        "the open waiter's unlock answer is false after the retry window ends"
     );
 }
 
@@ -306,9 +306,9 @@ fn a_gain_lookup_before_any_view_finds_the_cached_gain_after_unlock() {
         "the gain lookup waits for the unlock before any view exists"
     );
     feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
-    assert_eq!(
+    assert!(
         wait_rx.recv_timeout(Duration::from_secs(2)).expect("the keystore answer releases the gain lookup"),
-        true
+        "the gain lookup learns the cache unlocked"
     );
     assert!(actor.views.is_empty(), "no library view registered before the gain lookup");
     let found = actor
