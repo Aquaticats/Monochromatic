@@ -86,8 +86,8 @@ Its controls replay the cases in
 `log_files.rs` and `step_command.rs`,
 and `package/git-policy/cli.container-tests/tests/guest_execution_cases/live_steps.rs`
 and `step_executor.rs`.
-Each Rust control bounds its wait with its own deadline, in
-`package/git-policy/cli.container-tests/tests/guest_execution_cases/production_cleanup.rs`
+Each Rust control bounds its wait with its own deadline,
+in `package/git-policy/cli.container-tests/tests/guest_execution_cases/production_cleanup.rs`
 and `live_steps.rs`.
 
 Measured after the change,

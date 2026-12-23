@@ -188,9 +188,16 @@ The fixture is the committed case under
 `package/git-policy/cli.container-tests/fixtures/source-placement` or
 `source-move-composition`,
 staged into a disposable folder under the crate's `target` directory:
-the placement fixture has its own `src/native/`, `data.json`, `group.json`, `Cargo.toml` and `decided/` folder,
-and the move fixture its own `src/native/`, `layout-allow-list/folder-rule.txt`, `data.json`,
-`decided/` folder, target tree's page, `README.md`,
+the placement fixture has its own `src/native/`,
+`data.json`,
+`group.json`,
+`Cargo.toml` and `decided/` folder,
+and the move fixture its own `src/native/`,
+`layout-allow-list/folder-rule.txt`,
+`data.json`,
+`decided/` folder,
+target tree's page,
+`README.md`,
 `bin/fixture_paths.ts` and `src/native/source_guard` list.
 `git` in it is a stand-in the fixture writes:
 it appends its words to `git.jsonl` and answers `rev-parse` with a made-up hash.
@@ -260,7 +267,8 @@ Both files end with exit status 0 and no `[FAIL]` line.
 
 The tool's Rust port stands under `package/git-policy/cli.container-tests/src/`.
 
-- `package/git-policy/cli.container-tests/src/source_placement.rs`, with its sibling `source_placement_*.rs` modules:
+- `package/git-policy/cli.container-tests/src/source_placement.rs`,
+  with its sibling `source_placement_*.rs` modules:
   reads `doc/planning/cli-git-source-layout-groups.json`,
   reads `layout-placement/decided/`,
   reads one source folder through `bin/source-tree-files.ts` (one visit per folder,

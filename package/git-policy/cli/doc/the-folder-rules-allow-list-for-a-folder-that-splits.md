@@ -288,6 +288,7 @@ It is the rules' attribution of a use to a folder that this round did not reconc
   a folder the `foundation` move took away.
 - `mise run //package/git-policy/cli:lint:oxlint` fails on the whole package at its own baseline,
   counting 633 errors and 1207 warnings before this round touched anything,
-  and one file this round did not edit (the placement module, now
-  `package/git-policy/cli.container-tests/src/source_placement.rs`, moved 2026-12-22 in `7c83fe020df`)
+  and one file this round did not edit (the placement module,
+  now `package/git-policy/cli.container-tests/src/source_placement.rs`,
+  moved 2026-12-22 in `7c83fe020df`)
   carried 96 errors and 194 warnings by itself.

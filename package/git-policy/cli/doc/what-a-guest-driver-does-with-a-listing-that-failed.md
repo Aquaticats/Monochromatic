@@ -36,7 +36,9 @@ and the three drivers as `main` held them.
   "empty when it could not run".
 - `holds_guest_name` in `package/git-policy/cli.container-tests/src/guest_options_listing.rs`
   walks the text's lines.
-  It answers whether one of them, after leading whitespace, begins with the name.
+  It answers whether one of them,
+  after leading whitespace,
+  begins with the name.
   Empty text names no line,
   so it answers `false`.
 - `e2e/doctor-zfs-route-guest.ts`'s `create` asked the listing with `captureHostCommand`.
@@ -326,7 +328,8 @@ and its own `MemoryMax`,
   kept in `keep/red-run-1-the-three-drivers-against-their-main-code.log`.
   Green after the change,
   in `keep/green-run-1-the-three-drivers-with-the-change.log`,
-  whose suites are the doctor, shutdown-unmount and sanoid guest drivers' controls.
+  whose suites are the doctor,
+  shutdown-unmount and sanoid guest drivers' controls.
   Green again on the first merged tree,
   with the two files beside it,
   in `keep/green-run-3-the-three-files-after-the-merge-of-main.log`.

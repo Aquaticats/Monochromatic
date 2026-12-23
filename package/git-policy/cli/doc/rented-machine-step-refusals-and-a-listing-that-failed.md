@@ -103,7 +103,8 @@ and two calls of one machine share no name at all (issue 6863).
   and nothing else in this package called it.
   Since this round the question is `machine_listing` in
   `package/git-policy/cli.container-tests/src/remote_machine_listing.rs` (section 4).
-- the doctor, shutdown-unmount and sanoid guest drivers' `create` steps asked the same question
+- the doctor,
+  shutdown-unmount and sanoid guest drivers' `create` steps asked the same question
   their own way until issue 6848,
   through `runGateCommand`'s `stdout` for the sanoid driver:
   each read the listing's standard output alone,
@@ -138,7 +139,8 @@ with no provider,
 machine or network reached.
 Kept whole in `keep/reproduction-before-the-change.txt`;
 the script is reproduced in `keep/reproduce-6829.ts`,
-and the two stand-ins are the TypeScript stand-ins of that round, kept in that scratch folder;
+and the two stand-ins are the TypeScript stand-ins of that round,
+kept in that scratch folder;
 the Rust controls replay the cases with a scripted runner in
 `package/git-policy/cli.container-tests/tests/remote_machine_reference_cases/remote_machine_reference_support.rs`.
 
@@ -273,7 +275,8 @@ asks the listing through the program runner and answers one of:
 asks the machines of the round's prefix through `machines_of_the_prefix_listed`:
 
 - when the listing could not be read it refuses with a `RentedMachineError` built by
-  `refusal_of_a_listing_that_could_not_be_read`, which reads
+  `refusal_of_a_listing_that_could_not_be_read`,
+  which reads
 
   ```text
   could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:

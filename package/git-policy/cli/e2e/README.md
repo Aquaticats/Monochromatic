@@ -1043,7 +1043,8 @@ Two things a run should know:
   decides which handlers the run gets.
   A backend that mounts the share gets the three of
   `package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_host_shared_log.rs`
-  (`last_line_with_text`, `pull_shared_log` and `discard_shared_log`),
+  (`last_line_with_text`,
+  `pull_shared_log` and `discard_shared_log`),
   which is what the round that measured step 22 needed,
   because a guest whose agent is busy still hands its log over.
   A backend that makes the folder inside the guest gets the three of
@@ -1139,7 +1140,8 @@ The Rust controls that hold the child-home rule are in
 `package/git-policy/cli.e2e/tests/guest_check_home.rs` and
 `package/git-policy/cli.e2e/src/guest_check_home.rs`.
 `guest_check_home.rs` starts every Rust guest driver binary through `check_each_driver`
-with an inert stand-in linked under `mvm`, `node` and `tar`
+with an inert stand-in linked under `mvm`,
+`node` and `tar`
 from `package/git-policy/cli.e2e/src/bin/guest_check_home_stand_in.rs`.
 For each driver it reads what its children are given:
 a named `CHECK_HOME` gives them the seven folders and removes the session places,
@@ -1777,9 +1779,10 @@ so a wrong guest is reported at the host's next look instead of at the end of th
 that is the shape the step 22 driver sends
 (`guest_command_line` and `GuestNameCheck` in
 `package/git-policy/cli.container-tests/src/guest_script_script_text.rs`).
-The removal-lineage, settling-command and cancel-and-settle drivers
-(`check_guest_removal_lineage_run.rs`, `check_guest_settling_run.rs` and
-`check_guest_cancel_and_settle_run.rs`) carry no name check in their scripts at all,
+The removal-lineage,
+settling-command and cancel-and-settle drivers
+(`check_guest_removal_lineage_run.rs`,
+`check_guest_settling_run.rs` and `check_guest_cancel_and_settle_run.rs`) carry no name check in their scripts at all,
 because the host names the guest in `mvm exec`,
 and their launcher's status is read the same way,
 so a guest `mvm` cannot ask is refused for them as well.
@@ -3142,7 +3145,10 @@ runs its build and every arm that takes minutes that way,
 the step 22 driver has the same helper
 (`package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_detached_step.rs`),
 and the removal-lineage and settling drivers start their build and their arm detached in the driver itself.
-So the removal-lineage, settling, cancel-and-settle, forced-act and step-22 drivers
+So the removal-lineage,
+settling,
+cancel-and-settle,
+forced-act and step-22 drivers
 (`package/git-policy/cli.e2e/src/check_guest_removal_lineage_run.rs`,
 `check_guest_settling_run.rs`,
 `check_guest_cancel_and_settle_run.rs`,

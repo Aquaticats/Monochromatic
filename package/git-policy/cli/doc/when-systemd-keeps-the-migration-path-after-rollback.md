@@ -82,8 +82,10 @@ The driver compares the saved and restored files and checks the live propagation
 
 Run the `migration` step once on a dedicated guest after `layout` and `build`,
 using its actual name and a private log directory,
-with the guest check's task, `//package/git-policy/cli:e2e.zfs-checkout-boot`.
-That target is an `adhoc_tool`, so `export-codegen` runs it:
+with the guest check's task,
+`//package/git-policy/cli:e2e.zfs-checkout-boot`.
+That target is an `adhoc_tool`,
+so `export-codegen` runs it:
 
 ```sh
 # package/git-policy/cli
