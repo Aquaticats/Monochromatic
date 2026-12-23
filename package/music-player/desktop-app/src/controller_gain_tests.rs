@@ -327,6 +327,14 @@ fn an_unmeasured_track_starts_at_the_ceiling_and_moves_by_at_most_one_db_per_sec
         controller.peak_generation = 1;
         controller.gain_change.start_track(RATE, 1, fallback_track_gain());
         assert!(approx_eq(controller.gain_change.current_gain(), CEILING));
+        // What:     Play one frame before the measurement arrives.
+        // Why:      Only a level that has been heard moves slowly; before any sound the gain is taken at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // controller.gainChange.process(new Float32Array([1]), 1);
+        // ```
+        controller.gain_change.process(&mut [1.0_f32], 1.0);
         let (sender, receiver) = mpsc::channel();
         controller.pending_peak = Some(PendingPeakMeasurement::from_receiver(receiver));
         sender
@@ -624,6 +632,14 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
         0,
         "the fixture has no decoded tail to rewind"
     );
+    // What:     Put the measured gain in the table, as the measurement that set the target does.
+    // Why:      The return looks the track's gain up again, and the table never disagrees with the target in the app.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller.peaks.seedGainForTest(first, 0.2);
+    // ```
+    controller.peaks.seed_gain_for_test(&first, 0.2);
     let staged = controller.staged.take().expect("the next track is staged");
     let reopened = crate::decode::open(&first).expect("the audible track should reopen");
     controller.install_audible_after_staging(staged, reopened);
@@ -786,9 +802,29 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
         (total_old_frames - old_frames_consumed) as u64,
         "the clock's boundary should name only the old track's queued tail"
     );
+    // What:     Put the measured gain in the table, as the measurement that set the target does.
+    // Why:      The return looks the track's gain up again, and the table never disagrees with the target in the app.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller.peaks.seedGainForTest(first, 0.5);
+    // ```
+    controller.peaks.seed_gain_for_test(&first, 0.5);
     controller.seek(1.0);
     assert!(controller.staged.is_none(), "the seek cancels the staged track");
     assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+    // What:     Go back past the whole change on a copy of the level's state.
+    // Why:      The lookup found the gain the level was already moving to; giving it again would have made the
+    //           change begin at the seek, and the next seek could not go back along it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = controller.gainChange.clone(); start.rewindFrames(Number.MAX_SAFE_INTEGER);
+    // expect(start.currentGain()).toBeCloseTo(0.85);
+    // ```
+    let mut start_of_the_change = controller.gain_change.clone();
+    start_of_the_change.rewind_frames(u64::MAX);
+    assert!(approx_eq(start_of_the_change.current_gain(), 0.85));
     let after_seek = f64::from(controller.gain_change.current_gain());
     assert!(
         (after_seek / last_old_heard_gain - 1.0).abs() < 1e-4,
