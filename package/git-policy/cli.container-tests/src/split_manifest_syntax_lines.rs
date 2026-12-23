@@ -2,10 +2,8 @@
 //!  The dependency entries of a manifest's own dependency tables.
 //! Why:
 //!  One reader must answer a crate's key,
-//!  its package and its table for every line
-//!  a library lift or the program manifest reading asks about.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-dependency-lines.ts`.
+//!  its package and its table for every line a library lift or the program manifest reading asks about.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-dependency-lines.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

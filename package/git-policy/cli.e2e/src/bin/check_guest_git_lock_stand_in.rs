@@ -1,11 +1,9 @@
 //! What:
-//!  An inert native stand-in program for the managed-Git-lock guest driver's
-//!  tests.
+//!  An inert native stand-in program for the managed-Git-lock guest driver's tests.
 //! Why:
 //!  The captured TypeScript cases used Node stand-ins for `mvm`,
 //!  `tar` and `node`;
-//!  a native helper records the same calls and replays the same answers
-//!  without Node or shell programs,
+//!  a native helper records the same calls and replays the same answers without Node or shell programs,
 //!  and starts no guest,
 //!  VM,
 //!  container or network action.
@@ -18,11 +16,9 @@
 
 /// What:
 ///  The ordered map of per-program call counters.
-///  `BTreeMap` serializes in sorted program order (sibling `HashMap` would
-///  write an unstable counter file).
+///  `BTreeMap` serializes in sorted program order (sibling `HashMap` would write an unstable counter file).
 /// Why:
-///  Each call of a program takes the next scripted answer and repeats the
-///  last one.
+///  Each call of a program takes the next scripted answer and repeats the last one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,8 +28,7 @@ use std::collections::BTreeMap;
 
 /// What:
 ///  The filesystem calls that read answers and record calls.
-///  They take borrowed paths and append bytes (sibling `File` alone would
-///  need separate open and close steps).
+///  They take borrowed paths and append bytes (sibling `File` alone would need separate open and close steps).
 /// Why:
 ///  The stand-in only touches files inside its disposable case folder.
 ///

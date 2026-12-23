@@ -1,10 +1,10 @@
 //! What:
-//!  The restricted fields one Rust text declares, with the type each belongs to.
+//!  The restricted fields one Rust text declares,
+//!  with the type each belongs to.
 //! Why:
 //!  A field reached through a widened value takes the visibility the type ends with,
 //!  and a type that keeps a narrower visibility keeps its fields.
-//!  Captured from `restrictedFieldsOf` in
-//!  `native-source-folder-move-widening-the-visibility.ts`.
+//!  Captured from `restrictedFieldsOf` in `native-source-folder-move-widening-the-visibility.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

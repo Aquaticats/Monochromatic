@@ -8,8 +8,7 @@
 //!  folders and groups,
 //!  and name what ends each mutual folder pair.
 //! Why:
-//!  One orchestration holds the walk once and answers with the same record the
-//!  command prints and writes as JSON.
+//!  One orchestration holds the walk once and answers with the same record the command prints and writes as JSON.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

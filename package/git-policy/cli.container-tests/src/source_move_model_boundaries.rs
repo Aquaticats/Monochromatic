@@ -1,10 +1,14 @@
 //! What:
 //!  Typed integration seams for the sibling modules the source move model calls.
 //! Why:
-//!  This group ports the shared data model and the placement, target-block,
+//!  This group ports the shared data model and the placement,
+//!  target-block,
 //!  folder-file and path-planner modules only,
-//!  while siblings port the path rewrites, re-exports, source-folder walk,
-//!  collisions, layout reader and test-file predicate.
+//!  while siblings port the path rewrites,
+//!  re-exports,
+//!  source-folder walk,
+//!  collisions,
+//!  layout reader and test-file predicate.
 //!  Each seam keeps its narrow inputs and typed answer so the caller supplies
 //!  the sibling implementation without a second copy here.
 //!
@@ -92,15 +96,15 @@ impl SourceLayoutFacts for SourceLayoutRecord {
 /// What:
 ///  The seam that reads a crate's source layout.
 /// Why:
-///  `readLayout` resolves the default libraries path and hands the three
-///  paths to the sibling source-layout reader.
+///  `readLayout` resolves the default libraries path and hands the three paths to the sibling source-layout reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ReadsTheSourceLayout = (input: { crateRoot; dataPath; liftsPath }) => Promise<SourceLayout>;
 /// ```
 pub trait ReadsTheSourceLayout {
-    /// Read the layout from the crate's manifest, data and libraries file.
+    /// Read the layout from the crate's manifest,
+    /// data and libraries file.
     fn read_source_layout(
         &self,
         crate_root: &Path,
@@ -149,7 +153,8 @@ pub trait TestFileNames {
 }
 
 /// What:
-///  Reading one file's text, with a missing path answering nothing.
+///  Reading one file's text,
+///  with a missing path answering nothing.
 /// Why:
 ///  `filesStandingBeside` reads files beside a standing index through the
 ///  sibling `textOrNothing` helper without copying its error policy.
@@ -159,7 +164,8 @@ pub trait TestFileNames {
 /// type ReadsTextOrNothing = (path: string) => Promise<string | typeof NO_FILE_AT_THE_PATH>;
 /// ```
 pub trait ReadsTextOrNothing {
-    /// Read the file's text, or nothing when the kernel says the path is missing.
+    /// Read the file's text,
+    /// or nothing when the kernel says the path is missing.
     fn text_or_nothing(&self, path: &Path) -> Result<Option<String>, std::io::Error>;
 }
 
@@ -217,7 +223,8 @@ pub struct ReexportsInput<'a> {
     pub answer: &'a PlacementAnswer,
     /// Every placed file with the level taken off its target when the level goes.
     pub placements: &'a [FilePlacement],
-    /// The files the folder keeps, when it keeps any.
+    /// The files the folder keeps,
+    /// when it keeps any.
     pub leaving_files: Option<&'a TheFilesLeaving>,
     /// The old folder's own name.
     pub old_folder: &'a str,
@@ -263,7 +270,8 @@ pub trait TheMovePathBoundaries: FolderModulePaths {
         &self,
         input: &ReexportsInput<'_>,
     ) -> Result<Vec<PathRewrite>, SourceMoveError>;
-    /// Every folder the move carries away, read from whole-path rewrites.
+    /// Every folder the move carries away,
+    /// read from whole-path rewrites.
     fn carried_folders_of(&self, paths: &[PathRewrite]) -> Vec<CarriedFolder>;
     /// Every source folder standing directly inside the moved folder.
     fn source_folders_inside(

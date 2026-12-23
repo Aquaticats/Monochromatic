@@ -1,7 +1,6 @@
 # Reproducing the snapshot source fixtures
 
-The capture ran from the repository root at source commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+The capture ran from the repository root at source commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 A Node process copied the captured TypeScript modules byte for byte into a disposable synthetic project
 under `${HOME}/temp/agent/port-snapshot-files-for-git-6360-scratch`,
 materialized one small fixture tree per case under that project,

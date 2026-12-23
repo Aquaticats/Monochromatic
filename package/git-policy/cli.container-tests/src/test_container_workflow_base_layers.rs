@@ -3,8 +3,7 @@
 //!  with one explicit child environment for every base image command.
 //! Why:
 //!  The shared LiveBase inherits the process environment for pull and inspect,
-//!  while the workflow tests hand a local environment whose `PATH` holds only
-//!  inert stand-ins;
+//!  while the workflow tests hand a local environment whose `PATH` holds only inert stand-ins;
 //!  this layer passes that environment to every base command
 //!  and delegates build-context creation to the shared LiveBase.
 //!
@@ -41,14 +40,11 @@ use crate::gate_live_base::LiveBase;
 const TMPDIR_VARIABLE: &str = "TMPDIR";
 
 /// What:
-///  The base image command layer bound to one workflow environment and scratch
-///  base.
+///  The base image command layer bound to one workflow environment and scratch base.
 /// Why:
 ///  Pull,
-///  inspect and build commands must resolve their programs in the
-///  workflow's own `PATH`,
-///  and build contexts belong under the package scratch
-///  directory the TypeScript uses.
+///  inspect and build commands must resolve their programs in the workflow's own `PATH`,
+///  and build contexts belong under the package scratch directory the TypeScript uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

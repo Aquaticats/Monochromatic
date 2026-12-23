@@ -2,8 +2,7 @@
 //!  The guard that decides whether each required input reaches the image build.
 //! Why:
 //!  The compiled suite no longer loads TypeScript through mounted folders:
-//!  its build and runtime resources are files in the image build context or
-//!  installed image paths.
+//!  its build and runtime resources are files in the image build context or installed image paths.
 //!  The guard classifies a required path as present,
 //!  missing,
 //!  outside the copied context,
@@ -100,8 +99,7 @@ pub enum ImageInputFindingKind {
 /// What:
 ///  keeps the classified kind,
 ///  the needing program,
-///  the required path text and
-///  a sentence naming all three;
+///  the required path text and a sentence naming all three;
 ///  its sibling a bare string would lose the machine-checkable kind.
 /// Why:
 ///  Tests assert both the finding kind and the diagnostic naming the input.
@@ -294,10 +292,8 @@ fn is_file_at(path: &Path) -> bool {
 ///
 /// What:
 ///  resolves every required path against `context_root`,
-///  checks lexical and
-///  symlink containment,
-///  and distinguishes an absent checkout file as missing
-///  from an existing uncopied checkout file as undeclared;
+///  checks lexical and symlink containment,
+///  and distinguishes an absent checkout file as missing from an existing uncopied checkout file as undeclared;
 ///  its sibling returning only a bool would hide which shape and which path failed.
 /// Why:
 ///  The real test passes the production copied context and checkout,

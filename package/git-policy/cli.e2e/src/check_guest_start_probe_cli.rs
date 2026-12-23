@@ -1,8 +1,7 @@
 //! What:
 //! the start-probe driver's command line selection.
 //! Why:
-//! the binary resolves the backend at module load as the TypeScript
-//! entry did,
+//! the binary resolves the backend at module load as the TypeScript entry did,
 //! parses argv with clap,
 //! then applies the driver defaults.
 

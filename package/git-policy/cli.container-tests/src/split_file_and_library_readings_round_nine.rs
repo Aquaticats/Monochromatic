@@ -1,13 +1,11 @@
 //! What:
 //!  Round nine of the crate split:
-//!  folder-rule allow-list entries over the program crate and every standing
-//!  lifted package.
+//!  folder-rule allow-list entries over the program crate and every standing lifted package.
 //! Why:
 //!  The plan's measure is that no entry is left in the program's list or in
 //!  the list of any lifted package whose manifest stands,
 //!  and a package that owes a list that is not there is named.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,8 +57,7 @@ pub const UNREAD_FOLDER_LISTS: &str = "it reads the allow lists and not the fold
 ///  `refactor/git-policy-cli-split-folder-lists-and-links`:
 ///  the rest of step eight.
 /// Why:
-///  Done means the program's list and every standing lifted package's list
-///  were read and hold no entry.
+///  Done means the program's list and every standing lifted package's list were read and hold no entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

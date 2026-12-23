@@ -1,6 +1,8 @@
 //! Build and run the compiled concurrent commit catalog.
-//! The task accepts the same seed, scenario and Git filters as the workspace command.
-//! Only the run action selects a workload. The base and image actions prepare its inputs.
+//! The task accepts the same seed,
+//! scenario and Git filters as the workspace command.
+//! Only the run action selects a workload.
+//! The base and image actions prepare its inputs.
 
 use clap::{Parser, ValueEnum};
 use git_policy_cli_container_tests::concurrent_image_actions::{
@@ -26,13 +28,15 @@ enum Action {
     Run,
 }
 
-/// The last value of a repeated flag wins, as in the task argument forwarder.
+/// The last value of a repeated flag wins,
+/// as in the task argument forwarder.
 #[derive(Debug, Parser)]
 #[command(args_override_self = true)]
 struct Options {
     /// Choose which step runs.
     action: Action,
-    /// Replay an unsigned 32-bit scenario seed. Empty requests a fresh seed.
+    /// Replay an unsigned 32-bit scenario seed.
+    /// Empty requests a fresh seed.
     #[arg(long)]
     seed: Option<String>,
     /// Select comma-separated scenario names.
@@ -49,7 +53,8 @@ struct Options {
     cpus: Option<String>,
 }
 
-/// Dispatch one step. The inner consumer validates selected names against the full catalog.
+/// Dispatch one step.
+/// The inner consumer validates selected names against the full catalog.
 fn main() -> ExitCode {
     let options = Options::parse();
     let mut environment = process_environment();

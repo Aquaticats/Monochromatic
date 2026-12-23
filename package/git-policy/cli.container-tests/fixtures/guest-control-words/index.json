@@ -66,8 +66,8 @@
     },
     {
       "path": "detached-start.json",
-      "sha256": "06a2adb26ca6141718fc907ca183c6c514a1072bde6dd95bfbf562a48d601a6f",
-      "bytes": 78416
+      "sha256": "4733b7cbe3906188014addb0d0fceac2e32721b7082bd9ebb0442e1825e8cd24",
+      "bytes": 78181
     },
     {
       "path": "guest-log-files.json",

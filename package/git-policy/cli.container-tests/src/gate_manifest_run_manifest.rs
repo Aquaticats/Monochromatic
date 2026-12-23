@@ -1,7 +1,6 @@
 //! What:
 //!  The manifest of one gate run,
-//!  built from the fields the run knows and written
-//!  again as each container ID arrives.
+//!  built from the fields the run knows and written again as each container ID arrives.
 //! Why:
 //!  A container's ID exists only while its `--rm` container does,
 //!  so the run records one as soon as its client reports it.
@@ -16,8 +15,7 @@
 ///  `std::sync::Arc` is the standard thread-safe shared-ownership pointer;
 ///  its sibling `Rc` does not cross threads.
 /// Why:
-///  The run state is shared by the caller's record calls and the writer's
-///  manifest-building closure.
+///  The run state is shared by the caller's record calls and the writer's manifest-building closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,8 +46,7 @@ use crate::gate_manifest::write_run_manifest;
 /// What:
 ///  `GateFixtureRoot`,
 ///  `GateManifest`,
-///  `GateRun` and `GateContainerRole` are the
-///  manifest record types.
+///  `GateRun` and `GateContainerRole` are the manifest record types.
 /// Why:
 ///  The run manifest builds a `GateManifest` from its fixed fields and run containers.
 ///
@@ -307,8 +304,7 @@ impl GateRunManifestState {
 ///  One gate run's manifest,
 ///  its writer and the callbacks that record container IDs.
 /// Why:
-///  A runner records each container ID under its role and writes the manifest before
-///  the callback answers.
+///  A runner records each container ID under its role and writes the manifest before the callback answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

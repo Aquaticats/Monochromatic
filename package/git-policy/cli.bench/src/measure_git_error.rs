@@ -1,5 +1,8 @@
 //! What:
-//!  The failure type shared by the latency program's Git, shape, service, evidence and scratch modules.
+//!  The failure type shared by the latency program's Git,
+//!  shape,
+//!  service,
+//!  evidence and scratch modules.
 //! Why:
 //!  Callers keep one typed error while the message,
 //!  native command failure and sample-set classification remain distinguishable.
@@ -209,7 +212,8 @@ impl Error for MeasureGitError {}
 /// What:
 ///  `impl From<std::io::Error>` wraps an operating-system failure.
 /// Why:
-///  `?` on file, directory and socket operations propagates without a manual match.
+///  `?` on file,
+///  directory and socket operations propagates without a manual match.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

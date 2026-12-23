@@ -47,8 +47,7 @@ fn placement_rows_in_reads_an_array_map_by_index_and_skips_bad_rows() {
 }
 
 /// What:
-///  Folder targets keep only an array folder row's object entries with a target
-///  string,
+///  Folder targets keep only an array folder row's object entries with a target string,
 ///  and skip a scalar folder value.
 /// Why:
 ///  The TypeScript folder target reader filters the rows in that order.

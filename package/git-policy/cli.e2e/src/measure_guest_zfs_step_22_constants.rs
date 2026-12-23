@@ -4,8 +4,7 @@
 //!  log names,
 //!  expected arm markers and timeouts of the step 22 measurement driver.
 //! Why:
-//!  The driver and each measurement arm name the same guest locations and
-//!  bounds,
+//!  The driver and each measurement arm name the same guest locations and bounds,
 //!  and the captured reference corpus pins every value.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,12 +16,10 @@
 /// What:
 ///  Where the wrapper's tree is unpacked and built inside the guest,
 ///  which every account may traverse.
-///  `&'static str` is baked into the binary (sibling `String` would allocate
-///  on each read).
+///  `&'static str` is baked into the binary (sibling `String` would allocate on each read).
 /// Why:
 ///  The crate build script,
-///  the measurement arm and the holder scan all
-///  enter this folder inside the guest.
+///  the measurement arm and the holder scan all enter this folder inside the guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,8 +29,7 @@ pub const CRATE_DIRECTORY: &str = "/opt/step22-measurement";
 
 /// What:
 ///  The pool the measurement arms build their datasets in.
-///  `&'static str` is baked into the binary (sibling `String` would own an
-///  allocation).
+///  `&'static str` is baked into the binary (sibling `String` would own an allocation).
 /// Why:
 ///  The pool script creates it and the measurement script exports its name.
 ///
@@ -56,8 +52,7 @@ pub const POOL: &str = "zfsstep22";
 pub const FIXTURE_ROOT: &str = "/var/lib/step22-fixture";
 
 /// What:
-///  The pool the holder-scan arm beside the measurement arm builds its own
-///  layout under.
+///  The pool the holder-scan arm beside the measurement arm builds its own layout under.
 ///  `&'static str` is baked into the binary (sibling `String` would allocate).
 /// Why:
 ///  The two arms never read each other's datasets.
@@ -132,8 +127,7 @@ pub const OPEN_ZFS_PATH: &str = "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:
 pub const OPEN_ZFS_PATH_WITH_CARGO: &str = "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 /// What:
-///  The environment variable that tells the measurement test it runs in the
-///  throwaway guest.
+///  The environment variable that tells the measurement test it runs in the throwaway guest.
 ///  `&'static str` is baked into the binary (sibling `String` would allocate).
 /// Why:
 ///  The arm reads this variable and refuses to open a device when it is absent.
@@ -344,8 +338,7 @@ pub const ARM_TIMEOUT_MILLISECONDS: i64 = 3_600_000;
 pub const POOL_TIMEOUT_MILLISECONDS: i64 = 300_000;
 
 /// What:
-///  How many milliseconds the host waits past a script's bound before giving
-///  up on its answer.
+///  How many milliseconds the host waits past a script's bound before giving up on its answer.
 ///  `i64` matches the other durations (sibling `u32` and `i32` are narrower).
 /// Why:
 ///  The guest timeout fires a minute before `mvm` stops the command,
@@ -358,12 +351,10 @@ pub const POOL_TIMEOUT_MILLISECONDS: i64 = 300_000;
 pub const FINISH_MARGIN_MILLISECONDS: i64 = 120_000;
 
 /// What:
-///  How many extra milliseconds the host waits past the two long steps'
-///  bounds.
+///  How many extra milliseconds the host waits past the two long steps' bounds.
 ///  `i64` matches the other durations (sibling `u32` and `i32` are narrower).
 /// Why:
-///  The crate build and the measurement arm both write a log the host then
-///  pulls.
+///  The crate build and the measurement arm both write a log the host then pulls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

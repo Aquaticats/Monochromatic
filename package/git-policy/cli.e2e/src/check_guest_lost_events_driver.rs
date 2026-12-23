@@ -4,8 +4,7 @@
 //!  archive check,
 //!  arm installation and whole-run lifecycle.
 //! Why:
-//!  The TypeScript entry checks the archive before any chargeable guest
-//!  step,
+//!  The TypeScript entry checks the archive before any chargeable guest step,
 //!  prints the checked digest,
 //!  and runs arms then judge inside one whole run.
 

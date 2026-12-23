@@ -2,7 +2,8 @@
 //!  The allow list's new text and the report a person reads after a move.
 //! Why:
 //!  The planner reads `layout-allow-list/folder-rule.txt` under the crate root,
-//!  rewrites and reconciles every line, refuses stale lines and returns the new text with its report.
+//!  rewrites and reconciles every line,
+//!  refuses stale lines and returns the new text with its report.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,7 +19,8 @@ use crate::source_move_allow_collections::{
     OrderedStringMap,
     OrderedStringSet,
 };
-/// Import the graph, reconciliation and line readers.
+/// Import the graph,
+/// reconciliation and line readers.
 use crate::source_move_allow_graph::{
     count_by_first_word,
     link_paths_now,
@@ -50,7 +52,8 @@ use crate::source_move_allow_text::{
     without_level,
 };
 
-/// What the folder rule's allow list becomes, and what the move did to each line.
+/// What the folder rule's allow list becomes,
+/// and what the move did to each line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

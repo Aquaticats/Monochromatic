@@ -68,7 +68,8 @@ fn count_occurrences(
 /// type SpellingsThatDisagreeInput = { path: string; before: string; after: string; carried: readonly CarriedFolder[]; rewrites: readonly PathRewrite[]; sourceRoot: string; childFolders: ReadonlySet<string> };
 /// ```
 pub struct SpellingsThatDisagreeInput<'a> {
-    /// The file's path, for the refusal's sentence.
+    /// The file's path,
+    /// for the refusal's sentence.
     pub path: &'a str,
     /// The file's text before the rewrite.
     pub before: &'a str,

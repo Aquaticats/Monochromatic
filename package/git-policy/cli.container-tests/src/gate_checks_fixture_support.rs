@@ -1,8 +1,7 @@
 //! What:
 //!  Shared readers and disposable scratch folders for the gate checks fixture tests.
 //! Why:
-//!  Every captured fixture test reads the same corpus under
-//!  `fixtures/gate-checks`,
+//!  Every captured fixture test reads the same corpus under `fixtures/gate-checks`,
 //!  compares the same JSON shapes and creates scratch folders under the build directory,
 //!  never under the system temporary directory.
 //!

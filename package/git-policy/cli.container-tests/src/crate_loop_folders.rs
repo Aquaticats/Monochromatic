@@ -3,8 +3,7 @@
 //!  the tolerant group-data reader and the uses between two folders.
 //! Why:
 //!  A target folder is written `crate/folder`,
-//!  group rows may spell a folder's group directly or under one of three member
-//!  names,
+//!  group rows may spell a folder's group directly or under one of three member names,
 //!  and a pair's two directions are read once for every pair record.
 //!
 //! In TS you'd write (pseudocode):

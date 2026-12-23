@@ -3,10 +3,8 @@
 //!  key and inline field with.
 //! Why:
 //!  The dependency-table reading needs quoted path names,
-//!  dotted keys and the `package` and `workspace` fields of an inline table
-//!  without becoming a general TOML parser.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-names.ts`.
+//!  dotted keys and the `package` and `workspace` fields of an inline table without becoming a general TOML parser.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-names.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

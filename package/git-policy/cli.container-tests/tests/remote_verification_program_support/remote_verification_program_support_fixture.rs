@@ -1,7 +1,6 @@
 //! Fixture repository,
 //! scratch folder,
-//! corpus loading and normalization helpers for the remote
-//! verification program reference tests.
+//! corpus loading and normalization helpers for the remote verification program reference tests.
 
 use std::fs;
 use std::path::{

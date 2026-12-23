@@ -4,8 +4,7 @@
 //!  one detached step,
 //!  and one pulled log.
 //! Why:
-//!  The adoption arms and other guest drivers share this detached-step wiring
-//!  without repeating the shared start,
+//!  The adoption arms and other guest drivers share this detached-step wiring without repeating the shared start,
 //!  wait,
 //!  push and pull rules.
 

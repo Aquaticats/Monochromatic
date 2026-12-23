@@ -6,8 +6,7 @@
 //! Why:
 //!  A script holding quotes would end its shell word early without closing,
 //!  escaping and reopening each quote,
-//!  and a detached script must report its own status and its launcher must
-//!  refuse a guest name it does not match.
+//!  and a detached script must report its own status and its launcher must refuse a guest name it does not match.
 //!  Captured through the assigned script modules that produce these strings;
 //!  the sibling command-line module is not itself a captured boundary.
 //!

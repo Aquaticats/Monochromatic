@@ -95,7 +95,9 @@ use crate::fuzz_controls_planted_inputs::{
     scratch_base,
 };
 /// What:
-///  `PlantedControlsError`, `PlantObservation`, `RunsGeneratorControls`,
+///  `PlantedControlsError`,
+///  `PlantObservation`,
+///  `RunsGeneratorControls`,
 ///  `observation_line` and `run_plant_in_copy` are the per-plant workflow pieces.
 /// Why:
 ///  The workflow combines the runner seam with the observation and evidence logic.

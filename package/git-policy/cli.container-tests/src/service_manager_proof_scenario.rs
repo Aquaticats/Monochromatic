@@ -5,8 +5,7 @@
 //!  the planted reload and the six commits and callers it runs.
 //! Why:
 //!  The arm owns the report a proof prints and judges,
-//!  and the TypeScript
-//!  `newArm` pairs preparation with the measured steps.
+//!  and the TypeScript `newArm` pairs preparation with the measured steps.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +49,7 @@ use crate::service_manager_proof_worktrees::make_worktrees;
 ///  The proof prints and judges reloads,
 ///  steps,
 ///  failures,
-///  deaths and the
-///  planted reload's own result.
+///  deaths and the planted reload's own result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,8 +163,7 @@ pub fn new_arm(machine: Machine, name: &str) -> Arm {
 ///  makes worktrees,
 ///  seeds them through the installed release and writes the earlier unit text.
 /// Why:
-///  The machine then carries both the installed provisioning and a service
-///  text no release under test wrote.
+///  The machine then carries both the installed provisioning and a service text no release under test wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,8 +248,7 @@ pub fn prepare_arm(
 /// What:
 ///  `run_arm` starts the desktop,
 ///  plants one reload,
-///  restarts the desktop and
-///  runs the scenario steps,
+///  restarts the desktop and runs the scenario steps,
 ///  counting reloads after the plant.
 /// Why:
 ///  These are the measured steps whose zero reload count the proof judges.

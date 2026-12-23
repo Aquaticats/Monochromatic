@@ -1,10 +1,8 @@
 //! What:
 //!  Outcome building,
-//!  normalization and comparison for the split dependency
-//!  uses corpus.
+//!  normalization and comparison for the split dependency uses corpus.
 //! Why:
-//!  Each case compares the public Rust port's typed answer with the captured
-//!  TypeScript envelope,
+//!  Each case compares the public Rust port's typed answer with the captured TypeScript envelope,
 //!  normalizing only the disposable root and unordered map pair order.
 //!
 //! In TS you'd write (pseudocode):
@@ -273,8 +271,7 @@ fn canonical_lifted_outcome(
 ///  normalizes only the disposable root and map key order,
 ///  and asserts the captured TypeScript envelope.
 /// Why:
-///  Every captured case and every named TypeScript case replays one exact
-///  oracle.
+///  Every captured case and every named TypeScript case replays one exact oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

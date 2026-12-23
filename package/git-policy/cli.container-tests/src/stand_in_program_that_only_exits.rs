@@ -68,7 +68,8 @@ const EXECUTABLE_MODE: u32 = 0o755;
 ///  `write_a_program_that_only_exits` writes a shell script at `path` that ends with `status` and prints nothing.
 ///  `u8` is an exit status,
 ///  0 to 255
-///  (sibling `i32`, which could name a status no program can end with).
+///  (sibling `i32`,
+///  which could name a status no program can end with).
 /// Why:
 ///  The script carries its own answer,
 ///  so it does not depend on how the machine's own programs read their name.

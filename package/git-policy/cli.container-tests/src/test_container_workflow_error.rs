@@ -9,8 +9,7 @@
 //!  build,
 //!  manifest,
 //!  toolchain and check modules,
-//!  and each of those has its own
-//!  error type with a TypeScript class name.
+//!  and each of those has its own error type with a TypeScript class name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,11 +44,9 @@ use std::fmt;
 
 /// What:
 ///  One refusal of the test-container workflow,
-///  keeping the stage's own class
-///  name and sentence.
+///  keeping the stage's own class name and sentence.
 /// Why:
-///  The binary and callers report one error shape while each stage stays
-///  distinct for controls that match its name.
+///  The binary and callers report one error shape while each stage stays distinct for controls that match its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

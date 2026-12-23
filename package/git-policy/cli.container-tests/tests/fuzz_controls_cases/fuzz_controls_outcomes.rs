@@ -46,7 +46,8 @@ use std::time::Duration;
 
 /// What:
 ///  `outcome_json` builds the captured JSON shape of one `ControlsOutcome`.
-///  `status` is omitted when absent, as JSON.stringify omits an undefined field.
+///  `status` is omitted when absent,
+///  as JSON.stringify omits an undefined field.
 /// Why:
 ///  The fixture compares the four typed fields against the live TypeScript result.
 ///

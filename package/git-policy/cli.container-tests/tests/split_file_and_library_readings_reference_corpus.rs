@@ -1,9 +1,7 @@
 //! What:
-//!  The Rust port compared against the committed split file and library
-//!  readings corpus.
+//!  The Rust port compared against the committed split file and library readings corpus.
 //! Why:
-//!  The corpus was captured from the live TypeScript implementation before the
-//!  Rust port,
+//!  The corpus was captured from the live TypeScript implementation before the Rust port,
 //!  and every named case and rejected input runs here.
 //!  See `fixtures/split-file-and-library-readings/README.md`.
 //!

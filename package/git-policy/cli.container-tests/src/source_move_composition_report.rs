@@ -2,8 +2,7 @@
 //!  Report-view implementations for the shared source-move report records.
 //! Why:
 //!  The sweep,
-//!  file-runner and folder-runner printers read reports through small
-//!  view traits,
+//!  file-runner and folder-runner printers read reports through small view traits,
 //!  and the concrete composition reports are the shared model records.
 
 /// Import the shared report records.

@@ -5,11 +5,9 @@
 //!  starting the launcher and refusing a launcher status a person must read.
 //! Why:
 //!  A start that refused,
-//!  and one whose step file never recorded its own
-//!  shell,
+//!  and one whose step file never recorded its own shell,
 //!  are reported at once rather than waiting out a log's bound.
-//!  Captured from
-//!  `package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts`.
+//!  Captured from `package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

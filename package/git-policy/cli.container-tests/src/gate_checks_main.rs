@@ -54,8 +54,7 @@ pub use crate::gate_verdict_constants::GATE_REFUSAL_EXIT_CODE;
 /// One unexpected failure that is not a gate refusal.
 ///
 /// What:
-///  `UnexpectedFailure` holds the error name and message so a caller or fixture
-///  can tell a defect from a refusal;
+///  `UnexpectedFailure` holds the error name and message so a caller or fixture can tell a defect from a refusal;
 ///  its sibling a plain `String` would lose the class name.
 /// Why:
 ///  `runGateMain` rethrows anything that is not `NativeGateError`.
@@ -75,8 +74,7 @@ pub struct UnexpectedFailure {
 /// What one gate command's body may return.
 ///
 /// What:
-///  `GateMainFailure` is either a refusal the wrapper reports or an unexpected
-///  failure it rethrows;
+///  `GateMainFailure` is either a refusal the wrapper reports or an unexpected failure it rethrows;
 ///  its sibling a single error type would lose that distinction.
 /// Why:
 ///  only a refusal is printed and converted to status one.

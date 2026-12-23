@@ -6,8 +6,7 @@
 //!  kept machines,
 //!  scratch folder and injected disk-weight settings.
 //! Why:
-//!  The TypeScript module keeps a module-global `kept` list and prints through
-//!  `console`;
+//!  The TypeScript module keeps a module-global `kept` list and prints through `console`;
 //!  passing one context makes those effects explicit so tests can
 //!  replay fake command records and generated files in disposable folders.
 //!
@@ -100,8 +99,7 @@ impl ProofPrinter for StandardPrinter {
 /// What:
 ///  `ProofSleeper` waits between bounded attempts and desktop reads.
 /// Why:
-///  Tests inject a recorder so a retry or planted-reload wait runs without
-///  spending wall time or adding host load.
+///  Tests inject a recorder so a retry or planted-reload wait runs without spending wall time or adding host load.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +138,7 @@ impl ProofSleeper for SystemSleeper {
 ///  `ProofContextSetup` carries the effect-free settings of one proof context.
 /// Why:
 ///  Grouping the scratch folder,
-///  container identity and injected environment
-///  keeps the constructor small and the test setup readable.
+///  container identity and injected environment keeps the constructor small and the test setup readable.
 pub struct ProofContextSetup {
     /// Disposable folder holding machine identity files.
     pub scratch_base: PathBuf,
@@ -436,8 +433,7 @@ impl ProofContext {
 /// What:
 ///  `inside_arguments` builds the exact `podman exec` argument array for one script.
 /// Why:
-///  The environment flags and container user are command words the capture
-///  records preserve byte for byte.
+///  The environment flags and container user are command words the capture records preserve byte for byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -461,8 +457,7 @@ pub fn inside_arguments(container: &str, script: &str) -> Vec<String> {
 /// What:
 ///  `is_transport_failure` says whether a podman refusal says nothing about the wrapper.
 /// Why:
-///  The fixture retries only a container-runtime refusal and never repeats a
-///  script that ran and failed.
+///  The fixture retries only a container-runtime refusal and never repeats a script that ran and failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

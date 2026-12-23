@@ -2,8 +2,7 @@
 //!  The checkout boot driver's build,
 //!  install and record steps.
 //! Why:
-//!  The release binary and library test harness build detached from one pushed
-//!  snapshot,
+//!  The release binary and library test harness build detached from one pushed snapshot,
 //!  and the installed handler records the checkout before the arms run.
 
 use crate::check_guest_checkout_boot_build_scripts::{

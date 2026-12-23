@@ -40,8 +40,7 @@ use crate::btrfs_host_command_error::{
 /// Import the real-time line filter for one output stream.
 ///
 /// What:
-///  `BtrfsHostCommandNotRunFilter` holds one stream's pending line and returns
-///  complete marker lines;
+///  `BtrfsHostCommandNotRunFilter` holds one stream's pending line and returns complete marker lines;
 ///  the sibling re-parsing whole output after it ends would lose the live filter.
 /// Why:
 ///  each stream feeds its filter as chunks arrive.
@@ -82,8 +81,7 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// Import the owned child that awaits its end through a pidfd.
 ///
 /// What:
-///  `OwnedChild` owns the started child and ends and reaps it if a later step
-///  fails;
+///  `OwnedChild` owns the started child and ends and reaps it if a later step fails;
 ///  the sibling raw `Child` would leave a child running on an early return.
 /// Why:
 ///  cleanup on write,
@@ -187,10 +185,8 @@ use tokio::time::Sleep;
 /// The most bytes one pipe read takes when forwarding a chunk.
 ///
 /// What:
-///  `READ_CHUNK_BYTES` is the default Linux pipe capacity that the shared
-///  supervisor's drain constant comment names;
-///  the sibling a smaller number would split more chunks and a larger one would
-///  wait for more bytes before forwarding.
+///  `READ_CHUNK_BYTES` is the default Linux pipe capacity that the shared supervisor's drain constant comment names;
+///  the sibling a smaller number would split more chunks and a larger one would wait for more bytes before forwarding.
 /// Why:
 ///  reading one pipe capacity moves what is available without buffering more
 ///  than the kernel holds.
@@ -204,12 +200,10 @@ const READ_CHUNK_BYTES: usize = 64 * 1024;
 /// A standard output stream adapted to the async write trait without an extra crate feature.
 ///
 /// What:
-///  `BlockingStreamWriter` wraps one `std::io::Write` stream and completes each
-///  poll write or flush immediately;
+///  `BlockingStreamWriter` wraps one `std::io::Write` stream and completes each poll write or flush immediately;
 ///  the sibling `tokio::io::stdout` needs a tokio feature this crate does not enable.
 /// Why:
-///  the CLI writes only a chunk already read from a pipe and flushed before the
-///  next read,
+///  the CLI writes only a chunk already read from a pipe and flushed before the next read,
 ///  while tests use the same async writer interface.
 ///
 /// In TS you'd write (pseudocode):
@@ -225,11 +219,9 @@ pub struct BlockingStreamWriter<Stream> {
 ///
 /// What:
 ///  `new` takes ownership of the stream,
-///  and the `AsyncWrite` impl delegates
-///  `write`,
+///  and the `AsyncWrite` impl delegates `write`,
 ///  `flush` and shutdown to it;
-///  the sibling implementing `AsyncWrite` directly on `std::io::Stdout` is
-///  forbidden because the type is foreign.
+///  the sibling implementing `AsyncWrite` directly on `std::io::Stdout` is forbidden because the type is foreign.
 /// Why:
 ///  the CLI uses the process streams while integration tests can hand in another writer.
 ///
@@ -389,8 +381,7 @@ where
 /// What one run's stream state holds while the select loop drives both pipes.
 ///
 /// What:
-///  `StreamsLeft` tracks whether each pipe is still open and the shared not-run
-///  line list in arrival order;
+///  `StreamsLeft` tracks whether each pipe is still open and the shared not-run line list in arrival order;
 ///  the sibling separate booleans and vectors would be passed one by one.
 /// Why:
 ///  the loop needs both filters and the collected lines together.
@@ -517,8 +508,7 @@ where
 /// Run one child and tee its output while summarizing controls that did not run.
 ///
 /// What:
-///  `program` and `argument_words` are borrowed because the child command owns
-///  its copies;
+///  `program` and `argument_words` are borrowed because the child command owns its copies;
 ///  the two writers are borrowed mutably because output arrives through them
 ///  before,
 ///  during and after the wait;

@@ -13,8 +13,7 @@
 /// What:
 ///     `push_and_claim_fixture`,
 /// `materialize_repository`,
-/// `scenario_repository` and `scratch_directory`
-///     supply the captured case and its live repository record.
+/// `scenario_repository` and `scratch_directory` supply the captured case and its live repository record.
 /// Why:
 ///     The control replay must use the same inputs and output as TypeScript.
 ///

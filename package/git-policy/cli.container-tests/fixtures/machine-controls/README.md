@@ -49,8 +49,7 @@ The cases cover the terms of these source files:
 - `package/git-policy/cli/bin/native-rented-machine-interrupt-notice.ts`:
   deletion request text.
 
-The source files are byte-identical at the branch HEAD when the corpus was captured and at
-the recorded capture commit.
+The source files are byte-identical at the branch HEAD when the corpus was captured and at the recorded capture commit.
 
 ## Fixture shape
 
@@ -87,8 +86,7 @@ The generator was not committed.
 
 Two complete runs wrote `capture-one-final/cases.json` and `capture-two-final/cases.json`.
 `diff --unified --text` reported no difference,
-and both files had SHA-256
-`01854d2029c7c52674a92c2cd3998d4dc068c97c2660b0fa2590b10429ffd4d6`.
+and both files had SHA-256 `01854d2029c7c52674a92c2cd3998d4dc068c97c2660b0fa2590b10429ffd4d6`.
 The logs are `keep/capture-run-one-final.log` and `keep/capture-run-two-final.log`.
 
 ## Rust binding
@@ -103,8 +101,7 @@ No field was rewritten or injected,
 so `normalizedFields` is empty.
 The `callTokenOf` case records only its length,
 hex alphabet and distinctness.
-The default log folder and worktree root cases record relations and suffixes rather than
-the checkout's absolute path.
+The default log folder and worktree root cases record relations and suffixes rather than the checkout's absolute path.
 `logPageOf` and `followGuestLog` cases use injected pages;
 the multi-page case waits the real follow interval once.
 The pins cases use fixture lock text under a fixed relative path.

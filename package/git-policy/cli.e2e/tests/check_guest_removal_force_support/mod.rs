@@ -1,7 +1,6 @@
 //! What:
 //!  Shared readers,
-//!  inert stand-ins and captured-case runners for the removal-force Rust
-//!  tests.
+//!  inert stand-ins and captured-case runners for the removal-force Rust tests.
 //! Why:
 //!  The fixture replay needs one disposable case setup,
 //!  one fake runner and reporter,

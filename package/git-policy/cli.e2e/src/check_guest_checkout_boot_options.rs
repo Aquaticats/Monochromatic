@@ -7,8 +7,7 @@
 //!  the shared four flags and its own `--image` and `--kernel-release`,
 //!  first occurrence winning and unknown flags ignored.
 //!  Clap still admits the command line through one grammar,
-//!  as the ported
-//!  adoption CLI does,
+//!  as the ported adoption CLI does,
 //!  while the captured scan decides the values.
 
 use crate::check_guest_checkout_boot_constants::{

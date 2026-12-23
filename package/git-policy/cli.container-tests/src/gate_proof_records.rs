@@ -208,7 +208,8 @@ pub(crate) fn read_gate_record_into(
 }
 
 /// Read the same bytes as the gate runner without accessing a file.
-/// A JSON object can carry evidence. Other values cannot.
+/// A JSON object can carry evidence.
+/// Other values cannot.
 /// Keep invalid JSON separate so the file reader can identify an unreadable record.
 pub fn parse_gate_record(bytes: &[u8]) -> Result<Option<GateRecord>, serde_json::Error> {
     let text = String::from_utf8_lossy(bytes);

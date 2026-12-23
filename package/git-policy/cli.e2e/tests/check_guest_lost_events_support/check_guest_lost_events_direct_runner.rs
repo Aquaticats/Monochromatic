@@ -1,5 +1,4 @@
-//! Runs one direct lost-event case through the library functions and compares
-//! its returned value or refusal.
+//! Runs one direct lost-event case through the library functions and compares its returned value or refusal.
 
 use crate::probe;
 use crate::case_folder::CaseFolder;

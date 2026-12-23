@@ -2,12 +2,10 @@
 //!
 //! What:
 //!  Reads the marker list from the driver source,
-//!  reads every `phase_line`
-//!  literal from the arm's sources and reports missing or stray markers.
+//!  reads every `phase_line` literal from the arm's sources and reports missing or stray markers.
 //! Why:
 //!  The arm and the driver share no constant,
-//!  so a phase the arm adds or a
-//!  marker nobody prints must fail without a guest round.
+//!  so a phase the arm adds or a marker nobody prints must fail without a guest round.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,7 +1,10 @@
 //! What:
-//!  Replays service startup, listening, socket limits and runtime removal fixtures.
+//!  Replays service startup,
+//!  listening,
+//!  socket limits and runtime removal fixtures.
 //! Why:
-//!  exact service arguments, error messages and runtime cleanup pin the reference behavior.
+//!  exact service arguments,
+//!  error messages and runtime cleanup pin the reference behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

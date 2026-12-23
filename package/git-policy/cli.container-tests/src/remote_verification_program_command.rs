@@ -37,8 +37,7 @@ use std::time::Duration;
 ///  `output_watched_within`,
 ///  `WatchTerms`,
 ///  `Cadence`,
-///  `StepBound` and `is_ceiling` are the shared
-///  supervisor's bounded one-shot run and its stop reason.
+///  `StepBound` and `is_ceiling` are the shared supervisor's bounded one-shot run and its stop reason.
 /// Why:
 ///  program control uses the repository's supervisor only and tells a deadline stop from a failed start.
 ///

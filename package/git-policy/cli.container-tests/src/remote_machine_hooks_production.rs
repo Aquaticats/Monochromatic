@@ -1,9 +1,7 @@
 //! What:
-//!  The production preparation and worktree snapshot hooks of one rented
-//!  machine call.
+//!  The production preparation and worktree snapshot hooks of one rented machine call.
 //! Why:
-//!  `remote_machine_main` owns the call order and delegates preparation and
-//!  snapshot push to this trait.
+//!  `remote_machine_main` owns the call order and delegates preparation and snapshot push to this trait.
 //!  This module binds those two steps to the actual preparation script and
 //!  worktree snapshot helpers over the injected program runner.
 //!
@@ -51,8 +49,7 @@ impl ProductionRemoteMachineHooks {
         return Self::default();
     }
 
-    /// Build hooks whose preparation reads one fixture lockfile when the call
-    /// names no lock path.
+    /// Build hooks whose preparation reads one fixture lockfile when the call names no lock path.
     pub fn with_lock_path(lock_path: Option<String>) -> Self {
         return Self {
             prepared_guests: PreparedGuests::new(),

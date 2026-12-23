@@ -195,7 +195,8 @@ pub fn red_message_of(red: &[RedStep]) -> String {
     return format!("NOT LANDED, red at Beam: [{}]", rendered.join(", "));
 }
 
-/// The local clock text printed by the branch runner, including JavaScript's invalid date.
+/// The local clock text printed by the branch runner,
+/// including JavaScript's invalid date.
 pub fn time_text_of_milliseconds(epoch_milliseconds: i64) -> String {
     // ECMA-262 TimeClip accepts exactly 100 million days on either side of the epoch.
     const MILLIS_PER_SECOND: i64 = 1_000;

@@ -35,8 +35,7 @@ use git_policy_cli_e2e::check_guest_git_lock_cli::run_driver_cli;
 /// What:
 ///  The runner that gives children the case's explicit environment.
 ///  `SupervisorProgramRunner::with_environment` isolates each case's home,
-///  runtime and fixed PATH (sibling `new` would inherit the test's
-///  environment).
+///  runtime and fixed PATH (sibling `new` would inherit the test's environment).
 /// Why:
 ///  No case reads or writes real user state.
 ///
@@ -47,10 +46,8 @@ use git_policy_cli_e2e::check_guest_git_lock_cli::run_driver_cli;
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 
 /// What:
-///  The temporary directory helper for disposable cases under the crate's
-///  target folder.
-///  `TempDir` removes the case tree when the test ends (sibling a fixed path
-///  would leave fixtures behind).
+///  The temporary directory helper for disposable cases under the crate's target folder.
+///  `TempDir` removes the case tree when the test ends (sibling a fixed path would leave fixtures behind).
 /// Why:
 ///  Every run gets a fresh fake package tree,
 ///  fixed bin folder and case folders.

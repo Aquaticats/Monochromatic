@@ -1,8 +1,7 @@
 //! What:
 //!  The migration's checkout switch and rollback command lists.
 //! Why:
-//!  The page exchanges two directories at the same path and proves work on
-//!  both sides survives the exchange.
+//!  The page exchanges two directories at the same path and proves work on both sides survives the exchange.
 
 use crate::check_guest_checkout_boot_constants::{
     MIGRATION_CHECKOUT,

@@ -1,7 +1,6 @@
 //! What:
 //!  An inert native stand-in for the `node`,
-//!  `mvm` and `tar` programs the
-//!  guest cancel-and-settle driver starts in its captured fixture tests.
+//!  `mvm` and `tar` programs the guest cancel-and-settle driver starts in its captured fixture tests.
 //! Why:
 //!  The Rust tests must replay the captured command arrays,
 //!  log files,

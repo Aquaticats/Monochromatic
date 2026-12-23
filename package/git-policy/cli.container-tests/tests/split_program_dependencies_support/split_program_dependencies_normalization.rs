@@ -1,6 +1,5 @@
 //! What:
-//!  Outcome builders and normalization matching the captured split program
-//!  dependencies corpus.
+//!  Outcome builders and normalization matching the captured split program dependencies corpus.
 //! Why:
 //!  The captured oracle replaces the disposable root with `<root>`,
 //!  operating-system read detail with `<os-error>`,
@@ -69,8 +68,7 @@ pub fn replace_root(
 /// What:
 ///  Normalize one string field of an outcome.
 /// Why:
-///  The disposable root and the documented parser or operating-system detail
-///  vary between runs and implementations.
+///  The disposable root and the documented parser or operating-system detail vary between runs and implementations.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

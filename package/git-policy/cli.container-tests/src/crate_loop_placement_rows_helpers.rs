@@ -1,7 +1,6 @@
 //! What:
 //!  The path,
-//!  target-folder and destination-key helpers the placement row
-//!  reader stands on.
+//!  target-folder and destination-key helpers the placement row reader stands on.
 //! Why:
 //!  Module names,
 //!  old-index and sidecar names,

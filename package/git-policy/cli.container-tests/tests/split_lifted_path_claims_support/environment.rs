@@ -3,8 +3,7 @@
 //!  given-file,
 //!  declaration and package maps of one lifted path request.
 //! Why:
-//!  Both lower-level tree operations read the same inputs the combined
-//!  reading builds,
+//!  Both lower-level tree operations read the same inputs the combined reading builds,
 //!  and this computes them once over the shared placement readers.
 //!
 //! In TS you'd write (pseudocode):

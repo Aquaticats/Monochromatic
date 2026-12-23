@@ -5,8 +5,7 @@
 //!  collects the process environment and working directory,
 //!  and runs the shared production adapter.
 //! Why:
-//!  This binary is the Rust equivalent of
-//!  `package/git-policy/cli/bin/native-planted-controls-only.ts`.
+//!  This binary is the Rust equivalent of `package/git-policy/cli/bin/native-planted-controls-only.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,8 +66,7 @@ use std::process::ExitCode;
 /// What:
 ///  `check_planted_controls_into`,
 ///  `CheckPlantedControlsInput`,
-///  `PlantedControlsCommandError` and `ProductionPlantedControlsHost`
-///  implement the captured command behavior.
+///  `PlantedControlsCommandError` and `ProductionPlantedControlsHost` implement the captured command behavior.
 /// Why:
 ///  The binary stays a thin entry over the library operation.
 ///

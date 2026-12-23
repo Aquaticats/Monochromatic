@@ -2,8 +2,7 @@
 //!  The arguments and environment that make a commit open the suite's scripted editor.
 //! Why:
 //!  The wrapper runs real Git during commit preparation,
-//!  and Git opens the editor
-//!  named by `GIT_EDITOR`;
+//!  and Git opens the editor named by `GIT_EDITOR`;
 //!  the suite passes `-e` and the repository's scripted editor program,
 //!  with an optional trailer flag.
 //!
@@ -43,8 +42,7 @@ pub const EDITOR_TRAILER_ENABLED_VALUE: &str = "1";
 ///  Arguments and environment additions of a commit that opens the scripted editor.
 /// Why:
 ///  `startAttempt` spreads these onto the wrapper invocation,
-///  and a typed record
-///  keeps argument order and environment pairs explicit.
+///  and a typed record keeps argument order and environment pairs explicit.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EditorOptions {
     /// What:

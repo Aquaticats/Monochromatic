@@ -42,7 +42,8 @@ pub const COVERED_PACKAGES: &[&str] = &[
     "starting-and-watching-programs",
 ];
 
-/// The repository linter's configuration file, relative to the repository root.
+/// The repository linter's configuration file,
+/// relative to the repository root.
 pub const CONFIGURATION_FILE: &str = "monochromatic-lint.config.jsonc";
 
 /// What:

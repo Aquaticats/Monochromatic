@@ -4,8 +4,7 @@
 //!  Runs the recipe step,
 //!  the arm,
 //!  the release phases,
-//!  the pushed archive and
-//!  the measurement or stops-report step with the shared guest helpers.
+//!  the pushed archive and the measurement or stops-report step with the shared guest helpers.
 //! Why:
 //!  These operations preserve the TypeScript command order,
 //!  markers,

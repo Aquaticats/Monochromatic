@@ -5,8 +5,7 @@
 //! Why:
 //!  These pure shapes answer where one row puts a file inside a library's
 //!  package and how its line speaks about missing files.
-//!  Captured from
-//!  `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at-shapes-and-paths.ts`.
+//!  Captured from `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at-shapes-and-paths.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

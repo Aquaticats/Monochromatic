@@ -17,8 +17,9 @@
 ///     and ends it at a duration ceiling.
 ///     Its sibling `Command::output` would block with no ceiling.
 /// Why:
-///     production Git, check and formatter commands must be bounded and started by the
-///     shared process library, never by this sidecar directly.
+///     production Git,
+/// check and formatter commands must be bounded and started by the shared process library,
+/// never by this sidecar directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,7 +43,8 @@ use crate::source_move_apply_process_error::{
 };
 /// Import the program builder for one child.
 /// What:
-///     `std::process::Command` owns the program name, arguments and child-only environment.
+///     `std::process::Command` owns the program name,
+/// arguments and child-only environment.
 /// Why:
 ///     building the command first lets the shared runner attach output files and start it.
 ///
@@ -55,7 +57,8 @@ use std::process::Command;
 use std::time::Duration;
 
 /// What:
-///  `GitRequest` is one Git command's repository root, words and optional environment.
+///  `GitRequest` is one Git command's repository root,
+///  words and optional environment.
 ///  Its sibling the context borrows the same data from the caller.
 /// Why:
 ///  The backend receives a self-contained request a test stand-in can record.
@@ -68,7 +71,8 @@ use std::time::Duration;
 pub struct GitRequest {
     /// The folder the command runs in.
     pub repository_root: std::path::PathBuf,
-    /// The command's words, without the program name.
+    /// The command's words,
+    /// without the program name.
     pub args: Vec<String>,
     /// The child environment when a fixture names one.
     pub environment: Option<std::collections::BTreeMap<String, String>>,
@@ -78,7 +82,8 @@ pub struct GitRequest {
 ///  `GitBackend` runs one Git argument array and answers its standard output or failure.
 ///  Its siblings are the production process backend and a scripted test stand-in.
 /// Why:
-///  No test runs real Git or `git commit`, and a caller can supply its own bounded backend.
+///  No test runs real Git or `git commit`,
+///  and a caller can supply its own bounded backend.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,7 +167,8 @@ impl GitBackend for PlainGitBackend {
 }
 
 /// What:
-///  `git` runs one command through the backend, trims successful output and words a failure.
+///  `git` runs one command through the backend,
+///  trims successful output and words a failure.
 ///  Its sibling returning the raw result would repeat the error sentence at each caller.
 /// Why:
 ///  Every Git step expects trimmed output or the captured `git <args> exited <code>: <stderr>` sentence.

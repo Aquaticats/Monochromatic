@@ -24,7 +24,8 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
 
-/// Random-looking tokens from the system random device, with a counter fallback.
+/// Random-looking tokens from the system random device,
+/// with a counter fallback.
 pub struct RandomTokens {
     counter: AtomicU64,
 }

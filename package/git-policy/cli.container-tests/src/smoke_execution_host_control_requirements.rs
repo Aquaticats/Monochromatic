@@ -44,8 +44,7 @@ pub const HOST_CONTROL_TASK: &str = "//package/git-policy/cli:native.test.host.b
 ///  `u64` is the wide unsigned sibling of `u32` and `i64`,
 ///  large enough for a run bound and matching `Duration::from_secs`.
 /// Why:
-///  A run that hangs is stopped and refuses the release instead of holding it
-///  open forever.
+///  A run that hangs is stopped and refuses the release instead of holding it open forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,8 +54,7 @@ pub const HOST_CONTROL_LIMIT_SECONDS: u64 = 10_800;
 
 /// What:
 ///  `MEASURED_FULL_RUN_SECONDS` is the measured full run the deadline sizes from.
-///  `u64` matches the deadline seconds and the sibling `i64` would allow
-///  negative run lengths.
+///  `u64` matches the deadline seconds and the sibling `i64` would allow negative run lengths.
 /// Why:
 ///  A deadline refusal quotes the measurement beside the limit.
 ///
@@ -133,8 +131,7 @@ const OTHER_FILESYSTEM_REASON: &str = "needs a filesystem that is not btrfs";
 ///  `NOT_RUN_MARKER` is the text a control prints when it found nothing to check.
 ///  `&'static str` is searched in captured output lines without allocating.
 /// Why:
-///  Any such line from a control other than the one off-btrfs skip refuses the
-///  release.
+///  Any such line from a control other than the one off-btrfs skip refuses the release.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,8 +143,7 @@ const NOT_RUN_MARKER: &str = "BTRFS CONTROL NOT RUN";
 ///  `REQUIRED_SOURCE_LINES` holds the status-line pairs a green run must show,
 ///  one from the ioctls,
 ///  one from the migration and one binary-level control.
-///  Each pair is a tuple of static text because the table is a compile-time
-///  constant;
+///  Each pair is a tuple of static text because the table is a compile-time constant;
 ///  the sibling `String` array would allocate on each call.
 /// Why:
 ///  A renamed or missing control refuses the release until this table changes.
@@ -199,8 +195,7 @@ pub fn required_host_controls() -> Vec<HostControlName> {
 }
 
 /// What:
-///  `status_names_of` reads one nextest status line for a tag and returns the
-///  binary and test name,
+///  `status_names_of` reads one nextest status line for a tag and returns the binary and test name,
 ///  or no entries when the line is another shape.
 ///  `line` and `tag` are borrowed because the line is already captured text;
 ///  the sibling owned `String` parameters would copy each line.
@@ -277,11 +272,9 @@ pub fn status_names_of(
 }
 
 /// What:
-///  `names_in` collects every status pair of one tag in the order the output
-///  printed them.
+///  `names_in` collects every status pair of one tag in the order the output printed them.
 ///  `output` is borrowed captured text;
-///  `Vec` owns the pairs because the caller keeps them after the output borrow
-///  ends.
+///  `Vec` owns the pairs because the caller keeps them after the output borrow ends.
 /// Why:
 ///  Passing and failing lines both appear in nextest output and are read by tag.
 ///
@@ -306,11 +299,9 @@ pub fn names_in(
 }
 
 /// What:
-///  `not_run_lines` returns the control-written lines that say a control did
-///  not run,
+///  `not_run_lines` returns the control-written lines that say a control did not run,
 ///  trimmed and without nextest's summary repeat.
-///  `String` owns each trimmed line because the returned list outlives the
-///  output borrow;
+///  `String` owns each trimmed line because the returned list outlives the output borrow;
 ///  the sibling `&str` list would borrow from one temporary output.
 /// Why:
 ///  A control that did not run is not evidence,
@@ -345,8 +336,7 @@ pub fn not_run_lines(output: &str) -> Vec<String> {
 }
 
 /// What:
-///  `needs_another_filesystem` tells whether a not-run line gives the one
-///  off-btrfs reason a btrfs host prints.
+///  `needs_another_filesystem` tells whether a not-run line gives the one off-btrfs reason a btrfs host prints.
 ///  `line` is borrowed because only a substring test is needed;
 ///  the sibling `String` parameter would copy it.
 /// Why:
@@ -367,8 +357,7 @@ pub fn needs_another_filesystem(line: &str) -> bool {
 /// What:
 ///  `last_lines` returns the last ten non-empty lines of a run's output,
 ///  each trimmed.
-///  `String` owns each trimmed line because the caller may keep it after the
-///  output borrow ends;
+///  `String` owns each trimmed line because the caller may keep it after the output borrow ends;
 ///  the sibling `&str` list would borrow from one temporary output.
 /// Why:
 ///  A run that failed without naming a test still quotes its last lines.

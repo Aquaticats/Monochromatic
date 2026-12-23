@@ -2,12 +2,10 @@
 //!
 //! What:
 //!  Resolves backend words with a recorded virtual provider,
-//!  runs one guest
-//!  script through the injectable program runner and pulls one guest log.
+//!  runs one guest script through the injectable program runner and pulls one guest log.
 //! Why:
 //!  The forced-act driver uses the existing guest script,
-//!  step command and
-//!  log helpers while keeping the provider hostname and the runner seam.
+//!  step command and log helpers while keeping the provider hostname and the runner seam.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

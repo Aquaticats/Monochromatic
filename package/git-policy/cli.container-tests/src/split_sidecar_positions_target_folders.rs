@@ -1,10 +1,8 @@
 //! What:
-//!  The folders the plan's rows and source folder targets name as target
-//!  folders,
+//!  The folders the plan's rows and source folder targets name as target folders,
 //!  as paths under the crate's `src` folder.
 //! Why:
-//!  An old folder index standing in one of these folders is an index the move
-//!  wrote there,
+//!  An old folder index standing in one of these folders is an index the move wrote there,
 //!  and no index a source folder left behind.
 //!  A shelf,
 //!  the parent of a group folder,

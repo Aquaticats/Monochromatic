@@ -1,8 +1,7 @@
 //! What:
 //!  Disposable repository and normalization helpers for the workload fixture controls.
 //! Why:
-//!  The tests build one concrete scenario repository under a temporary root and compare
-//!  normalized options,
+//!  The tests build one concrete scenario repository under a temporary root and compare normalized options,
 //!  ledger snapshots,
 //!  files and invocations against the committed TypeScript oracle.
 //!
@@ -69,8 +68,7 @@ const FIXTURE_TEXT: &str =
 use crate::commit_helper_hook_program::HookEvent;
 /// Import the trace and seeded random types.
 /// What:
-///     `CommitShapeTrace` fills the context trace field and
-///     `SeededRandom` replays the captured workload generator.
+///     `CommitShapeTrace` fills the context trace field and `SeededRandom` replays the captured workload generator.
 /// Why:
 ///     Both scenarios ignore the trace but the context requires one value.
 ///
@@ -167,8 +165,7 @@ use crate::seeded_random::{
 /// filesystem and paths.
 /// What:
 ///     `BTreeMap` is the sorted environment map,
-///     `fs` creates fixture folders and reads worktree files and
-///     `PathBuf` owns repository paths.
+///     `fs` creates fixture folders and reads worktree files and `PathBuf` owns repository paths.
 /// Why:
 ///     Repository setup and file checks use the disposable root.
 ///

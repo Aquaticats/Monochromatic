@@ -1,6 +1,11 @@
-//! One whole rented gate call: options, backend and flavor refusal, machine
-//! creation and preparation, commit fetch or archive push, the script, the
-//! files it leaves, and the call's verdict.
+//! One whole rented gate call:
+//! options,
+//! backend and flavor refusal,
+//! machine creation and preparation,
+//! commit fetch or archive push,
+//! the script,
+//! the files it leaves,
+//! and the call's verdict.
 
 use std::path::PathBuf;
 
@@ -51,7 +56,8 @@ use crate::rented_options_machine_size::{
     ovh_flavor_in_effect,
 };
 
-/// The environment the gate call reads, injected rather than process-wide.
+/// The environment the gate call reads,
+/// injected rather than process-wide.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteGateEnvironment {
     /// The value of `MVM_BACKEND`.
@@ -71,7 +77,8 @@ pub struct RemoteGateCall {
     pub root: PathBuf,
     /// The folder host logs go in.
     pub log_dir: PathBuf,
-    /// The commit source when the caller names one, absent to ask Git.
+    /// The commit source when the caller names one,
+    /// absent to ask Git.
     pub commit_source: Option<RentedCommitSource>,
     /// The environment values the call reads.
     pub environment: RemoteGateEnvironment,
@@ -83,7 +90,8 @@ fn sizing_kind_of(backend: &GuestBackend) -> SizingKind {
         .expect("every resolved backend kind has a sizing kind");
 }
 
-/// The backend words one option line named, plus the step word first.
+/// The backend words one option line named,
+/// plus the step word first.
 fn backend_argv_of(argv: &[String], step: &str) -> Vec<String> {
     let after_step: &[String] = match argv.first() {
         Some(first) if first == step => &argv[1..],
@@ -119,7 +127,8 @@ fn flavor_for_line(
     return environment.ovh_flavor_env.clone().unwrap_or_default();
 }
 
-/// Run the steps after the machine was made or found, ending its machine on an error.
+/// Run the steps after the machine was made or found,
+/// ending its machine on an error.
 fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
     call: &RemoteGateCall,

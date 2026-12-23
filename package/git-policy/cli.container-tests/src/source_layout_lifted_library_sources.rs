@@ -1,6 +1,6 @@
 //! What:
-//!  The sources of the libraries the split lifts, read from their own
-//!  `package/<job>/core-rust/src` folders.
+//!  The sources of the libraries the split lifts,
+//!  read from their own `package/<job>/core-rust/src` folders.
 //! Why:
 //!  A lifted library's test files live in its own package after the lift,
 //!  and its package is read only when its manifest declares a package.

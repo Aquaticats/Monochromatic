@@ -70,8 +70,7 @@ fn read_source(relative: &str) -> String {
         .unwrap_or_else(|_| panic!("source file {relative} is readable"));
 }
 
-/// The production propagation sources take their backend from the shared
-/// record and never spell one.
+/// The production propagation sources take their backend from the shared record and never spell one.
 #[test]
 fn propagation_sources_take_their_backend_from_the_shared_record() {
     // Read every production source and check the literal rule.
@@ -106,8 +105,8 @@ fn propagation_sources_take_their_backend_from_the_shared_record() {
 /// Collect every production guest-driver source under this crate's `src` folders.
 ///
 /// Why:
-///  Every guest driver must take its backend from the shared resolver rather than
-///  spelling one at a call site, so the source guard reads all of them.
+///  Every guest driver must take its backend from the shared resolver rather than spelling one at a call site,
+///  so the source guard reads all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +165,8 @@ fn guest_production_sources() -> Vec<String> {
 /// Whether one source spells a quoted backend kind name.
 ///
 /// Why:
-///  The shared backend module owns the kind words; a quoted literal in a guest driver
-///  would hard-code one backend at a call site.
+///  The shared backend module owns the kind words;
+///  a quoted literal in a guest driver would hard-code one backend at a call site.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +176,8 @@ fn spells_a_quoted_backend(text: &str) -> bool {
     return text.contains("'libvirt'") || text.contains("\"libvirt\"");
 }
 
-/// Every production guest driver source is read and named, and none spells a backend.
+/// Every production guest driver source is read and named,
+/// and none spells a backend.
 #[test]
 fn all_guest_driver_production_sources_take_the_shared_backend_without_a_literal() {
     // Read every production guest-driver source once.

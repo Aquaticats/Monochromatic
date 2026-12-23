@@ -42,8 +42,7 @@ use tokio::time::{
 
 /// Import the keep and prune timing constants.
 /// What:
-///     `KEPT_REFERENCE_SETTLE_STEP_MS` is the poll pause and
-///     `KEPT_REFERENCE_SETTLE_MS` is the longest wait.
+///     `KEPT_REFERENCE_SETTLE_STEP_MS` is the poll pause and `KEPT_REFERENCE_SETTLE_MS` is the longest wait.
 /// Why:
 ///     Production timing uses the same two values the TypeScript fixture declares.
 ///

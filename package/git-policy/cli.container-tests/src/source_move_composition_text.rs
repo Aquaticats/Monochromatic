@@ -3,8 +3,7 @@
 //!  link target rule and disagreement detector.
 //! Why:
 //!  The new-text pass widens,
-//!  drops parents and rewrites the crate root through
-//!  this boundary,
+//!  drops parents and rewrites the crate root through this boundary,
 //!  while plan application re-aims links and checks spellings here.
 
 /// Import sorted maps and sets for widening inputs.

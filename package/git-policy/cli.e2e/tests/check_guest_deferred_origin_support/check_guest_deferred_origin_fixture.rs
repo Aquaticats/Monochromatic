@@ -1,12 +1,9 @@
 //! What:
 //!  Fixture reading,
-//!  path normalization and record builders for the
-//!  deferred-origin guest driver controls.
+//!  path normalization and record builders for the deferred-origin guest driver controls.
 //! Why:
-//!  The committed JSON corpus stores normalized placeholders for disposable
-//!  directories.
-//!  These helpers turn one case's actual state into the same
-//!  record shape the TypeScript capture wrote.
+//!  The committed JSON corpus stores normalized placeholders for disposable directories.
+//!  These helpers turn one case's actual state into the same record shape the TypeScript capture wrote.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,8 +30,7 @@ use serde_json::{
 /// Import filesystem calls for disposable roots,
 /// files and metadata.
 /// What:
-///     `fs` and `Permissions` create and inspect fixture paths (sibling
-///     `PathBuf` methods only build paths).
+///     `fs` and `Permissions` create and inspect fixture paths (sibling `PathBuf` methods only build paths).
 /// Why:
 ///     Each case owns a fresh scratch folder and its stand-in records.
 ///

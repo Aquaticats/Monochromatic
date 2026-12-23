@@ -2,12 +2,14 @@
 
 use super::*;
 
-/// What the recording backend saw, in call order.
+/// What the recording backend saw,
+/// in call order.
 #[derive(Default)]
 struct RecordingBackend {
     /// Calls in the order the registry made them.
     events: Vec<String>,
-    /// Lines printed to standard error, without newlines.
+    /// Lines printed to standard error,
+    /// without newlines.
     lines: Vec<String>,
     /// Whether a watch is installed right now.
     watched: bool,

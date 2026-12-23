@@ -2,8 +2,7 @@
 //!  Typed refusals the guest script modules build for a person to read.
 //! Why:
 //!  The TypeScript modules throw either `GuestDriverError` or a plain `Error`;
-//!  a refusal keeps that class name beside its exact sentence so a port can
-//!  test both without catching strings.
+//!  a refusal keeps that class name beside its exact sentence so a port can test both without catching strings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

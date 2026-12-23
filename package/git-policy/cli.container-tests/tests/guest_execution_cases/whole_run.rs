@@ -49,7 +49,8 @@ struct RecordedSteps {
 }
 
 impl RecordedSteps {
-    /// Run one named step and record it, refusing when the table names it.
+    /// Run one named step and record it,
+    /// refusing when the table names it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

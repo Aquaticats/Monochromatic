@@ -1,15 +1,12 @@
 //! What:
 //!  Round eleven of the crate split:
 //!  step ten's library lifts,
-//!  read out of the plan's lifted-library decision and the package folders it
-//!  names.
+//!  read out of the plan's lifted-library decision and the package folders it names.
 //! Why:
 //!  The decision is a goal and never a status,
-//!  so the reading compares the tree with it and prints how far each lift has
-//!  come.
+//!  so the reading compares the tree with it and prints how far each lift has come.
 //!  A decision that cannot be read is named and keeps the round not done.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-library-and-folder-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-library-and-folder-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,8 +41,7 @@ use std::path::Path;
 ///  `refactor/git-policy-cli-split-lift-<library>`:
 ///  step ten's lifts.
 /// Why:
-///  Done means every library the plan lifts reads lifted and at least one
-///  library was asked about.
+///  Done means every library the plan lifts reads lifted and at least one library was asked about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

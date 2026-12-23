@@ -1,10 +1,8 @@
 //! What:
 //!  The destroy step,
-//!  the all-step lifecycle and the reporter of the guest snapshot schedule
-//!  driver.
+//!  the all-step lifecycle and the reporter of the guest snapshot schedule driver.
 //! Why:
-//!  Destroy either keeps the guest with one printed line or runs the recipe's
-//!  destroy step,
+//!  Destroy either keeps the guest with one printed line or runs the recipe's destroy step,
 //!  while all runs create,
 //!  prepare,
 //!  build,
@@ -20,8 +18,7 @@
 /// What:
 ///     `run_whole_guest_run` performs create,
 ///     prepare,
-///     work and destroy in order and reports destruction failures beside the
-///     first refusal;
+///     work and destroy in order and reports destruction failures beside the first refusal;
 ///     `GuestRunStepSet` and `GuestRunReporter` are its injected seams.
 /// Why:
 ///     The all step must keep the same order and multiple-failure reporting.
@@ -54,8 +51,7 @@ use git_policy_cli_container_tests::guest_execution_host_command::recipe;
 ///     and `GuestScriptRefusal` carries typed refusals;
 ///     the sibling lifecycle reporter writes real process streams.
 /// Why:
-///     The lifecycle is generic over an injected runner and prints through the
-///     shared stdout record.
+///     The lifecycle is generic over an injected runner and prints through the shared stdout record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +104,7 @@ use std::io::Write;
 ///  `keep_guest` chooses between printing and destroying,
 ///  and `stdout` receives the keep line.
 /// Why:
-///  A run asked to keep its guest must leave the guest standing and say its
-///  name.
+///  A run asked to keep its guest must leave the guest standing and say its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,8 +171,7 @@ pub fn run_check_guest_snapshot_schedule_destroy_step<
 ///  The reporter that writes kept,
 ///  no-guest-destroyed and destruction-also-failed lines to the run's streams.
 ///  `stdout` and `stderr` are borrowed for the run,
-///  and `error` remembers a failed write because the shared reporter trait
-///  returns no error.
+///  and `error` remembers a failed write because the shared reporter trait returns no error.
 /// Why:
 ///  The all step must print the same lines and ordering as the TypeScript
 ///  driver while staying testable with injected writers.
@@ -289,8 +283,7 @@ impl<'stdout, 'writer, 'error, Writer: Write, ErrorWriter: Write> GuestRunReport
     ///  Print the line that destruction also failed beside the first refusal.
     ///  `chosen` and `destruction` are borrowed and the result is no value.
     /// Why:
-    ///  A person sees both failures while the first refusal is still the one
-    ///  reported.
+    ///  A person sees both failures while the first refusal is still the one reported.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

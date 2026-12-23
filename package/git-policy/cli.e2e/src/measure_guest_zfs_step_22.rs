@@ -5,8 +5,7 @@
 //!  step dispatch,
 //!  log folder creation and whole-run lifecycle.
 //! Why:
-//!  The TypeScript driver runs one step of the step 22 measurement in one
-//!  throwaway guest;
+//!  The TypeScript driver runs one step of the step 22 measurement in one throwaway guest;
 //!  the Rust port keeps its options,
 //!  ordering,
 //!  paths,
@@ -49,8 +48,7 @@ use std::path::{
 };
 
 /// What:
-///  `Permissions` and `PermissionsExt` set the log folder's explicit
-///  owner-only mode.
+///  `Permissions` and `PermissionsExt` set the log folder's explicit owner-only mode.
 /// Why:
 ///  The captured log folder mode is `0700` regardless of the process umask.
 ///
@@ -61,8 +59,7 @@ use std::path::{
 use std::os::unix::fs::PermissionsExt;
 
 /// What:
-///  The shared option scan reads one step word and the first value of each
-///  flag.
+///  The shared option scan reads one step word and the first value of each flag.
 /// Why:
 ///  The captured command line keeps the first occurrence of a flag,
 ///  ignores unknown flags and lets a last-word flag fall back to its default.
@@ -77,8 +74,7 @@ use git_policy_cli_container_tests::guest_options_options::{
 };
 
 /// What:
-///  The shared backend table and the resolution from the run's word and
-///  environment.
+///  The shared backend table and the resolution from the run's word and environment.
 /// Why:
 ///  A run with no backend or an unknown backend refuses before any step.
 ///
@@ -108,8 +104,7 @@ use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 /// What:
 ///  The shared whole-run lifecycle and its step and reporter traits.
 /// Why:
-///  The `all` step destroys the guest after a refused step and reports both
-///  failures.
+///  The `all` step destroys the guest after a refused step and reports both failures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,8 +131,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 /// What:
 ///  `GuestScriptRefusal` carries the captured error class name and message.
 /// Why:
-///  Unknown steps are plain `Error` while recipe and guest-step refusals keep
-///  their captured class names.
+///  Unknown steps are plain `Error` while recipe and guest-step refusals keep their captured class names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,8 +195,7 @@ use crate::measure_guest_zfs_step_22_environment::provider_records_directory;
 ///  guest name and log folder.
 ///  All fields own `String` text because the record outlives the argv slice.
 /// Why:
-///  The driver dispatches on the step and names its guest and logs by the
-///  other two fields.
+///  The driver dispatches on the step and names its guest and logs by the other two fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,8 +218,7 @@ pub struct Step22Options {
 ///  The host facts one driver invocation reads before its first step.
 ///  Every field owns its value because a run keeps them across its steps.
 /// Why:
-///  The bin supplies the process environment and checkout root while tests
-///  supply disposable equivalents.
+///  The bin supplies the process environment and checkout root while tests supply disposable equivalents.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -367,11 +359,9 @@ pub fn resolve_driver_backend(
 
 /// What:
 ///  The log folder the driver uses when the command line names none.
-///  `package_root` borrows the repository package folder and the answer owns
-///  the resolved folder text.
+///  `package_root` borrows the repository package folder and the answer owns the resolved folder text.
 /// Why:
-///  The TypeScript default resolves beside the driver module into the CLI
-///  package's `target/step-22-guest-logs`.
+///  The TypeScript default resolves beside the driver module into the CLI package's `target/step-22-guest-logs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -446,8 +436,7 @@ pub fn checkout_package_root() -> Result<PathBuf, GuestScriptRefusal> {
 ///  Make or adopt the run's log folder with owner-only mode for a new folder.
 ///  `log_dir` borrows the path text and errors become plain refusals.
 /// Why:
-///  Every step but an unknown step creates this folder before its first
-///  command runs.
+///  Every step but an unknown step creates this folder before its first command runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -639,8 +628,7 @@ impl<Runner: ProgramRunner> GuestRunStepSet for Step22WholeRunSteps<'_, Runner> 
 
 /// What:
 ///  Run one resolved driver command over a guest session.
-///  `options` holds the resolved command words and the session owns the
-///  backend and home;
+///  `options` holds the resolved command words and the session owns the backend and home;
 ///  `runner` and `reporter` are mutable shared state.
 /// Why:
 ///  Both the bin and tests dispatch through one function,

@@ -4,8 +4,7 @@
 //!  It keeps the TypeScript driver's step words,
 //!  flags,
 //!  defaults,
-//!  backend resolution and output while running the shared program
-//!  supervisor.
+//!  backend resolution and output while running the shared program supervisor.
 
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;

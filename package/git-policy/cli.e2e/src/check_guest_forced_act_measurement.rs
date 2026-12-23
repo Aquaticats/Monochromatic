@@ -4,8 +4,7 @@
 //!  Runs the guest script that reads what the kernel answers a locked holder's
 //!  copy before and after `systemctl --user stop`.
 //! Why:
-//!  The owner's answer of 2026-11-23 stops a locked holder's own unit through
-//!  the account's own user manager;
+//!  The owner's answer of 2026-11-23 stops a locked holder's own unit through the account's own user manager;
 //!  this step records that stop's readings.
 //!
 //! In TS you'd write (pseudocode):

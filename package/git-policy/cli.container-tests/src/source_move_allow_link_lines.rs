@@ -2,7 +2,8 @@
 //!  The `link` and `glob` allow-list branches.
 //! Why:
 //!  A moved folder's links fan out to the target folders whose files use the entry,
-//!  its incoming links are renamed, and a glob follows the moved file.
+//!  its incoming links are renamed,
+//!  and a glob follows the moved file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -174,7 +175,8 @@ pub fn link_line_context(options: AllowLineOptions) -> AllowLineContext {
     return allow_line_context(options);
 }
 
-/// Whether one target folder uses an entry, through the context map.
+/// Whether one target folder uses an entry,
+/// through the context map.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,14 +3,12 @@
 These files are the TypeScript oracle for the seeded random generator,
 seed derivation,
 seed text parsing,
-and schedule planners in
-`package/git-policy/cli/e2e/seeded-random-fixture.ts` and
+and schedule planners in `package/git-policy/cli/e2e/seeded-random-fixture.ts` and
 `package/git-policy/cli/e2e/seeded-schedule-fixture.ts`.
 
 ## Boundary and revision
 
-The corpus was captured from TypeScript at revision
-`4f99689a7756fec443314b6917628f6f9f565143`,
+The corpus was captured from TypeScript at revision `4f99689a7756fec443314b6917628f6f9f565143`,
 the last TypeScript source commit before the Rust port.
 The captured files are:
 
@@ -108,13 +106,11 @@ it is an input value and not an observation of the host.
   boundary,
   and rejected inputs,
   with the generator state after each call.
-- Real scheduling samples for
-  `interleaved-index-writers`,
+- Real scheduling samples for `interleaved-index-writers`,
   `concurrent-disjoint-paths`,
   `sigkill-offset`,
   `sigkill-service-offset`,
-  and `hooks-config-concurrent`
-  under seeds `0`,
+  and `hooks-config-concurrent` under seeds `0`,
   `1` and `4294967295`.
   Each sample records the exact fork-derivation chain,
   the scenario inputs,
@@ -123,8 +119,7 @@ it is an input value and not an observation of the host.
 
 ## JavaScript Unicode behavior
 
-`deriveSeed` iterates over `text.length` UTF-16 indices and hashes
-`text.codePointAt(index)` at each index.
+`deriveSeed` iterates over `text.length` UTF-16 indices and hashes `text.codePointAt(index)` at each index.
 For an astral label such as `😀`,
 the UTF-16 text has two indices,
 and the hashed values are `0x1F600` followed by the low surrogate `0xDE00`,
@@ -139,16 +134,14 @@ but derive different seeds.
 
 ## Limitations
 
-- The fixtures cover the exported functions of the two named modules and
-  representative schedule consumers,
+- The fixtures cover the exported functions of the two named modules and representative schedule consumers,
   not the whole scenario catalog or a concurrent suite run.
 - JavaScript `NaN` and `Infinity` are not JSON values,
   so non-finite invalid inputs are not separate JSON rows.
   They are rejected by the same `Number.isSafeInteger` check documented in
   `package/git-policy/cli/e2e/seeded-random-fixture.ts`.
 - `pick([undefined])` has no literal JSON representation.
-  Its row records `items` as `[null]` with `itemsAreUndefined` and notes that
-  the real input is `[undefined]`;
+  Its row records `items` as `[null]` with `itemsAreUndefined` and notes that the real input is `[undefined]`;
   the TypeScript draws once and then raises the empty-array message.
 - Out-of-domain negative or fractional lengths and counts are recorded with
   notes where TypeScript coerces or accepts them.

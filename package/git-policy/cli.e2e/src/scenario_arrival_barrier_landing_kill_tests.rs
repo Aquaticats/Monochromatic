@@ -3,8 +3,7 @@
 //! Why:
 //!  The cases pin branch-move arrivals,
 //!  stall and kill ordering,
-//!  settlement reads and rejected inputs
-//!  using recording stand-ins without signalling any real process.
+//!  settlement reads and rejected inputs using recording stand-ins without signalling any real process.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

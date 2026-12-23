@@ -1,5 +1,7 @@
 //! What:
-//!  The scenario catalog entry, context, constants and verdict types.
+//!  The scenario catalog entry,
+//!  context,
+//!  constants and verdict types.
 //! Why:
 //!  Catalog metadata drives filtering and skip decisions,
 //!  while repository and workload behavior stays behind the lifecycle runtime trait.
@@ -9,7 +11,8 @@
 //! import type { ScenarioDefinition, ScenarioContext, Expectations } from './scenario-model-fixture.ts';
 //! ```
 
-/// Import the shared scenario family, result status and verdict types.
+/// Import the shared scenario family,
+/// result status and verdict types.
 /// What:
 ///     `ScenarioGroup` names baseline or concurrency,
 ///     and `judge` decides pass or fail from invariant violations.

@@ -15,8 +15,7 @@
 /// What:
 ///     `NativeBuildRequest`,
 ///     `NativeBuildResult`,
-///     `Profile` and `build_fresh`
-///     are the step's public surface;
+///     `Profile` and `build_fresh` are the step's public surface;
 ///     their siblings are the workspace readers the step uses.
 /// Why:
 ///     the probe passes one request and writes one typed result or refusal.

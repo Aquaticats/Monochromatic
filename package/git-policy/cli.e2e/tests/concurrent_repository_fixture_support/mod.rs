@@ -3,8 +3,7 @@
 //!  fixture readers and captured-case controls for the concurrent repository port.
 //! Why:
 //!  The integration test binary drives real Git and key generation through the
-//!  same command trait production code uses and compares every answer with the
-//!  committed TypeScript reference corpus.
+//!  same command trait production code uses and compares every answer with the committed TypeScript reference corpus.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

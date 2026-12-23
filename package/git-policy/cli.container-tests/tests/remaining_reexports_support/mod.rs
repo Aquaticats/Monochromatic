@@ -2,8 +2,7 @@
 //!  Shared fixture,
 //!  runner and named tests for the remaining re-export round six corpus.
 //! Why:
-//!  One integration test binary replays every captured case through the real
-//!  round six function.
+//!  One integration test binary replays every captured case through the real round six function.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

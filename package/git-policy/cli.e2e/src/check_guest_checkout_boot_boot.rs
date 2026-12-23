@@ -5,8 +5,7 @@
 //!  reboot,
 //!  read the boot and the three failing-provider boots.
 //! Why:
-//!  Each failing provider is restored before the next is broken and a reading
-//!  judges its own boot markers.
+//!  Each failing provider is restored before the next is broken and a reading judges its own boot markers.
 
 use crate::check_guest_checkout_boot_boot_answer::{
     a_managed_clone_stands,

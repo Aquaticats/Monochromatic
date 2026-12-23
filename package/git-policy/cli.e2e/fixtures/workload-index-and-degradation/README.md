@@ -117,8 +117,7 @@ Normalization applied before writing:
    `createSeededRandom(deriveSeed({ seed, label: `${name}@2.56.1` }))` instances,
    fork `repository` and call the scenario's `repository`.
 3. For each workload case,
-   create a fresh disposable root with
-   `home`,
+   create a fresh disposable root with `home`,
    `markers`,
    `logs`,
    `runtime`,
@@ -128,8 +127,7 @@ Normalization applied before writing:
    write the two stand-in executables,
    and write the case's mode file.
 4. Build the repository record,
-   the ledger from `createLedger()` and the scenario context with
-   `random: base.fork('workload')`,
+   the ledger from `createLedger()` and the scenario context with `random: base.fork('workload')`,
    then call the scenario's `run`.
 5. Capture the returned expectations or rejection,
    the ledger snapshot,
@@ -145,8 +143,7 @@ Normalization applied before writing:
   captures,
   ledger state,
   invocations and failure handling from wrapper and service behavior.
-- The live TypeScript reports in
-  `package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service`
+- The live TypeScript reports in `package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service`
   remain the live comparison for `interleaved-index-writers`,
   including its workload digest and exits.
   Those reports skip both `replay-unavailable-*` scenarios on Git 2.56.1.

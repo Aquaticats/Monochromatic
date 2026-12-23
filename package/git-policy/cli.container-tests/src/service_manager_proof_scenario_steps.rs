@@ -2,8 +2,7 @@
 //!  The scenario's commit,
 //!  desktop-reading and parallel-caller steps.
 //! Why:
-//!  The reload proof runs one commit after another through both releases and
-//!  worktrees,
+//!  The reload proof runs one commit after another through both releases and worktrees,
 //!  reads the desktop after each,
 //!  and runs four callers at once;
 //!  these steps own the scripts and report lines that record each outcome.
@@ -99,8 +98,7 @@ pub struct CommitAnswer {
 /// What:
 ///  `commit` runs one commit through one release's wrapper and reads its status.
 /// Why:
-///  The status line keeps a refused commit readable without throwing away the
-///  steps that follow it.
+///  The status line keeps a refused commit readable without throwing away the steps that follow it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +198,7 @@ pub fn attempt_commit(
 /// What:
 ///  `callers_step` runs four callers at once in both worktrees and both releases.
 /// Why:
-///  That is the load the incident's manager had when one of its reloads ended
-///  the session.
+///  That is the load the incident's manager had when one of its reloads ended the session.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +231,7 @@ pub fn callers_step(
 ///  `commit_steps` runs the scenario's steps one after another in order.
 /// Why:
 ///  Each commit lands on the branch the previous one moved,
-///  so the steps
-///  cannot run concurrently.
+///  so the steps cannot run concurrently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

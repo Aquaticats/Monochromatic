@@ -1,7 +1,6 @@
 //! What:
 //!  A native inert stand-in program for the step 22 CLI caller tests.
-//!  It records its program name and arguments in one JSON line and ends with
-//!  a scripted status.
+//!  It records its program name and arguments in one JSON line and ends with a scripted status.
 //! Why:
 //!  The CLI caller tests exercise the real binary's argument parsing,
 //!  child start,

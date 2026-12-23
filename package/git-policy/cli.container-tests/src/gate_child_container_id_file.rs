@@ -3,8 +3,7 @@
 //!  the bounded wait for that ID,
 //!  and the lines that put the ID before the container's own output.
 //! Why:
-//!  `podman run --cidfile` writes the file once the container exists and before
-//!  its command runs,
+//!  `podman run --cidfile` writes the file once the container exists and before its command runs,
 //!  so a gate prints the ID while the container is starting and stops waiting
 //!  the moment its client ends or its bound passes.
 //!
@@ -149,7 +148,10 @@ pub fn read_container_id(cid_file: &str) -> Result<Option<String>, NativeVerific
     return Ok(Some(id.to_owned()));
 }
 
-/// Wait, bounded, for a container's client to write its ID, and stop when it ends.
+/// Wait,
+/// bounded,
+/// for a container's client to write its ID,
+/// and stop when it ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

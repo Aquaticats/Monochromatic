@@ -162,8 +162,7 @@ pub use crate::workload_service_death_operations::{
 /// What:
 ///  Return the eight service-death scenario definitions with captured metadata.
 /// Why:
-///  The coordinator owns catalog wiring while this module states each scenario's exact
-///  name,
+///  The coordinator owns catalog wiring while this module states each scenario's exact name,
 ///  group,
 ///  summary and replay plumbing.
 ///

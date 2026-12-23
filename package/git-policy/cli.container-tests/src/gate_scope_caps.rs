@@ -54,7 +54,8 @@ use crate::rented_options_javascript_text::javascript_number_to_string;
 /// Highest `IOWeight` a gate unit may carry.
 ///
 /// What:
-///     `MAXIMUM_UNIT_IO_WEIGHT` is `10.0`, a JavaScript number sibling of a Rust integer;
+///     `MAXIMUM_UNIT_IO_WEIGHT` is `10.0`,
+///     a JavaScript number sibling of a Rust integer;
 ///     `u64` would need casts when caps hold a number that may be fractional.
 /// Why:
 ///     a per-command control group may not carry a weight above ten.
@@ -103,15 +104,20 @@ const SYSTEMD_VALUE_CHARACTERS: &str =
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct GateCaps {
-    /// `CPUQuota` of the gate's unit, as systemd reads it.
+    /// `CPUQuota` of the gate's unit,
+    /// as systemd reads it.
     pub unit_cpu_quota: String,
-    /// `MemoryMax` of the gate's unit, as systemd reads it.
+    /// `MemoryMax` of the gate's unit,
+    /// as systemd reads it.
     pub unit_memory_max: String,
-    /// `TasksMax` of the gate's unit, counted as threads and processes together.
+    /// `TasksMax` of the gate's unit,
+    /// counted as threads and processes together.
     pub unit_tasks_max: f64,
-    /// `IOWeight` of the gate's unit, from one to ten.
+    /// `IOWeight` of the gate's unit,
+    /// from one to ten.
     pub unit_io_weight: f64,
-    /// Processes the gate container may have, which is its `--pids-limit`.
+    /// Processes the gate container may have,
+    /// which is its `--pids-limit`.
     pub container_pids_limit: f64,
     /// Memory bound every container of the gate runs under,
     /// absent when the gate runs its own measured bounds.
@@ -150,7 +156,8 @@ pub fn default_gate_caps() -> GateCaps {
     };
 }
 
-/// Why one text cap is unusable, or nothing when it can be read.
+/// Why one text cap is unusable,
+/// or nothing when it can be read.
 ///
 /// What:
 ///     returns one sentence for an empty value or for the first character systemd does not read.
@@ -197,7 +204,8 @@ fn is_whole_from_one(value: f64) -> bool {
     return value.is_finite() && value.fract() == 0.0 && value >= 1.0;
 }
 
-/// Why one whole-number cap is unusable, or nothing when it can be used.
+/// Why one whole-number cap is unusable,
+/// or nothing when it can be used.
 ///
 /// What:
 ///     returns one sentence naming the option and the JavaScript number text,
@@ -224,7 +232,8 @@ pub fn whole_cap_problem(
     )];
 }
 
-/// Why a container memory bound is unusable, or nothing when it can be read.
+/// Why a container memory bound is unusable,
+/// or nothing when it can be read.
 ///
 /// What:
 ///     when a memory bound is present,
@@ -252,7 +261,8 @@ fn container_memory_problems(memory: Option<&str>) -> Vec<String> {
     }
 }
 
-/// Why a gate's caps cannot be used, one line each.
+/// Why a gate's caps cannot be used,
+/// one line each.
 ///
 /// What:
 ///     checks the CPU and memory texts,
@@ -293,7 +303,8 @@ pub fn gate_caps_problems(caps: &GateCaps) -> Vec<String> {
     return problems;
 }
 
-/// Refuse caps systemd could not read, before anything starts.
+/// Refuse caps systemd could not read,
+/// before anything starts.
 ///
 /// What:
 ///     returns the caps unchanged,

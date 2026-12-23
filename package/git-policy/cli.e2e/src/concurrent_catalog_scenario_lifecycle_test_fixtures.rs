@@ -234,7 +234,8 @@ pub fn attempt_observation(
 /// const clock = { values: [100, 250], nowMilliseconds() { return this.values.shift() ?? last; } };
 /// ```
 pub struct SteppingClock {
-    /// Readings in order; the last reading repeats when only one value remains.
+    /// Readings in order;
+    /// the last reading repeats when only one value remains.
     values: Mutex<VecDeque<f64>>,
 }
 

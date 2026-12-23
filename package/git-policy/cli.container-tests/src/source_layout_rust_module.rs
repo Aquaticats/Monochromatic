@@ -1,10 +1,11 @@
 //! What:
-//!  The file that declares one Rust module of a crate, found by the module's own
-//!  name through the crate's declarations.
+//!  The file that declares one Rust module of a crate,
+//!  found by the module's own name through the crate's declarations.
 //! Why:
-//!  A split moves files between folders, so a test that names a folder reads nothing
-//!  on the moved tree.  One file must declare the name, and zero or several are refused
-//!  by a sentence naming what was searched and where each declaration stands.
+//!  A split moves files between folders,
+//!  so a test that names a folder reads nothing on the moved tree.
+//!   One file must declare the name,
+//!  and zero or several are refused by a sentence naming what was searched and where each declaration stands.
 //!  Captured from `package/git-policy/cli/bin/rust-source-file-of-module.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,7 +38,8 @@ use std::path::{
 };
 
 /// What:
-///  One module a crate declares: its module path and the file that holds it.
+///  One module a crate declares:
+///  its module path and the file that holds it.
 /// Why:
 ///  A caller names a module by its last segment and gets both back.
 ///
@@ -129,8 +131,8 @@ impl std::error::Error for RustModuleFileError {}
 /// What:
 ///  A failure before the module reader can pick a file.
 /// Why:
-///  The manifest read, the shared scanner and the module name refusal are
-///  distinct TypeScript error classes.
+///  The manifest read,
+///  the shared scanner and the module name refusal are distinct TypeScript error classes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -398,7 +400,8 @@ impl RustModuleFileFinder {
 /// What:
 ///  Find the one file that declares a module name in one fresh scan.
 /// Why:
-///  A one-shot caller needs no cache, and every refusal matches the shared reader.
+///  A one-shot caller needs no cache,
+///  and every refusal matches the shared reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

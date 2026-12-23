@@ -17,7 +17,8 @@
 /// Import the marker search's path probe and kinds.
 ///
 /// What:
-///     `PathKind`, `path_kind_of` and `CHECKOUT_MARKER_NAME` answer what each folder holds.
+///     `PathKind`,
+///     `path_kind_of` and `CHECKOUT_MARKER_NAME` answer what each folder holds.
 ///     Its sibling a direct metadata call would duplicate the missing-path rules.
 /// Why:
 ///     the package search stops at a checkout's own folder and asks the same path questions.
@@ -131,7 +132,8 @@ const NODE_MODULES_PART: &str = "node_modules";
 /// What:
 ///     `EXPENSIVE_TEST_NAME_PART` is the borrowed text `.expensive.`.
 /// Why:
-///     a package unit test run never passes `--all`, so such files are excluded.
+///     a package unit test run never passes `--all`,
+///     so such files are excluded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -249,9 +251,11 @@ const CHECKOUT_PREFIX: &str = "//";
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TaskParts {
-    /// The path inside the checkout, empty for the repository's own tasks.
+    /// The path inside the checkout,
+    /// empty for the repository's own tasks.
     pub path: String,
-    /// The task name after the colon, or the whole task when it has no checkout prefix.
+    /// The task name after the colon,
+    /// or the whole task when it has no checkout prefix.
     pub name: String,
 }
 
@@ -304,7 +308,8 @@ pub fn task_parts_of(task: &str) -> TaskParts {
     };
 }
 
-/// What one check's output has to say, read from its task's name.
+/// What one check's output has to say,
+/// read from its task's name.
 ///
 /// What:
 ///     `RanExpectation` has variants for a package's unit tests with its folder,
@@ -344,7 +349,8 @@ pub enum RanExpectation {
     Unstated,
 }
 
-/// Find the folder an inside-checkout path names, looking upward from one folder.
+/// Find the folder an inside-checkout path names,
+/// looking upward from one folder.
 ///
 /// What:
 ///     resolves the starting folder lexically,
@@ -447,7 +453,8 @@ fn folder_holding_path(
     return Ok(None);
 }
 
-/// What a check's output has to say, read from its task and the folder it ran in.
+/// What a check's output has to say,
+/// read from its task and the folder it ran in.
 ///
 /// What:
 ///     splits the task name,
@@ -628,7 +635,8 @@ pub fn unit_test_files_of(package_directory: &str) -> Result<Vec<String>, Native
 ///     for each line opening with the info prefix,
 ///     finds the stamp close after the opening prefix and checks for the exact pass tag after it.
 /// Why:
-///     a per-test pass is logged at debug and hidden, so an info suite line counts one named describe.
+///     a per-test pass is logged at debug and hidden,
+///     so an info suite line counts one named describe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -693,12 +701,14 @@ pub struct NextestRunSummary {
     pub passed: usize,
 }
 
-/// Whether one package folder holds a Cargo manifest, which marks a Rust package.
+/// Whether one package folder holds a Cargo manifest,
+/// which marks a Rust package.
 ///
 /// What:
 ///     joins `Cargo.toml` under the package directory and asks whether that path is present.
 /// Why:
-///     a Rust package's unit tests print nextest summaries, while a TypeScript package's print suite lines.
+///     a Rust package's unit tests print nextest summaries,
+///     while a TypeScript package's print suite lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -767,7 +777,8 @@ fn whole_count_of(text: &str) -> Option<usize> {
 ///     keeping one record per complete summary line.
 ///     Its sibling a count alone would not say whether a run passed every test it started.
 /// Why:
-///     nextest prints one summary line per run, and a check's log must report the tests it ran.
+///     nextest prints one summary line per run,
+///     and a check's log must report the tests it ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

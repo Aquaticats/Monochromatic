@@ -4,8 +4,7 @@
 //!  the old folder and the source root,
 //!  and the carried folders folded from those pairs.
 //! Why:
-//!  Every later rewrite step reads one longest-first pair list and one
-//!  carried-folder list,
+//!  Every later rewrite step reads one longest-first pair list and one carried-folder list,
 //!  so both are computed once here from typed inputs.
 //!  Captured from `native-source-folder-move-the-path-rewrites-of-a-move.ts`.
 //!
@@ -38,7 +37,8 @@ use crate::source_placement::FilePlacement;
 /// type RewritePathsInput = { placements: FilePlacement[]; oldFolder: string; sourceFolder: string; sourceRoot: string; levelTake: boolean; theFolderGoes: boolean };
 /// ```
 pub struct RewritePathsInput<'a> {
-    /// Every placed file, with the rule that placed it.
+    /// Every placed file,
+    /// with the rule that placed it.
     pub placements: &'a [FilePlacement],
     /// The old folder's own name.
     pub old_folder: &'a str,

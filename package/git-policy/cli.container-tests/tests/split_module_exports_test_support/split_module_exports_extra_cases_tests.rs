@@ -1,6 +1,5 @@
 //! What:
-//!  Extra edge cases and fixture index digest checks for the split module
-//!  export capture.
+//!  Extra edge cases and fixture index digest checks for the split module export capture.
 //! Why:
 //!  The captured index is checked without reading the host checkout,
 //!  and the extra cases cover malformed and empty inputs beside the named suite.

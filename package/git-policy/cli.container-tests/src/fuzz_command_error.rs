@@ -2,8 +2,7 @@
 //!  The one typed refusal every fuzz command step reports,
 //!  keeping the TypeScript error class name and sentence apart.
 //! Why:
-//!  The captured corpus compares both the class name and the message for every
-//!  accepted and rejected path,
+//!  The captured corpus compares both the class name and the message for every accepted and rejected path,
 //!  so the CLI prints the class name before the sentence and tests can inspect the kind.
 //!
 //! In TS you'd write (pseudocode):

@@ -1,6 +1,5 @@
 //! What:
-//!  The line sink the managed-Git-lock guest driver writes its progress and
-//!  refusals to.
+//!  The line sink the managed-Git-lock guest driver writes its progress and refusals to.
 //! Why:
 //!  The binary prints each line as it happens,
 //!  while a test needs the exact bytes without printing to the test runner.
@@ -13,8 +12,7 @@
 /// What:
 ///  The shared whole-run reporter trait whose lines the sink formats.
 ///  `GuestRunReporter` receives the kept,
-///  refused-creation and refused-destruction events (sibling direct printing would hide them from
-///  tests).
+///  refused-creation and refused-destruction events (sibling direct printing would hide them from tests).
 /// Why:
 ///  The reporter adapter below turns those events into the captured lines.
 ///
@@ -26,8 +24,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::GuestRunReporter;
 
 /// What:
 ///  The chosen guest name and log folder record.
-///  `GuestChosen` owns both strings (sibling `&str` would borrow from the
-///  parsed command line).
+///  `GuestChosen` owns both strings (sibling `&str` would borrow from the parsed command line).
 /// Why:
 ///  The reporter names the guest in each line it writes.
 ///
@@ -39,8 +36,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// What:
 ///  The typed refusal whose class name and message the destruction line prints.
-///  `GuestScriptRefusal` carries both fields owned (sibling `String` alone
-///  would lose the error class).
+///  `GuestScriptRefusal` carries both fields owned (sibling `String` alone would lose the error class).
 /// Why:
 ///  A destruction that refused is reported beside the work's own refusal.
 ///
@@ -99,11 +95,9 @@ pub trait DriverOutput {
 
 /// What:
 ///  The production sink that prints to this process's standard streams.
-///  An empty struct owns no state (sibling fields would only copy what the
-///  process streams already hold).
+///  An empty struct owns no state (sibling fields would only copy what the process streams already hold).
 /// Why:
-///  The binary's output matches the TypeScript driver's `console.log` and
-///  `console.error` lines.
+///  The binary's output matches the TypeScript driver's `console.log` and `console.error` lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

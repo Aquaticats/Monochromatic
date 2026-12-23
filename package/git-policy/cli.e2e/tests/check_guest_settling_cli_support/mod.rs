@@ -2,10 +2,8 @@
 //!
 //! Each case gets its own home,
 //! runtime,
-//! temporary folder and stand-in bin
-//! folder;
-//! child environments are cleared before the fixed PATH and case
-//! variables are passed.
+//! temporary folder and stand-in bin folder;
+//! child environments are cleared before the fixed PATH and case variables are passed.
 
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use serde_json::Value;

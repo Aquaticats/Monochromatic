@@ -153,12 +153,10 @@ fn calls_value(fixture: &InstallFixture) -> Value {
 }
 
 /// What:
-///  `install_command_corpus_matches_captured_cases` runs every captured install
-///  command case against the Rust binary.
+///  `install_command_corpus_matches_captured_cases` runs every captured install command case against the Rust binary.
 /// Why:
 ///  Every accepted,
-///  mismatched and interrupted install path is held to the
-///  TypeScript oracle.
+///  mismatched and interrupted install path is held to the TypeScript oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

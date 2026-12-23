@@ -1,5 +1,5 @@
-//! A queued attempt must finish preparing against the frozen commit service before
-//! another worker changes the files. A process that already exited did not prove that.
+//! A queued attempt must finish preparing against the frozen commit service before another worker changes the files.
+//! A process that already exited did not prove that.
 
 /// The catalog keeps the launch and its connection report together.
 use crate::concurrent_catalog_scenario_queue::{
@@ -42,7 +42,8 @@ impl QueuedAttemptToken for StartedAttempt {
 /// What:
 ///  Keep the client and its process ID paired for the socket probe.
 /// Why:
-///  A recorded worker can have no process at all. Never look up a placeholder PID.
+///  A recorded worker can have no process at all.
+///  Never look up a placeholder PID.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,7 +67,8 @@ impl RunningProcessState for WaitingClient<'_> {
     }
 }
 
-/// Preserve each outcome. A timeout is different from an early client exit.
+/// Preserve each outcome.
+/// A timeout is different from an early client exit.
 fn observed(answer: ConnectionWait) -> QueueConnection {
     return match answer {
         ConnectionWait::Connected => QueueConnection::Connected,
@@ -95,7 +97,8 @@ async fn connection_of(worker: &dyn RunningWorkerProcess) -> Result<QueueConnect
 /// What:
 ///  The queue borrows the same worker runner as the rest of the scenario.
 /// Why:
-///  The private index, environment and service must belong to that scenario.
+///  The private index,
+///  environment and service must belong to that scenario.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +114,8 @@ impl QueuedAttemptLauncher for LiveQueue<'_> {
     type Context = ScenarioRepository;
     type Started = StartedAttempt;
 
-    /// Start one wrapper and keep its handle for completion, cancellation or recovery.
+    /// Start one wrapper and keep its handle for completion,
+    /// cancellation or recovery.
     fn start_attempt<'a>(
         &'a self,
         context: &'a Self::Context,
@@ -130,7 +134,8 @@ impl QueuedAttemptLauncher for LiveQueue<'_> {
         });
     }
 
-    /// The worker handle ties the PID to the live attempt, including a quick exit.
+    /// The worker handle ties the PID to the live attempt,
+    /// including a quick exit.
     fn wait_for_connection<'a>(
         &'a self,
         started: &'a Self::Started,

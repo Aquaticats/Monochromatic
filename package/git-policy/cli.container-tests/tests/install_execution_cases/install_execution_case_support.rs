@@ -1,6 +1,5 @@
 //! What:
-//!  Reading the committed install execution fixtures and normalizing captured
-//!  text and JSON values.
+//!  Reading the committed install execution fixtures and normalizing captured text and JSON values.
 //! Why:
 //!  The Rust replay compares captured statuses,
 //!  streams,
@@ -30,8 +29,7 @@ use std::path::{
 };
 
 /// What:
-///  `load_fixture` parses one committed fixture file under
-///  `fixtures/install-execution`.
+///  `load_fixture` parses one committed fixture file under `fixtures/install-execution`.
 /// Why:
 ///  The captured TypeScript outputs are the durable oracle.
 ///
@@ -185,8 +183,7 @@ pub fn object_value(entries: Vec<(&str, Value)>) -> Value {
 }
 
 /// What:
-///  `normalize_hashes_in_line` replaces Git blob and short commit hashes in
-///  one line with the documented placeholders.
+///  `normalize_hashes_in_line` replaces Git blob and short commit hashes in one line with the documented placeholders.
 /// Why:
 ///  Blob and commit abbreviations vary by repository content and commit time.
 ///
@@ -226,8 +223,7 @@ fn normalize_hashes_in_line(line: &str) -> String {
 }
 
 /// What:
-///  `normalize_commit_duration` replaces the sample commit duration figures
-///  with the documented placeholder.
+///  `normalize_commit_duration` replaces the sample commit duration figures with the documented placeholder.
 /// Why:
 ///  The sample commit duration is a measured time,
 ///  not a fixed output.
@@ -270,11 +266,9 @@ fn normalize_commit_duration(text: &str) -> String {
 }
 
 /// What:
-///  `normalize_text` applies every documented text normalization to one
-///  captured or produced string.
+///  `normalize_text` applies every documented text normalization to one captured or produced string.
 /// Why:
-///  Both the commands' strong output and rejection sentences need the same
-///  stable comparison.
+///  Both the commands' strong output and rejection sentences need the same stable comparison.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

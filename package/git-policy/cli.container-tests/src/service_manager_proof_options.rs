@@ -1,11 +1,9 @@
 //! What:
 //!  The command-line pair readers of both service-manager proof commands.
 //! Why:
-//!  Both TypeScript entries read option/value pairs with the last occurrence
-//!  winning,
+//!  Both TypeScript entries read option/value pairs with the last occurrence winning,
 //!  refuse only when a required option is absent,
-//!  and print one exact
-//!  usage sentence on refusal.
+//!  and print one exact usage sentence on refusal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,8 +40,7 @@ pub const INSTALL_PROOF_USAGE: &str = "Usage: pants --no-pantsd run //package/gi
 /// Why:
 ///  The image,
 ///  installed wrapper,
-///  unit count and probe deadline all reach
-///  machine or scenario steps.
+///  unit count and probe deadline all reach machine or scenario steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,8 +103,7 @@ fn option_pairs(argv: &[String]) -> BTreeMap<String, String> {
 ///  `reload_proof_options` reads the reload proof command line.
 /// Why:
 ///  The proof starts a container,
-///  so missing required options end the run before
-///  any machine exists with the exact usage sentence.
+///  so missing required options end the run before any machine exists with the exact usage sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +139,7 @@ pub fn reload_proof_options(argv: &[String]) -> Result<ReloadProofOptions, Servi
 /// What:
 ///  `install_proof_options` reads the install proof command line.
 /// Why:
-///  The installed proof refuses missing required options with the exact usage
-///  text the TypeScript unit test locks.
+///  The installed proof refuses missing required options with the exact usage text the TypeScript unit test locks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,9 +1,7 @@
 //! What:
-//!  The sidecars and old folder index files the move places by no row of their
-//!  own:
+//!  The sidecars and old folder index files the move places by no row of their own:
 //!  where a sidecar's subject puts it,
-//!  and which old index files the move
-//!  left behind.
+//!  and which old index files the move left behind.
 //! Why:
 //!  A sidecar follows its subject,
 //!  an old index is replaced by a new index,

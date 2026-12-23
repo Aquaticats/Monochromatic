@@ -1,8 +1,7 @@
 //! What:
 //!  Shared environment,
 //!  logging,
-//!  state and answer helpers of the inert gate
-//!  test-container workflow stand-in.
+//!  state and answer helpers of the inert gate test-container workflow stand-in.
 //! Why:
 //!  The Podman,
 //!  Cargo,

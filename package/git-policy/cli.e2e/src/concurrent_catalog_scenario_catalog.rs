@@ -266,7 +266,8 @@ pub fn select_scenarios(
 }
 
 /// What:
-///  Unit controls for catalog metadata, validation and filter selection.
+///  Unit controls for catalog metadata,
+///  validation and filter selection.
 /// Why:
 ///  Keeps test functions in a sidecar file as the repository's Rust rules require.
 ///

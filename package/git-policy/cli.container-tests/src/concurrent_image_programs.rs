@@ -1,12 +1,14 @@
 //! Inputs and destinations of the compiled concurrent commit suite.
-//! Source, manifest and lock bytes travel together. Only the executables and the
-//! versioned trace need to reach the runtime image.
+//! Source,
+//! manifest and lock bytes travel together.
+//! Only the executables and the versioned trace need to reach the runtime image.
 
 use crate::source_snapshot_error::SourceSnapshotError;
 use crate::source_snapshot_wrapper::{SnapshotEntry, copy_wrapper_snapshot};
 use std::path::Path;
 
-/// Cargo resolves the verifier, wrapper and campaign utilities through path dependencies.
+/// Cargo resolves the verifier,
+/// wrapper and campaign utilities through path dependencies.
 const SUITE_CRATE: &str = "git-policy/cli.e2e";
 /// The additional lock has its own workspace even though it depends on the same wrapper.
 pub(crate) const SUITE_MANIFEST: &str = "package/git-policy/cli.e2e/Cargo.toml";
@@ -27,7 +29,8 @@ pub const HOLDING_EDITOR_FILE_NAME: &str = "commit_helper_editor_that_holds_unti
 /// Record both the beginning and completion of an edit.
 pub const SCRIPTED_EDITOR_FILE_NAME: &str = "commit_helper_editor_that_marks_two_points";
 
-/// This list drives both compilation and installation. No stand-in or host program is copied.
+/// This list drives both compilation and installation.
+/// No stand-in or host program is copied.
 const BINARIES: &[&str] = &[
     CONSUMER,
     HOOK_PROGRAM_FILE_NAME,
@@ -49,7 +52,8 @@ fn entry(package_root: &Path, context: &Path, relative: &Path) -> SnapshotEntry 
 }
 
 /// The project is a collection of individual Cargo workspaces.
-/// Copy only what the suite, its path dependencies and the embedded catalog read.
+/// Copy only what the suite,
+/// its path dependencies and the embedded catalog read.
 pub(crate) fn copy_compiled_suite_sources(
     package_root: &Path,
     context: &Path,

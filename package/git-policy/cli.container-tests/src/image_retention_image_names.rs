@@ -336,8 +336,7 @@ pub fn image_names(output: &str) -> Vec<ImageName> {
 /// Tell whether nothing but the untagged marker names an image.
 ///
 /// What:
-///     requires that the store lists the ID at least once and that every entry of that ID
-///     uses both `<none>` markers.
+///     requires that the store lists the ID at least once and that every entry of that ID uses both `<none>` markers.
 /// Why:
 ///     a tag another worktree created and an absent image are both kept.
 ///

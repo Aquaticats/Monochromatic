@@ -29,8 +29,7 @@ use crate::split_round_five_files::NamedPaths;
 /// What:
 ///  Every use and forbidden path round five found.
 /// Why:
-///  The printed reason and done verdict read one record rather than several
-///  arrays passed separately.
+///  The printed reason and done verdict read one record rather than several arrays passed separately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

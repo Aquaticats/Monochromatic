@@ -1,6 +1,5 @@
 //! What:
-//!  Tests for the disposable fixture tree cases of the split placement tree
-//!  corpus.
+//!  Tests for the disposable fixture tree cases of the split placement tree corpus.
 //! Why:
 //!  Every placement data reading,
 //!  tolerant row case and rejected input runs against its committed fixture

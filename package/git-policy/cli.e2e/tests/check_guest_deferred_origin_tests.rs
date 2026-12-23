@@ -1,6 +1,5 @@
 //! What:
-//!  Fixture comparisons for the deferred-origin guest driver's captured
-//!  TypeScript behavior.
+//!  Fixture comparisons for the deferred-origin guest driver's captured TypeScript behavior.
 //! Why:
 //!  The committed corpus is the durable oracle for command validation,
 //!  recipe order,
@@ -30,8 +29,7 @@ mod check_guest_deferred_origin_support;
 /// Import the case runner and mode switch.
 /// What:
 ///     `run_case` builds the actual record;
-/// `CaseRunMode` chooses library or
-///     binary execution (sibling fixture helpers read the documents).
+/// `CaseRunMode` chooses library or binary execution (sibling fixture helpers read the documents).
 /// Why:
 ///     Run cases use a tiny snapshot tree through the library entry;
 /// cli cases also exercise the compiled executable.

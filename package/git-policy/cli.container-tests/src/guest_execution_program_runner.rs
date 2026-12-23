@@ -214,10 +214,8 @@ impl GuestHostCommandOutcome {
 ///  Host commands,
 ///  required steps,
 ///  quiet steps,
-///  visible steps and host queries
-///  share one seam,
-///  so the production supervisor and test fakes replace each
-///  other.
+///  visible steps and host queries share one seam,
+///  so the production supervisor and test fakes replace each other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -255,8 +253,7 @@ pub trait ProgramRunner {
 ///  for fixtures that inject stand-in programs without changing this process's variables.
 /// Why:
 ///  Real runs inherit the caller's environment;
-///  tests give a child a disposable
-///  PATH and stand-in folder.
+///  tests give a child a disposable PATH and stand-in folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -402,8 +399,7 @@ fn host_problem_outcome(problem: String) -> GuestHostCommandOutcome {
 /// Why:
 ///  A signal answers minus one,
 ///  an exit keeps its status,
-///  a refused start is a
-///  plain refusal and an expired deadline is a `GuestDriverError` naming the bound.
+///  a refused start is a plain refusal and an expired deadline is a `GuestDriverError` naming the bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

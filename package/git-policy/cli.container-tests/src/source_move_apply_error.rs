@@ -40,7 +40,8 @@ pub struct SourceMoveApplyError {
     name: &'static str,
     /// What:
     ///  `message` is the owned failure sentence.
-    ///  Its sibling is `&str`, which cannot outlive the failing call.
+    ///  Its sibling is `&str`,
+    ///  which cannot outlive the failing call.
     /// Why:
     ///  The failure outlives the stack frame that made it.
     ///

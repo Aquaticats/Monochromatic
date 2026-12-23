@@ -41,8 +41,7 @@ pub struct LinterFinding {
 /// What:
 ///  Every finding one linter output held and the first line that was not one.
 /// Why:
-///  Round two still reads valid findings beside a refused line and reports the
-///  first refusal it met.
+///  Round two still reads valid findings beside a refused line and reports the first refusal it met.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

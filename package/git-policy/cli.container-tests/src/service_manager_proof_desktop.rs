@@ -1,10 +1,8 @@
 //! What:
 //!  The desktop stand-in,
-//!  its state and the manager reload records the reload
-//!  proof judges.
+//!  its state and the manager reload records the reload proof judges.
 //! Why:
-//!  The harm the incident showed was an unrelated desktop service and its bound
-//!  target ending;
+//!  The harm the incident showed was an unrelated desktop service and its bound target ending;
 //!  every proof step reads both and the manager's reload log.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,8 +44,7 @@ pub struct DesktopState {
 /// What:
 ///  `desktop_probe_service_unit` is the generated service unit text.
 /// Why:
-///  Tests materialize it in a disposable folder and the start script writes it
-///  verbatim through a heredoc.
+///  Tests materialize it in a disposable folder and the start script writes it verbatim through a heredoc.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,8 +218,7 @@ pub fn start_desktop(
 /// What:
 ///  `reloads` reads the manager's log and returns its finished-reload lines.
 /// Why:
-///  The proof counts manager-wide reloads after its planted reload and reports
-///  each duration.
+///  The proof counts manager-wide reloads after its planted reload and reports each duration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

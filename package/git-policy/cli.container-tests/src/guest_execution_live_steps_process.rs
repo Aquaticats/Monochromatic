@@ -1,9 +1,9 @@
 //! What:
-//!  The production signal backend and process-wide holds of the live-step
-//!  registry.
+//!  The production signal backend and process-wide holds of the live-step registry.
 //! Why:
-//!  Install handlers, wake a watcher thread through a pipe and stop each
-//!  recorded process group, while the pure registry stays free of process state.
+//!  Install handlers,
+//!  wake a watcher thread through a pipe and stop each recorded process group,
+//!  while the pure registry stays free of process state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,7 +44,8 @@ unsafe extern "C" {
         signum: c_int,
         handler: usize,
     ) -> usize;
-    /// Write bytes to one descriptor, as the handler's wake byte.
+    /// Write bytes to one descriptor,
+    /// as the handler's wake byte.
     #[link_name = "write"]
     fn c_write(
         descriptor: c_int,
@@ -53,7 +54,8 @@ unsafe extern "C" {
     ) -> isize;
 }
 
-/// The pipe write end's number, which the signal handler writes one byte to.
+/// The pipe write end's number,
+/// which the signal handler writes one byte to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,7 +63,8 @@ unsafe extern "C" {
 /// ```
 static PIPE_WRITE_FD: AtomicI32 = AtomicI32::new(-1);
 
-/// The signal number the handler recorded, zero while none has arrived.
+/// The signal number the handler recorded,
+/// zero while none has arrived.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +80,8 @@ static PENDING_SIGNAL: AtomicI32 = AtomicI32::new(0);
 /// ```
 static PIPE_STARTED: OnceLock<()> = OnceLock::new();
 
-/// The live pipe writer, kept open for the process's life.
+/// The live pipe writer,
+/// kept open for the process's life.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +118,8 @@ extern "C" fn note_signal(raw: c_int) {
     }
 }
 
-/// Install the watch pipe, its watcher thread and the handlers for the three signals.
+/// Install the watch pipe,
+/// its watcher thread and the handlers for the three signals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -400,14 +405,16 @@ pub fn production_live_steps() -> &'static Mutex<LiveSteps<ProcessSignalBackend>
 ///  The hold that keeps the watch for one step's start or wait.
 ///  Dropping it releases its token and removes the watch once none is left.
 /// Why:
-///  Rust has no `using` declaration, so a value's drop is the scope's release.
+///  Rust has no `using` declaration,
+///  so a value's drop is the scope's release.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// using watching = keepTheWatchWhileAStepStarts();
 /// ```
 pub struct LiveStepWatch {
-    /// The token this hold releases, absent once dropped.
+    /// The token this hold releases,
+    /// absent once dropped.
     token: Option<u64>,
 }
 
@@ -467,15 +474,15 @@ pub fn keep_the_watch_while_a_step_starts() -> LiveStepWatch {
 ///  The hold that keeps one started step recorded until its wait answers.
 ///  Dropping it forgets the step and releases its watch token.
 /// Why:
-///  A signal after the step's wait answered must neither stop it again nor name
-///  a step that has ended.
+///  A signal after the step's wait answered must neither stop it again nor name a step that has ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// using held = holdTheLiveStep({ child, step });
 /// ```
 pub struct LiveStepHeld {
-    /// The entry number this hold releases, absent once dropped.
+    /// The entry number this hold releases,
+    /// absent once dropped.
     entry: Option<u64>,
 }
 

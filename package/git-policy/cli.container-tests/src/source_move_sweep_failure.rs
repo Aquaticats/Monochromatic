@@ -1,13 +1,12 @@
 //! What:
-//!  The typed failure one sweep, file runner or folder runner propagates,
+//!  The typed failure one sweep,
+//!  file runner or folder runner propagates,
 //!  and the refusal classification the walk records.
 //! Why:
-//!  The TypeScript command catches only the move refusal and the placement data
-//!  error,
+//!  The TypeScript command catches only the move refusal and the placement data error,
 //!  prints their sentence and stops,
 //!  and rethrows every other value whole.
-//!  A typed failure keeps that boundary explicit for callers connecting concrete
-//!  movers.
+//!  A typed failure keeps that boundary explicit for callers connecting concrete movers.
 //!  Captured from `native-move-every-source-folder-a-refusal-this-walk-records.ts`.
 
 /// Import display formatting for the failure sentence.
@@ -46,7 +45,8 @@ pub enum SweepFailure {
     /// new TheGroupOfEachTargetFolderError(findings)
     /// ```
     GroupRecord(String),
-    /// Any other failure, which the command rethrows.
+    /// Any other failure,
+    /// which the command rethrows.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -72,7 +72,8 @@ impl SweepFailure {
         };
     }
 
-    /// The refusal sentence the commands catch, when this is one of their refusals.
+    /// The refusal sentence the commands catch,
+    /// when this is one of their refusals.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

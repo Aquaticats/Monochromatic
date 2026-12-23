@@ -1,9 +1,7 @@
 //! What:
-//!  Shared fixture helpers and named case modules for the remaining child
-//!  placement tests.
+//!  Shared fixture helpers and named case modules for the remaining child placement tests.
 //! Why:
-//!  One integration test binary runs every captured case and each case module
-//!  stays short enough to read on its own.
+//!  One integration test binary runs every captured case and each case module stays short enough to read on its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

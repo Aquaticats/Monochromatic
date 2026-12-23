@@ -47,8 +47,7 @@ use std::process::{
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 
 /// What:
-///  `scratch_directory` creates a disposable folder under the crate's build
-///  directory.
+///  `scratch_directory` creates a disposable folder under the crate's build directory.
 ///  Its sibling `tempfile::tempdir` uses the system temporary directory,
 ///  which the repository's rule `ATH` avoids.
 /// Why:
@@ -70,8 +69,7 @@ pub fn scratch_directory(prefix: &str) -> tempfile::TempDir {
 }
 
 /// What:
-///  `link_stand_in` creates one symlink named `name` to the native stand-in
-///  binary.
+///  `link_stand_in` creates one symlink named `name` to the native stand-in binary.
 /// Why:
 ///  The install fixture puts these names first on `PATH`.
 ///
@@ -93,12 +91,10 @@ pub fn link_stand_in(
 }
 
 /// What:
-///  `fixture_git_environment` builds the isolated environment plain fixture Git
-///  receives.
+///  `fixture_git_environment` builds the isolated environment plain fixture Git receives.
 ///  Its sibling would inherit the host's Git configuration and identity.
 /// Why:
-///  Fixture commits never read the account's Git configuration or a wrapper on
-///  `PATH`.
+///  Fixture commits never read the account's Git configuration or a wrapper on `PATH`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,11 +130,9 @@ pub fn fixture_git_environment(home: &Path) -> Vec<(String, String)> {
 }
 
 /// What:
-///  `plain_git_output` runs one plain `git` command in a fixture folder with an
-///  isolated environment and a bound.
+///  `plain_git_output` runs one plain `git` command in a fixture folder with an isolated environment and a bound.
 /// Why:
-///  Fixture repository setup and post-install reads never use the wrapper on
-///  the host's `PATH`.
+///  Fixture repository setup and post-install reads never use the wrapper on the host's `PATH`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

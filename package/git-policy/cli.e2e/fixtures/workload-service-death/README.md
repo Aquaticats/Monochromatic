@@ -3,8 +3,7 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records TypeScript behavior before the Rust port of
-`package/git-policy/cli/e2e/scenario-phase-kill-fixture.ts`
+It records TypeScript behavior before the Rust port of `package/git-policy/cli/e2e/scenario-phase-kill-fixture.ts`
 and `package/git-policy/cli/e2e/scenario-service-kill-fixture.ts`.
 The owner has not accepted the Rust port or these fixtures.
 
@@ -34,8 +33,7 @@ public `run` functions with inert process stand-ins.
 It starts no wrapper,
 commit service,
 network or real user state.
-Each case root is a disposable directory under the capture run's own
-scratch tree with its own `HOME`,
+Each case root is a disposable directory under the capture run's own scratch tree with its own `HOME`,
 `XDG_CONFIG_HOME`,
 `XDG_RUNTIME_DIR`,
 `GIT_CONFIG_NOSYSTEM=1`,
@@ -45,8 +43,7 @@ no session bus address and isolated `PATH`.
 
 ## Captured revision
 
-Captured from the checked-out tree at commit
-`63a2f3e1edf08e978d3cb8f015de90bc5863381d`.
+Captured from the checked-out tree at commit `63a2f3e1edf08e978d3cb8f015de90bc5863381d`.
 The last change to each captured TypeScript file is:
 
 - `scenario-phase-kill-fixture.ts`:
@@ -78,8 +75,7 @@ matching the committed `current-service` reports.
   all eight scenario workloads for seeds `0`,
   `1` and `4294967295`,
   four rejected inputs,
-  and the matching rows copied from the committed
-  `current-service` TypeScript reports.
+  and the matching rows copied from the committed `current-service` TypeScript reports.
   Each accepted case records the returned expectations,
   the sorted normalized ledger snapshot,
   the full workload digest,
@@ -90,8 +86,7 @@ matching the committed `current-service` reports.
 
 ## Determinism and normalization
 
-Every capture ran the same unrecorded capture script twice in separate
-output directories,
+Every capture ran the same unrecorded capture script twice in separate output directories,
 and `diff -r` compared both output directories with no differences.
 
 Normalization applied before writing:
@@ -100,14 +95,11 @@ Normalization applied before writing:
   environments,
   captured files and error messages is replaced by `<root>`.
 - `startedAt` and every `outcome.durationMs` are replaced by `0`.
-- Ledger attempts and wrapper invocations are sorted by label and argument
-  text,
+- Ledger attempts and wrapper invocations are sorted by label and argument text,
   because concurrent processes settle in operating-system order.
-- The elapsed milliseconds in the killed-service expectation detail are
-  replaced by `<elapsed>`.
+- The elapsed milliseconds in the killed-service expectation detail are replaced by `<elapsed>`.
 - The workload digest is stored as the full SHA-256.
-  The `current-service` report rows keep the first twelve hexadecimal digits
-  the report prints.
+  The `current-service` report rows keep the first twelve hexadecimal digits the report prints.
 - No timestamp,
   duration,
   process identifier,
@@ -133,12 +125,10 @@ At revision `63a2f3e1edf08e978d3cb8f015de90bc5863381d`:
    `createLedger`,
    `workloadDigest`,
    `pushBranchSuffix`
-   and `pushRecordId`
-   from the named TypeScript modules.
+   and `pushRecordId` from the named TypeScript modules.
 3. For every scenario and seed,
    derive the scenario seed from `${seed}:${name}@2.56.1`,
-   fork `repository` for the definition's options and `workload` for the
-   workload context.
+   fork `repository` for the definition's options and `workload` for the workload context.
 4. For each workload case,
    create a disposable root with isolated directories,
    install executable Node stand-ins for `git` and the real Git path,
@@ -157,8 +147,7 @@ At revision `63a2f3e1edf08e978d3cb8f015de90bc5863381d`:
 6. Copy the matching rows of the committed
    `package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/seed-*.json`
    reports into `liveReports`.
-7. Serialize each document with two-space JSON indentation and a final
-   newline,
+7. Serialize each document with two-space JSON indentation and a final newline,
    run the capture twice into separate output directories,
    and compare with `diff -r`.
    The two captures matched byte for byte,
@@ -176,11 +165,9 @@ The captured modules have two dedicated TypeScript unit tests:
 - `service-kill-lease.unit.test.ts`:
   the one `CLAIM_LEASE` declaration in the wrapper sources,
   `CLAIM_LEASE_MS`,
-  the recovery budget and its bounds between the lease and
-  `SCENARIO_TIMEOUT_MS`.
+  the recovery budget and its bounds between the lease and `SCENARIO_TIMEOUT_MS`.
 
-The workload cases also cover the paths of
-`scenario-phase-kill-fixture.ts` and
+The workload cases also cover the paths of `scenario-phase-kill-fixture.ts` and
 `scenario-service-kill-fixture.ts` that those unit tests do not execute:
 the five phase-kill recovery flows,
 the seeded offset inside a frozen-service batch,
@@ -196,12 +183,9 @@ a missing wrapper executable and a missing branch reference.
   the wrapper binary or the commit service,
   and its fixed outputs do not pin operating-system scheduling.
 - Real service and repository integration belongs to the live concurrent
-  suite comparison against the `current-service` reports named under
-  "Files".
+  suite comparison against the `current-service` reports named under "Files".
 - Rust error values are strings,
-  so the Rust controls compare rejection conditions and stable message text
-  rather than Node error constructor names.
+  so the Rust controls compare rejection conditions and stable message text rather than Node error constructor names.
 - The capture script is not committed.
-- The offset case's five-millisecond service window maps to one seeded
-  inclusive integer draw;
+- The offset case's five-millisecond service window maps to one seeded inclusive integer draw;
   the capture records its value rather than a wall-clock result.

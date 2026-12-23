@@ -5,8 +5,7 @@
 //!  path,
 //!  visibility,
 //!  allow-list,
-//!  index and model modules each keep their own
-//!  narrow record types,
+//!  index and model modules each keep their own narrow record types,
 //!  so one typed conversion file keeps the glue readable.
 
 /// Import sorted maps for ordered text and folder maps.

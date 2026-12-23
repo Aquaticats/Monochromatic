@@ -1,14 +1,12 @@
 //! What:
 //!  Round five of the crate split:
 //!  whether each library stands alone,
-//!  with no library file or manifest naming the program or a library the
-//!  lift order puts below it.
+//!  with no library file or manifest naming the program or a library the lift order puts below it.
 //! Why:
 //!  The reading joins the placement data and tree,
 //!  the shared path and manifest use readers,
 //!  the lifted library source reader and the shared round reading record.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-the-reading.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-the-reading.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -106,8 +104,7 @@ fn placement_data_for(
 ///  step five's changes,
 ///  removing the uses that keep a library from standing alone.
 /// Why:
-///  Done means at least one library file was counted and no library file or
-///  manifest names the program,
+///  Done means at least one library file was counted and no library file or manifest names the program,
 ///  a library below the file's own,
 ///  or a path the reading cannot place.
 ///

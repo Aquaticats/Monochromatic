@@ -1,6 +1,5 @@
 //! What:
-//!  Replays the actual checked-in native latency baseline through the pure report
-//!  aggregation and judge.
+//!  Replays the actual checked-in native latency baseline through the pure report aggregation and judge.
 //! Why:
 //!  The baseline must break neither requirement and its intermediate reports must
 //!  match the current TypeScript results captured in the companion fixture.

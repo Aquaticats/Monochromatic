@@ -1,11 +1,8 @@
 //! What:
-//!  The top-level reusable entry point of the Sanoid snapshot schedule guest
-//!  driver,
-//!  its typed failure channel and the log-folder creation it performs after
-//!  step validation.
+//!  The top-level reusable entry point of the Sanoid snapshot schedule guest driver,
+//!  its typed failure channel and the log-folder creation it performs after step validation.
 //! Why:
-//!  The executable and the reference tests call one function that resolves the
-//!  backend,
+//!  The executable and the reference tests call one function that resolves the backend,
 //!  reads options,
 //!  rejects an unknown step before creating a log folder,
 //!  creates the folder and runs the chosen step.
@@ -23,8 +20,7 @@
 /// Import the backend record and the backend resolution refusal.
 /// What:
 ///     `GuestBackend` owns the selected backend,
-///     `GuestBackendChoiceError` carries the no-backend or unknown-backend
-///     sentence,
+///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence,
 ///     and the driver's own option and step helpers build the rest;
 ///     the sibling `GuestDriverError` is the refusal type for steps.
 /// Why:
@@ -67,12 +63,10 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
-/// Import the fixed default guest name and the driver's option/environment
-/// helpers.
+/// Import the fixed default guest name and the driver's option/environment helpers.
 /// What:
 ///     `DEFAULT_GUEST_NAME` is the default guest name,
-///     `default_check_guest_snapshot_schedule_log_directory` computes the
-///     default log folder,
+///     `default_check_guest_snapshot_schedule_log_directory` computes the default log folder,
 ///     `read_check_guest_snapshot_schedule_options` parses argv,
 ///     `check_guest_snapshot_schedule_backend` resolves the backend,
 ///     and the environment type supplies provider lookup values;
@@ -108,8 +102,7 @@ use crate::check_guest_snapshot_schedule_options::{
 use crate::check_guest_snapshot_schedule_stdout::CheckGuestSnapshotScheduleStdout;
 /// Import formatting for the typed failure's display and error traits.
 /// What:
-///     `std::fmt` lets the failure print `name: message` like a JavaScript
-///     error;
+///     `std::fmt` lets the failure print `name: message` like a JavaScript error;
 ///     the sibling `std::io::Error` carries only a message and code.
 /// Why:
 ///     The executable prints failures to stderr in the JavaScript shape.
@@ -139,8 +132,7 @@ use std::os::unix::fs::DirBuilderExt;
 ///     `Path` is a borrowed filesystem path view;
 ///     the sibling `PathBuf` would own a copy the run does not keep.
 /// Why:
-///     The caller supplies the wrapper package folder and repository package
-///     root paths.
+///     The caller supplies the wrapper package folder and repository package root paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,8 +145,7 @@ use std::path::Path;
 ///  a backend resolution refusal or a guest step refusal.
 ///  The enum keeps the two channels apart because their class names differ
 ///  (`Error` against `GuestDriverError`);
-///  the sibling `GuestScriptRefusal` alone would label a backend failure
-///  wrongly.
+///  the sibling `GuestScriptRefusal` alone would label a backend failure wrongly.
 /// Why:
 ///  The executable prints each refusal's class name and sentence.
 ///
@@ -223,10 +214,8 @@ impl CheckGuestSnapshotScheduleFailure {
 impl fmt::Display for CheckGuestSnapshotScheduleFailure {
     /// What:
     ///  Print the failure as `name: message`,
-    ///  matching JavaScript's error
-    ///  string conversion.
-    ///  `formatter` is the borrowed formatting sink and the result reports a
-    ///  formatting failure.
+    ///  matching JavaScript's error string conversion.
+    ///  `formatter` is the borrowed formatting sink and the result reports a formatting failure.
     /// Why:
     ///  A person reads the same error shape as the TypeScript driver printed.
     ///

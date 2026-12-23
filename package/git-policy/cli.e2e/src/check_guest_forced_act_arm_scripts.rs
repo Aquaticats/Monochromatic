@@ -7,8 +7,7 @@
 //!  No guest compiles the crate:
 //!  both scripts start the binary the host built,
 //!  refuse a returning arm,
-//!  grep every marker and copy their log to the shared
-//!  folder.
+//!  grep every marker and copy their log to the shared folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

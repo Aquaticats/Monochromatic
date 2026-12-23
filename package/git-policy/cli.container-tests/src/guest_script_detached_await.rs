@@ -22,8 +22,7 @@ use crate::guest_script_time_bounds::POLL_INTERVAL_MS;
 
 /// Wait for one detached script's status line and pull its log.
 ///
-/// The clock and the wait are injected so a test can observe the poll
-/// sequence without sleeping.
+/// The clock and the wait are injected so a test can observe the poll sequence without sleeping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

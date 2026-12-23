@@ -1,7 +1,6 @@
 # Reproducing the split dependency uses fixtures
 
-The capture ran from the repository root at source commit
-`dd1ed45fcae67083bfa38884487ccf4a7385bdee`
+The capture ran from the repository root at source commit `dd1ed45fcae67083bfa38884487ccf4a7385bdee`
 with Node `v26.15.1`.
 A Node process imported the three assigned live TypeScript modules and their supporting modules,
 materialized each fixture base in a disposable folder with `.fixture` suffixes stripped,

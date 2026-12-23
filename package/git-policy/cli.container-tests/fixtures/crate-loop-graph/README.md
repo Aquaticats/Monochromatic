@@ -8,8 +8,7 @@ the Rust port and its proof run under `src/crate_loop_*`.
 
 ## Boundary and revision
 
-The captured source revision is
-`ce365d5d720bc7de3d96568c809fa2a108bbd734`.
+The captured source revision is `ce365d5d720bc7de3d96568c809fa2a108bbd734`.
 `index.json` records the SHA-256 digest and byte count of each captured source file
 and of each fixture file in this directory.
 
@@ -164,16 +163,14 @@ and no decided rows or moved-tree rows.
 
 - The capture replaces the disposable work base path with `<WORK_BASE>`
   and the repository root with `<ROOT>` in command stdout and stderr.
-  The `--json` final line carries `<WORK_BASE>` because the option resolves its
-  output path;
+  The `--json` final line carries `<WORK_BASE>` because the option resolves its output path;
   the JSON text written to the file has no path.
 - Nothing else is normalized.
   The pure inputs and readings contain no timings,
   host names,
   process identifiers,
   addresses or random values.
-- The TypeScript `parseArgs` refusal sentence is kept verbatim in
-  `cases/cli.json` as the live reference.
+- The TypeScript `parseArgs` refusal sentence is kept verbatim in `cases/cli.json` as the live reference.
   The Rust command parses options with `clap`;
   its tests compare the exit status and the structured refusal kind or offending
   option rather than the Node and `clap` wording.
@@ -182,15 +179,12 @@ and no decided rows or moved-tree rows.
 
 - The TypeScript generator is kept only in the run's scratch `keep/` folder
   and is not committed here.
-- The loops reading calls placement and source-reading modules outside the
-  loops group;
+- The loops reading calls placement and source-reading modules outside the loops group;
   only their simple fixture path is captured.
   Sidecar placement,
   decided rows,
-  old-index splitting and lifted-library
-  targets outside these fixtures are not covered by this corpus.
-- `fewestFilesToMove` returning `found: false` was not reached by the captured
-  inputs;
+  old-index splitting and lifted-library targets outside these fixtures are not covered by this corpus.
+- `fewestFilesToMove` returning `found: false` was not reached by the captured inputs;
   all captured cuts return `found: true`.
 - The TypeScript command is a script and the Rust port is library code;
   no release executable is added by this workspace.
@@ -203,5 +197,4 @@ and no decided rows or moved-tree rows.
 ## Reproduce
 
 See `REPRODUCE.md`.
-The capture ran twice into separate disposable directories and byte-compared
-with no differences.
+The capture ran twice into separate disposable directories and byte-compared with no differences.

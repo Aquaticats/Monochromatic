@@ -351,8 +351,7 @@ impl TestBaseLocations {
     }
 }
 
-/// Run one request through a test base layer and apply the TypeScript
-/// `runCommand` refusal rule.
+/// Run one request through a test base layer and apply the TypeScript `runCommand` refusal rule.
 ///
 /// What:
 ///  returns a nonzero exit as a `NativeVerificationError` unless `allow_failure` is true,

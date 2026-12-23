@@ -2,8 +2,7 @@
 //!  Request value builders for the pure split lifted path claims cases.
 //! Why:
 //!  Captured requests store plain JSON,
-//!  and the pure cases rebuild the shared placement and expected records
-//!  without a second parser.
+//!  and the pure cases rebuild the shared placement and expected records without a second parser.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

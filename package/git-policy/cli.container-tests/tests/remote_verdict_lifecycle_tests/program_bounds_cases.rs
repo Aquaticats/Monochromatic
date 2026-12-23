@@ -1,4 +1,5 @@
-//! Container bounds, identity and image helper tests of the gate program.
+//! Container bounds,
+//! identity and image helper tests of the gate program.
 
 use std::path::PathBuf;
 

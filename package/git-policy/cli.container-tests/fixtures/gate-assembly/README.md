@@ -11,8 +11,7 @@ owner review and the live container exercise.
 
 The captured source revision is `4983ae4e1cd1b695c5c2e947b24bc057c12e966e`.
 
-The corpus freezes the top-level behavior of
-`package/git-policy/cli/bin/test-native-container.ts`
+The corpus freezes the top-level behavior of `package/git-policy/cli/bin/test-native-container.ts`
 and the modules it imports for one gate run:
 
 - startup option parsing for the gate limits and the test filter,
@@ -75,20 +74,15 @@ The capture normalized only these fields:
   and the derived base build context as `<base-context>`;
 - the evidence directory path is recorded as `<evidence>`,
   and its random run id as `<run-id>`;
-- a JSON parser detail in the podman security report refusal
-  is recorded as `<json-error>`;
+- a JSON parser detail in the podman security report refusal is recorded as `<json-error>`;
 - `CONTAINER_LIMIT_DISK_WEIGHT` is `off` during the capture,
   so the container bounds carry no host control-group probe;
-- concurrent dependency stand-in `cargo metadata` calls
-  are ordered by manifest path;
-- concurrent suite and Clippy container run and removal calls
-  are ordered suite before Clippy;
-- concurrent container start and ID lines
-  are ordered start lines then ID lines,
+- concurrent dependency stand-in `cargo metadata` calls are ordered by manifest path;
+- concurrent suite and Clippy container run and removal calls are ordered suite before Clippy;
+- concurrent container start and ID lines are ordered start lines then ID lines,
   suite before Clippy.
 
-Two complete capture runs into separate output folders produced
-byte-identical `cases.json` files.
+Two complete capture runs into separate output folders produced byte-identical `cases.json` files.
 The TypeScript capture driver and stand-in programs were kept in scratch
 and are not committed.
 
@@ -103,8 +97,7 @@ and are not committed.
 - `accepted-overrides-filter`:
   `--memory 3g`,
   `--cpus 2`,
-  `--pids-limit 100` and
-  `--test-filter alpha::test`,
+  `--pids-limit 100` and `--test-filter alpha::test`,
   with an existing base and a replaced image podman refused to remove.
 - `rejected-unknown-option`:
   an option outside the gate grammar is refused before any command runs.
@@ -158,8 +151,7 @@ The corpus covers the behavior of the imported modules whose tests are:
 
 ## Named comparisons
 
-- TypeScript `bin/test-native-container.ts` against the live wrapper layers
-  over `cases.json`,
+- TypeScript `bin/test-native-container.ts` against the live wrapper layers over `cases.json`,
   with native inert stand-in children on `PATH` and a disposable minimal repository.
 - Captured stdout lines,
   caught error name and message,
@@ -167,8 +159,7 @@ The corpus covers the behavior of the imported modules whose tests are:
   external command arrays,
   generated Containerfile text,
   evidence file bytes and leftover context listing are compared exactly.
-- The digest control hashes every captured TypeScript source and
-  every committed fixture file listed in `index.json`.
+- The digest control hashes every captured TypeScript source and every committed fixture file listed in `index.json`.
 
 ## Limitations
 
@@ -182,7 +173,6 @@ The corpus covers the behavior of the imported modules whose tests are:
   they do not compile any crate or run any container.
 - Timing is not compared beyond the fixed deadline and stop grace values
   and the deterministic refusal sentences.
-- The capture does not freeze the complete live catalog of every imported
-  parser or scanner,
+- The capture does not freeze the complete live catalog of every imported parser or scanner,
   which belongs to the modules' own corpora.
 - Live build selection and the complete container exercise remain with the owner.

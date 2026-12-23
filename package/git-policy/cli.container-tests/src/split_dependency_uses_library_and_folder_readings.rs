@@ -1,14 +1,11 @@
 //! What:
 //!  The manifest path of one lifted library and a tree-relative path name.
 //! Why:
-//!  Round thirteen and the library manifest uses reading both ask where a
-//!  library's manifest stands,
-//!  and a line about the tree names an absolute path from the root with
-//!  forward slashes.
+//!  Round thirteen and the library manifest uses reading both ask where a library's manifest stands,
+//!  and a line about the tree names an absolute path from the root with forward slashes.
 //!  The existing crate-split readers already own both calculations,
 //!  so this module only exposes them under the assigned contract names.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-library-and-folder-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-library-and-folder-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,8 +45,7 @@ use crate::split_syntax_in_code_lines::name_in_tree;
 ///  and `PathBuf` is an owned path that outlives the call.
 /// Why:
 ///  Both helpers take borrowed inputs,
-///  and the manifest path is returned owned because a caller keeps it past
-///  the borrowed root.
+///  and the manifest path is returned owned because a caller keeps it past the borrowed root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,8 +61,7 @@ use std::path::{
 /// What:
 ///  joins the repository root with `package/<library>/core-rust/Cargo.toml`.
 /// Why:
-///  A library manifest is the package declaration the split reads for one
-///  lifted library,
+///  A library manifest is the package declaration the split reads for one lifted library,
 ///  and every path of it starts at the repository root.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,8 +83,7 @@ pub fn library_manifest_of(
 /// What:
 ///  returns `path` relative to `root` with forward slashes.
 /// Why:
-///  Refusal sentences and manifest use records name files from the
-///  repository's top level,
+///  Refusal sentences and manifest use records name files from the repository's top level,
 ///  never by their disposable absolute root.
 ///
 /// In TS you'd write (pseudocode):

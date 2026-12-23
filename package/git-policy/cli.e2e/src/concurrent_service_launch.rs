@@ -1,5 +1,6 @@
 //! What:
-//!  Argument, environment and process construction for one launched scenario service.
+//!  Argument,
+//!  environment and process construction for one launched scenario service.
 //! Why:
 //!  The TypeScript fixture starts the wrapper in service mode with six option pairs,
 //!  captures its standard error and arms a fault variable;
@@ -13,7 +14,8 @@
 
 /// Import the scenario service configuration and constants.
 /// What:
-///     `ScenarioServiceConfig` holds the wrapper, Git path and complete environment,
+///     `ScenarioServiceConfig` holds the wrapper,
+/// Git path and complete environment,
 ///     and `SERVICE_MODE_WORDS` and `FAULT_VARIABLE` name the shipped service mode and fault switch.
 /// Why:
 ///     One spawn builds its arguments and environment from those values.
@@ -59,7 +61,9 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 /// What:
 ///     `MemberRead` reads a process record and `PinnedMember` holds a pidfd for one proven process.
 /// Why:
-///     A pin taken at the start lets later stall, resume, term and kill calls reach this child and never a reused process number.
+///     A pin taken at the start lets later stall,
+/// resume,
+/// term and kill calls reach this child and never a reused process number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,7 +110,8 @@ use std::process::{
 /// What:
 ///     `Path` borrows a path (siblings `PathBuf` owns and `String` is UTF-8 text).
 /// Why:
-///     The argument builder borrows journal, Git and socket paths.
+///     The argument builder borrows journal,
+/// Git and socket paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,7 +227,8 @@ fn pin_started_process(pid: u32) -> Pinned {
 }
 
 /// What:
-///  One launched service process with its capture, pin and owning await handle.
+///  One launched service process with its capture,
+///  pin and owning await handle.
 /// Why:
 ///  The service record and its background exit task need these values together.
 ///
@@ -244,7 +250,10 @@ pub(crate) struct StartedService {
 /// What:
 ///  Start one service process with the shared supervisor and capture its standard error.
 /// Why:
-///  Each bind, restart and recovery starts a fresh process with the socket, journal, instance and fault of the scenario.
+///  Each bind,
+///  restart and recovery starts a fresh process with the socket,
+///  journal,
+///  instance and fault of the scenario.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

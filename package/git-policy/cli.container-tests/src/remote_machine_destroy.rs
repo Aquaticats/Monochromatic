@@ -29,7 +29,8 @@ const MACHINES_STILL_STANDING_STATUS: i32 = 1;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MachineDestroyOutcome {
     /// What:
-    ///  `Destroyed` means the machine was listed, its destroy step ran and the listing after it no longer names it.
+    ///  `Destroyed` means the machine was listed,
+    ///  its destroy step ran and the listing after it no longer names it.
     /// Why:
     ///  The call may stop billing and keep its own verdict.
     ///
@@ -41,7 +42,8 @@ pub enum MachineDestroyOutcome {
     /// What:
     ///  `AlreadyGone` means the listing before the destroy named no machine of the call's name.
     /// Why:
-    ///  A spot machine the provider took back costs nothing, so it counts as destroyed.
+    ///  A spot machine the provider took back costs nothing,
+    ///  so it counts as destroyed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -71,7 +73,8 @@ pub enum MachineDestroyOutcome {
     },
 }
 
-/// Read the round's listed names, or a sentence saying the listing could not be read.
+/// Read the round's listed names,
+/// or a sentence saying the listing could not be read.
 fn names_of_the_round_or_reason<R: RemoteMachineProgramRunner>(
     runner: &mut R,
     prefix: &str,

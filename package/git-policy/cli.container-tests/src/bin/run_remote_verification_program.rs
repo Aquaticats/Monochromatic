@@ -1,6 +1,5 @@
 //! The rented gate program entry point:
-//! parses the command line with clap and runs the whole
-//! gate program through the production program operations.
+//! parses the command line with clap and runs the whole gate program through the production program operations.
 
 use std::env;
 use std::path::Path;

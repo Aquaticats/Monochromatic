@@ -1,5 +1,5 @@
-//! The terminal and clock a rented gate call writes to, injected so tests
-//! record exact output and step lengths without touching process state.
+//! The terminal and clock a rented gate call writes to,
+//! injected so tests record exact output and step lengths without touching process state.
 
 use std::time::{
     SystemTime,

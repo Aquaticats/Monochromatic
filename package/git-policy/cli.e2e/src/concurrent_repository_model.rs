@@ -30,8 +30,8 @@ use std::future::Future;
 ///     `PathBuf` owns a filesystem path and is the owned sibling of `Path`;
 ///     `Pin` fixes a heap value in memory for polling.
 /// Why:
-///     Repository paths must outlive creation, and `Box<dyn Future>` is sent
-///     through the service-binding trait as one pinned value.
+///     Repository paths must outlive creation,
+/// and `Box<dyn Future>` is sent through the service-binding trait as one pinned value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,8 +74,7 @@ pub fn path_text(path: &Path) -> String {
 ///     `BTreeMap` is a sorted map keyed by strings and is a sibling of `HashMap`
 ///     and `Vec`.
 /// Why:
-///     The repository carries complete environments with stable order and
-///     exact key/value text.
+///     The repository carries complete environments with stable order and exact key/value text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +86,7 @@ use std::collections::BTreeMap;
 /// What:
 ///     `HookEvent` is the suite's closed set of four Git hook event names.
 /// Why:
-///     Options install config hooks from the same typed event words the
-///     hook program module owns.
+///     Options install config hooks from the same typed event words the hook program module owns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +201,9 @@ impl RepositoryHooks {
 /// What:
 ///  The extra hook behavior value accepted by repository options.
 /// Why:
-///  A closed enum keeps the only supported mode, `lint-staged`, explicit in the
-///  environment and config setup.
+///  A closed enum keeps the only supported mode,
+///  `lint-staged`,
+///  explicit in the environment and config setup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

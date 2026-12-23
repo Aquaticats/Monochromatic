@@ -1,6 +1,9 @@
 //! What:
 //!  The tree and planning facts one repair placement reading stands on:
-//!  the crate's sources, the planning rows, the decided rows, the group record
+//!  the crate's sources,
+//!  the planning rows,
+//!  the decided rows,
+//!  the group record
 //!  and the program crate's name and source root.
 //! Why:
 //!  The repair library's test files and the files named by a placing both need
@@ -103,7 +106,8 @@ fn folder_of(path_under_source: &str) -> String {
 }
 
 /// What:
-///  Read the program crate's sources, once.
+///  Read the program crate's sources,
+///  once.
 /// Why:
 ///  The placement tree and every file's declared-by list share one walk.
 ///
@@ -146,9 +150,11 @@ pub fn read_repair_crate_sources(root: &Path) -> Result<RepairCrateSources, Repa
 }
 
 /// What:
-///  The facts one repair placement reading needs, read from one repository root.
+///  The facts one repair placement reading needs,
+///  read from one repository root.
 /// Why:
-///  Files and placings share the same walk, rows and one placement rule.
+///  Files and placings share the same walk,
+///  rows and one placement rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,7 +186,8 @@ pub struct RepairPlacement {
 
 impl RepairPlacement {
     /// What:
-    ///  One file's placement row, when the rules place it as a row.
+    ///  One file's placement row,
+    ///  when the rules place it as a row.
     /// Why:
     ///  Both the test file filter and the named-file placing ask one rule.
     ///

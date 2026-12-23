@@ -3,8 +3,7 @@
 //! Why:
 //!  Every sibling port and the eventual runner read one set of records,
 //!  one set of runtime constants and one refusal class,
-//!  with camelCase TypeScript wire names on serde fields and snake_case Rust
-//!  names in code.
+//!  with camelCase TypeScript wire names on serde fields and snake_case Rust names in code.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-types.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -52,7 +51,10 @@ pub use crate::source_move_model_report_records::Widened;
 pub use crate::source_move_model_report_records::WidenedField;
 pub use crate::source_move_model_report_records::WideningSummary;
 
-/// Re-export the plan, option, block, path and undo records.
+/// Re-export the plan,
+/// option,
+/// block,
+/// path and undo records.
 pub use crate::source_move_model_records::AllowListPlan;
 pub use crate::source_move_model_records::CarriedFolder;
 pub use crate::source_move_model_records::MadeLink;

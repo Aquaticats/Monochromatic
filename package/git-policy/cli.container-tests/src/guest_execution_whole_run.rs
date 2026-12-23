@@ -3,8 +3,7 @@
 //!  prepare,
 //!  work and destroy order every guest driver's whole run performs.
 //! Why:
-//!  The TypeScript module `mvm-guest-whole-run.ts` destroys a guest even when
-//!  an arm refused,
+//!  The TypeScript module `mvm-guest-whole-run.ts` destroys a guest even when an arm refused,
 //!  keeps it for inspection when asked,
 //!  and reports the first refusal after destruction.
 //!  The steps and reporter are injected so every branch is testable.
@@ -33,9 +32,9 @@ use crate::guest_script_chosen_run::GuestChosen;
 use crate::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
-///  The four steps one whole run performs, in its order.
-///  Each method takes the run's chosen guest and answers a typed refusal on
-///  failure.
+///  The four steps one whole run performs,
+///  in its order.
+///  Each method takes the run's chosen guest and answers a typed refusal on failure.
 /// Why:
 ///  A driver names only its own steps while this module owns the lifecycle.
 ///
@@ -44,7 +43,8 @@ use crate::guest_script_refusal::GuestScriptRefusal;
 /// type GuestRunSteps = { create; prepare; work; destroy };
 /// ```
 pub trait GuestRunStepSet {
-    /// Make the guest, the only step whose refusal leaves nothing to destroy.
+    /// Make the guest,
+    /// the only step whose refusal leaves nothing to destroy.
     fn create(
         &mut self,
         chosen: &GuestChosen,
@@ -59,7 +59,8 @@ pub trait GuestRunStepSet {
         &mut self,
         chosen: &GuestChosen,
     ) -> Result<(), GuestScriptRefusal>;
-    /// Take the guest away, which runs even when the work refused.
+    /// Take the guest away,
+    /// which runs even when the work refused.
     fn destroy(
         &mut self,
         chosen: &GuestChosen,
@@ -67,10 +68,11 @@ pub trait GuestRunStepSet {
 }
 
 /// What:
-///  Where the whole run's lines about keeping, not creating and refused
-///  destruction go.
+///  Where the whole run's lines about keeping,
+///  not creating and refused destruction go.
 /// Why:
-///  A production run prints those lines; a test records them exactly.
+///  A production run prints those lines;
+///  a test records them exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +85,8 @@ pub trait GuestRunReporter {
         label: &str,
         chosen: &GuestChosen,
     );
-    /// Report that creation refused, so no guest was destroyed.
+    /// Report that creation refused,
+    /// so no guest was destroyed.
     fn no_guest_destroyed(
         &mut self,
         label: &str,
@@ -181,7 +184,8 @@ impl GuestRunReporter for TerminalGuestRunReporter {
     }
 }
 
-/// What one stretch of the run refused, kept for after the guest is gone.
+/// What one stretch of the run refused,
+/// kept for after the guest is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,7 +224,9 @@ where
     };
 }
 
-/// Create, prepare, work and destroy one throwaway guest.
+/// Create,
+/// prepare,
+/// work and destroy one throwaway guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

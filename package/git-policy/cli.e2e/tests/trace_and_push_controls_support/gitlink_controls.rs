@@ -12,8 +12,7 @@
 /// Import the captured input and expected reference readers.
 /// What:
 ///     `gitlink_raw_log`,
-/// `gitlink_parsed_expected` and `gitlink_trace_expected`
-///     return the committed TypeScript reference bytes.
+/// `gitlink_parsed_expected` and `gitlink_trace_expected` return the committed TypeScript reference bytes.
 /// Why:
 ///     The test parses the exact captured raw log and compares both outputs with TypeScript.
 ///

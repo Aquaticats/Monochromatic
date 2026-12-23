@@ -1,10 +1,8 @@
 # Reproducing the source move composition fixtures
 
-The capture ran from the repository root at source commit
-`879c2d54de180254dbb6ec76b9501a296f7b9bf3`.
+The capture ran from the repository root at source commit `879c2d54de180254dbb6ec76b9501a296f7b9bf3`.
 
-A Node 26 process imported the live TypeScript modules
-`native-source-folder-move.ts`,
+A Node 26 process imported the live TypeScript modules `native-source-folder-move.ts`,
 `native-source-folder-move-planning-the-move.ts` and `native-source-folder-move-making-the-move.ts`.
 It wrote each base fixture into two separate disposable folders under the run scratch directory.
 Each folder became a fresh local Git repository with an empty remote list,
