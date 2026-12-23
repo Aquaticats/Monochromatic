@@ -124,8 +124,10 @@ const EXECUTABLE_MODE_MASK: u32 = 0o111;
 /// What:
 /// Reads one file as a whole text with Starship's file precautions.
 /// `Result<String, Error>` is either the owned text or the reason it could not be read;
-/// its siblings are `Option<String>`, which loses the reason,
-/// and a plain `String`, which cannot say "could not be read".
+/// its siblings are `Option<String>`,
+/// which loses the reason,
+/// and a plain `String`,
+/// which cannot say "could not be read".
 /// Why:
 /// Terraform's workspace tells a missing environment file apart from any other read failure by the error kind.
 ///

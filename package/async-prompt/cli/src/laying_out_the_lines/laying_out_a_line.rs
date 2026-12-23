@@ -102,7 +102,9 @@ use crate::laying_out_the_lines::what_the_layout_takes_and_gives::SEGMENT_GAP;
 
 /// What:
 /// `CHARACTER_SEGMENT_NAME` is the configured name of the prompt character segment.
-/// `&str` is borrowed fixed text (sibling: `String`, owned and growable).
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned and growable).
 /// Why:
 /// Starship's character format ends with a space before typed text,
 /// so the layout keeps that one trailing space when this segment ends the prompt's last row.

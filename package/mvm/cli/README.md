@@ -2109,8 +2109,10 @@ and that process passes the same checks as one `ss` named:
 the active `mvm-libvirt-session.service` main PID,
 its unified cgroup in `/proc/<pid>/cgroup` matching the unit's `ControlGroup`,
 and the pinned socket's inode.
-Without `python3` on PATH, mvm refuses and says the peer query needed it;
-install `python3`, or run from the account's normal user session where `ss --processes` names the owner.
+Without `python3` on PATH,
+mvm refuses and says the peer query needed it;
+install `python3`,
+or run from the account's normal user session where `ss --processes` names the owner.
 An active unit with `MainPID=0` may still hold guests after its daemon exited.
 It cannot vouch for a new listener.
 

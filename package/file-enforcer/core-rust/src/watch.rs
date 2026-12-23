@@ -81,8 +81,10 @@ use std::sync::atomic::Ordering;
 /// Imports `Arc`,
 /// `Mutex` from `std::sync`.
 /// What:
-///     `Arc` is a shared reference-counted pointer (TS: an object several closures keep alive);
-///     `Mutex` is a lock around a value (TS has no equivalent: threads share memory).
+///     `Arc` is a shared reference-counted pointer (TS:
+/// an object several closures keep alive);
+///     `Mutex` is a lock around a value (TS has no equivalent:
+/// threads share memory).
 /// Why:
 ///     The watch's cache lives in one shared handle that a client request clones to validate the same facts.
 ///
@@ -259,7 +261,8 @@ fn prune_pending_in_forgotten(
 ///  Registers one watch connection's cache in the server state and removes it when the watch ends.
 /// Why:
 ///  Client requests share the cache only while a watch is attached;
-///  when the last watch leaves, the server keeps no cached copies for later requests.
+///  when the last watch leaves,
+///  the server keeps no cached copies for later requests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

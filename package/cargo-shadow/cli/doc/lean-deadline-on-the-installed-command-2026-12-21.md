@@ -87,7 +87,8 @@ The pass ending at 11:14:27 listed 45,771 profile directories in 48 seconds.
 Its older compiler sweep read all 45,771.
 The access time pass reported 11,466 units removed (8.59 GiB).
 The report listed 76 checkout targets outside that profile count and kept unreadable units.
-Systemd measured one hour, 27 minutes and 25 milliseconds for the whole invocation.
+Systemd measured one hour,
+27 minutes and 25 milliseconds for the whole invocation.
 The one-minute bound applies to the separate dry run.
 The next scheduled process started at 11:15:27 and used the installed `0.1.5-alpha.60`.
 Codex [reported the results][scheduled] without restarting the service.

@@ -54,9 +54,11 @@ pub const CAMPAIGN_CLAIM_PREFIX: &str = "campaign.owner";
 /// ```
 #[derive(Debug)]
 pub struct CampaignLock {
-    /// The claim handle, present until release.
+    /// The claim handle,
+    /// present until release.
     claim: Option<OwnerClaim>,
-    /// Open directory descriptor carrying the legacy kernel lock, when one was taken.
+    /// Open directory descriptor carrying the legacy kernel lock,
+    /// when one was taken.
     legacy_lock: Option<File>,
     /// Whether release already ran.
     released: bool,

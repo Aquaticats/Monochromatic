@@ -126,8 +126,10 @@ the test that loads `before-enter` beside the PowerShell hook is ignored until `
 
 The owner answered on 2026-12-21
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-sections "How the owner tries async-prompt, and the two libraries it builds on"
-and "Where async-prompt keeps its files on Windows, and what a slow segment shows"):
+sections "How the owner tries async-prompt,
+and the two libraries it builds on"
+and "Where async-prompt keeps its files on Windows,
+and what a slow segment shows"):
 an alpha release installed as `before-enter` is,
 `windows` for the job object,
 `alacritty_terminal` for the screen tests,
@@ -141,7 +143,8 @@ the adoption records of `alacritty_terminal` and `windows` (`package/async-promp
 the release wiring,
 the Windows folders for configuration and state,
 the worker's job object on Windows
-(the crate builds for Windows; a guest test ended a child and a grandchild both ways),
+(the crate builds for Windows;
+a guest test ended a child and a grandchild both ways),
 screen tests on `alacritty_terminal` for bash,
 zsh,
 fish and PowerShell on Linux that wait for the whole frame they assert,
@@ -157,7 +160,9 @@ The shell names read `ba`,
 `fi` and `pw`,
 and the clock and durations have no `at ` or `took `
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section "What the prompt says for each shell, the clock and durations, and how the masked account reads").
+section "What the prompt says for each shell,
+the clock and durations,
+and how the masked account reads").
 `release.wait` refuses a run that is not a release run.
 `before-enter` templates gained `${len:name}` (commit `1cca181e23f`).
 
@@ -167,12 +172,14 @@ with every fix above and the `b*(xN)m` mask;
 in a real interactive bash with a throwaway home its account showed as `b*(x21)m` for a 23-character address.
 `before-enter` `0.1.0-alpha.11` is installed with `${len:name}`.
 A publish run refuses a commit whose crate changed after the version bump
-(`package/crate-release/cli/README.md`, the paragraph on paths the release depends on),
+(`package/crate-release/cli/README.md`,
+the paragraph on paths the release depends on),
 so async-prompt merges wait until a publish run has checked out its commit.
 
 The masked account reads `b*(xN)m` through the template token `${len:name}`,
 in async-prompt and `before-enter` alike
-(owner answers, section "How the configuration writes the count in the masked account";
+(owner answers,
+section "How the configuration writes the count in the masked account";
 research in `doc/planning/a-regex-replacement-that-writes-a-match-length-for-the-account-mask.md`).
 The Windows worker and the PowerShell hook on Windows are merged
 (8 screen tests through a pseudo console passed in a Windows guest):
@@ -212,7 +219,8 @@ Keep system services running.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
-- No routine check runs the package's tests on Windows; only its lint compiles them there.
+- No routine check runs the package's tests on Windows;
+  only its lint compiles them there.
   Run them natively in an `mvm` Windows guest before relying on a Windows change:
   [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;

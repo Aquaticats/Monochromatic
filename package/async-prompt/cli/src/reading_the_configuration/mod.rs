@@ -13,7 +13,9 @@
 //! - `configuration_mistakes.rs`:
 //!   what is wrong and in which file and segment.
 //! - `filling_matched_text_into_a_rewrite.rs`:
-//!   the `$1`, `${name}`, `${len:name}` and `$$` of a rewrite's `with` text.
+//!   the `$1`,
+//!   `${name}`,
+//!   `${len:name}` and `$$` of a rewrite's `with` text.
 //! - `configuration_as_written.rs`:
 //!   the shape of a configuration file before anything is merged.
 //! - `merging_configuration_files.rs`:

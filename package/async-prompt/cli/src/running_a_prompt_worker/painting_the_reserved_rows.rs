@@ -759,8 +759,11 @@ impl ReservedRowsPainter {
     }
 
     /// What:
-    /// Keeps `probe_file`, a handle on the prompt's liveness pipe, for the waits before painting.
-    /// `probe_file` is moved in, so the painter closes it when the painter is dropped.
+    /// Keeps `probe_file`,
+    /// a handle on the prompt's liveness pipe,
+    /// for the waits before painting.
+    /// `probe_file` is moved in,
+    /// so the painter closes it when the painter is dropped.
     /// Why:
     /// A wait for a prompt that already ended must give up instead of painting over what followed.
     ///
@@ -928,7 +931,8 @@ impl ReservedRowsPainter {
     }
 
     /// What:
-    /// Waits until the shell's line editor is waiting on this prompt, or until the prompt ends.
+    /// Waits until the shell's line editor is waiting on this prompt,
+    /// or until the prompt ends.
     /// `results_folder` is borrowed;
     /// `bool` is true when painting may go on and false when the worker ended.
     /// Why:

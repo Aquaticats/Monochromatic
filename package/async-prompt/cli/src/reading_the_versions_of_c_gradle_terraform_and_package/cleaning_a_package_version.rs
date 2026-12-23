@@ -54,7 +54,8 @@ pub fn clean_a_package_version(version: &str) -> String {
 /// What:
 /// Builds the text Starship's default package version format shows for a raw version.
 /// Why:
-/// The default `version_format` is `v${raw}`, so every manifest getter answers with one leading `v`.
+/// The default `version_format` is `v${raw}`,
+/// so every manifest getter answers with one leading `v`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

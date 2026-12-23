@@ -63,14 +63,16 @@ const WATCH_BUFFER_BYTES: usize = 512;
 struct WatchState {
     /// Channel set to true on the first change.
     changed: watch::Sender<bool>,
-    /// True after close; the reader thread then stops.
+    /// True after close;
+    /// the reader thread then stops.
     closed: AtomicBool,
 }
 
 /// What:
 ///  `DirectoryWatch` reports the first change in one directory and can be closed.
 /// Why:
-///  The watch is established before the caller looks, so a change between the look and the wait is not lost.
+///  The watch is established before the caller looks,
+///  so a change between the look and the wait is not lost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

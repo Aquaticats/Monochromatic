@@ -608,7 +608,8 @@ No request has shown that `auto` accepts the field.
 Codex sent a one-word prompt through Pi with low thinking on Qwen Token Plan Individual for issue 6966.
 `deepseek-v4.1-flash-1214` and `qwen4-max` answered `ok`.
 The `auto` router returned HTTP 400 with `invalid_parameter_error` and
-"auto does not support parameter(s): thinking_budget".
+"auto does not support parameter(s):
+thinking_budget".
 The same request answered `ok` after the mapping change in `0b5b85853b2` and `f3f273f267e`.
 The mapping omits the unsupported field when neither a catalog entry nor an eligible older sibling supplies it.
 Known entries and inherited capabilities retain their settings.

@@ -17,12 +17,19 @@
 /// What:
 /// One colour a Starship style string can name.
 /// The named variants are the eight ordinary and eight bright ANSI colours,
-/// `Fixed(u8)` is the 256-colour palette (siblings: the named colours and `Rgb`),
-/// and `Rgb(u8, u8, u8)` is one 24-bit colour (siblings: `Fixed(u8)` and named colours).
-/// `u8` holds one channel value 0 to 255 (siblings: `u16`, `u32`).
+/// `Fixed(u8)` is the 256-colour palette (siblings:
+/// the named colours and `Rgb`),
+/// and `Rgb(u8, u8, u8)` is one 24-bit colour (siblings:
+/// `Fixed(u8)` and named colours).
+/// `u8` holds one channel value 0 to 255 (siblings:
+/// `u16`,
+/// `u32`).
 /// Why:
-/// Starship defaults use named colours, 256-colour numbers (`149`, `208`, `105`)
-/// and one hex colour (`#0093A7`), all of which become one SGR parameter sequence.
+/// Starship defaults use named colours,
+/// 256-colour numbers (`149`,
+/// `208`,
+/// `105`) and one hex colour (`#0093A7`),
+/// all of which become one SGR parameter sequence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,7 +51,8 @@ enum Color {
     Yellow,
     /// ANSI blue (foreground 34).
     Blue,
-    /// ANSI purple/magenta (foreground 35), which Starship calls `purple`.
+    /// ANSI purple/magenta (foreground 35),
+    /// which Starship calls `purple`.
     Purple,
     /// ANSI cyan (foreground 36).
     Cyan,
@@ -70,8 +78,10 @@ enum Color {
 
 /// What:
 /// The attributes and colours of one styled run of prompt text.
-/// `bool` fields are plain flags (siblings: `Option<()>` or bitsets would add no value);
-/// `Option<Color>` is either a colour or none, because no colour means the terminal default.
+/// `bool` fields are plain flags (siblings:
+/// `Option<()>` or bitsets would add no value);
+/// `Option<Color>` is either a colour or none,
+/// because no colour means the terminal default.
 /// Why:
 /// One parsed style is applied to each segment's visible text,
 /// and a dimmed old value reuses the same style with `dimmed` set.
@@ -87,9 +97,11 @@ enum Color {
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TextStyle {
-    /// The foreground colour, or the terminal's default when absent.
+    /// The foreground colour,
+    /// or the terminal's default when absent.
     foreground: Option<Color>,
-    /// The background colour, or the terminal's default when absent.
+    /// The background colour,
+    /// or the terminal's default when absent.
     background: Option<Color>,
     /// Whether the text is bold (SGR 1).
     bold: bool,
@@ -99,7 +111,9 @@ pub struct TextStyle {
 
 /// What:
 /// Parses one colour word or number from a Starship style string.
-/// `&str` is the borrowed token (sibling: `String`, owned);
+/// `&str` is the borrowed token (sibling:
+/// `String`,
+/// owned);
 /// `Option<Color>` is the parsed colour or nothing for an unknown token.
 /// Why:
 /// Every colour in the Starship default style strings goes through this one place.
@@ -194,9 +208,11 @@ fn parse_color(token: &str) -> Option<Color> {
 
 /// What:
 /// Parses one Starship style string into a `TextStyle`.
-/// `&str` is borrowed style text; `TextStyle` is the owned value with optional colour values.
+/// `&str` is borrowed style text;
+/// `TextStyle` is the owned value with optional colour values.
 /// Why:
-/// Every segment look names its Starship style string once, and this function turns it into SGR attributes.
+/// Every segment look names its Starship style string once,
+/// and this function turns it into SGR attributes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -293,7 +309,11 @@ pub fn style_from_starship(text: &str) -> TextStyle {
 
 /// What:
 /// Returns a copy of a style with the dim attribute turned on.
-/// `TextStyle` is copied because it is a small Copy value (siblings: `&TextStyle`, borrowed, or `&mut TextStyle`, changed in place).
+/// `TextStyle` is copied because it is a small Copy value (siblings:
+/// `&TextStyle`,
+/// borrowed,
+/// or `&mut TextStyle`,
+/// changed in place).
 /// Why:
 /// An old slow-segment value keeps its own colour and boldness and only adds faintness.
 ///
@@ -323,7 +343,9 @@ pub fn with_dimmed(style: TextStyle) -> TextStyle {
 
 /// What:
 /// Appends one foreground colour's SGR parameter to `parameters`.
-/// `&mut String` is a mutable loan of the parameter list (sibling: `String`, moved in and returned).
+/// `&mut String` is a mutable loan of the parameter list (sibling:
+/// `String`,
+/// moved in and returned).
 /// `Option<Color>` is the colour or none.
 /// Why:
 /// The foreground colour is one part of the complete SGR sequence.
@@ -391,10 +413,15 @@ fn append_foreground(
 }
 
 /// What:
-/// Builds the bytes that turn one text style on, or nothing for an unstyled one.
-/// `TextStyle` is copied because it is a small Copy value (sibling: `&TextStyle`, borrowed).
+/// Builds the bytes that turn one text style on,
+/// or nothing for an unstyled one.
+/// `TextStyle` is copied because it is a small Copy value (sibling:
+/// `&TextStyle`,
+/// borrowed).
 /// `Option<String>` is the SGR sequence or nothing for plain text
-/// (sibling: `String`, whose empty value could not tell absent from an empty sequence).
+/// (sibling:
+/// `String`,
+/// whose empty value could not tell absent from an empty sequence).
 /// Why:
 /// `paint` wraps text with this on the left and a reset on the right.
 ///
@@ -542,11 +569,16 @@ fn sgr_prefix(style: TextStyle) -> Option<String> {
 }
 
 /// What:
-/// Returns `text` wrapped in the ANSI SGR bytes for `style`, adding the dim attribute when `dimmed` is true.
-/// `&str` is borrowed text (sibling: `String`, owned);
+/// Returns `text` wrapped in the ANSI SGR bytes for `style`,
+/// adding the dim attribute when `dimmed` is true.
+/// `&str` is borrowed text (sibling:
+/// `String`,
+/// owned);
 /// `TextStyle` is copied;
 /// `bool` is true for an old slow value;
-/// `String` is the owned painted text (sibling: `&str`, borrowed).
+/// `String` is the owned painted text (sibling:
+/// `&str`,
+/// borrowed).
 /// Why:
 /// Every styled segment and every dimmed last value goes through this one painting step.
 ///

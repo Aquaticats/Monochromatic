@@ -18,20 +18,30 @@
 //! - `a_segment_result_after_its_rewrites.rs`:
 //!   turns a finished Git status or Google Cloud value and a tool version into result text.
 //! - `reading_a_code_backed_tool_version.rs`:
-//!   reads the rust, python, c, java, gradle, terraform and package values through their code.
+//!   reads the rust,
+//!   python,
+//!   c,
+//!   java,
+//!   gradle,
+//!   terraform and package values through their code.
 //! - `writing_a_result_and_its_last_value.rs`:
 //!   writes one result into the prompt's folder and records it in the folder's state file.
 //! - `painting_the_reserved_rows.rs`:
 //!   paints the rows bash or PowerShell on Linux reserved from the rows `render` would draw now.
 //! - `keeping_this_worker_in_a_job_object.rs`:
 //!   creates the Windows job object that ends every process when its last handle closes,
-//!   assigns the worker to it before any child starts, and holds its handle.
+//!   assigns the worker to it before any child starts,
+//!   and holds its handle.
 //! - `a_worker_that_runs_a_prompts_slow_segments.rs`:
-//!   starts every slow segment at once, writes each result as it arrives,
+//!   starts every slow segment at once,
+//!   writes each result as it arrives,
 //!   ends the group on pipe closure and ends when every result is in.
 //! - `starting_the_worker_and_returning_at_once.rs`:
-//!   reads the configuration, creates the results folder, starts the worker
-//!   as a process-group leader through rustix, and prints the folder path.
+//!   reads the configuration,
+//!   creates the results folder,
+//!   starts the worker
+//!   as a process-group leader through rustix,
+//!   and prints the folder path.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

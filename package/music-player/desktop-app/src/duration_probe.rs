@@ -1,4 +1,5 @@
-//! Reads one file's length, sample rate and channel count from its container header,
+//! Reads one file's length,
+//! sample rate and channel count from its container header,
 //! without decoding any audio.
 //!
 //! What:

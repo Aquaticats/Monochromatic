@@ -228,7 +228,8 @@ enum Decision {
         /// Next generation to link exclusively.
         generation: u64,
     },
-    /// The listing went stale; look again.
+    /// The listing went stale;
+    /// look again.
     Again,
 }
 

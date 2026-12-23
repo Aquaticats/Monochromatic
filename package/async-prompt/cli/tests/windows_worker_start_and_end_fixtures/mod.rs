@@ -2,13 +2,16 @@
 //! What:
 //! Shared fixtures for the Windows worker tests:
 //! a disposable scratch folder with Windows configuration and temporary folders,
-//! a throwaway Git repository, a helper that holds the worker's standard-input pipe,
-//! a slow segment helper and its grandchild, and bounded process-liveness checks.
+//! a throwaway Git repository,
+//! a helper that holds the worker's standard-input pipe,
+//! a slow segment helper and its grandchild,
+//! and bounded process-liveness checks.
 //! Why:
 //! These tests must show the Windows worker's results on standard output,
 //! `render` reading the stored result,
 //! and every process of the worker ending after its standard input closes or its pipe holder is killed,
-//! without touching a real home, temporary folder or session bus.
+//! without touching a real home,
+//! temporary folder or session bus.
 
 /// Import the environment readers.
 /// What:
@@ -39,7 +42,8 @@ use std::ffi::OsString;
 /// What:
 /// `fs` creates the scratch folders and writes and reads fixture files and marker files.
 /// Why:
-/// Every test writes its configuration, repository files and helper markers under its own scratch folder.
+/// Every test writes its configuration,
+/// repository files and helper markers under its own scratch folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,7 +72,8 @@ use std::io::{
 /// `Path` is a borrowed file path;
 /// its sibling `PathBuf` owns its text and can grow.
 /// Why:
-/// Helpers borrow fixture folders and return owned paths for files, folders and process markers.
+/// Helpers borrow fixture folders and return owned paths for files,
+/// folders and process markers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,7 +92,8 @@ use std::path::{
 /// `Output` holds a finished command's status and streams;
 /// `Stdio` selects where a child's streams connect.
 /// Why:
-/// Tests start the real `async-prompt` binary, throwaway plain `git` and helper processes as children.
+/// Tests start the real `async-prompt` binary,
+/// throwaway plain `git` and helper processes as children.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,7 +168,8 @@ use windows::Win32::System::Threading::{
 /// What:
 /// The helper test name the parent spawns for the process that holds the worker's pipe.
 /// Why:
-/// The spawned binary runs only this helper test, which dispatches on its role variable.
+/// The spawned binary runs only this helper test,
+/// which dispatches on its role variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,7 +180,8 @@ pub const PIPE_HOLDER_HELPER_TEST_NAME: &str = "windows_worker_helper_pipe_holde
 /// What:
 /// The helper test name the parent configures as its slow segment.
 /// Why:
-/// The spawned binary runs only this helper test, which dispatches on its slow-role variable.
+/// The spawned binary runs only this helper test,
+/// which dispatches on its slow-role variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,7 +312,8 @@ pub const HOLDER_BINARY_VARIABLE: &str = "ASYNC_PROMPT_WINDOWS_WORKER_TEST_HOLDE
 const STILL_ACTIVE_EXIT_CODE: u32 = 259;
 
 /// What:
-/// The longest a test waits for a marker, exit or process ending.
+/// The longest a test waits for a marker,
+/// exit or process ending.
 /// Why:
 /// A bug must fail within a bounded time rather than hang the run.
 ///
@@ -362,7 +371,8 @@ const INITIAL_FILE_CONTENT: &str = "initial\n";
 /// What:
 /// The author email every fixture repository uses.
 /// Why:
-/// A throwaway commit needs an identity; this address is made up for tests.
+/// A throwaway commit needs an identity;
+/// this address is made up for tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -373,7 +383,8 @@ const TEST_AUTHOR_EMAIL: &str = "windows-worker-test@example.com";
 /// What:
 /// The author name every fixture repository uses.
 /// Why:
-/// A throwaway commit needs a name; this one is made up for tests.
+/// A throwaway commit needs a name;
+/// this one is made up for tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -382,7 +393,9 @@ const TEST_AUTHOR_EMAIL: &str = "windows-worker-test@example.com";
 const TEST_AUTHOR_NAME: &str = "Windows Worker Test";
 
 /// What:
-/// One disposable fixture folder with its own home, temporary, configuration and state folders.
+/// One disposable fixture folder with its own home,
+/// temporary,
+/// configuration and state folders.
 /// Why:
 /// No test touches a real account's folders,
 /// and every child gets one complete environment map with no session bus.
@@ -397,7 +410,8 @@ const TEST_AUTHOR_NAME: &str = "Windows Worker Test";
 pub struct WindowsWorkerScratch {
     /// What:
     /// The root folder of all this fixture's files.
-    /// `PathBuf` owns the path; `&Path` could not be stored in the struct.
+    /// `PathBuf` owns the path;
+    /// `&Path` could not be stored in the struct.
     /// Why:
     /// Every fixture folder and file is built under this root.
     path: PathBuf,
@@ -424,7 +438,9 @@ pub struct WindowsWorkerScratch {
     /// What:
     /// The complete environment handed to the worker binary and fixture Git runs.
     /// Why:
-    /// Every child gets its own home, temporary, configuration and state folders and no session bus.
+    /// Every child gets its own home,
+    /// temporary,
+    /// configuration and state folders and no session bus.
     environment: std::collections::BTreeMap<OsString, OsString>,
 }
 
@@ -621,7 +637,8 @@ impl WindowsWorkerScratch {
 
     /// What:
     /// Gives the folder under `LOCALAPPDATA` where Windows keeps the worker's state files.
-    /// `PathBuf` owns the joined path; its sibling `&Path` would borrow from this fixture.
+    /// `PathBuf` owns the joined path;
+    /// its sibling `&Path` would borrow from this fixture.
     /// Why:
     /// Tests check the stored last value after the worker ended.
     ///
@@ -639,7 +656,8 @@ impl WindowsWorkerScratch {
     /// What:
     /// Gives the environment map handed to every fixture child.
     /// Why:
-    /// The worker and `render` run with exactly these variables, with fixture folders and no session bus.
+    /// The worker and `render` run with exactly these variables,
+    /// with fixture folders and no session bus.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -669,9 +687,11 @@ impl WindowsWorkerScratch {
     }
 
     /// What:
-    /// Writes a file below the fixture, making its parent folders first.
+    /// Writes a file below the fixture,
+    /// making its parent folders first.
     /// Why:
-    /// Tests place marker files, configuration files and repository files at known paths.
+    /// Tests place marker files,
+    /// configuration files and repository files at known paths.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -836,7 +856,8 @@ impl Drop for WindowsWorkerScratch {
     /// What:
     /// Removes the fixture folder and everything inside it when the test ends.
     /// Why:
-    /// A failed assertion still drops the fixture, leaving nothing under the build directory.
+    /// A failed assertion still drops the fixture,
+    /// leaving nothing under the build directory.
     fn drop(&mut self) {
         // `let _ = ...` discards a cleanup failure so it cannot hide the test's own failure.
         let _ = fs::remove_dir_all(&self.path);
@@ -848,7 +869,8 @@ impl Drop for WindowsWorkerScratch {
 /// `String` owns the escaped text;
 /// its sibling `&str` could not hold the backslashes added by escaping.
 /// Why:
-/// Windows paths hold backslashes and possibly quotes, and the configuration is JSONC text.
+/// Windows paths hold backslashes and possibly quotes,
+/// and the configuration is JSONC text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -865,7 +887,8 @@ pub fn json_escape(text: &str) -> String {
 
 /// What:
 /// Checks whether a Windows process number still names a running process.
-/// `true` means the process has not ended; a missing process answers `false`.
+/// `true` means the process has not ended;
+/// a missing process answers `false`.
 /// Why:
 /// The tests check the worker and its slow descendants are alive before ending and gone afterward.
 ///
@@ -942,8 +965,11 @@ pub fn wait_until(
 }
 
 /// What:
-/// Reads a marker file's text, waiting until it has the expected number of lines.
-/// `usize` is the expected line count (siblings: `u32`, `usize` aliases);
+/// Reads a marker file's text,
+/// waiting until it has the expected number of lines.
+/// `usize` is the expected line count (siblings:
+/// `u32`,
+/// `usize` aliases);
 /// `String` owns the returned text.
 /// Why:
 /// The helper processes write their process numbers after starting their children,

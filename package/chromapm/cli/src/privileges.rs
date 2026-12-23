@@ -212,8 +212,10 @@ fn with_install_identity<T>(
 /// What:
 /// Check both results before returning to the next tool.
 /// Why:
-/// After an incomplete restoration, the account that would own new files is uncertain.
-/// Every following install, link and cleanup in this process relies on that identity.
+/// After an incomplete restoration,
+/// the account that would own new files is uncertain.
+/// Every following install,
+/// link and cleanup in this process relies on that identity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,7 +240,8 @@ fn check_restoration(
     return Err(failures.join(", "));
 }
 
-/// Restore group IDs while the installer can still do so, then restore user IDs.
+/// Restore group IDs while the installer can still do so,
+/// then restore user IDs.
 /// Attempt both changes even if the first one fails.
 #[cfg(target_os = "linux")]
 fn restore_caller(caller: SudoCaller) {
@@ -451,7 +454,8 @@ mod privileges_tests {
         assert_eq!(steps.into_inner(), ["enter", "refusal", "restore"]);
     }
 
-    /// Each refusal names the affected identity, and simultaneous failures keep both causes.
+    /// Each refusal names the affected identity,
+    /// and simultaneous failures keep both causes.
     #[cfg(target_os = "linux")]
     #[test]
     fn neither_identity_can_be_skipped_when_returning_to_the_caller() {
@@ -487,7 +491,8 @@ mod privileges_tests {
         assert_eq!(result, Err("first change refused".to_owned()));
     }
 
-    /// Even when a package manager reports failure, its caller gets the outcome after restoration.
+    /// Even when a package manager reports failure,
+    /// its caller gets the outcome after restoration.
     #[cfg(target_os = "linux")]
     #[test]
     fn restoring_the_caller_precedes_returning_the_package_managers_outcome() {

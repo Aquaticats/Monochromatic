@@ -24,7 +24,8 @@ use crate::campaign_files_sync::{
     sync_written_path_with_runner,
     system_sync_runner,
 };
-/// Import the claim record text, paths and decode result.
+/// Import the claim record text,
+/// paths and decode result.
 use crate::claim_identity_record::{
     ClaimPathInput,
     ClaimRecord,

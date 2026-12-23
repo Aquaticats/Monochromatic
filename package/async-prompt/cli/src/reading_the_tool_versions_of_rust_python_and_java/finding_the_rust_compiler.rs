@@ -1,10 +1,15 @@
 //! What:
 //! Finds the `rustc` program on the prompt's `PATH` and classifies it as
-//! a rustup proxy, an installed toolchain's compiler, or another compiler.
+//! a rustup proxy,
+//! an installed toolchain's compiler,
+//! or another compiler.
 //! Why:
 //! Starship chooses different ways to learn the version by what kind of
-//! `rustc` it finds: a proxy selects a toolchain, an installed compiler may
-//! answer from its manual page, and any other compiler is asked directly
+//! `rustc` it finds:
+//! a proxy selects a toolchain,
+//! an installed compiler may
+//! answer from its manual page,
+//! and any other compiler is asked directly
 //! (Starship 1.28.0 `src/modules/rust.rs:436-566`).
 //!
 //! In TS you'd write (pseudocode):
@@ -107,7 +112,8 @@ const RUSTC_PROGRAM_NAME: &str = "rustc";
 const RUSTUP_PROGRAM_NAME: &str = "rustup";
 
 /// The file-name stems a multicall rustup proxy can carry.
-/// `rustup-init` installs `rustc`, `rustup` and the other tools as hard links
+/// `rustup-init` installs `rustc`,
+/// `rustup` and the other tools as hard links
 /// to one multicall program (Starship 1.28.0 `src/modules/rust.rs:509-535`).
 const RUST_BINARY_STEMS: &[&str] = &["rustc", "rustup", "rustup-init"];
 
@@ -118,7 +124,9 @@ const MULTICALL_SIBLING_NAMES: &[&str] = &["cargo", "rustdoc"];
 const TOOLCHAINS_FOLDER_NAME: &str = "toolchains";
 
 /// The number of path parts a path inside `toolchains/` must have:
-/// the toolchain folder, `bin`, and the compiler file name.
+/// the toolchain folder,
+/// `bin`,
+/// and the compiler file name.
 const TOOLCHAIN_PATH_PART_COUNT: usize = 3;
 
 /// The index of the `bin` part in a path relative to the toolchains folder.
@@ -144,7 +152,8 @@ const TOOLCHAIN_PROGRAM_PART_INDEX: usize = 2;
 pub(crate) enum RustcSource {
     /// No `rustc` was found on the prompt's `PATH`.
     Missing,
-    /// `rustc` is a rustup proxy, with the manager path when one was found beside it.
+    /// `rustc` is a rustup proxy,
+    /// with the manager path when one was found beside it.
     RustupProxy(Option<PathBuf>),
     /// `rustc` is a compiler inside an installed rustup toolchain folder.
     Toolchain {
@@ -152,7 +161,8 @@ pub(crate) enum RustcSource {
         program: PathBuf,
         /// The toolchain folder under the rustup home.
         directory: PathBuf,
-        /// The toolchain folder's name, such as `stable-x86_64-unknown-linux-gnu`.
+        /// The toolchain folder's name,
+        /// such as `stable-x86_64-unknown-linux-gnu`.
         name: String,
     },
     /// `rustc` is some other compiler program.
@@ -319,7 +329,8 @@ fn same_file(
 /// Lists the `rustup` manager paths Starship checks for a proxy beside `rustc`.
 /// Why:
 /// A package-manager prefix can expose an unrelated `rustup` beside a real
-/// compiler, so the manager next to the wrapper is tried before `PATH`
+/// compiler,
+/// so the manager next to the wrapper is tried before `PATH`
 /// (Starship 1.28.0 `src/modules/rust.rs:481-499`).
 ///
 /// In TS you'd write (pseudocode):
@@ -404,7 +415,8 @@ fn rustup_candidates(
 /// What:
 /// Finds a rustup manager program beside a compiler or on `PATH`.
 /// Why:
-/// A rustup proxy sometimes has no manager of its own, and Starship then
+/// A rustup proxy sometimes has no manager of its own,
+/// and Starship then
 /// finds one to run `rustup default` and `rustup run`.
 ///
 /// In TS you'd write (pseudocode):
@@ -450,8 +462,10 @@ pub(crate) fn find_rustup(
 /// What:
 /// Says whether a compiler path is hard-linked into a rustup multicall program.
 /// Why:
-/// A `no-self-update` rustup installation hard-links `rustc`, `cargo` and `rustdoc`
-/// to one program without a separate `rustup` file, and Starship still detects it
+/// A `no-self-update` rustup installation hard-links `rustc`,
+/// `cargo` and `rustdoc`
+/// to one program without a separate `rustup` file,
+/// and Starship still detects it
 /// (Starship 1.28.0 `src/modules/rust.rs:509-535`).
 ///
 /// In TS you'd write (pseudocode):

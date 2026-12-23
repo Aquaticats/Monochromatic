@@ -4,7 +4,8 @@
 
 Codex checked the current implementations with independent Pi probes.
 The [assignment](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) reopened the issues.
-The owner chose separate guest commands, shared operations and a lightweight configuration reader.
+The owner chose separate guest commands,
+shared operations and a lightweight configuration reader.
 See the [decisions](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) for the exact scope.
 
 ## Sharing mvm operations
@@ -18,7 +19,9 @@ The eligibility rules of individual providers still differ.
 Pi compared the base rules in [mvm](../../package/mvm/cli/src/config.ts)
 and [vmsync](../../package/vmsync/cli/src/config.ts) on 19 inputs.
 They gave the same answers and text,
-including for a leading hyphen, an empty name, slashes and a NUL.
+including for a leading hyphen,
+an empty name,
+slashes and a NUL.
 The commands have different purposes.
 [The sync command](../../package/vmsync/cli/README.md) keeps incremental disk changes across boot sessions.
 [The guest manager](../../package/mvm/cli/README.md) runs disposable and persistent machines.
@@ -29,9 +32,12 @@ The CLI and MCP already transfer the same bytes.
 A pull through MCP includes the byte count in its reply.
 Keep that contract and return the data for both renderers from one operation.
 A libvirt clone reports a connection command.
-The cloud messages give different combinations of address, location, user and source.
+The cloud messages give different combinations of address,
+location,
+user and source.
 Unify the format and retain provider details and the correct connection command.
-Share the result forwarding, size probe and cloud-init logout text where they agree.
+Share the result forwarding,
+size probe and cloud-init logout text where they agree.
 A common command framework would also centralize orchestration,
 at the risk of obscuring provider differences such as which clone sizes can be requested.
 Codex ranks sharing the operations first,
@@ -50,7 +56,11 @@ Pi 1.10.0 resolves `--agent-dir` through `PI_CODING_AGENT_DIR`.
 The host implementation in `dist/config.js` reads it at each call and expands a leading tilde.
 [Thinking defaults](../../package/pi-plugin/thinking-default/src/global-settings.ts) use the host resolver.
 With distinct synthetic home and agent directories,
-advisor, model selection, guardrail, search, bash-poke and ask-user-question still chose the home-based directory.
+advisor,
+model selection,
+guardrail,
+search,
+bash-poke and ask-user-question still chose the home-based directory.
 Project settings live under the selected project.
 An explicit home in the library interface is also how consumers isolate fixtures.
 
@@ -103,7 +113,9 @@ At `d3e76711d0c` it passed using PowerShell.
 published `0.0.177`.
 Codex installed that package without checkout source,
 created a new Windows guest and ran its printed `Get-Date` command successfully.
-The branch scanner returned `0`, `1` and `2` for a clean input, a finding and a refusal.
+The branch scanner returned `0`,
+`1` and `2` for a clean input,
+a finding and a refusal.
 After destruction the guest folders,
 libvirt domains and QEMU processes were absent.
 These checks rented no cloud machine.
@@ -128,15 +140,23 @@ Codex checked the implementation and merged it in `1b3c2a1067f`.
 At `1b3c5cb01cd` the same text predicate serves the spawn package's public guard.
 Advisor keeps empty user lines like spawn.
 Bash-poke skips empty lines when it renders a result.
-The four packages passed their built unit suites, type checks and lint.
-The cases include malformed blocks, images, empty blocks, the newest assistant message and mixed user content.
+The four packages passed their built unit suites,
+type checks and lint.
+The cases include malformed blocks,
+images,
+empty blocks,
+the newest assistant message and mixed user content.
 The Bash-poke and spawn extension checks passed.
 The file-enforcer check reported zero drift.
 In `f237ac5ea79` the goal verifier began using the same entry predicate as replay.
-It checks the newest tagged record, including a malformed last one that must hide an older success.
-The built suite, extension discovery, Pi runtime checks and lint passed.
+It checks the newest tagged record,
+including a malformed last one that must hide an older success.
+The built suite,
+extension discovery,
+Pi runtime checks and lint passed.
 The verifier saw malformed payloads ignored during replay and a malformed latest completion rejected.
-The retired auto-mode code has no current model ordering, notification or context copy to migrate.
+The retired auto-mode code has no current model ordering,
+notification or context copy to migrate.
 This records the checks for [issue 624][pi] and cites no acceptance of the implementation.
 
 ## The Pi detector's event key at 2026-12-21T17:45:52-05:00
@@ -144,7 +164,8 @@ This records the checks for [issue 624][pi] and cites no acceptance of the imple
 The [decision to leave both writers off](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off)
 is independent of [issue 3584](https://github.com/Aquaticats/Monochromatic/issues/3584).
 Codex used the built writer on a disposable log.
-An identical block at the same sentence, pattern and event across two sessions left only the first session's row.
+An identical block at the same sentence,
+pattern and event across two sessions left only the first session's row.
 Changing the event from `turn_end` to `tool_call` added a row in the second session.
 The Claude Code writer shares this log and also omits session identity.
 The [owner's choice](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) now settles the key.
@@ -164,7 +185,9 @@ Concurrent independent writers lost one of two.
 After `3aab1b4eaf2` both cases passed.
 The separate built writer replay kept `turn_end` in each session and `tool_call` in the second.
 It ignored a duplicate after restart and retained working trim and append retry tests.
-The package passed types, lint, built unit tests and extension registration checks.
+The package passed types,
+lint,
+built unit tests and extension registration checks.
 The default factory still registers nothing.
 No ordinary recording was performed under the hold.
 The [owner's choice](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) concerns the count.

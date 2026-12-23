@@ -341,7 +341,8 @@ impl Drop for ResultsFolder {
     /// including while a panic unwinds the stack.
     /// Why:
     /// The design says the folder is removed when its owner ends,
-    /// and an unwinding panic, an early return and an ordinary end all drop this value.
+    /// and an unwinding panic,
+    /// an early return and an ordinary end all drop this value.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

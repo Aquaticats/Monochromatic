@@ -127,8 +127,10 @@ pub(crate) fn get_version_from_toolchain_dir(toolchain_directory: &Path) -> Opti
 /// What:
 /// Extracts the version text from a `rustc(1)` manual page's `.TH RUSTC` header.
 /// Why:
-/// Starship accepts only a version that starts with a digit, contains ` (`,
-/// and ends with `)`, so older placeholders and bare versions are rejected
+/// Starship accepts only a version that starts with a digit,
+/// contains ` (`,
+/// and ends with `)`,
+/// so older placeholders and bare versions are rejected
 /// (`src/modules/rust.rs:658-666`).
 ///
 /// In TS you'd write (pseudocode):

@@ -912,7 +912,8 @@ over the recommendation to release one of the fixes ahead of the rest.
 The option's text:
 "All fixes in one release,
 in the order the review gives.
-Pro: one round of release checks."
+Pro:
+one round of release checks."
 The text also named the wait it puts on the earlier fix.
 
 Asked whether user and host,
@@ -921,7 +922,9 @@ and the container or network namespace marker should be on by default,
 the owner chose "Turn on (Recommended)".
 The option's text:
 "Add them to the default lines.
-Pro: matches what you chose and what Starship shows.
-Con: the line gets longer over SSH,
+Pro:
+matches what you chose and what Starship shows.
+Con:
+the line gets longer over SSH,
 with jobs,
 or in a container."

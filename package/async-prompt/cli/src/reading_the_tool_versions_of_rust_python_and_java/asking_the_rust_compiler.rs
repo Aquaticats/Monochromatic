@@ -5,7 +5,9 @@
 //! Starship sets `RUSTUP_TOOLCHAIN` and `RUSTUP_AUTO_INSTALL=0` on every compiler query,
 //! reads `rustc -Vv` for an unmanaged compiler,
 //! and distinguishes an uninstalled rustup toolchain from a broken compiler
-//! (Starship 1.28.0 `src/modules/rust.rs:326-420`, `:541-566`, `:696-711`).
+//! (Starship 1.28.0 `src/modules/rust.rs:326-420`,
+//! `:541-566`,
+//! `:696-711`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -139,7 +141,9 @@ static NEXT_PROBE_NUMBER: AtomicU64 = AtomicU64::new(FIRST_PROBE_NUMBER);
 /// What:
 /// One of the four version outcomes Starship's Rust module distinguishes.
 /// Why:
-/// A standard version, a verbose release, an uninstalled toolchain name and
+/// A standard version,
+/// a verbose release,
+/// an uninstalled toolchain name and
 /// an unavailable version fill the format variables differently.
 ///
 /// In TS you'd write (pseudocode):
@@ -154,7 +158,8 @@ static NEXT_PROBE_NUMBER: AtomicU64 = AtomicU64::new(FIRST_PROBE_NUMBER);
 pub(crate) enum VersionDetection {
     /// Standard output from a compiler or its manual page.
     StandardVersion(
-        /// The compiler's version text, such as `rustc 1.103.0-nightly (...)`.
+        /// The compiler's version text,
+        /// such as `rustc 1.103.0-nightly (...)`.
         String,
     ),
     /// A verbose compiler report carrying release and host lines.
@@ -370,7 +375,8 @@ pub(crate) fn parse_toolchain_version_output(run: &CommandRun) -> VersionDetecti
 /// What:
 /// Runs a compiler or `rustup run` for an installed or selected toolchain.
 /// Why:
-/// When no manual page answered, Starship asks the toolchain's compiler,
+/// When no manual page answered,
+/// Starship asks the toolchain's compiler,
 /// or `rustup run` when no installed folder was found,
 /// with `RUSTUP_AUTO_INSTALL=0` so nothing is installed
 /// (`src/modules/rust.rs:541-566`).
@@ -500,7 +506,8 @@ pub(crate) fn run_rustc_from_toolchain(
 /// Makes a unique toolchain name for one compiler probe.
 /// Why:
 /// Starship sets a random `starship-probe-…` toolchain so a rustup proxy refuses it
-/// and names it, while a real compiler ignores the variable
+/// and names it,
+/// while a real compiler ignores the variable
 /// (`src/modules/rust.rs:360-366`).
 ///
 /// In TS you'd write (pseudocode):
