@@ -381,7 +381,34 @@ the app built from `adb68890c98`.
 So a start looks into the table once more just before it plays,
 and the saved session keeps the gain of the saved track.
 
-The two gaps after a launch are being mended by opening the cache with the process.
+Both gaps are closed.
+Measured again on the same day at `186ade6afeb`,
+with 40 invented files:
+
+- Play by media key with the app's process gone began at the saved track's own gain in 20 of 20
+  (`source=saved-session`),
+  ten after a force stop and ten after `am kill`.
+  Six of them were recorded:
+  their first 100 ms are at that gain,
+  and it stays flat.
+- The earliest tap a script could make after a force stop and a launch began at the track's own gain in ten of ten
+  (`source=table`).
+  The table was filled 11 to 119 ms before the start,
+  in some launches only after the tap.
+- A track restored paused and then played in the window began at its own gain in five of five,
+  and did not slide.
+- A saved file replaced by a louder one while the app was gone began at its old gain and moved to its new one,
+  0.92 dB lower,
+  within 1.1 s,
+  at no more than about 1 dB per second.
+- A media key for a loaded track,
+  playing or paused,
+  leaves the player's notification and its controls in place.
+- The Memory row stands in line at the usual and at the largest font,
+  on both screens,
+  light and dark,
+  and stays whole above the keyboard.
+
 An emulator's times are not a phone's,
 and it has no hardware keystore,
 headset or speaker.
