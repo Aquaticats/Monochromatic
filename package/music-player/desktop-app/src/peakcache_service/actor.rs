@@ -139,6 +139,16 @@ pub(super) struct ActorState {
     pub(super) gains: GainsOfTracksHeldInMemory,
     /// Ordering and idle flags of the gain-table fill.
     pub(super) gain_fill: GainFillState,
+    /// What:
+    ///     `memory_cap` is the resident cap in bytes the open cache and its gain table last took.
+    /// Why:
+    ///     A cap change compares the new limit with this one to know whether to preload again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memoryCap: number;
+    /// ```
+    pub(super) memory_cap: usize,
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
@@ -203,6 +213,7 @@ impl ActorState {
         events: KeystoreNoticeSink,
         wake: WakeSender,
         gains: GainsOfTracksHeldInMemory,
+        memory_cap: usize,
     ) -> Self {
         return Self {
             library,
@@ -226,6 +237,7 @@ impl ActorState {
             read_ahead: ReadAheadState::new(),
             gains,
             gain_fill: GainFillState::new(),
+            memory_cap,
             #[cfg(test)]
             path_lookups: 0,
             #[cfg(test)]

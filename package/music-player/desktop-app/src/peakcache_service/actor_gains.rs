@@ -488,6 +488,102 @@ impl ActorState {
     }
 
     /// What:
+    ///     `pub(super) fn set_memory_cap(&mut self, cap, transient)` applies a new memory limit to the open cache
+    ///     and the gain table:
+    ///     a lower limit evicts at once and schedules no preload,
+    ///     a higher limit lets the next idle turn preload again.
+    /// Why:
+    ///     The Settings page changes the limit while the app runs;
+    ///     the cache library and the table must take it together in one actor turn.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setMemoryCap(cap: number, transient: number): void {
+    ///   const previous = this.memoryCap; this.memoryCap = cap;
+    ///   this.library?.setCap(cap, transient);
+    ///   this.gains.setBudget(split(cap).gainTable);
+    ///   if (!this.unlocked) { this.clearGains(); this.gainFill.preloadPending = false; return; }
+    ///   if (cap > previous) { if (this.gainFill.startableReceived) this.gainFill.preloadPending = true; this.gainFill.libraryDone = false; }
+    /// }
+    /// ```
+    pub(super) fn set_memory_cap(
+        &mut self,
+        cap: usize,
+        transient: usize,
+    ) {
+        // What:     Remember the previous cap and store the new one.
+        // Why:      Whether the limit rose or fell decides whether a preload is due again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const previous = this.memoryCap;
+        // ```
+        let previous: usize = self.memory_cap;
+        self.memory_cap = cap;
+        tracing::info!(previous, cap, transient, "applying the peak cache memory limit");
+        // What:     Give the open library its new cap, if it exists.
+        // Why:      A locked generation keeps the cap for its next opening; an open one evicts at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.library) {
+        //   try { this.library.setCap(cap, transient); } catch (error) { console.warn(error); }
+        // }
+        // ```
+        if let Some(library) = self.library.as_mut() {
+            if let Err(error) = library.set_cap(cap, transient) {
+                tracing::warn!(
+                    %error,
+                    cap,
+                    transient,
+                    "a peak cache memory limit change could not save its unsaved records"
+                );
+            }
+        }
+        // What:     Give the gain table its share of the new cap.
+        // Why:      The table's entry bound follows the same split; lowering evicts non-startable entries first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gains.setBudget(split(cap).gainTable);
+        // ```
+        self.gains
+            .set_budget(truepeak_core::cache_budget::split(cap).gain_table);
+        // What:     Hold an empty table and no preload while the cache stays locked.
+        // Why:      A locked cache leaves the table empty and has no records to preload.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.unlocked) { this.clearGains(); this.gainFill.preloadPending = false; return; }
+        // ```
+        if !self.unlocked {
+            self.clear_gains();
+            self.gain_fill.preload_pending = false;
+            return;
+        }
+        // What:     Ask for another idle preload and resume the library walk only when the limit rose.
+        // Why:      A higher limit has room for more records; a lower one evicts at once and starts no preload.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (cap > previous) { ... } else if (cap < previous) { ... }
+        // ```
+        if cap > previous {
+            if self.gain_fill.startable_received {
+                self.gain_fill.preload_pending = true;
+            }
+            self.gain_fill.library_done = false;
+        }
+        // What:     Keep the library walk marked done after a lower limit.
+        // Why:      A lower limit cannot fit what the table already failed to fit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // nothing to schedule when the limit fell
+        // ```
+    }
+
+    /// What:
     ///     `pub(super) fn record_measured_gain(&mut self, path, gain)` stores one new measurement in the table.
     /// Why:
     ///     A fresh measurement replaces its entry as soon as the cache accepts it,

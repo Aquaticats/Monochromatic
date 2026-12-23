@@ -12,7 +12,6 @@ use truepeak_core::{
     CacheIdentity,
     GainsOfTracksHeldInMemory,
     PrivacyCacheLibrary,
-    cache_budget,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
 use crate::peakcache_events::KeystoreNoticeSink;
@@ -41,6 +40,8 @@ fn open_library(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
     identity: CacheIdentity,
+    cap: usize,
+    transient: usize,
 ) -> Option<PrivacyCacheLibrary> {
     let Some(cache_dir) = root else {
         tracing::debug!("no cache root; running degraded (no persistence)");
@@ -49,7 +50,6 @@ fn open_library(
     if cleanup_legacy && let Some(parent) = cache_dir.parent() {
         crate::peakcache::cleanup_legacy_plain_caches(parent);
     }
-    let (cap, transient) = cache_budget::current();
     match PrivacyCacheLibrary::open(&cache_dir, identity, cap, transient) {
         Ok(mut lib) => {
             // What:     Set the single-read page prefetch cap to the documented 512 KiB once for the opened library.
@@ -79,9 +79,11 @@ pub(super) fn run(
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
     gains: GainsOfTracksHeldInMemory,
+    cap: usize,
+    transient: usize,
 ) {
     let identity = crate::peakcache::cache_identity();
-    let library = open_library(root, cleanup_legacy, identity);
+    let library = open_library(root, cleanup_legacy, identity, cap, transient);
     let degraded = library.is_none();
     let wake_sender = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
@@ -92,6 +94,7 @@ pub(super) fn run(
         events,
         wake_sender,
         gains,
+        cap,
     );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
@@ -147,6 +150,10 @@ pub(super) fn run(
                     page_anchor,
                     visible,
                 } => actor.set_startable_tracks(current, page_anchor, visible),
+                Read::SetMemoryCap {
+                    cap,
+                    transient,
+                } => actor.set_memory_cap(cap, transient),
                 Read::LookupPage {
                     paths,
                     reply,

@@ -20,6 +20,7 @@ fn current_json_round_trip_preserves_fields() {
         text_sizes: TextSizes::default()
             .with(TextElement::TrackTitle, 18)
             .with(TextElement::PaneTitle, 26),
+        memory_limit_mb: Some(64),
     };
     let json = serde_json::to_string(&original).expect("current session should serialize");
     let restored = Session::from_json(&json).expect("serialized session should parse");
@@ -682,4 +683,112 @@ fn theme_inversion_defaults_to_following_the_system_and_survives_other_saves() {
     let restored = Session::load_at(&file);
     assert!(restored.invert_theme);
     assert!(!restored.auto_play_on_select);
+}
+
+/// The memory limit round-trips as one flat session key,
+/// and Automatic writes no key at all.
+#[test]
+fn the_memory_limit_round_trips_and_automatic_writes_no_key() {
+    let chosen = Session {
+        memory_limit_mb: Some(64),
+        ..Session::default()
+    };
+    let json = serde_json::to_string(&chosen).expect("the session serializes");
+    assert!(json.contains("\"memory_limit_mb\":64"), "{json}");
+    assert_eq!(Session::from_json(&json).expect("it parses"), chosen);
+    let automatic = Session::default();
+    let json = serde_json::to_string(&automatic).expect("the automatic session serializes");
+    assert!(!json.contains("memory_limit_mb"), "{json}");
+    assert_eq!(
+        Session::from_json(&json).expect("it parses").memory_limit_mb,
+        None
+    );
+}
+
+/// The memory limit saves to a file and loads back while the other fields stay as they were.
+#[test]
+fn the_memory_limit_round_trips_through_a_file_and_other_saves_keep_it() {
+    let path = scratch_file("memory_limit_round_trip");
+    assert_eq!(Session::load_at(&path).memory_limit_mb, None);
+    Session {
+        position_secs: 6.0,
+        ..Session::default()
+    }
+    .save_at(&path)
+    .expect("the base session writes");
+    Session::save_memory_limit_at(&path, Some(128)).expect("the memory limit saves");
+    let after = Session::load_at(&path);
+    assert_eq!(after.memory_limit_mb, Some(128));
+    assert!((after.position_secs - 6.0).abs() < f64::EPSILON);
+    Session::save_text_sizes_at(&path, TextSizes::default().with(TextElement::TrackTitle, 18))
+        .expect("another setting saves");
+    assert_eq!(Session::load_at(&path).memory_limit_mb, Some(128));
+    Session::save_memory_limit_at(&path, None).expect("Automatic saves");
+    assert_eq!(Session::load_at(&path).memory_limit_mb, None);
+    assert_eq!(
+        Session::load_at(&path).text_sizes.get(TextElement::TrackTitle),
+        18
+    );
+}
+
+/// A file written before the setting existed loads as Automatic and keeps every field without a warning.
+#[test]
+fn an_old_file_without_the_memory_limit_loads_as_automatic_and_keeps_its_fields() {
+    let old = r#"{"source_root":"/music","volume":0.5,"playback_mode":"shuffle_all","track_rows_template":"$mi(title)$","auto_play_on_select":true}"#;
+    let (loaded, log) = logged_by(|| return Session::from_json(old).expect("an old file parses"));
+    assert_eq!(loaded.memory_limit_mb, None);
+    assert_eq!(loaded.source_root, Some(PathBuf::from("/music")));
+    assert!((loaded.volume - 0.5).abs() < f32::EPSILON);
+    assert_eq!(loaded.playback_mode, PlaybackMode::ShuffleAll);
+    assert_eq!(loaded.track_rows_template.as_deref(), Some("$mi(title)$"));
+    assert!(
+        !log.contains("WARN"),
+        "an old file is no corruption and logs no warning: {log}"
+    );
+}
+
+/// An unreadable stored memory limit becomes Automatic,
+/// is logged with its key,
+/// and costs the rest of the file nothing.
+#[test]
+fn a_corrupt_memory_limit_becomes_automatic_and_is_logged() {
+    let text = r#"{"volume":0.5,"playback_mode":"repeat","memory_limit_mb":"huge","auto_play_on_select":false}"#;
+    let (loaded, log) = logged_by(|| {
+        return Session::from_json(text).expect("a corrupt memory limit never fails the whole file");
+    });
+    assert_eq!(loaded.memory_limit_mb, None);
+    assert!((loaded.volume - 0.5).abs() < f32::EPSILON);
+    assert_eq!(loaded.playback_mode, PlaybackMode::Repeat);
+    assert!(!loaded.auto_play_on_select);
+    assert!(log.contains("memory_limit_mb"), "the key is named: {log}");
+    assert!(log.contains("WARN"), "a warning is logged: {log}");
+}
+
+/// Zero, negative and fractional stored limits all mean Automatic.
+#[test]
+fn out_of_range_stored_memory_limits_mean_automatic() {
+    for value in ["0", "-4", "12.5", "true", "\"64\""] {
+        let text = format!(r#"{{"memory_limit_mb":{value},"volume":0.3}}"#);
+        let loaded = Session::from_json(&text).expect("the session parses");
+        assert_eq!(loaded.memory_limit_mb, None, "{value}");
+        assert!((loaded.volume - 0.3).abs() < f32::EPSILON, "{value}");
+    }
+}
+
+/// The real entry points read and write the memory limit of the config home.
+#[test]
+fn the_real_entry_points_read_and_write_the_memory_limit() {
+    let path = disposable_session_path();
+    Session::save_memory_limit(None).expect("Automatic saves");
+    assert_eq!(Session::load_memory_limit(), None);
+    Session {
+        position_secs: 3.0,
+        ..Session::default()
+    }
+    .save()
+    .expect("the session writes");
+    Session::save_memory_limit(Some(32)).expect("the chosen limit saves");
+    assert_eq!(Session::load_memory_limit(), Some(32));
+    assert!((Session::load().position_secs - 3.0).abs() < f64::EPSILON);
+    assert_eq!(Session::load_at(&path).memory_limit_mb, Some(32));
 }

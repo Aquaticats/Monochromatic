@@ -198,6 +198,7 @@ fn fixture_with_count(
         crate::peakcache_events::noop_keystore_notice_sink(),
         wake,
         GainsOfTracksHeldInMemory::new(budgets),
+        16 << 20,
     );
     actor.unlocked = true;
     // What:     Put the listing rows in the actor's page catalog.

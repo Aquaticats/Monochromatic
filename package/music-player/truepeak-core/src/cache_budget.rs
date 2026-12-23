@@ -143,6 +143,37 @@ pub fn current() -> (usize, usize) {
     }
 }
 
+/// What:
+///     `pub fn transient_for_cap(cap: usize) -> usize` gives the transient sorting budget that goes with a
+///     chosen resident cap:
+///     `transient_for(cap, available_ram)`,
+///     or a quarter of the cap when the system does not answer.
+///     `usize` (sibling `u64`) is the byte-count type the stores take.
+/// Why:
+///     The settings screen passes a chosen cap to `PrivacyCacheLibrary::set_cap`,
+///     which needs the transient budget of the same cap without a second memory read rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function transientForCap(cap: number): number {
+///   const available = readAvailableRam();
+///   return available === undefined ? Math.floor(cap / 4) : transientFor(cap, available);
+/// }
+/// ```
+pub fn transient_for_cap(cap: usize) -> usize {
+    // What:     Read one RAM snapshot and use its available bytes beside the chosen cap.
+    // Why:      The transient budget follows both the cap and the spare memory, as `current` does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ram = readRam();
+    // ```
+    return match read_ram() {
+        Some((_total, available)) => transient_for(cap, available),
+        None => cap / 4,
+    };
+}
+
 /// Compute the automatic cap for a machine whose total RAM read may have failed.
 /// What:
 ///     `automatic_cap_for(Some(total))` is `cap_for(total)`;

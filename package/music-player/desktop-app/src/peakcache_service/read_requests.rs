@@ -90,6 +90,22 @@ pub(crate) enum Read {
         /// Visible search-result tracks.
         visible: Vec<PathBuf>,
     },
+    /// What:
+    ///     `SetMemoryCap` replaces the resident cap and transient sorting budget of the open cache and its
+    ///     gain table.
+    /// Why:
+    ///     the Settings page applies a new memory limit in a message nobody waits for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type SetMemoryCap = { cap: number; transient: number };
+    /// ```
+    SetMemoryCap {
+        /// New resident cap in bytes.
+        cap: usize,
+        /// New transient sorting budget in bytes.
+        transient: usize,
+    },
     /// Look up a page's rows as one view using its full-listing clusters.
     LookupPage {
         /// Paths whose cached decisions are requested,

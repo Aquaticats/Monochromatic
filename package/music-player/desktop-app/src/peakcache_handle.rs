@@ -59,7 +59,14 @@ impl CacheHandle {
     pub(crate) fn open_with_events(
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
-        let (read_tx, write_tx, gains) = service::spawn_with_events(super::cache_root(), true, None, events);
+        let memory_limit_mb = crate::session::Session::load_memory_limit();
+        let (read_tx, write_tx, gains) = service::spawn_with_events(
+            super::cache_root(),
+            true,
+            None,
+            events,
+            memory_limit_mb,
+        );
         return CacheHandle {
             read_tx,
             write_tx,
@@ -85,7 +92,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
+        let (read_tx, write_tx, gains) = service::spawn(Some(path), false, Some([0xA5_u8; 32]), None);
         // What:     Build the handle over the spawned actor's senders.
         // Why:      the handle needs both senders before it can ask the worker for the test secret.
         //
@@ -131,7 +138,7 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), false, Some(answer), events);
+        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), false, Some(answer), events, None);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -144,7 +151,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(None, false, None);
+        let (read_tx, write_tx, gains) = service::spawn(None, false, None, None);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -264,6 +271,45 @@ impl CacheHandle {
             current: current.map(|path| return path.to_path_buf()),
             page_anchor: page_anchor.map(|path| return path.to_path_buf()),
             visible: visible.to_vec(),
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn set_memory_limit(&self, chosen)` sends the chosen whole-MB limit, or Automatic when
+    ///     `chosen` is `None`, to the actor without waiting for an answer.
+    /// Why:
+    ///     The Settings page applies a new memory limit at once while the app runs;
+    ///     the actor turns it into the shared cap and its transient budget and applies both together.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setMemoryLimit(chosen: number | null): void {
+    ///   const [cap, transient] = memoryLimit.capAndTransient(chosen);
+    ///   this.readTx.send({ kind: "setMemoryCap", cap, transient });
+    /// }
+    /// ```
+    pub(crate) fn set_memory_limit(
+        &self,
+        chosen: Option<usize>,
+    ) {
+        // What:     Convert the setting to its byte cap and transient sorting budget.
+        // Why:      The actor request carries byte counts from the one budget module.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [cap, transient] = memoryLimit.capAndTransient(chosen);
+        // ```
+        let (cap, transient) = crate::memory_limit::cap_and_transient(chosen);
+        // What:     Queue the request and ignore the sender result because nobody waits for a reply.
+        // Why:      A closed actor changes nothing and the limit stays in the state for the next run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // void this.readTx.send({ kind: "setMemoryCap", cap, transient });
+        // ```
+        let _ = self.read_tx.send(Read::SetMemoryCap {
+            cap,
+            transient,
         });
     }
 
