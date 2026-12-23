@@ -374,6 +374,9 @@ fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
     assert_eq!(listed, wanted);
     for script in [gate_script_of("subject.tar.gz", 60, None), checks_script_of("subject.tar.gz", 60, None)] {
         let first_check: usize = script.find("( set -o pipefail").expect("the script starts a check");
+        let settings: usize = script.find("/.cargo/config.toml").expect("the script writes the account's Cargo settings");
+        assert!(settings < first_check, "the settings stand before the first check builds anything");
+        assert!(script.contains("incremental = false") && script.contains("debug = 0"), "{script}");
         for manifest in RENTED_CHECK_CRATE_MANIFESTS {
             let line: String = line_as_the_account(&format!("cargo fetch --locked --manifest-path {manifest}"));
             let at: usize = script.find(line.as_str()).unwrap_or_else(|| panic!("no download of {manifest}: {script}"));

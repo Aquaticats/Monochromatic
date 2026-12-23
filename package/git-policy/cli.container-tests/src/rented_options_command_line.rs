@@ -43,13 +43,17 @@ pub const DEFAULT_RENTED_GATE_STEP: &str = "gate";
 /// What:
 ///  `DEFAULT_CHECKS_DEADLINE_SECONDS` is the deadline when the line names none.
 /// Why:
-///  The checks use the task's own default of 900 seconds.
+///  The checks compile Rust on a machine that holds no build yet.
+///  On a rented machine with four processors `lint.types` took 1,126 seconds beside the tests on 2026-12-22,
+///  and the tests were still compiling after 1,434.
+///  2,700 seconds leave room above that,
+///  and below the hour a whole checks call may take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const DEFAULT_CHECKS_DEADLINE_SECONDS = 900;
+/// export const DEFAULT_CHECKS_DEADLINE_SECONDS = 2700;
 /// ```
-pub const DEFAULT_CHECKS_DEADLINE_SECONDS: u64 = 900;
+pub const DEFAULT_CHECKS_DEADLINE_SECONDS: u64 = 2_700;
 /// What:
 ///  `BACKEND_WORD` is the flag whose value is removed without being read.
 /// Why:
