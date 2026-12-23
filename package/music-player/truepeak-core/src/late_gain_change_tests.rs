@@ -514,7 +514,7 @@ fn unity_gain_and_volume_leave_samples_bit_identical() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(new LateGainChange(48000, 1, 0).currentGain).toBe(1);
+/// expect(new LateGainChange(48000, 1, 0).currentGain).toBe(CEILING);
 /// expect(noPanic(() => change.process(...))).toBe(true);
 /// ```
 #[test]
@@ -522,8 +522,8 @@ fn degenerate_inputs_do_not_panic() {
     let rate: u32 = 48000;
     for bad_gain in [0.0_f32, -0.25, f32::NAN, f32::INFINITY] {
         let change = LateGainChange::new(rate, 1, bad_gain);
-        assert_eq!(change.current_gain().to_bits(), 1.0_f32.to_bits());
-        assert_eq!(change.target_gain().to_bits(), 1.0_f32.to_bits());
+        assert_eq!(change.current_gain().to_bits(), CEILING.to_bits());
+        assert_eq!(change.target_gain().to_bits(), CEILING.to_bits());
     }
     let loud = LateGainChange::new(rate, 1, 2.0);
     assert_eq!(loud.current_gain().to_bits(), 1.0_f32.to_bits());

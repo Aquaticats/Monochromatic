@@ -15,6 +15,21 @@
 //!  Once the target is reached,
 //!  every sample costs one multiplication by the fixed gain times the user's volume.
 
+/// Import the gain of a track whose own gain is not known.
+/// What:
+///     `CEILING` is the linear gain of -1 dBTP,
+///     about `0.891`,
+///     from this crate's gain math.
+/// Why:
+///     A starting gain that cannot be used says nothing about the track,
+///     and the start-level design lets no track play at full level unless its measurement says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CEILING } from './gain.ts';
+/// ```
+use crate::gain::CEILING;
+
 /// What:
 ///      `pub const MAX_LEVEL_CHANGE_DB_PER_SECOND: f64 = 1.0;`.
 ///  The fastest a late gain may move,
@@ -276,13 +291,14 @@ impl LateGainChange {
     ///  even while the track before it was in the middle of a slow level change.
     /// Gotcha:
     ///    A starting gain that is zero,
-    ///      negative or not finite falls back to `1.0`;
+    ///      negative or not finite falls back to `CEILING`,
+    ///  the start of a track that was never measured;
     ///  a gain above one is clamped to `1.0`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// startTrack(sampleRate: number, channels: number, startingGain: number): void {
-    ///   const gain = validGain(startingGain) ?? 1;
+    ///   const gain = validGain(startingGain) ?? CEILING;
     ///   this.sampleRate = sampleRate;
     ///   this.channels = channels;
     ///   this.currentGain = gain;
@@ -296,17 +312,18 @@ impl LateGainChange {
         channels: u16,
         starting_gain: f32,
     ) {
-        // What:     `let settled_gain = valid_gain(starting_gain).unwrap_or(1.0);`.
-        //           `.unwrap_or(1.0)` takes the value out of `Some`, or substitutes `1.0`
-        //           when `valid_gain` returned `None`, dropping the absent value.
-        // Why:      An unusable starting gain becomes unity gain rather than poisoning the
-        //           track or panicking.
+        // What:     `let settled_gain = valid_gain(starting_gain).unwrap_or(f64::from(CEILING));`.
+        //           `.unwrap_or(...)` takes the value out of `Some`, or substitutes the ceiling
+        //           gain when `valid_gain` returned `None`, dropping the absent value.
+        //           `f64::from(CEILING)` widens the `f32` constant without losing anything.
+        // Why:      An unusable starting gain starts the track like an unmeasured one, never at
+        //           full level, and neither poisons the track nor panics.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const settledGain = validGain(startingGain) ?? 1.0;
+        // const settledGain = validGain(startingGain) ?? CEILING;
         // ```
-        let settled_gain = valid_gain(starting_gain).unwrap_or(1.0);
+        let settled_gain = valid_gain(starting_gain).unwrap_or(f64::from(CEILING));
         // What:     Store the new stream shape, the settled level in both fields, and a
         //           factor of `1.0` so no frame moves it.
         // Why:      A new track starts exactly at its gain and ignores the old movement.
