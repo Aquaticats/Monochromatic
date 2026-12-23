@@ -1,0 +1,154 @@
+//! A seek starts at exactly the place asked for,
+//! and a file that gives no sound is an error.
+//!
+//! The ground truth is the file decoded from its start:
+//! after a seek the source must give the same samples as that,
+//! from the place on.
+
+use super::*;
+
+// The committed noise tracks: the file, and how far a sample may differ from the sequential decode.
+// Lossless formats differ not at all;
+// a lossy decoder that started in the middle differs a little for a moment.
+const TRACKS: &[(&str, f32)] = &[
+    ("seek.wav", 0.0),
+    ("seek.flac", 0.0),
+    ("seek.alac.m4a", 0.0),
+    ("seek.mp3", 0.001),
+    ("seek.aac.m4a", 0.001),
+    ("seek.ogg", 0.001),
+    ("seek.opus", 0.1),
+    ("offset.opus", 0.1),
+];
+
+// Places in seconds: the start, inside the first packet, mid-file, near the end and past it.
+const PLACES: &[f64] = &[0.0, 0.0003, 0.05, 0.3, 0.7312, 1.19, 5.0];
+
+// Opens a committed track.
+fn track(name: &str) -> Box<dyn Source> {
+    let path = std::path::Path::new("fixture").join(name);
+    return open(&path).expect("the committed track opens");
+}
+
+// Every sample from where the source stands to its end.
+fn rest(source: &mut dyn Source) -> Vec<f32> {
+    let mut samples = Vec::new();
+    loop {
+        let chunk = source.next_chunk().expect("the track decodes");
+        if chunk.is_empty() {
+            return samples;
+        }
+        samples.extend(chunk);
+    }
+}
+
+// Every format, every place: the first sample heard is the one at the place.
+#[test]
+fn a_seek_starts_at_the_place_asked_for() {
+    let mut wrong: Vec<String> = Vec::new();
+    for &(name, tolerance) in TRACKS {
+        let mut source = track(name);
+        let spec = source.spec();
+        let channels = usize::from(spec.channels);
+        let whole = rest(source.as_mut());
+        // Seeking backwards on the same source, after it reached its end.
+        for &place in PLACES {
+            if let Err(error) = source.seek(place) {
+                wrong.push(format!("{name} at {place}: {error}"));
+                continue;
+            }
+            let heard = rest(source.as_mut());
+            let skipped = ((place * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
+            let expected = &whole[skipped.min(whole.len())..];
+            if heard.len() != expected.len() {
+                wrong.push(format!(
+                    "{name} at {place}: {} samples instead of {}",
+                    heard.len(),
+                    expected.len()
+                ));
+                continue;
+            }
+            let worst = heard
+                .iter()
+                .zip(expected)
+                .map(|(one, other)| return (one - other).abs())
+                .fold(0.0_f32, f32::max);
+            if worst > tolerance {
+                wrong.push(format!("{name} at {place}: a sample differs by {worst}"));
+            }
+            // The control: one frame later is told apart, so this comparison can see a wrong place.
+            // `offset.opus` is a tone, where neighbouring frames are alike, so it is left out.
+            let later = &whole[(skipped + channels).min(whole.len())..];
+            if name != "offset.opus"
+                && !later.is_empty()
+                && !heard
+                    .iter()
+                    .zip(later)
+                    .any(|(one, other)| return (one - other).abs() > tolerance)
+            {
+                wrong.push(format!("{name} at {place}: one frame later is not told apart"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+// A WAV file at 8000 Hz mono with the given 16-bit samples.
+fn wav(samples: &[i16]) -> Vec<u8> {
+    let data = u32::try_from(samples.len() * 2).expect("a short test file");
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + data).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    for field in [16_u32, 0x0001_0001, 8000, 16000, 0x0010_0002] {
+        bytes.extend_from_slice(&field.to_le_bytes());
+    }
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data.to_le_bytes());
+    for sample in samples {
+        bytes.extend_from_slice(&sample.to_le_bytes());
+    }
+    return bytes;
+}
+
+// MP3 frames (MPEG-1 layer III, 128 kbit/s, 44100 Hz: 417 bytes each) whose insides are all ones,
+// which no decoder can read.
+fn unreadable_mp3_frames(count: usize) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for _ in 0..count {
+        bytes.extend_from_slice(&[0xFF, 0xFB, 0x90, 0x64]);
+        bytes.extend(std::iter::repeat_n(0xFF_u8, 413));
+    }
+    return bytes;
+}
+
+// Writes bytes to a file under the build folder and opens it.
+fn opened(name: &str, bytes: &[u8]) -> Result<Box<dyn Source>, PlayerError> {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/test-tracks");
+    std::fs::create_dir_all(&folder).expect("a folder for test tracks");
+    let path = folder.join(name);
+    std::fs::write(&path, bytes).expect("the test track is written");
+    return open(&path);
+}
+
+// A file with packets of which none can be decoded, and a file without any sound, cannot be played.
+#[test]
+fn a_file_that_gives_no_sound_is_an_error() {
+    let unreadable = opened("unreadable.mp3", &unreadable_mp3_frames(8));
+    assert!(unreadable.is_err(), "a file of unreadable frames opened");
+    let empty = opened("no-samples.wav", &wav(&[]));
+    assert!(empty.is_err(), "a file without samples opened");
+}
+
+// Silence is sound, and a file with some unreadable packets plays on.
+#[test]
+fn silence_and_a_partly_damaged_file_play() {
+    let mut silent = opened("silence.wav", &wav(&[0; 800])).expect("silence is a track");
+    assert_eq!(rest(silent.as_mut()).len(), 800);
+    let fixture = std::path::Path::new("fixture").join("seek.mp3");
+    let mut bytes = std::fs::read(fixture).expect("the committed track");
+    let middle = bytes.len() / 2;
+    bytes[middle..middle + 600].fill(0xFF);
+    let mut damaged = opened("partly-damaged.mp3", &bytes).expect("a partly damaged track opens");
+    assert!(rest(damaged.as_mut()).len() > 10_000);
+}

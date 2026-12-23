@@ -181,7 +181,7 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
         calls: 0,
     };
     let mut source = SymphoniaSource {
-        format: Box::new(format),
+        format: Some(Box::new(format)),
         decoder: Box::new(OneFrameDecoder {
             codec_info,
             codec_params,
@@ -195,6 +195,9 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
         },
         pending: None,
         n_frames: None,
+        origin: None,
+        place: None,
+        ended: false,
     };
 
     let sound = source

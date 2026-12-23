@@ -84,6 +84,18 @@ use crate::decode::{
 use crate::error::PlayerError;
 
 /// What:
+///     Import the step that cuts decoded sound at the place a seek asked for,
+///     from the crate both apps share.
+/// Why:
+///     Both apps must cut alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dropBeforeThePlace } from "truepeak-core/seek-to-the-place";
+/// ```
+use truepeak_core::seek_to_the_place::drop_before_the_place;
+
+/// What:
 ///      `const OPUS_RATE: u32 = 48_000;`.
 ///  A named compile-time constant:
 ///  the fixed output sample rate libopus always decodes to.
@@ -239,6 +251,39 @@ pub struct OpusSource {
     /// preSkip: number;
     /// ```
     pre_skip: usize,
+    /// What:
+    ///     `origin: Option<i64>` is the frame number of the first sound:
+    ///     the first packet's number plus the pre-skip.
+    ///     `i64` because packet numbers are signed.
+    /// Why:
+    ///     Second 0 of a seek is there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// origin?: number;
+    /// ```
+    origin: Option<i64>,
+    /// What:
+    ///     `place: Option<i64>` is the frame still to be reached after a seek.
+    /// Why:
+    ///     Sound before it is dropped.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// place?: number;
+    /// ```
+    place: Option<i64>,
+    /// What:
+    ///     `pending: Option<Vec<f32>>` is the chunk `new` decoded to see that the track has sound.
+    /// Why:
+    ///     The first `next_chunk` hands it out,
+    ///     so nothing is lost.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pending?: number[];
+    /// ```
+    pending: Option<Vec<f32>>,
 }
 
 /// What:
@@ -252,6 +297,193 @@ pub struct OpusSource {
 /// class OpusSource { static create(...) { ... } }
 /// ```
 impl OpusSource {
+    /// What:
+    ///     `fn decode_next_raw(&mut self) -> Result<Vec<f32>, PlayerError>` decodes packets until one gives sound.
+    ///     An empty list is the end of the track.
+    /// Why:
+    ///     Both `new` and `next_chunk` use it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// decodeNextRaw(): number[]
+    /// ```
+    fn decode_next_raw(&mut self) -> Result<Vec<f32>, PlayerError> {
+        // What:     `loop { ... }`. Repeat because some packets are other tracks or get
+        //           fully consumed by pre-skip and yield nothing.
+        // Why:      Keep going until we have audible samples or hit EOF.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (true) { ... }
+        // ```
+        loop {
+            // What:     `let packet = match self.format.next_packet() { ... };`. In 0.6
+            //           `next_packet` returns `Result<Option<Packet>>`: `Ok(Some(p))` is a
+            //           packet, `Ok(None)` is clean end-of-stream (0.5 signalled EOF via an
+            //           `UnexpectedEof` IoError).
+            // Why:      Get a raw Opus packet, handling end-of-stream.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const p = format.nextPacket(); // null at EOF
+            // ```
+            let packet = match self.format.next_packet() {
+                // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
+                // Why:      We have something to decode.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // packet = p;
+                // ```
+                Ok(Some(p)) => p,
+                // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
+                //           (our signal).
+                // Why:      End of file -> stop cleanly.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return [];
+                // ```
+                Ok(None) => return Ok(Vec::new()),
+                // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
+                //           reset-required as end-of-track.
+                // Why:      Simple player: end instead of resetting.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (e.kind === "ResetRequired") return [];
+                // ```
+                Err(Error::ResetRequired) => return Ok(Vec::new()),
+                // What:     `Err(e) => return Err(e.into())`. Other errors: `.into()`
+                //           converts via the `From` impl to `PlayerError` and propagates.
+                // Why:      Surface genuine demux failures.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // throw toPlayerError(e);
+                // ```
+                Err(e) => return Err(e.into()),
+            };
+
+            // What:     `if packet.track_id != self.track_id { continue; }`. Skip packets
+            //           that are not our Opus track. In 0.6 `track_id` is a public FIELD
+            //           (the 0.5 `track_id()` getter was removed).
+            // Why:      A container can interleave multiple tracks.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (packet.trackId !== this.trackId) continue;
+            // ```
+            if packet.track_id != self.track_id {
+                continue;
+            }
+
+            // What:     `get_or_insert` stores the value only when there is none yet. `packet.pts.get()` is the packet's frame number,
+            //           and `i64::try_from(...).unwrap_or(0)` converts the pre-skip to the same signed type.
+            // Why:      The first packet of the track, plus the pre-skip, marks second 0.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.origin ??= packet.pts + this.preSkip;
+            // ```
+            self.origin.get_or_insert(
+                packet
+                    .pts
+                    .get()
+                    .saturating_add(i64::try_from(self.pre_skip).unwrap_or(0)),
+            );
+
+            // What:     `let frames = self.decoder.decode_float(&packet.data, &mut self.scratch, false)?;`.
+            //           `packet.data` is the raw Opus bytes (`Box<[u8]>`; 0.6 made it a
+            //           public field, replacing the 0.5 `packet.buf()` getter); `&packet.data`
+            //           deref-coerces to the `&[u8]` libopus wants. `&mut self.scratch` lends
+            //           the output buffer mutably; `false` = "this is not
+            //           forward-error-correction recovery". Returns frames PER CHANNEL
+            //           (`usize`). `?` converts an `opus::Error` to `PlayerError`.
+            // Why:      Decode one packet into the scratch buffer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const frames = decoder.decodeFloat(packet.data, scratch, false);
+            // ```
+            let frames = self
+                .decoder
+                .decode_float(&packet.data, &mut self.scratch, false)?;
+
+            // What:     `let samples = opus_audible_samples(&self.scratch, frames, self.channels,
+            //           &mut self.pre_skip);`. Call the shared step that computes the interleaved
+            //           range, drops remaining pre-skip frames, updates the counter, and returns
+            //           the audible slice; `&self.scratch` lends the buffer read-only and
+            //           `&mut self.pre_skip` lends the counter mutably. Tail binding -> samples.
+            // Why:      Pre-skip and slice arithmetic affect the measured peak, so they live in
+            //           hashed truepeak-core code shared by both apps.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const samples = opusAudibleSamples(scratch, frames, channels, preSkip);
+            // ```
+            let samples = opus_audible_samples(
+                &self.scratch,
+                frames,
+                self.channels,
+                &mut self.pre_skip,
+            );
+
+            // What:     `if samples.is_empty() { continue; }`. If this packet was entirely
+            //           pre-skip (or empty), get the next one.
+            // Why:      Never return an empty Vec except at true EOF (which would be misread
+            //           as end-of-stream).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (samples.length === 0) continue;
+            // ```
+            if samples.is_empty() {
+                continue;
+            }
+
+            // What:     `samples.len() / self.channels` is the number of frames kept, so `frames` less that is how many the pre-skip took.
+            //           `i64::try_from(...)` converts the count to the type of frame numbers.
+            // Why:      This is the frame number of the first sample kept.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const startsAt = packet.pts + (frames - samples.length / channels);
+            // ```
+            let skipped = frames.saturating_sub(samples.len() / self.channels);
+            let starts_at = packet
+                .pts
+                .get()
+                .saturating_add(i64::try_from(skipped).unwrap_or(0));
+            // What:     `.to_vec()` copies the borrowed samples into an owned list, and `drop_before_the_place` cuts off
+            //           the frames before the place a seek asked for (`&mut self.place` lends the place).
+            // Why:      The first sound after a seek is then the sound at the place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const kept = dropBeforeThePlace(this, startsAt, Array.from(samples), channels);
+            // ```
+            let kept = drop_before_the_place(
+                &mut self.place,
+                starts_at,
+                samples.to_vec(),
+                self.channels,
+            );
+            if kept.is_empty() {
+                continue;
+            }
+
+            // What:     `return Ok(kept);` hands the owned samples back as success.
+            // Why:      The caller keeps them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return kept;
+            // ```
+            return Ok(kept);
+        }
+    }
+
     /// What:
     ///      `pub fn new(format: Box<dyn FormatReader>, track: Track, track_id: u32) -> Result<Self, PlayerError>`.
     ///           Takes ownership of the demuxer and the owned `Track`;
@@ -439,16 +671,15 @@ impl OpusSource {
         // ```
         let scratch = vec![0.0f32; MAX_FRAMES_PER_CHANNEL * channels];
 
-        // What:     `Ok(OpusSource { format, decoder, track_id, channels, spec, scratch, pre_skip })`.
-        //           Build the struct (field shorthand for same-named locals) and wrap in
-        //           `Ok`. Tail -> return.
-        // Why:      Return the ready Opus source.
+        // What:     `let mut source = OpusSource { ... };` builds the record first (each name is a field and a local),
+        //           and `mut` lets the next lines change it. `None` is "no value yet".
+        // Why:      One packet is decoded before the source is handed out.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return new OpusSource(format, decoder, trackId, channels, spec, scratch, preSkip);
+        // const source = new OpusSource(format, decoder, trackId, channels, spec, scratch, preSkip);
         // ```
-        return Ok(OpusSource {
+        let mut source = OpusSource {
             format,
             decoder,
             track_id,
@@ -456,7 +687,41 @@ impl OpusSource {
             spec,
             scratch,
             pre_skip,
-        });
+            origin: None,
+            place: None,
+            pending: None,
+        };
+        // What:     `source.decode_next_raw()?` decodes until a packet gives sound; `?` hands an error on.
+        //           An empty answer is the end of the track, and `Err(...)` is the failure answer.
+        // Why:      A track of which no packet gives sound is one that cannot be played, told when it is opened.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = source.decodeNextRaw();
+        // if (first.length === 0) throw new PlayerError("no sound");
+        // ```
+        let first = source.decode_next_raw()?;
+        if first.is_empty() {
+            return Err(PlayerError::Unsupported(
+                "no packet of the track could be decoded".to_string(),
+            ));
+        }
+        // What:     `Some(first)` stores the chunk as present.
+        // Why:      Kept for the first `next_chunk`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // source.pending = first;
+        // ```
+        source.pending = Some(first);
+        // What:     `Ok(source)` is success carrying the source, and the function's return value.
+        // Why:      Hand back the ready source.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return source;
+        // ```
+        return Ok(source);
     }
 }
 
@@ -505,135 +770,24 @@ impl Source for OpusSource {
     /// nextChunk(): number[] { ... }
     /// ```
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
-        // What:     `loop { ... }`. Repeat because some packets are other tracks or get
-        //           fully consumed by pre-skip and yield nothing.
-        // Why:      Keep going until we have audible samples or hit EOF.
+        // What:     `if let Some(chunk) = self.pending.take()` takes the stored chunk out, when there is one.
+        // Why:      The chunk `new` decoded is handed out first.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // while (true) { ... }
+        // if (this.pending) return takePending();
         // ```
-        loop {
-            // What:     `let packet = match self.format.next_packet() { ... };`. In 0.6
-            //           `next_packet` returns `Result<Option<Packet>>`: `Ok(Some(p))` is a
-            //           packet, `Ok(None)` is clean end-of-stream (0.5 signalled EOF via an
-            //           `UnexpectedEof` IoError).
-            // Why:      Get a raw Opus packet, handling end-of-stream.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const p = format.nextPacket(); // null at EOF
-            // ```
-            let packet = match self.format.next_packet() {
-                // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
-                // Why:      We have something to decode.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // packet = p;
-                // ```
-                Ok(Some(p)) => p,
-                // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
-                //           (our signal).
-                // Why:      End of file -> stop cleanly.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return [];
-                // ```
-                Ok(None) => return Ok(Vec::new()),
-                // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
-                //           reset-required as end-of-track.
-                // Why:      Simple player: end instead of resetting.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (e.kind === "ResetRequired") return [];
-                // ```
-                Err(Error::ResetRequired) => return Ok(Vec::new()),
-                // What:     `Err(e) => return Err(e.into())`. Other errors: `.into()`
-                //           converts via the `From` impl to `PlayerError` and propagates.
-                // Why:      Surface genuine demux failures.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // throw toPlayerError(e);
-                // ```
-                Err(e) => return Err(e.into()),
-            };
-
-            // What:     `if packet.track_id != self.track_id { continue; }`. Skip packets
-            //           that are not our Opus track. In 0.6 `track_id` is a public FIELD
-            //           (the 0.5 `track_id()` getter was removed).
-            // Why:      A container can interleave multiple tracks.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (packet.trackId !== this.trackId) continue;
-            // ```
-            if packet.track_id != self.track_id {
-                continue;
-            }
-
-            // What:     `let frames = self.decoder.decode_float(&packet.data, &mut self.scratch, false)?;`.
-            //           `packet.data` is the raw Opus bytes (`Box<[u8]>`; 0.6 made it a
-            //           public field, replacing the 0.5 `packet.buf()` getter); `&packet.data`
-            //           deref-coerces to the `&[u8]` libopus wants. `&mut self.scratch` lends
-            //           the output buffer mutably; `false` = "this is not
-            //           forward-error-correction recovery". Returns frames PER CHANNEL
-            //           (`usize`). `?` converts an `opus::Error` to `PlayerError`.
-            // Why:      Decode one packet into the scratch buffer.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const frames = decoder.decodeFloat(packet.data, scratch, false);
-            // ```
-            let frames = self
-                .decoder
-                .decode_float(&packet.data, &mut self.scratch, false)?;
-
-            // What:     `let samples = opus_audible_samples(&self.scratch, frames, self.channels,
-            //           &mut self.pre_skip);`. Call the shared step that computes the interleaved
-            //           range, drops remaining pre-skip frames, updates the counter, and returns
-            //           the audible slice; `&self.scratch` lends the buffer read-only and
-            //           `&mut self.pre_skip` lends the counter mutably. Tail binding -> samples.
-            // Why:      Pre-skip and slice arithmetic affect the measured peak, so they live in
-            //           hashed truepeak-core code shared by both apps.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const samples = opusAudibleSamples(scratch, frames, channels, preSkip);
-            // ```
-            let samples = opus_audible_samples(
-                &self.scratch,
-                frames,
-                self.channels,
-                &mut self.pre_skip,
-            );
-
-            // What:     `if samples.is_empty() { continue; }`. If this packet was entirely
-            //           pre-skip (or empty), get the next one.
-            // Why:      Never return an empty Vec except at true EOF (which would be misread
-            //           as end-of-stream).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (samples.length === 0) continue;
-            // ```
-            if samples.is_empty() {
-                continue;
-            }
-
-            // What:     `return Ok(samples.to_vec());`. `.to_vec()` COPIES the borrowed
-            //           slice into an owned `Vec<f32>`; `Ok(...)` wraps it.
-            // Why:      Hand the caller owned interleaved samples.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return Array.from(samples);
-            // ```
-            return Ok(samples.to_vec());
+        if let Some(chunk) = self.pending.take() {
+            return Ok(chunk);
         }
+        // What:     The last expression is the return value.
+        // Why:      Everything after the first chunk is decoded on demand.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.decodeNextRaw();
+        // ```
+        return self.decode_next_raw();
     }
 
     /// What:
@@ -650,22 +804,23 @@ impl Source for OpusSource {
         &mut self,
         secs: f64,
     ) -> Result<(), PlayerError> {
-        // What:     `seek_format(self.format.as_mut(), self.track_id, secs)?`. Call the
-        //           shared helper from `decode.rs`. `self.format` is a
-        //           `Box<dyn FormatReader>` (an owned, heap Ogg demuxer); `.as_mut()`
-        //           reborrows it as `&mut dyn FormatReader` so the helper can seek it
-        //           without taking ownership. `?` unwraps the `Ok` or returns the error.
-        // Why:      Opus streams begin at a non-zero frame (the pre-skip becomes the track's
-        //           `start_ts`), so the old `SeekTo::Time { time: 0s }` mapped to frame 0 and
-        //           was rejected as out-of-range whenever the bar was dragged to the
-        //           beginning. The helper adds `start_ts`, so second 0 lands on the first
-        //           audible frame.
+        // What:     `seek_format(self.format.as_mut(), ...)` lends the demuxer to the shared helper in `decode.rs`;
+        //           `.unwrap_or(0)` reads the stored frame number, `Some(...)` stores the answer, and `?` hands an error on.
+        // Why:      The demuxer lands a little before the place, and the frames in between are dropped while decoding.
+        // That is also the 80 ms of sound Opus needs before its output is right.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // seekFormat(this.format, this.trackId, secs);
+        // this.place = seekFormat(this.format, this.trackId, secs, this.origin ?? 0);
         // ```
-        seek_format(self.format.as_mut(), self.track_id, secs)?;
+        self.place = Some(seek_format(
+            self.format.as_mut(),
+            self.track_id,
+            secs,
+            self.origin.unwrap_or(0),
+        )?);
+        // The chunk decoded by `new` belongs to the start of the track.
+        self.pending = None;
 
         // What:     `self.decoder.reset_state()?;`. Clears libopus's internal state so
         //           post-seek output has no leftover from before. Returns `Result<()>`; `?`

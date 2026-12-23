@@ -518,6 +518,22 @@ impl From<opus::Error> for PlayerError {
 /// ```
 impl PlayerError {
     /// What:
+    ///     `fn no_sound() -> PlayerError` is the error for a track of which no packet gave sound.
+    ///     `Unsupported` (not `Decode`) because no single decoder call failed:
+    ///     the track as a whole did.
+    /// Why:
+    ///     Such a file is told as one that cannot be opened,
+    ///     not ended as if it had played.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const noSound = () => new PlayerError.Unsupported("no packet of the track could be decoded");
+    /// ```
+    pub(crate) fn no_sound() -> PlayerError {
+        return PlayerError::Unsupported("no packet of the track could be decoded".to_string());
+    }
+
+    /// What:
     ///      `fn no_audio_track() -> PlayerError`.
     ///  The error for a file whose container holds no audio track.
     /// Why:
