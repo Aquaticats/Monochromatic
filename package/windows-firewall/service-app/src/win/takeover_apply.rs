@@ -13,13 +13,16 @@
 //! ```
 
 /// What:
-///     `Path, PathBuf` name file and folder places as borrowed or owned paths.
+///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
+///     as `&str` and `String` are for text.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     The apply entry points take borrowed `&Path` arguments,
+///     and `resume_forward` turns the journal's `program_folder` and `data_folder` texts into owned
+///     `PathBuf` values that it lends to the staging, swap and ACL helpers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Path, PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::{
     Path,
@@ -27,35 +30,39 @@ use std::path::{
 };
 
 /// What:
-///     `SERVICE_PROGRAM_FILE` names the service program inside the program folder.
+///     `SERVICE_PROGRAM_FILE` is the service program's file name `wfwc-svc.exe` from `src/takeover_files.rs`.
 /// Why:
-///     Takeover stages,
-///     swaps and verifies the installed service program.
+///     `resume_forward` joins that name for the staged `.new` program, for the configured binary path
+///     and for the installed active program the fingerprint check reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SERVICE_PROGRAM_FILE } from 'crate::takeover_files';
+/// import { SERVICE_PROGRAM_FILE } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::SERVICE_PROGRAM_FILE;
 /// What:
-///     `fingerprint_file` computes the fingerprint of the staged service program.
+///     `fingerprint_file` reads one file and returns its length and SHA-256 fingerprint.
 /// Why:
-///     The final check compares the active program bytes with the staged program bytes.
+///     The Prepared phase records the staged service program's fingerprint in the journal,
+///     and the FilesKept phase compares the installed active program against that recorded value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fingerprint_file } from 'crate::takeover_fingerprint';
+/// import { fingerprintFile } from './takeover_fingerprint.ts';
 /// ```
 use crate::takeover_fingerprint::fingerprint_file;
 /// What:
-///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, read_journal, write_journal` carry the takeover journal version,
-///     phases and file helpers.
+///     `TakeoverJournal` is the resumable record of the phases and prepared values,
+///     `TakeoverPhase` names each phase,
+///     and `write_journal` writes the journal to its file atomically.
 /// Why:
-///     Every phase is recorded before the next step so a killed takeover can resume.
+///     `resume_forward` advances `journal.phase` and writes the journal after each step,
+///     and the failure path marks `RollingBack` and writes it before rollback,
+///     so a killed takeover resumes from the recorded phase.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, read_journal, write_journal } from 'crate::takeover_journal';
+/// import { TakeoverJournal, TakeoverPhase, writeJournal } from './takeover_journal.ts';
 /// ```
 use crate::takeover_journal::{
     TakeoverJournal,
@@ -63,87 +70,102 @@ use crate::takeover_journal::{
     write_journal,
 };
 /// What:
-///     `old_removed_rules, state_from_computation, write_prepared_files` build and write the prepared state and takeover report.
+///     `old_removed_rules` lists the older rules a rollback or resume must remove again,
+///     and `write_prepared_files` writes the new state file and takeover report from the journal.
 /// Why:
-///     Both files must exist whole before the older service stops.
+///     The Prepared phase writes both prepared files and the FilesKept phase writes them again,
+///     and each rule step re-applies the removals the journal records after a kill.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { old_removed_rules, state_from_computation, write_prepared_files } from 'crate::takeover_prepared';
+/// import { oldRemovedRules, writePreparedFiles } from './takeover_prepared.ts';
 /// ```
 use crate::takeover_prepared::{
     old_removed_rules,
     write_prepared_files,
 };
 /// What:
-///     `TakeoverPlan` holds the confirmed plan stored in the outcome.
+///     `TakeoverPlan` is the report record of counts, trust state and kept reasons.
 /// Why:
-///     The command reports the plan that was applied.
+///     The `Done` outcome boxes and carries the plan the command prints as what was applied.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverPlan } from 'crate::takeover_report';
+/// import { TakeoverPlan } from './takeover_report.ts';
 /// ```
 use crate::takeover_report::TakeoverPlan;
 /// What:
-///     `SERVICE_START_AUTO, SERVICE_START_DEMAND` choose the shared new setup's start type.
+///     `SERVICE_START_AUTO` and `SERVICE_START_DEMAND` are the Win32 start-type values for automatic
+///     and manual (demand) service start.
 /// Why:
-///     Takeover keeps demand start while files are not ready and restores auto at the end.
+///     The Staged phase sets the old service to demand start before stopping it,
+///     and the FilesKept phase writes automatic start only once the files are in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SERVICE_START_AUTO, SERVICE_START_DEMAND } from 'crate::takeover_service_settings';
+/// import { SERVICE_START_AUTO, SERVICE_START_DEMAND } from './takeover_service_settings.ts';
 /// ```
 use crate::takeover_service_settings::{
     SERVICE_START_AUTO,
     SERVICE_START_DEMAND,
 };
 /// What:
-///     `configure_installed_new_service, restore_service_configuration` write the shared setup and restore old settings.
+///     `configure_installed_new_service` writes the shared new service configuration and start type,
+///     and `restore_service_configuration` writes a stored configuration back.
 /// Why:
-///     Takeover uses one configuration writer and rollback puts each old setting back.
+///     Staged restores the old settings with demand start,
+///     BinariesSwapped configures the new service under demand start,
+///     and FilesKept configures it again with automatic start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { configure_installed_new_service, restore_service_configuration } from 'crate::win::service_configuration';
+/// import { configureInstalledNewService, restoreServiceConfiguration } from './service_configuration.ts';
 /// ```
 use crate::win::service_configuration::{
     configure_installed_new_service,
     restore_service_configuration,
 };
 /// What:
-///     `running_service_program` reads the process image the service runs.
+///     `running_service_program` returns the program path the running wfwc service process runs,
+///     or `None` when the service is not running.
 /// Why:
-///     The end of takeover checks that the running process is the new program.
+///     The FilesKept phase compares that path with the installed new program before writing `Done`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { running_service_program } from 'crate::win::service_process';
+/// import { runningServiceProgram } from './service_process.ts';
 /// ```
 use crate::win::service_process::running_service_program;
 /// What:
-///     `apply_new_data_acl, apply_program_folder_acl` apply the program-folder and data-folder ACLs for takeover and rollback.
+///     `apply_new_data_acl` sets the system-and-administrators rights on the data folder,
+///     and `apply_program_folder_acl` sets the rights on the program folder.
 /// Why:
-///     New files are admin-only and rollback restores the older data folder rights.
+///     The ServiceConfigured and FilesKept phases repair both folders' rights
+///     after the new files are kept and again after the prepared files are rewritten.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { apply_new_data_acl, apply_program_folder_acl } from 'crate::win::takeover_acl';
+/// import { applyNewDataAcl, applyProgramFolderAcl } from './takeover_acl.ts';
 /// ```
 use crate::win::takeover_acl::{
     apply_new_data_acl,
     apply_program_folder_acl,
 };
 /// What:
-///     `keep_old_data_files, stage_new_binaries, swap_binaries` stage,
-///     swap,
-///     keep and restore the takeover program and data files.
+///     `StagedBinaries` names the command and pop-up binaries the staging installed;
+///     `keep_old_data_files` renames the older data files aside;
+///     `stage_new_binaries` copies the new programs beside the old;
+///     `swap_binaries` replaces the old programs with the staged ones;
+///     and `write_layout_marker` and `write_final_layout_marker` write the `wfwc.layout` marker.
 /// Why:
-///     Every file move is idempotent so a killed phase resumes or rolls back safely.
+///     The Prepared phase stages the programs and keeps the installed names,
+///     the RulesApplied phase swaps them, both keep the old data files,
+///     and the FilesKept phase marks the layout final.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { keep_old_data_files, stage_new_binaries, swap_binaries } from 'crate::win::takeover_files_windows';
+/// import { StagedBinaries, keepOldDataFiles, stageNewBinaries, swapBinaries,
+///   writeFinalLayoutMarker, writeLayoutMarker } from './takeover_files_windows.ts';
 /// ```
 use crate::win::takeover_files_windows::{
     StagedBinaries,
@@ -154,35 +176,39 @@ use crate::win::takeover_files_windows::{
     write_layout_marker,
 };
 /// What:
-///     `rollback_journal` restore the older version from the journal.
+///     `rollback_journal` restores the older version from the journal:
+///     old rules, data files, programs, settings and the old service.
 /// Why:
-///     A failed or requested rollback uses the same idempotent steps.
+///     `run_with_rollback` calls it when a forward phase fails, so the PC is not left half switched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rollback_journal } from 'crate::win::takeover_rollback';
+/// import { rollbackJournal } from './takeover_rollback.ts';
 /// ```
 use crate::win::takeover_rollback::rollback_journal;
 /// What:
-///     `apply_takeover_rules` apply takeover rule additions and removals with progress and roll them back.
+///     `apply_takeover_rules` adds the new Windows rules and removes the covered old ones,
+///     reporting progress as it goes.
 /// Why:
-///     New rules exist before old rules are removed and removed old rules return on rollback.
+///     `resume_forward` calls it in the Stopped phase and again at the start of a resumed run
+///     inside the later phases, so the desired rules exist before files swap and old rules vanish.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { apply_takeover_rules } from 'crate::win::takeover_rules';
+/// import { applyTakeoverRules } from './takeover_rules.ts';
 /// ```
 use crate::win::takeover_rules::apply_takeover_rules;
 /// What:
-///     `configure_service_dependencies, ...` query,
-///     configure,
-///     stop and start the wfwc service during takeover.
+///     `service_is_running` says whether the wfwc service is started,
+///     `stop_old_service` stops it and waits,
+///     and `start_service_strict` starts it and fails if it does not come up.
 /// Why:
-///     Takeover controls the same service name while replacing its programs and dependencies.
+///     `resume_forward` stops the old service at every managed phase before touching files,
+///     stops it again before the new start, and checks the result of the new start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { configure_service_dependencies, service_is_running, start_service_quiet, stop_old_service } from 'crate::win::takeover_service';
+/// import { serviceIsRunning, startServiceStrict, stopOldService } from './takeover_service.ts';
 /// ```
 use crate::win::takeover_service::{
     service_is_running,
@@ -200,10 +226,10 @@ use crate::win::takeover_service::{
 /// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     `FirewallRule` read,
-///     change and translate Windows firewall rules and program files.
+///     `FirewallRule` is the plain record of one Windows firewall rule.
 /// Why:
-///     Takeover works on the exact Windows rules and plain firewall fields.
+///     `old_removed_rules` hands the older rules to remove as `FirewallRule` values
+///     to `apply_takeover_rules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,15 +261,6 @@ pub enum TakeoverOutcome {
     RolledBack,
 }
 
-/// What:
-///     `resume_forward` continues takeover from the journal's recorded phase.
-/// Why:
-///     Each phase is idempotent and durably recorded before the next step starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resumeForward(journal: TakeoverJournal, journalPath: string): void
-/// ```
 /// What:
 ///     `maybe_pause` pauses at the named phase only in test builds with the test-hooks feature.
 /// Why:
@@ -487,7 +504,7 @@ fn resume_forward(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runWithRollback(journal: TakeoverJournal, journalPath: string): void
+/// function runWithRollback(journal: TakeoverJournal, journalPath: string): void // throws TakeoverFailure
 /// ```
 pub(crate) fn run_with_rollback(
     journal: &mut TakeoverJournal,
