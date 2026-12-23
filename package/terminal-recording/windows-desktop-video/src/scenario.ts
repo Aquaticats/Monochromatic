@@ -22,12 +22,22 @@ export type ScenarioStep
     };
 
 /**
+ A file copied into the guest before the first picture.
+ */
+export type ScenarioPushFile = {
+  readonly hostPath: string;
+  readonly guestPath: string;
+};
+
+/**
  Default export of a committed video scenario module.
  */
 export type Scenario = {
   readonly name: string;
   readonly sentences: readonly string[];
   readonly sourceFolder: string;
+  readonly pushFiles?: readonly ScenarioPushFile[];
+  readonly commands?: readonly string[];
   readonly steps: readonly ScenarioStep[];
 };
 

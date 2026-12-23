@@ -5,6 +5,7 @@
 import {
   glob,
   readFile,
+  stat,
 } from 'node:fs/promises';
 import {
   resolve,
@@ -122,7 +123,7 @@ export async function checkVideoScenarioSentences({
      Concatenated non-test tool source.
      */
     const sourceText = (await Promise.all(files.map(async function readSource(name,): Promise<string> {
-      return String(await readFile(`${folder}/${name}`,),);
+      return (await stat(`${folder}/${name}`,)).isFile() ? String(await readFile(`${folder}/${name}`,),) : '';
     },))).join('',);
     /**
      Sentences missing from the source.

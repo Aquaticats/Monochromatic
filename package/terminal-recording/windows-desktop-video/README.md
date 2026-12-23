@@ -27,9 +27,16 @@ Destroy it and record again:
 A scenario is a committed module under `package/<category>/<package>/asset/readme/videos/<name>.scenario.ts`.
 Its default export is a `Scenario` with `name`,
 `sentences`,
-`sourceFolder` and `steps` (`type`,
+`sourceFolder`,
+optional `pushFiles` with `hostPath` and `guestPath`,
+optional `commands`,
+and `steps` (`type`,
 `key` or `wait`).
 An empty `sentences` list is refused.
+Files are pushed with `mvm push` and commands run with `mvm exec` before the first picture;
+a command that fails ends the recording with its output.
+Before recording,
+Windows Terminal opens and four Ctrl+= presses enlarge its text.
 `sourceFolder` is the tool folder that prints the sentences;
 tests,
 fixtures and build output are left out of the check.

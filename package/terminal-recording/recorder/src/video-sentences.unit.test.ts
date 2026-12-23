@@ -8,8 +8,9 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { checkVideoScenarioSentences, describeReplayResult, renderRecordingsIssueBody, replayRecordings, } from '../dist/final/node/index.mjs';
 
 const SENTENCE = 'Firewall is on for this profile';
+const NESTED_SENTENCE = 'Nested console says hello';
 const SCENARIO = 'package/demo/cli/asset/readme/videos/demo.scenario.ts';
-const scenarioSource = (sentences = [SENTENCE,],) => `export default ${JSON.stringify({ name: 'demo', sentences, sourceFolder: 'package/demo/cli/src', steps: [], })}`;
+const scenarioSource = (sentences = [SENTENCE, NESTED_SENTENCE,],) => `export default ${JSON.stringify({ name: 'demo', sentences, sourceFolder: 'package/demo/cli/src', steps: [], })}`;
 await describe({
   name: '',
   children: [
@@ -21,8 +22,9 @@ await describe({
         const scenarioFile = join(root, SCENARIO,);
         const source = join(root, 'package/demo/cli/src/tool.ts',);
         await mkdir(join(root, 'package/demo/cli/asset/readme/videos',), { recursive: true, },);
-        await mkdir(join(root, 'package/demo/cli/src',), { recursive: true, },);
+        await mkdir(join(root, 'package/demo/cli/src/win',), { recursive: true, },);
         await writeFile(source, `export const x = '${SENTENCE}';`, 'utf8',);
+        await writeFile(join(root, 'package/demo/cli/src/win/console.ts',), `export const y = '${NESTED_SENTENCE}';`, 'utf8',);
         await writeFile(scenarioFile, scenarioSource(), 'utf8',);
         const match = await checkVideoScenarioSentences({ repositoryRoot: root, scenarioPath: SCENARIO, },);
         expect(match.kind,).toBe('match',);

@@ -16,6 +16,7 @@ import {
   destroy,
   exec as runGuest,
   list,
+  pushFile as pushGuestFile,
   virsh,
 } from '@monochromatic-dev/mvm-cli/ts';
 import { VM_PREFIX, } from '@monochromatic-dev/mvm-cli/ts/config.ts';
@@ -39,6 +40,8 @@ export const LIMITS = {
   enterPauseMs: 180,
   settlePauseMs: 1_500,
   windowActionPauseMs: 400,
+  zoomPauseMs: 250,
+  terminalZoomPresses: 4,
   pollPauseMs: 250,
   setupTimeoutMs: 60_000,
   clockToleranceSeconds: 120,
@@ -55,6 +58,10 @@ export type RecordingEnvironment = {
   readonly createGuest: () => Promise<void>;
   readonly destroyGuest: () => Promise<void>;
   readonly exec: (command: string,) => Promise<ExecResult>;
+  readonly pushFile: (file: {
+    readonly hostPath: string;
+    readonly guestPath: string
+  },) => Promise<void>;
   readonly sendKey: (qemuKey: string,) => Promise<void>;
   readonly screenshot: (file: string,) => Promise<void>;
 };
@@ -102,6 +109,16 @@ export function createRealEnvironment(): RecordingEnvironment {
       return await runGuest({
         name: LIMITS.guestName,
         words: [command,],
+      },);
+    },
+    async pushFile(file: {
+      readonly hostPath: string;
+      readonly guestPath: string
+    },): Promise<void> {
+      await pushGuestFile({
+        guestPath: file.guestPath,
+        hostPath: file.hostPath,
+        name: LIMITS.guestName,
       },);
     },
     async sendKey(qemuKey: string,): Promise<void> {

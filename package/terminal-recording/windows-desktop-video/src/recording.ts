@@ -78,6 +78,10 @@ export async function recordScenarioToVideo(options: {
     throw new RecordingPathError(`output path ${outputPath} must end in .mp4`,);
   }
   /**
+   Folder holding the scenario and its pushed files.
+   */
+  const scenarioFolder = dirname(scenarioPath,);
+  /**
    Recorder sentence check result for this scenario.
    */
   const check = await checkVideoScenarioSentences({
@@ -176,6 +180,26 @@ export async function recordScenarioToVideo(options: {
   await environment.exec(`Set-TimeZone -Id 'UTC'; Set-Date -Date ([DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).LocalDateTime)`,);
   await waitFor(`if ((Get-Process explorer -ErrorAction SilentlyContinue) -and ((Get-TimeZone).Id -eq 'UTC') -and ([Math]::Abs(((Get-Date).ToUniversalTime() - [DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).UtcDateTime).TotalSeconds) -lt ${String(LIMITS.clockToleranceSeconds,)})) { exit 0 } else { exit 1 }`,);
   await pause(LIMITS.settlePauseMs,);
+  for (const pushed of scenario.pushFiles ?? []) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- files are pushed in order.
+    await environment.pushFile({
+      guestPath: pushed.guestPath,
+      hostPath: resolve(
+        scenarioFolder,
+        pushed.hostPath,
+      ),
+    },);
+  }
+  for (const command of scenario.commands ?? []) {
+    /**
+     Result of one preparation command.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- preparation commands run in order.
+    const result = await environment.exec(command,);
+    if (result.exitCode !== 0) {
+      throw new RecordingEnvironmentError(`preparation command failed with exit code ${String(result.exitCode,)}: ${command}\n${result.stdout}${result.stderr}`,);
+    }
+  }
   await environment.sendKey('meta_l-r',);
   await pause(LIMITS.settlePauseMs,);
   await environment.sendKey('w',);
@@ -185,6 +209,12 @@ export async function recordScenarioToVideo(options: {
   await pause(LIMITS.settlePauseMs,);
   await environment.sendKey('meta_l-up',);
   await pause(LIMITS.windowActionPauseMs,);
+  for (let zoom = 0; zoom < LIMITS.terminalZoomPresses; zoom += 1) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each zoom key press changes the font once.
+    await environment.sendKey('ctrl-equal',);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each zoom key press gets time to repaint.
+    await pause(LIMITS.zoomPauseMs,);
+  }
   for (const character of 'cls') {
     // oxlint-disable-next-line no-await-in-loop -- characters are typed in order.
     await environment.sendKey(typeKeyOf(character,),);
