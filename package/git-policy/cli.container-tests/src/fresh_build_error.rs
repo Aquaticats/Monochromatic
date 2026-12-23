@@ -144,7 +144,11 @@ pub enum FreshBuildError {
         bound_milliseconds: u64,
     },
     /// A build that ended successfully without a program at its path.
-    MissingProgram(Box<MissingProgramRefusal>),
+    MissingProgram(
+        /// The path and the build output the refusal names,
+        /// boxed so this enum stays small.
+        Box<MissingProgramRefusal>,
+    ),
     /// A local file system operation that could not complete.
     FileSystem {
         /// The operation name,
@@ -157,6 +161,17 @@ pub enum FreshBuildError {
     },
 }
 
+/// What:
+///  `impl FreshBuildError` names and explains each refusal:
+///  `class_name` gives the TypeScript error class name and `message` the sentence without it.
+/// Why:
+///  the captured rejections record both,
+///  and the CLI prints the class name before the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl FreshBuildError {
     /// What:
     ///  `class_name` returns the TypeScript error class name for this refusal.
@@ -310,6 +325,15 @@ impl FreshBuildError {
     }
 }
 
+/// What:
+///  `impl Display for FreshBuildError` prints the refusal sentence without the class prefix.
+/// Why:
+///  `write!` and tests can print the error with `{}` and compare the sentence alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error);
+/// ```
 impl fmt::Display for FreshBuildError {
     /// What:
     ///  Writes the refusal sentence through `Display`.
@@ -329,4 +353,13 @@ impl fmt::Display for FreshBuildError {
     }
 }
 
+/// What:
+///  `impl Error for FreshBuildError` makes the refusal a standard Rust error so `?` and boxed errors accept it.
+/// Why:
+///  the step answers `Result<_, FreshBuildError>` and callers may propagate it as an `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeBuildFreshError extends Error {}
+/// ```
 impl std::error::Error for FreshBuildError {}

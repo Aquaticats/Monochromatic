@@ -154,6 +154,16 @@ pub enum PlantedEditError {
     },
 }
 
+/// What:
+///  `impl PlantedEditError` names a refused plant edit `NativeVerificationError` and builds its sentence.
+/// Why:
+///  the captured run prints that class name and the occurrence-count sentence for a plant whose text
+///  did not stand exactly once in its file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl PlantedEditError {
     /// What:
     ///  Return `NativeVerificationError`,
@@ -170,6 +180,16 @@ impl PlantedEditError {
     }
 }
 
+/// What:
+///  `impl Display for PlantedEditError` writes the exact TypeScript refusal sentence naming the plant,
+///  the file and how many times the text stood.
+/// Why:
+///  the captured output compares this sentence word for word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for PlantedEditError {
     /// What:
     ///  Write the exact TypeScript refusal sentence.
@@ -206,6 +226,15 @@ impl fmt::Display for PlantedEditError {
     }
 }
 
+/// What:
+///  `impl Error for PlantedEditError` makes the plant edit refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  applying a plant's edits answers `Result<_, PlantedEditError>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for PlantedEditError {}
 
 /// What:
