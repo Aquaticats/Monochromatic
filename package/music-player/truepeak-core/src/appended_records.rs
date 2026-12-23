@@ -1,94 +1,145 @@
-//! A file of appended records shared by the two music players (behind `service`).
+//! A versioned file of appended records shared by the two music players (behind `service`).
 //!
-//! The file holds either facts about tracks or the listening state,
-//!  each record carries its own XXH3-64 checksum,
-//!  and the start carries the format version.
+//! One format carries two kinds of file:
+//!  facts about the tracks and the listening state.
+//!  The start holds the format's magic and version;
+//!  every record starts with a fixed mark and its length,
+//!  ends with an XXH3-64 checksum,
+//!  and is escaped so no encoded payload contains the mark's first byte.
+//!  The reader streams through an open file with bounded memory and linear work,
+//!  resynchronizing at the next mark whose record holds after damage.
+//!  The writer appends through an open file or writes a new file,
+//!  forces it to disk,
+//!  and reads it back whole before reporting success.
+//!
+//! File names are exact lower-case hexadecimal forms made from the file kind,
+//!  the installation's random number,
+//!  and the file's number.
+//!  Making,
+//!  renaming,
+//!  listing,
+//!  and deleting files remain the apps' work.
 
-/// Import the operating system string type for exact file-name parsing.
+/// The payload decoders and bounds-checked field cursor.
+mod decoding;
+/// The byte layout,
+/// escaping,
+/// checksums,
+/// and payload codecs.
+mod encoding;
+/// Positioned writes across Unix and Windows.
+mod file_io;
+/// Exact file names and their parser.
+mod file_name;
+/// Streaming reader with linear resynchronization.
+mod reader;
+/// The strictly-more-than-half rewrite rule.
+mod rewrite;
+/// The plain record content types and read statistics.
+mod types;
+/// Appending,
+/// writing anew,
+/// and read-back verification.
+mod writer;
+
+/// Re-exports the format constants.
 /// What:
-///     `OsStr` is the borrowed operating-system file-name type,
-///     whose bytes on Unix need not be valid UTF-8.
+///     `FORMAT_VERSION`,
+/// `MAX_RECORD_PAYLOAD_BYTES`,
+/// and `MAX_FRAME_BYTES` are the on-disk version and greatest record length.
 /// Why:
-///     A directory listing hands file names as `OsStr`,
-///     and the parser must refuse non-UTF-8 names rather than panic.
+///     Callers and reports name the format version and the bound the reader enforces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { OsStr } from "node:os";
+/// export { FORMAT_VERSION, MAX_RECORD_PAYLOAD_BYTES, MAX_FRAME_BYTES } from "./appended_records/encoding";
 /// ```
-use std::ffi::OsStr;
-
-/// The two kinds of file the module names.
+pub use self::encoding::{
+    FORMAT_VERSION,
+    MAX_FRAME_BYTES,
+    MAX_RECORD_PAYLOAD_BYTES,
+    cache_identity_for_facts,
+};
+/// Re-exports the exact file-name functions and the parsed-name type.
 /// What:
-///     `This` names the two files one installation writes:
-///     `Facts` for track facts and `ListeningState` for the last track and position.
+///     `file_name` builds the final name and `parse_file_name` accepts only that exact form.
 /// Why:
-///     The same format carries both files,
-/// and each name must identify its kind.
+///     Both apps create and list files through the one shared spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FileKind = "facts" | "listeningState";
+/// export { file_name, parse_file_name, ParsedFileName } from "./appended_records/file_name";
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FileKind {
-    /// The file holding facts about the tracks.
-    Facts,
-    /// The file holding the last track and its position.
+pub use self::file_name::{
+    file_name,
+    parse_file_name,
+};
+/// Re-exports the streaming reader and its outcome types.
+/// What:
+///     `read_records` delivers records through a callback without buffering the whole file.
+/// Why:
+///     Apps and tests use one streaming entry point for both file kinds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { read_records } from "./appended_records/reader";
+/// ```
+pub use self::reader::read_records;
+/// Re-exports the rewrite-threshold functions.
+/// What:
+///     `rewrite_is_due` and `rewrite_is_due_for_counts` say when more than half the records were replaced.
+/// Why:
+///     The app asks the shared rule after reading or while holding its records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { rewrite_is_due, rewrite_is_due_for_counts } from "./appended_records/rewrite";
+/// ```
+pub use self::rewrite::{
+    rewrite_is_due,
+    rewrite_is_due_for_counts,
+};
+/// Re-exports the plain content types.
+/// What:
+///     `FileKind`,
+/// `ParsedFileName`,
+/// `TrackFact`,
+/// `ListeningState`,
+/// `Record`,
+///     `ReadStats`,
+/// and `ReadOutcome` are the module's public data shapes.
+/// Why:
+///     Apps construct records and match read outcomes through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { FileKind, ParsedFileName, TrackFact, ListeningState, Record, ReadStats, ReadOutcome } from "./appended_records/types";
+/// ```
+pub use self::types::{
+    FileKind,
     ListeningState,
-}
-
-/// The three fields a valid file name carries.
+    ParsedFileName,
+    ReadOutcome,
+    ReadStats,
+    Record,
+    TrackFact,
+};
+/// Re-exports the writer entry points.
 /// What:
-///     `ParsedFileName` holds the kind,
-/// the installation's random number,
-///     and the file's number read from an exact file name.
+///     `append_records` adds records to an open file and `write_new_file` writes,
+///     syncs,
+///     and verifies a complete new file.
 /// Why:
-///     The caller gets all three values in one result without parsing the name twice.
+///     Callers never need to touch the framing or checksum code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ParsedFileName = { kind: FileKind; installationNumber: bigint; fileNumber: bigint };
+/// export { append_records, write_new_file } from "./appended_records/writer";
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ParsedFileName {
-    /// The kind the name's token spells.
-    pub kind: FileKind,
-    /// The installation's random number.
-    pub installation_number: u64,
-    /// The file's own number.
-    pub file_number: u64,
-}
-
-/// What:
-///     `pub fn file_name(...) -> String` builds the exact final name of one cache file.
-/// Why:
-///     Both apps must agree on one spelling so each reads the other's files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fileName(kind: FileKind, installationNumber: bigint, fileNumber: bigint): string { ... }
-/// ```
-pub fn file_name(
-    _kind: FileKind,
-    _installation_number: u64,
-    _file_number: u64,
-) -> String {
-    return String::new();
-}
-
-/// What:
-///     `pub fn parse_file_name(...) -> Option<ParsedFileName>` reads an exact final name.
-/// Why:
-///     Sync conflict copies and temporary names must be ignored rather than mistaken for cache files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parseFileName(name: OsStr): ParsedFileName | undefined { ... }
-/// ```
-pub fn parse_file_name(_name: &OsStr) -> Option<ParsedFileName> {
-    return None;
-}
+pub use self::writer::{
+    append_records,
+    write_new_file,
+};
 
 /// The unit tests of the appended-record file.
 #[cfg(test)]

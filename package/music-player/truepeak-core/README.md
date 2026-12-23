@@ -225,6 +225,109 @@ so playback cannot overflow the converter.
   and Android exposes it through `NativeBridge.nativeFingerprint`.
   Decision:
   [`doc/decision/music-player-fingerprint-hash.md`](../../../doc/decision/music-player-fingerprint-hash.md).
+- `appended_records`
+  (behind the `service` feature):
+   the versioned file of appended records both apps will use for track facts and listening state.
+  It owns `TrackFact`,
+  `ListeningState`,
+  `Record`,
+  `FileKind`,
+  `ParsedFileName`,
+  `ReadStats`,
+  `ReadOutcome`,
+  `read_records`,
+  `append_records`,
+  `write_new_file`,
+  `rewrite_is_due`,
+  `rewrite_is_due_for_counts`,
+  `file_name`,
+  `parse_file_name`,
+  `cache_identity_for_facts`,
+  `FORMAT_VERSION`,
+  `MAX_RECORD_PAYLOAD_BYTES`,
+  and `MAX_FRAME_BYTES`.
+
+## File of appended records
+
+The module `src/appended_records.rs` and its submodules read and write one file of appended records
+for two kinds of file,
+facts about the tracks and the listening state,
+through an already-open `File` alone.
+No app uses it yet.
+
+A file starts with the eight magic bytes `MONOAPND` and a little-endian `u32` format version,
+currently `1`.
+A newer version reads as `ReadOutcome::NewerVersion`,
+not as an error of the file,
+so the caller leaves that file alone.
+Every record is the eight-byte mark `0xFFMONOARC`,
+a little-endian `u32` encoded-payload length,
+the escaped payload,
+and a little-endian `u64` XXH3-64 checksum over the mark,
+length,
+and escaped payload.
+The payload escapes `0xFF` as `0xFE 0x01` and `0xFE` as `0xFE 0x00`,
+so no encoded payload contains the mark's first byte.
+After a record that does not hold,
+the reader resumes at the next mark whose record holds,
+which preserves records before and after a damaged or cut-short write,
+including records appended later.
+
+The reader streams through a bounded sliding window and delivers records to a callback,
+never holding the whole file in memory.
+It scans bytes once,
+rejects an absurd length before reading it,
+and rejects a candidate whose payload contains a mark byte before hashing it,
+so hostile files cost linear bytes read and hashed.
+`MAX_RECORD_PAYLOAD_BYTES` is 128 KiB,
+resting on the Windows maximum path of 32767 UTF-16 code units,
+which is at most 98301 UTF-8 bytes,
+plus the fixed fact fields and slack;
+`MAX_FRAME_BYTES` is the greatest complete wire record including byte stuffing.
+
+`TrackFact` stores the path below the library root as raw bytes,
+the file size,
+the time in nanoseconds,
+the optional duration,
+gain,
+measured peak,
+decision kind,
+`CacheIdentity`,
+and content ID,
+and the optional day the file was first missed when gone.
+`ListeningState` stores the path,
+the position in seconds,
+and the writing time in nanoseconds.
+`cache_identity_for_facts` builds the shared `CacheIdentity` after stripping a `desktop:` or `android:` prefix from the decoder description,
+so both apps accept each other's levels.
+On Linux the path is the exact `OsStr` bytes,
+including names that are not valid UTF-8.
+Android's Linux paths likewise carry arbitrary bytes,
+which JNI callers should pass as byte arrays rather than a decoded Java string;
+Windows paths are UTF-16,
+so a Windows caller needs a lossless byte encoding such as WTF-8 for unpaired surrogates.
+
+`append_records` writes at the file end through an open descriptor.
+`write_new_file` truncates the new descriptor,
+writes header and records,
+calls `sync_all`,
+and reads the whole file back through `read_records` before returning success,
+so the caller deletes the older numbered file only after that success.
+`read_records` and both writers work through an unlinked descriptor.
+`file_name` makes the exact lowercase names `facts-<16 hex>-<16 hex>` and `listening-<16 hex>-<16 hex>`;
+`parse_file_name` accepts only that exact form,
+ignoring sync conflict copies and temporary names.
+`rewrite_is_due` and `rewrite_is_due_for_counts` report true only when more than half the records were replaced by later ones;
+later facts replace earlier facts for the same path,
+and only the last listening state survives.
+
+Making,
+renaming,
+listing,
+and deleting files stay in the apps,
+as does recognizing files,
+merging other devices' facts,
+and dropping gone files.
 
 ## Peak cache
 
