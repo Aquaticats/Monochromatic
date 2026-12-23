@@ -175,8 +175,26 @@ impl Controller {
         };
         self.music_folder_start.look = None;
         if stale_generation {
-            return;
+            // What:     Start the look again once the generation settles, a bounded number of times.
+            // Why:      a watcher change during the look made its files stale,
+            //           and dropping the look without another leaves them wrong until the next start.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (retries < MAX) { lookRetry = [root, rescanGeneration]; return; }
+            // ```
+            if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
+                self.music_folder_start.look_retry = Some((root.clone(), self.music_folder_start.rescan_generation));
+                return;
+            }
+            tracing::warn!(
+                retries = self.music_folder_start.look_retries,
+                "taking the last look's result after bounded retries"
+            );
+        } else {
+            self.music_folder_start.look_retries = 0;
         }
+        self.music_folder_start.last_observed = observed.clone();
         if first_album_listed {
             let waits_for_keystore: bool = match self.restore_run.as_ref() {
                 Some(run) => run.cached_start && !run.keystore_answered,
@@ -284,11 +302,11 @@ impl Controller {
         self.peaks.forget_gains(&forget);
         self.remember_levels(&root, &integration.levels);
         if let Some(flush) = integration.flush.as_ref() {
-            self.log_flush_failure(flush);
+            self.note_flush_outcome(flush);
         }
-        if !integration.look.new_files.is_empty() || !integration.look.changed.is_empty() {
-            self.start_queue_measurement();
-        }
+        // What:     Start the sweep once the look and its take-over are known.
+        // Why:      a level measured on another device or saved in the folder keeps its track from being measured again.
+        self.start_queue_measurement();
         self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
     }
 
@@ -307,19 +325,4 @@ impl Controller {
         self.music_folder_start.known_level_paths = known;
     }
 
-    /// Log a failed flush with its situation and keep the notice for the next task.
-    pub(crate) fn log_flush_failure(
-        &mut self,
-        result: &crate::music_folder_library_service::FlushResult,
-    ) {
-        let Some(failure) = result.failure.as_ref() else {
-            return;
-        };
-        tracing::warn!(
-            situation = ?failure.situation,
-            kept = result.kept.len(),
-            "music-folder facts flush failed; the records stay in memory"
-        );
-        self.music_folder_start.last_flush_failure = Some(failure.clone());
-    }
 }

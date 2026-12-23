@@ -339,6 +339,33 @@ impl FolderWriteNotifier {
     }
 
     /// What:
+    /// `write_worked` tells the notifier that the folder can be written again.
+    /// Why:
+    /// the remembered situation ends so a later failure of the same folder is told anew.
+    pub fn write_worked(
+        &self,
+        folder: &Path,
+    ) {
+        // What:     Queue the forget message for the folder.
+        // Why:      the ledger lives on the notifier thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sender.send({ kind: "forget", folder });
+        // ```
+        if self
+            .shared
+            .sender
+            .send(worker::Input::Forget {
+                folder: folder.to_path_buf(),
+            })
+            .is_err()
+        {
+            tracing::debug!("folder write forget dropped: the notifier thread has stopped");
+        }
+    }
+
+    /// What:
     /// `shutdown` stops the thread after it handled the queued reports and waits for it.
     /// Why:
     /// a report posted just before the app closes should still reach the desktop,
@@ -426,6 +453,16 @@ impl FolderWriteNotifier {
         &self,
         _folder: &Path,
         _notice: &FolderWriteFailureNotice,
+    ) {
+    }
+
+    /// What:
+    /// `write_worked` does nothing.
+    /// Why:
+    /// nothing is remembered off Linux.
+    pub fn write_worked(
+        &self,
+        _folder: &Path,
     ) {
     }
 

@@ -15,6 +15,12 @@ use std::path::{
 /// Import bounded one-shot reply channels.
 use std::sync::mpsc;
 
+/// What:
+/// `mod folder_queries` holds the open-state and many-decision queries of the handle.
+/// Why:
+/// the music-folder facts ask them before carrying levels over.
+#[path = "peakcache_handle_folder_queries.rs"]
+mod folder_queries;
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
 /// Import the lock-free gain-table reader this handle carries.

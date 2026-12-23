@@ -1119,6 +1119,7 @@ impl Controller {
             pages,
             refresh_id: None,
             known_level_paths: self.music_folder_start.known_level_paths.clone(),
+            on_measured: self.music_folder_start.measure_notify.clone(),
         });
         // What:     Tell the actor the startable tracks of the freshly loaded queue.
         // Why:      The saved track and its page then get their table entries before the library sweep runs.

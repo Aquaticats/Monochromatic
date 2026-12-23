@@ -126,7 +126,8 @@ impl Controller {
                 self.emit(Update::Playing(false));
             }
         }
-        self.start_queue_measurement();
+        // What:     The sweep starts after the look integrated, once another device's levels are known.
+        // Why:      measuring before that would decode a track another device already measured.
     }
 
     /// Show a cached folder open's list before any walk.
@@ -212,6 +213,5 @@ impl Controller {
                 }
             }
         }
-        self.start_queue_measurement();
     }
 }

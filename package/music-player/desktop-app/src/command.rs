@@ -996,4 +996,14 @@ pub enum Update {
         /// The fact the notice decider observes.
         KeystoreNoticeEvent,
     ),
+    /// The Settings line for a folder that cannot be written,
+    /// or absent when it can.
+    /// Why:
+    /// D147 keeps one line in Settings for as long as the folder cannot be written,
+    /// and the controller tells the window about each change.
+    FolderWriteNotice(
+        /// The noticed view,
+        /// or `None` when a write worked again.
+        Option<crate::folder_write_notice::FolderWriteNoticeView>,
+    ),
 }

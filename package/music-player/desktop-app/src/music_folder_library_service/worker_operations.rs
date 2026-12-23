@@ -91,7 +91,7 @@ impl Worker {
     }
 
     /// Convert one shared facts flush result into the desktop result.
-    fn facts_result(
+    pub(crate) fn facts_result(
         &self,
         result: shared::FlushResult,
     ) -> FlushResult {
@@ -172,6 +172,14 @@ impl Worker {
                     self.current_levels(),
                 ));
             }
+            Request::Changes {
+                changed,
+                removed,
+                day,
+            } => self.handle_changes(changed, removed, day),
+            Request::RecordMeasurements {
+                files,
+            } => self.handle_record_measurements(files),
             Request::RecordMeasurement {
                 file,
                 decision,
@@ -228,16 +236,9 @@ impl Worker {
                 let _ = self.events.send(MusicFolderEvent::ListeningWritten(result));
             }
             Request::CarryOver {
-                levels,
-            } => {
-                let _added = self.library.carry_over_private_levels(&levels);
-                let shared_result = self.library.flush_facts();
-                let result = self.facts_result(shared_result);
-                let _ = self.events.send(MusicFolderEvent::CarriedOver {
-                    result,
-                    levels: self.current_levels(),
-                });
-            }
+                files,
+                cache,
+            } => self.handle_carry_over(files, cache),
             Request::LaunchList => {
                 let _ = self.events.send(MusicFolderEvent::LaunchList(
                     self.opened_entries(self.library.launch_list()),

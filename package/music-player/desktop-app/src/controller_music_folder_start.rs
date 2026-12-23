@@ -8,7 +8,7 @@ use super::*;
 impl Controller {
     /// The app config folder and home folder for the cache,
     /// or test paths.
-    fn cache_paths(&self) -> Option<(PathBuf, PathBuf)> {
+    pub(crate) fn cache_paths(&self) -> Option<(PathBuf, PathBuf)> {
         #[cfg(test)]
         {
             return self.music_folder_test_paths.clone();
@@ -19,20 +19,6 @@ impl Controller {
             let home: PathBuf = directories::BaseDirs::new()?.home_dir().to_path_buf();
             return Some((app, home));
         }
-    }
-
-    /// Build the OpenRequest for one folder.
-    fn open_request(
-        &self,
-        root: &Path,
-    ) -> Option<OpenRequest> {
-        let (app_folder, home_folder) = self.cache_paths()?;
-        return Some(OpenRequest {
-            opened_folder: root.to_path_buf(),
-            app_folder,
-            home_folder,
-            identity: crate::peakcache::cache_identity(),
-        });
     }
 
     /// Start the worker for one folder and return its handle,
@@ -95,6 +81,7 @@ impl Controller {
         self.rewatch_source_root();
         let _ = id;
         self.release_worker();
+        self.reset_music_folder_start(&root);
         let library = self.start_worker(request, thread::current());
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -135,7 +122,9 @@ impl Controller {
         }
         self.queue.set_display_root(Some(root.to_path_buf()));
         self.rewatch_source_root();
+        self.flush_before_switch();
         self.release_worker();
+        self.reset_music_folder_start(root);
         let library = self.start_worker(request, thread::current());
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -213,6 +202,7 @@ impl Controller {
         for event in look_events {
             self.handle_look_event(event);
         }
+        self.poll_music_folder_work();
         return handled_events || handled_look || listening_due;
     }
 
@@ -228,7 +218,13 @@ impl Controller {
                 self.finish_pending_open_fallback();
             }
             MusicFolderEvent::Looked(Ok(integration)) => self.on_look_integrated(integration),
-            MusicFolderEvent::LookApplied(_report, _levels) => {}
+            MusicFolderEvent::LookApplied(report, levels) => {
+                let _ = report;
+                let root: Option<PathBuf> = self.music_folder_start.root.clone();
+                if let Some(applied_root) = root {
+                    self.remember_levels(&applied_root, &levels);
+                }
+            }
             MusicFolderEvent::Looked(Err(error)) => {
                 tracing::warn!(?error, "the music-folder look could not be integrated");
             }
@@ -245,7 +241,7 @@ impl Controller {
                 result,
                 levels,
             } => {
-                self.log_flush_failure(&result);
+                self.note_flush_outcome(&result);
                 let root: Option<PathBuf> = self.source_root.clone();
                 if let Some(flush_root) = root {
                     self.remember_levels(&flush_root, &levels);
@@ -253,8 +249,23 @@ impl Controller {
             }
             MusicFolderEvent::ListeningWritten(result) => self.on_listening_written(result),
             MusicFolderEvent::CarriedOver {
-                ..
-            } => {}
+                result,
+                levels,
+            } => {
+                self.music_folder_start.carry_over_in_flight = false;
+                let root: Option<PathBuf> = self.music_folder_start.root.clone();
+                let mut worked: bool = true;
+                if let Some(flush_result) = result.as_ref() {
+                    self.note_flush_outcome(flush_result);
+                    worked = flush_result.failure.is_none();
+                }
+                if let Some(carry_root) = root {
+                    self.remember_levels(&carry_root, &levels);
+                    if worked {
+                        self.music_folder_start.carried_over.insert(carry_root);
+                    }
+                }
+            }
             MusicFolderEvent::LaunchList(_) => {}
             MusicFolderEvent::Levels(_) => {}
             MusicFolderEvent::LastListening(_) => {}
@@ -267,6 +278,7 @@ impl Controller {
         &mut self,
         answer: OpenAnswer,
     ) {
+        self.music_folder_start.cache_folder = Some(answer.cache_folder.clone());
         let Some(pending) = self.music_folder_start.pending_open.take() else {
             return;
         };

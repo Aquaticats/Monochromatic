@@ -217,6 +217,11 @@ struct RescanListingReporter<'a> {
     root: &'a Path,
     /// Cache handle that receives the rescan listing chunks.
     cache: &'a crate::peakcache::CacheHandle,
+    /// Every audio file the walk saw,
+    /// for the library facts.
+    changed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
+    /// Whether every folder was listed without an error.
+    ended_without_error: bool,
 }
 
 /// `RescanListingReporter` receives the rescan walk's folder completions.
@@ -238,6 +243,24 @@ impl BatchListener for RescanListingReporter<'_> {
         if !chunks.is_empty() {
             self.cache.add_rescan_listing(chunks);
         }
+        for entry in entries {
+            let Some(relative) = crate::music_folder_library_service::path_below_root(self.root, &entry.path) else {
+                continue;
+            };
+            self.changed.push(truepeak_core::facts_of_a_library::ObservedFile {
+                path: relative,
+                size: entry.size,
+                time_nanos: entry.mtime_ns,
+            });
+        }
+    }
+
+    /// Record that a folder below the opened one could not be listed.
+    fn on_folder_unreadable(
+        &mut self,
+        _folder: &Path,
+    ) {
+        self.ended_without_error = false;
     }
 }
 
@@ -356,6 +379,7 @@ impl Controller {
         // logger.debug({ named: dirty.size }, "the watcher named changed paths");
         // ```
         tracing::debug!(named = dirty.len(), "the watcher named changed paths");
+        self.submit_watcher_changes(&root, &dirty);
         // What:     `if !root.is_dir() { self.rescan_everything(); return; }` asks the file system whether the root is still a
         //           folder. The leading `!` is "not", as in TypeScript.
         // Why:      A root that is gone or replaced by a file cannot be planned against, so the full rescan decides what
@@ -597,11 +621,9 @@ impl Controller {
         // const reporter = new RescanListingReporter(root, this.peaks);
         // const fresh = scanStreaming(root, Number.MAX_SAFE_INTEGER, reporter);
         // ```
-        let mut reporter = RescanListingReporter {
-            root: &root,
-            cache: &self.peaks,
-        };
+        let mut reporter = RescanListingReporter { root: &root, cache: &self.peaks, changed: Vec::new(), ended_without_error: true };
         let fresh: Vec<PathBuf> = scan_streaming(&root, usize::MAX, &mut reporter);
+        let observed_files: Vec<truepeak_core::facts_of_a_library::ObservedFile> = std::mem::take(&mut reporter.changed);
         // What:     `if fresh.as_slice() == self.queue.tracks() { ... }` compares the two lists. `.as_slice()` views the `Vec` as
         //           a borrowed slice `&[PathBuf]`, the type `tracks()` answers, and `==` compares the slices element by
         //           element, as `JSON.stringify` equality would, not by identity.
@@ -621,6 +643,8 @@ impl Controller {
             // this.reloadCurrentWhenItsFileChanged();
             // ```
             self.reload_current_when_its_file_changed();
+            self.submit_rescan_facts(&root, observed_files, Vec::new());
+            self.request_facts_flush();
             // What:     `self.request_refresh(Work::Walked(Files::default()));` asks for a refresh sweep over the whole
             //           queue whose listings the walk just sent, with no extra files to refresh.
             // Why:      Any file in the queue may have been replaced while events were lost, and the sweep finds it from
@@ -671,6 +695,8 @@ impl Controller {
         // this.queue.setTracks(fresh);
         // ```
         self.queue.set_tracks(fresh);
+        self.submit_rescan_facts(&root, observed_files, Vec::new());
+        self.request_facts_flush();
         // What:     `self.settle_selection(&root, selected_path);` re-anchors the selection. `&root` lends the root, and
         //           `selected_path` is moved into the call.
         // Why:      The cursor is stale after a new list.
@@ -1203,6 +1229,7 @@ impl Controller {
                 pages: Vec::new(),
                 refresh_id: Some(current.id),
                 known_level_paths: self.music_folder_start.known_level_paths.clone(),
+                on_measured: self.music_folder_start.measure_notify.clone(),
             });
         }
     }

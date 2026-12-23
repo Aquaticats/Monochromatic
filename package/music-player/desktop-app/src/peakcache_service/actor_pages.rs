@@ -403,6 +403,43 @@ impl ActorState {
     ///   return exact;
     /// }
     /// ```
+    /// What:
+    ///     `pub(super) fn decisions_for(&mut self, paths: &[PathBuf]) -> Vec<Option<Decision>>`
+    ///     reads one decision per path in a single page-grouped lookup.
+    /// Why:
+    ///     carrying private-cache levels into the music folder reads thousands of paths
+    ///     without one actor message or page lookup each.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// decisionsFor(paths: string[]): (Decision | null)[] { return this.lookupPage(paths).decisions; }
+    /// ```
+    pub(super) fn decisions_for(
+        &mut self,
+        paths: &[PathBuf],
+    ) -> Vec<Option<Decision>> {
+        // What:     Ask the page lookup once for every path.
+        // Why:      the lookup groups by page and reads each chunk once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.lookupPage(paths).decisions;
+        // ```
+        return self.lookup_page(paths, false).decisions;
+    }
+
+    /// What:
+    ///     `pub(super) fn is_unlocked(&self) -> bool` reports whether a secret opened the cache.
+    /// Why:
+    ///     the facts carry-over runs only when the private cache is open.
+    pub(super) fn is_unlocked(&self) -> bool {
+        return self.unlocked;
+    }
+
+    /// What:
+    ///     `pub(super) fn known_paths(&mut self, paths)` returns paths with an exact decision.
+    /// Why:
+    ///     the sweep needs the exact paths.
     pub(super) fn known_paths(
         &mut self,
         paths: &[PathBuf],

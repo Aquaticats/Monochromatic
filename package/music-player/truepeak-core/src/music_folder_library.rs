@@ -223,6 +223,48 @@ impl MusicFolderLibrary {
     /// ```ts
     /// recordMeasurement(file, decision, contentId) { const r = this.facts.recordMeasurement(file, decision, this.identity, contentId); if (r) this.pendingFacts.push(r); return r; }
     /// ```
+    /// What:
+    /// `pub fn apply_changes(&mut self, changed, removed, day) -> LookReport`
+    /// applies files a watcher added or changed and paths it reported removed,
+    /// holding their records for the next write.
+    /// Why:
+    /// watcher changes go to the library facts without a full walk or one write per file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// applyChanges(changed: ObservedFile[], removed: Uint8Array[], day: number): LookReport { ... }
+    /// ```
+    pub fn apply_changes(
+        &mut self,
+        changed: &[ObservedFile],
+        removed: &[Vec<u8>],
+        day: u32,
+    ) -> LookReport {
+        // What:     Apply the changes to the in-memory facts.
+        // Why:      recognition and gone marking follow the facts module's rules.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const report = this.facts.applyChanges(changed, removed, day);
+        // ```
+        let report: LookReport = self.facts.apply_changes(changed, removed, day);
+        // What:     Hold every new record for the next facts write.
+        // Why:      the owner's sync must see one batch, not one write per changed file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingFacts.push(...report.recordsToAdd);
+        // ```
+        self.pending_facts
+            .extend(report.records_to_add.iter().cloned());
+        return report;
+    }
+
+    /// What:
+    /// `pub fn record_measurement(&mut self, file, decision, content_id) -> Option<TrackFact>`
+    /// records one measured level and holds its record for the next write.
+    /// Why:
+    /// measured levels become facts only through one call that reports whether anything changed.
     pub fn record_measurement(
         &mut self,
         file: &ObservedFile,

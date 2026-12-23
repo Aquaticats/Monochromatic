@@ -970,3 +970,190 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
     assert!(commands.elapsed() < Duration::from_millis(500), "commands did not wait for the folder");
     let _ = release_tx;
 }
+
+#[test]
+fn a_change_during_the_look_restarts_it_and_keeps_the_new_file() {
+    let tree = TempTree::new("mf-look-retry");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let look_gate = Arc::clone(&gate);
+    controller.music_folder_start.look_gate = Some(Arc::new(move || {
+        let (lock, wake) = &*look_gate;
+        let mut opened = lock.lock().expect("gate lock");
+        while !*opened {
+            opened = wake.wait(opened).expect("gate wait");
+        }
+    }));
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.look.is_some(),
+        "the look started",
+    );
+    put_fixture(&root.join("new.flac"), "tone.mp3");
+    crate::folder_listing::reset_listing_counts();
+    controller.handle_source_changed(crate::change_set::Change::Paths(
+        crate::change_set::DirtyPaths::single(root.join("new.flac"), false),
+    ));
+    let (lock, wake) = &*gate;
+    *lock.lock().expect("gate lock") = true;
+    wake.notify_all();
+    wait_look_done(&mut controller, 0);
+    assert!(
+        crate::folder_listing::listed_folders() >= 2,
+        "the stale look was started again, so the folder was walked a second time"
+    );
+    assert!(
+        controller.music_folder_start.last_observed
+            .iter()
+            .any(|file| return file.path == b"new.flac"),
+        "the retried look took the file that came while it ran"
+    );
+}
+
+#[test]
+fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it() {
+    let tree = TempTree::new("mf-read-only");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    let (mut controller, updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    let cache_folder = root.join(".monochromatic-music-player");
+    let mut permissions = std::fs::metadata(&cache_folder).expect("cache metadata").permissions();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        permissions.set_mode(0o555);
+    }
+    std::fs::set_permissions(&cache_folder, permissions).expect("make cache folder read-only");
+    for entry in std::fs::read_dir(&cache_folder).expect("cache folder").filter_map(|e| return e.ok()) {
+        let mut file_permissions = std::fs::metadata(entry.path()).expect("metadata").permissions();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            file_permissions.set_mode(0o444);
+        }
+        let _ = std::fs::set_permissions(entry.path(), file_permissions);
+    }
+    let observed = observed_of(&root, "a.flac");
+    controller
+        .music_folder_start
+        .library
+        .as_ref()
+        .expect("worker")
+        .record_measurement(
+            observed,
+            Decision { gain: 0.7, kind: DecisionKind::FullScanExact, measured_peak: 0.7, duration_secs: 1.0 },
+            None,
+        )
+        .expect("record request");
+    std::thread::sleep(Duration::from_millis(50));
+    controller
+        .music_folder_start
+        .library
+        .as_ref()
+        .expect("worker")
+        .flush_facts()
+        .expect("flush request");
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.last_flush_failure.is_some(),
+        "the failed flush",
+    );
+    {
+        let seen = updates.lock().expect("updates");
+        assert!(
+            seen.iter().any(|update| return matches!(update, Update::FolderWriteNotice(Some(_)))),
+            "Settings was told about the folder"
+        );
+    }
+    let mut writable_permissions = std::fs::metadata(&cache_folder).expect("cache metadata").permissions();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        writable_permissions.set_mode(0o755);
+    }
+    std::fs::set_permissions(&cache_folder, writable_permissions).expect("make cache folder writable");
+    for entry in std::fs::read_dir(&cache_folder).expect("cache folder").filter_map(|e| return e.ok()) {
+        let mut file_permissions = std::fs::metadata(entry.path()).expect("metadata").permissions();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            file_permissions.set_mode(0o644);
+        }
+        let _ = std::fs::set_permissions(entry.path(), file_permissions);
+    }
+    controller
+        .music_folder_start
+        .library
+        .as_ref()
+        .expect("worker")
+        .flush_facts()
+        .expect("flush request");
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.last_flush_failure.is_none(),
+        "the working flush",
+    );
+    {
+        let seen = updates.lock().expect("updates");
+        assert!(
+            seen.iter().any(|update| return matches!(update, Update::FolderWriteNotice(None))),
+            "Settings was told the folder can be written again"
+        );
+    }
+}
+
+#[test]
+fn a_measured_batch_goes_to_the_facts_with_one_write() {
+    let tree = TempTree::new("mf-measured-batch");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&root.join("b.flac"), "tone.wav");
+    seed_cache(&root, &app, &home, &[("a.flac", None), ("b.flac", None)]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    let before = cache_snapshot(&root.join(".monochromatic-music-player"));
+    {
+        let mut measured = controller.music_folder_start.measured.lock().expect("measured");
+        let decision_a = Decision { gain: 0.5, kind: DecisionKind::FullScanExact, measured_peak: 0.5, duration_secs: 1.0 };
+        let decision_b = Decision { gain: 0.4, kind: DecisionKind::FullScanExact, measured_peak: 0.4, duration_secs: 1.0 };
+        measured.push((root.join("a.flac"), decision_a));
+        measured.push((root.join("b.flac"), decision_b));
+    }
+    controller.poll_music_folder_events();
+    controller.request_facts_flush();
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.known_level_paths.contains(&root.join("a.flac")),
+        "the written batch",
+    );
+    let after = cache_snapshot(&root.join(".monochromatic-music-player"));
+    let changed = after
+        .iter()
+        .filter(|(name, bytes, _)| return !before.iter().any(|(old, old_bytes, _)| return old == name && old_bytes == bytes))
+        .count();
+    assert_eq!(changed, 1, "the two measured levels went out in one facts write");
+}

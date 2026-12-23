@@ -324,11 +324,17 @@ impl Controller {
                     done,
                     total,
                 });
+                if done >= total {
+                    self.request_facts_flush();
+                }
             }
             SweepReport::RefreshDone {
                 id,
                 ..
-            } => self.finish_refresh(id),
+            } => {
+                self.request_facts_flush();
+                self.finish_refresh(id)
+            }
             SweepReport::Unreadable {
                 generation,
                 files,

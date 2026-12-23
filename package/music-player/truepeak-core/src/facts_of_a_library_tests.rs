@@ -675,3 +675,19 @@ fn look_and_take_over_at_a_million_files_scale_with_the_library() {
     assert!(taken.records_to_add.is_empty());
     assert_eq!(facts.launch_list().len(), COUNT as usize);
 }
+
+#[test]
+fn watcher_changes_add_and_change_files_and_mark_removed_gone_leaving_others_alone() {
+    let identity = build_identity();
+    let kept = measured_fact(b"kept.flac", 10, NON_WHOLE_TIME, 0.5, DecisionKind::FullScanExact, identity);
+    let gone = measured_fact(b"gone.flac", 20, NON_WHOLE_TIME + 1, 0.6, DecisionKind::FullScanExact, identity);
+    let mut facts = LibraryFacts::from_own_records(identity, vec![kept, gone]);
+    let added = observed(b"new.flac", 30, NON_WHOLE_TIME + 2);
+    let report = facts.apply_changes(std::slice::from_ref(&added), &[b"gone.flac".to_vec()], 12);
+    assert_eq!(ids(&report.new_files), vec![b"new.flac".as_slice()]);
+    assert_eq!(ids(&report.gone), vec![b"gone.flac".as_slice()]);
+    let list = facts.launch_list();
+    assert!(entry_for(&list, b"new.flac").level.is_none());
+    assert_eq!(entry_for(&list, b"kept.flac").level.expect("level").gain, 0.5);
+    assert!(!list.iter().any(|entry| return entry.path == b"gone.flac"));
+}

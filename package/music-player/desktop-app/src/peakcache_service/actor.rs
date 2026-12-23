@@ -587,6 +587,10 @@ impl ActorState {
     /// ```ts
     /// getPath(path: string): Decision | null { return this.lookupPage([path]).decisions[0]; }
     /// ```
+    /// What:
+    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one cached decision.
+    /// Why:
+    ///     playback reads one track's decision.
     pub(super) fn get_path(
         &mut self,
         path: &Path,

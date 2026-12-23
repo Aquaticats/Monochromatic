@@ -34,10 +34,11 @@ use std::path::{
 /// What:
 /// imports `std::sync::mpsc` so controller music folder can reach the shared types and helpers it names.
 use std::sync::mpsc;
-/// What:
-/// `#[cfg(test)]` holds state for controller music folder.
-#[cfg(test)]
-use std::sync::Arc;
+/// `Arc` and `Mutex` share the measured-list sink between the sweep and the controller.
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.
 use std::thread::{
@@ -45,9 +46,19 @@ use std::thread::{
     Thread,
 };
 
-/// What:
-/// imports `truepeak_core::KeystoreNoticeEvent` so controller music folder can reach the shared types and helpers it names.
+/// Import the keystore notice event the cached start emits.
 use truepeak_core::KeystoreNoticeEvent;
+/// Import the decision a measured track carries.
+use truepeak_core::Decision;
+/// Import the notifier handle the controller tells about write failures.
+use crate::folder_write_notification::FolderWriteNotifier;
+
+/// Maximum looks started at one opened folder after a look was dropped as stale.
+/// Why:
+/// changes can keep arriving during the first look;
+/// a few retries let the look settle
+/// without restarting forever.
+const MAX_LOOK_RETRIES: u32 = 3;
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.
 use truepeak_core::facts_of_a_library::{
@@ -240,6 +251,31 @@ pub(crate) struct MusicFolderStart {
     /// Paths that already carry a usable level from the music folder,
     /// so a sweep does not measure them again.
     pub(crate) known_level_paths: HashSet<PathBuf>,
+    /// Files the sweep measured that wait to be recorded in the library facts.
+    pub(crate) measured: Arc<Mutex<Vec<(PathBuf, Decision)>>>,
+    /// Shared callback the sweep calls with each newly measured track.
+    pub(crate) measure_notify: Option<crate::sweep_report::MeasureNotify>,
+    /// Whether a facts write was asked for and not sent yet.
+    pub(crate) flush_wanted: bool,
+    /// Files observed by the last completed look,
+    /// in opened-folder paths.
+    pub(crate) last_observed: Vec<ObservedFile>,
+    /// Libraries whose private-cache levels were carried over already this run.
+    pub(crate) carried_over: HashSet<PathBuf>,
+    /// Whether one carry-over request waits for the worker's answer.
+    pub(crate) carry_over_in_flight: bool,
+    /// The cache folder of the open library,
+    /// for the failure notice.
+    pub(crate) cache_folder: Option<PathBuf>,
+    /// The opened folder whose library is open.
+    pub(crate) root: Option<PathBuf>,
+    /// The notifier told about failed and working writes,
+    /// when one is set.
+    pub(crate) notifier: Option<FolderWriteNotifier>,
+    /// A dropped look's folder waiting for the changes to settle before its retry.
+    pub(crate) look_retry: Option<(PathBuf, u64)>,
+    /// Looks started again after a stale drop for this opened folder.
+    pub(crate) look_retries: u32,
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -250,6 +286,34 @@ pub(crate) struct MusicFolderStart {
 impl MusicFolderStart {
     /// Build the empty state.
     pub(crate) fn new() -> MusicFolderStart {
+        // What:     One shared list receives every track the sweep measures.
+        // Why:      the sweep runs on other threads and the controller drains it on its own thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const measured = [];
+        // ```
+        let measured: Arc<Mutex<Vec<(PathBuf, Decision)>>> = Arc::new(Mutex::new(Vec::new()));
+        // What:     The callback pushes each measured path and decision into that list.
+        // Why:      one batch of facts goes to the worker when measuring ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const notify = (path, decision) => measured.push([path, decision]);
+        // ```
+        let sink = Arc::clone(&measured);
+        #[cfg_attr(
+            dylint_lib = "monochromatic_lint_closure",
+            expect(
+                avoidable_closure,
+                reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
+            )
+        )]
+        let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, decision: &Decision| {
+            if let Ok(mut list) = sink.lock() {
+                list.push((path.to_path_buf(), *decision));
+            }
+        });
         return MusicFolderStart {
             library: None,
             pending_open: None,
@@ -259,9 +323,44 @@ impl MusicFolderStart {
             integrated_looks: 0,
             last_flush_failure: None,
             known_level_paths: HashSet::new(),
+            measured,
+            measure_notify: Some(notify),
+            flush_wanted: false,
+            last_observed: Vec::new(),
+            carried_over: HashSet::new(),
+            carry_over_in_flight: false,
+            cache_folder: None,
+            root: None,
+            notifier: None,
+            look_retry: None,
+            look_retries: 0,
             #[cfg(test)]
             look_gate: None,
         };
+    }
+}
+
+/// What:
+/// `impl Drop for MusicFolderStart` writes every held fact change when the app quits.
+/// Why:
+/// the owner's brief lets quitting wait only for the bounded drop wait the worker already has.
+impl Drop for MusicFolderStart {
+    /// What:
+    /// `fn drop` sends the last measured levels and one facts write before the worker stops.
+    /// Why:
+    /// quitting must not lose what was measured since the last write.
+    fn drop(&mut self) {
+        // What:     Send the last measured levels and one facts write before the worker stops.
+        // Why:      quitting must not lose what was measured since the last write.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.recordMeasured(); this.library?.flushFacts();
+        // ```
+        self.record_measured();
+        if let Some(library) = self.library.as_ref() {
+            let _ = library.flush_facts();
+        }
     }
 }
 
@@ -299,6 +398,9 @@ fn absolute_gains(
     return gains;
 }
 
+/// The facts writes and carry-over methods.
+#[path = "controller_music_folder_writes.rs"]
+mod writes;
 /// What:
 /// `start` holds the part of controller music folder that runs there.
 #[path = "controller_music_folder_start.rs"]

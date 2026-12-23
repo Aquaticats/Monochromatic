@@ -22,6 +22,11 @@ mod service_types;
 mod worker;
 /// The worker operations that answer requests.
 mod worker_operations;
+/// The worker handlers for changes,
+/// measured batches and carry-over.
+mod worker_extra;
+/// The handle requests for changes and measured batches.
+mod change_requests;
 /// Path conversion helpers for the worker.
 mod worker_paths;
 
@@ -335,16 +340,6 @@ impl MusicFolderLibrary {
     ) -> io::Result<()> {
         return self.send(Request::WriteListening {
             state,
-        });
-    }
-
-    /// Queue private-cache levels and attempt one facts flush on the worker.
-    pub fn carry_over_private_levels(
-        &self,
-        levels: Vec<Measurement>,
-    ) -> io::Result<()> {
-        return self.send(Request::CarryOver {
-            levels,
         });
     }
 

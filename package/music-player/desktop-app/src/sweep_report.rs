@@ -12,8 +12,11 @@
 
 /// Imports the set type that holds the paths already claimed.
 use std::collections::HashSet;
-/// Imports the path type that names a track.
-use std::path::PathBuf;
+/// Imports the path types that name a track.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the shared ownership and lock types that share the sink and the claims.
 use std::sync::{
     Arc,
@@ -26,6 +29,20 @@ use crate::peakcache::CacheHandle;
 use crate::sweep_gate::SweepGate;
 /// Imports the measure that a report carries.
 use crate::track_measure::TrackMeasure;
+/// Import the decision type the measured callback carries.
+use truepeak_core::Decision;
+
+/// Callback telling the controller that one track got a decision.
+/// What:
+///     `MeasureNotify` is a shared callable taking the path and its decision.
+/// Why:
+///     the sweep reports each measured track so the library facts can record it without one message per track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MeasureNotify = (path: string, decision: Decision) => void;
+/// ```
+pub(crate) type MeasureNotify = Arc<dyn Fn(&Path, &Decision) + Send + Sync>;
 
 /// What:
 ///      `pub enum SweepReport { Measures { .. }, Progress { .. }, Unreadable { .. }, RefreshDone { .. } }`.
@@ -195,4 +212,7 @@ pub(crate) struct SweepJob {
     /// Paths that already carry a usable level from the music folder,
     /// so the sweep never measures them again.
     pub(crate) known_level_paths: HashSet<PathBuf>,
+    /// Called with each track the sweep newly measured,
+    /// so its level goes into the library facts.
+    pub(crate) on_measured: Option<MeasureNotify>,
 }
