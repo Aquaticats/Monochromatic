@@ -4,10 +4,34 @@
 //! one checks the encrypted source with its key loaded and unloaded,
 //! and the other checks a read-only request beside a read-write superblock.
 
+/// What:
+///  `PROBE_DATASET` is the plain fixture dataset the read-write control mounts,
+///  and `PROBE_ENCRYPTED` is the encrypted fixture dataset whose key the unloaded control loads and unloads.
+///  Their sibling `PROBE_KEY_FILE` in the same module is that dataset's passphrase file.
+/// Why:
+///  the two M1 scripts below name these datasets in their mount commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PROBE_DATASET, PROBE_ENCRYPTED } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::{
     PROBE_DATASET,
     PROBE_ENCRYPTED,
 };
+/// What:
+///  `probe_script` wraps an arm's own shell lines in the shared header that exports `PATH`,
+///  the handler words,
+///  the record path and the two shell helper functions.
+///  Its sibling `record_line_assertion` copies the M1 controls' shared assertion lines into owned strings.
+/// Why:
+///  both M1 scripts below need that header,
+///  and the key control opens with the shared assertion lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeScript, recordLineAssertion } from './check-guest-start-probe-scripts-base.ts';
+/// ```
 use crate::check_guest_start_probe_scripts_base::{
     probe_script,
     record_line_assertion,
