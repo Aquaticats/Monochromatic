@@ -26,10 +26,11 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
+import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
-  DEV_TOOLS_PACKAGES,
-  type DevToolsRecipePins,
-} from './dev-tools-recipe-pins.ts';
+  devToolsPackagesOf,
+  type DevToolsSystem,
+} from './dev-tools-recipe-systems.ts';
 
 //region Helpers
 
@@ -382,14 +383,22 @@ export function machineTracesRemovalLinesOf(): readonly string[] {
 
  @param pins - recipe pins
 
+ @param system - system whose package list the marker names
+
  @returns shell lines
 
  @example
  ```ts
- manifestLinesOf(pins);
+ manifestLinesOf({ pins, system: 'ubuntu' });
  ```
  */
-export function manifestLinesOf(pins: DevToolsRecipePins,): readonly string[] {
+export function manifestLinesOf({
+  pins,
+  system = 'ubuntu',
+}: {
+  readonly pins: DevToolsRecipePins;
+  readonly system?: DevToolsSystem;
+},): readonly string[] {
   return [
     '{',
     String.raw`  printf '%s\n' 'digest=${DEV_TOOLS_DIGEST_PLACEHOLDER}'`,
@@ -415,7 +424,8 @@ export function manifestLinesOf(pins: DevToolsRecipePins,): readonly string[] {
       .release}`,)}`,
     String.raw`  printf '%s\n' ${quotedWord(`openssh=${pins.openssh
       .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`packages=${DEV_TOOLS_PACKAGES.join(' ',)}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`packages=${devToolsPackagesOf(system,)
+      .join(' ',)}`,)}`,
     `} > ${DEV_TOOLS_MANIFEST_PATH}`,
     `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,
   ];

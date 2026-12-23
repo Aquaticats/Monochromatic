@@ -1,5 +1,5 @@
 /**
- The releases, digests and Ubuntu packages the dev-tools image recipe holds.
+ The releases, digests and system packages the dev-tools image recipe holds.
 
  This module is the one owner of every release an image made from the recipe
  names. The rented machine recipe in
@@ -180,6 +180,62 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'xz-utils',
   'zlib1g-dev',
   'zsh',
+];
+
+/**
+ The packages the recipe installs on CachyOS, named as pacman names them.
+ `build-essential` is `base-devel`, `g++` is part of `gcc`, `libc6-dev` is
+ part of `glibc`, `git-man` is part of `git`, `libcurl4-openssl-dev` is part
+ of `curl`, `libelf-dev` is `libelf`, `openssh-server` is part of `openssh`,
+ `libblkid-dev` and `uuid-dev` are `util-linux-libs`, `dwarves` is
+ `pahole`, `pkg-config` is `pkgconf`, `python3` is `python`, `uidmap` is
+ `shadow`, `xz-utils` is `xz`, and `zlib` stays out because CachyOS ships
+ `zlib-ng-compat` in its place
+ (doc/troubleshooting/cachyos-image-package-and-tool-differences.md).
+ */
+export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
+  'acl',
+  'autoconf',
+  'automake',
+  'attr',
+  'base-devel',
+  'bash',
+  'bc',
+  'bison',
+  'btrfs-progs',
+  'ca-certificates',
+  'curl',
+  'dash',
+  'expat',
+  'fish',
+  'flex',
+  'gawk',
+  'gcc',
+  'git',
+  'glibc',
+  'kmod',
+  'ksh',
+  'libaio',
+  'libelf',
+  'libtool',
+  'libtirpc',
+  'lsof',
+  'make',
+  'man-db',
+  'openssh',
+  'openssl',
+  'pahole',
+  'pkgconf',
+  'python',
+  'python-packaging',
+  'shadow',
+  'strace',
+  'systemd-libs',
+  'util-linux-libs',
+  'xz',
+  'zlib-ng-compat',
+  'zsh',
+  'zstd',
 ];
 
 //endregion Releases

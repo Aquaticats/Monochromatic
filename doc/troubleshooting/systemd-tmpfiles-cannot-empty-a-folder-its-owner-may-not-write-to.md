@@ -81,6 +81,14 @@ ExecStart=
 ExecStart=/usr/bin/unshare --user --map-root-user --map-auto /usr/bin/systemd-tmpfiles --user --clean
 ```
 
+The first run with it ended with status 0 on 2026-12-23T15:27:12-05:00,
+after four and a half minutes,
+the first one without an error since 2026-12-19.
+The run before it had one error left:
+a folder of root in `~/temp`,
+which no right of the account reaches.
+It moved to where root keeps such things.
+
 There the account is user 0 over its own files and over those of its subordinate ids,
 so neither a mode nor such an owner stops a removal.
 It gets no right over a file of anyone else.

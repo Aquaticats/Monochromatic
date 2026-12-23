@@ -21,10 +21,17 @@ A digest of a download says nothing about changes made to a template or a runnin
 - The ReactOS guest agent keeps its existing SHA-256 pin.
   The archive on the VirtIO ISO depends on Windows APIs absent from ReactOS.
 
-### Ubuntu and WinFsp
+### Ubuntu, CachyOS Server Edition and WinFsp
 
 [The publisher readers](../src/published-image-digests.ts) require a single matching entry.
 Ubuntu's `SHA256SUMS` must name the exact requested file.
+CachyOS Server Edition publishes `SHA256SUMS` beside every release asset under the same
+`latest/download` address,
+and mvm requires one matching line for the exact level's `.qcow2` before accepting the bytes,
+recording it under the `cachyos-sha256sums` source.
+The release list is signed by CachyOS's release key `F3B607488DB35A47` in a detached
+`SHA256SUMS.sig`,
+which mvm does not verify.
 GitHub's WinFsp release must provide one installer with its own HTTPS address and SHA-256.
 A cached file without a usable record can be checked against the current metadata.
 An old image might legitimately differ from today's published bytes.

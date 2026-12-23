@@ -113,52 +113,85 @@ Still open:
   Windows left alone).
   Left:
   no Beam template has reached 24 hours yet.
-- **The wrapper and Git 2.98.0.**
+- **The wrapper and Git 2.98.0** (issue 7252).
   Arch has it since 2026-12-22 and the next system update brings it here;
   this computer still had 2.56.1 on 2026-12-23.
-  Ordinary work through the installed wrapper was tried with it and works.
-  The nine tests that answered differently pass with both versions on `main`,
-  and the wrapper there declines a ref store that `GIT_REF_STORAGE_FORMAT` or `extensions.refStorage` moves.
-  No release has that yet.
+  Every fix is on `main` and no release has them yet.
   Left:
-  the points of issue 7252,
-  among them that no commit can be made through the wrapper
-  in a repository whose `extensions.objectStorage` names a folder;
-  then a gate and a release.
-- **A second commit service for one checkout** (issue 7253).
-  A command without `XDG_RUNTIME_DIR` starts it beside the one that runs,
-  and one in a namespace of its own keeps every landed worktree.
-  The branch `fix/git-policy-cli-a-command-without-the-runtime-variable-reaches-the-running-service`
-  holds the first of the issue's three points.
+  a gate on 2.98.0,
+  the tested release moves to it in the same commit
+  (`MINIMUM_GIT_VERSION` in `git_version.rs`,
+  `README.md` and `SPEC.md`),
+  then release `0.6.1-alpha.139`,
+  the install and root's handler.
 - **The wrapper's gate runs the Btrfs controls**,
-  on `main` since 2026-12-23.
-  This computer runs them too:
-  its drive `/mnt/encrypted` is Btrfs,
-  and `CLI_GIT_TEST_ROOT=/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures` puts the fixtures there.
-  Left:
-  one whole gate on that state.
-  The last one took 83 minutes with 4 processors at Google Cloud;
-  the owner chose to try 8 and to keep them if that is faster
-  (branch `feat/git-policy-cli-container-tests-the-rented-gate-uses-every-processor-of-its-machine`,
-  which joins `main` only then).
+  on `main` since 2026-12-23,
+  and one whole gate on that state is still owed.
+  The branch `feat/git-policy-cli-container-tests-the-rented-gate-uses-every-processor-of-its-machine`
+  gives it eight processors at Google Cloud,
+  and 32 GiB since a gate with 16 ran out of memory.
+  The last whole gate took 83 minutes with four processors:
+  the owner keeps eight only when that is clearly faster,
+  and the branch joins `main` only then.
   Beam allows 30 processors at once beside Google Cloud's 32.
+- **A second commit service for one checkout** (issue 7253).
+  Its first point is on `main`.
+  The other two went into issue 7256.
+- **A landed worktree is kept by evidence alone** (issue 7256,
+  [the owner's rule](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)):
+  branch `fix/git-policy-cli-a-landed-worktree-is-kept-by-evidence-alone`,
+  which also takes in `fix/git-policy-cli-a-service-in-another-namespace-judges-no-landed-worktree`.
+  That one has to come with it:
+  a service that cannot see other programs would find no evidence and remove what somebody works in.
+- **A settling clone holds its snapshot for days** (issue 7259):
+  branch `fix/git-policy-cli-a-settling-clone-comes-to-its-end`.
+  `doctor` listing them is a later task.
+- **A control compares two readings of the real computer** (`entry_command_word_tests.rs`):
+  branch `fix/git-policy-cli-the-doctor-comparison-reads-one-state`.
 - **GitHub's check runs the closure rule** `rust/avoidable-closure` in a job of its own,
   on `main` since 2026-12-23
   ([the owner's answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
   `package/monorepo-task/core-exec/README.md` describes the job).
-  In the last trial every package passed but the music player,
-  whose closures are gone from `main` since.
+  Its first run on `main` (51405422527) was red in one part:
+  an Ubuntu download that was stopped went on and held apt's lock.
+  Repaired in `d2097dd7dc6`.
   Left:
-  its first whole run on `main`,
+  a green run on `main`,
   then issue 6267 can be judged.
-- **The home drive filled up** at 2026-12-23T12:47-05:00,
-  and programs of every session failed to write.
-  `cargo-shadow lean run` is the cleanup that prevents it;
-  issue 7254 says why it did not:
-  its long step keeps the Podman step waiting,
-  and containers of ended builds hold nearly all images.
-  The branch `fix/cargo-shadow-cli-the-cleanup-removes-what-ended-builds-left-in-podman` holds the second of three points.
-
+- **The home drive filled up** at 2026-12-23T12:47-05:00.
+  [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
+  names the causes.
+  94,862 build folders were removed by hand that afternoon,
+  and 2,453 GiB were free at its end.
+  A `git worktree add` took 143 to 273 seconds while that ran and 33 afterwards,
+  with the load near 50 both times:
+  the drive was the reason,
+  not the wrapper.
+  Left,
+  each done only when it was seen to work by itself on this computer:
+  - `cargo-shadow lean run` (issue 7254):
+    the Podman step is on `main`,
+    and the branch `feat/cargo-shadow-cli-a-build-folder-goes-whole-after-a-day-and-sooner-when-room-is-short`
+    removes a build folder after a day and sooner when room is short;
+    then a release and an install.
+  - `chromapm store prune` (issue 7255):
+    branch `fix/chromapm-cli-the-store-cleanup-works-beside-programs-that-hide-what-they-run`.
+  - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
+    ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
+- **CachyOS guests in `mvm`** (issue 7257),
+  asked for by the owner on 2026-12-23,
+  plain and with the dev tools baked in:
+  `cachyos-plain` works on Podman (branch `feat/mvm-cli-a-plain-cachyos-container-on-podman`,
+  on its way to `main`).
+  Open branches:
+  `feat/mvm-cli-a-plain-cachyos-guest-on-libvirt`
+  and `feat/mvm-cli-the-dev-tools-recipe-for-a-system-with-pacman`.
+  After them the baked images,
+  the daily update,
+  then the rented backends.
+- **A rented machine deletes itself** (issue 7258):
+  branch `feat/mvm-cli-a-rented-machine-deletes-itself` for Google Cloud,
+  then the gate asks for it.
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.

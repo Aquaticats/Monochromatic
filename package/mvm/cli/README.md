@@ -248,7 +248,13 @@ Each host that offers containers has its route:
    Linux only;
    `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
    `MVM_PODMAN_COMMAND` names a stand-in command;
-   the image is Alpine unless `--image` names another.
+   the image is Alpine unless `--image` names another;
+   `--image cachyos-plain` makes the container from CachyOS's own image
+   for the x86-64 level this host's processor runs
+   (`docker.io/cachyos/cachyos-v4:latest`,
+   else `-v3`,
+   else plain `cachyos`),
+   and refuses that name on a host that is not x86-64.
 - **Beam's container sandbox** (`beam-container`):
    `beam container create` with `--format json`,
    `beam container exec`,
@@ -3224,6 +3230,14 @@ the sentence on standard error is what does.
    Alpine 3.23 with cloud-init,
    user:
    `alpine`
+- **cachyos-plain**:
+   plain CachyOS Server Edition from CachyOS's own Server Edition image for the
+   x86-64 level this computer's processor runs,
+   user:
+   `cachyos`;
+   ask for it with `--image cachyos-plain`.
+   The dev-tools name `cachyos` is not built yet,
+   and asking for it answers with a sentence naming `cachyos-plain`
 - **windows**:
    Windows Server 2025 evaluation ISO with the repository's dev tools baked in
    as a layer,
@@ -3265,6 +3279,9 @@ which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
 A per-image template with qemu-guest-agent pre-installed is baked on first use,
 beside the image it was made from,
 under a dated name such as `template-ubuntu-<date>.qcow2` and `template-fedora-<date>.qcow2`.
+A CachyOS template keeps its processor level in its name,
+`template-cachyos-plain-v4-<date>.qcow2` and `template-cachyos-plain-v3-<date>.qcow2`,
+while the baseline image uses `template-cachyos-plain-<date>.qcow2`.
 A new guest uses the newest template of its image.
 An undated `template-ubuntu.qcow2` an earlier mvm baked is used when it is the only one,
 and it counts as the oldest beside dated ones.
@@ -3438,7 +3455,9 @@ Do not treat an old file as damaged just because the publisher updated a moving 
 
 Each fixed image in [the registry](src/registry.ts) requires an `integrity` field.
 It names a digest algorithm and expected hex value,
-or `ubuntu-sha256sums` for the exact filename in Ubuntu's current manifest.
+or `ubuntu-sha256sums` for the exact filename in Ubuntu's current manifest,
+or `cachyos-sha256sums` for the exact filename in CachyOS Server Edition's
+release `SHA256SUMS`.
 The [verification record](doc/how-mvm-checks-guest-downloads.md) explains where the values come from
 and what they establish.
 A previously baked template or a custom image has no upstream digest to check this way.
