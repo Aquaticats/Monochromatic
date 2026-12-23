@@ -11,7 +11,34 @@
 //! process.argv.slice(2);
 //! ```
 
+/// What:
+///  `ServiceManagerProofError` is the refusal a command entry reports when clap cannot read the words.
+///  Its sibling a plain `String` would lose the error class fixtures compare.
+/// Why:
+///  both proof command entries return it,
+///  so a rejected word surfaces as the same typed refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeVerificationError } from './native-verification-process.ts';
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `clap` is the most used command line parser for Rust:
+///  one description of the arguments gives the program its parsing,
+///  help and refusals,
+///  written here as `Arg`,
+///  `ArgAction` and `Command` calls.
+///  Its sibling the raw `std::env::args` would not enforce any argument shape.
+/// Why:
+///  the proof command entry names an argument collector that accepts every word,
+///  including words starting with a hyphen,
+///  and clap is the parser the package already uses for its commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
 use clap::{
     Arg,
     ArgAction,

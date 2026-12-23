@@ -12,6 +12,16 @@
 //! type Machine = { readonly container: string; readonly units: number };
 //! ```
 
+/// What:
+///  `PathBuf` is an owned growable filesystem path.
+///  Its sibling `Path` is borrowed and could not be kept in the record after the call that built it returns.
+/// Why:
+///  a kept machine remembers its machine identity file until the proof removes the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identityPath = join(scratchBase, 'machine-id');
+/// ```
 use std::path::PathBuf;
 
 /// What:

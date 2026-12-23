@@ -12,11 +12,35 @@
 //! const problems = await prove({ machine, candidate, olderReleaseWrapper }); if (problems.length > 0) throw ...;
 //! ```
 
+/// What:
+///  `javascript_number_to_string` prints a number the way JavaScript's `String(number)` does,
+///  `parse_javascript_number` reads a number by JavaScript's rules,
+///  and `trim_javascript_whitespace` trims both ends by JavaScript's whitespace set.
+///  Their sibling Rust's `parse` and `to_string` would word and accept different numbers.
+/// Why:
+///  the proof formats its unit count and reads the printed command answers as its TypeScript form did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(units); Number(text); text.trim();
+/// ```
 use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_javascript_number,
     trim_javascript_whitespace,
 };
+/// What:
+///  `INSTALL_MACHINE_UNITS` and `INSTALL_NOTES_FOLDER` size the install proof's machine and name its notes folder,
+///  `OLDER_RELEASE` is the folder the previous Git release sits in,
+///  and `RELEASE_FIRST_PATH` with `WORKTREE_FIRST_PATH` and `WORKTREE_SECOND_PATH` name this proof's release and two worktrees.
+///  Their sibling typing them here would drift from the scripts that spell them.
+/// Why:
+///  the proof starts its machine with that unit count and commits through those two releases in those two worktrees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const releaseFirstPath = '/opt/release-1'; const worktreeFirstPath = '/work/one';
+/// ```
 use crate::service_manager_proof_constants::{
     INSTALL_MACHINE_UNITS,
     INSTALL_NOTES_FOLDER,
@@ -25,9 +49,62 @@ use crate::service_manager_proof_constants::{
     WORKTREE_FIRST_PATH,
     WORKTREE_SECOND_PATH,
 };
+/// What:
+///  `ProofContext` is the effectful handle the proof steps receive:
+///  command runner,
+///  printer,
+///  sleeper and started containers.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  the proof runs every step and prints its problems through this one context.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
 use crate::service_manager_proof_context::ProofContext;
+/// What:
+///  `ServiceManagerProofError` is the refusal a proof step returns when it cannot carry on,
+///  and its sentence becomes the proof's own refusal.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  every step here returns it through the `?` operator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `counts_of_journal_lines` counts start,
+///  EXEC-failure and start-limit markers in one journal read.
+///  Its sibling counting inline would repeat the marker strings in two places.
+/// Why:
+///  the install proof requires at least one start and no failure of its own from that journal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counts = countsOfJournalLines(journal);
+/// ```
 use crate::service_manager_proof_install_answers::counts_of_journal_lines;
+/// What:
+///  `WaitedCommit` is a background commit's status and printed lines,
+///  `commit` runs one commit through one release,
+///  `failed_units` lists the manager's failed units,
+///  `put_wrapper` copies a wrapper into the container,
+///  `seed_worktree` writes the seed commit and `waited` reads a background commit's answer.
+///  Their sibling a second implementation of a step here would repeat its captured script text.
+/// Why:
+///  the proof runs exactly these steps in order:
+///  wrappers,
+///  worktrees,
+///  concurrent commits,
+///  then the journal and failed-unit reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waited = await waitForCommit({ machine, change });
+/// ```
 use crate::service_manager_proof_install_parts::{
     WaitedCommit,
     commit,
@@ -36,9 +113,50 @@ use crate::service_manager_proof_install_parts::{
     seed_worktree,
     waited,
 };
+/// What:
+///  `InstallProofOptions` carries the image,
+///  the candidate and previous wrapper texts and the sleep injected for the proof.
+///  Its sibling positional arguments would let two strings swap places unnoticed.
+/// Why:
+///  the proof entry receives one options record and reads each setting by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InstallProofOptions = { readonly image: string; readonly olderReleaseWrapper: string; ... };
+/// ```
 use crate::service_manager_proof_options::InstallProofOptions;
+/// What:
+///  `start_machine` starts and provisions the disposable container the proof runs in.
+///  Its sibling starting the container at each step would lose the loaded units.
+/// Why:
+///  the install proof calls it once before its first wrapper step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const machine = await startMachine({ image, units });
+/// ```
 use crate::service_manager_proof_machine::start_machine;
+/// What:
+///  `Machine` names the one disposable container the proof runs in.
+///  Its sibling a bare container string would lose the unit count the proof holds.
+/// Why:
+///  each step of the proof is handed the machine the proof started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Machine = { readonly container: string; readonly units: number };
+/// ```
 use crate::service_manager_proof_machine_types::Machine;
+/// What:
+///  `make_worktrees` creates the two worktrees the upgrade's concurrent commits run in.
+///  Its sibling creating them inline would repeat the commands in the middle of the proof.
+/// Why:
+///  the upgrade proof needs two checkouts of the same repository before it commits through both releases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await makeWorktrees({ machine });
+/// ```
 use crate::service_manager_proof_worktrees::make_worktrees;
 
 /// What:
