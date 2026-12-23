@@ -134,10 +134,14 @@ runcmd:
  */
 export function templateUserData(
   {
+    devTools,
     guest,
+    machineTraces,
     name,
   }: {
+    readonly devTools?: { readonly script: string; readonly scriptPath: string };
     readonly guest: GuestConfig;
+    readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
     readonly name: string;
   },
 ): string {
@@ -154,8 +158,10 @@ users:
 packages:
   - qemu-guest-agent
 ${templateRuncmd({
+    ...(devTools === undefined ? {} : { devTools, }),
     guestAgentIsSelinuxConfined: linux.guestAgentIsSelinuxConfined === true,
     initSystem: linux.initSystem,
+    ...(machineTraces === undefined ? {} : { machineTraces, }),
   },)}`;
 }
 
@@ -195,13 +201,17 @@ ${templateRuncmd({
  ```
  */
 export async function createSeedIso({
+  devTools,
   guest,
+  machineTraces,
   name,
   sharedMount = true,
   template = false,
   vmDir,
 }: {
+  readonly devTools?: { readonly script: string; readonly scriptPath: string };
   readonly guest: GuestConfig;
+  readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
   readonly name: string;
   readonly sharedMount?: boolean;
   readonly template?: boolean;
@@ -238,7 +248,9 @@ export async function createSeedIso({
   const userData = encoder.encode(
     template
       ? templateUserData({
+        ...(devTools === undefined ? {} : { devTools, }),
         guest,
+        ...(machineTraces === undefined ? {} : { machineTraces, }),
         name,
       },)
       : vmUserData({

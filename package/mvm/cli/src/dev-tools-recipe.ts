@@ -11,14 +11,13 @@
 
 import { createHash, } from 'node:crypto';
 
+import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
   DEV_TOOLS_PACKAGES,
   devToolsPinsOf,
 } from './dev-tools-recipe-pins.ts';
-import {
-  DEV_TOOLS_DIGEST_PLACEHOLDER,
-  devToolsRecipeTemplateOf,
-} from './dev-tools-recipe-shell-lines.ts';
+import { devToolsRecipeTemplateOf, } from './dev-tools-recipe-shell-lines.ts';
+import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-tool-lines.ts';
 
 //region Constants
 
@@ -85,6 +84,7 @@ export async function devToolsRecipeOf({ root, }: { readonly root: string; },): 
    */
   const digest = createHash('sha256',)
     .update(JSON.stringify({
+      cleanup: machineTracesRemovalScript(),
       packages: DEV_TOOLS_PACKAGES,
       pins,
     },),)
@@ -92,8 +92,8 @@ export async function devToolsRecipeOf({ root, }: { readonly root: string; },): 
     .update(template,)
     .digest('hex',)
     .slice(
-      0,
-      DIGEST_HEX_LENGTH,
+    0,
+    DIGEST_HEX_LENGTH,
     );
   return {
     digest,
@@ -105,3 +105,26 @@ export async function devToolsRecipeOf({ root, }: { readonly root: string; },): 
 }
 
 //endregion Recipe
+
+//region Machine traces
+
+/**
+ One POSIX shell script that removes what belongs to one machine or account and
+ must not reach a baked image: machine identity, SSH host keys, snakeoil key,
+ shell histories, account SSH folders and cloud-init's instance state. Run it
+ as root at the end of a bake, right before shutdown, when the bake's machine is
+ not one a job goes on using; `run-commit` does not run it.
+
+ @returns a POSIX shell script ending nonzero when a removal fails
+
+ @example
+ ```ts
+ const script = machineTracesRemovalScript();
+ ```
+ */
+export function machineTracesRemovalScript(): string {
+  return machineTracesRemovalLinesOf()
+    .join('\n',);
+}
+
+//endregion Machine traces

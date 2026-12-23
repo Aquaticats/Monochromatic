@@ -27,6 +27,7 @@ import {
   podmanRun,
   podmanSizes,
 } from './lifecycle.ts';
+import { updatePodmanDevToolsImage, } from './default-image.ts';
 
 /**
  Podman container route implementing the container part of the {@link Backend}
@@ -58,12 +59,13 @@ export const podmanBackend: Backend = {
   sizes: function sizes(args,) {
     return Promise.resolve(podmanSizes(args,),);
   },
-  update: function noUpdate(): Promise<void> {
-    return Promise.resolve();
+  update: async function update(): Promise<void> {
+    await updatePodmanDevToolsImage();
   },
 };
 
 export {
+  PODMAN_BASE_IMAGE,
   PODMAN_COMMAND_ENV,
   PODMAN_DEFAULT_IMAGE,
   PODMAN_IDLE_COMMAND,
@@ -72,6 +74,21 @@ export {
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
+export {
+  ensureDefaultPodmanImage,
+  listPodmanDevToolsImages,
+  NO_LOCK_PODMAN_IMAGE_NOTE,
+  type PodmanDevToolsImageEntry,
+  podmanDevToolsImagesOf,
+  updatePodmanDevToolsImage,
+} from './default-image.ts';
+export {
+  containerfileOf,
+  ensurePodmanDevToolsImage,
+  PODMAN_DEV_TOOLS_IMAGE_NAME,
+  PODMAN_DEV_TOOLS_LABEL,
+  type PodmanDevToolsImage,
+} from './dev-tools-image.ts';
 export {
   listedContainerNames,
   podmanCreate,
