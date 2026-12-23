@@ -405,15 +405,15 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
 }
 
 /// What:
-///     `folder_presence` says whether a decided folder is present,
+///     `place_presence` says whether a decided program or folder is present,
 ///     missing or on an unplugged drive.
 /// Why:
-///     Doctor tells a missing folder from a drive that is not plugged in.
-pub(super) fn folder_presence(
+///     Doctor tells what is gone from a drive that is not plugged in.
+pub(super) fn place_presence(
     path: &wfwc_rule_core::WindowsPath
-) -> crate::environment::FolderPresence {
-    if std::path::Path::new(path.as_str()).is_dir() {
-        return crate::environment::FolderPresence::Present;
+) -> crate::environment::PlacePresence {
+    if std::path::Path::new(path.as_str()).exists() {
+        return crate::environment::PlacePresence::Present;
     }
     let text: &str = path.as_str();
     let drive_root: String = if text.len() >= 2 && text.as_bytes()[1] == b':' {
@@ -422,9 +422,9 @@ pub(super) fn folder_presence(
         "C:\\".to_string()
     };
     if std::path::Path::new(drive_root.as_str()).exists() {
-        return crate::environment::FolderPresence::Missing;
+        return crate::environment::PlacePresence::Missing;
     }
-    return crate::environment::FolderPresence::DriveNotThere;
+    return crate::environment::PlacePresence::DriveNotThere;
 }
 
 /// What:

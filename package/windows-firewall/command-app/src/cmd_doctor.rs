@@ -43,21 +43,29 @@ use crate::cmd_doctor_older::{
     doctor_older_state,
 };
 /// What:
-///     `crate::cmd_doctor_rules::{ check_allowed_blocked, check_firewall, check_folders, check_rules, check_service }`
-///     are the checks over stored answers,
-///     Windows rules and folders kept in that sibling file.
+///     `crate::cmd_doctor_places::check_places` is the check of decided programs and folders that are gone.
+/// Why:
+///     It stands in the fixed list with all others.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkPlaces } from './cmd_doctor_places.ts';
+/// ```
+use crate::cmd_doctor_places::check_places;
+/// What:
+///     `crate::cmd_doctor_rules::{ check_allowed_blocked, check_firewall, check_rules, check_service }`
+///     are the checks over stored answers and Windows rules kept in that sibling file.
 /// Why:
 ///     Those checks read answers and rules in their own file,
 ///     so this file stays under the line limit while doctor runs one fixed list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { checkAllowedBlocked, checkFirewall, checkFolders, checkRules, checkService } from './cmd_doctor_rules.ts';
+/// import { checkAllowedBlocked, checkFirewall, checkRules, checkService } from './cmd_doctor_rules.ts';
 /// ```
 use crate::cmd_doctor_rules::{
     check_allowed_blocked,
     check_firewall,
-    check_folders,
     check_rules,
     check_service,
 };
@@ -361,7 +369,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         check_recording(env, &state, &inspect_error, older_state),
         check_path(&state, &inspect_error, older_state),
         check_rules(env, older_state),
-        check_folders(env, older_state),
+        check_places(env, older_state),
         check_allowed_blocked(env, older_state),
     ];
     if older_is_cause {
@@ -403,7 +411,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
             "Programs folder" => Some("wfwc"),
             "What Windows stops" => Some("wfwc"),
             "The word wfwc" => Some("wfwc"),
-            "Folders you decided on" => Some("wfwc rules"),
+            "What you decided on" => Some("wfwc rules"),
             "Older wfwc" => {
                 check.mend_command = Some(wfwc_rule_core::screen::program_invocation(
                     program_path.as_str(),
