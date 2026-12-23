@@ -226,6 +226,27 @@ pub fn path_has_folder(value: &str) -> bool {
 }
 
 /// What:
+///     `service_recording_flag` reads the recording flag the service saved when setup switched it on.
+/// Why:
+///     Reading Windows' audit policy needs raised rights,
+///     so an ordinary prompt asks the service that already recorded the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serviceRecordingFlag(): boolean
+/// ```
+fn service_recording_flag() -> bool {
+    let answer = crate::win::pipe_client::send_read(&wfwc_service_messages::Request::ReadState);
+    // `match` reads the service's saved recording flag or treats no answer as off.
+    return match answer {
+        crate::environment::ReadAnswer::Value(wfwc_service_messages::Reply::ServiceState {
+            state,
+        }) => state.recording,
+        _ => false,
+    };
+}
+
+/// What:
 ///     `inspect_setup` observes the five setup items and any older version.
 /// Why:
 ///     The pure planner turns these facts into the steps to repair.
@@ -262,7 +283,10 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             .eq_ignore_ascii_case(expected_binary.as_str());
     let service_installed: bool = probe.installed && binary_ok;
     let service_running: bool = service_installed && probe.running;
-    let recording: bool = refused_connections_recorded().unwrap_or(false);
+    let recording: bool = match refused_connections_recorded() {
+        Ok(value) => value,
+        Err(_) => service_recording_flag(),
+    };
     let on_path: bool = setup_registry::read_machine_path()
         .map(|(value, _)| return path_has_folder(value.as_str()))
         .unwrap_or(false);
