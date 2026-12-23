@@ -26,21 +26,23 @@ Stated on 2026-12-21.
   and one pop-up beside them (2026-12-22,
   "And we need to give interactive popup/notification like OpenSnitch.").
 - The pop-up:
-  "Follow OpenSnitch semantics." (2026-12-22).
+  "Follow OpenSnitch semantics."
+  (2026-12-22).
   It asks about a program that no decision covers.
 - "If you need to pick a GUI toolkit,
   it has to be Slint.
   I know we only need to support Windows;
-  but it's the most used and popular toolkit around this repo." (2026-12-22)
+  but it's the most used and popular toolkit around this repo."
+  (2026-12-22)
 - A command may ask a short question (2026-12-22,
   "Allow short questions").
 
 ## Rules and decisions
 
 - One kind of rule for a program and a folder.
-  "The original rule and watch should be unified." (2026-12-21)
-  "And don't forget - we merged the dir/file rules." (2026-12-22)
-  The same commands and one list,
+  "The original rule and watch should be unified."
+  (2026-12-21) "And don't forget - we merged the dir/file rules."
+  (2026-12-22) The same commands and one list,
   and no folder commands beside them.
 - Folders are a main feature,
   because the owner used Firewall App Blocker for them,
@@ -51,7 +53,8 @@ Stated on 2026-12-21.
   and rules of Windows itself only after a question (2026-12-21,
   "Full control + undo").
   Switching rules on and off is no longer part of it.
-- "We're not gonna ship lockdown/enable/disable." (2026-12-22)
+- "We're not gonna ship lockdown/enable/disable."
+  (2026-12-22)
 - No list that pairs names of programs with folders is shipped,
   and nobody is asked to type one:
   "Are we going to ship name -> dir pairs?
@@ -60,21 +63,22 @@ Stated on 2026-12-21.
   And are users going to painstakingly enumerate every name -> dir pair?
   No." (2026-12-22)
 - "We're not going to keep a changelog.
-  One step undo within 1min is fine." (2026-12-22)
+  One step undo within 1min is fine."
+  (2026-12-22)
 
 ## Setting up, checking and removing
 
 - "`setup` shouldn't be a dedicated command.
-  It should offer setup on first run." (2026-12-22)
-  That the same offer also mends a broken installation is our reading,
+  It should offer setup on first run."
+  (2026-12-22) That the same offer also mends a broken installation is our reading,
   not the owner's words.
 - Setting up may switch Windows Firewall on when it is off,
   after a question of its own (2026-12-22,
   "Setup asks first").
   `wfwc` never switches it off.
 - "There should be a doctor command."
-  "Follow what our git wrapper's doctor command does." (2026-12-22)
-  It reports and never mends,
+  "Follow what our git wrapper's doctor command does."
+  (2026-12-22) It reports and never mends,
   prints the command that does,
   and exits with 0,
   1 or 2.
@@ -93,8 +97,8 @@ Stated on 2026-12-21.
   "This would be really embarrassing to show to anyone,
   even people who don't know how to code,
   don't know what a terminal is,
-  and think gcloud has perfect UI/UX." (2026-12-22)
-  So several designs from several models came first,
+  and think gcloud has perfect UI/UX."
+  (2026-12-22) So several designs from several models came first,
   reviewed by other vendors' models and shown to the owner as recordings.
   Design G was accepted on 2026-12-22,
   "Build it".
