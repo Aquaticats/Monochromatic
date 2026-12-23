@@ -52,25 +52,25 @@ pub fn expected_calls_with_this_machines_build_bounds(expected_calls: &Value) ->
     let mut rewritten: Value = expected_calls.clone();
     if let Value::Array(call_records) = &mut rewritten {
         for record in call_records.iter_mut() {
-            if let Value::Object(fields) = record {
-                if let Some(Value::Array(args)) = fields.get_mut("args") {
-                    for argument in args.iter_mut() {
-                        let replacement: Option<String> = {
-                            if let Value::String(text) = argument {
-                                if text == &captured_quota {
-                                    Some(current_quota.clone())
-                                } else if text == &captured_memory {
-                                    Some(current_memory.clone())
-                                } else {
-                                    None
-                                }
+            if let Value::Object(fields) = record
+                && let Some(Value::Array(args)) = fields.get_mut("args")
+            {
+                for argument in args.iter_mut() {
+                    let replacement: Option<String> = {
+                        if let Value::String(text) = argument {
+                            if text == &captured_quota {
+                                Some(current_quota.clone())
+                            } else if text == &captured_memory {
+                                Some(current_memory.clone())
                             } else {
                                 None
                             }
-                        };
-                        if let Some(replacement) = replacement {
-                            *argument = Value::String(replacement);
+                        } else {
+                            None
                         }
+                    };
+                    if let Some(new_text) = replacement {
+                        *argument = Value::String(new_text);
                     }
                 }
             }
