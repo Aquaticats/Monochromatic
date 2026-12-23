@@ -165,7 +165,8 @@ pub fn build_question(
     if event.direction != Direction::Outgoing {
         return Err("only an outgoing refusal can ask in the pop-up".to_string());
     }
-    let path_text: String = event.program.as_str().to_string();
+    // `disk_case_path` shows the path as Windows writes it on disk and keeps the known path when gone.
+    let path_text: String = wfwc_windows_access::disk_case_path(event.program.as_str());
     if path_text.is_empty() {
         return Err("the refused program has no path".to_string());
     }

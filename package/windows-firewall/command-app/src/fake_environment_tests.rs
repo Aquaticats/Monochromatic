@@ -242,6 +242,8 @@ impl FakeEnvironment {
         return Self {
             firewall: crate::environment::FirewallReport {
                 off_networks: Vec::new(),
+                all_networks_off: false,
+                active_network_off: false,
                 kept_off_by_policy: false,
                 outbound_allows_without_rule: false,
                 local_rules_overruled: false,
@@ -299,6 +301,8 @@ impl FakeEnvironment {
                 firewall_on: true,
                 firewall_kept_off_by_policy: false,
                 adopted_decisions: 0,
+                firewall_on_networks: String::new(),
+                firewall_kept_off_networks: String::new(),
             }),
             setup_steps_seen: Vec::new(),
             new_ids: 0,
@@ -310,7 +314,7 @@ impl FakeEnvironment {
                 decisions: 0,
                 ending: 0,
                 outbound_blocked: false,
-                has_anything: false,
+                ..UninstallInventory::default()
             }),
             uninstall_outcome: UninstallOutcome::Done(
                 wfwc_rule_core::screen::UninstallSummary::default(),

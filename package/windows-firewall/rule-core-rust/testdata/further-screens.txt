@@ -314,6 +314,60 @@
   Your 2 kept decisions are back in Windows Firewall.
   Windows Firewall is on.
 
+=== wfwc setup, policy keeps one firewall profile off
+  wfwc is set up.
+  The programs are in C:\Program Files\wfwc.
+  The background service is installed and running.
+  wfwc remembers what Windows stops.
+  The word wfwc works in every new terminal.
+  Windows Firewall is on for your home and public networks.
+  A policy of whoever manages this PC keeps Windows Firewall off for your work network.
+
+=== wfwc mend done, background service started
+  Done. The background service is running.
+
+=== wfwc mend done, service started and recording switched on
+  Done. The background service is running.
+  wfwc remembers what Windows stops.
+
+=== wfwc mend done, Windows Firewall switched on
+  Done. Windows Firewall is on.
+
+=== wfwc mend done, Windows Firewall on for some networks while policy keeps one off
+  Done. Windows Firewall is on for your home and public networks.
+  A policy of whoever manages this PC keeps Windows Firewall off for your work network.
+
+=== Windows Firewall is off for every network
+  Windows Firewall is off, so nothing decided here has any effect.
+  Type wfwc, it offers to repair this.
+
+=== Windows Firewall is off for another network while this PC is on one that is on
+  Windows Firewall is off for your work and home networks. If this PC joins one of those networks later, nothing decided here has any effect.
+  Type wfwc, it offers to repair this.
+
+=== A policy keeps Windows Firewall off for another network
+  A policy of whoever manages this PC keeps Windows Firewall off for a public network. If this PC joins that network later, nothing decided here has any effect.
+
+=== wfwc mend done, programs replaced
+  Done. The programs are in C:\Program Files\wfwc.
+
+=== wfwc mend done, recording switched on
+  Done. wfwc remembers what Windows stops.
+
+=== wfwc mend done, word wfwc put on PATH
+  Done. The word wfwc works in every new terminal.
+
+=== wfwc mend done, Installed apps entry written
+  Done. wfwc is listed in Installed apps in Windows settings.
+
+=== wfwc mend done, service started and one kept decision back
+  Done. The background service is running.
+  Your 1 kept decision is back in Windows Firewall.
+
+=== wfwc mend done, service did not hold
+  wfwc setup finished, but not everything holds.
+  The background service is not running.
+
 === Changing how long one of your own answers lasts
   Blocked: C:\Program Files\Adobe will now last 1 hour.
   Until now it lasted until you change it.
@@ -1012,3 +1066,91 @@
   The rule "Other block" still keeps ace.exe off the internet.
 
   Type y to do it, or press Enter to leave it: 
+
+# Removal screens written for the trial findings
+
+=== wfwc uninstall question, two opened ports
+  You have 2 decisions in Windows Firewall.
+  Deleting closes the ports you opened.
+
+  Type k to keep them, d to delete them too, or press Enter to leave wfwc installed: 
+
+=== wfwc uninstall question, allowed programs while Windows blocks outgoing
+  You have 1 decision in Windows Firewall.
+  Windows stops every program here that nobody allowed, so deleting cuts off the program you allowed.
+
+  Type k to keep it, d to delete it too, or press Enter to leave wfwc installed: 
+
+=== wfwc uninstall question, one ending opened port and one lasting allowed program
+  You have 2 decisions in Windows Firewall.
+  1 of them ends by itself. It goes in any case, because without wfwc nothing ends it.
+  When it goes, the port you opened is closed.
+  Windows stops every program here that nobody allowed, so deleting cuts off the program you allowed.
+
+  Type k to keep them, d to delete them too, or press Enter to leave wfwc installed: 
+
+=== wfwc uninstall question, blocked programs while Windows allows outgoing
+  You have 1 decision in Windows Firewall.
+  Windows lets every program here go out unless something blocks it, so deleting lets the program you blocked use the internet again.
+
+  Type k to keep it, d to delete it too, or press Enter to leave wfwc installed: 
+
+=== wfwc uninstall question, blocked programs while Windows blocks outgoing
+  You have 1 decision in Windows Firewall.
+
+  Type k to keep it, d to delete it too, or press Enter to leave wfwc installed: 
+
+=== wfwc uninstall question, allowed programs while Windows allows outgoing
+  You have 1 decision in Windows Firewall.
+
+  Type k to keep it, d to delete it too, or press Enter to leave wfwc installed: 
+
+=== wfwc uninstall ending-only question, one opened port
+  wfwc and everything it set up will be removed from this PC.
+  Your 1 decision in Windows Firewall ends by itself and goes together with wfwc, because without wfwc nothing ends it.
+  When it goes, the port you opened is closed.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== wfwc uninstall ending-only question, one allowed program while Windows blocks outgoing
+  wfwc and everything it set up will be removed from this PC.
+  Your 1 decision in Windows Firewall ends by itself and goes together with wfwc, because without wfwc nothing ends it.
+  When it goes, the program you allowed is cut off, because Windows stops every program here that nobody allowed.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== wfwc uninstall confirmation, delete with one allowed program and one opened port
+  wfwc and everything it set up will be removed from this PC.
+  Your 2 decisions will be deleted from Windows Firewall too.
+  Windows stops every program here that nobody allowed, so deleting cuts off the program you allowed.
+  Deleting closes the port you opened.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== wfwc uninstall confirmation, keep with one ending opened port and one lasting blocked program
+  wfwc and everything it set up will be removed from this PC.
+  Your 1 decision stays in Windows Firewall.
+  1 more ends by itself and goes in any case, because without wfwc nothing ends it.
+  When it goes, the port you opened is closed.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== wfwc uninstall done, deleted opened port and blocked program
+  Done. wfwc is removed.
+  Your 2 decisions were deleted from Windows Firewall.
+  The port you opened is closed.
+  The program you blocked can use the internet again, because Windows lets every program here go out unless something blocks it.
+
+=== wfwc uninstall done, kept one decision and one ending allowed program with a copy until next start
+  Done. wfwc is removed.
+  Your 1 decision stays in Windows Firewall and works on without wfwc.
+  Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\SOFTWARE\wfwc.
+  Your 1 decision that would have ended by itself was removed too, because without wfwc nothing ends it.
+  The program you allowed is cut off, because Windows stops every program here that nobody allowed.
+  A copy of the wfwc program stays until the PC next starts, then Windows deletes it:
+  C:\ProgramData\wfwc-uninstall-123-456.exe
+
+=== wfwc uninstall done, deleted one opened port without a copy
+  Done. wfwc is removed.
+  Your 1 decision was deleted from Windows Firewall.
+  The port you opened is closed.

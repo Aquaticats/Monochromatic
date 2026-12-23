@@ -59,15 +59,18 @@ use crate::uninstall_types::{
     UninstallOutcome,
 };
 /// What:
-///     `wfwc_rule_core::screen::UninstallSummary` is the summary the fake removal returns.
+///     `wfwc_rule_core::screen::{ DecisionKinds, UninstallSummary }` are the kind counts and the summary the fake removal returns.
 /// Why:
-///     The done screen words come from that summary.
+///     The question words come from the kind counts and the done screen words from the summary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UninstallSummary } from 'wfwc_rule_core::screen';
+/// import { DecisionKinds, UninstallSummary } from 'wfwc_rule_core::screen';
 /// ```
-use wfwc_rule_core::screen::UninstallSummary;
+use wfwc_rule_core::screen::{
+    DecisionKinds,
+    UninstallSummary,
+};
 /// What:
 ///     `wfwc_rule_core::{ Action, Expiry, Rule, Target, WindowsPath }` build stored answers.
 /// Why:
@@ -116,6 +119,15 @@ fn inventory(
         decisions,
         ending,
         outbound_blocked,
+        kinds: DecisionKinds {
+            allowed_programs: decisions.saturating_sub(ending),
+            opened_ports: ending,
+            ..DecisionKinds::default()
+        },
+        ending_kinds: DecisionKinds {
+            opened_ports: ending,
+            ..DecisionKinds::default()
+        },
         has_anything: true,
     };
 }
@@ -193,7 +205,7 @@ fn nothing_to_remove_says_so_in_terminal_and_script() {
         decisions: 0,
         ending: 0,
         outbound_blocked: false,
-        has_anything: false,
+        ..UninstallInventory::default()
     });
     let (code, output) = run_words(&mut env, &["uninstall"]);
     assert_eq!(code, 0);
@@ -207,7 +219,7 @@ fn nothing_to_remove_says_so_in_terminal_and_script() {
         decisions: 0,
         ending: 0,
         outbound_blocked: false,
-        has_anything: false,
+        ..UninstallInventory::default()
     });
     let (script_code, script_output) = run_words(&mut script, &["uninstall"]);
     assert_eq!(script_code, 0);
@@ -530,4 +542,116 @@ fn pure_plan_splits_answers_and_selects_only_wfwc_rules() {
         "wfwc-uninstall-state.json"
     ));
     assert!(!crate::uninstall_plan::is_old_running_copy_name("wfwc.exe"));
+}
+
+/// What:
+///     `kind_counts` counts each action and target direction into its own kind.
+/// Why:
+///     The removal screens depend on the exact kinds present in the stored answers.
+#[test]
+fn kind_counts_separates_programs_and_ports_by_action() {
+    let rules: Vec<Rule> = Vec::from([
+        Rule::new(
+            "a",
+            Action::Allow,
+            Target::Program {
+                path: WindowsPath::new(r"C:\Games\a.exe"),
+                signer: None,
+                limit: None,
+            },
+            Expiry::Forever,
+        ),
+        Rule::new(
+            "b",
+            Action::Block,
+            Target::Folder {
+                path: WindowsPath::new(r"C:\Games"),
+            },
+            Expiry::Forever,
+        ),
+        Rule::new(
+            "c",
+            Action::Allow,
+            Target::Port {
+                port: 80,
+                protocol: wfwc_rule_core::PortProtocol::Tcp,
+            },
+            Expiry::Forever,
+        ),
+        Rule::new(
+            "d",
+            Action::Block,
+            Target::Port {
+                port: 81,
+                protocol: wfwc_rule_core::PortProtocol::Tcp,
+            },
+            Expiry::Forever,
+        ),
+    ]);
+    let counts: DecisionKinds = crate::uninstall_plan::kind_counts(rules.as_slice());
+    assert_eq!(counts.allowed_programs, 1);
+    assert_eq!(counts.blocked_programs, 1);
+    assert_eq!(counts.opened_ports, 1);
+    assert_eq!(counts.blocked_ports, 1);
+}
+
+/// What:
+///     The command's question words opened-port effects and its done screen names the waiting copy.
+/// Why:
+///     The trial screens spoke of kinds that were absent and of a running program nobody saw.
+#[test]
+fn uninstall_words_present_kinds_and_the_waiting_copy() {
+    let mut env = FakeEnvironment::new().with_input("");
+    env.uninstall_inventory_answer = Ok(UninstallInventory {
+        decisions: 1,
+        ending: 0,
+        outbound_blocked: true,
+        kinds: DecisionKinds {
+            opened_ports: 1,
+            ..DecisionKinds::default()
+        },
+        ending_kinds: DecisionKinds::default(),
+        has_anything: true,
+    });
+    let (code, output) = run_words(&mut env, &["uninstall"]);
+    assert_eq!(code, 1);
+    let words: String = flat(output.as_str());
+    assert!(
+        words.contains("Deleting closes the port you opened."),
+        "output {output}"
+    );
+    assert!(
+        !words.contains("cuts off the programs you allowed"),
+        "output {output}"
+    );
+
+    let mut done = FakeEnvironment::new().with_input("d");
+    done.uninstall_inventory_answer = Ok(UninstallInventory {
+        decisions: 1,
+        ending: 0,
+        outbound_blocked: true,
+        kinds: DecisionKinds {
+            allowed_programs: 1,
+            ..DecisionKinds::default()
+        },
+        ending_kinds: DecisionKinds::default(),
+        has_anything: true,
+    });
+    done.uninstall_outcome = UninstallOutcome::Done(UninstallSummary {
+        deleted: 1,
+        had_decisions: true,
+        outbound_blocked: true,
+        restart_copy: Some(r"C:\ProgramData\wfwc-uninstall-123-456.exe".to_string()),
+        deleted_kinds: DecisionKinds {
+            allowed_programs: 1,
+            ..DecisionKinds::default()
+        },
+        ..UninstallSummary::default()
+    });
+    let (done_code, done_output) = run_words(&mut done, &["uninstall"]);
+    assert_eq!(done_code, 0, "output {done_output}");
+    assert!(done_output.contains(r"C:\ProgramData\wfwc-uninstall-123-456.exe"));
+    assert!(flat(done_output.as_str()).contains(
+        "A copy of the wfwc program stays until the PC next starts, then Windows deletes it:"
+    ));
 }

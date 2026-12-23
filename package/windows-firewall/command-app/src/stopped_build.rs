@@ -260,7 +260,10 @@ pub fn build_stopped_list(
     let mut index_by_path: std::collections::HashMap<String, usize> =
         std::collections::HashMap::new();
     for entry in &view.entries {
-        let program_key: String = entry.program.as_str().to_lowercase();
+        // `disk_case_path` spells the refused program path as Windows writes it on disk.
+        let disk_text: String = crate::path_case::disk_case_path(entry.program.as_str());
+        let disk_path: WindowsPath = WindowsPath::new(disk_text.as_str());
+        let program_key: String = disk_text.to_lowercase();
         let port_key: String = entry.port.to_string();
         // `or` finds the rule blocking this program or, failing that, its port.
         let block_rule: Option<String> = rules_by_program
@@ -276,7 +279,7 @@ pub fn build_stopped_list(
         add_refused_row(
             &mut rows,
             &mut index_by_path,
-            &entry.program,
+            &disk_path,
             entry.refused_count,
             ports,
             ports_truncated,

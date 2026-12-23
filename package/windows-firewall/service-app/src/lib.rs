@@ -208,6 +208,18 @@ pub mod older_installation;
 /// ```
 pub mod other_rule;
 /// What:
+///     `mod path_as_written_on_disk` declares the file `src/path_as_written_on_disk.rs`,
+///     which writes the path of a decision with the letters as on disk.
+/// Why:
+///     Storing,
+///     listing and undoing a decision all show its path the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./path_as_written_on_disk`
+/// ```
+mod path_as_written_on_disk;
+/// What:
 ///     `mod paths` declares the file `src/paths.rs` with watch-root and version-root helpers.
 /// Why:
 ///     Folder scans,

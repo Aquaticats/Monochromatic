@@ -116,11 +116,14 @@ pub(super) fn save_person_state(state: &PersonState) {
 /// function otherRuleFromFirewall(rule: FirewallRule): OtherRule
 /// ```
 pub(super) fn other_rule_from_firewall(rule: &FirewallRule) -> OtherRule {
+    // `disk_case_path` spells the rule's program path as Windows writes it on disk.
+    let application_name: String =
+        wfwc_windows_access::disk_case_path(rule.application_name.as_str());
     return OtherRule {
         name: rule.name.clone(),
         description: rule.description.clone(),
         grouping: rule.grouping.clone(),
-        application_name: rule.application_name.clone(),
+        application_name,
         service_name: rule.service_name.clone(),
         protocol: rule.protocol,
         local_ports: rule.local_ports.clone(),

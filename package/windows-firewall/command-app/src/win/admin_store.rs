@@ -124,19 +124,31 @@ pub(crate) const UNINSTALL_SNAPSHOT_VALUE: &str = "UninstallSnapshot";
 pub(crate) const RECORDING_MARKER_VALUE: &str = "RecordingWasOnBeforeSetup";
 
 /// What:
+///     `RECORDING_STATE_VALUE` holds whether setup last left Windows recording refusals.
+/// Why:
+///     A stopped service cannot answer,
+///     and a non-elevated prompt may not read Windows' audit policy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RECORDING_STATE_VALUE = 'RecordingState';
+/// ```
+pub(crate) const RECORDING_STATE_VALUE: &str = "RecordingState";
+/// What:
 ///     `VALUE_NAMES` lists every value this store may hold.
 /// Why:
 ///     Deleting the key when it is empty checks that no value wfwc knows still needs to stay.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const VALUE_NAMES = [KEPT_ANSWERS_VALUE, UNINSTALL_IN_PROGRESS_VALUE, UNINSTALL_SNAPSHOT_VALUE, RECORDING_MARKER_VALUE];
+/// const VALUE_NAMES = [KEPT_ANSWERS_VALUE, UNINSTALL_IN_PROGRESS_VALUE, UNINSTALL_SNAPSHOT_VALUE, RECORDING_MARKER_VALUE, RECORDING_STATE_VALUE];
 /// ```
-const VALUE_NAMES: [&str; 4] = [
+const VALUE_NAMES: [&str; 5] = [
     KEPT_ANSWERS_VALUE,
     UNINSTALL_IN_PROGRESS_VALUE,
     UNINSTALL_SNAPSHOT_VALUE,
     RECORDING_MARKER_VALUE,
+    RECORDING_STATE_VALUE,
 ];
 
 /// What:

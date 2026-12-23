@@ -39,15 +39,20 @@ use crate::com::{
 /// ```
 use crate::error::AccessError;
 /// What:
-///     `windows::Win32::Foundation::VARIANT_BOOL` is the COM boolean the policy object takes and returns.
+///     `windows::Win32::Foundation::{ E_ACCESSDENIED, VARIANT_BOOL }` are the COM boolean the policy object takes and returns
+///     and the error code Windows gives when policy refuses a change.
 /// Why:
-///     Enabled states and the switching call use COM booleans.
+///     Enabled states and the switching call use COM booleans,
+///     and a profile kept off by policy returns access denied.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native FFI 16-bit boolean type.
+/// // Native FFI 16-bit boolean type and HRESULT constant.
 /// ```
-use windows::Win32::Foundation::VARIANT_BOOL;
+use windows::Win32::Foundation::{
+    E_ACCESSDENIED,
+    VARIANT_BOOL,
+};
 /// What:
 ///     `windows::Win32::NetworkManagement::WindowsFirewall::{ INetFwPolicy2, NET_FW_ACTION_BLOCK, NET_FW_MODIFY_STATE_OK, NET_FW_PROFILE2_DOMAIN, NET_FW_PROFILE2_PRIVATE, NET_FW_PROFILE2_PUBLIC, NET_FW_PROFILE_TYPE2, NetFwPolicy2 }`
 ///     are the firewall policy object,
@@ -181,26 +186,90 @@ pub fn firewall_policy_state() -> Result<FirewallPolicyState, AccessError> {
 }
 
 /// What:
-///     `switch_firewall_on` switches Windows Firewall on for all three network profiles.
+///     `FirewallSwitchOutcome` says which profiles are on after switching and which policy kept off.
 /// Why:
-///     Setup offers this step only after the person agreed,
-///     and it never switches the firewall off.
+///     The person must learn which networks still have no firewall after the switch attempt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function switchFirewallOn(): Result<void, AccessError>
+/// type FirewallSwitchOutcome = {
+///   domain_on: boolean; private_on: boolean; public_on: boolean;
+///   domain_kept_off_by_policy: boolean; private_kept_off_by_policy: boolean; public_kept_off_by_policy: boolean;
+/// };
 /// ```
-pub fn switch_firewall_on() -> Result<(), AccessError> {
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct FirewallSwitchOutcome {
+    /// Whether Windows Firewall is on for domain networks.
+    pub domain_on: bool,
+    /// Whether Windows Firewall is on for private networks.
+    pub private_on: bool,
+    /// Whether Windows Firewall is on for public networks.
+    pub public_on: bool,
+    /// Whether owner policy kept the domain profile off.
+    pub domain_kept_off_by_policy: bool,
+    /// Whether owner policy kept the private profile off.
+    pub private_kept_off_by_policy: bool,
+    /// Whether owner policy kept the public profile off.
+    pub public_kept_off_by_policy: bool,
+}
+
+/// What:
+///     `switch_one_profile` switches one profile on when it is off and reports whether policy kept it off.
+/// Why:
+///     One profile kept off by owner policy must not stop the other profiles from switching on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function switchOneProfile(policy: INetFwPolicy2, profile: NET_FW_PROFILE_TYPE2): Result<[boolean, boolean], AccessError>
+/// ```
+fn switch_one_profile(
+    policy: &INetFwPolicy2,
+    profile: NET_FW_PROFILE_TYPE2,
+) -> Result<(bool, bool), AccessError> {
+    if enabled_for_profile(policy, profile)? {
+        return Ok((true, false));
+    }
+    // SAFETY: property setter on the live firewall policy object.
+    let switched = unsafe { policy.put_FirewallEnabled(profile, VARIANT_BOOL(-1)) };
+    // `match` treats access denied as owner policy keeping this profile as it is,
+    // and reports every other failure.
+    match switched {
+        Ok(()) => {}
+        Err(error) if error.code() == E_ACCESSDENIED => return Ok((false, true)),
+        Err(error) => {
+            return Err(windows_error("INetFwPolicy2::FirewallEnabled", &error));
+        }
+    }
+    let on: bool = enabled_for_profile(policy, profile)?;
+    return Ok((on, !on));
+}
+
+/// What:
+///     `switch_firewall_on` switches every off profile on and verifies all three after,
+///     leaving a profile kept off by owner policy as it is.
+/// Why:
+///     Setup offers this step only after the person agreed,
+///     and another network the PC joins later must not stay without a firewall unnoticed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function switchFirewallOn(): Result<FirewallSwitchOutcome, AccessError>
+/// ```
+pub fn switch_firewall_on() -> Result<FirewallSwitchOutcome, AccessError> {
     let _apartment: ComApartment = ComApartment::new()?;
     let policy: INetFwPolicy2 = create_in_process(&NetFwPolicy2, "CoCreateInstance(NetFwPolicy2)")?;
-    for profile in [
-        NET_FW_PROFILE2_DOMAIN,
-        NET_FW_PROFILE2_PRIVATE,
-        NET_FW_PROFILE2_PUBLIC,
-    ] {
-        // SAFETY: property setter on the live firewall policy object.
-        unsafe { policy.put_FirewallEnabled(profile, VARIANT_BOOL(-1)) }
-            .map_err(|error| return windows_error("INetFwPolicy2::FirewallEnabled", &error))?;
-    }
-    return Ok(());
+    let (domain_on, domain_kept_off_by_policy) =
+        switch_one_profile(&policy, NET_FW_PROFILE2_DOMAIN)?;
+    let (private_on, private_kept_off_by_policy) =
+        switch_one_profile(&policy, NET_FW_PROFILE2_PRIVATE)?;
+    let (public_on, public_kept_off_by_policy) =
+        switch_one_profile(&policy, NET_FW_PROFILE2_PUBLIC)?;
+    return Ok(FirewallSwitchOutcome {
+        domain_on,
+        private_on,
+        public_on,
+        domain_kept_off_by_policy,
+        private_kept_off_by_policy,
+        public_kept_off_by_policy,
+    });
 }

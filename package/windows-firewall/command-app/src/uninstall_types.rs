@@ -9,7 +9,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type UninstallInventory = { decisions: number; ending: number; outbound_blocked: boolean; has_anything: boolean };
+//! export type UninstallInventory = { decisions: number; ending: number; outbound_blocked: boolean; kinds: DecisionKinds; ending_kinds: DecisionKinds; has_anything: boolean };
 //! export type UninstallOutcome = { kind: 'done'; summary: UninstallSummary } | { kind: 'permission_denied' } | { kind: 'failed'; message: string };
 //! ```
 
@@ -37,15 +37,18 @@ use serde::{
     Serialize,
 };
 /// What:
-///     `wfwc_rule_core::screen::UninstallSummary` is the screen's own summary value.
+///     `wfwc_rule_core::screen::{ DecisionKinds, UninstallSummary }` are the kind counts and the screen's own summary value.
 /// Why:
-///     The outcome carries the same value the done screen takes.
+///     The inventory fills the counts the removal screens describe and the outcome carries the done summary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UninstallSummary } from 'wfwc_rule_core';
+/// import { DecisionKinds, UninstallSummary } from 'wfwc_rule_core';
 /// ```
-use wfwc_rule_core::screen::UninstallSummary;
+use wfwc_rule_core::screen::{
+    DecisionKinds,
+    UninstallSummary,
+};
 
 /// What:
 ///     `DecisionsChoice` is where the person's decisions go when wfwc is removed:
@@ -79,7 +82,7 @@ pub enum DecisionsChoice {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UninstallInventory = { decisions: number; ending: number; outbound_blocked: boolean; has_anything: boolean };
+/// type UninstallInventory = { decisions: number; ending: number; outbound_blocked: boolean; kinds: DecisionKinds; ending_kinds: DecisionKinds; has_anything: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct UninstallInventory {
@@ -89,6 +92,12 @@ pub struct UninstallInventory {
     pub ending: usize,
     /// Whether Windows blocks outgoing traffic when no rule allows it.
     pub outbound_blocked: bool,
+    /// How many stored answers of each kind exist.
+    #[serde(default)]
+    pub kinds: DecisionKinds,
+    /// How many ending answers of each kind exist.
+    #[serde(default)]
+    pub ending_kinds: DecisionKinds,
     /// Whether any part of wfwc is on this PC.
     pub has_anything: bool,
 }

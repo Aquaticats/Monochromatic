@@ -32,6 +32,7 @@ use super::fixture_support::rendered_block;
 /// import { UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
 ///   uninstallDoneScreen, uninstallEndingOnlyQuestionScreen, uninstallQuestionScreen } from './uninstall_screens.ts';
 /// ```
+use super::uninstall_effects::DecisionKinds;
 use super::uninstall_screens::{
     UninstallDecisions,
     UninstallSummary,
@@ -53,6 +54,15 @@ fn uninstall_question_shows_count_warning_and_answers() {
         total: 3,
         ending: 1,
         outbound_blocked: true,
+        kinds: DecisionKinds {
+            allowed_programs: 2,
+            opened_ports: 1,
+            ..DecisionKinds::default()
+        },
+        ending_kinds: DecisionKinds {
+            opened_ports: 1,
+            ..DecisionKinds::default()
+        },
     };
     // `&uninstall_question_screen(&counts)` borrows the built screen read-only for `rendered_block`.
     let text: String = rendered_block(&uninstall_question_screen(&counts));
@@ -63,7 +73,11 @@ fn uninstall_question_shows_count_warning_and_answers() {
         ),
         "text: {text}"
     );
-    assert!(text.contains("blocks programs from going out by default here"));
+    let joined_words: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(
+        joined_words.contains("Windows stops every program here that nobody allowed"),
+        "text: {text}"
+    );
     assert!(text.contains(
         "Type k to keep them, d to delete them too, or press Enter to leave wfwc installed:"
     ));
@@ -72,6 +86,15 @@ fn uninstall_question_shows_count_warning_and_answers() {
         total: 4,
         ending: 3,
         outbound_blocked: false,
+        kinds: DecisionKinds {
+            blocked_programs: 1,
+            opened_ports: 3,
+            ..DecisionKinds::default()
+        },
+        ending_kinds: DecisionKinds {
+            opened_ports: 3,
+            ..DecisionKinds::default()
+        },
     };
     let many_text: String = rendered_block(&uninstall_question_screen(&many));
     // What: `.split_whitespace()` yields the words without line breaks,
@@ -97,6 +120,11 @@ fn uninstall_question_is_short_when_outbound_is_allowed() {
         total: 1,
         ending: 0,
         outbound_blocked: false,
+        kinds: DecisionKinds {
+            allowed_programs: 1,
+            ..DecisionKinds::default()
+        },
+        ..UninstallDecisions::default()
     };
     let text: String = rendered_block(&uninstall_question_screen(&counts));
     assert!(text.contains("You have 1 decision in Windows Firewall."));
@@ -117,8 +145,13 @@ fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
         deleted: 0,
         ending_removed: 1,
         had_decisions: true,
-        restart_pending: true,
+        restart_copy: Some("C:\\ProgramData\\wfwc-uninstall-123-456.exe".to_string()),
+        ending_kinds: DecisionKinds {
+            opened_ports: 1,
+            ..DecisionKinds::default()
+        },
         leftovers: Vec::from(["An older wfwc rule stays in Windows Firewall.".to_string()]),
+        ..UninstallSummary::default()
     };
     let text: String = rendered_block(&uninstall_done_screen(&summary));
     let joined: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
@@ -131,7 +164,14 @@ fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
         "1 decision that would have ended by itself was removed too, because without wfwc nothing ends it."
     ));
     assert!(text.contains("An older wfwc rule stays in Windows Firewall."));
-    assert!(text.contains("The running wfwc program goes when the PC next starts."));
+    assert!(
+        joined.contains(
+            "A copy of the wfwc program stays until the PC next starts, then Windows deletes it:"
+        ),
+        "text: {text}"
+    );
+    assert!(text.contains("C:\\ProgramData\\wfwc-uninstall-123-456.exe"));
+    assert!(!text.contains("The running wfwc program goes"));
     assert!(
         joined.contains(
             "Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\\SOFTWARE\\wfwc."
@@ -147,13 +187,9 @@ fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
 #[test]
 fn uninstall_done_with_deleted_decisions_words_it_as_deleted() {
     let summary: UninstallSummary = UninstallSummary {
-        kept: 0,
-        kept_folders: 0,
         deleted: 2,
-        ending_removed: 0,
         had_decisions: true,
-        restart_pending: false,
-        leftovers: Vec::new(),
+        ..UninstallSummary::default()
     };
     let text: String = rendered_block(&uninstall_done_screen(&summary));
     assert!(text.contains("Your 2 decisions were deleted from Windows Firewall."));
@@ -187,12 +223,9 @@ fn uninstall_done_line_has_one_space_after_done() {
 fn uninstall_done_with_many_ending_decisions_words_it_as_decisions() {
     let summary: UninstallSummary = UninstallSummary {
         kept: 1,
-        kept_folders: 0,
-        deleted: 0,
         ending_removed: 3,
         had_decisions: true,
-        restart_pending: false,
-        leftovers: Vec::new(),
+        ..UninstallSummary::default()
     };
     let text: String = rendered_block(&uninstall_done_screen(&summary));
     let joined: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
@@ -210,12 +243,8 @@ fn uninstall_done_with_many_ending_decisions_words_it_as_decisions() {
 fn uninstall_done_with_kept_file_decisions_leaves_out_folder_watch() {
     let summary: UninstallSummary = UninstallSummary {
         kept: 2,
-        kept_folders: 0,
-        deleted: 0,
-        ending_removed: 0,
         had_decisions: true,
-        restart_pending: false,
-        leftovers: Vec::new(),
+        ..UninstallSummary::default()
     };
     let text: String = rendered_block(&uninstall_done_screen(&summary));
     let joined: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
@@ -242,6 +271,11 @@ fn uninstall_choice_confirmation_warns_before_deleting() {
         total: 2,
         ending: 0,
         outbound_blocked: true,
+        kinds: DecisionKinds {
+            allowed_programs: 2,
+            ..DecisionKinds::default()
+        },
+        ..UninstallDecisions::default()
     };
     let text: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, false));
     let words: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
@@ -266,6 +300,7 @@ fn uninstall_with_one_decision_words_it_as_one() {
         total: 1,
         ending: 0,
         outbound_blocked: false,
+        ..UninstallDecisions::default()
     };
     let question: String = rendered_block(&uninstall_question_screen(&counts));
     let question_words: String = question.split_whitespace().collect::<Vec<&str>>().join(" ");
@@ -294,13 +329,21 @@ fn uninstall_with_only_ending_decisions_offers_no_keeping() {
         total: 2,
         ending: 2,
         outbound_blocked: true,
+        kinds: DecisionKinds {
+            allowed_programs: 2,
+            ..DecisionKinds::default()
+        },
+        ending_kinds: DecisionKinds {
+            allowed_programs: 2,
+            ..DecisionKinds::default()
+        },
     };
     let sentence: &str = "Your 2 decisions in Windows Firewall end by themselves and go together with wfwc, because without wfwc nothing ends them.";
     let question: String = rendered_block(&uninstall_ending_only_question_screen(&counts));
     let question_words: String = question.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(question_words.contains(sentence), "text: {question}");
     assert!(
-        question_words.contains("cuts off the programs you allowed"),
+        question_words.contains("the programs you allowed are cut off"),
         "text: {question}"
     );
     assert!(!question_words.contains("to keep"), "text: {question}");
@@ -324,6 +367,15 @@ fn uninstall_choice_confirmation_counts_staying_decisions_apart() {
         total: 3,
         ending: 1,
         outbound_blocked: false,
+        kinds: DecisionKinds {
+            blocked_programs: 1,
+            opened_ports: 2,
+            ..DecisionKinds::default()
+        },
+        ending_kinds: DecisionKinds {
+            opened_ports: 1,
+            ..DecisionKinds::default()
+        },
     };
     let kept: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, true));
     let kept_words: String = kept.split_whitespace().collect::<Vec<&str>>().join(" ");

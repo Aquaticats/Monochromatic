@@ -164,38 +164,39 @@ pub(crate) struct RemovalPlan {
 }
 
 /// What:
-///     `RemovalPlan::netsh_lines` returns every netsh delete command the plan needs in one script.
-///     The sibling list of exact indices is not included.
+///     `RemovalPlan::netsh_deletes` returns every netsh delete command the plan needs,
+///     each with the rules it removes.
+///     The rules removed one at a time through COM are not included.
 /// Why:
-///     One netsh script file runs every name and exact line in a single call.
+///     The commands go to netsh in portions,
+///     and after each portion the caller has to know which rules are gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// netshLines(): string[]
+/// netshDeletes(): NetshExact[]
 /// ```
 impl RemovalPlan {
     /// What:
-    ///     `netsh_lines` builds the command lines for the name and exact netsh parts.
+    ///     `netsh_deletes` puts the deletions by name first and the exact ones after them.
     /// Why:
-    ///     The Windows layer writes them into one script file for one netsh call.
+    ///     Both kinds are one netsh command that removes known rules,
+    ///     so the Windows layer treats them alike.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// netshLines(): string[]
+    /// netshDeletes(): NetshExact[]
     /// ```
-    pub(crate) fn netsh_lines(&self) -> Vec<String> {
-        // `Vec::new()` starts an empty list of command lines.
-        let mut lines: Vec<String> = Vec::new();
+    pub(crate) fn netsh_deletes(&self) -> Vec<NetshExact> {
+        // `Vec::new()` starts an empty list of commands.
+        let mut deletes: Vec<NetshExact> = Vec::new();
         for delete in &self.name_deletes {
-            lines.push(format!(
-                "advfirewall firewall delete rule name=\"{}\"",
-                delete.name
-            ));
+            deletes.push(NetshExact {
+                line: format!("advfirewall firewall delete rule name=\"{}\"", delete.name),
+                indices: delete.indices.clone(),
+            });
         }
-        for exact in &self.netsh_exact {
-            lines.push(exact.line.clone());
-        }
-        return lines;
+        deletes.extend(self.netsh_exact.iter().cloned());
+        return deletes;
     }
 }
 

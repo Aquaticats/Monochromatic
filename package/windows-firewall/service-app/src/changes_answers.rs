@@ -78,10 +78,10 @@ use crate::data::{
 /// ```
 use crate::reconcile::FirewallPlan;
 /// What:
-///     `wfwc_rule_core::{ Rule, put_answer }` are the stored answer type and replacement operation.
+///     `wfwc_rule_core::{ Rule, put_answer }` are the stored answer type and the replacement operation.
 /// Why:
 ///     The undo record keeps the added rule and the replaced rules,
-///     and changing an answer uses the rule core's replacement semantics.
+///     and changing an answer replaces the same ones as a new answer does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,6 +248,7 @@ impl ServiceCore {
         );
         let mut adjusted: Rule = replacement.clone();
         adjusted.id = seen.id.clone();
+        crate::path_as_written_on_disk::write_target_as_on_disk(&mut adjusted.target);
         let old_rule: Rule = self.data.rules.remove(index);
         let added: Rule = adjusted.clone();
         let replacement_result: wfwc_rule_core::AnswerReplacement =

@@ -86,10 +86,13 @@ pub fn waiting_program_from_views(
     }
     for view in views {
         // `let Some(path)` skips an unnamed row and keeps looking for a named one.
-        let Some(path) = view.program.as_ref() else {
+        let Some(view_path) = view.program.as_ref() else {
             continue;
         };
-        let details: ProgramDescription = describe(path);
+        // `disk_case_path` spells the waiting program path as Windows writes it on disk.
+        let disk_text: String = crate::path_case::disk_case_path(view_path.as_str());
+        let path: WindowsPath = WindowsPath::new(disk_text.as_str());
+        let details: ProgramDescription = describe(&path);
         // `ProgramMatch { ... }` names the waiting program with its full path and services flag.
         let program: ProgramMatch = ProgramMatch {
             path: path.clone(),
@@ -97,7 +100,7 @@ pub fn waiting_program_from_views(
             signer: details.signer,
             source: ProgramSource::Running,
             refused_count: 0,
-            runs_many_services: is_shared_host(path),
+            runs_many_services: is_shared_host(&path),
         };
         // `WaitingProgram::Named` carries the program and the Windows services Windows told.
         return WaitingProgram::Named {

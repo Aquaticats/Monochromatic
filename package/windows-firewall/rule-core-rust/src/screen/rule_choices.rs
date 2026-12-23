@@ -134,16 +134,16 @@ pub(crate) fn network_phrase(networks: &Networks) -> String {
         return "any network".to_string();
     }
     if networks.domain && networks.private && !networks.public {
-        return "your domain and home networks".to_string();
+        return "your work and home networks".to_string();
     }
     if networks.private && networks.public && !networks.domain {
         return "home and public networks".to_string();
     }
     if networks.domain && networks.public && !networks.private {
-        return "domain and public networks".to_string();
+        return "work and public networks".to_string();
     }
     if networks.domain && !networks.private && !networks.public {
-        return "your domain network".to_string();
+        return "your work network".to_string();
     }
     return "some networks".to_string();
 }

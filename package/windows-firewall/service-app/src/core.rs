@@ -380,8 +380,11 @@ impl ServiceCore {
             } else {
                 DecidedBy::Person
             };
+            // `Rule` is a copy of the stored answer with its target path spelled as Windows writes it on disk.
+            let mut stored_rule: Rule = rule.clone();
+            crate::path_as_written_on_disk::write_target_as_on_disk(&mut stored_rule.target);
             answers.push(AnswerView {
-                rule: rule.clone(),
+                rule: stored_rule,
                 remaining,
                 folder_program_count,
                 decided_by,

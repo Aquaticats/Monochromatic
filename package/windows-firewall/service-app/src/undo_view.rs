@@ -140,6 +140,39 @@ fn screen_after(
 }
 
 /// What:
+///     `rule_with_disk_case` returns a stored answer whose target path has the letter case Windows writes on disk.
+/// Why:
+///     Undo screens show a stored program or folder path the same way Windows writes it on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleWithDiskCase(rule: Rule): Rule
+/// ```
+fn rule_with_disk_case(rule: &wfwc_rule_core::Rule) -> wfwc_rule_core::Rule {
+    let mut copy: wfwc_rule_core::Rule = rule.clone();
+    crate::path_as_written_on_disk::write_target_as_on_disk(&mut copy.target);
+    return copy;
+}
+
+/// What:
+///     `other_rule_with_disk_case` returns another program's rule with its program path in disk case.
+/// Why:
+///     Undo screens show another rule's program path the way Windows writes it on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function otherRuleWithDiskCase(rule: OtherRule): OtherRule
+/// ```
+fn other_rule_with_disk_case(
+    rule: &wfwc_service_messages::OtherRule
+) -> wfwc_service_messages::OtherRule {
+    let mut copy: wfwc_service_messages::OtherRule = rule.clone();
+    // `disk_case_path` spells the rule's program path as Windows writes it on disk.
+    copy.application_name = wfwc_windows_access::disk_case_path(rule.application_name.as_str());
+    return copy;
+}
+
+/// What:
 ///     `answer_change_description` names one stored-answer edit as the screen words.
 /// Why:
 ///     Put,
@@ -170,18 +203,21 @@ fn answer_change_description(
         }
         if let Some(old_rule) = previous {
             // `Some(...)` wraps the changed-answer description for undo.
+            let normalized_old: wfwc_rule_core::Rule = rule_with_disk_case(old_rule);
             return Some(UndoneChange::RuleChanged {
                 name: None,
-                rule: rule_choice_from_rule(old_rule),
+                rule: rule_choice_from_rule(&normalized_old),
             });
         }
+        // `Rule` is the added answer with its target path spelled as Windows writes it on disk.
+        let disk_added: wfwc_rule_core::Rule = rule_with_disk_case(added_rule);
         // `match` picks the answered target kind for the undo words.
-        match &added_rule.target {
+        match &disk_added.target {
             Target::Program {
                 path,
                 ..
             } => {
-                if added_rule.action == Action::Allow {
+                if disk_added.action == Action::Allow {
                     // `Some(...)` wraps the allowed-program description.
                     return Some(UndoneChange::ProgramAllowed {
                         path: path.clone(),
@@ -195,7 +231,7 @@ fn answer_change_description(
             Target::Folder {
                 path,
             } => {
-                if added_rule.action == Action::Allow {
+                if disk_added.action == Action::Allow {
                     // `Some(...)` wraps the allowed-folder description.
                     return Some(UndoneChange::FolderAllowed {
                         path: path.clone(),
@@ -219,10 +255,11 @@ fn answer_change_description(
         }
     }
     if let Some(placed) = removed.first() {
+        let normalized_placed: wfwc_rule_core::Rule = rule_with_disk_case(&placed.rule);
         // `Some(...)` wraps the deleted-answer description from the first removed rule.
         return Some(UndoneChange::RuleDeleted {
             name: None,
-            rule: rule_choice_from_rule(&placed.rule),
+            rule: rule_choice_from_rule(&normalized_placed),
         });
     }
     // `None` says this record has no description to show.
@@ -289,14 +326,15 @@ fn change_description(
         UndoAction::RestoreOtherRule {
             rule,
         } => {
+            let normalized: wfwc_service_messages::OtherRule = other_rule_with_disk_case(rule);
             // `Some(...)` wraps the deleted-other-rule description with its name.
             return Some((
                 UndoneChange::RuleDeleted {
                     name: {
                         // `Some(...)` wraps a copied other-rule name.
-                        Some(rule.name.clone())
+                        Some(normalized.name.clone())
                     },
-                    rule: rule_choice_from_other(rule),
+                    rule: rule_choice_from_other(&normalized),
                 },
                 UndoAfter::NotRecorded,
             ));
@@ -305,14 +343,15 @@ fn change_description(
             before,
             ..
         } => {
+            let normalized: wfwc_service_messages::OtherRule = other_rule_with_disk_case(before);
             // `Some(...)` wraps the changed-other-rule description with its earlier state.
             return Some((
                 UndoneChange::RuleChanged {
                     name: {
                         // `Some(...)` wraps a copied other-rule name.
-                        Some(before.name.clone())
+                        Some(normalized.name.clone())
                     },
-                    rule: rule_choice_from_other(before),
+                    rule: rule_choice_from_other(&normalized),
                 },
                 UndoAfter::NotRecorded,
             ));

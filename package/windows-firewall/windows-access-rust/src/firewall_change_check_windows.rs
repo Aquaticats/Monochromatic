@@ -219,6 +219,7 @@ pub(crate) fn take_back(
                 selected.as_slice(),
                 &mut ignored_removed,
                 &mut ignored_reports,
+                &mut |_| {},
             );
         }
     }

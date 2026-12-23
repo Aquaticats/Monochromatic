@@ -100,7 +100,13 @@ fn setup_offer_and_firewall_screens_say_what_happens() {
     assert!(offer.contains("switch on Windows Firewall"));
     assert!(offer.contains("programs Windows blocks by default"));
     let firewall_question: String = plain_text(&switch_firewall_confirmation_screen(), 80);
+    assert!(firewall_question.contains("Windows Firewall is off. Switching"));
     assert!(firewall_question.contains("leave it off"));
+    let partial_question: String = plain_text(
+        &crate::screen::switch_firewall_confirmation_screen_for("your work and home networks"),
+        80,
+    );
+    assert!(partial_question.contains("Windows Firewall is off for your work and home networks."));
     assert!(plain_text(&setup_declined_again_screen(), 80).contains("wfwc will offer this again."));
     assert!(
         plain_text(&setup_needs_administrator_screen(), 80)
@@ -114,12 +120,30 @@ fn setup_offer_and_firewall_screens_say_what_happens() {
 /// The firewall-off and open-port blocked screens say what is true.
 #[test]
 fn firewall_and_chain_screens_say_what_is_true() {
-    let off: String = plain_text(&firewall_off_screen("a public network", false, true), 80);
+    let off: String = plain_text(
+        &firewall_off_screen("a public network", true, false, true),
+        80,
+    );
     assert!(off.contains("Windows Firewall is off for a public network"));
     assert!(off.contains("Type wfwc, it offers to repair this."));
-    let policy: String = plain_text(&firewall_off_screen("a public network", true, false), 80);
+    let policy: String = plain_text(
+        &firewall_off_screen("a public network", true, true, false),
+        80,
+    );
     assert!(policy.contains("keeps Windows Firewall off"));
     assert!(!policy.contains("Type wfwc"));
+    assert_wrapped_screen_matches_section(
+        &firewall_off_screen("", true, false, true),
+        "Windows Firewall is off for every network",
+    );
+    assert_wrapped_screen_matches_section(
+        &firewall_off_screen("your work and home networks", false, false, true),
+        "Windows Firewall is off for another network while this PC is on one that is on",
+    );
+    assert_wrapped_screen_matches_section(
+        &firewall_off_screen("a public network", false, true, true),
+        "A policy keeps Windows Firewall off for another network",
+    );
     assert!(plain_text(&terminal_word_missing_screen(true), 80).contains("Type wfwc"));
     assert!(plain_text(&no_setup_command_screen(), 80).contains("There is no setup command."));
     let program: ProgramMatch =

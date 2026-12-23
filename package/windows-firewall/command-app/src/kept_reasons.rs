@@ -104,7 +104,22 @@ use wfwc_service_messages::{
 pub fn read_takeover_kept(env: &mut dyn Environment) -> TakeoverKeptView {
     // `match` keeps a value reply and turns refusal or silence into empty lists.
     match env.service_takeover_kept() {
-        ReadAnswer::Value(value) => return value,
+        ReadAnswer::Value(mut value) => {
+            for entry in &mut value.rules {
+                // `disk_case_path` spells the kept rule's program path as Windows writes it on disk.
+                entry.program = crate::path_case::disk_case_path(entry.program.as_str());
+                if let Some(rule) = &mut entry.rule {
+                    // `disk_case_path` spells the stored rule's program path as Windows writes it on disk.
+                    rule.application_name =
+                        crate::path_case::disk_case_path(rule.application_name.as_str());
+                }
+            }
+            for folder in &mut value.folders {
+                // `disk_case_path` spells the kept folder path as Windows writes it on disk.
+                folder.root = crate::path_case::disk_case_path(folder.root.as_str());
+            }
+            return value;
+        }
         ReadAnswer::Refused(_) | ReadAnswer::NoAnswer => return TakeoverKeptView::default(),
     }
 }
