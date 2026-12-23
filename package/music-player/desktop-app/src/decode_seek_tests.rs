@@ -171,6 +171,44 @@ fn a_file_that_gives_no_sound_is_an_error() {
     assert!(empty.is_err(), "a file without samples opened");
 }
 
+// An Opus file of which every frame lies within the pre-skip gives no sound either.
+#[test]
+fn an_opus_file_without_sound_is_an_error() {
+    let path = std::path::Path::new("fixture").join("nosound.opus");
+    assert!(open(&path).is_err(), "an Opus file without sound opened");
+}
+
+// A seek before anything was read, and a seek back after the reader moved on, both start at their place.
+#[test]
+fn a_seek_does_not_hand_out_sound_of_another_place() {
+    for &(name, tolerance) in TRACKS {
+        let mut reference = track(name);
+        let spec = reference.spec();
+        let channels = usize::from(spec.channels);
+        let whole = rest(reference.as_mut());
+        let rate = f64::from(spec.rate);
+        let mut source = track(name);
+        // Seconds to seek to, and whether to read the chunk there.
+        for (place, read) in [(0.3, true), (0.6, false), (0.3, true)] {
+            source.seek(place).expect("a seek");
+            if !read {
+                continue;
+            }
+            let chunk = source.next_chunk().expect("a chunk after the seek");
+            let from = (((place * rate).round() as usize) * channels).min(whole.len());
+            let expected = &whole[from..];
+            assert!(
+                chunk.len() <= expected.len()
+                    && chunk
+                        .iter()
+                        .zip(expected)
+                        .all(|(one, other)| return (one - other).abs() <= tolerance),
+                "{name} at {place}"
+            );
+        }
+    }
+}
+
 // Silence is sound, and a file with some unreadable packets plays on.
 #[test]
 fn silence_and_a_partly_damaged_file_play() {
