@@ -295,7 +295,7 @@
   The background service is installed and running.
   wfwc remembers what Windows stops.
   The word wfwc works in every new terminal.
-  Windows Firewall is on.
+  Windows Firewall is on for all three networks.
 
 === wfwc setup, something did not hold
   wfwc setup finished, but not everything holds.
@@ -303,7 +303,7 @@
   The background service is installed and running.
   wfwc does not remember what Windows stops.
   The word wfwc works in every new terminal.
-  Windows Firewall is on.
+  Windows Firewall is on for all three networks.
 
 === wfwc setup, kept decisions came back
   wfwc is set up.
@@ -312,7 +312,16 @@
   wfwc remembers what Windows stops.
   The word wfwc works in every new terminal.
   Your 2 kept decisions are back in Windows Firewall.
-  Windows Firewall is on.
+  Windows Firewall is on for all three networks.
+
+=== wfwc setup, policy keeps one firewall profile off
+  wfwc is set up.
+  The programs are in C:\Program Files\wfwc.
+  The background service is installed and running.
+  wfwc remembers what Windows stops.
+  The word wfwc works in every new terminal.
+  Windows Firewall is on for your home and public networks.
+  A policy of whoever manages this PC keeps Windows Firewall off for your domain network.
 
 === wfwc mend done, background service started
   Done. The background service is running.
@@ -322,7 +331,22 @@
   wfwc remembers what Windows stops.
 
 === wfwc mend done, Windows Firewall switched on
-  Done. Windows Firewall is on.
+  Done. Windows Firewall is on for all three networks.
+
+=== wfwc mend done, Windows Firewall on for some networks while policy keeps one off
+  Done. Windows Firewall is on for your home and public networks.
+  A policy of whoever manages this PC keeps Windows Firewall off for your domain network.
+
+=== Windows Firewall is off for all three networks
+  Windows Firewall is off for your domain, home and public networks, so nothing decided here has any effect.
+  Type wfwc, it offers to repair this.
+
+=== Windows Firewall is off for another network while this PC is on one that is on
+  Windows Firewall is off for your domain and home networks. If this PC joins one of those networks later, nothing decided here has any effect.
+  Type wfwc, it offers to repair this.
+
+=== A policy keeps Windows Firewall off for another network
+  A policy of whoever manages this PC keeps Windows Firewall off for a public network. If this PC joins one of those networks later, nothing decided here has any effect.
 
 === wfwc mend done, programs replaced
   Done. The programs are in C:\Program Files\wfwc.

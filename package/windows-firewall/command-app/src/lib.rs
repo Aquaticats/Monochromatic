@@ -203,6 +203,11 @@ pub mod deletion_facts;
 ///     The fake and the Windows host both implement this one trait.
 pub mod environment;
 /// What:
+///     `mod firewall_network_text` names firewall-off network profiles in plain phrases.
+/// Why:
+///     Every warning names all off profiles instead of only the active one.
+pub mod firewall_network_text;
+/// What:
 ///     `mod iso_time` declares Windows event time parsing.
 /// Why:
 ///     The stopped list speaks elapsed time from Windows' ISO text.

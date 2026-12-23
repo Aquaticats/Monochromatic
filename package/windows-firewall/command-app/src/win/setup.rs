@@ -314,19 +314,9 @@ pub fn inspect_setup() -> Result<SetupState, String> {
         .unwrap_or(false);
     let older_firewall =
         wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
-    let mut older_firewall_off: bool = false;
-    for (active, enabled) in [
-        (older_firewall.active_domain, older_firewall.domain_enabled),
-        (
-            older_firewall.active_private,
-            older_firewall.private_enabled,
-        ),
-        (older_firewall.active_public, older_firewall.public_enabled),
-    ] {
-        if active && !enabled {
-            older_firewall_off = true;
-        }
-    }
+    let older_firewall_off: bool = !older_firewall.domain_enabled
+        || !older_firewall.private_enabled
+        || !older_firewall.public_enabled;
     if older {
         return Ok(SetupState {
             older_version: true,
@@ -371,16 +361,8 @@ pub fn inspect_setup() -> Result<SetupState, String> {
         .unwrap_or(false);
     let firewall =
         wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
-    let mut firewall_off: bool = false;
-    for (active, enabled) in [
-        (firewall.active_domain, firewall.domain_enabled),
-        (firewall.active_private, firewall.private_enabled),
-        (firewall.active_public, firewall.public_enabled),
-    ] {
-        if active && !enabled {
-            firewall_off = true;
-        }
-    }
+    let firewall_off: bool =
+        !firewall.domain_enabled || !firewall.private_enabled || !firewall.public_enabled;
     let install_entry_present: bool = crate::win::installed_apps::install_entry_is_current();
     return Ok(SetupState {
         older_version: false,

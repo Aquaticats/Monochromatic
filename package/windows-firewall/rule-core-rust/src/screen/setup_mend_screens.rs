@@ -138,7 +138,22 @@ fn mend_step_lines(
         }
         SetupStep::SwitchOnFirewall => {
             if holds.firewall_on {
-                Vec::from([String::from("Windows Firewall is on.")])
+                Vec::from([String::from(
+                    "Windows Firewall is on for all three networks.",
+                )])
+            } else if !holds.firewall_kept_off_networks.is_empty() {
+                let mut lines: Vec<String> = Vec::new();
+                if !holds.firewall_on_networks.is_empty() {
+                    lines.push(format!(
+                        "Windows Firewall is on for {}.",
+                        holds.firewall_on_networks
+                    ));
+                }
+                lines.push(format!(
+                    "A policy of whoever manages this PC keeps Windows Firewall off for {}.",
+                    holds.firewall_kept_off_networks
+                ));
+                lines
             } else if holds.firewall_kept_off_by_policy {
                 Vec::from([String::from(
                     "A policy of whoever manages this PC keeps Windows Firewall off, so nothing decided in wfwc has an effect.",

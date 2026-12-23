@@ -238,6 +238,7 @@ impl FakeEnvironment {
         return Self {
             firewall: crate::environment::FirewallReport {
                 off_networks: Vec::new(),
+                active_network_off: false,
                 kept_off_by_policy: false,
                 outbound_allows_without_rule: false,
                 local_rules_overruled: false,
@@ -293,6 +294,8 @@ impl FakeEnvironment {
                 firewall_on: true,
                 firewall_kept_off_by_policy: false,
                 adopted_decisions: 0,
+                firewall_on_networks: String::new(),
+                firewall_kept_off_networks: String::new(),
             }),
             setup_steps_seen: Vec::new(),
             new_ids: 0,

@@ -292,7 +292,20 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
         )));
     }
     if holds.firewall_on {
-        lines.push(Line::plain("  Windows Firewall is on."));
+        lines.push(Line::plain(
+            "  Windows Firewall is on for all three networks.",
+        ));
+    } else if !holds.firewall_kept_off_networks.is_empty() {
+        if !holds.firewall_on_networks.is_empty() {
+            lines.push(Line::plain(&format!(
+                "  Windows Firewall is on for {}.",
+                holds.firewall_on_networks
+            )));
+        }
+        lines.push(Line::plain(&format!(
+            "  A policy of whoever manages this PC keeps Windows Firewall off for {}.",
+            holds.firewall_kept_off_networks
+        )));
     } else if holds.firewall_kept_off_by_policy {
         lines.push(Line::plain(
             "  A policy of whoever manages this PC keeps Windows Firewall off, so nothing decided in wfwc has an effect.",

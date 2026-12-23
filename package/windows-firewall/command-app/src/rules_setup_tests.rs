@@ -542,6 +542,8 @@ fn first_run_wfwc_offers_setup_and_after_yes_shows_the_list() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -584,6 +586,8 @@ fn first_run_with_a_command_goes_on_after_setup() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -599,7 +603,7 @@ fn first_run_with_a_command_goes_on_after_setup() {
     assert!(output.contains("Done."));
     assert!(
         output.contains(
-            "Windows Firewall is on.
+            "Windows Firewall is on for all three networks.
 
 "
         ),
@@ -632,6 +636,8 @@ fn first_run_with_a_block_opens_one_permission_window() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -681,6 +687,8 @@ fn first_run_declining_the_block_closes_the_raised_part() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -808,6 +816,8 @@ fn recording_off_says_so_first_and_only_bare_wfwc_offers_after_its_list() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     let (code2, output2) = run_words(&mut bare, &[]);
     assert_eq!(code2, 0);
@@ -847,6 +857,8 @@ fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
         firewall_on: false,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
@@ -882,6 +894,8 @@ fn firewall_only_as_one_question_switches_it_on_after_yes() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0, "output: {output}");
@@ -1035,6 +1049,8 @@ fn setup_yes_never_switches_the_firewall_on_by_itself() {
         firewall_on: false,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     let (code, output) = run_words(&mut env, &["--yes"]);
     assert_eq!(code, 1);
@@ -1074,6 +1090,8 @@ fn firewall_step_is_listed_and_performed_after_yes() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0, "output: {output}");
@@ -1455,7 +1473,7 @@ fn mend_after_switching_firewall_on_reports_only_the_firewall() {
         "output: {output}"
     );
     assert!(
-        flat.contains("Done. Windows Firewall is on."),
+        flat.contains("Done. Windows Firewall is on for all three networks."),
         "output: {output}"
     );
     assert!(!flat.contains("wfwc is set up."), "output: {output}");
@@ -1463,5 +1481,71 @@ fn mend_after_switching_firewall_on_reports_only_the_firewall() {
     assert_eq!(
         env.setup_steps_seen,
         vec![Vec::from([SetupStep::SwitchOnFirewall])]
+    );
+}
+
+/// What:
+///     A firewall off for all three profiles names all three networks as off.
+/// Why:
+///     The warning must cover a network the PC joins later too, not only the active one.
+#[test]
+fn firewall_off_for_all_three_networks_names_all_three() {
+    let mut env = FakeEnvironment::new().with_input("");
+    env.firewall.off_networks = vec!["your domain, home and public networks".to_string()];
+    env.firewall.active_network_off = true;
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 1, "output: {output}");
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains(
+            "Windows Firewall is off for your domain, home and public networks, so nothing decided here has any effect."
+        ),
+        "output: {output}"
+    );
+}
+
+/// What:
+///     A firewall off for an inactive profile warns about a later network.
+/// Why:
+///     Another network later would have no firewall and the person must be told.
+#[test]
+fn firewall_off_for_another_profile_warns_about_later_networks() {
+    let mut env = FakeEnvironment::new().with_input("");
+    env.firewall.off_networks = vec!["your domain and home networks".to_string()];
+    env.firewall.active_network_off = false;
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 1, "output: {output}");
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains(
+            "Windows Firewall is off for your domain and home networks. If this PC joins one of those networks later, nothing decided here has any effect."
+        ),
+        "output: {output}"
+    );
+    assert!(
+        flat.contains("switch on Windows Firewall"),
+        "output: {output}"
     );
 }

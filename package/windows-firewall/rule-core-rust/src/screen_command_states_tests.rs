@@ -166,6 +166,8 @@ fn setup_screens_match_the_file() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     };
     assert_screen_matches_section(
         &setup_holds_screen(&holds),
@@ -200,6 +202,8 @@ fn setup_mend_screens_match_the_file() {
         firewall_on: true,
         firewall_kept_off_by_policy: false,
         adopted_decisions: 0,
+        firewall_on_networks: String::new(),
+        firewall_kept_off_networks: String::new(),
     };
     assert_screen_matches_section(
         &setup_mend_screen(&holds, &[SetupStep::StartService]),
@@ -253,6 +257,19 @@ fn setup_mend_screens_match_the_file() {
     assert_screen_matches_section(
         &setup_mend_screen(&stopped, &[SetupStep::StartService]),
         "wfwc mend done, service did not hold",
+    );
+    let mut policy_kept: SetupHolds = holds.clone();
+    policy_kept.firewall_on = false;
+    policy_kept.firewall_kept_off_by_policy = true;
+    policy_kept.firewall_on_networks = "your home and public networks".to_string();
+    policy_kept.firewall_kept_off_networks = "your domain network".to_string();
+    assert_screen_matches_section(
+        &setup_mend_screen(&policy_kept, &[SetupStep::SwitchOnFirewall]),
+        "wfwc mend done, Windows Firewall on for some networks while policy keeps one off",
+    );
+    assert_screen_matches_section(
+        &setup_holds_screen(&policy_kept),
+        "wfwc setup, policy keeps one firewall profile off",
     );
 }
 

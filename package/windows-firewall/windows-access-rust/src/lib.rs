@@ -879,18 +879,19 @@ pub use event_log_windows::{
 #[cfg(windows)]
 pub use file_versions_windows::product_name;
 /// What:
-///     `pub use firewall_policy_windows::{ FirewallPolicyState, firewall_policy_state, switch_firewall_on }`
-///     passes the firewall profile state and switch-on call at the crate root.
+///     `pub use firewall_policy_windows::{ FirewallPolicyState, FirewallSwitchOutcome, firewall_policy_state, switch_firewall_on }`
+///     passes the firewall profile state, switch outcome and switch-on call at the crate root.
 /// Why:
 ///     Commands and setup call these names directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { FirewallPolicyState, firewallPolicyState, switchFirewallOn } from './firewall_policy_windows.ts';
+/// export { FirewallPolicyState, FirewallSwitchOutcome, firewallPolicyState, switchFirewallOn } from './firewall_policy_windows.ts';
 /// ```
 #[cfg(windows)]
 pub use firewall_policy_windows::{
     FirewallPolicyState,
+    FirewallSwitchOutcome,
     firewall_policy_state,
     switch_firewall_on,
 };

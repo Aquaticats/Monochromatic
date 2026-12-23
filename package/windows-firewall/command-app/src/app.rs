@@ -242,8 +242,11 @@ fn show_missing_notices(
         // const screen: Screen = firewallOffScreen(networks, report.keptOffByPolicy || state.firewallKeptOffByPolicy, !offering);
         // showScreen(env, screen);
         // ```
+        let active_off: bool =
+            report.active_network_off || (report.off_networks.is_empty() && state.firewall_off);
         let screen: Screen = firewall_off_screen(
             networks.as_str(),
+            active_off,
             report.kept_off_by_policy || state.firewall_kept_off_by_policy,
             !offering,
         );

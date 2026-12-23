@@ -278,31 +278,48 @@ pub fn empty_word_screen() -> Screen {
     return Screen::new(lines, None);
 }
 /// What:
-///     `firewall_off_screen` says Windows Firewall is off for a network this PC is on,
-///     so nothing decided in wfwc has any effect.
+///     `firewall_off_screen` says which networks have Windows Firewall off,
+///     whether a network this PC is on now is among them,
+///     and what that means for decisions.
 /// Why:
-///     A firewall that is off makes every answer ineffective,
-///     and the person is told before any list or change.
+///     A firewall off for another profile warns about a later network too,
+///     and only an active off network stops decisions taking effect now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function firewallOffScreen(networks: string): Screen
+/// function firewallOffScreen(networks: string, active_off: boolean, kept_off_by_policy: boolean, mention_wfwc: boolean): Screen
 /// ```
 pub fn firewall_off_screen(
     networks: &str,
+    active_off: bool,
     kept_off_by_policy: bool,
     mention_wfwc: bool,
 ) -> Screen {
     let safe: String = sanitize_external(networks);
     if kept_off_by_policy {
+        if active_off {
+            let lines: Vec<Line> = Vec::from([Line::plain(&format!(
+                "  A policy of whoever manages this PC keeps Windows Firewall off for {safe}, so nothing decided here has any effect."
+            ))]);
+            return Screen::new(lines, None);
+        }
         let lines: Vec<Line> = Vec::from([Line::plain(&format!(
-            "  A policy of whoever manages this PC keeps Windows Firewall off for {safe}, so nothing decided here has any effect."
+            "  A policy of whoever manages this PC keeps Windows Firewall off for {safe}. If this PC joins one of those networks later, nothing decided here has any effect."
         ))]);
         return Screen::new(lines, None);
     }
-    // `mut` allows pushing the optional repair line onto the owned list.
+    if active_off {
+        // `mut` allows pushing the optional repair line onto the owned list.
+        let mut lines: Vec<Line> = Vec::from([Line::plain(&format!(
+            "  Windows Firewall is off for {safe}, so nothing decided here has any effect."
+        ))]);
+        if mention_wfwc {
+            lines.push(Line::plain("  Type wfwc, it offers to repair this."));
+        }
+        return Screen::new(lines, None);
+    }
     let mut lines: Vec<Line> = Vec::from([Line::plain(&format!(
-        "  Windows Firewall is off for {safe}, so nothing decided here has any effect."
+        "  Windows Firewall is off for {safe}. If this PC joins one of those networks later, nothing decided here has any effect."
     ))]);
     if mention_wfwc {
         lines.push(Line::plain("  Type wfwc, it offers to repair this."));
