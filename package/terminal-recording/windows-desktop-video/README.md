@@ -23,15 +23,10 @@ that every fixed sentence a viewer reads in a video still stands in the tool sou
 
 ## What a run needs
 
-Recording a video needs a normal shell of the user.
-A guarded Pi run lives in its own user namespace,
-where the kernel hides the libvirt socket owner from `mvm`,
-so `mvm --backend libvirt create` refuses;
-[mvm issue 7249](https://github.com/Aquaticats/Monochromatic/issues/7249) describes that refusal and stays open.
 The sentence check needs no guest,
 no libvirt and no ffmpeg.
 
-Recording also needs the `windows-desktop` image in `mvm`,
+Recording needs the `windows-desktop` image in `mvm`,
 `ffmpeg` with H.264 output,
 and a Linux host with libvirt and KVM.
 The guest gets 4 vCPUs and 6 GiB of memory,
