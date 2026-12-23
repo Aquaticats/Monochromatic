@@ -635,6 +635,41 @@ impl Ledger {
     /// Why:
     /// D122's rule stands here too:
     /// the service must accept the notification before the app saves the record.
+    /// What:
+    /// `forget` drops what this process and the history remember about one folder's situation.
+    /// Why:
+    /// when a write works again,
+    /// a later failure of the same folder is told anew (D147).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forget(folder: string): void { this.attempted.delete(key); this.delivered.delete(key); }
+    /// ```
+    pub(crate) fn forget(
+        &mut self,
+        folder: &Path,
+    ) {
+        // What:     Hash the folder the same way `prepare` does.
+        // Why:      both maps are keyed by that hash.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const key = folderKey(folder, this.entryKey);
+        // ```
+        let key: u64 = folder_key(folder, self.entry_key);
+        // What:     Drop the folder from both maps.
+        // Why:      a later failure must be told again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.attempted.delete(key); this.delivered.delete(key);
+        // ```
+        self.attempted.remove(&key);
+        self.delivered.remove(&key);
+        #[cfg(target_os = "linux")]
+        history::save(&self.delivered, self.entry_key);
+    }
+
     pub(crate) fn delivered(&mut self, batch: Batch) {
         // What:     `insert` suggests to the reader that the delivered map now holds this situation.
         // Why:      a later repeat for this folder and situation stays quiet.

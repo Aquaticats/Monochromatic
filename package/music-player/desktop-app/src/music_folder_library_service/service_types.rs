@@ -182,8 +182,8 @@ pub enum MusicFolderEvent {
     ),
     /// Private-cache levels were carried over and flushed.
     CarriedOver {
-        /// The desktop flush result.
-        result: FlushResult,
+        /// The desktop flush result when anything was written or failed.
+        result: Option<FlushResult>,
         /// The levels after the carry-over.
         levels: Vec<(Vec<u8>, Level)>,
     },

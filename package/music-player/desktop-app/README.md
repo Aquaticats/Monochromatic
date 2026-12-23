@@ -128,6 +128,21 @@ a single watched Source Root and broad codec coverage.
    A folder that can be listed only in part keeps the shown tracks of what could not be listed,
    marks nothing gone and counts what it found;
    a library without the file opens as before and its one walk's flush creates the hidden folder and file.
+   A look that the watcher made stale is started again once changes settle,
+   at most three times;
+   after that the last look's result is taken.
+   Measured levels and the files a watcher or full rescan added,
+   changed or removed go to the library facts;
+   they are written in batches when measuring ends,
+   when a rescan ended,
+   when another library opens and when the app quits,
+   never one write per track.
+   When a write fails the unwritten records stay in the private cache and its values are used;
+   the first write that works carries the private cache's levels for the library over without opening a music file,
+   and only a written carry-over counts as done,
+   after which later starts ask nothing again.
+   A successful write tells the notifier to forget the folder's situation so a later failure is told anew.
+   The Settings line shows the decided text while a write fails and is cleared when a write works.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
    building or renewing a lock opens no music file.
@@ -714,7 +729,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    treating an absent record with an empty file as `StillMine`.
 - `src/music_folder_library_service.rs`:
    the desktop worker over the shared music-folder cache in `truepeak_core::music_folder_library`;
-   nothing calls it yet.
+   the controller opens it for each folder and drives its look,
+   measurement,
+   change and flush requests.
    `MusicFolderLibrary::open(OpenRequest)` owns a thread that finds the cache folder with
    `cache_folder_for`,
    holds a writer number with `hold_writer_number`,

@@ -231,6 +231,8 @@ struct SweepShared {
     /// True for a refresh sweep,
     /// which reports no progress.
     quiet: bool,
+    /// Called with each newly measured track and its decision.
+    on_measured: Option<crate::sweep_report::MeasureNotify>,
 }
 
 /// What:
@@ -328,6 +330,7 @@ fn run_sweep(job: SweepJob) {
         claims: Arc::clone(&job.claims),
         failed: Mutex::new(Vec::new()),
         quiet: job.quiet,
+        on_measured: job.on_measured,
     });
     // What:     `report_progress(&shared, 0)` when there is work. Show the bar as the analysis starts.
     // Why:      D26: the scan bar appears when analysis starts and leaves when it finishes.
@@ -620,6 +623,11 @@ fn measure_one(
         }
     };
     shared.cache.upsert_path(path, decision);
+    // What:     Tell the controller about this measurement.
+    // Why:      the level also goes into the music-folder facts in one batch later.
+    if let Some(on_measured) = shared.on_measured.as_ref() {
+        on_measured(path, &decision);
+    }
     tracing::debug!(key, "measured; upsert queued");
     (shared.sink)(SweepReport::Measures {
         generation: shared.generation,

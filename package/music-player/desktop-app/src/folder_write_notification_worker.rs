@@ -119,6 +119,11 @@ pub(crate) enum Input {
         /// The decided situation and its design text.
         notice: FolderWriteFailureNotice,
     },
+    /// Forget the folder's announced situation because a write worked again.
+    Forget {
+        /// The folder whose write worked.
+        folder: PathBuf,
+    },
     /// Close the thread.
     Stop,
 }
@@ -224,6 +229,16 @@ impl Worker {
                     folder,
                     notice,
                 }) => self.handle(&folder, &notice),
+                // What:     `Ok(Input::Forget { folder })` clears the folder's remembered situation.
+                // Why:      a later failure in the same situation is told anew.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case "forget": self.ledger.forget(folder); break;
+                // ```
+                Ok(Input::Forget {
+                    folder,
+                }) => self.ledger.forget(&folder),
                 // What:     `Ok(Input::Stop)` ends the thread cleanly.
                 // Why:      shutdown asked the thread to stop after its queued work.
                 //

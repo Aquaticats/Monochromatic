@@ -54,6 +54,7 @@ fn sweep_job(
         pages: Vec::new(),
         refresh_id: None,
         known_level_paths: HashSet::new(),
+        on_measured: None,
     };
 }
 
@@ -310,6 +311,7 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         pages: Vec::new(),
         refresh_id: None,
         known_level_paths: HashSet::new(),
+        on_measured: None,
     });
 
     thread::sleep(Duration::from_millis(600));
@@ -365,6 +367,7 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         pages: Vec::new(),
         refresh_id: None,
         known_level_paths: HashSet::new(),
+        on_measured: None,
     });
 
     thread::sleep(Duration::from_millis(300));
@@ -438,7 +441,8 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             announce: Vec::new(),
             pages: Vec::new(),
             refresh_id: None,
-        known_level_paths: HashSet::new(),
+            known_level_paths: HashSet::new(),
+            on_measured: None,
         });
         if !quiet {
             assert!(
@@ -500,7 +504,8 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             announce: Vec::new(),
             pages: Vec::new(),
             refresh_id: None,
-        known_level_paths: HashSet::new(),
+            known_level_paths: HashSet::new(),
+            on_measured: None,
         });
         assert!(
             wait_for(10, || return unreadable(&reports) >= round),
@@ -576,6 +581,7 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
         claims: Arc::new(Mutex::new(HashSet::new())),
         failed: Mutex::new(Vec::new()),
         quiet: false,
+        on_measured: None,
     };
 }
 

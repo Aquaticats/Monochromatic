@@ -608,3 +608,35 @@ fn a_vanished_music_folder_fails_the_write_and_retries_when_it_returns() {
     assert!(done.failure.is_none());
     assert_eq!(done.written.len(), 1);
 }
+
+#[test]
+fn five_thousand_invented_tracks_go_to_the_facts_in_one_write_without_opening_a_music_file() {
+    const COUNT: usize = 5_000;
+    let tree = TempTree::new("mfl-5000");
+    let opened = tree.path("library");
+    let app = tree.path("app");
+    fs::create_dir_all(&opened).expect("library fixture");
+    crate::decode::reset_audio_opens();
+    let (library, _answer) = open_library(&tree, &opened, &app);
+    let mut present: Vec<ObservedFile> = Vec::with_capacity(COUNT);
+    for index in 0..COUNT {
+        let name = format!("album-{}/track-{index}.flac", index % 50);
+        present.push(observed(name.as_bytes(), 1000 + index as u64, TIME_A + index as i128));
+    }
+    let started = Instant::now();
+    let report = apply_look(&library, look(present.clone()), 10);
+    assert_eq!(report.new_files.len(), COUNT);
+    let done = flush_facts(&library);
+    let elapsed = started.elapsed();
+    eprintln!("5000-track batch: elapsed_ms={} written={}", elapsed.as_millis(), done.written.len());
+    assert!(done.failure.is_none());
+    assert_eq!(done.written.len(), COUNT);
+    assert_eq!(crate::decode::audio_opens(), 0, "no music file was opened");
+    let cache_folder = opened.join(".monochromatic-music-player");
+    let written_files = fs::read_dir(&cache_folder)
+        .expect("cache folder")
+        .filter_map(|entry| return entry.ok())
+        .filter(|entry| return facts_file_name(&entry.file_name().to_string_lossy()))
+        .count();
+    assert_eq!(written_files, 1, "one own facts file was written");
+}

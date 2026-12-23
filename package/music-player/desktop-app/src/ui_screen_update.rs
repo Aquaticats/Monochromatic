@@ -270,6 +270,23 @@ pub(crate) fn apply_update(
             crate::keystore_notices::observe_event(app, *event);
             return;
         }
+        Update::FolderWriteNotice(view) => {
+            match view {
+                Some(notice) => {
+                    app.set_folder_write_notice_settings_line(slint::SharedString::from(
+                        notice.settings_line.as_str(),
+                    ));
+                    app.set_folder_write_notice_help_url(slint::SharedString::from(
+                        notice.help_url.as_str(),
+                    ));
+                }
+                None => {
+                    app.set_folder_write_notice_settings_line(slint::SharedString::from(""));
+                    app.set_folder_write_notice_help_url(slint::SharedString::from(""));
+                }
+            }
+            return;
+        }
     }
     crate::keystore_notices::refresh(app);
 }

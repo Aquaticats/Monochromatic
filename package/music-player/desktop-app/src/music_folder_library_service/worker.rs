@@ -37,6 +37,26 @@ pub(crate) enum Request {
 /// `day` holds u32 for worker.
         day: u32,
     },
+    /// Apply watcher-reported files added,
+    /// changed and removed,
+    /// holding their records for the next write.
+    Changes {
+/// What:
+/// `changed` holds the added or changed observed files.
+        changed: Vec<ObservedFile>,
+/// What:
+/// `removed` holds the paths the watcher reported gone.
+        removed: Vec<Vec<u8>>,
+/// What:
+/// `day` holds the whole-day number for the gone marker.
+        day: u32,
+    },
+    /// Record many measured levels and hold their facts.
+    RecordMeasurements {
+/// What:
+/// `files` holds each observed file with its measured decision.
+        files: Vec<(ObservedFile, Decision)>,
+    },
     /// Record one measured level and hold its fact.
     RecordMeasurement {
 /// What:
@@ -63,11 +83,14 @@ pub(crate) enum Request {
 /// `state` holds ListeningState for worker.
         state: ListeningState,
     },
-    /// Carry private-cache levels into the folder and attempt one flush.
+    /// Carry private-cache levels for the given files into the folder and attempt one flush.
     CarryOver {
 /// What:
-/// `levels` holds Vec<Measurement> for worker.
-        levels: Vec<Measurement>,
+/// `files` holds the observed files whose levels may come from the private cache.
+        files: Vec<ObservedFile>,
+/// What:
+/// `cache` holds the open private cache handle.
+        cache: crate::peakcache::CacheHandle,
     },
     /// Read the current launch list from memory.
     LaunchList,
@@ -91,6 +114,12 @@ impl Request {
             Request::ApplyLook {
                 ..
             } => "apply_look",
+            Request::Changes {
+                ..
+            } => "changes",
+            Request::RecordMeasurements {
+                ..
+            } => "record_measurements",
             Request::RecordMeasurement {
                 ..
             } => "record_measurement",

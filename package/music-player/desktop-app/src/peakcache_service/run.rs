@@ -121,6 +121,17 @@ pub(super) fn run(
                         thread.unpark();
                     }
                 }
+                Read::IsUnlocked {
+                    reply,
+                } => {
+                    let _ = reply.send(actor.is_unlocked());
+                }
+                Read::Decisions {
+                    paths,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.decisions_for(&paths));
+                }
                 Read::KnownPaths {
                     paths,
                     reply,

@@ -401,6 +401,67 @@ impl CacheHandle {
     }
 
     /// Return the subset of `paths` that already carry an exact cached decision.
+    /// What:
+    ///     `pub(crate) fn is_unlocked(&self) -> bool` asks whether a secret opened the private cache.
+    /// Why:
+    ///     carrying private-cache levels into the music folder waits until the cache is open.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isUnlocked(): boolean { return readOrSend({ kind: "isUnlocked" }, false); }
+    /// ```
+    pub(crate) fn is_unlocked(&self) -> bool {
+        // What:     Ask the actor and wait for its one-bit answer. Tail expression.
+        // Why:      the actor holds the only open state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // if (!this.readTx.send({ kind: "isUnlocked", reply: replyTx })) return false;
+        // return replyRx.receive() ?? false;
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::IsUnlocked {
+            reply: reply_tx,
+        }) {
+            return false;
+        }
+        return reply_rx.recv().unwrap_or(false);
+    }
+
+    /// What:
+    ///     `pub(crate) fn decisions_for_paths(&self, paths) -> Vec<Option<Decision>>`
+    ///     reads one cached decision per path in one look.
+    /// Why:
+    ///     carrying thousands of levels into the music folder must not send one message per track.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// decisionsForPaths(paths: string[]): (Decision | null)[] { return readOrSend({ kind: "decisions", paths }, []); }
+    /// ```
+    pub(crate) fn decisions_for_paths(
+        &self,
+        paths: &[PathBuf],
+    ) -> Vec<Option<Decision>> {
+        // What:     Ask the actor for every decision in one message and wait for the list. Tail expression.
+        // Why:      one message keeps the cost flat for a library of thousands of tracks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // if (!this.readTx.send({ kind: "decisions", paths: paths.slice(), reply: replyTx })) return [];
+        // return replyRx.receive() ?? [];
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::Decisions {
+            paths: paths.to_vec(),
+            reply: reply_tx,
+        }) {
+            return Vec::new();
+        }
+        return reply_rx.recv().unwrap_or_default();
+    }
+
     pub(crate) fn known_paths(
         &self,
         paths: &[PathBuf],

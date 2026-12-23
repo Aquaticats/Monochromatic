@@ -123,3 +123,14 @@ fn changing_back_to_an_earlier_situation_posts_again() {
     assert!(ledger.admit(&place, &shared).is_some());
     assert!(ledger.admit(&place, &full).is_some());
 }
+
+#[test]
+fn a_situation_that_ended_is_told_again_after_a_write_worked() {
+    let mut ledger = Ledger::new();
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let place = folder("one");
+    assert!(ledger.admit(&place, &full).is_some());
+    assert_eq!(ledger.admit(&place, &full), None);
+    ledger.forget(&place);
+    assert!(ledger.admit(&place, &full).is_some());
+}

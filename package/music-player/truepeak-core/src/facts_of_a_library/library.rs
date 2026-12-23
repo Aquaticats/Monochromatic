@@ -354,6 +354,65 @@ impl LibraryFacts {
     }
 
     /// What:
+    ///     `pub fn apply_changes(&mut self, changed, removed, day) -> LookReport`
+    ///     applies files a watcher added or changed and paths it reported removed.
+    /// Why:
+    ///     a watcher names what changed,
+    ///     so the facts take only those files
+    ///     without a full look that could mark other files gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function applyChanges(changed: ObservedFile[], removed: Uint8Array[], day: number): LookReport { ... }
+    /// ```
+    pub fn apply_changes(
+        &mut self,
+        changed: &[ObservedFile],
+        removed: &[Vec<u8>],
+        day: u32,
+    ) -> LookReport {
+        // What:     Take the added or changed files through the normal look rules,
+        //           with no complete-look gone marking.
+        // Why:      recognition stays in one place while other files are untouched.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const report = this.applyLook({ openedFolder: [], files: changed, endedWithoutError: false }, day);
+        // ```
+        let look: FolderLook = FolderLook {
+            opened_folder: Vec::new(),
+            files: changed.to_vec(),
+            ended_without_error: false,
+        };
+        let mut report: LookReport = self.apply_look(&look, day);
+        // What:     Mark each removed path gone with its day.
+        // Why:      a removed file keeps its level until a later day still misses it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const path of removed) { const f = facts.get(path); if (!f) continue; f.goneSinceDay = day; store(f); report.gone.push(path); }
+        // ```
+        for path in removed {
+            let existing: Option<TrackFact> = self.facts.get(path).cloned();
+            let Some(mut fact) = existing else {
+                continue;
+            };
+            if fact.gone_since_day != Some(day) {
+                fact.gone_since_day = Some(day);
+                if self.store_fact(fact.clone()) {
+                    report.records_to_add.push(fact);
+                }
+            }
+            report.gone.push(path.clone());
+        }
+        report.gone.sort();
+        report
+            .records_to_add
+            .sort_by(|a, b| return a.path.cmp(&b.path));
+        return report;
+    }
+
+    /// What:
     ///     `pub fn take_over(&mut self, other_records: &[TrackFact], present: &[ObservedFile])`
     ///     takes levels,
     ///     lengths,
