@@ -315,7 +315,7 @@
 
   To find one in the list:  wfwc rules <words from its path>
 
-  3 rules or folders from the older wfwc were left alone.
+  This wfwc left 3 rules or folders from the older wfwc as they were.
   To see them:  wfwc rules left alone
 
   Type a number to change or delete one, or press Enter to leave: 
@@ -324,43 +324,93 @@
   You have not decided anything yet.
   See what was stopped:  wfwc
 
-  2 rules or folders from the older wfwc were left alone.
+  This wfwc left 2 rules or folders from the older wfwc as they were.
   To see them:  wfwc rules left alone
 
 === wfwc rules, a rule left alone by the older wfwc
-  One rule is named "wfwc bbbb old.exe".
+  One rule is listed below.
 
     1  old.exe is kept off the internet      C:\Tools\old.exe
-       Left alone: Older wfwc tied it to a Windows service. Change or delete it here.
+       Left alone: The older wfwc tied it to a Windows service.
 
-  Folders left alone by the older wfwc:
+  Folders this wfwc left as they were:
 
     C:\Old\Folder
-      Left alone: Older wfwc skipped some files. Use wfwc allow or block.
+      The older wfwc skipped some files in the folder.
+      To allow it:  wfwc allow "C:\Old\Folder"
+      To block it:  wfwc block "C:\Old\Folder"
 
   Type a number to change or delete one, or press Enter to leave: 
 
 === wfwc rules, a folder left alone by the older wfwc
-  Folders left alone by the older wfwc:
+  Folders this wfwc left as they were:
 
     C:\Old\Folder
-      Left alone: Older wfwc skipped some files. Use wfwc allow or block.
+      The older wfwc skipped some files in the folder.
+      To allow it:  wfwc allow "C:\Old\Folder"
+      To block it:  wfwc block "C:\Old\Folder"
 
-  To see every rule and folder left alone:  wfwc rules left alone
+  To see every rule and folder this wfwc left as it was:  wfwc rules left alone
 
 === wfwc rules left alone, all kept things
-  Rules left alone by the older wfwc:
+  Rules this wfwc left as they were:
 
-    wfwc bbbb old.exe
-      C:\Tools\old.exe
-      Left alone: Older wfwc tied it to a Windows service. Change or delete it here.
+  The older wfwc tied it to a Windows service. (2 rules)
+    1  old.exe is kept off the internet        C:\Tools\old.exe
+    2  older.exe is kept off the internet      C:\Tools\older.exe
 
-  Folders left alone by the older wfwc:
+  It works on some networks only. (1 rule)
+    3  net.exe is kept off the internet        C:\Tools\net.exe
+
+  Folders this wfwc left as they were:
 
     C:\Old\Folder
-      Left alone: Older wfwc skipped some files. Use wfwc allow or block.
+      The older wfwc skipped some files in the folder.
+      To allow it:  wfwc allow "C:\Old\Folder"
+      To block it:  wfwc block "C:\Old\Folder"
 
-  To change or delete a rule:  wfwc rules <words from its name>
+  Type a number to change or delete one, or press Enter to leave: 
+
+=== wfwc rules left alone, several reasons
+  Rules this wfwc left as they were:
+
+  The older wfwc tied it to a Windows service. (2 rules)
+    1  old.exe is kept off the internet        C:\Tools\old.exe
+    2  older.exe is kept off the internet      C:\Tools\older.exe
+
+  It works on some networks only. (1 rule)
+    3  net.exe is kept off the internet        C:\Tools\net.exe
+
+  Type a number to change or delete one, or press Enter to leave: 
+
+=== wfwc rules left alone, about 150 rules
+  Rules this wfwc left as they were:
+
+  The older wfwc tied it to a Windows service. (150 rules)
+    1  old1.exe is kept off the internet      C:\Tools\old1.exe
+    2  old2.exe is kept off the internet      C:\Tools\old2.exe
+    3  old3.exe is kept off the internet      C:\Tools\old3.exe
+    4  old4.exe is kept off the internet      C:\Tools\old4.exe
+    5  old5.exe is kept off the internet      C:\Tools\old5.exe
+
+  145 more rules are left as they were.
+
+  To find one of them:  wfwc rules <words from its path>
+
+  Type a number to change or delete one, or press Enter to leave: 
+
+=== wfwc rules left alone, folders only
+  Folders this wfwc left as they were:
+
+    C:\Old\Folder
+      The older wfwc skipped some files in the folder.
+      To allow it:  wfwc allow "C:\Old\Folder"
+      To block it:  wfwc block "C:\Old\Folder"
+
+=== wfwc rules left alone, nothing left alone
+  This wfwc left no rule or folder as it was.
+
+  See what you have decided:  wfwc rules
 # Added for the own decisions first rules list
 
 === wfwc rules with own answers and programs nobody answered about (3 unanswered)

@@ -37,7 +37,7 @@ use crate::rule::{
 /// import { leftAloneFolderRows, leftAloneFoldersScreen, leftAloneSummaryLines } from './left_alone.ts';
 /// ```
 use crate::screen::left_alone::{
-    left_alone_folder_rows,
+    left_alone_folder_section,
     left_alone_folders_screen,
     left_alone_summary_lines,
 };
@@ -297,6 +297,7 @@ pub fn rules_list_screen(
             "wfwc rules <words from its path>",
             "",
         ));
+    }
     if list.left_alone_count > 0 {
         lines.push(Line::empty());
         for summary_line in left_alone_summary_lines(list.left_alone_count) {
@@ -326,7 +327,12 @@ pub fn rule_choices_screen(list: &RuleChoiceList) -> Screen {
     let noun: &str = if count == 1 { "rule" } else { "rules" };
     let verb: &str = if count == 1 { "is" } else { "are" };
     let rule_name: String = sanitize_external(&list.name);
-    let first_sentence: String = format!("  {count_text} {noun} {verb} named \"{rule_name}\".");
+    // An inside name is hidden, so the heading starts with no quoted name.
+    let first_sentence: String = if list.name.trim().is_empty() {
+        format!("  {count_text} {noun} {verb} listed below.")
+    } else {
+        format!("  {count_text} {noun} {verb} named \"{rule_name}\".")
+    };
     let mut windows_count: usize = 0;
     for choice in &list.choices {
         if choice.came_with_windows {
@@ -357,7 +363,7 @@ pub fn rule_choices_screen(list: &RuleChoiceList) -> Screen {
     }
     if !list.folders_left_alone.is_empty() {
         lines.push(Line::empty());
-        for folder_line in left_alone_folder_rows(&list.folders_left_alone) {
+        for folder_line in left_alone_folder_section(&list.folders_left_alone) {
             lines.push(folder_line);
         }
     }

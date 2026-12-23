@@ -261,17 +261,20 @@ pub use layout::{
     SpanKind,
 };
 /// What:
-///     The rules-list,
-///     rule-choice and rule-deletion screen builders re-exported here.
+///     The left-alone summary,
+///     folder builders and full-list builder re-exported here.
 /// Why:
-///     `wfwc rules` and its follow-up screens are part of the one screen module.
+///     Callers import every left-alone screen and its shown positions from the one screen module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { deleteRuleConfirmationScreen, ruleActionScreen, ruleChoicesScreen, rulesEmptyScreen,
-///   rulesListScreen, rulesSearchHintScreen } from './rules.ts';
+/// export { leftAloneNoneScreen, leftAloneScreen, leftAloneShownIndices } from './left_alone.ts';
 /// ```
-pub use left_alone::left_alone_screen;
+pub use left_alone::{
+    left_alone_none_screen,
+    left_alone_screen,
+    left_alone_shown_indices,
+};
 /// What:
 ///     The outcome screen builders re-exported here.
 /// Why:

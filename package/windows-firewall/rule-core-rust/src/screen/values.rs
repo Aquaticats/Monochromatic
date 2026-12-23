@@ -380,9 +380,11 @@ pub struct RuleChoiceList {
 }
 
 /// What:
-///     `LeftAloneFolder` is one older folder rule the take-over left alone, with the reason kind for its sentence.
+///     `LeftAloneFolder` is one older folder rule the take-over left alone,
+///     with the reason kind for its sentence.
 /// Why:
-///     Searching says why the folder stayed, the same way it says why a rule stayed.
+///     Searching says why the folder stayed,
+///     the same way it says why a rule stayed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -397,23 +399,22 @@ pub struct LeftAloneFolder {
 }
 
 /// What:
-///     `LeftAloneRuleRow` is one rule the take-over left alone, as `wfwc rules left alone` shows it.
+///     `LeftAloneRuleRow` is one rule the take-over left alone,
+///     described by what it does and its target.
 /// Why:
-///     The full list shows the rule's name,
-///     program and reason together so the person can find it again.
+///     The list shows a rule as everywhere else in wfwc,
+///     never by the older program's inside name,
+///     with the reason kind kept beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LeftAloneRuleRow = { name: string; program: string; reason: LeftAloneReason };
+/// type LeftAloneRuleRow = { choice: RuleChoice; reason: LeftAloneReason };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct LeftAloneRuleRow {
-    /// The rule's name in Windows.
-    pub name: String,
-    /// The program path the rule names,
-    /// or empty for a rule without one.
-    pub program: String,
-    /// Why the take-over left the rule alone.
+    /// What the rule does and which program or port it covers.
+    pub choice: RuleChoice,
+    /// Why this wfwc left the rule as it was.
     pub reason: LeftAloneReason,
 }
 

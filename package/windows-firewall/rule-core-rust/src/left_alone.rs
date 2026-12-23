@@ -140,73 +140,73 @@ pub fn person_reason(reason: LeftAloneReason) -> &'static str {
     // `match` picks one fixed sentence per reason without allocating text at runtime.
     match reason {
         LeftAloneReason::ServiceTied => {
-            return "Older wfwc tied it to a Windows service. Change or delete it here.";
+            return "The older wfwc tied it to a Windows service.";
         }
         LeftAloneReason::SwitchedOff => {
-            return "It is switched off in Windows. You can delete it here.";
+            return "It is switched off in Windows Firewall.";
         }
         LeftAloneReason::SomeNetworks => {
-            return "It works on some networks only. Change or delete it here.";
+            return "It works on some networks only.";
         }
         LeftAloneReason::IncomingOnly => {
-            return "It only covers visitors. You can change or delete it here.";
+            return "It only covers traffic coming in.";
         }
         LeftAloneReason::Unexpressible => {
-            return "It has settings wfwc cannot copy. You can change or delete it.";
+            return "It has settings wfwc cannot copy.";
         }
         LeftAloneReason::NotSingleProgram => {
-            return "It is not for one program. You can change or delete it.";
+            return "It is not for one program.";
         }
         LeftAloneReason::NotCovered => {
-            return "Your answers do not cover it. You can change or delete it.";
+            return "Your decisions do not cover it.";
         }
         LeftAloneReason::ChangedInWindows => {
-            return "It was changed after the older wfwc. Change or delete it here.";
+            return "It was changed in Windows after the older wfwc made it.";
         }
         LeftAloneReason::OrphanFolder => {
-            return "Its folder is gone from the older watch list. Change or delete it.";
+            return "Its folder is not in the older watch list.";
         }
         LeftAloneReason::ConflictingDecisions => {
-            return "The older wfwc decided both ways. Change or delete the rules.";
+            return "The older wfwc made two rules for it that disagree.";
         }
         LeftAloneReason::UnreadableName => {
-            return "wfwc could not read its name. You can change or delete it.";
+            return "Its name is not the older wfwc's. wfwc shows what it does and its path.";
         }
         LeftAloneReason::UnreadableDescription => {
-            return "wfwc could not read its details. You can change or delete it.";
+            return "Its details are not ones the older wfwc wrote.";
         }
         LeftAloneReason::FolderSwitchedOff => {
-            return "It was switched off in older wfwc. Use wfwc allow or block.";
+            return "The older wfwc had the folder switched off.";
         }
         LeftAloneReason::FolderExceptions => {
-            return "Older wfwc skipped some files. Use wfwc allow or block.";
+            return "The older wfwc skipped some files in the folder.";
         }
         LeftAloneReason::FolderDepthLimit => {
-            return "Older wfwc stopped at a depth. Use wfwc allow or block.";
+            return "The older wfwc did not look through every subfolder.";
         }
         LeftAloneReason::FolderTopOnly => {
-            return "Older wfwc covered only the top folder. Decide it with wfwc.";
+            return "The older wfwc covered only the top folder.";
         }
         LeftAloneReason::FolderOtherFiles => {
-            return "Older wfwc watched more than programs. Decide it with wfwc.";
+            return "The older wfwc watched more than programs in the folder.";
         }
         LeftAloneReason::FolderSomeNetworks => {
-            return "Older wfwc covered some networks. Decide it with wfwc.";
+            return "The older wfwc covered some networks only.";
         }
         LeftAloneReason::FolderIncomingOnly => {
-            return "Older wfwc covered visitors only. Decide it with wfwc.";
+            return "The older wfwc covered traffic coming in only.";
         }
         LeftAloneReason::FolderNoDirection => {
-            return "Older wfwc set no direction. Decide it with wfwc.";
+            return "The older wfwc set no direction.";
         }
         LeftAloneReason::FolderDuplicate => {
-            return "It is listed twice in older wfwc. Decide it once with wfwc.";
+            return "The older wfwc listed the folder twice.";
         }
         LeftAloneReason::FolderNoId => {
-            return "Its older wfwc entry had no id. Decide it with wfwc.";
+            return "The older wfwc kept no record of making the folder rule.";
         }
         LeftAloneReason::Unknown => {
-            return "Older wfwc left it alone for an unknown reason.";
+            return "The older wfwc gave a reason this version does not know.";
         }
     }
 }
