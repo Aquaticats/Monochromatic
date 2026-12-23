@@ -142,16 +142,52 @@ pub mod gains_of_tracks_held_in_memory;
 mod cache_privacy_tests;
 
 /// What:
-///     `mod cache_cap_change_tests` attaches the sidecar tests for changing an open cache cap.
+///     `mod cache_cap_change_test_support` attaches the shared fixture helpers for the cap-change tests.
 /// Why:
-///     The cap-change tests drive the public library and store surfaces from their own file under the code-line limit.
+///     The cap-change test files share one on-disk library fixture path under the code-line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // cache_cap_change.unit.test.ts
+/// // cache_cap_change_test_support.ts
 /// ```
 #[cfg(all(test, feature = "service"))]
-mod cache_cap_change_tests;
+mod cache_cap_change_test_support;
+
+/// What:
+///     `mod cache_cap_change_open_page_preload_tests` attaches the open-page and preload cap-change tests.
+/// Why:
+///     Those tests stay in their own sidecar under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change_open_page_preload.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_open_page_preload_tests;
+
+/// What:
+///     `mod cache_cap_change_unsaved_older_locked_tests` attaches the unsaved, older-generation, and locked cap tests.
+/// Why:
+///     Those tests stay in their own sidecar under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change_unsaved_older_locked.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_unsaved_older_locked_tests;
+
+/// What:
+///     `mod cache_cap_change_one_megabyte_tests` attaches the one-megabyte cap test.
+/// Why:
+///     The one-megabyte test stays in its own sidecar under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change_one_megabyte.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_one_megabyte_tests;
 
 /// What:
 ///     `mod cache_budget_tests` attaches the sidecar tests for the automatic, chosen, and largest caps.
