@@ -1,5 +1,41 @@
 package dev.monochromatic.musicplayer.core
 
+// What:     `import kotlin.coroutines.CoroutineContext` is the set of things a coroutine carries along.
+// Why:      A dispatcher is handed it with every piece of work.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Nothing like it: an async function carries no context
+// ```
+import kotlin.coroutines.CoroutineContext
+
+// What:     `import kotlinx.coroutines.CoroutineDispatcher` decides where and when coroutine work runs.
+// Why:      The test needs one that runs the newest work first.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // The event loop decides this, and a program cannot replace it
+// ```
+import kotlinx.coroutines.CoroutineDispatcher
+
+// What:     `import kotlinx.coroutines.CoroutineScope` starts coroutines that belong together.
+// Why:      The loop under test starts on the dispatcher made here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // void run(); an async function starts by being called
+// ```
+import kotlinx.coroutines.CoroutineScope
+
+// What:     `import kotlinx.coroutines.Runnable` is a piece of work without arguments.
+// Why:      It is what a dispatcher receives.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Runnable = () => void;
+// ```
+import kotlinx.coroutines.Runnable
+
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -12,6 +48,33 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+// What:     `private class LastFirstDispatcher : CoroutineDispatcher()` keeps every piece of work a coroutine asks for
+//           and runs them when told to, the newest first.
+// Why:      With real threads two changes can reach a coroutine in the other order now and then. Here they always do.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const waiting: (() => void)[] = [];
+// const runAll = () => { while (waiting.length) waiting.pop()!(); };
+// ```
+/** Runs coroutine work on the caller's thread when told to, the newest piece first. */
+private class LastFirstDispatcher : CoroutineDispatcher() {
+    /** Work that waits, the newest at the end. */
+    private val waiting: ArrayDeque<Runnable> = ArrayDeque()
+
+    /** Keeps [block] until [runAll]. */
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        waiting.addLast(block)
+    }
+
+    /** Runs all waiting work and what it asks for in turn. */
+    fun runAll() {
+        while (waiting.isNotEmpty()) {
+            waiting.removeLast().run()
+        }
+    }
+}
 
 /** Verifies the publisher loop with a recording sink and a short real rate limit window. */
 class AnalysisNotificationPublisherTest {
@@ -91,6 +154,25 @@ class AnalysisNotificationPublisherTest {
         assertEquals("30 of 100", rig.publisher.currentContent().text)
         rig.publisher.report(done = 5, total = TOTAL + 1)
         assertEquals("5 of 101", rig.publisher.currentContent().text)
+    }
+
+    /** The pause and the counts reach the loop apart, so the pause may come first; its post still has the newest count. */
+    @Test
+    fun aPauseThatOvertakesTheCountIsPostedWithTheNewestCount() {
+        /** Rig with a window long enough that a count of its own would not be posted during the test. */
+        val rig = Rig(window = LONG_WINDOW_MS)
+        /** Runs what was asked for last first, so the pause overtakes the count reported before it. */
+        val lastFirst = LastFirstDispatcher()
+        /** Loop under test, which moves only when the test says so. */
+        val loop = CoroutineScope(lastFirst).launch { rig.publisher.run() }
+        lastFirst.runAll()
+        rig.publisher.report(done = 10, total = TOTAL)
+        rig.gate.pause()
+        lastFirst.runAll()
+        assertEquals("the first pause post has the newest count", "10 of 100", rig.posts.first { content -> content.paused }.text)
+        rig.publisher.abandon()
+        lastFirst.runAll()
+        assertTrue("the loop ends with the analysis", loop.isCompleted)
     }
 
     /** Confirms a pause is posted at once with the Resume state and a resume flips it back, with no progress. */
