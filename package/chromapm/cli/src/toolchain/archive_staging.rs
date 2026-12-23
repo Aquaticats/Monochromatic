@@ -85,14 +85,14 @@ mod exchanging_the_two_names;
 /// The hidden siblings a killed install leaves,
 /// and what a later install does with them.
 mod leftovers_of_a_killed_install;
+/// The parse of one process's start moment and the check on the boot field of a name.
+mod start_time_and_boot_id_format;
 /// The completion marker,
 /// the facts it records and the lock that vouches for them.
 mod the_completion_marker;
 /// The process that made a hidden sibling,
 /// as the facts that no reuse repeats.
 mod the_owner_of_a_hidden_sibling;
-/// The parse of one process's start moment and the check on the boot field of a name.
-mod start_time_and_boot_id_format;
 
 /// Re-exports the marker file's name,
 /// the question whether a directory carries it,
@@ -160,6 +160,11 @@ pub(crate) use self::leftovers_of_a_killed_install::{
     recover_leftovers,
 };
 
+/// Re-exports the check that a name's boot field is the kernel's boot-id form.
+pub(crate) use self::start_time_and_boot_id_format::is_boot_id;
+/// Re-exports the parse of one process's start moment from its `/proc` record.
+#[cfg(test)]
+pub(in crate::toolchain) use self::start_time_and_boot_id_format::moment_in;
 /// Re-exports what a process's record answers,
 /// and the reader a control uses to name a process of its own choosing.
 #[cfg(test)]
@@ -170,9 +175,6 @@ pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
     read_as_a_proc_that_hides_records,
     start_time_of_a_process,
 };
-/// Re-exports the parse of one process's start moment from its `/proc` record.
-#[cfg(test)]
-pub(in crate::toolchain) use self::start_time_and_boot_id_format::moment_in;
 /// Imports the owner of a hidden sibling,
 /// and re-exports it and the reads of a process's record for a caller that builds one of these names itself,
 /// with the check on the boot field of a name.
@@ -180,18 +182,6 @@ pub(crate) use self::the_owner_of_a_hidden_sibling::{
     Liveness,
     Owner,
     WhyItCannotBeJudged,
-};
-/// Re-exports the check that a name's boot field is the kernel's boot-id form.
-pub(crate) use self::start_time_and_boot_id_format::is_boot_id;
-/// Re-exports the read of one process's start and its three answers,
-/// which the cleanup of the version directories makes for a process it cannot describe
-/// (`prune_cargo/what_the_running_processes_hold.rs`).
-/// Why it is here and not there:
-/// one record is read by one reader,
-/// and that reader already tells a process that ended from a record that could not be read.
-pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
-    StartTime,
-    start_time_of,
 };
 
 /// Imports `ToolchainError` from `super::error`.

@@ -10,6 +10,7 @@
  */
 
 import { loadBackendCredentials, } from './credentials-from-the-store.ts';
+import { refusingDeleteAfter, } from './delete-after.ts';
 import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
 import type {
   Backend,
@@ -342,10 +343,19 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
    */
   const backend = await BACKENDS[kind]
     .load();
-  return ((kind === 'libvirt') || (kind === 'local-beam-gcloud'))
+  /**
+   The backend with the rented-machine refusals in front of it, when it rents.
+   */
+  const rented = ((kind === 'libvirt') || (kind === 'local-beam-gcloud'))
     ? backend
     : refusingWhatOnlyThisMachineMakes({
       backend,
+      kind,
+    },);
+  return (kind === 'gcloud')
+    ? rented
+    : refusingDeleteAfter({
+      backend: rented,
       kind,
     },);
 }

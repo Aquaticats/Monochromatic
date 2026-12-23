@@ -337,23 +337,23 @@ pub enum ConfirmedChange {
 }
 
 /// What:
-///     `FolderPresence` says whether a decided folder is there,
+///     `PlacePresence` says whether a decided program or folder is there,
 ///     gone,
 ///     or on a drive that is not plugged in.
 /// Why:
-///     Doctor tells a missing folder from an unplugged drive whose rules are harmless.
+///     Doctor tells what was uninstalled or moved from an unplugged drive whose rules are harmless.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FolderPresence = 'present' | 'missing' | 'drive_not_there';
+/// type PlacePresence = 'present' | 'missing' | 'drive_not_there';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum FolderPresence {
-    /// The folder is there now.
+pub enum PlacePresence {
+    /// It is there now.
     Present,
-    /// The folder is not there and its drive is.
+    /// It is not there and its drive is.
     Missing,
-    /// The folder's drive is not plugged in.
+    /// Its drive is not plugged in.
     DriveNotThere,
 }
 
@@ -615,13 +615,13 @@ pub trait Environment {
         &mut self,
         word: &str,
     ) -> Option<wfwc_rule_core::ProgramMatch>;
-    /// Says whether one decided folder is there,
+    /// Says whether one decided program or folder is there,
     /// missing,
     /// or on a drive that is not plugged in.
-    fn folder_presence(
+    fn place_presence(
         &mut self,
         path: &WindowsPath,
-    ) -> FolderPresence;
+    ) -> PlacePresence;
     /// Says whether ordinary users cannot change the programs in the install folder.
     fn install_folder_protected(&mut self) -> Result<bool, String>;
 

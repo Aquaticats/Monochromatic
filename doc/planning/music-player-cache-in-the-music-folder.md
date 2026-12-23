@@ -98,6 +98,8 @@ and the rules here answer them.
   Desktop looks upward from the opened folder
   and stops at the edge of the drive and below the home folder.
   Android looks among the folders it holds a grant for.
+  A folder above that is granted for reading only does not count there while the opened one can be written;
+  with no grant for writing at all the topmost with a cache is read.
 - A cache further down is noticed only when the folder is listed anyway.
   It is taken over once and left where it is.
 - Without one folder that is the library,
@@ -188,6 +190,22 @@ and the rules here answer them.
   The private cache is not deleted.
 - Desktop's watcher ignores the hidden folder.
 
+- One walk of the opened folder gives the look,
+  the walk that an opening makes anyway.
+  A library without a file of this device gets it from that first look.
+- A look is whole only when every folder below the opened one was listed without an error.
+  Only a whole look marks a file as gone;
+  from another one what it found counts,
+  and the shown list keeps the tracks of what could not be listed.
+  The first build took every look for whole:
+  a drive that was unplugged on two different days would have cost its levels.
+- A change that arrives while the look runs does not throw the look away:
+  it is made again once the changes have settled.
+- Nothing that plays,
+  shows or answers a person waits for the folder.
+  A network drive or another app can take minutes to answer,
+  so each request is sent and its answer comes back later.
+
 ### The listening state
 
 - It holds the last track,
@@ -201,6 +219,14 @@ and the rules here answer them.
   The position by the second stays in the app's own folder,
   together with the library and the track it belongs to,
   and counts only for these.
+- Of the two places on the device itself,
+  the music folder's file and the app's own,
+  the one that was written last counts,
+  with its track.
+  The app's own is newer when the folder could no longer be written.
+  After a normal end both carry one time,
+  and the folder's is taken,
+  so a start needs no keystore for it.
 - Each device reads only its own.
   Nothing compares or offers another device's place,
   which is the least code,

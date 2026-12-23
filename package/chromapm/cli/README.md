@@ -601,8 +601,7 @@ or a Java major line such as `21`).
   `linux-arm64`,
   `linux-arm64-musl`,
   `macos-arm64`) the asset whose name says that platform's operating system and CPU.
-  A Linux asset says Linux (or `ubuntu`) and
-  `x86_64`,
+  A Linux asset says Linux (or `ubuntu`) and `x86_64`,
   `amd64`,
   `x64`,
   `aarch64`,
@@ -611,14 +610,12 @@ or a Java major line such as `21`).
   (`darwin`,
   `macos`,
   `apple`,
-  `osx` or `mac` as a word)
-  and `aarch64`,
+  `osx` or `mac` as a word) and `aarch64`,
   `arm64`,
   `armv8` or `universal`.
   An Intel Mac name (`x86_64`,
   `amd64`,
-  `x64` or `intel`)
-  is never selected for `macos-arm64`
+  `x64` or `intel`) is never selected for `macos-arm64`
   (`AGENTS.md` rule `IMB`),
   a macOS asset whose name says no CPU is left out rather than guessed,
   and an exact arm64 build is preferred over a universal one.
@@ -836,8 +833,7 @@ or a Java major line such as `21`).
   `_`
   and `-` are refused.
 - An exact `github:` request whose resolution fields changed
-  (for example its `os` or `options.asset`)
-  is looked up again,
+  (for example its `os` or `options.asset`) is looked up again,
   and the rows the lock already held stay beside the rows the release now gives;
   an exact request whose fields are unchanged still needs no lookup.
 
@@ -878,8 +874,7 @@ or a Java major line such as `21`).
   `linux-x64-musl`
   and `macos-arm64`.
   A resolver whose source names no asset for one platform leaves that key out,
-  and a tool with no macOS arm64 build is marked with `"os": ["linux"]` in its plan entry
-  instead of guessing a row.
+  and a tool with no macOS arm64 build is marked with `"os": ["linux"]` in its plan entry instead of guessing a row.
   A platform the lock never records has no row for it:
   Windows,
   and a Linux CPU those five do not name.
@@ -2573,7 +2568,7 @@ whichever route installed them.
   A version directory an earlier release unpacked in place carries no such link,
   and its program is still found below `current`.
 - Downloaded archives are kept in `<toolchain root>/downloads/<tool>/<version>/`
-  and removed with their version.
+  and removed with their version or by `store prune` once the package step finished.
   When an install needs an archive again,
   it checks the regular file there against the lock's SHA-256 before making a network request.
   A missing file,
@@ -2585,20 +2580,18 @@ whichever route installed them.
   A matching download can be reused until `store prune` removes it.
   Installing Android SDK packages can still require the network after the archive is unpacked.
   Both files sit directly in `<toolchain root>/downloads` alongside any earlier flat downloads.
-  `store prune` deletes every flat file that no process of this account holds,
-  that no process whose record this account may not read can have opened
-  (such a process counts when it started in the second the file was born or later,
-  and the file stays when its birth,
-  that process's start or the machine's boot moment cannot be read),
-  and whose name does not end `<file>.download`,
-  the name an install writes before it renames the file into place,
-  and names each one it deletes in its own report (`deleted <path>`,
+  `store prune` deletes every version's download directory under `<toolchain root>/downloads/<tool>/<version>/`
+  that no file ending `.download` protects and no readable process record names,
+  and every flat file directly inside `downloads` that carries no `.download` suffix and no readable process record
+  names:
+  the owner decided on 2026-12-23 that a downloaded and unpacked archive is no copy a program can be using,
+  while an archive an install is unpacking stays while that install's process holds it or names it on its command line.
+  It names each one it deletes in its own report (`deleted <path>`,
   or `would delete <path>` under `--dry-run`,
   which touches nothing).
   A file nobody recognises is deleted with the rest,
-  and a folder,
-  a link or a socket directly inside `downloads` stays,
-  a folder there being a version's own downloads that goes with its version.
+  and a link or socket directly inside `downloads` stays;
+  a folder directly inside `downloads` that is not a plain tool and version directory stays as well.
   A download an install left unfinished when it died keeps its `<file>.download` name,
   and the pass never removes it.
   The removal is the pass's last step,
@@ -2606,7 +2599,7 @@ whichever route installed them.
   at its start,
   so a finished download whose reader has not opened it yet when the pass reaches that step can be removed,
   and that install ends with its tool's own error and is run again,
-  while a reader that already holds the file open is not disturbed by the removal.
+  while a reader that already holds the file open is named by a readable record and keeps the archive.
   The owner answered "Delete flat downloads (Recommended)"
   at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 49 and 50.
@@ -3625,97 +3618,88 @@ it carries the `current` link that names the version that runs,
 so its own release archives keep the newest finished version alone,
 which is the stricter record the bullet above states.
 
-**A version a running process holds stays**,
-and so does a version a process that hides what it runs may be holding.
-Issue 6381 records the loss this ends,
-reproduced by script on a disposable home and store,
-and a sighting of 2026-11-13 beside it:
-38 processes of this account running wrapper programs the store no longer held.
+**A version stays only on readable evidence that a process uses it.**
+The owner decided on 2026-12-23 that the store cleanup follows evidence rather than program identity:
+no program list,
+name,
+command name or class of program decides anything,
+in either direction,
+and a process that hides what it runs is evidence of nothing and keeps nothing,
+whoever it is.
+Issue 6381 records the loss the rule protects against:
+38 processes of this account were running wrapper programs the store no longer held.
 The pass reads this account's own processes once,
 before it reads any lock and before it deletes anything,
-and asks that one answer at each of its three deletion sites.
-A process holds a version when its executable,
-its working folder,
-one of its open files or one of its mapped files is inside the version's directory.
+and asks that one answer at each deletion site.
+A process keeps a copy when a readable record shows it uses the copy:
+the program it runs (`/proc/<pid>/exe`),
+the folder it stands in (`/proc/<pid>/cwd`),
+one of its open files (`/proc/<pid>/fd`),
+one of its mapped files (`/proc/<pid>/maps`),
+a file lock the kernel reports held on a file inside the copy (`/proc/locks`),
+or a command-line word,
+or the value after the first `=` of one,
+that names a path inside the copy (`/proc/<pid>/cmdline`).
 The kernel reports those paths resolved,
 so the store's own path is resolved once for that comparison:
 a store the account reaches through a symbolic link is then the same store the kernel names.
-A store this run cannot resolve keeps every version it would judge and says one line naming the folder and the file
-system's own words,
-because a path nobody can place is no evidence that a process is not using it.
-A process whose own record this account may not read is judged by two times and no figure.
-Such a process is one whose `PR_SET_DUMPABLE` is 0,
-which hides its executable,
-its working folder and its descriptors from every other reader.
-The two times are when that process started,
-from `/proc/<pid>/stat`,
-and when the version directory was born,
-from `statx(2)`'s birth time,
-placed on one clock by the boot moment `/proc/stat` records as `btime`.
-A version that process may have opened after its own start stays,
-a version whose birth cannot be read stays,
-and a process whose start cannot be read keeps every version it might hold.
-So the pass keeps every version that existed before such a process started,
-and every version born in the whole second it started in,
-as the pass counts that second;
-a version born after that second may go,
-which is the gap the owner's answer names.
-The second it counts can be one second before the second that process really started in,
-because the boot moment `/proc/stat` reports and the process's own start are both cut down to whole seconds,
-so a version born in the process's own second can be deleted although that process existed after it was born.
-Both halves of the rule stand in one bullet of the 2026-11-29 record,
-"No age floor",
-at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-lines 8220 to 8228.
-The second half there is the session's reading and not the owner's words:
-the session took it under the instruction for that day,
-and the record says so in its section of 2026-12-07
-("The session's determinations of 2026-12-07T05:16:33-05:00 from the same gate read (veto open)"),
-which marks that reading unapproved and the owner's veto open.
-The owner's own words it reads are the answer of 2026-11-15 to a question about keeping every version for the hidden
-processes or something narrower:
-"Age rule,
-gap accepted (Recommended)",
-at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
-lines 18 to 20,
-and that answer names a gap and no figure.
-The bullet's other half,
-that a version a running process holds stays,
-is the rule the pass takes as it stands.
+A refused or missing record of one kind is skipped and the other readable records are still read;
+in particular a process that hides its executable,
+working folder,
+descriptors and mappings still answers its command line,
+and a command line that names a copy keeps that copy.
+A process that hides what it runs leaves no readable record naming a copy and keeps nothing.
+A store this run cannot resolve,
+an account number it cannot read and a process table it cannot list are failures to read the machine,
+not a hidden process:
+they keep every version and say so,
+because a path or table nobody can place is no evidence about any copy.
 A version kept for a running process is judged again by the next pass:
 nothing marks it as kept,
-so it goes once no process holds it and no other rule keeps it.
+so it goes once no process shows evidence of using it and no other rule keeps it.
 
-**A run that could not read a process of this account says so.**
-The pass reads this account's own processes once,
-and a process whose own record this account may not read,
-or whose start record this run cannot read,
-leaves the copies it may be using unjudged.
-Until that line existed,
-such a run printed the sentence for a run that found nothing to delete and named no process:
-the four reasons that sentence lists are not this one,
-so a person was told something false about why nothing was deleted,
-which is what a real run met on 2026-12-08.
-The run now says one line on standard error,
-before the first deletion and in a dry run as well,
-naming the toolchain root,
-how many processes of this account it could not read,
-how many of those it could tell the start of and how many it could not,
-and what a person can do:
-a copy left unjudged is judged again by the next pass,
-which deletes it once no process holds it and no other rule keeps it;
-a process that hides what it runs,
-through `prctl(PR_SET_DUMPABLE, 0)`,
-holds the copies it may be using until it ends or stops hiding them;
-and a start record this run cannot read comes from how the process table is mounted,
-which this machine's owner changes.
-The count in that line is the processes and nothing else:
-a store this run cannot place,
-an account number it cannot read and a process table it cannot list keep every copy as well,
-and none of those three is a process.
-The line is said whether or not the store holds a copy this run would judge,
-because the processes are read before this run knows what it would delete,
-and a run silent about them reads like a run that could read them all.
+Removing a version while a program uses it is made safe by the removal itself,
+not by guesses about what the program is.
+The pass moves a candidate version aside to a hidden name in one rename before it unlinks anything inside it,
+so a run killed at any instruction leaves a hidden name a later pass judges rather than a half-deleted version.
+The kernel keeps an open or mapped file alive after its path is unlinked until the last process closes or unmaps it,
+so a program that already executes or maps a file of the copy can keep running from the unlinked bytes.
+What can still go wrong is a later access by path:
+a program that opens a file of the copy after it was unlinked,
+loads a module lazily,
+or starts a new program from the copy sees the path missing and fails,
+and a process that opens a copy after this pass read the process table is not seen by it.
+An install or service that races a pass can therefore fail and run again,
+and a hidden process that uses a copy without leaving readable evidence may see the same path failures.
+The store keeps the `current` link and the run instructions that name the newest version,
+so a program started from `current` after the pass uses the copy that stays.
+
+**A downloaded archive stays only while a readable process record names it.**
+The owner decided on 2026-12-23 that an archive that was downloaded and unpacked is no copy a program can be using,
+so every version's download directory under `<toolchain root>/downloads/<tool>/<version>/`
+and every flat file directly inside `<toolchain root>/downloads` is removed or listed by `store prune`
+unless a file carries the `.download` name an install writes before it renames the file into place
+or a readable process record names the archive or a file inside its directory.
+While an install is unpacking an archive,
+the installer's process or the unpacker it starts holds the archive open or names it on its command line,
+so the pass keeps the archive or its download directory until that process ends.
+If the pass already read the process table before that process appeared,
+the path is unlinked under the open descriptor:
+the kernel keeps the bytes readable through the descriptor,
+but a later open by path fails and the install ends with its tool's own error and is run again.
+`a_flat_download_a_running_child_holds_open_stays` stands a real child holding the flat archive open and shows the
+archive stays,
+and `a_version_download_directory_a_process_names_stays` shows a version's download directory stays when a readable
+process record names its archive.
+The unpacked version directory is what programs run and map.
+
+**A pass that deleted nothing says how much room the versions it kept take.**
+When the report's empty sentence is printed and a version no known lock names stays because readable evidence shows a
+running process uses it,
+the sentence names the total bytes those versions take,
+so a person learns why the store still holds copies the keep rule would otherwise remove.
+The room is measured before the deletions from the copies the process check keeps,
+and the count appears for a dry run and a real pass alike.
 
 **The known locks are read again immediately before each deletion,
 and a version a lock names by then stays.**
@@ -5487,13 +5471,9 @@ and a test that reaches such a resolution without doing so fails with a sentence
 One sharing of the same kind is not a folder but this account's process table:
 a case that drives `store prune` names the process-table answer the pass judges by,
 through `read_the_table_as` in `src/toolchain/prune_cargo/what_the_running_processes_hold/`,
-because the pass keeps every copy a process that hides its record may have opened,
+because a readable process of the account that uses a copy keeps it,
 so an answer nobody named leaves the verdict to whichever processes the account happens to be running,
-as the five controls of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs` do
-(`a_hidden_process_that_started_before_the_version_lets_it_go`,
-`a_hidden_process_that_started_after_the_version_keeps_it`,
-`a_version_whose_birth_cannot_be_read_stays`,
-and the two arms of `the_two_times_a_version_made_now_is_judged_by_are_the_machines_own`).
+as the controls of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs` do.
 Three cases keep the real table instead,
 and each is named here so a reader does not read the rule above as one the code breaks:
 `a_version_a_running_child_stands_in_stays` and
@@ -5501,12 +5481,13 @@ and each is named here so a reader does not read the rule above as one the code 
 both of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs`,
 and `a_flat_download_a_running_child_holds_open_stays`
 of `src/toolchain/prune_cargo_tests/the_flat_downloads_a_finished_install_left_tests.rs`.
-Each stands a real child of the test's own inside a copy or on a file and asserts that nothing is removed,
+Each stands a real child of the test's own inside a copy and asserts that the copy stays,
 so a keep another process adds cannot turn its verdict,
 and naming an answer there would take away this crate's only proof
-that the walk reads `/proc/<pid>/cwd`,
-`/proc/<pid>/fd`
+that the walk reads `/proc/<pid>/cwd`
 and a store the account reaches through a link.
+`a_locked_file_inside_a_copy_keeps_that_copy` names a lock on a fixture file through `a_scan_a_control_named`,
+and `the_held_locks_tests.rs` holds the `/proc/locks` parser against a real lock on a file of its own.
 
 The controls that run the built binary read a table of their own rather than an answer:
 the prune runs as another program,
@@ -5523,10 +5504,16 @@ a folder this run cannot list is the arm of the walk that keeps every copy.
 A control that judges what the pass does with a process writes that process into a table of its own,
 as `tests/toolchain.rs` does with `a_process_table_the_control_owns` and `a_process_that_shows_nothing`:
 `the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes` builds such a table for both of its runs,
-and `the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read` holds one
-entry of it in the state the pass keeps every copy for:
-it hides what it runs,
-and its start cannot be read.
+`a_hidden_process_that_shows_nothing_under_the_store_keeps_no_copy` writes a hidden process whose known records name
+nothing in the store and expects the copy to go,
+`a_hidden_process_whose_command_line_names_a_copy_keeps_it` writes a hidden process whose readable command line names
+a file of the copy and expects the copy to stay,
+`the_room_the_versions_a_process_keeps_take_is_named_when_nothing_is_deleted` expects the room bytes in the empty-pass
+sentence,
+`every_downloaded_archive_goes_whatever_processes_are_there` expects both downloaded archive layouts to go beside a
+hidden process and a readable process that show no evidence of using them,
+and `downloaded_archives_a_readable_process_names_stay` expects both archive layouts to stay when a readable process
+record names them.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
 Each of this crate's three tasks that run a test binary passes it,

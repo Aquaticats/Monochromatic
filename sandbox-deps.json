@@ -1054,6 +1054,24 @@
         "version": "26.6.12"
       }
     },
+    "package/cachyos-image/core": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/cargo-shadow/cli": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -3959,6 +3977,10 @@
         "kind": "workspace",
         "path": "package/async-time/core"
       },
+      "@monochromatic-dev/cachyos-image-core": {
+        "kind": "workspace",
+        "path": "package/cachyos-image/core"
+      },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
         "path": "package/caught-value/core"
@@ -6753,6 +6775,10 @@
       }
     },
     "package/test-harness/core-matrix": {
+      "@monochromatic-dev/cachyos-image-core": {
+        "kind": "workspace",
+        "path": "package/cachyos-image/core"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"

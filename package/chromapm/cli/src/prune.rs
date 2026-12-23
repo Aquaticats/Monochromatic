@@ -235,7 +235,7 @@ pub struct PruneReport {
 /// ```ts
 /// function sizeOf(path: string): number
 /// ```
-fn size_of(path: &Path) -> u64 {
+pub(crate) fn size_of(path: &Path) -> u64 {
     let mut total: u64 = 0;
     let mut pending: Vec<PathBuf> = vec![path.to_path_buf()];
     while let Some(current) = pending.pop() {

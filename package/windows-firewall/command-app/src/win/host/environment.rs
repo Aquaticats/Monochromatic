@@ -280,11 +280,11 @@ impl Environment for WindowsHost {
     /// Says whether one decided folder is there,
     /// missing,
     /// or on a drive that is not plugged in.
-    fn folder_presence(
+    fn place_presence(
         &mut self,
         path: &WindowsPath,
-    ) -> crate::environment::FolderPresence {
-        return crate::win::host_programs::folder_presence(path);
+    ) -> crate::environment::PlacePresence {
+        return crate::win::host_programs::place_presence(path);
     }
     /// Says whether ordinary users cannot change the programs in the install folder.
     fn install_folder_protected(&mut self) -> Result<bool, String> {

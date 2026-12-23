@@ -148,6 +148,7 @@ export type GcloudCreateOptionAnswer =
 export async function tryGcloudCreateOption({
   abortSignal,
   bootImage,
+  deleteAfter,
   detachSignals,
   familyQuota,
   fullName,
@@ -167,6 +168,7 @@ export async function tryGcloudCreateOption({
 }: {
   readonly abortSignal: AbortSignal;
   readonly bootImage: GcloudBootImageState;
+  readonly deleteAfter?: string;
   readonly detachSignals: () => void;
   readonly familyQuota: GcloudFamilyQuotaPass;
   readonly fullName: string;
@@ -208,6 +210,7 @@ export async function tryGcloudCreateOption({
     const answer = await runGcloud({
       args: gcloudCreateArgs({
         attempt,
+        ...((deleteAfter === undefined) ? {} : { deleteAfter, }),
         fullName,
         ...((bootImage.image === '') ? {} : { image: bootImage.image, }),
         ...((bootImage.imageProject === '') ? {} : { imageProject: bootImage.imageProject, }),

@@ -21,6 +21,7 @@ export {
   plainUbuntuSpec,
 } from './dev-tools-image.ts';
 export {
+  DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_GUEST_SCRIPT_PATH,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_PACKAGES,
@@ -29,6 +30,9 @@ export {
   type DevToolsRecipePins,
   type DevToolsRelease,
 } from './dev-tools-recipe-pins.ts';
+export {
+  type DevToolsSystem,
+} from './dev-tools-recipe-systems.ts';
 export {
   devToolsRecipeOf,
   machineTracesRemovalScript,
@@ -64,7 +68,11 @@ export {
   DEV_TOOLS_BUILD_MEMORY,
   podmanDevToolsReleasesPathOf,
 } from './backend/podman/dev-tools-image.ts';
-export { podmanImageNamed, } from './backend/podman/image-of-a-name.ts';
+export {
+  type PodmanCachyosImageOptions,
+  podmanImageNamed,
+} from './backend/podman/image-of-a-name.ts';
+export { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 export {
   LOWEST_CPU_SHARES,
   LOWEST_PRIORITY_OF_A_BAKE_UNIT,

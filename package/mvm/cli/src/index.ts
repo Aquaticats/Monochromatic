@@ -305,6 +305,13 @@ export * from './branch-scan-report.ts';
 export * from './branch-scan-tree.ts';
 export * from './branch-scan-what-a-branch-adds.ts';
 export * from './branch-scan.ts';
+/**
+ The plain CachyOS Server Edition image and its per-level choice, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './cachyos-server-edition.ts';
 export * from './clone.ts';
 /**
  The cloud-init user-data generators and the guest agent drop-in path, exposed
@@ -441,6 +448,13 @@ export { userCacheHome, } from './user-cache-home.ts';
  */
 export * from './path-exists.ts';
 export * from './registry.ts';
+/**
+ The image registry's own resolver, exposed under a distinct name because the
+ OVHcloud backend exports a `resolveImage` too.
+
+ @internal
+ */
+export { resolveImage as resolveRegistryImage, } from './registry.ts';
 export * from './run.ts';
 /**
  Credential names read from the encrypted store, exposed for built-artifact

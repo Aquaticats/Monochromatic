@@ -171,7 +171,7 @@ impl Default for StatusNotices {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; ports: number[]; ports_truncated: boolean; blocked_by_rule?: string; blocked_by_managed_rule?: boolean };
+/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; ports: number[]; ports_truncated: boolean; blocked_by_rule?: string; blocked_by_managed_rule?: boolean; nobody_answered: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedEntry {
@@ -193,6 +193,8 @@ pub struct StoppedEntry {
     pub blocked_by_rule: Option<String>,
     /// Whether whoever manages this PC set that blocking rule in the policy store.
     pub blocked_by_managed_rule: bool,
+    /// Whether it is blocked for now because nobody answered a question about it.
+    pub nobody_answered: bool,
 }
 
 /// What:

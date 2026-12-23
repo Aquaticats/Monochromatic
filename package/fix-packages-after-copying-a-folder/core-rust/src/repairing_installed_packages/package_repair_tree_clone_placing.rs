@@ -31,6 +31,11 @@ use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_p
     run_a_clone_step,
     say_where,
 };
+/// Import the removal of a CMake cache that names another folder and its answer.
+use crate::repairing_installed_packages::package_repair_tree_clone_cmake_cache::{
+    CacheAnswer,
+    remove_a_cmake_cache_that_names_another_folder,
+};
 /// Import the file times and metadata a placed file keeps.
 use std::fs::{
     FileTimes,
@@ -163,6 +168,14 @@ pub(super) fn place(
             from.display(),
             failure.error
         ));
+    }
+    // What: a CMake cache that names another folder is removed from the copy before the copy is published.
+    // Why:  the clone passes every file, so checking the name here costs no extra walk; a cache naming its own folder,
+    //  a file that is no cache, and one that cannot be read or removed stay, with a warning in the job's log.
+    // In TS: `if (removeACmakeCacheThatNamesAnotherFolder(to) === 'removed') return undefined;`
+    let cache_answer: CacheAnswer = remove_a_cmake_cache_that_names_another_folder(to.as_path());
+    if cache_answer == CacheAnswer::Removed {
+        return Ok(None);
     }
     say_where(
         std::fs::set_permissions(&to, before.permissions()),
