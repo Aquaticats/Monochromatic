@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 
+use git_policy_cli_container_tests::remote_prepare_machine_constants::RENTED_BTRFS_ROOT;
 use git_policy_cli_container_tests::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
     container_bounds_of,
@@ -100,9 +101,9 @@ fn program_identity_and_image_helpers_match_the_script_module() {
     assert_eq!(
         fixture_root_arguments(),
         vec![
-            String::from("--tmpfs"),
-            String::from(
-                "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777"
+            String::from("--volume"),
+            format!(
+                "{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw"
             ),
             String::from("--env"),
             String::from("CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"),
@@ -124,4 +125,28 @@ fn program_identity_and_image_helpers_match_the_script_module() {
         ]
     );
     assert_eq!(GATE_SNAPSHOT_ARCHIVE, "gate-subject.tar.gz");
+}
+
+/// What:
+///  Checks that the gate's suite container mounts the prepared btrfs folder instead of a tmpfs.
+/// Why:
+///  the gate's btrfs controls only run for real when the fixture root is the machine's btrfs filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(fixtureRootArguments()).toContain('--volume');
+/// expect(fixtureRootArguments()).not.toContain('--tmpfs');
+/// ```
+#[test]
+fn gate_suite_container_gets_the_machines_btrfs_fixture_folder() {
+    // `arguments` is the ordered podman option list for the suite's fixture root.
+    let arguments: Vec<String> = fixture_root_arguments();
+    assert_eq!(arguments.first().map(String::as_str), Some("--volume"));
+    assert!(arguments.iter().any(|argument| {
+        return argument == &format!("{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw");
+    }));
+    assert!(!arguments.contains(&String::from("--tmpfs")));
+    assert!(arguments.contains(&String::from(
+        "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"
+    )));
 }
