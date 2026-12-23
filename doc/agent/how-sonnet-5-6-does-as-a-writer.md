@@ -128,6 +128,105 @@ A run that went badly belongs here as much as one that went well.
 - **Rounds:**
   one.
 
+### Three more descriptor tests hold the numbers they ask for, 2026-12-23
+
+- **Asked:**
+  the same repair for three neighbors of the descriptor test in `package/cargo-shadow/cli`.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with one shared helper.
+  Its first version went red once in a run with threads;
+  it found out why (a program's pipe is closed a moment after its answer was sent),
+  made that happen every time with a planted delay,
+  and repaired it.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a fourth test of the kind.
+- **Found by the session:**
+  nothing to send back.
+  The fourth test went to the same agent.
+- **Rounds:**
+  two.
+
+### CachyOS at Google Cloud, 2026-12-23
+
+- **Asked:**
+  `mvm --backend gcloud create --image cachyos-plain` starts a machine that runs CachyOS,
+  which Google does not offer (`package/mvm/cli`).
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  against a stand-in only.
+  The first run on real machines worked without a change:
+  the image in 248 seconds,
+  then a machine with login,
+  `sudo` and `pacman`,
+  and a second one in 42 seconds.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed what only a real machine could show,
+  and said that its expected time was borrowed from another image.
+- **Found by the session:**
+  nothing it had not named.
+  One of its own findings went back to it:
+  the helper machine had no end of its own.
+- **Rounds:**
+  two.
+
+### Every rented machine of the Git wrapper has an end, 2026-12-23
+
+- **Asked:**
+  the rented checks of `package/git-policy/cli.container-tests` tell Google when to delete their machine,
+  the way the gate did since that afternoon.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  and more than that:
+  it ran the real script between the two programs and found that the script dropped the option without a word.
+  The gate it was told to copy had never told Google anything,
+  although its tests were green and the session had reported it as finished.
+- **Report against diff:**
+  every claim that was checked held.
+  The machine that was running at that moment had no deletion time,
+  as the report said it would.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A build folder goes whole after a day, 2026-12-23
+
+- **Asked:**
+  bring a branch of two earlier agents in `package/cargo-shadow/cli` to a state that can be released:
+  seven points on a cleanup that deletes data without asking.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  all seven points.
+  From Cargo's source it showed that a build that finds everything fresh leaves no trace at all,
+  so the rule could have removed a folder in daily use,
+  and it made the shim leave a stamp.
+  Two guards the brief took for granted did not exist;
+  it added both.
+- **Report against diff:**
+  every claim that was checked held.
+  It said in its first lines what was not green and why,
+  and named ninety-three lost tests and a rule that would take hours,
+  neither of which it had been asked about.
+- **Found by the session:**
+  nothing it had not named itself.
+  Two of its own findings became tasks for others.
+- **Rounds:**
+  one.
+
 ### Android's launch uses the levels in the music folder, 2026-12-23
 
 - **Asked:**

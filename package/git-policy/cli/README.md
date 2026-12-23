@@ -10373,6 +10373,19 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and a commit the public remote cannot serve goes to a virtual machine as before.
   The two test actions mount a btrfs disk and always take a virtual machine,
   and so does every action on a backend that names one provider's machines.
+  On Google Cloud the machine these calls make carries `--delete-after`,
+  so Google deletes it when nobody is left to destroy it:
+  one call of each action
+  (preparation,
+  commit fetch,
+  the action and following their three logs),
+  then the removal,
+  from the bounds those steps run under
+  (`package/git-policy/cli.container-tests/src/rented_machine_delete_after.rs`).
+  The end is set when the machine is made,
+  and a later call that finds the machine cannot move it,
+  so Google can delete a machine in the middle of a round or a call that runs past it;
+  the call after that makes a new machine and builds from nothing.
   Each takes the machine's name after the action,
   and the backend is named the way every guest task of this package names it
   (`--backend <kind>` after the action,
@@ -11231,6 +11244,20 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   Google Cloud,
   the virtual provider and libvirt.
   `--checks-deadline-seconds <count>` bounds each check.
+  On Google Cloud the create also carries `--delete-after <duration>`,
+  with a time computed from the existing preparation,
+  checks,
+  gate,
+  log-follow and destroy bounds plus this call's checks deadline;
+  `--keep-machine` adds one following call's bounds because a later call does not extend the creation time,
+  every other backend keeps its previous create words,
+  and the virtual provider gets no option because `mvm` refuses it there
+  (`package/mvm/cli/README.md`,
+  `--delete-after`).
+  The time is capped at Google Cloud's longest accepted run time of 120 days
+  (`package/mvm/cli/README.md`,
+  Google's run-time limits),
+  so a huge deadline still creates a machine.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel
