@@ -403,19 +403,33 @@ its readme can embed true video."
     A copy of `C:\Windows\System32\curl.exe` under an invented name,
     such as `photo-backup.exe`,
     does.
-- **What the video of `wfwc` shows**,
-  in this order:
-  1.  `wfwc` typed for the first time,
+- **What the videos of `wfwc` show**.
+  One long video had half a minute in which only a countdown moved,
+  so there are three short ones,
+  each beside the text it shows:
+  1.  `first-start`:
+      `.\wfwc` typed for the first time,
       its question and the permission window of Windows.
-  2.  The program is stopped,
+  2.  `answer-the-window`:
+      a program is stopped,
       and the window in the corner asks about it.
-      It is left alone until its time is over.
-  3.  `wfwc` lists what was stopped.
-      `wfwc allow <number>`,
+      The pointer picks one hour and clicks Allow,
+      and `wfwc rules` shows the decision.
+  3.  `allow-from-the-list`:
+      nobody answered the window,
+      which happens before the video starts.
+      `wfwc` lists what was stopped.
+      `wfwc allow 1`,
       `y`,
       the permission window and "Done."
-  4.  `wfwc rules` shows the decision,
+      Then `wfwc rules` shows the decision,
       and `wfwc undo` takes it back.
+- **Clicks** go through the mouse of the virtual machine.
+  The window of `wfwc` refuses clicks made by a program and accepts these.
+- **The first picture**:
+  a player shows it until someone presses play,
+  so each scenario names a picture that tells something,
+  and the video opens with it for one frame.
 
 ## Limits
 

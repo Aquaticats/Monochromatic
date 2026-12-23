@@ -86,18 +86,18 @@ A moved entry file or build command also needs a change in the package's `asset/
 A package that another session is rebuilding is recorded after that work lands.
 Known now:
 
-- `package/windows-firewall/command-app` is recorded after its session says that its output has settled.
-  Its commands are `wfwc`,
-  `allow`,
-  `block`,
-  `open`,
-  `rules`,
-  `undo`,
-  `doctor` and `uninstall`,
-  with no setup command because `wfwc` offers to set itself up on its first run.
-  It runs only on Windows and has windows of its own,
-  so its README gets a video from an `mvm` guest.
-  "Videos of Windows tools" in the design says what the guest needs and what the video shows.
+- `package/windows-firewall/command-app` gets three videos.
+  Their scenarios are in its `asset/readme/videos`,
+  and "Videos of Windows tools" in the design says what each shows.
+  `allow-from-the-list` waits for a change of `wfwc` on the branch `fix/windows-firewall-what-a-real-pc-showed`:
+  plain `wfwc` hid a program after nobody answered the window,
+  and its sentence said that nothing was stopped.
+  After that change is on `main`:
+  build the three programs,
+  record,
+  upload the videos,
+  and put them into the README together with `.\wfwc` for the first start,
+  because PowerShell does not start `wfwc` from the current folder.
   The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
   and go into no README.
 
