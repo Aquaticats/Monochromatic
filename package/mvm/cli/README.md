@@ -997,7 +997,7 @@ When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 
 A create with no `--image` also reads one
-`gcloud compute images list --no-standard-images --filter=labels.mvm=true` call
+`gcloud compute images list --no-standard-images --filter="labels.mvm=true OR labels.mvm=cachyos-plain"` call
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its
 disk fits the 50 GiB boot disk;
