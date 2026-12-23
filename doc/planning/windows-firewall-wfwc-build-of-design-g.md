@@ -90,8 +90,8 @@ This page says in what order, and how each piece is shown to work.
   A second look at pictures: names, sentences and `doctor` are good, but setting up on the first run failed each time
   and said "nothing was changed" although programs and service were in place.
   That is mended: five first runs in a row worked from nothing, in about a second each.
-  The permission window of Windows is not shown yet: the test machine is Server Core and has none.
-  A test machine with a desktop is being added to `mvm` for it.
+  The permission window of Windows is not checked yet.
+  `mvm` has a test machine with a desktop for it since `e0d9a09cd12`: the image `windows-desktop`.
   `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
   It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
@@ -112,6 +112,13 @@ This page says in what order, and how each piece is shown to work.
 - A refused program is known to a listener about a second later:
   twelve tries took between 1005 and 1364 ms from the attempt to the event, on the same machine.
   That is soon enough for the pop-up, and it needs no repeated reading of the log.
+- The README of `wfwc` gets a true video of its window and commands,
+  made by the session that records every README:
+  [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
+  Once `wfwc` is settled and on `main`, that session needs two answers from here:
+  how to put the built program into a fresh `windows-desktop` guest that has no network,
+  and which three or four moments a new user should see.
+  Its guests are named `readme-win-rec-*` and are not ours to stop.
 
 ## Testing on Windows
 
