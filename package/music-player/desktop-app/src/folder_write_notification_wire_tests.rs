@@ -167,6 +167,11 @@ fn the_learn_more_action_opens_the_help_page_only_for_our_notification() {
         &(id, "something-else"),
     ))
     .expect("a control action with another key is sent");
+    std::thread::sleep(Duration::from_millis(150));
+    assert!(
+        !handle.is_finished(),
+        "control signals leave the listener running for our notification"
+    );
     assert!(
         opened.lock().expect("the recorded urls lock is not poisoned").is_empty(),
         "signals for another notification or action open nothing"

@@ -200,7 +200,7 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
     };
     let records = crate::logging::log_capture::capture_records(None, || {
         worker.handle(&place, &full);
-        worker.handle(&place, &full);
+        worker.handle(&folder("Second Secret Album"), &full);
     });
     let warnings = records
         .lines()
