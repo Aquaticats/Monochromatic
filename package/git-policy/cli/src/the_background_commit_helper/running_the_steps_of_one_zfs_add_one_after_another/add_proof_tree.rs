@@ -237,7 +237,8 @@ pub(super) fn record_the_origin_mount(
     if let Some(existing) = read_fill_tree_proof(home, slot, nonce)? {
         return match existing {
             FillTreeProof::OriginSnapshot(saved) if saved == origin_snapshot => Ok(()),
-            FillTreeProof::OriginSnapshot(_) | FillTreeProof::Legacy(_) => Err(format!(
+            FillTreeProof::Legacy(_) => Ok(()),
+            FillTreeProof::OriginSnapshot(_) => Err(format!(
                 "the clone at {slot} already has another mount proof, so this add cannot replace it"
             )),
         };

@@ -4,7 +4,11 @@
 //!  and a draft after the last record all keep the tree,
 //!  while a clone equal to the fresh copy and one whose differences its records explain are accepted.
 
-use super::super::add_proof_origin_changes::compare_a_clone_with_a_fresh_copy;
+use super::super::add_proof_origin_changes::{
+    compare_a_clone_with_a_fresh_copy,
+    compare_and_keep_path,
+};
+use super::super::add_proof_kept_path::kept_path_still_differs;
 use super::super::add_proof_origin_records::{
     publish_left_out_changes,
     read_left_out_changes,
@@ -80,7 +84,7 @@ fn a_draft_written_before_the_mount_record_is_kept() {
     let (root, fresh, clone) = pair("origin-draft-before-mount");
     let nonce = RequestNonce::fresh().expect("nonce");
     std::thread::sleep(std::time::Duration::from_millis(10));
-    replace_file(clone.join("plain.txt").as_path(), b"draft\n");
+    replace_file(clone.join("plain.txt").as_path(), b"draft changed\n");
     let refused = compared(fresh.as_path(), clone.as_path(), root.join("home").as_path(), &nonce)
         .expect_err("the draft differs from the fresh copy");
     assert!(refused.contains("plain.txt"), "{refused}");
@@ -114,6 +118,46 @@ fn a_draft_written_after_the_last_record_is_kept() {
     let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
         .expect_err("the late draft is unexplained");
     assert!(refused.contains("dir/inner.txt"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A draft and a missing path each name the one path that kept the tree.
+#[test]
+fn a_refusal_names_the_path_and_facts_that_kept_the_tree() {
+    let (root, fresh, clone) = pair("origin-kept-path");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    replace_file(clone.join("plain.txt").as_path(), b"draft changed\n");
+    let mut kept = None;
+    let refused = compare_and_keep_path(
+        clone.as_path(),
+        fresh.as_path(),
+        root.join("home").as_path(),
+        "topic",
+        &nonce,
+        &mut kept,
+    )
+    .expect_err("the draft differs");
+    assert!(refused.contains("plain.txt"), "{refused}");
+    let fact = kept.expect("the draft names the kept path");
+    assert_eq!(fact.path, b"plain.txt");
+    assert!(fact.facts.is_some());
+    assert!(kept_path_still_differs(clone.as_path(), &fact).expect("the path reads"));
+    let _ = std::fs::remove_file(clone.join("dir/inner.txt"));
+    let mut missing_kept = None;
+    let missing_refused = compare_and_keep_path(
+        clone.as_path(),
+        fresh.as_path(),
+        root.join("home").as_path(),
+        "topic",
+        &nonce,
+        &mut missing_kept,
+    )
+    .expect_err("the missing path differs");
+    assert!(missing_refused.contains("dir/inner.txt"), "{missing_refused}");
+    let missing_fact = missing_kept.expect("the missing path names the kept path");
+    assert_eq!(missing_fact.path, b"dir/inner.txt");
+    assert_eq!(missing_fact.facts, None);
+    assert!(kept_path_still_differs(clone.as_path(), &missing_fact).expect("the path reads"));
     remove(root.as_path());
 }
 

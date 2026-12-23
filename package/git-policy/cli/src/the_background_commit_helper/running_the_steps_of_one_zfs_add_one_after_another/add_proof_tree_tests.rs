@@ -313,6 +313,28 @@ fn one_failed_lookup_leaves_the_held_directory_ready_for_its_siblings() {
     remove(&root);
 }
 
+/// A legacy digest record of the same add stands and continues on the old path.
+#[test]
+fn a_legacy_mount_record_stands_when_the_new_mount_record_runs() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+        FillTreeProof,
+        publish_fill_tree,
+        read_fill_tree_proof,
+    };
+    let root: PathBuf = fixture("legacy-mount-record-stands");
+    let home = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::fresh().expect("nonce");
+    publish_fill_tree(home.as_path(), "topic", &nonce, "abc123").expect("a legacy record");
+    super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@origin")
+        .expect("the legacy record of the same add stands");
+    let proof = read_fill_tree_proof(home.as_path(), "topic", &nonce)
+        .expect("proof reads")
+        .expect("proof stands");
+    assert_eq!(proof, FillTreeProof::Legacy(String::from("abc123")));
+    remove(root.as_path());
+}
+
 /// Recording the mounted clone names the origin snapshot and walks nothing.
 #[test]
 fn the_origin_mount_record_names_the_snapshot_and_refuses_another() {

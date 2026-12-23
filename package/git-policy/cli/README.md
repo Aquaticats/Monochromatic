@@ -994,10 +994,15 @@ run the real Git unchanged.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
-  Before rolling back a mounted clone the wrapper syncs the clone's file system and then the pool,
+  Before rolling back a clone,
+  mounted or unmounted,
+  the wrapper syncs the clone's file system and then the pool,
   and reads the space written since the origin snapshot.
   Zero written space proves nobody wrote,
-  and any other result compares the clone with a fresh clone of the same origin snapshot.
+  and any other result compares the clone with a fresh clone of the same origin snapshot;
+  when the clone is not mounted and the space is not zero,
+  the handler mounts it at its slot and runs that comparison there,
+  and a mount the handler cannot make keeps the tree and says how to go on.
   It accepts only differences the add's records explain:
   a directory moved into the manifest's trash at the path its identity matches,
   a removed path the restore record names,
@@ -1007,15 +1012,24 @@ run the real Git unchanged.
   damaged or other add's record explains nothing,
   and so does a record of an older format.
   An older add with its whole-tree digest record is still checked by that digest as before.
-  A changed clone,
-  a failed sync or read,
+  A failed sync or space read goes on to the comparison with the fresh copy,
+  because the shortcut only saves work and the comparison is the proof.
+  A failed fresh clone,
+  a comparison that cannot be made,
+  a changed clone,
   an unexplained difference and a person's edit keep the tree,
   clone,
   snapshot and records.
   The fresh clone is mounted through the root handler at a private slot under the worktrees folder,
   and removed after the comparison or on failure;
-  the private slot folder and its `.git` pointer stay so the handler keeps the slot identity it recorded,
-  and a recovery killed before the removal leaves its `<slot>.compare-clone` record for the next recovery of that slot to remove its clone first.
+  after a handler-served unmount ends the slot's identity record the recovery removes the private slot folder by its held identity,
+  only when it holds nothing but the pointer written for it,
+  and keeps the folder when the unmount was not served;
+  a recovery killed before the removal leaves its `<slot>.compare-clone` record for the next recovery of that slot to remove its clone first.
+  A comparison that refuses records the one path and its facts in `<slot>.kept-tree`:
+  while that path still holds those facts the next command keeps the tree without a sync,
+  a clone or a walk,
+  and the record never removes anything.
   A second mount reply for the same attempt refuses another origin snapshot,
   so it cannot adopt a new draft as the initial state.
   Missing evidence or a changed file stops the retry before it writes.

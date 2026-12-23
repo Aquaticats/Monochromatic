@@ -18,6 +18,7 @@
 //! await rollBackTheUnfinishedAdd(common, homePath, record, claim);
 //! ```
 
+use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
@@ -26,10 +27,10 @@ use super::add_proof_unmount::{
 };
 use super::clearing_the_registration_and_underlay_an_unfinished_add_leaves::clear_what_is_left;
 use super::unfinished_add_rollback_checks::{
-    keep_the_adds_tree,
     record_the_live_clones_identity,
     the_origin_snapshot_is_the_records,
 };
+use super::unfinished_add_rollback_tree::keep_the_adds_tree;
 use crate::converting_the_main_checkout::single_owner_claim::OwnerClaim;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
@@ -123,11 +124,7 @@ pub(super) fn roll_back_the_unfinished_add(
     let mut destroy_attempt: u32 = 0;
     let mut tree_proved: bool = false;
     let clone_guid_for_proof: Option<DatasetGuid> = loop {
-        let mounted_before_cancel: bool = {
-            let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
-            found.is_some()
-        };
-        if mounted_before_cancel && !tree_proved {
+        if live_clone.is_some() && !tree_proved {
             keep_the_adds_tree(common_dir, home_path, slot.as_str(), &record, slot_path.as_path(), &device)?;
             tree_proved = true;
         }
@@ -138,10 +135,6 @@ pub(super) fn roll_back_the_unfinished_add(
             let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
             found.is_some()
         };
-        if mounted && !tree_proved {
-            keep_the_adds_tree(common_dir, home_path, slot.as_str(), &record, slot_path.as_path(), &device)?;
-            tree_proved = true;
-        }
         if mounted {
             let (answer, _lines) =
                 match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {
@@ -234,6 +227,7 @@ pub(super) fn roll_back_the_unfinished_add(
         _other => clear_what_is_left(common_dir, slot_path.as_path(), &record)?,
     }
     remove_capture(home_path, slot.as_str());
+    remove_kept_path(home_path, slot.as_str());
     remove_settle_marker(home_path, slot.as_str())?;
     let to: RemovalsToMake<'_> = RemovalsToMake {
         common_dir,

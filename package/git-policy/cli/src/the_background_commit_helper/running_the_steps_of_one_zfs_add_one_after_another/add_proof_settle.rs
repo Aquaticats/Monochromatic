@@ -22,6 +22,7 @@
 //! const lines = await finishWithGitsOwnCheckout(steps, record, reason);
 //! ```
 
+use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
@@ -263,6 +264,7 @@ fn run_the_retry_settle(
         origin_inventory_name(steps.route.slot.as_str()).as_str(),
     )?;
     remove_capture(steps.home_path, steps.route.slot.as_str());
+    remove_kept_path(steps.home_path, steps.route.slot.as_str());
     remove_settle_marker(steps.home_path, steps.route.slot.as_str())
         .map_err(StepRefusal::refused)?;
     return Ok(RetrySettleEnd::Retry);

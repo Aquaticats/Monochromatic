@@ -12,8 +12,8 @@ use super::{
     identity_checked_under_the_claim,
     keep_only_the_fills_tree,
     record_the_live_clones_identity,
-    settle_a_legacy_fill_digest,
 };
+use super::super::unfinished_add_rollback_tree::settle_a_legacy_fill_digest;
 use super::super::add_proof_tree::{
     copied_git_before_fill,
     digest_of_the_tree,

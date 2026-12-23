@@ -18,6 +18,13 @@ use super::add_proof_tree::{
     digest_for_rollback,
     the_tree_is_kept_line,
 };
+use super::add_proof_unmounted_clone::{
+    UnmountedCloneSteps,
+    mount_the_clone_at_its_slot,
+    prove_an_unmounted_clone,
+    the_clone_is_mounted as the_clone_mount_stands,
+    the_clone_stands,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     FillTreeProof,
     read_fill_tree,
@@ -29,6 +36,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use std::path::Path;
 
 /// Whether the clone's mount stands at its slot now.
 fn the_clone_is_mounted(
@@ -82,81 +90,156 @@ pub(crate) fn recorded_tree_of_the_mounted_clone(
     )));
 }
 
-/// Compare a live tree with the original evidence in its own format.
-/// A missing marker cannot prove that a previously checked tree is still intact.
-fn check_recorded_tree(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-    baseline: Option<&str>,
-) -> Result<(), StepRefusal> {
-    let path = steps.route.destination.as_path();
-    let reason = match baseline {
-        None => String::from("the settle marker recorded no tree digest"),
-        Some(expected) => match digest_for_rollback(path, expected) {
-            Ok(now) if now == expected => return Ok(()),
-            Ok(_) => String::from("the tree differs from the tree recorded by the add"),
-            Err(error) => format!("the tree could not be read ({error})"),
+/// Compare a live tree with an expected whole-tree digest.
+/// A missing expected digest cannot prove that a previously checked tree is still intact.
+fn check_the_tree_against_digest(
+    slot_path: &Path,
+    expected: Option<&str>,
+) -> Result<(), String> {
+    return match expected {
+        None => Err(String::from("the settle marker recorded no tree digest")),
+        Some(expected_digest) => match digest_for_rollback(slot_path, expected_digest) {
+            Ok(now) if now == expected_digest => Ok(()),
+            Ok(_) => Err(String::from(
+                "the tree differs from the tree recorded by the add",
+            )),
+            Err(error) => Err(format!("the tree could not be read ({error})")),
         },
     };
-    return Err(StepRefusal::refused(the_tree_is_kept_line(
-        steps.route.slot.as_str(),
-        path,
-        record.clone_dataset.as_str(),
-        record.origin_snapshot.as_str(),
-        &reason,
-    )));
 }
 
+/// Run the tree proof that matches the record's format.
 /// A fresh marker carries the mount record and needs one comparison.
 /// An older wrapper made a separate digest at refusal.
 /// Keep both requirements when resuming one of those markers.
+fn prove_the_recorded_tree(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    baseline: Option<&str>,
+    proof: &FillTreeProof,
+) -> Result<(), String> {
+    let slot: &str = steps.route.slot.as_str();
+    let path: &Path = steps.route.destination.as_path();
+    return match proof {
+        FillTreeProof::OriginSnapshot(snapshot) => {
+            if snapshot.as_str() != record.origin_snapshot.as_str() {
+                return Err(String::from(
+                    "the fill's proof names another origin snapshot",
+                ));
+            }
+            the_clone_holds_only_the_adds_changes(
+                steps.route.common_dir.as_path(),
+                steps.home_path,
+                slot,
+                record,
+                path,
+                steps.device,
+            )
+        }
+        FillTreeProof::Legacy(mount) => {
+            check_the_tree_against_digest(path, Some(mount.as_str()))?;
+            if baseline != Some(mount.as_str()) {
+                check_the_tree_against_digest(path, baseline)?;
+            }
+            Ok(())
+        }
+    };
+}
+
+/// The unmounted clone's steps over the route and the same mounted tree proof.
+struct UnmountedTreeProof<'a, 'route> {
+    steps: &'a Steps<'route>,
+    record: &'a BindingRecord,
+    baseline: Option<&'a str>,
+    proof: &'a FillTreeProof,
+}
+
+impl UnmountedCloneSteps for UnmountedTreeProof<'_, '_> {
+    fn sync_the_pool(&mut self) -> Result<(), String> {
+        return self.steps.device.sync_pool(self.steps.route.pool.as_str());
+    }
+
+    fn written_since_the_origin(&mut self) -> Result<u64, String> {
+        return self.steps.device.written_since(
+            self.record.clone_dataset.as_str(),
+            self.record.origin_snapshot.as_str(),
+        );
+    }
+
+    fn mount_the_clone_at_its_slot(&mut self) -> Result<(), String> {
+        return mount_the_clone_at_its_slot(
+            self.steps.device,
+            self.record,
+            self.steps.route.slot.as_str(),
+            self.steps.route.destination.as_path(),
+        );
+    }
+
+    fn prove_the_mounted_clone(&mut self) -> Result<(), String> {
+        return prove_the_recorded_tree(
+            self.steps,
+            self.record,
+            self.baseline,
+            self.proof,
+        );
+    }
+}
+
+/// Keep a tree the add did not write,
+/// whether the clone is mounted at its slot or unmounted in its dataset.
 pub(crate) fn keep_a_tree_the_add_did_not_write(
     steps: &Steps<'_>,
     record: &BindingRecord,
     baseline: Option<&str>,
 ) -> Result<(), StepRefusal> {
-    let slot = steps.route.slot.as_str();
-    if let Ok(Some(FillTreeProof::OriginSnapshot(snapshot))) =
-        read_fill_tree_proof(steps.home_path, slot, &record.nonce)
-    {
-        if !the_clone_is_mounted(steps, record)? {
-            return Ok(());
-        }
-        if snapshot != record.origin_snapshot {
+    let slot: &str = steps.route.slot.as_str();
+    let path: &Path = steps.route.destination.as_path();
+    if !the_clone_stands(steps.device, record).map_err(StepRefusal::refused)? {
+        return Ok(());
+    }
+    let proof: FillTreeProof = match read_fill_tree_proof(steps.home_path, slot, &record.nonce) {
+        Ok(Some(proof)) => proof,
+        Ok(None) => {
             return Err(StepRefusal::refused(the_tree_is_kept_line(
                 slot,
-                steps.route.destination.as_path(),
+                path,
                 record.clone_dataset.as_str(),
                 record.origin_snapshot.as_str(),
-                "the fill's proof names another origin snapshot",
+                "the mount recorded no tree digest for this add",
             )));
         }
-        return match the_clone_holds_only_the_adds_changes(
-            steps.route.common_dir.as_path(),
-            steps.home_path,
-            slot,
-            record,
-            steps.route.destination.as_path(),
-            steps.device,
-        ) {
-            Ok(()) => Ok(()),
-            Err(reason) => Err(StepRefusal::refused(the_tree_is_kept_line(
+        Err(error) => {
+            return Err(StepRefusal::refused(the_tree_is_kept_line(
                 slot,
-                steps.route.destination.as_path(),
+                path,
                 record.clone_dataset.as_str(),
                 record.origin_snapshot.as_str(),
-                reason.as_str(),
-            ))),
-        };
-    }
-    let Some(mount) = recorded_tree_of_the_mounted_clone(steps, record)? else {
-        return Ok(());
+                format!("the mount's tree record cannot be read ({error})").as_str(),
+            )));
+        }
     };
-    check_recorded_tree(steps, record, Some(&mount))?;
-    if baseline != Some(mount.as_str()) {
-        check_recorded_tree(steps, record, baseline)?;
-    }
-    return Ok(());
+    let proved: Result<(), String> =
+        if the_clone_mount_stands(path, record).map_err(StepRefusal::refused)? {
+            prove_the_recorded_tree(steps, record, baseline, &proof)
+        } else {
+            let mut unmounted = UnmountedTreeProof {
+                steps,
+                record,
+                baseline,
+                proof: &proof,
+            };
+            prove_an_unmounted_clone(&mut unmounted)
+        };
+    return match proved {
+        Ok(()) => Ok(()),
+        Err(reason) => Err(StepRefusal::refused(the_tree_is_kept_line(
+            slot,
+            path,
+            record.clone_dataset.as_str(),
+            record.origin_snapshot.as_str(),
+            reason.as_str(),
+        ))),
+    };
 }
 
 /// What:

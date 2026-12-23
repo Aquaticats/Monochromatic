@@ -13,6 +13,12 @@ use super::add_proof_compare_clone_record::{
     compare_clone_name,
     read_compare_clone,
 };
+use super::add_proof_recovery_slot_cleanup::{
+    recovery_slot_folder_identity,
+    remove_the_recovery_slot,
+    the_recovery_pointer,
+    wait_for_the_handler_slot_record_to_end,
+};
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_a_clone_at,
@@ -55,6 +61,7 @@ pub(crate) fn clean_up_compare_clone(
         return Ok(());
     };
     let temp_slot_path: PathBuf = worktrees_parent.join(pending.temp_slot.as_str());
+    let mut unmount_was_served: bool = false;
     let live = match device.identity_of(pending.clone.as_str()) {
         Ok(identity) => Some(identity),
         Err(reason)
@@ -89,6 +96,7 @@ pub(crate) fn clean_up_compare_clone(
                     pending.clone
                 ));
             }
+            unmount_was_served = true;
         }
         device.destroy_the_clone_with_or_without_recorded_identity(
             pending.clone.as_str(),
@@ -107,6 +115,22 @@ pub(crate) fn clean_up_compare_clone(
             ));
         }
     }
+    if unmount_was_served && wait_for_the_handler_slot_record_to_end(pending.temp_slot.as_str()) {
+        let checkout: PathBuf = match record.repository_path() {
+            Some(found) => match found.parent() {
+                Some(parent) => parent.to_path_buf(),
+                None => return Err(String::from("the record names no checkout folder")),
+            },
+            None => return Err(String::from("the record names no checkout folder")),
+        };
+        let pointer: String = the_recovery_pointer(checkout.as_path(), pending.temp_slot.as_str());
+        remove_the_recovery_slot(
+            worktrees_parent,
+            pending.temp_slot.as_str(),
+            &pending.folder,
+            pointer.as_str(),
+        )?;
+    }
     return Ok(());
 }
 
@@ -115,7 +139,7 @@ pub(crate) fn prepare_the_recovery_slot(
     record: &BindingRecord,
     slot_path: &Path,
     temp_slot: &str,
-) -> Result<PathBuf, String> {
+) -> Result<(PathBuf, crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId), String> {
     let worktrees_parent: PathBuf = match slot_path.parent() {
         Some(parent) => parent.to_path_buf(),
         None => return Err(String::from("the slot path has no parent folder")),
@@ -156,10 +180,7 @@ pub(crate) fn prepare_the_recovery_slot(
         None => return Err(String::from("the repository path has no parent folder")),
     };
     let pointer_path: PathBuf = temp_path.join(".git");
-    let pointer: String = format!(
-        "gitdir: {}/.git/worktrees/{temp_slot}\n",
-        checkout.display()
-    );
+    let pointer: String = the_recovery_pointer(checkout.as_path(), temp_slot);
     match std::fs::symlink_metadata(pointer_path.as_path()) {
         Ok(metadata) => {
             if !metadata.is_file() {
@@ -201,5 +222,6 @@ pub(crate) fn prepare_the_recovery_slot(
             ));
         }
     }
-    return Ok(temp_path);
+    let identity = recovery_slot_folder_identity(temp_path.as_path())?;
+    return Ok((temp_path, identity));
 }

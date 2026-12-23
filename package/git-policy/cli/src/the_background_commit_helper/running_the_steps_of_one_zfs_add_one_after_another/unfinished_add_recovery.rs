@@ -23,6 +23,7 @@
 //! const lines = recoverUnfinishedAdds({ realGit, overlay, start, addDestination });
 //! ```
 
+use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_route_claim::take_the_claim;
 use super::unfinished_add_finish::{
@@ -208,6 +209,7 @@ fn settle_one(
         ));
     }
     remove_capture(home_path.as_path(), meeting.slot);
+    remove_kept_path(home_path.as_path(), meeting.slot);
     let _marker: Result<(), String> = remove_settle_marker(home_path.as_path(), meeting.slot);
     return Ok(Some(end.line(meeting.slot)));
 }

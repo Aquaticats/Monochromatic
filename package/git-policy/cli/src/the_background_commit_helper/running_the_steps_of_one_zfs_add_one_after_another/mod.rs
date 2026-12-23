@@ -25,6 +25,10 @@
 //!   the recovery's compare-clone record and the private slot it names.
 //! - `add_proof_origin_tree_walk.rs`:
 //!   walking both trees for the fresh-copy comparison.
+//! - `add_proof_kept_path.rs`:
+//!   the one path that kept a tree and the shortcut that keeps it again.
+//! - `add_proof_unmounted_clone.rs`:
+//!   proving an unmounted clone through pool written space and a mount.
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
@@ -51,10 +55,14 @@
 //!   unmounting the clone an add recorded through the handler and its receipt.
 //! - `add_proof_origin_changes.rs`:
 //!   the comparison of a mounted clone with a fresh copy of its origin snapshot.
+//! - `add_proof_recovery_slot_cleanup.rs`:
+//!   removing the recovery slot folder after a served unmount.
 //! - `add_proof_fresh_clone_cleanup.rs`:
 //!   setting up and removing the recovery's second clone.
 //! - `add_proof_fresh_clone.rs`:
 //!   proving only the add's own changes touched the clone.
+//! - `unfinished_add_rollback_tree.rs`:
+//!   the tree proof a retry or rollback makes before it may destroy the clone.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
 //! - `add_route_steps_waiting.rs`:
@@ -147,10 +155,19 @@ pub(crate) mod add_proof_compare_clone_record;
 /// Walking both trees for the fresh-copy comparison.
 pub(crate) mod add_proof_origin_tree_walk;
 
+/// The one path that kept a tree.
+pub(crate) mod add_proof_kept_path;
+
+/// Proving an unmounted clone before its rollback.
+pub(crate) mod add_proof_unmounted_clone;
+
 /// The fresh-copy comparison of a mounted clone.
 pub(crate) mod add_proof_origin_changes;
 
-/// Setting up and removing the recovery's second clone.
+/// Removing the recovery slot folder after a served unmount.
+pub(crate) mod add_proof_recovery_slot_cleanup;
+
+/// Setting up and removing the recovery's new clone.
 pub(crate) mod add_proof_fresh_clone_cleanup;
 
 /// Proving only the add's own changes touched the clone.
@@ -202,6 +219,9 @@ mod unfinished_add_finish;
 /// Removing the pointer and registration when the registration directory is gone,
 /// and removing the empty underlay folder whose identity the record holds.
 mod clearing_the_registration_and_underlay_an_unfinished_add_leaves;
+
+/// The tree proof the unfinished-add rollback makes before it may destroy the clone.
+mod unfinished_add_rollback_tree;
 
 /// The identity and tree proofs the unfinished-add rollback makes.
 mod unfinished_add_rollback_checks;

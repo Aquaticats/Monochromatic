@@ -537,6 +537,14 @@ pub(super) const ALLOWED: &[Allowed] = &[
               a read error ends it. The entry goes when the add path is a task, where an awaited `tokio::time::sleep` ends the pause",
     },
     Allowed {
+        file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_recovery_slot_cleanup.rs",
+        rule: "blocking-sleep",
+        why: "the pause between looks for the handler's end of the recovery slot's record after an unmount it served, on the \
+              synchronous recovery route that takes the slot's claim before real Git runs; it holds the calling command thread, \
+              not a worker of the runtime, `PROVISIONAL_MOUNT_REQUEST_DEADLINE` bounds it and the end of the record or a missing \
+              store ends it. The entry goes when the recovery path is a task, where an awaited `tokio::time::sleep` ends the pause",
+    },
+    Allowed {
         file: "making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_route_plan.rs",
         rule: "blocking-sleep",
         why: "the control-only hold between two of the add's steps, on the synchronous ZFS add route that `run_a_zfs_add` enters; it holds the \

@@ -18,6 +18,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     ObjectId,
     identity_at,
 };
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::{
     MANIFEST_FILE_NAME,
@@ -156,6 +157,74 @@ pub(super) fn entries_of(root: &Path) -> Result<BTreeMap<Vec<u8>, TreeEntry>, St
         }
     }
     return Ok(entries);
+}
+
+/// The entry at one path below the root,
+/// without following a link or walking the rest of the tree.
+pub(super) fn entry_of_path(
+    root: &Path,
+    path_bytes: &[u8],
+) -> Result<Option<TreeEntry>, String> {
+    let relative: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(path_bytes));
+    let names: Vec<OsString> = match plain_components(relative.as_path()) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the path {} is not plain ({error})",
+                relative.display()
+            ));
+        }
+    };
+    let Some((name, parents)) = names.split_last() else {
+        return Err(String::from("the path names the root itself"));
+    };
+    let root_file: std::fs::File = match open_root(root) {
+        Ok(file) => file,
+        Err(error) => return Err(format!("the tree {} cannot be opened ({error})", root.display())),
+    };
+    let mut chain: DirectoryChain = match DirectoryChain::new(&root_file) {
+        Ok(chain) => chain,
+        Err(error) => return Err(format!("the tree {} cannot be inspected ({error})", root.display())),
+    };
+    let folder = match chain.directory(parents) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "the folder above {} cannot be opened ({error})",
+                relative.display()
+            ));
+        }
+    };
+    let mut siblings = SiblingMetadata::new(folder);
+    let metadata = match siblings.read(name) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "the entry {} cannot be read ({error})",
+                relative.display()
+            ));
+        }
+    };
+    let mut encoded: Vec<u8> = Vec::new();
+    add_entry(&mut encoded, relative.as_path(), folder, name, &metadata)?;
+    let skip: usize = 8 + path_bytes.len();
+    let facts: Vec<u8> = encoded[skip..].to_vec();
+    let identity: ObjectId = match identity_at(folder, name.as_os_str()) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the entry {} cannot be identified ({error})",
+                relative.display()
+            ));
+        }
+    };
+    return Ok(Some(TreeEntry {
+        facts,
+        is_dir: metadata.is_dir(),
+        identity,
+    }));
 }
 
 /// Whether two object identities name the same cloned object (device ignored).

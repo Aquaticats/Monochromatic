@@ -325,6 +325,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     // the design's order: the marker first, then the capture. A kill between
     // them leaves a capture whose nonce the next add clears.
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture(input.home, input.slot);
+    crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_kept_path::remove_kept_path(input.home, input.slot);
     return Ok(Filled {
         trash: Some(PendingTrash {
             destination: input.clone_root.to_path_buf(),

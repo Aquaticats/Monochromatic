@@ -5996,24 +5996,28 @@ and every step reads the state a kill at the step before it leaves:
   `<slot>.settle` under the records folder with the add's nonce,
   `next` (`retry` or `fallback`),
   the refused attempt,
-  the refusal's words on one line,
-  and `tree=<64 hex>`,
-  a SHA-256 digest of the mounted clone's tree when its mount stands:
+  and the refusal's words on one line.
+  An older whole-tree digest record whose clone's mount stands also writes `tree=<64 hex>`,
+  a SHA-256 digest of the mounted clone's tree:
   every worktree path's kind,
   file size,
   times,
   execute bit and link target,
   comparing the copied index by staged data so a refresh of cached statistics leaves its proof unchanged,
   with directory times left out so a file added and then removed restores the digest.
+  The origin-snapshot proof needs no tree line:
+  its `<slot>.fill-tree` record names the origin snapshot,
+  and its comparison with a fresh clone of that snapshot proves the tree,
+  so a new proof's settle marker omits `tree=`.
   The settle enters `zfsProofRetrySettle` or `zfsProofFallback` before it checks for a holder
-  and before it digests the mounted tree,
+  and before it reads an older record's mounted tree digest,
   so a long digest is named by the standing notice and not left between two steps.
   When the clone is mounted and answers the record's GUID,
   the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
   a task of this account in another mount namespace holding a mount of the exact clone dataset
   that does not follow the host's unmount (a mount with neither `shared:` nor `master:`)
   answers that the clone is held before the add writes an unmount intent or asks the handler,
-  and the digest just recorded is used for the fill without a second walk.
+  and an older record's digest just recorded is used for the fill without a second walk.
   A process of another account is skipped by that read,
   and its holder still reaches the handler's root scan and refusal.
   The attempt then makes the wrapper's staging folder and takes its claim before it writes the unmount intent,
@@ -6240,10 +6244,15 @@ At mount it writes the origin snapshot proof at `<slot>.fill-tree` and walks no 
 After the leave-outs it writes `<slot>.left-out-changes` with the trash name and the manifest's SHA-256.
 After the restore it writes `<slot>.restore-changes` with the paths the restore removed and the paths it wrote,
 each with the stat data the private index recorded for it.
-Before retrying an unfinished fill or rolling back a mounted clone it syncs the clone's file system and then the pool,
+Before retrying an unfinished fill or rolling back a clone,
+mounted or unmounted,
+it syncs the clone's file system and then the pool,
 and reads the space written since the origin snapshot.
 Zero written space proves nobody wrote,
 so the clone may go.
+When the clone is not mounted and the space is not zero,
+the handler mounts it at its slot and runs the proof below there;
+a mount the handler cannot make keeps the tree and says how to go on.
 Any other result makes a second clone of the same origin snapshot,
 has the root handler mount it at a private slot under the worktrees folder,
 and compares the two trees.
@@ -6258,11 +6267,20 @@ belongs to another add or has an older format explains nothing,
 so the tree is kept.
 An older add whose whole-tree digest record names its own nonce is still checked against that digest as before.
 The fresh clone is removed after the comparison and after any failure;
-the private slot folder and its `.git` pointer stay so the handler keeps the slot identity it recorded,
-and a recovery killed before that removal leaves `<slot>.compare-clone` for the next recovery of the same slot to remove the clone first.
-A failed sync,
-a failed space read,
-a failed fresh clone,
+after a handler-served unmount ends the slot's identity record the recovery removes the private slot folder by its held identity,
+only when it holds nothing but the pointer written for it,
+and keeps the folder when the unmount was not served;
+a recovery killed before that removal leaves `<slot>.compare-clone` for the next recovery of the same slot to remove the clone first.
+A comparison that refuses records the one path and its facts in `<slot>.kept-tree`.
+That record never removes anything:
+when the recorded path still holds the recorded facts the next recovery keeps the tree without a sync,
+a clone or a walk,
+and when the path changed or is gone the full proof decides again.
+Every command that meets a kept add leaves it in its phase and so meets it again.
+A failed sync or a failed space read goes on to the comparison with the fresh copy,
+because the shortcut only saves work and the comparison is the proof.
+A failed fresh clone,
+a comparison that cannot be made,
 a changed clone and an unexplained difference keep the tree,
 clone,
 snapshot and records.

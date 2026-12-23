@@ -11,6 +11,7 @@
 //! const pending = readCompareClone(home, slot, record); // null: none
 //! ```
 
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
@@ -52,6 +53,8 @@ pub(crate) struct CompareClone {
     pub(crate) clone: String,
     /// The origin snapshot both clones share.
     pub(crate) snapshot: String,
+    /// The held identity of the private slot folder.
+    pub(crate) folder: ObjectId,
 }
 
 /// Read this add's compare-clone record,
@@ -95,6 +98,7 @@ pub(crate) fn read_compare_clone(
     let mut temp_slot: Option<String> = None;
     let mut clone: Option<String> = None;
     let mut snapshot: Option<String> = None;
+    let mut folder: Option<String> = None;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else {
             return Err(format!(
@@ -108,6 +112,7 @@ pub(crate) fn read_compare_clone(
             "tempSlot" => temp_slot = Some(String::from(value)),
             "clone" => clone = Some(String::from(value)),
             "snapshot" => snapshot = Some(String::from(value)),
+            "folder" => folder = Some(String::from(value)),
             _other => {
                 return Err(format!(
                     "the compare-clone record {} names an unknown field `{key}`",
@@ -117,7 +122,7 @@ pub(crate) fn read_compare_clone(
         }
     }
     let (Some(found_slot), Some(found_nonce), Some(found_temp_slot), Some(found_clone),
-        Some(found_snapshot)) = (record_slot, record_nonce, temp_slot, clone, snapshot)
+        Some(found_snapshot), Some(found_folder)) = (record_slot, record_nonce, temp_slot, clone, snapshot, folder)
     else {
         return Err(format!(
             "the compare-clone record {} is incomplete",
@@ -149,10 +154,17 @@ pub(crate) fn read_compare_clone(
             path.display()
         ));
     }
+    let Some(parsed_folder) = ObjectId::decode(found_folder.as_str()) else {
+        return Err(format!(
+            "the compare-clone record {} names a folder identity that cannot be read",
+            path.display()
+        ));
+    };
     return Ok(Some(CompareClone {
         temp_slot: found_temp_slot,
         clone: found_clone,
         snapshot: found_snapshot,
+        folder: parsed_folder,
     }));
 }
 

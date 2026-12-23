@@ -8,6 +8,7 @@ use super::{
     read_compare_clone,
     recovery_slot,
 };
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
@@ -46,8 +47,10 @@ fn a_compare_clone_record_names_only_this_adds_own_second_clone() {
             .expect("no record reads nothing"),
         None
     );
+    let folder: ObjectId = ObjectId { device: 1, inode: 2, birth: Some((3, 4)) };
     let good: String = format!(
-        "slot=topic\ntempSlot={temp_slot}\nclone=tank/clones/{temp_slot}\nsnapshot={SNAPSHOT}\nnonce={}\n",
+        "slot=topic\ntempSlot={temp_slot}\nclone=tank/clones/{temp_slot}\nsnapshot={SNAPSHOT}\nfolder={}\nnonce={}\n",
+        folder.encode(),
         ours.as_str()
     );
     written(home.as_path(), "topic", good.as_str());
@@ -57,6 +60,7 @@ fn a_compare_clone_record_names_only_this_adds_own_second_clone() {
     assert_eq!(found.temp_slot, temp_slot);
     assert_eq!(found.clone, format!("tank/clones/{temp_slot}"));
     assert_eq!(found.snapshot, SNAPSHOT);
+    assert_eq!(found.folder, folder);
     assert!(
         read_compare_clone(home.as_path(), "topic", &theirs, CLONE, SNAPSHOT)
             .expect_err("another add's nonce is refused")
@@ -101,6 +105,13 @@ fn a_compare_clone_record_names_only_this_adds_own_second_clone() {
         read_compare_clone(home.as_path(), "topic", &ours, CLONE, SNAPSHOT)
             .expect_err("a damaged record is refused")
             .contains("without `=`")
+    );
+    let wrong_folder: String = good.replace(folder.encode().as_str(), "not-an-identity");
+    written(home.as_path(), "topic", wrong_folder.as_str());
+    assert!(
+        read_compare_clone(home.as_path(), "topic", &ours, CLONE, SNAPSHOT)
+            .expect_err("a damaged folder identity is refused")
+            .contains("cannot be read")
     );
     written(home.as_path(), "topic", "slot=topic\n");
     assert!(

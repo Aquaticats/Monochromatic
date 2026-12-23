@@ -10,6 +10,7 @@
 //! const differs = compareCloneWithFreshCopy(cloneRoot, freshRoot, home, slot, nonce);
 //! ```
 
+use super::add_proof_kept_path::KeptPathFact;
 use super::add_proof_origin_records::{
     LeftOutChanges,
     read_left_out_changes,
@@ -50,12 +51,26 @@ use std::path::{
 /// # Errors
 /// A record or a tree cannot be read,
 /// or an unexplained difference exists.
+#[cfg(test)]
 pub(crate) fn compare_a_clone_with_a_fresh_copy(
     clone_root: &Path,
     fresh_root: &Path,
     home: &Path,
     slot: &str,
     nonce: &RequestNonce,
+) -> Result<(), String> {
+    let mut kept: Option<KeptPathFact> = None;
+    return compare_and_keep_path(clone_root, fresh_root, home, slot, nonce, &mut kept);
+}
+
+/// Compare the two trees and answer the path that kept the tree when one path did.
+pub(super) fn compare_and_keep_path(
+    clone_root: &Path,
+    fresh_root: &Path,
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    kept: &mut Option<KeptPathFact>,
 ) -> Result<(), String> {
     let left_out: Option<LeftOutChanges> = read_left_out_changes(home, slot, nonce)?;
     let restore: Option<RestoreChanges> = read_restore_changes(home, slot, nonce)?;
@@ -80,9 +95,11 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
             let trash_root_bytes: Vec<u8> = trash_root.as_os_str().as_bytes().to_vec();
             let manifest_path: Vec<u8> = trash_root.join(MANIFEST_FILE_NAME).as_os_str().as_bytes().to_vec();
             if !current.contains_key(trash_root_bytes.as_slice()) {
+                *kept = Some(KeptPathFact { path: trash_root_bytes.clone(), facts: None });
                 return Err(format!("the trash directory {} is missing", trash_root.display()));
             }
             if !current.contains_key(manifest_path.as_slice()) {
+                *kept = Some(KeptPathFact { path: manifest_path.clone(), facts: None });
                 return Err(format!("the trash manifest {} is missing", trash_root.join(MANIFEST_FILE_NAME).display()));
             }
             current_handled.insert(trash_root_bytes.clone());
@@ -115,6 +132,7 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
                 let entry_name: String = crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index);
                 let trash_entry: Vec<u8> = trash_root.join(entry_name.as_str()).as_os_str().as_bytes().to_vec();
                 if !current.contains_key(trash_entry.as_slice()) {
+                    *kept = Some(KeptPathFact { path: trash_entry.clone(), facts: None });
                     return Err(format!(
                         "the trash entry {} is missing",
                         trash_root.join(entry_name.as_str()).display()
@@ -139,6 +157,7 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
                     match current.get(target.as_slice()) {
                         Some(found) => {
                             if found.facts != entry.facts {
+                                *kept = Some(KeptPathFact { path: target.clone(), facts: Some(found.facts.clone()) });
                                 return Err(format!(
                                     "{} differs from the fresh copy under trash entry {}",
                                     String::from_utf8_lossy(path.as_slice()),
@@ -149,6 +168,7 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
                         }
                         None if may_be_missing => {}
                         None => {
+                            *kept = Some(KeptPathFact { path: target.clone(), facts: None });
                             return Err(format!(
                                 "{} is missing under trash entry {}",
                                 String::from_utf8_lossy(path.as_slice()),
@@ -161,7 +181,8 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
     }
     if let Some(changes) = restore.as_ref() {
         for path in &changes.absent {
-            if current.contains_key(path.as_slice()) {
+            if let Some(found) = current.get(path.as_slice()) {
+                *kept = Some(KeptPathFact { path: path.clone(), facts: Some(found.facts.clone()) });
                 return Err(format!(
                     "{} is present although the restore record says it was removed",
                     String::from_utf8_lossy(path.as_slice())
@@ -177,6 +198,7 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
         }
         for restored in &changes.present {
             if !current.contains_key(restored.path.as_slice()) {
+                *kept = Some(KeptPathFact { path: restored.path.clone(), facts: None });
                 return Err(format!(
                     "{} is missing although the restore record says the restore wrote it",
                     String::from_utf8_lossy(restored.path.as_slice())
@@ -197,6 +219,14 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
                 && now.gid == restored.stored.gid
                 && now.size == restored.stored.size;
             if !same {
+                let mut changed_facts: Option<Vec<u8>> = None;
+                if let Some(entry) = current.get(restored.path.as_slice()) {
+                    changed_facts = Some(entry.facts.clone());
+                }
+                *kept = Some(KeptPathFact {
+                    path: restored.path.clone(),
+                    facts: changed_facts,
+                });
                 return Err(format!(
                     "{} changed since the restore wrote it",
                     String::from_utf8_lossy(restored.path.as_slice())
@@ -211,12 +241,14 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
             continue;
         }
         let Some(found) = current.get(path.as_slice()) else {
+            *kept = Some(KeptPathFact { path: path.clone(), facts: None });
             return Err(format!(
                 "{} is missing from the clone",
                 String::from_utf8_lossy(path.as_slice())
             ));
         };
         if found.facts != entry.facts {
+            *kept = Some(KeptPathFact { path: path.clone(), facts: Some(found.facts.clone()) });
             return Err(format!(
                 "{} differs from the fresh copy",
                 String::from_utf8_lossy(path.as_slice())
@@ -224,8 +256,9 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
         }
         current_handled.insert(path.clone());
     }
-    for path in current.keys() {
+    for (path, entry) in current.iter() {
         if !current_handled.contains(path.as_slice()) {
+            *kept = Some(KeptPathFact { path: path.clone(), facts: Some(entry.facts.clone()) });
             return Err(format!(
                 "{} is not in the fresh copy and no record explains it",
                 String::from_utf8_lossy(path.as_slice())

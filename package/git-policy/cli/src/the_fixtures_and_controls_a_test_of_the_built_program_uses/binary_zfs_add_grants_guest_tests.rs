@@ -344,12 +344,18 @@ impl Drop for Withheld<'_> {
                 .collect::<Vec<&str>>()
                 .as_slice(),
         );
-        assert!(
-            said.status.success(),
-            "`{}` cannot be granted back: {}",
-            self.grant.permission,
-            String::from_utf8_lossy(said.stderr.as_slice())
-        );
+        if !said.status.success() {
+            let message: String = format!(
+                "`{}` cannot be granted back: {}",
+                self.grant.permission,
+                String::from_utf8_lossy(said.stderr.as_slice())
+            );
+            if std::thread::panicking() {
+                eprintln!("{message}");
+            } else {
+                panic!("{message}");
+            }
+        }
     }
 }
 
