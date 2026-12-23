@@ -13,6 +13,20 @@ use crate::decision::{
     Decision,
     DecisionKind,
 };
+/// Import the preload outcome type returned by `Library::preload`.
+/// What:
+///     `PreloadOutcome` tells whether all working-generation records are held,
+///     the budget is full,
+///     a read-size slice left more to read,
+///     or the working generation is locked.
+/// Why:
+///     Callers of the library-level preload use the same outcome type as the single-generation cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreloadOutcome } from './cache_store.ts';
+/// ```
+use crate::cache_store::PreloadOutcome;
 /// Import the standard I/O result type.
 use std::io;
 
@@ -107,8 +121,22 @@ impl Library {
         return (calls, bytes, seeks);
     }
 
-    /// Preload the active working generation's `Stat` records into memory when they fit.
-    pub fn preload(&mut self) -> io::Result<bool> {
+    /// What:
+    ///     `pub fn preload(&mut self) -> io::Result<PreloadOutcome>` preloads the active working generation's
+    ///     `Stat` records in a slice bounded by the library's configured read size,
+    ///     filling as much of its cache budget as fits and never evicting chunks already in memory.
+    /// Why:
+    ///     The app calls it at idle after the first screen;
+    ///     a second call after a save or merge reads only the missing chunks,
+    ///     and the outcome tells whether all records are held, the budget is full, or more slices remain.
+    ///     Only the working generation is filled; the older retained generation's records stay on disk
+    ///     and fall-through lookups read them through its own bounded chunk cache.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// preload(): PreloadOutcome { return this.cacheMut().preload(); }
+    /// ```
+    pub fn preload(&mut self) -> io::Result<PreloadOutcome> {
         return self.cache_mut().preload();
     }
 

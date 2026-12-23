@@ -16,6 +16,21 @@ use crate::cache_record::{
     Kind,
     StoredDecision,
 };
+/// Import the preload outcome type returned to callers.
+/// What:
+///     `PreloadOutcome` tells whether all records are held,
+///     the cache budget is full,
+///     a read-size slice left more to read,
+///     or the cache is locked.
+/// Why:
+///     `Cache::preload` forwards the outcome from its measurement store
+///     and reports `Locked` when that store is not open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreloadOutcome } from './cache_store.ts';
+/// ```
+use crate::cache_store::PreloadOutcome;
 
 /// Import the set type used for hinted indices.
 use std::collections::HashSet;
@@ -303,23 +318,140 @@ impl Cache {
         return Ok((out, whole_page));
     }
 
-    /// Preload all `Stat` chunks into memory when they fit within `cap` (shrinking `ids` cache to fit).
-    pub fn preload(&mut self) -> io::Result<bool> {
-        let total_budget = self.split.ids_cache + self.split.measure_cache + self.split.sort_floor;
-        let min_ids_cache = self.split.ids_cache.min(64 << 10);
-        let max_measure_budget = total_budget.saturating_sub(min_ids_cache);
+    /// What:
+    ///     `pub fn preload(&mut self) -> io::Result<PreloadOutcome>` fills the measurement store's chunk cache
+    ///     with as many size+time (`Stat`) chunks as the generation's share allows,
+    ///     passes the generation's configured read size as the per-call bound,
+    ///     and reports whether every record is held, the budget is full, a slice left more, or the cache is locked.
+    /// Why:
+    ///     When the records fit they are read once and later lookups read no file;
+    ///     a larger cache still holds as much as fits instead of reading nothing,
+    ///     and callers can call again at idle after a save or merge for only the missing chunks.
+    ///     The budget stays inside `cache_budget::split` by moving the unused part of the `ids` share
+    ///     and the sort floor to the measurement chunk cache without touching the gain table or raising the cap.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// preload(): PreloadOutcome {
+    ///   const total = this.split.idsCache + this.split.measureCache + this.split.sortFloor;
+    ///   const minIds = Math.min(this.split.idsCache, 64 * 1024);
+    ///   const maxMeasure = total - minIds;
+    ///   if (!this.measure) return "locked";
+    ///   const need = this.measure.loadedBytes([ARRAY_STAT]);
+    ///   const measureBudget = need <= maxMeasure ? Math.max(need, this.split.measureCache, this.measure.heldBytes()) : total - Math.max(minIds, idsHeld);
+    ///   const idsBudget = total - measureBudget;
+    ///   this.ids?.setCacheBytes(idsBudget);
+    ///   this.measure.setCacheBytes(measureBudget);
+    ///   return this.measure.preload([ARRAY_STAT], this.readSize);
+    /// }
+    /// ```
+    pub fn preload(&mut self) -> io::Result<PreloadOutcome> {
+        // What:     Sum the chunk-cache shares and the sort floor available to the two record stores.
+        // Why:      A cache held whole never sorts, so this stays inside `cache_budget::split` without raising the cap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const totalBudget = this.split.idsCache + this.split.measureCache + this.split.sortFloor;
+        // ```
+        let total_budget: usize = self.split.ids_cache + self.split.measure_cache + self.split.sort_floor;
+        // What:     Keep at least a small `ids` cache share, capped by its own split share.
+        // Why:      Name lookups need some room while the size+time records use the rest of their combined budget.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const minIdsCache = Math.min(this.split.idsCache, 64 * 1024);
+        // ```
+        let min_ids_cache: usize = self.split.ids_cache.min(64 << 10);
+        // What:     Compute the largest measurement-store budget that leaves the minimum ids share.
+        // Why:      The all-fits check compares the records' total cost against this bound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const maxMeasureBudget = totalBudget - minIdsCache;
+        // ```
+        let max_measure_budget: usize = total_budget.saturating_sub(min_ids_cache);
+        // What:     Read how many bytes the `ids` store currently holds in memory.
+        // Why:      When the records do not all fit, the measurement store may not shrink `ids` below what it holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const idsHeld = this.ids?.heldBytes() ?? 0;
+        // ```
+        let ids_held: usize = self.ids.as_ref().map_or(0, |store| return store.held_bytes());
+        // What:     Borrow the opened measurement store or report that the cache is locked.
+        // Why:      A locked generation has no store to preload and callers must not loop on it as `MoreLeft`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.measure) return "locked";
+        // ```
         let Some(measure) = self.measure.as_mut() else {
-            return Ok(false);
+            return Ok(PreloadOutcome::Locked);
         };
-        let need = measure.loaded_bytes(&[ARRAY_STAT]);
-        if need > max_measure_budget {
-            return Ok(false);
-        }
+        // What:     Measure how many bytes every size+time chunk would take in the cache.
+        // Why:      This decides whether the whole set can be held or only part of it fits.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const need = this.measure.loadedBytes([ARRAY_STAT]);
+        // ```
+        let need: usize = measure.loaded_bytes(&[ARRAY_STAT]);
+        // What:     Read how many bytes the measurement store currently holds.
+        // Why:      Resizing must not evict chunks already held, such as those of an open page.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const measureHeld = this.measure.heldBytes();
+        // ```
+        let measure_held: usize = measure.held_bytes();
+        // What:     Choose the measurement budget for the all-fits and partial-fit cases.
+        // Why:      All records fit when their cost stays under the max;
+        //           otherwise the measurement store takes the rest while `ids` keeps its held bytes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const measureBudget = need <= maxMeasureBudget ? Math.max(need, this.split.measureCache, measureHeld) : totalBudget - Math.max(minIdsCache, idsHeld);
+        // ```
+        let measure_budget: usize = if need <= max_measure_budget {
+            need.max(self.split.measure_cache).max(measure_held)
+        } else {
+            let ids_floor: usize = min_ids_cache.max(ids_held);
+            total_budget.saturating_sub(ids_floor)
+        };
+        // What:     Give the `ids` store whatever remains of the combined chunk budget.
+        // Why:      Both stores' budgets plus the sort floor stay equal to the split total and never exceed it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const idsBudget = totalBudget - measureBudget;
+        // ```
+        let ids_budget: usize = total_budget.saturating_sub(measure_budget);
+        // What:     Apply the computed budget to `ids` when it exists.
+        // Why:      The ids cache either shrinks toward its minimum or keeps at least the bytes it holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.ids?.setCacheBytes(idsBudget);
+        // ```
         if let Some(ids_store) = self.ids.as_mut() {
-            ids_store.set_cache_bytes(total_budget - need);
+            ids_store.set_cache_bytes(ids_budget);
         }
-        measure.set_cache_bytes(need.max(self.split.measure_cache));
-        return measure.preload(&[ARRAY_STAT]);
+        // What:     Apply the measurement store's share before preloading chunks.
+        // Why:      The store's budget check uses this limit and never evicts existing chunks during preload.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.measure.setCacheBytes(measureBudget);
+        // ```
+        measure.set_cache_bytes(measure_budget);
+        // What:     Preload the size+time chunks in a slice bounded by the generation's configured read size.
+        // Why:      Returning the store outcome lets the caller distinguish done, budget full, and more left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.measure.preload([ARRAY_STAT], this.readSize);
+        // ```
+        return measure.preload(&[ARRAY_STAT], self.read_size);
     }
 
 }
