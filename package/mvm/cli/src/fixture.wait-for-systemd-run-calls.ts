@@ -1,10 +1,11 @@
 /**
- Waits for the detached stand-in `systemd-run` to record its start, under a
- long last-resort bound rather than a short clock the test asserts against.
+ Waits for a stand-in to record the awaited call, under a long last-resort
+ bound rather than a short clock the test asserts against.
 
- The stand-in is `fixture.fake-systemd-run.ts` for sandbox cases and the
- executable `windows-dev-tools-bake` writes for its own cases; both record
- their calls after the delay a detached start can outlive the caller by.
+ The detached stand-in `systemd-run` is `fixture.fake-systemd-run.ts` for
+ sandbox cases and the executable `windows-dev-tools-bake` writes for its own
+ cases; both record their calls after the delay a detached start can outlive
+ the caller by. The Beam stand-in records its own calls the same way.
 
  @module
  */
@@ -70,10 +71,92 @@ async function sandboxCallReader(sandbox: Sandbox,): Promise<ReadSystemdRunCalls
 //region Waiting
 
 /**
+ Polls recorded stand-in calls until the predicate holds or the last-resort
+ bound passes.
+
+ @param check - predicate over recorded calls so far
+
+ @param onTimeout - error to throw when the bound passes without the predicate holding
+
+ @param readCalls - reader for the stand-in's recorded calls
+
+ @returns recorded calls once the predicate holds
+
+ @throws Error from `onTimeout` when the awaited record does not arrive before the bound
+ */
+async function waitForCallsUnderBound<Call,>({
+  check,
+  onTimeout,
+  readCalls,
+}: {
+  readonly check: (calls: readonly Call[]) => boolean;
+  readonly onTimeout: () => Error;
+  readonly readCalls: () => Promise<readonly Call[]>;
+},): Promise<readonly Call[]> {
+  /**
+   When this wait gives up unless the awaited record was read first.
+   */
+  const deadline = Date.now() + WAIT_LAST_RESORT_MS;
+  while (Date.now() < deadline) {
+    /**
+     Recorded stand-in calls so far.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one short poll until the stand-in records the awaited call
+    const calls = await readCalls();
+    if (check(calls,))
+      return calls;
+    // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
+    await wait(POLL_INTERVAL_MS,);
+  }
+  throw onTimeout();
+}
+
+/**
+ Waits until a stand-in records calls matching a predicate, and returns every
+ recorded call.
+
+ @param check - predicate over recorded calls so far
+
+ @param missing - name of the record the wait is missing
+
+ @param readCalls - reader for the stand-in's recorded calls
+
+ @returns recorded calls once the predicate holds
+
+ @throws Error when the awaited record does not arrive before the last-resort bound
+
+ @example
+ ```ts
+ await waitForStandInCalls({
+   check: (calls) => calls.some(isCreatedCall),
+   missing: 'vm new call',
+   readCalls: () => beamCalls({ state }),
+ });
+ ```
+ */
+export function waitForStandInCalls<Call,>({
+  check,
+  missing,
+  readCalls,
+}: {
+  readonly check: (calls: readonly Call[]) => boolean;
+  readonly missing: string;
+  readonly readCalls: () => Promise<readonly Call[]>;
+},): Promise<readonly Call[]> {
+  return waitForCallsUnderBound({
+    check,
+    onTimeout(): Error {
+      return new Error(`the stand-in recorded no ${missing} within ${String(WAIT_LAST_RESORT_MS,)} ms`,);
+    },
+    readCalls,
+  },);
+}
+
+/**
  Waits until the detached stand-in `systemd-run` records a start naming a unit,
  and returns its arguments.
 
- @param options - sandbox whose stand-in recorded calls and unit name to find
+ @param options - sandbox or call reader whose recorded calls are searched and unit name to find
 
  @returns arguments recorded for that unit
 
@@ -81,6 +164,9 @@ async function sandboxCallReader(sandbox: Sandbox,): Promise<ReadSystemdRunCalls
  */
 export function waitForSystemdRunCalls(
   options: {
+    readonly readCalls: ReadSystemdRunCalls;
+    readonly unitName: string;
+  } | {
     readonly sandbox: Sandbox;
     readonly unitName: string;
   },
@@ -144,35 +230,42 @@ export async function waitForSystemdRunCalls({
     : await sandboxCallReader(sandbox,));
   if (read === undefined)
     throw new Error('the wait for the stand-in systemd-run needs a sandbox or a call reader',);
-  /**
-   When this wait gives up unless the awaited start was recorded first.
-   */
-  const deadline = Date.now() + WAIT_LAST_RESORT_MS;
-  while (Date.now() < deadline) {
+  if (unitName !== undefined) {
     /**
-     Recorded fake `systemd-run` calls so far.
+     Recorded fake `systemd-run` calls once one names the unit.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one short poll until the detached fake records its start
-    const calls = await read();
-    if (unitName !== undefined) {
-      /**
-       Call naming the unit, when recorded.
-       */
-      const found = calls.find(function isUnitCall(call,) {
-        return call.args
-          .includes(`--unit=${unitName}`,);
-      },);
-      if (found !== undefined)
-        return found.args;
-    }
-    else if (calls.length >= atLeast)
-      return calls;
-    // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-    await wait(POLL_INTERVAL_MS,);
+    const unitCalls = await waitForCallsUnderBound({
+      check: function hasUnitCall(calls,) {
+        return calls.some(function isUnitCall(call,) {
+          return call.args
+            .includes(`--unit=${unitName}`,);
+        },);
+      },
+      onTimeout(): Error {
+        return new Error(`the detached stand-in systemd-run wrote no start naming ${unitName} within ${String(WAIT_LAST_RESORT_MS,)} ms`,);
+      },
+      readCalls: read,
+    },);
+    /**
+     Call naming the unit, now that the wait found one.
+     */
+    const found = unitCalls.find(function isUnitCall(call,) {
+      return call.args
+        .includes(`--unit=${unitName}`,);
+    },);
+    if (found === undefined)
+      throw new Error(`the detached stand-in systemd-run recorded a call for no unit while waiting for ${unitName}`,);
+    return found.args;
   }
-  if (unitName !== undefined)
-    throw new Error(`the detached stand-in systemd-run wrote no start naming ${unitName} within ${String(WAIT_LAST_RESORT_MS,)} ms`,);
-  throw new Error(`the detached stand-in systemd-run wrote fewer than ${String(atLeast,)} starts within ${String(WAIT_LAST_RESORT_MS,)} ms`,);
+  return await waitForCallsUnderBound({
+    check: function hasEnoughStarts(calls,) {
+      return calls.length >= atLeast;
+    },
+    onTimeout(): Error {
+      return new Error(`the detached stand-in systemd-run wrote fewer than ${String(atLeast,)} starts within ${String(WAIT_LAST_RESORT_MS,)} ms`,);
+    },
+    readCalls: read,
+  },);
 }
 
 //endregion Waiting
