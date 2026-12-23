@@ -405,6 +405,21 @@ await describe({
       },
     },),
     it({
+      name: 'refuses an empty time on Google Cloud before contacting gcloud',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         What this create printed.
+         */
+        const result = await runMvm({
+          args: ['create', 'dev', '--delete-after= ',],
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('--delete-after needs a duration',);
+      },
+    },),
+    it({
       name: 'another backend refuses the option before contacting its provider',
       fn: async () => {
         await using sandbox = await createSandbox({},);
