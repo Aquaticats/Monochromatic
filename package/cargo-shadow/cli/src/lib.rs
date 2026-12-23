@@ -664,9 +664,9 @@ pub mod lean_keyed_folder;
 /// The trees of a host build base.
 pub mod lean_build_trees;
 
-/// Mechanism C:
-/// the collection of verified-idle trees.
-pub mod lean_idle_trees;
+/// The first step of lean run:
+/// whole host build folders removed by their last build and by free room.
+pub mod lean_build_folders;
 
 /// Mechanism E:
 /// the size cap of a profile directory.
@@ -718,8 +718,8 @@ pub mod lean_run_steps;
 /// The lean-folder run.
 pub mod lean_run;
 
-/// The idle-trees mechanism of a run and what its pass reports.
-pub mod lean_run_trees;
+/// The whole-folder step's report.
+pub mod lean_run_folders;
 
 /// Mechanism F:
 /// the continuous systemd user service and its installer.

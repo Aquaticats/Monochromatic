@@ -2,10 +2,15 @@
 //! The scan of `/proc` that finds every process using something under a path:
 //! as its working directory,
 //! its program,
-//! an open file or a mapped file.
+//! an open file,
+//! a mapped file,
+//! or a path its command line names.
 //! Why:
 //! The second proof of "not in use" beside the build lock:
 //! a removal's log line records how many processes were scanned and that none used the entry.
+//! The owner decided on 2026-12-23 that no list of program names or classes decides anything:
+//! only readable evidence that a process uses the thing keeps it,
+//! and a process that hides what it runs is evidence of nothing and keeps nothing.
 //! A process in another mount namespace (a container) sees the same files under other names,
 //! so for those the scan compares device and inode of what they hold with the identities it was given,
 //! and it compares the paths that namespace spells the way the root is spelled here,
@@ -26,10 +31,15 @@
 
 /// Files,
 /// directories and links,
-/// and the device and inode of an open entry.
+/// the device and inode of an open entry,
+/// and the argument bytes of a command line.
 use std::{
+    ffi::OsStr,
     fs,
-    os::unix::fs::MetadataExt,
+    os::unix::{
+        ffi::OsStrExt,
+        fs::MetadataExt,
+    },
     path::{
         Path,
         PathBuf,
@@ -64,6 +74,7 @@ pub struct ProcessUse {
     /// `exe`,
     /// `fd`,
     /// `map`,
+    /// `cmdline`,
     /// `identity` or `uninspectable`.
     pub how: &'static str,
     /// The path as the process shows it (for `identity`,
@@ -297,6 +308,89 @@ fn scan_foreign(
             }
         }
     }
+    note_command_line(report, pid, entry, roots);
+}
+
+/// What:
+/// `fn argument_path_under(argument: &[u8], root: &Path) -> Option<PathBuf>` is the path an argument names below `root`,
+/// when it names one.
+/// Why:
+/// A readable command line that names a path inside a folder is evidence of use,
+/// and matching only at a path boundary avoids reading `/base/tree-other` as a path in `/base/tree`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const argumentPathUnder = (arg: Buffer, root: string): string | undefined => { ... }
+/// ```
+fn argument_path_under(
+    argument: &[u8],
+    root: &Path,
+) -> Option<PathBuf> {
+    let root_bytes: &[u8] = root.as_os_str().as_bytes();
+    if root_bytes.is_empty() {
+        return None;
+    }
+    let mut start: usize = 0;
+    while start + root_bytes.len() <= argument.len() {
+        if &argument[start..start + root_bytes.len()] != root_bytes {
+            start += 1;
+            continue;
+        }
+        let after: usize = start + root_bytes.len();
+        let boundary_after: bool = after == argument.len() || argument[after] == b'/';
+        let boundary_before: bool = start == 0
+            || matches!(
+                argument[start - 1],
+                b' ' | b'\t' | b'=' | b':' | b'\'' | b'"' | b'(' | b','
+            );
+        if boundary_after && boundary_before {
+            let mut end: usize = after;
+            while end < argument.len()
+                && !matches!(argument[end], b' ' | b'\t' | b'\'' | b'"' | b'(' | b')' | b',')
+            {
+                end += 1;
+            }
+            return Some(PathBuf::from(OsStr::from_bytes(&argument[start..end])));
+        }
+        start += 1;
+    }
+    return None;
+}
+
+/// What:
+/// `fn note_command_line(report, pid, entry, roots)` records one readable command line argument that names a path under a root.
+/// Why:
+/// The owner's rule of 2026-12-23 names a command line that names a path in the folder as evidence that keeps it;
+/// an unreadable command line is evidence of nothing and keeps nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteCommandLine(report: ScanReport, pid: number, entry: string, roots: string[]): void { let bytes; try { bytes = readFileSync(join(entry, 'cmdline')); } catch { return; } for (const arg of bytes.toString().split('\0')) for (const root of roots) { const found = argumentPathUnder(Buffer.from(arg), root); if (found) { report.uses.push({ pid, how: 'cmdline', path: found }); return; } } }
+/// ```
+fn note_command_line(
+    report: &mut ScanReport,
+    pid: i32,
+    entry: &Path,
+    roots: &[PathBuf],
+) {
+    let Ok(arguments) = fs::read(entry.join("cmdline")) else {
+        return;
+    };
+    for argument in arguments.split(|byte| return *byte == 0) {
+        if argument.is_empty() {
+            continue;
+        }
+        for root in roots {
+            if let Some(found) = argument_path_under(argument, root) {
+                report.uses.push(ProcessUse {
+                    pid,
+                    how: "cmdline",
+                    path: found,
+                });
+                return;
+            }
+        }
+    }
 }
 
 /// What:
@@ -392,18 +486,13 @@ pub fn other_uids_can_reach(root: &Path) -> bool {
 }
 
 /// What:
-/// `fn note_without_entries(report: &mut ScanReport, proc_root: &Path, pid: i32, roots: &[&Path])` classifies a process
-/// whose working directory could not be read,
-/// instead of counting every one of them as a possible holder.
+/// `fn note_without_entries(report: &mut ScanReport, proc_root: &Path, pid: i32, roots: &[&Path])` counts a process
+/// whose working directory could not be read without treating it as a holder.
 /// Why:
-/// A kernel thread and an ended process hold no file,
-/// so they are not uncertainty at all;
-/// what is left is named,
-/// and of that part the processes of another user are counted once more when the path lets that user in.
-/// None of them blocks a removal:
-/// the kernel shows a plain user neither their descriptors nor their mappings,
-/// and refusing every removal because another user's daemon exists would stop the sweep where the build base is
-/// world-searchable (measured 2026-11-08 in `doc/handover/cargo-shadow-lean-build-folders.md`).
+/// A kernel thread and an ended process hold no file;
+/// what is left is counted for the proof line,
+/// and the owner decided on 2026-12-23 that a process that hides what it runs is evidence of nothing and keeps nothing.
+/// No program name or class is consulted in either direction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -551,6 +640,7 @@ pub fn scan_processes(
                 }
             }
         }
+        note_command_line(&mut report, pid, &path, &compared);
     }
     return Some(report);
 }

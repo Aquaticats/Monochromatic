@@ -26,8 +26,7 @@ use std::time::Duration;
 /// by the name `--only` takes.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Mechanism {
-    /// C:
-    /// idle trees of the host build base.
+    /// Whole host build folders removed by their last build and free room.
     Trees,
     /// B and E:
     /// the older-compiler sweep and the size caps of profile directories.
@@ -53,19 +52,17 @@ pub struct RunOptions {
     /// The directory the run starts from,
     /// inside a checkout.
     pub start: PathBuf,
-    /// Trees a person asked the reason for,
-    /// which the trees pass answers one line each.
-    pub why_trees: Vec<PathBuf>,
-}
+
 
 /// The mechanisms in the order a run takes them:
-/// the short mechanisms first,
-/// Podman first of them,
-/// and the two long passes last.
+/// the whole-folder step first,
+/// then the other short mechanisms,
+/// and the units pass last.
 /// Why:
 /// one deadline covers the whole run (issue 7254),
-/// and Podman is the mechanism that frees the drive space the other steps need,
-/// so it must not wait behind a long pass or behind the pin read the toolchain and tree passes share.
+/// and the whole-folder step now comes first because the owner's rule of 2026-12-23
+/// makes it the fastest way to free space on a full drive;
+/// Podman follows it.
 /// The measured cost of the first run (2026-11-07,
 /// `doc/handover/cargo-shadow-lean-build-folders.md`,
 /// section "First run") is 2.5 minutes for records and toolchains together,
@@ -78,10 +75,10 @@ pub struct RunOptions {
 /// a pass put last therefore starves only itself,
 /// and all three short mechanisms stand before both long passes here.
 pub const RUN_ORDER: [Mechanism; 5] = [
+    Mechanism::Trees,
     Mechanism::Podman,
     Mechanism::Records,
     Mechanism::Toolchains,
-    Mechanism::Trees,
     Mechanism::Units,
 ];
 
@@ -98,7 +95,7 @@ pub const RUN_ORDER: [Mechanism; 5] = [
 /// ```
 pub fn label(mechanism: Mechanism) -> &'static str {
     return match mechanism {
-        Mechanism::Trees => "idle trees",
+        Mechanism::Trees => "build folders",
         Mechanism::Units => "units",
         Mechanism::Records => "run records",
         Mechanism::Toolchains => "toolchains",
@@ -130,8 +127,8 @@ pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism> {
 /// `pub fn long_pass(mechanism: Mechanism) -> Option<LongPass>` is the long pass a mechanism continues,
 /// when it is one.
 /// Why:
-/// Only the idle-trees pass and the units pass are longer than a run's bound,
-/// so only they keep a position between runs.
+/// Only the units pass is longer than a run's bound,
+/// so only it keeps a position between runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +136,7 @@ pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism> {
 /// ```
 pub fn long_pass(mechanism: Mechanism) -> Option<LongPass> {
     return match mechanism {
-        Mechanism::Trees => Some(LongPass::Trees),
         Mechanism::Units => Some(LongPass::Units),
-        Mechanism::Records | Mechanism::Toolchains | Mechanism::Podman => None,
+        Mechanism::Trees | Mechanism::Records | Mechanism::Toolchains | Mechanism::Podman => None,
     };
 }

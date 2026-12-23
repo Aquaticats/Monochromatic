@@ -1,11 +1,11 @@
 //! What:
 //! `cargo-shadow lean run`:
 //! the one pass of the lean-folder tools over this machine,
-//! the short mechanisms first and the two long passes last
-//! (Podman,
+//! the whole-folder step first and the long pass last
+//! (build folders,
+//! Podman,
 //! run records,
 //! toolchains,
-//! idle trees,
 //! older-compiler sweep and size caps).
 //! Why:
 //! The owner decided (2026-11-07) that the tools' first run,
@@ -19,12 +19,11 @@
 //! measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00),
 //! records and toolchains took 2.5 minutes together,
 //! the Podman pass 20.5 minutes,
-//! the idle-trees pass 29 minutes,
 //! and the units pass was stopped 40 minutes in after about 700 of several thousand profile directories.
-//! In the plan's order that pass came second and starved the Podman pass.
-//! Podman runs before the other short mechanisms because it frees the drive space they need (issue 7254),
-//! and the pin read both the toolchain and tree passes consult happens only when the first of them is reached,
-//! so no long preparation keeps Podman from running.
+//! The whole-folder step runs first now because the owner's rule of 2026-12-23 makes it the fastest way to free room on a full drive;
+//! Podman follows it,
+//! and the pin read the toolchain step consults happens only when it is reached,
+//! so no long preparation keeps the earlier steps from running.
 //! The run never starts `cargo`,
 //! never starts itself,
 //! and obeys one deadline;
@@ -42,7 +41,7 @@
 //! what a mechanism reports and what it is given (`report_and_context.rs`),
 //! the dispatch of one mechanism (`mechanism_dispatch.rs`),
 //! the profile directories the units pass walks (`unit_profile_listing.rs`),
-//! and the dated nightlies no checkout pins (`retired_toolchains.rs`).
+//! and the toolchain step.
 
 /// The toolchain names the checkouts pin,
 /// and the pin files that could not be read.
@@ -86,23 +85,10 @@ mod mechanisms_and_options;
 pub(crate) mod record_step;
 /// What one mechanism reports and what the run hands it.
 mod report_and_context;
-/// The dated nightlies whose folders exist and that no checkout pins.
-mod retired_toolchains;
 /// The toolchain step,
 /// in a file of its own because `lean_run_steps.rs` has no code line left (`rust/max-lines`,
 /// 300).
 pub(crate) mod toolchain_step;
-/// What:
-/// `pub(crate) mod tree_spellings;` declares the comparison of two spellings of one tree.
-/// Why:
-/// `--why-tree` answers for a tree by any spelling,
-/// and the comparison is a subject of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as treeSpellings from './tree_spellings.ts'
-/// ```
-pub(crate) mod tree_spellings;
 /// What:
 /// `mod unit_profile_listing;` declares the profile directories the units pass walks.
 /// Why:
@@ -132,11 +118,6 @@ pub use self::report_and_context::MechanismReport;
 pub(crate) use self::report_and_context::RunContext;
 /// Imports the printing of each mechanism's result as that mechanism ends.
 use self::report_and_context::say;
-/// Re-exports the dated nightlies no checkout pins.
-pub(crate) use self::retired_toolchains::{
-    Retirement,
-    retirement as retirement_of,
-};
 
 /// What:
 /// `pub(crate) fn deadline_note(options: &RunOptions, state: Option<&Path>) -> String` is the last line of a run whose deadline
@@ -144,7 +125,7 @@ pub(crate) use self::retired_toolchains::{
 /// Why:
 /// It is one sentence with one place to get wrong,
 /// so a control can hold what it says against what the run did:
-/// a run that removes records where the two long passes stopped,
+/// a run that removes records where the long pass stopped,
 /// and a dry run records no position at all (`run_lean` saves none when the run's own options say it is a dry run),
 /// so its line must not offer a place the next run would start from.
 /// The options are taken whole and not as a boolean beside them,
@@ -166,7 +147,7 @@ pub(crate) fn deadline_note(
     }
     let where_it_continues: String = match state {
         Some(directory) => format!(
-            ", and the idle-trees and units passes record where they stopped in {}",
+            ", and the units pass records where it stopped in {}",
             directory
                 .join(crate::lean_progress::PROGRESS_FILE_NAME)
                 .display()
@@ -566,10 +547,10 @@ fn run_mechanisms<S>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mechanismUsesPins = (mechanism: Mechanism): boolean => mechanism === 'toolchains' || mechanism === 'trees';
+/// const mechanismUsesPins = (mechanism: Mechanism): boolean => mechanism === 'toolchains';
 /// ```
 fn mechanism_uses_pins(mechanism: Mechanism) -> bool {
-    return matches!(mechanism, Mechanism::Toolchains | Mechanism::Trees);
+    return matches!(mechanism, Mechanism::Toolchains);
 }
 
 /// What:
@@ -581,7 +562,7 @@ fn mechanism_uses_pins(mechanism: Mechanism) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const orderUsesPins = (order: Mechanism[]): boolean => order.includes('toolchains') || order.includes('trees');
+/// const orderUsesPins = (order: Mechanism[]): boolean => order.includes('toolchains');
 /// ```
 fn order_uses_pins(order: &[Mechanism]) -> bool {
     for mechanism in order {

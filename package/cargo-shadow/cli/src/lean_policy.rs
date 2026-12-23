@@ -83,17 +83,31 @@ pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 /// so a worktree or a second toolchain left alone for a week is still kept.
 pub const GRACE_SECONDS: i64 = 7 * DAY_SECONDS;
 
-/// The idle period of a tree whose workspace is gone (or whose toolchain is retired):
-/// seven days,
-/// the same measurement as the grace period.
-pub const TREE_IDLE_SECONDS: i64 = 7 * DAY_SECONDS;
+/// The age after which a whole host build folder goes,
+/// whatever is known about its workspace:
+/// one day.
+/// The owner's words of 2026-11-28 were "once it was not built for a day",
+/// repeated in the owner's answers of 2026-12-23
+/// (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+/// "The cleanup of build folders has to be stronger").
+pub const FOLDER_AGE_BAR_SECONDS: i64 = DAY_SECONDS;
 
-/// The idle period of a tree nothing identifies:
-/// twenty-one days.
-/// Measured 2026-11-07:
-/// worktree idleness was 20.3 days at the 90th percentile,
-/// so a workspace dormant for three weeks is beyond nearly every worktree that is still being used.
-pub const UNIDENTIFIED_TREE_IDLE_SECONDS: i64 = 21 * DAY_SECONDS;
+/// The free space below which the build-folder step removes the least-recently-built folder next:
+/// 344 GiB.
+/// The owner's decision of 2026-12-23 names the measurement behind it:
+/// the drive lost 343.5 GiB within one pass on 2026-12-22,
+/// between 07:17 and 10:22,
+/// measured in `journalctl --user --unit=cargo-shadow-lean.service`,
+/// and rounded up to 344 GiB
+/// (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+/// "The cleanup of build folders has to be stronger").
+/// On a drive smaller than four times this bound (1,376 GiB) the bound is a quarter of the drive's size instead.
+pub const FREE_SPACE_BOUND_BYTES: u64 = 344 * GIB;
+
+/// The multiple of `FREE_SPACE_BOUND_BYTES` below which the bound becomes a quarter of the drive's size:
+/// four,
+/// as the owner decided on 2026-12-23.
+pub const SMALL_DRIVE_BOUND_MULTIPLE: u64 = 4;
 
 /// The retention age of verification run records:
 /// fourteen days,
