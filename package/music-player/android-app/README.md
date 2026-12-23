@@ -300,6 +300,13 @@ The rule is to measure and cache on disk and cache in memory aggressively,
 and only evict what doesn't fit.
 [The shared core](../truepeak-core/README.md#peak-cache) names the memory cap.
 
+The actor caches the startable keys of the playing and open pages
+while the page, listing, saved track and visible Search rows stay unchanged,
+so a scroll derives keys only for what changed.
+A failed cache-records preload keeps held gains,
+lets the library walk continue with ordinary lookups,
+and retries preload at the next save.
+
 ## Peak cache reads on a wide page
 
 `NativeBridge.nativePeekPeaks` sends one page to the native service.

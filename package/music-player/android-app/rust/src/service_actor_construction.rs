@@ -155,6 +155,10 @@ impl ActorState {
             gain_rows_looked_up: 0,
             #[cfg(test)]
             preload_calls: 0,
+            #[cfg(test)]
+            startable_keys_built: 0,
+            #[cfg(test)]
+            view_rows_copied: 0,
         };
     }
 }

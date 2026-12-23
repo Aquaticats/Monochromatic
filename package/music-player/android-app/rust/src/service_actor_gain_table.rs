@@ -29,6 +29,8 @@ use truepeak_core::{
 
 /// Import the startable message and the actor state these operations extend.
 use crate::service::StartableRequest;
+/// Import the registered view type used for direct old-versus-new listing comparison.
+use crate::service_views::UnitView;
 use super::{
     ActorState,
     dirty_key,
@@ -93,11 +95,29 @@ impl PageCursor {
     }
 }
 
+/// One named page's cached startable keys.
+/// What:
+///     `struct CachedPageKeys` pairs the page identity with the table keys derived from its rows.
+/// Why:
+///     A scroll on the same page reuses these keys instead of hashing every row on the page again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CachedPageKeys = { page: string; keys: Uint8Array[] };
+/// ```
+#[derive(Clone, Debug)]
+pub(crate) struct CachedPageKeys {
+    /// Page identity the keys were derived for.
+    pub(crate) page: String,
+    /// Track keys of every row belonging to that page.
+    pub(crate) keys: Vec<TrackGainKey>,
+}
+
 /// What:
 ///     `pub(crate) struct GainTableFill` holds the progress of filling the table after the first screen.
-///     It holds the saved track,
-///     the playing and open page cursors,
-///     the visible-row lists with their cursors,
+///     It holds the saved track and its cached key,
+///     the playing and open page cursors and their cached keys,
+///     the visible-row lists with their cursors and Search keys,
 ///     priority keys already visited this round,
 ///     the cache-records preload state,
 ///     each view's library walk cursor,
@@ -109,9 +129,11 @@ impl PageCursor {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type GainTableFill = {
-///   saved: string | null; playing: PageCursor | null; open: PageCursor | null;
+///   saved: string | null; savedKey: Uint8Array | null;
+///   playing: PageCursor | null; open: PageCursor | null;
+///   playingPageKeys: CachedPageKeys | null; openPageKeys: CachedPageKeys | null;
 ///   visiblePage: string[]; visiblePageCursor: number;
-///   visibleSearch: string[]; visibleSearchCursor: number;
+///   visibleSearch: string[]; visibleSearchCursor: number; searchKeys: Uint8Array[];
 ///   visitedPriority: Set<string>;
 ///   firstScreenSeen: boolean; preloadDue: boolean; preloadRan: boolean;
 ///   viewCursors: Map<string, number>; libraryWalkDone: boolean; logged: boolean;
@@ -120,10 +142,16 @@ impl PageCursor {
 pub(crate) struct GainTableFill {
     /// Saved or selected track address that can start next.
     pub(crate) saved: Option<String>,
+    /// Cached key of the saved track, refreshed only when that address changes.
+    pub(crate) saved_key: Option<TrackGainKey>,
     /// Cursor over the playing folder page's rows.
     pub(crate) playing: Option<PageCursor>,
+    /// Cached keys of the playing page's rows.
+    pub(crate) playing_page_keys: Option<CachedPageKeys>,
     /// Cursor over the open page's rows.
     pub(crate) open: Option<PageCursor>,
+    /// Cached keys of the open page's rows.
+    pub(crate) open_page_keys: Option<CachedPageKeys>,
     /// Visible open-page track addresses sent by the player,
     /// at most one screenful.
     pub(crate) visible_page: Vec<String>,
@@ -134,6 +162,8 @@ pub(crate) struct GainTableFill {
     pub(crate) visible_search: Vec<String>,
     /// Next visible Search address to visit.
     pub(crate) visible_search_cursor: usize,
+    /// Cached keys of the visible Search rows, refreshed only when that list changes.
+    pub(crate) search_keys: Vec<TrackGainKey>,
     /// Keys of priority tracks already visited in this fill round,
     /// hit or miss.
     pub(crate) visited_priority: HashSet<TrackGainKey>,
@@ -157,12 +187,16 @@ impl GainTableFill {
     pub(crate) fn new() -> GainTableFill {
         return GainTableFill {
             saved: None,
+            saved_key: None,
             playing: None,
+            playing_page_keys: None,
             open: None,
+            open_page_keys: None,
             visible_page: Vec::new(),
             visible_page_cursor: 0,
             visible_search: Vec::new(),
             visible_search_cursor: 0,
+            search_keys: Vec::new(),
             visited_priority: HashSet::new(),
             first_screen_seen: false,
             preload_due: false,
@@ -174,15 +208,6 @@ impl GainTableFill {
     }
 }
 
-/// One row of a registered view snapshot taken before the view is replaced.
-pub(crate) struct ViewListingRow {
-    /// Track address the view registered.
-    pub(crate) uri: String,
-    /// Metadata the view registered for the row.
-    pub(crate) listed: PrivacyCacheListed,
-    /// Page identity the view registered for the row.
-    pub(crate) page: String,
-}
 
 /// Report whether two listed rows describe the same file metadata.
 fn same_listed_metadata(
@@ -225,14 +250,43 @@ impl ActorState {
         &mut self,
         request: StartableRequest,
     ) {
-        // What:     Remember the saved track address; a repeated message keeps its visited state.
-        // Why:      Only a saved track not yet in the table and not yet visited becomes pending work.
+        // What:     Remember the saved track address and note whether it differs from the previous one.
+        // Why:      Only a changed saved track needs a new key; a repeated or scrolled message reuses the cached key.
         //
         // In TS you'd write (pseudocode):
         // ```ts
+        // const addressChanged = this.fill.saved !== request.saved;
         // this.fill.saved = request.saved;
         // ```
+        let address_changed: bool = self.gain_table_fill.saved != request.saved;
         self.gain_table_fill.saved = request.saved;
+        // What:     Re-derive the saved track's key only when its address changed.
+        // Why:      The table's startable preference keeps its old saved key across scrolls without re-hashing it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (addressChanged) this.fill.savedKey = this.fill.saved === null ? null : trackGainKey(this.fill.saved);
+        // ```
+        if address_changed {
+            // What:     Derive one key from the new saved address when one exists.
+            // Why:      The saved key follows the new address while no saved track clears it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const nextKey = this.fill.saved === null ? null : trackGainKey(this.fill.saved);
+            // ```
+            #[cfg(test)]
+            {
+                if self.gain_table_fill.saved.is_some() {
+                    self.startable_keys_built += 1;
+                }
+            }
+            self.gain_table_fill.saved_key = self
+                .gain_table_fill
+                .saved
+                .as_deref()
+                .map(track_gain_key);
+        }
         // What:     Keep the playing page cursor when its page identity is unchanged, otherwise restart it.
         // Why:      Scrolling the same page must not walk its already visited rows again.
         //
@@ -309,41 +363,65 @@ impl ActorState {
         }
     }
 
-    /// Replace one visible-row list and reset its cursor only when the list changed.
+    /// Replace one visible-row list and reset its cursor and Search keys only when the list changed.
     fn update_visible_list(
         &mut self,
         list: VisibleList,
         addresses: Vec<String>,
     ) {
-        // What:     Read the stored list and compare it with the new one.
-        // Why:      An unchanged visible window costs no new priority lookups.
+        // What:     Compare each list kind with its stored list and return when it is unchanged.
+        // Why:      A same-page scroll hashes no Search keys, and a repeated screen costs no new key work.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const same = sameStrings(existing, addresses);
+        // if (sameStrings(existing, addresses)) return;
         // ```
-        let (existing, cursor): (&mut Vec<String>, &mut usize) = match list {
-            VisibleList::Page => (
-                &mut self.gain_table_fill.visible_page,
-                &mut self.gain_table_fill.visible_page_cursor,
-            ),
-            VisibleList::Search => (
-                &mut self.gain_table_fill.visible_search,
-                &mut self.gain_table_fill.visible_search_cursor,
-            ),
-        };
-        if *existing == addresses {
-            return;
+        match list {
+            VisibleList::Page => {
+                if self.gain_table_fill.visible_page == addresses {
+                    return;
+                }
+                // What:     Store the new visible open-page list and reset its cursor.
+                // Why:      Only the new visible rows are visited; prior rows remain in the page's cached preference.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.fill.visiblePage = addresses; this.fill.visiblePageCursor = 0;
+                // ```
+                self.gain_table_fill.visible_page = addresses;
+                self.gain_table_fill.visible_page_cursor = 0;
+            }
+            VisibleList::Search => {
+                if self.gain_table_fill.visible_search == addresses {
+                    return;
+                }
+                // What:     Build the Search rows' table keys once for the new visible list.
+                // Why:      Search results are not part of a named page, so their preference changes with this list.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const keys = addresses.map(trackGainKey);
+                // ```
+                let mut keys: Vec<TrackGainKey> = Vec::with_capacity(addresses.len());
+                for address in &addresses {
+                    keys.push(track_gain_key(address));
+                }
+                #[cfg(test)]
+                {
+                    self.startable_keys_built += addresses.len();
+                }
+                // What:     Store the new visible Search list, its keys, and reset its cursor.
+                // Why:      The preference and lookup cursor both follow the new Search screen.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.fill.visibleSearch = addresses; this.fill.visibleSearchCursor = 0; this.fill.searchKeys = keys;
+                // ```
+                self.gain_table_fill.visible_search = addresses;
+                self.gain_table_fill.visible_search_cursor = 0;
+                self.gain_table_fill.search_keys = keys;
+            }
         }
-        // What:     Store the new list and move its cursor back to its start.
-        // Why:      Only the new visible rows are visited; prior rows remain remembered by table or visited keys.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // existing = addresses; cursor = 0;
-        // ```
-        *existing = addresses;
-        *cursor = 0;
     }
 
     /// Tell the fill that the first screen is available,
@@ -1112,7 +1190,9 @@ impl ActorState {
     /// Why:
     ///     The cache's own records are held in memory too,
     ///     so the rest of the table and later page reads find their records there;
-    ///     an I/O error keeps the held gains and waits for the next save,
+    ///     an I/O error keeps the held gains,
+    ///     lets the library walk go on with ordinary lookups,
+    ///     and retries the preload at the next save,
     ///     while a locked cache clears the table.
     ///
     /// In TS you'd write (pseudocode):
@@ -1171,7 +1251,16 @@ impl ActorState {
             }
             Some(Err(error)) => {
                 tracing::warn!(%error, "android cache record preload failed; keeping held gains until next save");
+                // What:     Clear the due flag and mark the first preload pass as done so the library walk proceeds.
+                // Why:      Ordinary lookups still fill the table after a preload error, while the next save retries
+                //           preload because `note_saved_for_gain_table` sets the due flag again.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.fill.preloadDue = false; this.fill.preloadRan = true;
+                // ```
                 self.gain_table_fill.preload_due = false;
+                self.gain_table_fill.preload_ran = true;
                 return false;
             }
             None => {
@@ -1216,6 +1305,14 @@ impl ActorState {
         self.gain_table_fill.visible_search_cursor = 0;
         self.gain_table_fill.preload_ran = false;
         self.gain_table_fill.preload_due = self.gain_table_fill.first_screen_seen;
+        // What:     Restore the startable preference from the cached keys after clearing the table.
+        // Why:      Clearing drops the table's startable list, and the cached page keys need no new hashing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.refreshStartableKeys();
+        // ```
+        self.refresh_startable_keys();
     }
 
     /// Write the once-per-launch fill line when the pass has ended.
@@ -1347,33 +1444,66 @@ impl ActorState {
     pub(super) fn note_gain_table_view_changed(
         &mut self,
         unit: &str,
-        old_entries: &[ViewListingRow],
+        old_view: Option<&UnitView>,
     ) {
-        // What:     Collect the keys of old entries whose file is gone, changed, or moved page.
+        // What:     Collect the keys of old rows whose file is gone, changed, or moved page.
         // Why:      A replaced, removed, or re-paged file must lose its stale gain.
+        //           Comparing the old view directly with the new one copies no rows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const stale = oldEntries.filter(([uri, listed, page]) => {
-        //   const now = view.lookupUri(uri); return !now || !sameListed(listed, now.listed) || now.page !== page;
-        // }).map(([uri]) => trackGainKey(uri));
+        // const stale = oldViewRows.filter((row) => {
+        //   const now = view.lookupUri(row.uri); return !now || !sameListed(row.listed, now.listed) || now.page !== row.page;
+        // }).map((row) => trackGainKey(row.uri));
         // ```
         let mut stale: Vec<TrackGainKey> = Vec::new();
-        for old in old_entries {
-            let unchanged: bool = match self.views.get(unit) {
-                Some(view) => match view.index_of_uri(&old.uri) {
-                    Some(index) => match (view.listed.get(index), view.page_of_index(index)) {
-                        (Some(listed), Some(page)) => {
-                            same_listed_metadata(&old.listed, listed) && old.page == page
-                        }
-                        _ => false,
+        if let Some(old) = old_view {
+            for index in 0..old.listed.len() {
+                // What:     Read the old row's address, metadata, and page at this index.
+                // Why:      A malformed old row cannot be compared and makes no stale key by itself.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const [uri, listed, page] = [old.uris[index], old.listed[index], old.pageOfIndex(index)];
+                // if (uri === undefined || listed === undefined || page === undefined) continue;
+                // ```
+                let (Some(old_uri), Some(old_listed), Some(old_page)) = (
+                    old.uris.get(index),
+                    old.listed.get(index),
+                    old.page_of_index(index),
+                ) else {
+                    continue;
+                };
+                // What:     Find the old row in the new view and check whether file metadata and page stayed equal.
+                // Why:      Only a gone, changed, or re-paged file needs its old gain removed.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const now = view.indexOfUri(oldUri);
+                // const unchanged = now !== undefined && sameListed(oldListed, view.listed[now]) && view.pageOfIndex(now) === oldPage;
+                // ```
+                let unchanged: bool = match self.views.get(unit) {
+                    Some(view) => match view.index_of_uri(old_uri) {
+                        Some(now_index) => match (view.listed.get(now_index), view.page_of_index(now_index)) {
+                            (Some(listed), Some(page)) => {
+                                same_listed_metadata(old_listed, listed) && old_page == page
+                            }
+                            _ => false,
+                        },
+                        None => false,
                     },
                     None => false,
-                },
-                None => false,
-            };
-            if !unchanged {
-                stale.push(track_gain_key(&old.uri));
+                };
+                // What:     Add the old row's key to the stale list when it is not unchanged.
+                // Why:      The table removes only these keys and keeps every unchanged track's gain.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!unchanged) stale.push(trackGainKey(oldUri));
+                // ```
+                if !unchanged {
+                    stale.push(track_gain_key(old_uri));
+                }
             }
         }
         // What:     Remove each stale key still in the table.
@@ -1393,34 +1523,49 @@ impl ActorState {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const changed = view.listed.length !== oldEntries.length || oldEntries.some((old, i) => old.uri !== view.uris[i] || ...);
+        // const changed = !oldView || view.listed.length !== oldView.listed.length || view.rows.some((row, i) => row !== oldView.rowAt(i));
         // ```
-        let changed: bool = match self.views.get(unit) {
-            Some(view) => {
-                if view.listed.len() != old_entries.len() {
+        let changed: bool = match (old_view, self.views.get(unit)) {
+            (Some(old), Some(view)) => {
+                if view.listed.len() != old.listed.len() {
                     true
                 } else {
-                    old_entries.iter().enumerate().any(|(index, old)| {
-                        let Some(uri) = view.uris.get(index) else {
+                    (0..view.listed.len()).any(|index| {
+                        let (Some(uri), Some(listed), Some(page)) = (
+                            view.uris.get(index),
+                            view.listed.get(index),
+                            view.page_of_index(index),
+                        ) else {
                             return true;
                         };
-                        let Some(listed) = view.listed.get(index) else {
+                        let (Some(old_uri), Some(old_listed), Some(old_page)) = (
+                            old.uris.get(index),
+                            old.listed.get(index),
+                            old.page_of_index(index),
+                        ) else {
                             return true;
                         };
-                        let Some(page) = view.page_of_index(index) else {
-                            return true;
-                        };
-                        return uri != &old.uri
-                            || page != old.page
-                            || !same_listed_metadata(&old.listed, listed);
+                        return uri != old_uri
+                            || page != old_page
+                            || !same_listed_metadata(old_listed, listed);
                     })
                 }
             }
-            None => false,
+            (None, Some(view)) => !view.listed.is_empty(),
+            (_, None) => false,
         };
         if !changed {
             return;
         }
+        // What:     Invalidate the two named pages' cached startable keys after the listing changed.
+        // Why:      Their row addresses or pages may have changed, so refresh derives them again once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.fill.playingPageKeys = null; this.fill.openPageKeys = null;
+        // ```
+        self.gain_table_fill.playing_page_keys = None;
+        self.gain_table_fill.open_page_keys = None;
         // What:     Restart the affected view's walk and the priority fill for the new listing.
         // Why:      The walk runs again only when a listing changed or the cache was locked in between.
         //
@@ -1444,47 +1589,211 @@ impl ActorState {
         self.refresh_startable_keys();
     }
 
-    /// Give the table the sorted keys of the tracks that can start next.
-    fn refresh_startable_keys(&mut self) {
-        // What:     Build a key list from the saved track, both named pages, and both visible-row lists.
-        // Why:      At the bound the table keeps these tracks before the rest of the library.
+    /// Keep or rebuild one named page's cached startable keys for its current page identity.
+    fn update_page_startable_keys(
+        &mut self,
+        slot: PageSlot,
+    ) {
+        // What:     Read the page identity carried by this slot's cursor.
+        // Why:      A cursor for the same page keeps its cached keys while a new page needs new ones.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const keys: TrackGainKey[] = [];
-        // if (saved) keys.push(trackGainKey(saved));
-        // for (const page of [playing?.page, open?.page]) if (page) for (const [unit, rows] of pageRows(page)) ...
-        // for (const uri of [...visiblePage, ...visibleSearch]) keys.push(trackGainKey(uri));
-        // this.gainTable.setStartableKeys(keys);
+        // const page = (slot === 'playing' ? this.fill.playing : this.fill.open)?.page ?? null;
+        // ```
+        let page_name: Option<String> = match slot {
+            PageSlot::Playing => self
+                .gain_table_fill
+                .playing
+                .as_ref()
+                .map(|cursor| return cursor.page.clone()),
+            PageSlot::Open => self
+                .gain_table_fill
+                .open
+                .as_ref()
+                .map(|cursor| return cursor.page.clone()),
+        };
+        // What:     Drop the cached keys when this slot names no page.
+        // Why:      An absent page contributes no keys to the startable preference.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (page === null) { this.fill[slot + 'PageKeys'] = null; return; }
+        // ```
+        let Some(page) = page_name else {
+            match slot {
+                PageSlot::Playing => self.gain_table_fill.playing_page_keys = None,
+                PageSlot::Open => self.gain_table_fill.open_page_keys = None,
+            }
+            return;
+        };
+        // What:     Check whether the cached keys already belong to this page identity.
+        // Why:      A same-page scroll reuses the whole cached key list without hashing any row again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cached = slot === 'playing' ? this.fill.playingPageKeys : this.fill.openPageKeys;
+        // const matches = cached !== null && cached.page === page;
+        // ```
+        let cached_matches: bool = match slot {
+            PageSlot::Playing => self
+                .gain_table_fill
+                .playing_page_keys
+                .as_ref()
+                .is_some_and(|cached| return cached.page == page),
+            PageSlot::Open => self
+                .gain_table_fill
+                .open_page_keys
+                .as_ref()
+                .is_some_and(|cached| return cached.page == page),
+        };
+        if cached_matches {
+            return;
+        }
+        // What:     Derive and cache every key of this page from the registered views' row positions.
+        // Why:      Hashing runs once per page identity or listing change, never once per scroll.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keys = this.buildPageStartableKeys(page);
+        // this.fill[slot + 'PageKeys'] = { page, keys };
+        // ```
+        let keys: Vec<TrackGainKey> = self.build_page_startable_keys(&page);
+        let cached: CachedPageKeys = CachedPageKeys {
+            page,
+            keys,
+        };
+        match slot {
+            PageSlot::Playing => self.gain_table_fill.playing_page_keys = Some(cached),
+            PageSlot::Open => self.gain_table_fill.open_page_keys = Some(cached),
+        }
+    }
+
+    /// Derive table keys for every registered row of one named page.
+    fn build_page_startable_keys(
+        &mut self,
+        page: &str,
+    ) -> Vec<TrackGainKey> {
+        // What:     Reserve the output list and count the keys this build derives for the host test.
+        // Why:      The count exposes how many page keys a message or scroll hashes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keys: Uint8Array[] = []; let built = 0;
         // ```
         let mut keys: Vec<TrackGainKey> = Vec::new();
-        if let Some(saved) = self.gain_table_fill.saved.as_ref() {
-            keys.push(track_gain_key(saved));
-        }
-        let pages: [Option<&PageCursor>; 2] = [
-            self.gain_table_fill.playing.as_ref(),
-            self.gain_table_fill.open.as_ref(),
-        ];
-        for cursor in pages.into_iter().flatten() {
-            for view in self.views.values() {
-                let Some(rows) = view.page_rows(&cursor.page) else {
+        #[cfg(test)]
+        let mut built: usize = 0;
+        // What:     Visit every registered view's row positions for this page.
+        // Why:      A view without this page contributes nothing and the rest keep their rows' keys.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const view of this.views.values()) { const rows = view.pageRows(page); if (!rows) continue; ... }
+        // ```
+        for view in self.views.values() {
+            let Some(rows) = view.page_rows(page) else {
+                continue;
+            };
+            for position in rows {
+                // What:     Read the row's address at this page position when present.
+                // Why:      A malformed view contributes no key for a missing address.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const uri = view.uris[position];
+                // ```
+                let Some(uri) = view.uris.get(*position) else {
                     continue;
                 };
-                for position in rows {
-                    if let Some(uri) = view.uris.get(*position) {
-                        keys.push(track_gain_key(uri));
-                    }
+                // What:     Derive the eight-byte table key and add it to this page's list.
+                // Why:      The table's startable preference keeps every page row's track before the library.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // keys.push(trackGainKey(uri)); built++;
+                // ```
+                keys.push(track_gain_key(uri));
+                #[cfg(test)]
+                {
+                    built += 1;
                 }
             }
         }
-        for uri in self
-            .gain_table_fill
-            .visible_page
-            .iter()
-            .chain(self.gain_table_fill.visible_search.iter())
+        #[cfg(test)]
         {
-            keys.push(track_gain_key(uri));
+            self.startable_keys_built += built;
         }
+        // What:     Return the derived keys for the page cache.
+        // Why:      The caller stores them under the page identity for later messages to reuse.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return keys;
+        // ```
+        return keys;
+    }
+
+    /// Give the table the sorted keys of the tracks that can start next.
+    fn refresh_startable_keys(&mut self) {
+        // What:     Update each named page's cached keys and combine them with the cached saved and Search keys.
+        // Why:      At the bound the table keeps these tracks before the rest of the library,
+        //           and a scroll on the same page derives no new page keys.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.updatePageStartableKeys('playing'); this.updatePageStartableKeys('open');
+        // const keys = [...savedKey, ...playingPageKeys, ...openPageKeys, ...searchKeys];
+        // this.gainTable.setStartableKeys(keys);
+        // ```
+        self.update_page_startable_keys(PageSlot::Playing);
+        self.update_page_startable_keys(PageSlot::Open);
+        // What:     Start the combined preference with the saved track's key when one exists.
+        // Why:      Then append the two page caches and visible Search keys in priority order.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keys: Uint8Array[] = [];
+        // ```
+        let mut keys: Vec<TrackGainKey> = Vec::new();
+        if let Some(saved_key) = self.gain_table_fill.saved_key {
+            keys.push(saved_key);
+        }
+        // What:     Append the playing page's cached keys when its cursor names a page.
+        // Why:      The playing folder's tracks stay preferred at the bound without re-hashing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (playingPageKeys) keys.push(...playingPageKeys.keys);
+        // ```
+        if let Some(cached) = self.gain_table_fill.playing_page_keys.as_ref() {
+            keys.extend_from_slice(&cached.keys);
+        }
+        // What:     Append the open page's cached keys when its cursor names a page.
+        // Why:      The open page's rows, including the visible screen rows, stay preferred without re-hashing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (openPageKeys) keys.push(...openPageKeys.keys);
+        // ```
+        if let Some(cached) = self.gain_table_fill.open_page_keys.as_ref() {
+            keys.extend_from_slice(&cached.keys);
+        }
+        // What:     Append the cached visible Search row keys.
+        // Why:      Search results on screen stay preferred and their keys change only when the visible list does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // keys.push(...searchKeys);
+        // ```
+        keys.extend_from_slice(&self.gain_table_fill.search_keys);
+        // What:     Publish the combined startable preference to the gain table.
+        // Why:      The table consults this sorted list when its bound evicts entries.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainTable.setStartableKeys(keys);
+        // ```
         self.gain_table.set_startable_keys(&keys);
     }
 

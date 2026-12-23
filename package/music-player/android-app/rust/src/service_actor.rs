@@ -163,6 +163,14 @@ pub(crate) struct ActorState {
     /// Count of cache-records preload calls in host tests.
     #[cfg(test)]
     pub(crate) preload_calls: usize,
+    /// Count of startable keys derived in host tests,
+    /// including page rows,
+    /// the saved track and visible Search rows.
+    #[cfg(test)]
+    pub(crate) startable_keys_built: usize,
+    /// Count of old view rows copied during view re-registration in host tests.
+    #[cfg(test)]
+    pub(crate) view_rows_copied: usize,
 }
 
 /// Cache operations performed on the actor thread.

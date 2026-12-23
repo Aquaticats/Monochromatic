@@ -980,9 +980,11 @@ fn one_library_slice_visits_bounded_rows_and_walks_again_only_after_listing_chan
     );
 }
 
-/// A preload I/O error keeps held gains and retries at the next save.
+/// A preload I/O error keeps held gains,
+/// walks the library with ordinary lookups,
+/// and retries the preload at the next save.
 #[test]
-fn a_preload_io_error_keeps_held_gains_and_retries_at_next_save() {
+fn a_preload_io_error_keeps_held_gains_walks_the_library_and_retries_at_next_save() {
     let scratch = Scratch::new("preload-error");
     let fixture = prepare_store(&scratch, "preload-error", 4);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
@@ -1010,7 +1012,29 @@ fn a_preload_io_error_keeps_held_gains_and_retries_at_next_save() {
         !actor.gain_table_fill.preload_due,
         "the failed preload waits for the next save rather than retrying every idle step"
     );
-    assert!(!actor.has_pending_gain_fill(), "the failed preload schedules no immediate retry");
+    assert!(
+        actor.gain_table_fill.preload_ran,
+        "a failed first preload still lets the rest-of-library walk proceed"
+    );
+    assert!(
+        actor.has_pending_gain_fill(),
+        "the failed preload leaves the library walk pending"
+    );
+    // What:     Take one idle step and count the rows visited after the failed preload.
+    // Why:      The library walk must continue with ordinary lookups instead of waiting for the next save.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = fillCounts(actor); actor.runGainTableStep();
+    // const delta = countDelta(before, fillCounts(actor)); expect(delta.visited).toBeGreaterThan(0);
+    // ```
+    let before_walk: FillCounts = fill_counts(&actor);
+    actor.run_gain_table_step();
+    let walked: FillCounts = count_delta(before_walk, fill_counts(&actor));
+    assert!(
+        walked.visited > 0,
+        "rows are visited by the library walk after a failed preload; counts={walked:?}"
+    );
 
     for (path, bytes) in saved_bytes {
         fs::write(&path, bytes).expect("cache file restored");
@@ -1099,5 +1123,207 @@ fn tracks_sharing_a_file_name_keep_separate_table_entries_from_their_whole_addre
         actor.gain_table_reader.gain(track_gain_key(&uris[1])),
         Some(gain_for(1)),
         "the second whole address keeps its own gain"
+    );
+}
+
+/// A scroll on the same page builds no startable keys again,
+/// while changing the saved track,
+/// Search rows,
+/// or the open page does.
+#[test]
+fn a_scroll_on_the_same_page_builds_no_startable_keys_again() {
+    let slice: usize = super::gain_table::FILL_SLICE_TRACKS;
+    let total: usize = slice + 8;
+    let scratch = Scratch::new("scroll-keys");
+    let fixture = prepare_store(&scratch, "scroll-keys", total);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    // What:     Send the first message with a saved track, both named pages, and visible rows.
+    // Why:      This builds the two page caches once and gives the scroll test a baseline build count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setStartableRequest({ saved: uris[0], playingPage: PLAYING_PAGE, openPage: OPEN_PAGE, visiblePage: [uris[slice]], visibleSearch: [uris[slice + 5]] });
+    // ```
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        Some(OPEN_PAGE),
+        vec![fixture.uris[slice].clone()],
+        vec![fixture.uris[slice + 5].clone()],
+    ));
+    let built_before_scroll: usize = actor.startable_keys_built;
+    assert!(built_before_scroll > 0, "the first message derives startable keys");
+    // What:     Scroll the same open page by sending a different visible row with the same pages.
+    // Why:      On-screen rows belong to the open page's preference, so no page row is hashed again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setStartableRequest({ ...same, visiblePage: [uris[slice + 1]] });
+    // const delta = actor.startable_keys_built - built_before_scroll; expect(delta).toBe(0);
+    // ```
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        Some(OPEN_PAGE),
+        vec![fixture.uris[slice + 1].clone()],
+        vec![fixture.uris[slice + 5].clone()],
+    ));
+    assert_eq!(
+        actor.startable_keys_built - built_before_scroll,
+        0,
+        "a scroll on the same page derives no startable keys again"
+    );
+    // What:     Change the saved track while keeping the same pages and visible rows.
+    // Why:      Only the saved track's one key should be derived for a saved-track change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beforeSaved = actor.startable_keys_built;
+    // actor.setStartableRequest({ ...same, saved: uris[slice + 6] });
+    // expect(actor.startable_keys_built - beforeSaved).toBe(1);
+    // ```
+    let before_saved: usize = actor.startable_keys_built;
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[slice + 6].clone()),
+        Some(PLAYING_PAGE),
+        Some(OPEN_PAGE),
+        vec![fixture.uris[slice + 1].clone()],
+        vec![fixture.uris[slice + 5].clone()],
+    ));
+    assert_eq!(
+        actor.startable_keys_built - before_saved,
+        1,
+        "changing the saved track derives one new key"
+    );
+    // What:     Change one visible Search row while keeping the pages and saved track.
+    // Why:      Only the changed Search list needs new keys.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beforeSearch = actor.startable_keys_built;
+    // actor.setStartableRequest({ ...same, visibleSearch: [uris[slice + 7]] });
+    // expect(actor.startable_keys_built - beforeSearch).toBe(1);
+    // ```
+    let before_search: usize = actor.startable_keys_built;
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[slice + 6].clone()),
+        Some(PLAYING_PAGE),
+        Some(OPEN_PAGE),
+        vec![fixture.uris[slice + 1].clone()],
+        vec![fixture.uris[slice + 7].clone()],
+    ));
+    assert_eq!(
+        actor.startable_keys_built - before_search,
+        1,
+        "changing visible Search rows derives one new key"
+    );
+    // What:     Change the open page to the rest-of-library page.
+    // Why:      A new page identity derives keys for that page's rows once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beforeOpen = actor.startable_keys_built;
+    // actor.setStartableRequest({ ...same, openPage: REST_PAGE });
+    // expect(actor.startable_keys_built - beforeOpen).toBe(restRows);
+    // ```
+    let before_open: usize = actor.startable_keys_built;
+    let rest_rows: usize = (slice + 4..total).len();
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[slice + 6].clone()),
+        Some(PLAYING_PAGE),
+        Some(REST_PAGE),
+        vec![fixture.uris[slice + 1].clone()],
+        vec![fixture.uris[slice + 7].clone()],
+    ));
+    assert_eq!(
+        actor.startable_keys_built - before_open,
+        rest_rows,
+        "changing the open page derives keys for the new page's rows only"
+    );
+    // What:     Re-register the identical listing and then a listing with one row moved to another page.
+    // Why:      The cached page keys survive an unchanged listing and rebuild once when the listing changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beforeSameListing = actor.startable_keys_built;
+    // actor.registerView(identicalPayload); expect(actor.startable_keys_built - beforeSameListing).toBe(0);
+    // const beforeChangedListing = actor.startable_keys_built;
+    // actor.registerView(changedPayload); expect(actor.startable_keys_built - beforeChangedListing).toBe(expectedRows);
+    // ```
+    let before_same_listing: usize = actor.startable_keys_built;
+    assert!(actor.register_view(payload_of(&fixture)));
+    assert_eq!(
+        actor.startable_keys_built - before_same_listing,
+        0,
+        "an identical listing keeps the cached page keys"
+    );
+    let mut changed_pages: Vec<String> = fixture.pages.clone();
+    changed_pages[0] = OPEN_PAGE.to_owned();
+    let expected_rebuilt: usize = changed_pages
+        .iter()
+        .filter(|page| return page.as_str() == PLAYING_PAGE || page.as_str() == REST_PAGE)
+        .count();
+    let before_changed_listing: usize = actor.startable_keys_built;
+    assert!(actor.register_view(payload_rows(
+        fixture.listed.clone(),
+        fixture.uris.clone(),
+        changed_pages,
+    )));
+    assert_eq!(
+        actor.startable_keys_built - before_changed_listing,
+        expected_rebuilt,
+        "a changed listing rebuilds the cached page keys once"
+    );
+}
+
+/// Re-registering a view with a row moved to another page drops that row's gain and keeps both unchanged gains.
+#[test]
+fn re_registering_a_view_drops_a_row_moved_to_another_page_without_copying_rows() {
+    let scratch = Scratch::new("moved-page");
+    let fixture = prepare_store(&scratch, "moved-page", 4);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_startable_request(startable_request(
+        None,
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut actor);
+    // What:     Re-register the same rows after changing track two's page identity only.
+    // Why:      The old view is compared directly with the new one, and a re-paged row loses its stale gain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pages = [...fixture.pages]; pages[2] = OPEN_PAGE;
+    // actor.registerView({ ...fixture, pages });
+    // ```
+    let mut moved_pages: Vec<String> = fixture.pages.clone();
+    moved_pages[2] = OPEN_PAGE.to_owned();
+    assert!(actor.register_view(payload_rows(
+        fixture.listed.clone(),
+        fixture.uris.clone(),
+        moved_pages,
+    )));
+    assert_eq!(
+        table_gain(&actor, &fixture, 2),
+        None,
+        "the row moved to another page loses its old gain"
+    );
+    assert_eq!(
+        table_gain(&actor, &fixture, 0),
+        Some(gain_for(0)),
+        "an unchanged row keeps its gain across the direct old/new comparison"
+    );
+    assert_eq!(
+        actor.view_rows_copied,
+        0,
+        "re-registering compares the old view in the map without copying its rows"
+    );
+    assert!(
+        actor.has_pending_gain_fill(),
+        "a changed page assignment restarts the fill"
     );
 }
