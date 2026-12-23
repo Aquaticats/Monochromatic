@@ -130,7 +130,10 @@ This page says in what order, and how each piece is shown to work.
   Signing out leaves no window behind. An ordinary person gets no window, because they may not decide,
   and finds the program in the list of `wfwc`.
   `wfwc undo` works from another terminal, and for an ordinary person with an administrator's password.
-  Being tried still: a full-screen program, two programs at once and a stopped service.
+  Over a full-screen program the window takes no key and can be answered; two programs are asked about one after the other;
+  a stopped service takes the window away without claiming an answer; and what is typed elsewhere never lands in it.
+  Found on the way, being mended on `fix/windows-firewall-window-under-the-pointer`:
+  when the window opens right under the pointer, a button looks ready and ignores the click.
 - `wfwc undo` promised more than is true: after a block "It will be allowed again" stood there
   although Windows blocks by default. Being mended on `fix/windows-firewall-what-undo-brings-back`.
 - Being built since 2026-12-23, each on a branch of its own that starts from the joined one:
