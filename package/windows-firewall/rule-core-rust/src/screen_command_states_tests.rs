@@ -293,3 +293,84 @@ fn own_duration_confirmation_matches_the_file() {
     assert_eq!(question.interpret(""), Some(AnswerMeaning::Leave));
     assert_eq!(question.interpret("y"), Some(AnswerMeaning::Confirm));
 }
+
+/// A stopped program that a rule blocks is listed under the rule heading with the rule and what to type.
+#[test]
+fn stopped_list_with_a_blocking_rule_names_it_and_says_what_to_type() {
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let mut entry: StoppedEntry = stopped_entry(denied, None);
+    entry.blocked_by_rule = Some("trial-win-block".to_string());
+    let list: StoppedList = StoppedList {
+        entries: vec![entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    let text: String = rendered(&stopped_list_screen(&list, NOW));
+    assert!(
+        text.contains("Stopped today, because a rule blocks them:"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("blocked by \"trial-win-block\""),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("To change that rule:  wfwc rules trial-win-block"),
+        "text: {text}"
+    );
+    assert!(
+        !text.contains("because nothing allows them yet:"),
+        "the heading is true: {text}"
+    );
+    assert_screen_matches_section(
+        &stopped_list_screen(&list, NOW),
+        "The stopped list with a program a Windows rule blocks",
+    );
+}
+
+/// A stopped program blocked by a policy rule names it and says it cannot be changed here.
+#[test]
+fn stopped_list_with_a_managed_blocking_rule_names_it_and_explains() {
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let mut entry: StoppedEntry = stopped_entry(denied, None);
+    entry.blocked_by_rule = Some("policy-block-gpo".to_string());
+    entry.blocked_by_managed_rule = true;
+    let list: StoppedList = StoppedList {
+        entries: vec![entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&list, NOW),
+        "The stopped list with a program a policy of whoever manages this PC blocks",
+    );
+}
+
+/// Both stopped groups keep one continuous numbering under their true headings.
+/// The list comes sorted,
+/// and the screen changes nothing about its order.
+#[test]
+fn stopped_list_with_both_causes_match_the_file() {
+    let sharex: ProgramMatch = program_match(
+        r"C:\Program Files\ShareX\ShareX.exe",
+        Some("ShareX"),
+        None,
+        12,
+        false,
+    );
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let mut rule_entry: StoppedEntry = stopped_entry(denied, None);
+    rule_entry.blocked_by_rule = Some("trial-win-block".to_string());
+    let list: StoppedList = StoppedList {
+        entries: vec![stopped_entry(sharex, None), rule_entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&list, NOW),
+        "The stopped list with both a rule-blocked and a not-yet-allowed program",
+    );
+}

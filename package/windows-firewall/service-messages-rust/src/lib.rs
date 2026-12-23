@@ -10,6 +10,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `stopped_connection.rs`:
+//!   the rule that stopped a connection and the end of it on this PC.
 //! - `types.rs`:
 //!   the request,
 //!   reply and list value types.
@@ -113,6 +115,18 @@ pub mod pipe_io;
 /// ```
 pub mod rule_choice_from_other;
 /// What:
+///     `mod stopped_connection` declares the file `src/stopped_connection.rs`
+///     with the parts of a stopped connection.
+/// Why:
+///     Two message types carry them,
+///     and the file with all message types is long already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./stopped_connection`
+/// ```
+mod stopped_connection;
+/// What:
 ///     `mod types` declares the file `src/types.rs` with every message value type.
 /// Why:
 ///     Callers import the request,
@@ -198,6 +212,19 @@ pub use frame::{
 pub use rule_choice_from_other::{
     is_windows_builtin_other,
     rule_choice_from_other,
+};
+/// What:
+///     `pub use stopped_connection::{ ConnectionEnd, StoppingRule }` passes both parts on.
+/// Why:
+///     The service fills them in and the commands read them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ConnectionEnd, StoppingRule } from './stopped_connection.ts';
+/// ```
+pub use stopped_connection::{
+    ConnectionEnd,
+    StoppingRule,
 };
 /// What:
 ///     `pub use types::{ ... }` passes every message and list value at the crate root.

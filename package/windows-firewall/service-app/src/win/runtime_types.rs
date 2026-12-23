@@ -173,6 +173,9 @@ pub struct Runtime {
     pub pending_popup_start: Option<PendingPopupStart>,
     /// The finished answer whose file is being checked on a worker before it is applied.
     pub pending_popup_answer: Option<PendingPopupAnswer>,
+    /// Rule origins already tried for one registry refresh,
+    /// so a third-party filter origin is not refreshed on every refusal batch.
+    pub checked_unknown_origins: Vec<String>,
 }
 
 /// What:

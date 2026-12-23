@@ -75,6 +75,17 @@ write and delete sharing so a running program or updater is not in the way.
 `RefusedConnectionWatch` subscribes to future entries and returns new refusals without rereading the log.
 `refused_connections_recorded` and `set_refused_connections_recorded` read and
 switch the Filtering Platform Connection failure audit.
+`RefusedConnection` keeps `FilterOrigin` and the local address when the event writes them.
+`stops_traffic` compares one rule's program,
+protocol,
+ports,
+addresses,
+networks and unchecked limits with a refusal,
+and `block_cause_for_refusal_with_names` names the rule from the event origin or a cached-rule search,
+marking policy rules.
+The local COM collection on the probed Windows did not list policy rules;
+`read_firewall_registry` reads local rule names and policy rule values from the registry,
+and only policy rules COM did not list are added to the match cache.
 
 ## Folder rights
 

@@ -8,7 +8,8 @@
 //! ```ts
 //! export type RefusedConnection = {
 //!   time: string; program: string; direction: Direction;
-//!   localPort: number; remotePort: number; protocol: ConnectionProtocol; remoteAddress: string;
+//!   localAddress: string; localPort: number; remotePort: number;
+//!   protocol: ConnectionProtocol; remoteAddress: string; filterOrigin: string | null;
 //! };
 //! export function refusedConnectionFromEvent(event: WindowsEvent, mappings: DeviceMapping[]): RefusedConnection | undefined
 //! ```
@@ -132,18 +133,20 @@ pub enum ConnectionProtocol {
 
 /// What:
 ///     `RefusedConnection` is one connection Windows refused,
-///     with both ports named and the other side's address.
+///     with both addresses and ports named and the event's filter origin.
 ///     Its sibling is the folded summary list,
 ///     which would drop the separate addresses and times.
 /// Why:
 ///     The person sees which program was refused,
-///     where and when.
+///     where and when,
+///     and matching rules needs both addresses and the rule origin the event names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type RefusedConnection = {
 ///   time: string; program: string; direction: Direction;
-///   localPort: number; remotePort: number; protocol: ConnectionProtocol; remoteAddress: string;
+///   localAddress: string; localPort: number; remotePort: number;
+///   protocol: ConnectionProtocol; remoteAddress: string; filterOrigin: string | null;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -155,6 +158,10 @@ pub struct RefusedConnection {
     pub program: String,
     /// Whether the refused traffic was leaving or arriving at this PC.
     pub direction: Direction,
+    /// This PC's address on the refused connection.
+    /// `String` keeps the event text;
+    /// its sibling `IpAddr` cannot hold an unreadable event value.
+    pub local_address: String,
     /// This PC's port of the refused connection.
     pub local_port: u16,
     /// The other computer's port of the refused connection.
@@ -163,6 +170,9 @@ pub struct RefusedConnection {
     pub protocol: ConnectionProtocol,
     /// The other computer's address.
     pub remote_address: String,
+    /// The event's `FilterOrigin` text naming the blocking filter or rule,
+    /// or `None` on a Windows version that does not write the field.
+    pub filter_origin: Option<String>,
 }
 
 /// What:
@@ -217,20 +227,41 @@ pub fn refused_connection_from_event(
         other => ConnectionProtocol::Other(other),
     };
     // Inbound traffic arrives at this PC: the destination is here and the source is the other side.
-    let (local_port, remote_port, remote_address) = match direction {
-        Direction::Incoming => (dest_port, source_port, event_field(event, "SourceAddress")),
-        Direction::Outgoing => (source_port, dest_port, event_field(event, "DestAddress")),
+    let (local_address, local_port, remote_port, remote_address) = match direction {
+        Direction::Incoming => (
+            event_field(event, "DestAddress"),
+            dest_port,
+            source_port,
+            event_field(event, "SourceAddress"),
+        ),
+        Direction::Outgoing => (
+            event_field(event, "SourceAddress"),
+            source_port,
+            dest_port,
+            event_field(event, "DestAddress"),
+        ),
     };
     let application: String = event_field(event, "Application");
     let program: String = drive_letter_path(application.as_str(), mappings);
+    // `event_field` returns empty text when an older Windows event lacks FilterOrigin.
+    let origin_text: String = event_field(event, "FilterOrigin").trim().to_string();
+    // What: `if origin_text.is_empty()` builds `None`; otherwise `Some(...)` owns the origin text.
+    // Why: Older Windows versions omit FilterOrigin and the rule matching fallback must see that.
+    let filter_origin: Option<String> = if origin_text.is_empty() {
+        None
+    } else {
+        Some(origin_text)
+    };
     return Some(RefusedConnection {
         time: event.time.clone(),
         program,
         direction,
+        local_address,
         local_port,
         remote_port,
         protocol,
         remote_address,
+        filter_origin,
     });
 }
 

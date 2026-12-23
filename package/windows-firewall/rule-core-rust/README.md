@@ -328,6 +328,9 @@ The answer and emphasis helpers are `Question::interpret`,
   each warning block on its own.
 - `stopped_list_screen(list, now)`:
   the refused programs with their counts,
+  grouped under the true headings for programs nothing allows yet and programs a rule blocks.
+  A rule-blocked row names the blocking rule and says `wfwc rules <rule>`,
+  or names whoever manages the PC when a policy rule blocks it.
   signers,
   last times and folders,
   or the empty-list line and notices.

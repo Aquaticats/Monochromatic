@@ -1,17 +1,15 @@
 //! Controls for plain `wfwc` and every service state around the stopped list.
 
 /// What:
-///     `wfwc_rule_core::{ Action, Direction, WindowsPath }` are an allow or block action,
-///     a traffic direction and Windows path text.
+///     `wfwc_rule_core::{ Direction, WindowsPath }` are a traffic direction and Windows path text.
 /// Why:
-///     The stopped-list controls build rules and paths for refusal rows.
+///     The stopped-list controls build paths for refusal rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, WindowsPath } from 'wfwc_rule_core';
+/// import { Direction, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
-    Action,
     Direction,
     WindowsPath,
 };
@@ -110,6 +108,78 @@ fn stopped_list_groups_programs_most_refused_first_and_saves_the_lines() {
     assert_eq!(env.last_shown[1].refused_count, 48);
 }
 
+/// A rule of Windows with this name,
+/// which a person can change.
+fn stopping_rule(name: &str) -> wfwc_service_messages::StoppingRule {
+    return wfwc_service_messages::StoppingRule {
+        name: name.to_string(),
+        managed: false,
+    };
+}
+
+/// The number in front of a program is the one that `wfwc allow <number>` finds it by,
+/// also when the program refused most often is one that a rule blocks and stands last.
+#[test]
+fn every_number_in_the_stopped_list_leads_to_the_program_shown_with_it() {
+    let mut env = FakeEnvironment::new();
+    let time: &str = "2026-12-22T18:15:00Z";
+    let mut by_rule = FakeEnvironment::stopped_row(r"C:\Apps\blocked.exe", 90, time);
+    by_rule.blocked_by_rule = Some(stopping_rule("File sharing"));
+    env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        left_out_count: 0,
+        entries: vec![
+            by_rule,
+            FakeEnvironment::stopped_row(r"C:\Apps\seldom.exe", 2, time),
+            FakeEnvironment::stopped_row(r"C:\Apps\often.exe", 40, time),
+        ],
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert_eq!(env.last_shown.len(), 3);
+    for (index, shown) in env.last_shown.iter().enumerate() {
+        let name: &str = shown.path.file_name().expect("the path names a file");
+        let row: String = format!("{}  {name}", index + 1);
+        assert!(
+            output.contains(row.as_str()),
+            "{row} is missing in {output}"
+        );
+    }
+    assert!(env.last_shown[2].path.as_str().ends_with("blocked.exe"));
+}
+
+/// A program stopped once by a rule and once because nothing allows it
+/// stands with those that allowing helps.
+#[test]
+fn a_program_that_allowing_helps_is_not_listed_as_blocked_by_a_rule() {
+    let time: &str = "2026-12-22T18:15:00Z";
+    for rule_first in [true, false] {
+        let mut env = FakeEnvironment::new();
+        let mut by_rule = FakeEnvironment::stopped_row(r"C:\Apps\ace.exe", 5, time);
+        by_rule.blocked_by_rule = Some(stopping_rule("only port 25"));
+        let by_nothing = FakeEnvironment::stopped_row(r"C:\Apps\ace.exe", 1, time);
+        let entries: Vec<StoppedEntry> = if rule_first {
+            vec![by_rule, by_nothing]
+        } else {
+            vec![by_nothing, by_rule]
+        };
+        env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+            recording: true,
+            today: "2026-12-22".to_string(),
+            left_out_count: 0,
+            entries,
+        });
+        let (_code, output) = run_words(&mut env, &[]);
+        assert!(
+            output.contains("because nothing allows them yet"),
+            "{output}"
+        );
+        assert!(!output.contains("because a rule blocks them"), "{output}");
+        assert!(output.contains("wfwc allow 1"), "{output}");
+    }
+}
+
 #[test]
 fn stopped_list_warns_when_refusals_are_not_recorded() {
     let mut env = FakeEnvironment::new();
@@ -168,6 +238,7 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         refused_count: 90,
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
+        blocked_by_rule: None,
     };
     let second = StoppedEntry {
         program: WindowsPath::new(r"C:\Windows\System32\svchost.exe"),
@@ -179,6 +250,7 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         refused_count: 1,
         last_time: "2026-12-22T18:16:00Z".to_string(),
         remote_address: "203.0.113.8".to_string(),
+        blocked_by_rule: None,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
@@ -226,6 +298,7 @@ fn stopped_list_shows_port_count_and_how_many_were_left_out() {
         refused_count: 5,
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
+        blocked_by_rule: None,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
@@ -261,17 +334,16 @@ fn still_searching_progress_screen_names_the_found_count() {
 fn stopped_list_names_the_rule_that_blocked_it_when_windows_allows_by_default() {
     let mut env = FakeEnvironment::new();
     env.firewall.outbound_allows_without_rule = true;
-    let mut rule = FakeEnvironment::other_rule("Test block refused.exe", Action::Block, "");
-    rule.application_name = r"C:\wfwc-test\blocked\refused.exe".to_string();
-    env.all_other_rules = Ok(vec![rule]);
+    let mut entry = FakeEnvironment::stopped_row(
+        r"C:\wfwc-test\blocked\refused.exe",
+        4,
+        "2026-12-22T18:15:00Z",
+    );
+    entry.blocked_by_rule = Some(stopping_rule("Test block refused.exe"));
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
         today: "2026-12-22".to_string(),
-        entries: vec![FakeEnvironment::stopped_row(
-            r"C:\wfwc-test\blocked\refused.exe",
-            4,
-            "2026-12-22T18:15:00Z",
-        )],
+        entries: vec![entry],
         left_out_count: 0,
     });
     let (code, output) = run_words(&mut env, &[]);

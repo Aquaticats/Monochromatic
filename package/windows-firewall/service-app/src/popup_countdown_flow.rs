@@ -130,6 +130,7 @@ impl ServiceCore {
                     plan: None,
                 },
                 needs_permission: false,
+                superseded_by_rule: false,
             };
         }
         let rule = rule_for_answer(
@@ -173,6 +174,7 @@ impl ServiceCore {
                 plan: Some(plan),
             },
             needs_permission: false,
+            superseded_by_rule: false,
         };
     }
 }

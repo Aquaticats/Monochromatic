@@ -63,6 +63,7 @@ use crate::reconcile::{
     FirewallPlan,
     plan_reconcile,
 };
+
 /// What:
 ///     `wfwc_rule_core::{ Expiry, LookupInput, ResolvedWord, Rule, Target, WindowsPath, resolve_word }`
 ///     are the stored answer values and the word lookup.
@@ -151,6 +152,9 @@ pub struct ServiceCore {
     /// The rules and folders the take-over left alone,
     /// as the read channel hands their reasons to the signed-in person.
     pub takeover_kept: TakeoverKeptView,
+    /// The cached Windows rules,
+    /// registry names and outbound state for refusal decisions.
+    pub refusal: crate::refusal_cause::RefusalCache,
 }
 
 /// Building and reading the core's state.
@@ -174,6 +178,7 @@ impl ServiceCore {
             quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
             takeover_kept: TakeoverKeptView::default(),
+            refusal: crate::refusal_cause::RefusalCache::default(),
         };
     }
 
