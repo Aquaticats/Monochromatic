@@ -1769,167 +1769,226 @@ impl Fixture {
 ///  The incident of 2026-12-20 left a mounted worktree whose `.git` was a copy of the checkout's administration,
 ///  `doctor` passed its registration,
 ///  and a Git command there would have committed into the copy.
-///  Each arm kills the add at one step's own boundary,
+///  Each step has a test of its own,
+///  so one run names every step that fails.
+///  A test kills the add at its step's own boundary,
 ///  asserts the state that kill leaves,
 ///  runs the next wrapper command through the built root handler,
 ///  and asserts the clone,
 ///  registration,
 ///  snapshot and records that ending leaves.
-#[test]
-fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
+fn the_next_command_settles_an_add_ended_at(
+    step: &str,
+    expected_copied_admin: Option<bool>,
+    ready_to_exchange: bool,
+) {
     if !guest() {
         return;
     }
     let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
-    // The step,
-    // whether its slot holds the copied administration,
-    // and whether the fill is ready for the exchange.
-    let arms: [(&str, Option<bool>, bool); 11] = [
-        ("clone", Some(false), false),
-        ("clone-inventory", Some(false), false),
-        ("mount-intent", None, false),
-        ("mount", Some(true), false),
-        ("proof", Some(true), false),
-        ("leave-outs", Some(true), false),
-        ("index", Some(true), false),
-        ("restore", Some(true), false),
-        ("trash-entry", Some(true), true),
-        ("publish", Some(true), true),
-        ("exchange", Some(false), true),
-    ];
-    let setup_program = fixture.wrapper.clone();
-    for (step, expected_copied_admin, ready_to_exchange) in arms {
-        // Start each interruption with its test-only switches, even after a release exercised recovery.
-        if fixture.wrapper != setup_program {
-            fixture.wrapper.clone_from(&setup_program);
-            fixture.make_the_wrapper_link();
-        }
-        let name: String = format!("recover-{step}");
-        fixture.clear_the_slot(name.as_str());
-        let mut command: Command = fixture.add_command(name.as_str(), Some(step));
-        let child: Child = spawn_owned(&mut command).expect("the add starts");
-        if step != "mount-intent" {
-            fixture.serve_the_real_handler_until_end(&child);
-        }
-        let killed: Output = output_of_the_started_child(child);
-        assert_eq!(
-            killed.status.signal(),
-            Some(libc::SIGKILL),
-            "the switch killed the add at {step}: {}",
-            String::from_utf8_lossy(killed.stderr.as_slice())
-        );
-        fixture.select_recovery_program();
-        let record: BindingRecord = fixture
-            .binding(name.as_str())
-            .unwrap_or_else(|| panic!("the {step} kill left a binding"));
-        let slot: PathBuf = fixture.slot(name.as_str());
-        let dot_git: PathBuf = slot.join(".git");
-        let metadata: std::fs::Metadata = std::fs::symlink_metadata(dot_git.as_path())
-            .unwrap_or_else(|error| panic!("the {step} slot's .git cannot be examined: {error}"));
-        let copied_admin: bool = metadata.is_dir();
-        if let Some(expected) = expected_copied_admin {
-            assert_eq!(
-                copied_admin, expected,
-                "the {step} slot holds the copied administration exactly when expected"
-            );
-        }
-        if copied_admin {
-            let report: String = fixture.doctor_report();
-            assert!(
-                report.contains("zfs: registration: finding:"),
-                "doctor fails the copied administration at {step}: {report}"
-            );
-            assert!(
-                report.contains("copied Git administration"),
-                "doctor names the copied administration at {step}: {report}"
-            );
-            assert!(
-                report.contains("finishes the exchange or rolls the unfinished add back"),
-                "doctor names the repair at {step}: {report}"
-            );
-        }
-        let next: Output = if step == "mount-intent" {
-            fixture
-                .run_wrapper_at_without_handler(fixture.root.as_path(), &["status", "--porcelain"])
-        } else {
-            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"])
-        };
-        let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
-        assert!(
-            next.status.success(),
-            "the next wrapper command succeeds after the {step} kill: {said}"
-        );
-        if ready_to_exchange {
-            assert!(
-                said.contains(&format!(
-                    "finished the exchange for the unfinished ZFS add at `{name}`"
-                )),
-                "the next command says it finished the exchange at {step}: {said}"
-            );
-            let finished: BindingRecord = fixture
-                .binding(name.as_str())
-                .unwrap_or_else(|| panic!("the finished add left its record after {step}"));
-            assert_eq!(
-                finished.phase,
-                Phase::Filled,
-                "the {step} recovery filled the record"
-            );
-            assert!(
-                std::fs::symlink_metadata(slot.join(".git").as_path())
-                    .expect("the finished slot's .git")
-                    .is_file(),
-                "the finished slot holds the pointer after {step}"
-            );
-            assert!(
-                fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
-                "the clone stands after finishing the exchange at {step}"
-            );
-            assert!(
-                fixture.mounted_at(slot.as_path()),
-                "the clone stays mounted at {step}"
-            );
-            assert_eq!(
-                fixture.porcelain(name.as_str()),
-                "",
-                "the finished worktree is clean at {step}"
-            );
-        } else {
-            assert!(
-                said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
-                "the next command says it rolled the add back at {step}: {said}"
-            );
-            assert!(
-                fixture.binding(name.as_str()).is_none(),
-                "the rollback removed the binding at {step}"
-            );
-            assert!(
-                !fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
-                "the rollback destroyed the clone at {step}"
-            );
-            assert!(
-                !fixture.snapshot_stands(record.origin_snapshot.as_str()),
-                "the rollback destroyed the origin snapshot at {step}"
-            );
-            assert!(
-                !fixture
-                    .common()
-                    .join("worktrees")
-                    .join(name.as_str())
-                    .exists(),
-                "the rollback removed the registration at {step}"
-            );
-            assert!(
-                !fixture.mounted_at(slot.as_path()),
-                "the rollback unmounted the clone at {step}"
-            );
-            assert!(
-                std::fs::symlink_metadata(slot.join(".git").as_path()).is_err(),
-                "the rolled-back slot holds no .git at {step}"
-            );
-        }
-        fixture.clear_the_slot(name.as_str());
+    let name: String = format!("recover-{step}");
+    fixture.clear_the_slot(name.as_str());
+    let mut command: Command = fixture.add_command(name.as_str(), Some(step));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    if step != "mount-intent" {
+        fixture.serve_the_real_handler_until_end(&child);
     }
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at {step}: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    fixture.select_recovery_program();
+    let record: BindingRecord = fixture
+        .binding(name.as_str())
+        .unwrap_or_else(|| panic!("the {step} kill left a binding"));
+    let slot: PathBuf = fixture.slot(name.as_str());
+    let dot_git: PathBuf = slot.join(".git");
+    let metadata: std::fs::Metadata = std::fs::symlink_metadata(dot_git.as_path())
+        .unwrap_or_else(|error| panic!("the {step} slot's .git cannot be examined: {error}"));
+    let copied_admin: bool = metadata.is_dir();
+    if let Some(expected) = expected_copied_admin {
+        assert_eq!(
+            copied_admin, expected,
+            "the {step} slot holds the copied administration exactly when expected"
+        );
+    }
+    if copied_admin {
+        let report: String = fixture.doctor_report();
+        assert!(
+            report.contains("zfs: registration: finding:"),
+            "doctor fails the copied administration at {step}: {report}"
+        );
+        assert!(
+            report.contains("copied Git administration"),
+            "doctor names the copied administration at {step}: {report}"
+        );
+        assert!(
+            report.contains("finishes the exchange or rolls the unfinished add back"),
+            "doctor names the repair at {step}: {report}"
+        );
+    }
+    // The recovery mounts a clone that was never mounted before it judges it (issue 7138), so it needs the root handler at
+    // every step, also after an add whose own mount request nobody answered.
+    let next: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert!(
+        next.status.success(),
+        "the next wrapper command succeeds after the {step} kill: {said}"
+    );
+    if ready_to_exchange {
+        assert!(
+            said.contains(&format!(
+                "finished the exchange for the unfinished ZFS add at `{name}`"
+            )),
+            "the next command says it finished the exchange at {step}: {said}"
+        );
+        let finished: BindingRecord = fixture
+            .binding(name.as_str())
+            .unwrap_or_else(|| panic!("the finished add left its record after {step}"));
+        assert_eq!(
+            finished.phase,
+            Phase::Filled,
+            "the {step} recovery filled the record"
+        );
+        assert!(
+            std::fs::symlink_metadata(slot.join(".git").as_path())
+                .expect("the finished slot's .git")
+                .is_file(),
+            "the finished slot holds the pointer after {step}"
+        );
+        assert!(
+            fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
+            "the clone stands after finishing the exchange at {step}"
+        );
+        assert!(
+            fixture.mounted_at(slot.as_path()),
+            "the clone stays mounted at {step}"
+        );
+        assert_eq!(
+            fixture.porcelain(name.as_str()),
+            "",
+            "the finished worktree is clean at {step}"
+        );
+    } else {
+        assert!(
+            said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+            "the next command says it rolled the add back at {step}: {said}"
+        );
+        assert!(
+            fixture.binding(name.as_str()).is_none(),
+            "the rollback removed the binding at {step}"
+        );
+        assert!(
+            !fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
+            "the rollback destroyed the clone at {step}"
+        );
+        assert!(
+            !fixture.snapshot_stands(record.origin_snapshot.as_str()),
+            "the rollback destroyed the origin snapshot at {step}"
+        );
+        assert!(
+            !fixture
+                .common()
+                .join("worktrees")
+                .join(name.as_str())
+                .exists(),
+            "the rollback removed the registration at {step}"
+        );
+        assert!(
+            !fixture.mounted_at(slot.as_path()),
+            "the rollback unmounted the clone at {step}"
+        );
+        assert!(
+            std::fs::symlink_metadata(slot.join(".git").as_path()).is_err(),
+            "the rolled-back slot holds no .git at {step}"
+        );
+    }
+    fixture.clear_the_slot(name.as_str());
+}
+
+/// An add killed once its clone was made,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_clone_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("clone", Some(false), false);
+}
+
+/// An add killed once its clone was written into the inventory,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_clone_inventory_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("clone-inventory", Some(false), false);
+}
+
+/// An add killed once it recorded that it will ask for the mount,
+/// and nobody mounted the clone,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_mount_intent_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("mount-intent", None, false);
+}
+
+/// An add killed once its clone was mounted,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_mount_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("mount", Some(true), false);
+}
+
+/// An add killed once it recorded the proof of its clone,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_proof_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("proof", Some(true), false);
+}
+
+/// An add killed once it moved the folders a worktree does not take into the trash,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_leave_outs_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("leave-outs", Some(true), false);
+}
+
+/// An add killed once it wrote the index,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_index_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("index", Some(true), false);
+}
+
+/// An add killed once it restored the changed files,
+/// is rolled back by the next command.
+#[test]
+fn an_add_ended_at_restore_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("restore", Some(true), false);
+}
+
+/// An add killed once it wrote the trash entry,
+/// so the exchange is ready,
+/// is finished by the next command.
+#[test]
+fn an_add_ended_at_trash_entry_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("trash-entry", Some(true), true);
+}
+
+/// An add killed once it published the registration,
+/// so the exchange is ready,
+/// is finished by the next command.
+#[test]
+fn an_add_ended_at_publish_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("publish", Some(true), true);
+}
+
+/// An add killed once it exchanged the pointer,
+/// is finished by the next command.
+#[test]
+fn an_add_ended_at_exchange_is_settled_by_the_next_wrapper_command() {
+    the_next_command_settles_an_add_ended_at("exchange", Some(false), true);
 }
 
 /// What:

@@ -2026,7 +2026,9 @@ provided all of these hold:
    outside the worktree:
    the list holds `kscreenlocker_g`,
    the KDE screen locker,
-   which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+   and `kscreenlocker_w`,
+   its worker process (issue 7183),
+   which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
    and `sshd`,
    the daemon that serves this account's own ssh connections,
    which starts when a connection arrives and is therefore younger than every worktree made before that connection,

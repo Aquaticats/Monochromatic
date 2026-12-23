@@ -98,6 +98,12 @@ impl RemovalStop {
         }
         return match self {
             RemovalStop::WorktreeKept(reason) => reason.clone(),
+            RemovalStop::CompareCloneNotCleared {
+                slot,
+                reason,
+            } => format!(
+                "the comparison clone of the interrupted add at `{slot}` could not be cleared ({reason}), so this removal destroyed nothing and left the binding, registration, clone and comparison records as they stood. Ways forward: fix what the reason names, such as starting the root handler or releasing the holder of the comparison clone's mount, and run `git worktree remove -- {slot}` again; the removal clears the comparison clone before it unmounts or destroys anything else."
+            ),
             RemovalStop::NoBinding {
                 slot,
                 reason,

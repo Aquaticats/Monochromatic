@@ -319,6 +319,7 @@ fn refusal_of_or_none_with(
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNothingChanged,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -378,6 +379,7 @@ fn a_request<'a>(
         force: RemovalForce::none(),
         cleanliness: &AWorktreeNothingChanged,
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
     };
 }
 
@@ -396,6 +398,7 @@ fn refusal_of_with(
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNothingChanged,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads,
@@ -592,6 +595,7 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNothingChanged,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Scripted(&pool),
@@ -1680,6 +1684,7 @@ fn a_clone_at_the_staging_folder_refuses_without_force_and_one_force_lets_the_re
             force: RemovalForce::of_count(1),
             cleanliness: &AWorktreeNothingChanged,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1780,6 +1785,7 @@ fn an_indexless_worktree_matching_head_is_not_refused_by_the_bound_slots_cleanli
             force: RemovalForce::none(),
             cleanliness: &cleanliness,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1839,6 +1845,7 @@ fn a_worktree_holding_changes_refuses_without_force_and_one_force_passes() {
             force: RemovalForce::none(),
             cleanliness: &AWorktreeWithChanges,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1864,6 +1871,7 @@ fn a_worktree_holding_changes_refuses_without_force_and_one_force_passes() {
             force: RemovalForce::of_count(1),
             cleanliness: &AWorktreeWithChanges,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1913,6 +1921,7 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNoControlMayRead,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1938,6 +1947,7 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
             force: RemovalForce::of_count(1),
             cleanliness: &AWorktreeNoControlMayRead,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1984,6 +1994,7 @@ fn a_removal_that_resumes_its_own_plan_reads_no_cleanliness_and_goes_on() {
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNoControlMayRead,
             forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
