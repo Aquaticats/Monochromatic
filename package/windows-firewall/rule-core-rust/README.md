@@ -243,7 +243,8 @@ and undoing a program's answer puts its full path on a line of its own.
 
 The tests compare every accepted screen as whole text with
 [`testdata/approved-screens-from-the-recording.txt`](testdata/approved-screens-from-the-recording.txt)
-and [`testdata/further-screens.txt`](testdata/further-screens.txt).
+and [`testdata/further-screens.txt`](testdata/further-screens.txt),
+which also holds the offer to take an older `wfwc`'s place and what it refuses.
 
 ## Public functions
 
@@ -355,6 +356,28 @@ The answer and emphasis helpers are `Question::interpret`,
   the question before changing an existing rule.
 - `managed_rule_screen(rule_name)`:
   the refusal for a rule set by whoever manages this PC.
+- `takeover_offer_screen(plan, elevated)`:
+  what taking an older `wfwc`'s place keeps,
+  leaves alone and costs,
+  the other setup steps,
+  the administrator sentence and one question.
+- `takeover_refusal_screen(offer)` and `takeover_unreadable_screen(offer, elevated)`:
+  refused plans and what could not be read,
+  in plain words with what to do and no question.
+- `takeover_declined_screen()`,
+  `takeover_nonterminal_screen()`,
+  `takeover_not_built_screen()`,
+  `takeover_no_older_screen()` and `takeover_failed_screen(detail)`:
+  leaving the older version in place,
+  a non-terminal run,
+  the honest not-built message,
+  and planner failures.
+- `takeover_duration_phrase(rules)` and `classify_takeover_alerts(messages)`:
+  the measured duration scaled to the rules at hand and the plain alert kinds.
+- `OlderTakeover` and `Alert`:
+  the plain older-version plan value and the plain problem kinds.
+- `SetupStep::TakeOverOlder { plan }`:
+  the confirmed setup step that carries the numbers the person saw.
 - `permission_window_screen()`,
   `nothing_changed_screen()`,
   `permission_denied_screen()` and `change_failed_screen(message)`:

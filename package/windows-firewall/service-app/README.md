@@ -249,6 +249,9 @@ then try again.
 Without an older version the untrusted record and folder are put aside like `repair_data_folder` does with old entries,
 and setup goes on.
 `takeover-plan` prints JSON counts and kept reasons without changing anything.
+It sets `unfinished: true` when the trusted record of an earlier take-over has not reached done or a finished rollback.
+It refuses an installed `wfwc` service that runs another program,
+naming that program in one problem.
 It refuses an older watch list or data folder that is a link or junction,
 not a regular file or directory,
 owned by another account,
@@ -351,13 +354,13 @@ A killed rollback resumes on the next `takeover-rollback` or `takeover`.
 - Install the new service with `wfwc-svc.exe install` after an ordinary-user `takeover-plan` shows no older installation;
   an untrusted record and folder without an older version are put aside first.
 - When `takeover-plan` returns `older: true` and `trusted: true`,
-  confirm and run `wfwc-svc.exe takeover --yes --progress json`,
-  reading one JSON object per line with `what`,
-  `count` and `of` until `{"what":"done","count":1,"of":1}`.
+  `wfwc` shows its numbers and asks once.
+  The confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw;
+  carrying it out from there is the next piece.
 - Roll back with `wfwc-svc.exe takeover-rollback --yes --progress json`,
   ending with `{"what":"rolled_back","count":1,"of":1}`.
 - A plan command example is
-  `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
+  `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"unfinished":false,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
 
 The pure decision modules compile and run their branch tests on Linux:
 

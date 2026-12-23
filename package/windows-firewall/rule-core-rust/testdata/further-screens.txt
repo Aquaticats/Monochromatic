@@ -306,3 +306,127 @@
 
   Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules
+
+
+# Added for the offer to take the place of an older wfwc
+
+=== An older wfwc is on this PC, offering to take its place
+  An older version of wfwc is on this PC. This one can take its place.
+
+  It keeps what you decided:  46 folders and 6 programs.
+  It leaves alone:            153 rules it cannot take over. They stay in Windows as they
+  are.
+
+  This takes about two minutes for the 2009 rules on this PC. Your programs stay connected
+  meanwhile.
+  If something goes wrong, the older version comes back.
+
+  wfwc will also:
+    1  put the programs in C:\Program Files\wfwc
+    2  remember what Windows stops, so wfwc can list it and ask about it
+    3  make the word wfwc work in every terminal
+
+  Type y to take its place now, or press Enter for no: 
+
+=== An older wfwc is half done, offering to go on
+  An older version of wfwc is on this PC. Taking its place was begun and is half done.
+
+  It keeps what you decided:  46 folders and 6 programs.
+  It leaves alone:            153 rules it cannot take over. They stay in Windows as they
+  are.
+
+  This takes about two minutes for the 2009 rules on this PC. Your programs stay connected
+  meanwhile.
+  If something goes wrong, the older version comes back.
+  Going on finishes what was started.
+
+  wfwc will also:
+    1  put the programs in C:\Program Files\wfwc
+    2  remember what Windows stops, so wfwc can list it and ask about it
+    3  make the word wfwc work in every terminal
+
+  Type y to go on now, or press Enter for no: 
+
+=== An older wfwc offer for an ordinary person
+  An older version of wfwc is on this PC. This one can take its place.
+
+  It keeps what you decided:  46 folders and 6 programs.
+  It leaves alone:            153 rules it cannot take over. They stay in Windows as they
+  are.
+
+  This takes about two minutes for the 2009 rules on this PC. Your programs stay connected
+  meanwhile.
+  If something goes wrong, the older version comes back.
+
+  wfwc will also:
+    1  put the programs in C:\Program Files\wfwc
+    2  remember what Windows stops, so wfwc can list it and ask about it
+    3  make the word wfwc work in every terminal
+
+  An administrator is needed to take its place. Windows asks for permission next.
+
+  Type y to take its place now, or press Enter for no: 
+
+=== An older wfwc offer without a terminal
+  Nothing was asked because this is not a terminal.
+  wfwc --yes takes the older version's place and does those steps.
+  Nothing was changed.
+
+=== Leaving the older wfwc in place
+  The older wfwc goes on working.
+  wfwc will ask again next time.
+
+=== Taking the older wfwc's place is not in this build yet
+  This build cannot take the older wfwc's place yet.
+  Nothing was changed.
+  The older wfwc goes on working.
+
+=== Refusing the older watch list that others can change
+  wfwc will not take over the older version.
+
+  An ordinary account on this PC can change the older wfwc's watch list.
+  An ordinary account on this PC can change the folder that holds the older wfwc's files.
+
+  Ask an administrator to give the older wfwc's folder and watch list back to
+  administrators only, or remove them by hand, then try again.
+  Nothing was changed.
+
+=== Refusing a made-up record of an earlier take-over
+  wfwc will not use what it reads as the older version's record.
+
+  The record of an earlier take-over belongs to an account other than Windows or
+  administrators.
+  An ordinary account on this PC can change the folder that holds the older wfwc's files.
+
+  Remove the record and the folder used by wfwc by hand, or ask an administrator to, then
+  try again.
+  Nothing was changed.
+
+=== Refusing the wfwc service that runs another program
+  wfwc will not take over another program's service.
+
+  The Windows service called wfwc runs a different program, not wfwc.
+  That program is C:\OldWfwc\other-app.exe.
+
+  If that service is not yours, leave it alone. Otherwise ask an administrator to put the
+  wfwc service back on wfwc or remove it, then try again.
+  Nothing was changed.
+
+=== What wfwc could not read of the older version
+  wfwc could not read all it needs from the older version.
+
+  wfwc could not read C:\ProgramData\wfwc\watches.json.
+
+  An administrator is needed to read it. Try again from an administrator terminal.
+  Nothing was changed.
+
+=== No older wfwc to take over
+  No older version of wfwc was found on this PC.
+  Run wfwc again.
+  Nothing was changed.
+
+=== Could not plan taking the older wfwc's place
+  wfwc could not read what the older version has.
+  Try again from an administrator terminal, or ask an administrator to look at the older
+  wfwc by hand.
+  Nothing was changed.

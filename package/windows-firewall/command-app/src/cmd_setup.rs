@@ -133,8 +133,7 @@ pub fn has_other_missing(state: &SetupState) -> bool {
 /// What:
 ///     `show_older_version` shows the older-version screen and changes nothing.
 /// Why:
-///     Taking over an older version is piece 7,
-///     so this build recognizes it and stops.
+///     The old fixture screen remains for callers that only need the refusal wording.
 pub fn show_older_version(env: &mut dyn Environment) -> i32 {
     let screen: Screen = setup_older_version_screen();
     show_screen(env, &screen);
@@ -155,10 +154,7 @@ pub fn offer_setup(
     yes: bool,
 ) -> SetupOffer {
     if older_version_installed(state) {
-        let code: i32 = show_older_version(env);
-        return SetupOffer::Exit {
-            code,
-        };
+        return crate::cmd_takeover::offer_takeover(env, state, yes);
     }
     let folder: WindowsPath = env.install_folder();
     let plan: SetupPlan = plan_setup(state, &folder);
@@ -211,11 +207,38 @@ pub fn offer_setup(
 ///     `perform_and_report` runs the confirmed steps and shows what holds.
 /// Why:
 ///     Failed or partial setup stops with code 1 and shows Windows' message or what does not hold.
-fn perform_and_report(
+pub(crate) fn perform_and_report(
     env: &mut dyn Environment,
     steps: &[SetupStep],
 ) -> SetupOffer {
+    // `Vec::new()` is not needed; a loop records whether one confirmed step is the takeover.
+    let mut has_takeover: bool = false;
+    for step in steps {
+        if matches!(step, SetupStep::TakeOverOlder { .. }) {
+            has_takeover = true;
+        }
+    }
     let performed: SetupOutcome = env.perform_setup(steps);
+    if has_takeover {
+        // What:
+        //     The confirmed takeover step is not carried out by this build yet.
+        // Why:
+        //     Carrying it out is the next piece;
+        //     this one branch is the place to replace with the real step.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // env.finishSetup();
+        // showScreen(env, takeoverNotBuiltScreen());
+        // return { kind: 'exit', code: 1 };
+        // ```
+        env.finish_setup();
+        let screen: Screen = wfwc_rule_core::screen::takeover_not_built_screen();
+        show_screen(env, &screen);
+        return SetupOffer::Exit {
+            code: 1,
+        };
+    }
     let holds: SetupHolds = match performed {
         SetupOutcome::Done(value) => value,
         SetupOutcome::PermissionDenied => {

@@ -94,9 +94,119 @@ pub enum SetupStep {
     },
     /// Switch Windows Firewall on for every network.
     SwitchOnFirewall,
-    /// Take over the folders and programs of an older wfwc;
-    /// a later piece plans this.
-    TakeOverOlder,
+    /// Take over the folders and programs of an older wfwc,
+    /// carrying what the person saw so a changed plan can be refused.
+    TakeOverOlder {
+        /// The numbers and kept counts the person confirmed.
+        plan: OlderTakeover,
+    },
+}
+
+/// What:
+///     `OlderTakeover` is what takeover-plan reported and the offer screen showed:
+///     the plan's counts,
+///     whether it is trusted,
+///     whether an older version was found,
+///     and whether a take-over was begun and is half done.
+/// Why:
+///     The offer screen,
+///     the setup step and the raised part all speak about the same plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OlderTakeover = {
+///   trusted: boolean; older: boolean; half_done: boolean;
+///   problems: string[]; unreadable: string[];
+///   folders: number; folder_answers: number; single_programs: number;
+///   programs: number; old_rules: number; rules_kept: number;
+/// };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OlderTakeover {
+    /// Whether the older watch list and record passed the owner and rights check.
+    pub trusted: bool,
+    /// Whether an older wfwc installation was found.
+    pub older: bool,
+    /// Whether a recorded take-over was begun and has not finished.
+    pub half_done: bool,
+    /// Why the plan was refused;
+    /// empty when it is trusted.
+    pub problems: Vec<String>,
+    /// What could not be read while planning;
+    /// empty when everything needed was read.
+    pub unreadable: Vec<String>,
+    /// How many folder rules the older watch list holds.
+    pub folders: usize,
+    /// How many folder rules become kept folder decisions.
+    pub folder_answers: usize,
+    /// How many single-program decisions become kept program decisions.
+    pub single_programs: usize,
+    /// How many distinct program files the kept decisions cover.
+    pub programs: usize,
+    /// How many older Windows rules were found.
+    pub old_rules: usize,
+    /// How many older Windows rules stay as they are.
+    pub rules_kept: usize,
+}
+
+/// What:
+///     `Alert` is one problem a screen tells the person about,
+///     either a refusal reason or something that could not be read.
+///     Its sibling is one plain string,
+///     which could carry internal words from the service into the screen.
+/// Why:
+///     The screen writes the words and advice itself,
+///     and tests can name the alert a raw reason became.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Alert =
+///   | { kind: 'other_accounts_can_change' } | { kind: 'not_ordinary_file' }
+///   | { kind: 'damaged_watch_list' } | { kind: 'untrusted_record' }
+///   | { kind: 'another_service_program'; path: string }
+///   | { kind: 'needs_administrator' } | { kind: 'cannot_read' }
+///   | { kind: 'unknown' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Alert {
+    /// An ordinary account can change the older watch list.
+    OtherAccountsCanChangeWatchList,
+    /// An ordinary account can change the folder holding the older version's files.
+    OtherAccountsCanChangeFolder,
+    /// The older watch list is a link,
+    /// junction or not an ordinary file.
+    NotOrdinaryFileWatchList,
+    /// The folder holding the older version's files is a link,
+    /// junction or not an ordinary folder.
+    NotOrdinaryFileFolder,
+    /// The older folder list is damaged or from a version this build cannot read.
+    DamagedWatchList,
+    /// The record of an unfinished take-over failed its owner or rights check.
+    UntrustedRecord,
+    /// The record of an unfinished take-over is a link or not an ordinary file.
+    NotOrdinaryFileRecord,
+    /// The wfwc service runs a program that is not wfwc.
+    AnotherServiceProgram {
+        /// The program path the service runs.
+        path: String,
+    },
+    /// Reading needs an administrator,
+    /// with the path that was refused when one was named.
+    NeedsAdministrator {
+        /// The file or folder Windows refused to read,
+        /// or empty when none was named.
+        path: String,
+    },
+    /// A part of what the older version keeps could not be read,
+    /// with its path when one was named.
+    CannotRead {
+        /// The file or folder that could not be read,
+        /// or empty when none was named.
+        path: String,
+    },
+    /// A problem that matches none of the named kinds,
+    /// still reported in plain words.
+    Unknown,
 }
 
 /// What:

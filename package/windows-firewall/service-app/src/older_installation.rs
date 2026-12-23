@@ -195,6 +195,65 @@ pub fn describe_older_installation(found: &OlderInstallation) -> String {
 }
 
 /// What:
+///     `other_service_problem` names another program the installed wfwc service runs,
+///     as one refusal problem for takeover.
+/// Why:
+///     A service of that name pointing at another program is not an older wfwc,
+///     so takeover must refuse it before it changes that program's service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function otherServiceProblem(found: OlderInstallation): string | undefined {
+///   return found.otherServiceBinary === null
+///     ? undefined
+///     : `the installed wfwc service runs ${found.otherServiceBinary}, which is not this program`;
+/// }
+/// ```
+pub fn other_service_problem(found: &OlderInstallation) -> Option<String> {
+    // What:
+    //     The `?` after `as_ref()` returns from this function with `None` when no other
+    //     service program was found; otherwise it yields a borrowed reference to that path.
+    // Why:
+    //     One expression handles the missing case without an extra match arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const binary = found.otherServiceBinary;
+    // if (binary === null) return undefined;
+    // ```
+    let binary: &String = found.other_service_binary.as_ref()?;
+    // What:
+    //     `service_program_path` reduces the configured command to its executable path
+    //     without quotes,
+    //     arguments or case.
+    // Why:
+    //     Only another executable makes this a different program's service;
+    //     an older wfwc also uses `wfwc-svc.exe` in another folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = serviceProgramPath(binary);
+    // if (program === 'wfwc-svc.exe' || program.endsWith('\\wfwc-svc.exe')) return undefined;
+    // ```
+    let program: String = service_program_path(binary.as_str());
+    if program == "wfwc-svc.exe" || program.ends_with("\\wfwc-svc.exe") {
+        return None;
+    }
+    // What:
+    //     `Some(format!(...))` wraps the complete refusal problem text.
+    // Why:
+    //     The caller puts one string into the plan's problem list without formatting again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `the installed wfwc service runs ${binary}, which is not this program`;
+    // ```
+    return Some(format!(
+        "the installed wfwc service runs {binary}, which is not this program"
+    ));
+}
+
+/// What:
 ///     `mod tests` declares the sidecar older installation controls.
 /// Why:
 ///     The detection rules are pure and tested on Linux.

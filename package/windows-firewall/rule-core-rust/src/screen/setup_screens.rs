@@ -145,7 +145,9 @@ pub fn setup_step_label(step: &SetupStep) -> String {
             return "make the word wfwc work in every terminal".to_string();
         }
         SetupStep::SwitchOnFirewall => return "switch on Windows Firewall".to_string(),
-        SetupStep::TakeOverOlder => {
+        SetupStep::TakeOverOlder {
+            ..
+        } => {
             return "take over the folders and programs of the older wfwc".to_string();
         }
     }

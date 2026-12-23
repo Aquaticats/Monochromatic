@@ -246,6 +246,60 @@ impl TakeoverPhase {
             TakeoverPhase::RolledBack => "rolled_back",
         };
     }
+
+    /// What:
+    ///     `is_unfinished` says whether a take-over was begun and has not reached done,
+    ///     a rollback or rolled back.
+    /// Why:
+    ///     The offer screen and `wfwc doctor` need one plain answer whether going on is needed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isUnfinished(): boolean {
+    ///   return this === 'prepared' || this === 'staged' || this === 'stopped'
+    ///     || this === 'rules_applied' || this === 'binaries_swapped'
+    ///     || this === 'service_configured' || this === 'files_kept';
+    /// }
+    /// ```
+    pub fn is_unfinished(self) -> bool {
+        // What:
+        //     `match` lists every phase and gives each its own true or false branch.
+        // Why:
+        //     A new phase cannot silently count as finished when this type grows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (this) { case 'prepared': ... return true; case 'done': ... return false; }
+        // ```
+        return match self {
+            // What:
+            //     Each phase from prepared through files kept is after the first write and before done.
+            // Why:
+            //     Going on continues that take-over from its recorded step.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return true;
+            // ```
+            TakeoverPhase::Prepared
+            | TakeoverPhase::Staged
+            | TakeoverPhase::Stopped
+            | TakeoverPhase::RulesApplied
+            | TakeoverPhase::BinariesSwapped
+            | TakeoverPhase::ServiceConfigured
+            | TakeoverPhase::FilesKept => true,
+            // What:
+            //     Done ended the take-over and the two rollback phases are not a take-over to finish.
+            // Why:
+            //     Only an unfinished take-over gets the half-done offer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return false;
+            // ```
+            TakeoverPhase::Done | TakeoverPhase::RollingBack | TakeoverPhase::RolledBack => false,
+        };
+    }
 }
 
 /// What:

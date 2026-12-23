@@ -61,8 +61,32 @@ and only bare `wfwc` offers to mend it after its list.
 An older `wfwc` on the PC shares the service name,
 folder,
 file names and data folder,
-so setup stops before changing anything and says that the older one goes on working.
-Taking it over comes in a later piece.
+so it cannot stand beside this one.
+Any command except `doctor` that meets an older `wfwc`,
+shows one screen with one question,
+as described under taking over an older `wfwc`.
+
+## Taking over an older wfwc
+
+The offer reads the numbers of `wfwc-svc.exe takeover-plan`.
+Before its one question the person reads how many folders and programs with a decision are kept,
+how many rules stay in Windows as they are,
+how long it takes for the rules at hand,
+that their programs stay connected meanwhile,
+and that the older version comes back by itself when something fails.
+The same screen lists what setup does besides the taking over.
+A person without raised rights also reads that an administrator is needed.
+A watch list others can change,
+a made-up record and another program under the `wfwc` service name
+are explained in plain words with what to do and no question;
+the same holds for what the plan could not read.
+A take-over begun and not finished is named as half done and asks to go on,
+and `wfwc doctor` reports it and names `wfwc`.
+No changes nothing,
+says the older `wfwc` goes on working and asks again on the next command.
+Without a terminal the screen says what `wfwc --yes` would do and nothing is changed.
+After yes the confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw.
+This build does not carry that step out yet and says so honestly without changing anything.
 
 ## What the person can rely on
 
@@ -126,8 +150,8 @@ Taking it over comes in a later piece.
   whether a command or the pop-up window made it.
 - A rule owned by a company policy cannot be changed here;
   the command says so.
-- Setup does not take over an older wfwc version;
-  it only says one is installed.
+- Taking over an older wfwc is offered with its numbers,
+  but this build does not carry it out yet and says so.
 - Doctor does not write or fix anything;
   it only prints the commands that mend what it finds.
 - The raised permission window comes from Windows and is shown on its own screen.

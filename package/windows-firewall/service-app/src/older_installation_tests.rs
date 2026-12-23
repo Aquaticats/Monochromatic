@@ -130,3 +130,41 @@ fn service_config_buffer_is_aligned_and_large_enough() {
         assert_eq!(buffer.as_ptr() as usize % std::mem::align_of::<usize>(), 0);
     }
 }
+
+/// A service pointing at another program is refused before takeover.
+#[test]
+fn other_service_program_is_refused_for_takeover() {
+    let found: Option<OlderInstallation> = classify_older_installation(
+        false,
+        r"C:\ProgramData\wfwc\watches.json",
+        Some(r"C:\OldWfwc\other-app.exe"),
+        &[],
+        r"C:\Program Files\wfwc\wfwc-svc.exe",
+    );
+    let installed: OlderInstallation = found.expect("other service program must be detected");
+    let problem: String = other_service_problem(&installed).expect("other program problem");
+    assert!(problem.contains(r"C:\OldWfwc\other-app.exe"));
+    assert!(problem.contains("which is not this program"));
+}
+
+/// An older wfwc in another folder still uses wfwc-svc.exe and is taken over.
+#[test]
+fn older_wfwc_in_another_folder_is_not_another_program() {
+    let found: Option<OlderInstallation> = classify_older_installation(
+        false,
+        r"C:\ProgramData\wfwc\watches.json",
+        Some(r"C:\OldWfwc\wfwc-svc.exe"),
+        &[],
+        r"C:\Program Files\wfwc\wfwc-svc.exe",
+    );
+    let installed: OlderInstallation = found.expect("other service program must be detected");
+    assert!(other_service_problem(&installed).is_none());
+    let watches_only: Option<OlderInstallation> = classify_older_installation(
+        true,
+        r"C:\ProgramData\wfwc\watches.json",
+        None,
+        &[],
+        r"C:\Program Files\wfwc\wfwc-svc.exe",
+    );
+    assert!(other_service_problem(&watches_only.expect("watch list")).is_none());
+}

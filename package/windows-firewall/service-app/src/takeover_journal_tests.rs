@@ -147,3 +147,26 @@ fn new_state_serializes_with_empty_signature_cache() {
     let text = serde_json::to_string(&state).expect("state JSON");
     assert!(text.contains("\"version\""));
 }
+
+/// Phases after the first durable write and before done are unfinished.
+#[test]
+fn unfinished_phases_are_recognised() {
+    for phase in [
+        TakeoverPhase::Prepared,
+        TakeoverPhase::Staged,
+        TakeoverPhase::Stopped,
+        TakeoverPhase::RulesApplied,
+        TakeoverPhase::BinariesSwapped,
+        TakeoverPhase::ServiceConfigured,
+        TakeoverPhase::FilesKept,
+    ] {
+        assert!(phase.is_unfinished(), "{phase:?} should be unfinished");
+    }
+    for phase in [
+        TakeoverPhase::Done,
+        TakeoverPhase::RollingBack,
+        TakeoverPhase::RolledBack,
+    ] {
+        assert!(!phase.is_unfinished(), "{phase:?} should not be unfinished");
+    }
+}

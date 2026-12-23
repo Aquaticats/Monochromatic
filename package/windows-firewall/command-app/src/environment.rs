@@ -45,6 +45,16 @@ use crate::saved::SavedRulesList;
 /// ```
 use crate::setup_plan::SetupState;
 /// What:
+///     `crate::takeover_plan::TakeoverPlan` is the report of what taking an older wfwc over would do.
+/// Why:
+///     The commands read it before offering to take the older version's place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverPlan } from './takeover_plan.ts';
+/// ```
+use crate::takeover_plan::TakeoverPlan;
+/// What:
 ///     `wfwc_rule_core::ProgramMatch` is one program file found by the lookup.
 /// Why:
 ///     A listening program on a port is reported as a matched program with its signer.
@@ -475,6 +485,8 @@ pub trait Environment {
     fn install_folder(&mut self) -> WindowsPath;
     /// Reads what is wrong with the setup on this PC.
     fn inspect_setup(&mut self) -> Result<SetupState, String>;
+    /// Reads what taking over an older wfwc would keep and leave alone.
+    fn takeover_plan(&mut self) -> Result<TakeoverPlan, String>;
     /// Runs the confirmed setup steps,
     /// through the raised part when needed,
     /// and returns what holds after.

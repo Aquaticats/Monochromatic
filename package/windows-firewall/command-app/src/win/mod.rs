@@ -98,6 +98,11 @@ pub mod setup_steps;
 /// Why:
 ///     Setup decisions stay in `setup` while Windows calls live here.
 pub mod setup_system;
+/// What:
+///     `pub mod takeover_plan_command` declares reading the service program's takeover plan.
+/// Why:
+///     The offer reads the plan through one child process before changing anything.
+pub mod takeover_plan_command;
 
 /// What:
 ///     `INSTALL_FOLDER` is the fixed folder under Program Files the programs go into.

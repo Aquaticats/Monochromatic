@@ -333,6 +333,10 @@ impl Environment for WindowsHost {
     fn inspect_setup(&mut self) -> Result<crate::setup_plan::SetupState, String> {
         return windows_setup::inspect_setup();
     }
+    /// Reads what taking over an older wfwc would keep and leave alone.
+    fn takeover_plan(&mut self) -> Result<crate::takeover_plan::TakeoverPlan, String> {
+        return crate::win::takeover_plan_command::read_takeover_plan();
+    }
     /// Runs the confirmed setup steps through the raised part when needed.
     fn perform_setup(
         &mut self,

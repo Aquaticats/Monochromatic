@@ -206,7 +206,38 @@ pub(crate) fn plan_command(
                 );
             }
             TakeoverPhase::RolledBack => {}
-            _ => return Ok(journal.plan.clone()),
+            _ => {
+                // What:
+                //     `journal.plan.clone()` copies the plan the unfinished record kept.
+                // Why:
+                //     The offer screen can show its numbers again without changing the record.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const plan = { ...journal.plan };
+                // ```
+                let mut plan: TakeoverPlan = journal.plan.clone();
+                // What:
+                //     `journal.phase.is_unfinished()` tells whether the record still has work to finish.
+                // Why:
+                //     The command shows that the take-over is half done and asks to go on.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // plan.unfinished = isUnfinished(journal.phase);
+                // ```
+                plan.unfinished = journal.phase.is_unfinished();
+                // What:
+                //     `Ok(plan)` wraps the marked report as a successful plan result.
+                // Why:
+                //     The caller reads plan JSON and shows the half-done screen.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return plan;
+                // ```
+                return Ok(plan);
+            }
         },
         JournalLoad::Absent => {}
     }

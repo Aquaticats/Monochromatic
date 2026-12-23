@@ -40,6 +40,16 @@ use crate::environment::{
 };
 use crate::saved::SavedRulesList;
 use crate::setup_plan::SetupState;
+/// What:
+///     `crate::takeover_plan::TakeoverPlan` is the report the fake returns for an older wfwc.
+/// Why:
+///     Command tests script the plan the Windows host would read from the service program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverPlan } from './takeover_plan.ts';
+/// ```
+use crate::takeover_plan::TakeoverPlan;
 
 /// A scripted environment that records output and replays scripted answers.
 pub struct FakeEnvironment {
@@ -74,6 +84,8 @@ pub struct FakeEnvironment {
     pub service_answers_answer: ReadAnswer<AnswersView>,
     pub service_resolve_answer: ReadAnswer<ResolvedWord>,
     pub setup_state: Result<SetupState, String>,
+    /// What the fake returns for the takeover plan report.
+    pub takeover_plan: Result<TakeoverPlan, String>,
     pub setup_outcome: SetupOutcome,
     pub setup_steps_seen: Vec<Vec<SetupStep>>,
     pub new_ids: u64,
@@ -144,6 +156,7 @@ impl FakeEnvironment {
             service_stopped_answer: ReadAnswer::Value(stopped),
             service_answers_answer: ReadAnswer::Value(answers),
             service_resolve_answer: ReadAnswer::Value(ResolvedWord::NoMatch),
+            takeover_plan: Ok(TakeoverPlan::default()),
             setup_state: Ok(SetupState {
                 older_version: false,
                 programs_present: true,
@@ -422,6 +435,9 @@ impl Environment for FakeEnvironment {
     }
     fn inspect_setup(&mut self) -> Result<SetupState, String> {
         return self.setup_state.clone();
+    }
+    fn takeover_plan(&mut self) -> Result<TakeoverPlan, String> {
+        return self.takeover_plan.clone();
     }
     fn perform_setup(
         &mut self,

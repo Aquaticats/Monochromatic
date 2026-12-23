@@ -11,6 +11,8 @@
 //!   Windows event time text as Unix seconds.
 //! - `setup_plan.rs`:
 //!   what setup found and which steps remain.
+//! - `takeover_plan.rs`:
+//!   the takeover plan report read from the service program.
 //! - `rule_shapes.rs`:
 //!   plain rule choices and changed other-rule values.
 //! - `environment.rs`:
@@ -48,7 +50,9 @@
 //! - `cmd_undo.rs`:
 //!   `wfwc undo`.
 //! - `cmd_setup.rs`:
-//!   `wfwc setup`.
+//!   offering setup.
+//! - `cmd_takeover.rs`:
+//!   offering to take an older wfwc's place.
 //! - `app.rs`:
 //!   dispatching the parsed command line.
 //!
@@ -134,6 +138,11 @@ pub mod cmd_setup;
 ///     Plain `wfwc` shows today's stopped list.
 pub mod cmd_stopped;
 /// What:
+///     `mod cmd_takeover` declares the offer to take an older wfwc's place.
+/// Why:
+///     Every command except doctor meets an older wfwc through this one offer.
+pub mod cmd_takeover;
+/// What:
 ///     `mod cmd_undo` declares `wfwc undo`.
 /// Why:
 ///     Undo reads the saved last change and confirms it.
@@ -193,6 +202,11 @@ pub mod setup_plan;
 /// Why:
 ///     The service counts per port and `wfwc` shows one line per program.
 pub mod stopped_build;
+/// What:
+///     `pub mod takeover_plan` declares the takeover plan report read from the service program.
+/// Why:
+///     Every command met by an older wfwc needs its counts and refusal reasons.
+pub mod takeover_plan;
 
 /// What:
 ///     `mod allow_block_tests` declares Allow and block command controls.
@@ -253,6 +267,13 @@ mod rules_setup_tests;
 #[cfg(test)]
 #[path = "stopped_tests.rs"]
 mod stopped_tests;
+/// What:
+///     `mod takeover_tests` declares controls for taking an older wfwc's place.
+/// Why:
+///     Every command except doctor offers it once with the plan's numbers.
+#[cfg(test)]
+#[path = "takeover_tests.rs"]
+mod takeover_tests;
 /// What:
 ///     `mod timing_tests` declares timing controls with 2000 rules.
 /// Why:
