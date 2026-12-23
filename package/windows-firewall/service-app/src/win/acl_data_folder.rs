@@ -477,7 +477,8 @@ pub fn record_start_failure(message: &str) {
 }
 
 /// What:
-///     `read_start_failure` returns the recorded last failed start reason, or `None`.
+///     `read_start_failure` returns the recorded last failed start reason,
+///     or `None`.
 /// Why:
 ///     The start command reports that reason in its plain failure message.
 ///

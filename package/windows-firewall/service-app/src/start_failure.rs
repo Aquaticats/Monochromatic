@@ -22,7 +22,8 @@ use std::path::Path;
 /// What:
 ///     `describe_stopped_start` builds the plain message for a service that stopped before running.
 /// Why:
-///     The person sees the recorded reason or where to find it, never an Event Viewer instruction.
+///     The person sees the recorded reason or where to find it,
+///     never an Event Viewer instruction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
