@@ -235,6 +235,83 @@ internal val SETTINGS_LICENSES_ICON: ImageVector = settingsIcon(
     pathData = LICENSE_PATH,
 )
 
+// What:     `private val MEMORY_PATH: String` holds the Material Symbols `memory` outline.
+// Why:      The text is the `d` attribute of
+//           `symbols/web/memory/materialsymbolsoutlined/memory_24px.svg` (weight 400, grade 0, optical size 24,
+//           unfilled) from google/material-design-icons at commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4,
+//           copied unchanged; Apache 2.0, see `LICENSES/Apache-2.0.txt`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MEMORY_PATH = "<svg path data>";
+// ```
+/** SVG path data for the `memory` icon on the upstream 960 unit grid, whose y axis starts at -960. */
+private const val MEMORY_PATH: String =
+    "M360-360v-240h240v240H360Zm80-80h80v-80h-80v80Zm-80 320v-80h-80q-33 0-56.5-23.5T200-280v-80h-80v-80h80" +
+        "v-80h-80v-80h80v-80q0-33 23.5-56.5T280-760h80v-80h80v80h80v-80h80v80h80q33 0 56.5 23.5T760-680v80h80v80h-80" +
+        "v80h80v80h-80v80q0 33-23.5 56.5T680-200h-80v80h-80v-80h-80v80h-80Zm320-160v-400H280v400h400ZM480-480Z"
+
+// What:     `internal val SETTINGS_TRACK_LEVEL_MEMORY_ICON: ImageVector` is the icon of the memory limit row.
+// Why:      D144 puts the memory for track levels in its own group, and the `memory` chip is its leading icon.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_TRACK_LEVEL_MEMORY_ICON = settingsIcon("Settings.TrackLevelMemory", MEMORY_PATH);
+// ```
+/** Memory chip icon of the Memory for track levels row. */
+internal val SETTINGS_TRACK_LEVEL_MEMORY_ICON: ImageVector = settingsIcon(
+    name = "Settings.TrackLevelMemory",
+    pathData = MEMORY_PATH,
+)
+
+// What:     `private const val REMOVE_PATH: String` holds the Material Symbols `remove` outline.
+// Why:      The text is the `d` attribute of `symbols/web/remove/materialsymbolsoutlined/remove_24px.svg` (weight 400,
+//           grade 0, optical size 24, unfilled) from the same commit, copied unchanged; Apache 2.0.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const REMOVE_PATH = "<svg path data>";
+// ```
+/** SVG path data for the `remove` icon on the upstream 960 unit grid, the minus button's glyph. */
+private const val REMOVE_PATH: String = "M200-440v-80h560v80H200Z"
+
+// What:     `private const val ADD_PATH: String` holds the Material Symbols `add` outline.
+// Why:      The text is the `d` attribute of `symbols/web/add/materialsymbolsoutlined/add_24px.svg` (weight 400,
+//           grade 0, optical size 24, unfilled) from the same commit, copied unchanged; Apache 2.0.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ADD_PATH = "<svg path data>";
+// ```
+/** SVG path data for the `add` icon on the upstream 960 unit grid, the plus button's glyph. */
+private const val ADD_PATH: String = "M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"
+
+// What:     `internal val SETTINGS_STEPPER_MINUS_ICON: ImageVector` is the minus button's glyph.
+// Why:      A vector glyph keeps the button's mark the same at every font scale, unlike a typed minus sign.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_STEPPER_MINUS_ICON = settingsIcon("Settings.StepperMinus", REMOVE_PATH);
+// ```
+/** Horizontal minus bar, the glyph of the memory stepper's smaller button. */
+internal val SETTINGS_STEPPER_MINUS_ICON: ImageVector = settingsIcon(
+    name = "Settings.StepperMinus",
+    pathData = REMOVE_PATH,
+)
+
+// What:     `internal val SETTINGS_STEPPER_PLUS_ICON: ImageVector` is the plus button's glyph.
+// Why:      A vector glyph keeps the button's mark the same at every font scale, unlike a typed plus sign.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_STEPPER_PLUS_ICON = settingsIcon("Settings.StepperPlus", ADD_PATH);
+// ```
+/** Cross of two bars, the glyph of the memory stepper's larger button. */
+internal val SETTINGS_STEPPER_PLUS_ICON: ImageVector = settingsIcon(
+    name = "Settings.StepperPlus",
+    pathData = ADD_PATH,
+)
+
 /** A circle split into a solid and an outlined half. */
 internal val SETTINGS_INVERT_THEME_ICON: ImageVector = settingsIcon(
     name = "Settings.InvertTheme",

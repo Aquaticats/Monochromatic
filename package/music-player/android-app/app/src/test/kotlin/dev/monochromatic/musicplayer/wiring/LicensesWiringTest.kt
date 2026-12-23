@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.core.app.ApplicationProvider
@@ -76,6 +77,9 @@ private const val PIXELS_PER_DP: Int = 3
 
 /** Spoken label of the top bar's Settings button. */
 private const val SETTINGS_BUTTON_LABEL = "Settings"
+
+/** Bound on the Tab walk from the Appearance switch to the Licenses row. */
+private const val MAX_TABS_TO_LICENSES: Int = 8
 
 /** A library coordinate that the real notice file lists, so the page is checked against a name a user can look for. */
 private const val KNOWN_LIBRARY = "androidx.media3:media3-session:1.11.1"
@@ -177,9 +181,9 @@ class LicensesWiringTest {
     private fun licensesRow(): SemanticsNodeInteraction =
         composeTestRule.onNode(hasText(LICENSES_TITLE) and hasText(LICENSES_ROW_SUPPORTING_TEXT) and hasClickAction())
 
-    /** Taps the Licenses row and waits for the frames the tap causes. */
+    /** Scrolls the Settings list to the Licenses row, taps it and waits for the frames the tap causes. */
     private fun openLicenses() {
-        licensesRow().performClick()
+        licensesRow().performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
 
@@ -225,19 +229,33 @@ class LicensesWiringTest {
         assertEquals("one line each keeps the 72 dp row", 72f, bounds.bottom.value - bounds.top.value, 0.5f)
     }
 
-    /** Tab reaches the row from the Appearance switch, and Enter on it opens the page. */
+    /** Tab walks from the Appearance switch through the Memory controls to the row, and Enter opens the page. */
     @Test(timeout = CASE_LIMIT_MS)
     fun tabReachesTheRowAfterTheSwitchAndEnterOpensThePage() {
         showHost()
         openSettings()
         useKeyboard()
         composeTestRule.onNode(isToggleable() and hasText("Invert theme")).requestFocus()
-        composeTestRule.onNode(isToggleable() and hasText("Invert theme")).performKeyInput { pressKey(Key.Tab) }
-        composeTestRule.waitForIdle()
-        licensesRow().assertIsFocused()
+        var tabs = 0
+        while (tabs < MAX_TABS_TO_LICENSES && !hasFocusedLicensesRow()) {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
+            composeTestRule.waitForIdle()
+            tabs += 1
+        }
+        assertEquals("Tab reaches the row within the bounded walk", true, hasFocusedLicensesRow())
         licensesRow().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertExists()
+    }
+
+    /** True when the Licenses row currently holds keyboard focus. */
+    private fun hasFocusedLicensesRow(): Boolean {
+        /** Focused licenses row nodes. */
+        val focused = composeTestRule.onAllNodes(
+            hasText(LICENSES_TITLE) and hasText(LICENSES_ROW_SUPPORTING_TEXT) and hasClickAction() and
+                SemanticsMatcher.expectValue(SemanticsProperties.Focused, true),
+        ).fetchSemanticsNodes()
+        return focused.isNotEmpty()
     }
 
     //endregion
@@ -387,7 +405,7 @@ class LicensesWiringTest {
         val notices = composeTestRule.onNodeWithTag(LICENSES_LIST_TAG)
         assertTrue(notices.getUnclippedBoundsInRoot().left >= row.right)
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertDoesNotExist()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
+        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performScrollTo().performClick()
         composeTestRule.waitForIdle()
         notices.assertDoesNotExist()
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
