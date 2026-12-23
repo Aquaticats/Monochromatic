@@ -1216,14 +1216,14 @@ class MainActivity : ComponentActivity() {
                      * above explain its source and use.
                      */
                     val controller = boundController.value
-                    // What:     `if (controller == null) { startingGate() } else { appRoot(...) }`
-                    //           branches the UI: no brain yet -> show `startingGate`; bound ->
+                    // What:     `if (controller == null) { startingPlayerContent(...) } else { appRoot(...) }`
+                    //           branches the UI: no brain yet -> draw the empty player; bound ->
                     //           show `appRoot` (smart-cast `controller` to non-null in the else).
                     // Why:      Render the right screen for the bind state.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // if (controller === null) return <startingGate/>;
+                    // if (controller === null) return <StartingPlayerContent/>;
                     // return (
                     //   <appRoot
                     //     controller={controller}
