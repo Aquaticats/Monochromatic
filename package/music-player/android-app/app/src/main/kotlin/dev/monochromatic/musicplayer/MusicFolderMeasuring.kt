@@ -107,7 +107,6 @@ internal object MusicFolderMeasuring {
             KnownTrack(level.gain, level.kind, level.measuredPeak, level.durationSeconds),
         )
         owner.recordMeasured(folder, level)
-        MusicFolderProcessOwner.setGain(context, level)
         return level.gain
     }
 

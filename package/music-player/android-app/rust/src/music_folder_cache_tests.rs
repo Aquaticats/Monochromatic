@@ -52,6 +52,7 @@ enum Fault {
     WriteNote,
     DeleteNote,
     List,
+    OpenRead,
 }
 
 struct StandInState {
@@ -160,6 +161,7 @@ impl FolderOps for StandIn {
     }
 
     fn open_read_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>> {
+        self.maybe(Fault::OpenRead)?;
         let guard = self.state.lock().expect("state");
         if !guard.files.contains_key(name) {
             return Err(io::Error::new(io::ErrorKind::NotFound, "no such file"));
@@ -1049,4 +1051,62 @@ fn worker_takes_over_another_devices_changed_facts_file() {
     assert_eq!(answer.written, 2, "own fact and taken-over fact were written");
     assert_eq!(answer.levels.len(), 1);
     assert_eq!(answer.levels[0].1.gain, 0.35);
+}
+
+/// One file of another device that cannot be read keeps this device neither from writing its own nor from
+/// answering the look that measuring waits for.
+#[test]
+fn an_unreadable_file_of_another_device_stops_no_writing() {
+    let ops = StandIn::new(7);
+    let present = observed(b"A/1.flac", 10, 1_766_500_123_000_000_000);
+    seed_facts(&ops, vec![present.clone()], 0.4);
+    ops.state.lock().expect("state").writer_number = 8;
+    ops.fail_full_card(Fault::OpenRead);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(vec![present]), 11);
+    let answer = report(&worker);
+    assert!(answer.looked);
+    assert!(answer.problem.is_none());
+    assert_eq!(answer.written, 1, "its own file is written");
+    assert!(answer.levels.is_empty(), "nothing could be taken over");
+    close_and_finish(worker);
+}
+
+/// Measures 5,000 invented tracks in batches,
+/// then opens and looks again with nothing changed.
+/// Times are printed,
+/// not asserted:
+/// the folder is held in memory,
+/// so they leave the provider out.
+#[test]
+fn a_large_library_is_written_in_batches_and_an_unchanged_launch_writes_nothing() {
+    let ops = StandIn::new(7);
+    let time: i128 = 1_766_500_123_456_000_000;
+    let paths: Vec<String> = (0..5_000).map(|number| return format!("A/{number}.flac")).collect();
+    let files: Vec<ObservedFile> =
+        paths.iter().map(|path| return observed(path.as_bytes(), 10, time)).collect();
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(files.clone()), 10);
+    let mut writes: usize = usize::from(report(&worker).written > 0);
+    for batch in paths.chunks(32) {
+        for path in batch {
+            worker.record_measured(measured(path, 10, time, 0.4));
+        }
+        worker.send_flush();
+        writes += usize::from(report(&worker).written > 0);
+    }
+    close_and_finish(worker);
+    let started = std::time::Instant::now();
+    let again = start_worker(&ops, Vec::new());
+    assert_eq!(opened(&again).launch_list.len(), 5_000);
+    let opening = started.elapsed();
+    again.send_look(look(files), 10);
+    let answer = report(&again);
+    println!("writes {writes}, unchanged launch: opened in {opening:?}, look answered after {:?}", started.elapsed());
+    assert_eq!(writes, 158, "one for the list and one for each batch of 32");
+    assert_eq!(answer.written, 0);
+    assert_eq!(answer.levels.len(), 5_000);
+    close_and_finish(again);
 }

@@ -142,6 +142,12 @@ object MusicFolderProcessOwner {
     }
 
     /** The one owner; making it asks nothing. */
+    /** Puts a test's owner in the place of the process's one; null brings the real one back. */
+    @Synchronized
+    internal fun replaceForTests(stand: MusicFolderOwner?) {
+        owner = stand
+    }
+
     @Synchronized
     internal fun of(context: Context): MusicFolderOwner {
         owner?.let { made -> return made }
@@ -180,12 +186,6 @@ object MusicFolderProcessOwner {
         val reached: CompletableDeferred<Unit> = CompletableDeferred()
         of(context).afterFollowing { reached.complete(Unit) }
         reached.await()
-    }
-
-    /** Puts one level measured just now into the table of gains, ahead of its write. */
-    internal fun setGain(context: Context, level: MusicFolderMeasuredLevel) {
-        NativeMusicFolderGains(context.applicationContext)
-            .set(listOf(level.trackUri to MusicFolderLevel(path = "", gain = level.gain, kind = level.kind)))
     }
 
     /** Opens the remembered folder, or closes the open one when none is remembered. Returns at once. */
