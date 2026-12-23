@@ -42,6 +42,7 @@ import {
 } from './errors.ts';
 import { buildLibrary, } from './library.ts';
 import { runMemorySession, } from './memory-session.ts';
+import { runMusicFolderCacheSession, } from './music-folder-cache-session.ts';
 import { runNarrowSession, } from './narrow-session.ts';
 import { createNullSink, } from './pipewire.ts';
 import { runQuitSession, } from './quit-session.ts';
@@ -140,6 +141,10 @@ const SESSION_RUNNERS: SessionRunners<RunContext> = new Map([
   [
     'visual',
     runVisualSessions
+  ],
+  [
+    'music-folder-cache',
+    runMusicFolderCacheSession
   ],
 ],);
 

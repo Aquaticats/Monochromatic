@@ -300,6 +300,57 @@ and the run goes on with the next session instead of ending without a report.
   `menu_y`,
   `menu_width`,
   `menu_height`).
+- `src/music-folder-cache-session.ts` and its step modules
+   (`music-folder-cache-step-*.ts`,
+   `music-folder-cache-probes*.ts`,
+   `music-folder-cache-files.ts`,
+   `music-folder-cache-bytes.ts`,
+   `music-folder-cache-records.ts`,
+   `music-folder-cache-library.ts`)
+   are the music-folder-cache session:
+   seven checks on the hidden `.monochromatic-music-player` folder inside the music folder.
+  Step 1 opens a fresh five-track library,
+   checks the rows,
+   that measuring ends,
+   that only that hidden folder with this device's facts file appeared,
+   and that no music file changed;
+   its levels check reads the facts file
+   and fails with `levels-not-in-facts-file-yet` until measured levels are written there.
+  Step 2 restarts unchanged with an `strace` open trace,
+   checks rows and files stand,
+   that no music file was opened before Space plays one,
+   and that the trace sees the play,
+   and that the stored levels stand
+   (the same clear failure until levels land);
+   its listening-state check says `not connected yet` while no listening-state file exists.
+  Step 3 adds,
+   replaces and removes files while closed
+   and checks the next start shows the new list,
+   measures exactly two distinct fingerprints
+   and forgets the removed row;
+   its levels check fails clearly until levels land.
+  Step 4 opens the same folder as a second device with its own scratch HOME and XDG folders,
+   checks its own facts file and untouched first-device files,
+   and checks levels are taken over without measuring or opening music files
+   (fails clearly until levels land).
+  Step 5 uses a chmod-read-only library:
+   the list,
+   playing,
+   the failed facts write log
+   and Settings opening are checked,
+   and the Settings line check says `not connected yet`
+   until the app reports the folder-write situation in its state lines.
+  Step 6 kills the app with SIGKILL while it measures a 2,000-track hard-linked library
+   and checks the kept levels
+   and that the restart measures only the rest
+   (fails clearly until levels land).
+  Step 7 deletes the hidden folder while the app runs
+   and checks the list,
+   playing and the window go on.
+  Each session gets its own scratch HOME,
+   XDG folders and its own device folders,
+   and the nested compositor's private bus with its recording notification service;
+   nothing touches the real home or session bus.
 - `src/wide-*.ts`,
    `src/narrow-session.ts`,
    `src/dialog-session.ts`,
