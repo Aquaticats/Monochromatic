@@ -129,6 +129,18 @@ use git_policy_cli_container_tests::guest_script_arm_log::{
 /// import type { GuestBackend } from '../bin/mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the provider-aware backend words record.
+/// What:
+///     `GuestScriptBackendWords` holds the guest name words,
+///     hostname rule and shared folder that guest script helpers read.
+/// Why:
+///     `RemovalForceRun` carries one alongside the full backend and passes it to the detached start,
+///     completion and pull helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from '../bin/mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
 
 /// Import the chosen guest and guest facts records.
@@ -144,6 +156,17 @@ use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBacke
 /// type GuestFacts = { readonly name: string; readonly logDir: string };
 /// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder,
+///     the pair the shared script helpers take.
+/// Why:
+///     Every step method of `RemovalForceRun` takes one to name its guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuestChosen = { readonly name: string; readonly logDir: string };
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// Import the shared detached completion helper.
@@ -264,6 +287,20 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// import { startDetachedGuestScript } from '../bin/mvm-guest-detached-script.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_detached_start::start_detached_guest_script;
+/// Import the two request records the detached starter's callbacks take.
+/// What:
+///     `GuestStepCommandRequest` holds a logged step's log folder,
+///     program,
+///     argument words,
+///     log and bound;
+///     `GuestQuietCommandRequest` is the same without a log.
+/// Why:
+///     `start_detached` writes one closure over each record type to hand to the shared starter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GuestStepCommandRequest { logDirectory: string; program: string; argumentWords: string[]; log: string; timeoutMilliseconds: number }
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
@@ -389,6 +426,28 @@ pub struct RemovalForceRun<'runner, Runner: ProgramRunner> {
     pub package_root: PathBuf,
 }
 
+/// What:
+///     `impl<'runner, Runner: ProgramRunner> RemovalForceRun<'runner, Runner>` gives one removal-force run its
+///     operations:
+///     `new` builds it,
+///     `recipe` runs a visible recipe step,
+///     `build` pushes the snapshot and builds the crate detached,
+///     `arm` runs the selected arms and judges their markers,
+///     `all` runs the shared lifecycle,
+///     and `start_detached`,
+///     `complete_detached` and `pull_arm_log` are their shared command steps.
+/// Why:
+///     Every step reads the one run's options,
+///     backend,
+///     backend words,
+///     runner,
+///     prepared marks and package root,
+///     so the CLI stays one thin dispatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RemovalForceRun { recipe() {} build() {} arm() {} all() {} }
+/// ```
 impl<'runner, Runner: ProgramRunner> RemovalForceRun<'runner, Runner> {
     /// Build one run context from resolved values and an injected runner.
     pub fn new(
@@ -856,6 +915,19 @@ struct RemovalForceAllSteps<'run, 'runner, Runner: ProgramRunner> {
     run: &'run mut RemovalForceRun<'runner, Runner>,
 }
 
+/// What:
+///     `impl<'run, 'runner, Runner: ProgramRunner> GuestRunStepSet for RemovalForceAllSteps<'run, 'runner, Runner>`
+///     supplies the four steps the whole-run lifecycle calls:
+///     create,
+///     prepare and destroy through the run's recipe,
+///     and `work` running the build and then the arm.
+/// Why:
+///     `run_whole_guest_run` dispatches those four in order and destroys the guest after a failed preparation or work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work: buildThenArm, destroy };
+/// ```
 impl<'run, 'runner, Runner: ProgramRunner> GuestRunStepSet
     for RemovalForceAllSteps<'run, 'runner, Runner>
 {

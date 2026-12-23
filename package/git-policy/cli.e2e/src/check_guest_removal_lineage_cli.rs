@@ -24,7 +24,32 @@
 // ```ts
 // import { guestDriverOptions } from '../bin/mvm-guest-options.ts';
 // ```
+/// Import the shared clap command parser.
+/// What:
+///     `parse_guest_driver_command(arguments)` parses the shared guest flags with clap and answers the typed command or
+///     clap's own usage error.
+/// Why:
+///     The CLI parses its command line through it and keeps the shared flags and defaults.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseGuestDriverCommand } from '../bin/mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_clap::parse_guest_driver_command;
+/// Import the three shared conversions of a parsed command.
+/// What:
+///     `guest_cli_options_from_command(command, defaultName, defaultLogDir)` builds the shared options record;
+///     `guest_cli_backend_from_command(command, envWord)` resolves the backend from the parsed flags and the environment
+///     word;
+///     `guest_cli_chosen_of(options)` builds the chosen guest record.
+/// Why:
+///     The CLI turns one parsed command into its options,
+///     backend and chosen guest through these shared helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestCliBackendFromCommand, guestCliChosenOf, guestCliOptionsFromCommand } from '../bin/guest-execution-hooks.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     guest_cli_backend_from_command,
     guest_cli_chosen_of,
@@ -38,9 +63,53 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
 // ```ts
 // import type { GuestBackend } from '../bin/mvm-guest-backend.ts';
 // ```
+/// Import the resolved guest backend record.
+/// What:
+///     `GuestBackend` names the backend,
+///     its `mvm` argument words and its hostname rule.
+/// Why:
+///     The selected step record and the whole-run step set carry the resolved backend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from '../bin/mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the guest facts record the recipe and snapshot helpers take.
+/// What:
+///     `GuestFacts` holds the guest's name and log folder.
+/// Why:
+///     The whole-run step set's create,
+///     prepare and destroy methods build one from the guest the lifecycle passes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from '../bin/mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     The selected step record holds one and the whole-run steps read the keep flag from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from '../bin/mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     Step dispatch builds one from the options and the lifecycle passes it to each step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from '../bin/mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 // What: The shared whole-run lifecycle and its reporter trait.
@@ -50,7 +119,31 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 // ```ts
 // import { runWholeGuestRun } from '../bin/mvm-guest-whole-run.ts';
 // ```
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     The whole-run step set is generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '../bin/mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared whole-run lifecycle and its two traits.
+/// What:
+///     `GuestRunReporter` receives whole-run events such as a kept guest;
+///     `GuestRunStepSet` supplies create,
+///     prepare,
+///     `work` and destroy;
+///     `run_whole_guest_run` runs those four in order under a label.
+/// Why:
+///     The CLI's `all` step delegates to that lifecycle with its own step set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runWholeGuestRun, type GuestRunReporter, type GuestRunStepSet } from '../bin/mvm-guest-whole-run.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::{
     GuestRunReporter,
     GuestRunStepSet,
@@ -64,7 +157,29 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 // ```ts
 // import { GuestDriverError } from '../bin/mvm-guest-error.ts';
 // ```
+/// Import the typed refusal the CLI and driver carry.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The CLI error enum wraps one and the driver's step functions answer it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError("unknown step 'no-such-step'; use create, prepare, run, destroy, all");
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     The whole-run step set holds a borrowed one so its push and arm steps prepare the folder once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 // What: This driver group's step functions and values.
@@ -74,6 +189,23 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 // ```ts
 // // removal-lineage-proof-guest.ts body
 // ```
+/// Import this driver's step functions,
+/// defaults and labels.
+/// What:
+///     `DEFAULT_GUEST_NAME` and `DRIVER_LABEL` are the driver's default guest name and line label;
+///     `RemovalLineageStep` names the five steps;
+///     `create`,
+///     `prepare` and `destroy` run the recipe steps;
+///     `default_log_directory` and `make_log_folder` build and create the log folder;
+///     and `hostname_of_run_backend` names the guest through the backend's hostname rule.
+/// Why:
+///     The CLI resolves the options,
+///     creates the log folder and dispatches each step through these driver values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { create, defaultLogDirectory, destroy, DRIVER_LABEL, hostnameOfRunBackend, makeLogFolder, prepare, type RemovalLineageStep, DEFAULT_GUEST_NAME } from './removal-lineage-proof-guest.ts';
+/// ```
 use crate::check_guest_removal_lineage_driver::{
     DEFAULT_GUEST_NAME,
     DRIVER_LABEL,
@@ -85,8 +217,31 @@ use crate::check_guest_removal_lineage_driver::{
     make_log_folder,
     prepare,
 };
+/// Import the driver's run step.
+/// What:
+///     `run_guest_removal_lineage_work` pushes the snapshot,
+///     builds the crate detached,
+///     runs the arm script detached and judges the pulled log.
+/// Why:
+///     The CLI's `run` step and the whole-run step set's `work` method call it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGuestRemovalLineageWork } from './removal-lineage-proof-guest-run.ts';
+/// ```
 use crate::check_guest_removal_lineage_run::run_guest_removal_lineage_work;
 
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned one,
+///     whose siblings are `String` and `Path::join`.
+/// Why:
+///     The CLI borrows the package root and stores an owned copy in the whole-run step set for the snapshot copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -100,9 +255,16 @@ use std::path::{
 /// ```
 pub enum GuestRemovalLineageCliError {
     /// The shared clap parser refused the command line.
-    Usage(clap::Error),
+    Usage(
+        /// The clap usage error whose exit status and printed message the binary reports.
+        clap::Error,
+    ),
     /// The driver refused with a named error and sentence.
-    Refusal(GuestScriptRefusal),
+    Refusal(
+        /// The typed refusal the driver returned,
+        /// carrying its class name and sentence.
+        GuestScriptRefusal,
+    ),
 }
 
 /// The resolved options,
@@ -196,6 +358,23 @@ pub fn select_removal_lineage_step(
 // ```ts
 // const steps = { create, prepare, work: run, destroy };
 // ```
+/// What:
+///     `struct RemovalLineageWholeRunSteps` holds what the four whole-run steps need for one removal-lineage run:
+///     the borrowed runner,
+///     the shared-folder preparation state,
+///     the resolved backend,
+///     the guest hostname baked into the arm script,
+///     and the package root the snapshot copies.
+/// Why:
+///     The shared lifecycle calls create,
+///     prepare,
+///     `work` and destroy over this one record,
+///     so the steps share the runner and backend the CLI resolved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work: run, destroy };
+/// ```
 struct RemovalLineageWholeRunSteps<'borrow, Runner: ProgramRunner> {
     /// The runner every step command uses.
     runner: &'borrow mut Runner,
@@ -209,6 +388,19 @@ struct RemovalLineageWholeRunSteps<'borrow, Runner: ProgramRunner> {
     package_root: PathBuf,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> GuestRunStepSet for RemovalLineageWholeRunSteps<'_, Runner>` supplies the four steps
+///     the whole-run lifecycle calls:
+///     create and prepare through the driver's recipe steps,
+///     `work` through the driver's run step,
+///     and destroy through the recipe so the guest goes even after a failed run step.
+/// Why:
+///     The CLI's `all` step runs that shared lifecycle over these four steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work: run, destroy };
+/// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for RemovalLineageWholeRunSteps<'_, Runner> {
     /// Create the guest.
     fn create(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
