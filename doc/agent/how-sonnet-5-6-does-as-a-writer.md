@@ -157,6 +157,29 @@ A run that went badly belongs here as much as one that went well.
   two,
   the second one 25 minutes.
 
+### No step takes an unread process table for an empty one, 2026-12-23
+
+- **Asked:**
+  three steps of `cargo-shadow lean run` keep a thing when the process table could not be read.
+  A release review by DeepSeek had found it by reading.
+- **Time:**
+  28 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It made the defect happen first (all ten controls red on the old code),
+  then changed the type of the answer,
+  so that code which forgets the case does not compile.
+  It found a second listing with the same defect in the toolchain step.
+- **Report against diff:**
+  every claim that was checked held.
+  It named four failing tests outside its change,
+  and for which of them it had not looked at the code before its change.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Two bakes at once each have a machine of their own, 2026-12-23
 
 - **Asked:**
