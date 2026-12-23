@@ -64,7 +64,11 @@ This page says in what order, and how each piece is shown to work.
   clients that never read could lock others out, a slow folder search was reported as a failure,
   and today's refusals were counted again at each start.
 - The commands are being written on branch `feat/windows-firewall-commands`.
-- The window of piece 6 is being built on branch `feat/windows-firewall-pop-up`.
+- The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
+  never took the keyboard, took real clicks and refused fake ones.
+  It was sent back: its choices did not say which port or address they mean,
+  a click meant for something else could answer, and it was not yet started the way the service will start it.
+  It asks only about programs going out; visitors stay in the list of `wfwc`.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.

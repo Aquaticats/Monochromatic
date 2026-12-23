@@ -16,7 +16,6 @@ their `README.md`,
 
 - `package/android-exempt-unused/cli`.
 - `package/config/opensnitch-ebpf-module-rebuild`.
-- `package/firewall/ivpn-ipv6-rule-repair`.
 - `package/mutation-test/cli`.
 - `package/vmsync/cli`.
 
@@ -61,7 +60,8 @@ and may change `package/terminal-recording`.
 `package/monorepo-task/pants-build`,
 `package/browserslist/core-rust`,
 `package/repository-move/cli`,
-`package/wg/cli-quicker-exempt` and `package/cpu-temperature/cli`.
+`package/wg/cli-quicker-exempt`,
+`package/cpu-temperature/cli` and `package/firewall/ivpn-ipv6-rule-repair`.
 
 ## When you change the output of a recorded tool
 
