@@ -106,9 +106,9 @@ fn a_file_a_link_and_an_empty_folder_are_refused_with_escaped_names() {
         panic!("foreign entries answer their names: {refusal:?}");
     };
     assert!(!more, "fewer entries stand than the bound");
-    assert!(names.iter().any(|name| name == "notes.txt"), "{names:?}");
-    assert!(names.iter().any(|name| name == "draft-link"), "{names:?}");
-    assert!(names.iter().any(|name| name == "drafts"), "{names:?}");
+    assert!(names.iter().any(|name| return name == "notes.txt"), "{names:?}");
+    assert!(names.iter().any(|name| return name == "draft-link"), "{names:?}");
+    assert!(names.iter().any(|name| return name == "drafts"), "{names:?}");
     let text: String = listed_slot_entries_text(names.as_slice(), more);
     assert!(text.contains("notes.txt"), "{text}");
     assert!(text.contains("draft-link"), "{text}");

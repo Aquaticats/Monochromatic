@@ -3687,7 +3687,7 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
                 None,
             );
             assert!(
-                matches!(outcome, CloneOutcome::Refused { ref step, ref slot, .. } if step == SLOT_ENTRIES_STEP && slot.as_deref() == Some("one")),
+                matches!(outcome, CloneOutcome::Refused { ref step, slot: ref held_slot, .. } if step == SLOT_ENTRIES_STEP && held_slot.as_deref() == Some("one")),
                 "{kind}/{with_record}: {outcome:?}"
             );
             assert_eq!(

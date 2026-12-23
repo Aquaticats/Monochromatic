@@ -149,11 +149,11 @@ fn slot_folder_refusal_to_walk_refusal(
             detail: listed_slot_entries_text(names.as_slice(), more),
         }),
         SlotFolderRefusal::Pointer {
-            refusal,
+            refusal: pointer_refusal,
         } => CloneSlotRefusal::Walk(WalkRefusal {
             component: component.to_string(),
             reason: WalkRefusalReason::PointerNotThisSlot,
-            detail: refusal.message(),
+            detail: pointer_refusal.message(),
         }),
     };
 }
