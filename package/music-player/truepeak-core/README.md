@@ -225,6 +225,25 @@ so playback cannot overflow the converter.
   and Android exposes it through `NativeBridge.nativeFingerprint`.
   Decision:
   [`doc/decision/music-player-fingerprint-hash.md`](../../../doc/decision/music-player-fingerprint-hash.md).
+- `facts_of_a_library`
+  (behind the `service` feature):
+   the in-memory facts of one music library and the records they say to write.
+  It owns `LibraryFacts`,
+  `Level`,
+  `LaunchEntry`,
+  `ObservedFile`,
+  `FolderLook`,
+  `LookReport`,
+  `TakeOverReport`,
+  `LibraryFacts::new`,
+  `LibraryFacts::from_own_records`,
+  `LibraryFacts::apply_own_record`,
+  `LibraryFacts::launch_list`,
+  `LibraryFacts::apply_look`,
+  `LibraryFacts::take_over`,
+  `LibraryFacts::record_measurement`,
+  `LibraryFacts::rewrite_is_due`,
+  and `LibraryFacts::records_to_write`.
 - `appended_records`
   (behind the `service` feature):
    the versioned file of appended records both apps will use for track facts and listening state.
@@ -324,10 +343,67 @@ and only the last listening state survives.
 Making,
 renaming,
 listing,
-and deleting files stay in the apps,
-as does recognizing files,
+and deleting files stay in the apps.
+Recognizing files,
 merging other devices' facts,
-and dropping gone files.
+and dropping gone files live in `facts_of_a_library`.
+
+## Facts of one library
+
+The module `src/facts_of_a_library.rs` and its submodules hold one library's facts
+in memory and say which records to append or write anew.
+It opens no file and no folder;
+the app reads its own facts file,
+its folder listing,
+and another device's facts file,
+and hands them to `LibraryFacts`.
+No app uses it yet.
+
+`LibraryFacts::new` takes the current build's identity from `cache_identity_for_facts`,
+then `apply_own_record` or `from_own_records` loads the device's own records in order.
+A later record for the same path replaces an earlier one.
+A level whose identity is not current is cleared while its length and content ID stay.
+`launch_list` returns the live paths with their known length and level.
+
+`apply_look` takes a `FolderLook` (the opened folder below the root,
+the observed path,
+size,
+and time of each file,
+and whether the walk ended without error) and the current day.
+It classifies observed files as known,
+new,
+or changed,
+returns the records to append,
+marks a missing file inside the opened folder gone with that day after a complete look,
+and drops it when a look on a later day still misses it.
+An errored look marks nothing gone,
+and records outside the opened folder are untouched.
+Recognition uses path,
+size,
+and time,
+else a whole-second time modulo 15 minutes with the file's name
+through `cache_derive::stat_input`,
+else size with the parent folder's and file's name
+through `cache_derive::name_input`.
+Size and time alone never count;
+two fitting candidates with different levels take none.
+
+`take_over` reads another device's records in order and takes only levels,
+lengths,
+and content IDs for files present here that they recognize,
+from the current `cache_identity_for_facts` identity.
+A whole measurement goes before an estimate and the device's own before another's of the same kind.
+Taken facts become records of this device's own;
+records fitting nothing here leave no trace,
+and an unchanged library adds no record.
+
+`record_measurement` stores a measured decision and returns its record when it changed.
+`rewrite_is_due` follows the shared more-than-half rule over records read or added
+and records replaced or dropped.
+`records_to_write` gives one fact per live path,
+omitting replaced records and dropped files.
+Each recognition index and take-over map is built in one pass,
+so a look or take-over at a million files scales with the library.
 
 ## Peak cache
 
