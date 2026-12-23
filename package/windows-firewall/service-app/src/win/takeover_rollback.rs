@@ -10,13 +10,16 @@
 //! ```
 
 /// What:
-///     `Path, PathBuf` name file and folder places as borrowed or owned paths.
+///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
+///     as `&str` and `String` are for text.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     `remove_staged_files` and `stop_new_service_if_running` take borrowed `&Path` folders,
+///     and `rollback_journal` builds the program and data folders as owned `PathBuf` values
+///     from the journal's folder texts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Path, PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::{
     Path,
@@ -24,15 +27,16 @@ use std::path::{
 };
 
 /// What:
-///     `COMMAND_PROGRAM_FILE, SERVICE_PROGRAM_FILE, kept_older_name` name the older,
-///     new and kept files takeover reads and writes.
+///     `SERVICE_PROGRAM_FILE` and `COMMAND_PROGRAM_FILE` are the service and command program file names,
+///     and `kept_older_name` appends the kept suffix to one of them.
 /// Why:
-///     One set of names keeps the plan,
-///     rename and rollback in step.
+///     `remove_staged_files` removes the staged `.new` copy of each program,
+///     and `stop_new_service_if_running` joins `kept_older_name(SERVICE_PROGRAM_FILE)`
+///     to find the kept old service program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { COMMAND_PROGRAM_FILE, SERVICE_PROGRAM_FILE, kept_older_name } from 'crate::takeover_files';
+/// import { COMMAND_PROGRAM_FILE, SERVICE_PROGRAM_FILE, keptOlderName } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::{
     COMMAND_PROGRAM_FILE,
@@ -40,14 +44,15 @@ use crate::takeover_files::{
     kept_older_name,
 };
 /// What:
-///     `TakeoverJournal, TakeoverPhase, write_journal` carry the takeover journal version,
-///     phases and file helpers.
+///     `TakeoverJournal` is the resumable record of phases and prepared values,
+///     `TakeoverPhase` names each phase, and `write_journal` writes the journal atomically.
 /// Why:
-///     Every phase is recorded before the next step so a killed takeover can resume.
+///     `rollback_journal` takes the journal mutably, sets its phase to `RolledBack`
+///     and writes it so a finished rollback is recorded and a killed one resumes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverJournal, TakeoverPhase, write_journal } from 'crate::takeover_journal';
+/// import { TakeoverJournal, TakeoverPhase, writeJournal } from './takeover_journal.ts';
 /// ```
 use crate::takeover_journal::{
     TakeoverJournal,
@@ -55,62 +60,63 @@ use crate::takeover_journal::{
     write_journal,
 };
 /// What:
-///     `restore_service_configuration` writes the old service settings back.
+///     `restore_service_configuration` writes one stored service configuration back to the service.
 /// Why:
-///     Rollback restores display name,
-///     start type,
-///     failure policy,
-///     its flag and dependencies exactly.
+///     `rollback_journal` restores display name, start type, failure policy, its flag,
+///     dependencies and binary path from the journal's old settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { restore_service_configuration } from 'crate::win::service_configuration';
+/// import { restoreServiceConfiguration } from './service_configuration.ts';
 /// ```
 use crate::win::service_configuration::restore_service_configuration;
 /// What:
-///     `apply_old_data_acl` apply the program-folder and data-folder ACLs for takeover and rollback.
+///     `apply_old_data_acl` sets the older data folder rights back on the data folder.
 /// Why:
-///     New files are admin-only and rollback restores the older data folder rights.
+///     `rollback_journal` calls it after restoring the old data files
+///     so the older version's data folder permissions are back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { apply_old_data_acl } from 'crate::win::takeover_acl';
+/// import { applyOldDataAcl } from './takeover_acl.ts';
 /// ```
 use crate::win::takeover_acl::apply_old_data_acl;
 /// What:
-///     `restore_binaries, restore_old_data_files` stage,
-///     swap,
-///     keep and restore the takeover program and data files.
+///     `restore_binaries` moves the new program files aside and puts the older binaries back;
+///     `restore_old_data_files` moves the new data files aside and restores the older data files.
 /// Why:
-///     Every file move is idempotent so a killed phase resumes or rolls back safely.
+///     `rollback_journal` calls both after stopping the new service
+///     so the older version's programs and data files are back in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { restore_binaries, restore_old_data_files } from 'crate::win::takeover_files_windows';
+/// import { restoreBinaries, restoreOldDataFiles } from './takeover_files_windows.ts';
 /// ```
 use crate::win::takeover_files_windows::{
     restore_binaries,
     restore_old_data_files,
 };
 /// What:
-///     `rollback_takeover_rules` apply takeover rule additions and removals with progress and roll them back.
+///     `rollback_takeover_rules` adds back the older rules the take-over removed and removes
+///     the new rules it added, reporting progress.
 /// Why:
-///     New rules exist before old rules are removed and removed old rules return on rollback.
+///     `rollback_journal` calls it first so the older version's rules exist before files return.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rollback_takeover_rules } from 'crate::win::takeover_rules';
+/// import { rollbackTakeoverRules } from './takeover_rules.ts';
 /// ```
 use crate::win::takeover_rules::rollback_takeover_rules;
 /// What:
-///     `service_is_running, start_service_quiet, stop_old_service` query,
-///     start and stop the wfwc service during takeover.
+///     `service_is_running` says whether the wfwc service is started,
+///     `stop_old_service` stops it and waits, and `start_service_quiet` starts it without printing.
 /// Why:
-///     Takeover controls the same service name while replacing its programs and settings.
+///     `stop_new_service_if_running` stops the new service before restoring files,
+///     and the end of `rollback_journal` starts the old service again when it had been running.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { service_is_running, start_service_quiet, stop_old_service } from 'crate::win::takeover_service';
+/// import { serviceIsRunning, startServiceQuiet, stopOldService } from './takeover_service.ts';
 /// ```
 use crate::win::takeover_service::{
     service_is_running,
