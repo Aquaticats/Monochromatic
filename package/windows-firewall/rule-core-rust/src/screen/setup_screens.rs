@@ -29,6 +29,20 @@
 /// ```
 use crate::screen::Screen;
 /// What:
+///     `crate::screen::command_values::{ SetupHolds, SetupPlan, SetupStep }` are the setup values.
+/// Why:
+///     Each setup screen takes its plain value and reads its fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupHolds, SetupPlan, SetupStep } from './command_values.ts';
+/// ```
+use crate::screen::command_values::{
+    SetupHolds,
+    SetupPlan,
+    SetupStep,
+};
+/// What:
 ///     `crate::screen::layout::Line` builds one logical screen line.
 /// Why:
 ///     Setup lines are plain sentences laid out and wrapped like every other screen.
@@ -60,20 +74,6 @@ use crate::screen::question::confirmation_question;
 use crate::screen::rows::{
     max_index_digits,
     numbered_prefix,
-};
-/// What:
-///     `crate::screen::command_values::{ SetupHolds, SetupPlan, SetupStep }` are the setup values.
-/// Why:
-///     Each setup screen takes its plain value and reads its fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupHolds, SetupPlan, SetupStep } from './command_values.ts';
-/// ```
-use crate::screen::command_values::{
-    SetupHolds,
-    SetupPlan,
-    SetupStep,
 };
 
 /// What:
@@ -185,9 +185,7 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
     if holds.programs_present {
         lines.push(Line::plain(&format!("  The programs are in {folder}.")));
     } else {
-        lines.push(Line::plain(&format!(
-            "  The programs are not in {folder}."
-        )));
+        lines.push(Line::plain(&format!("  The programs are not in {folder}.")));
     }
     if holds.service_installed && holds.service_running {
         lines.push(Line::plain(

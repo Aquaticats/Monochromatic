@@ -167,6 +167,22 @@ fn added_rule_change_confirmation_and_managed_refusal_match_the_file() {
     );
 }
 
+/// Undoing a changed rule names what the rule did and says it goes back.
+#[test]
+fn undo_confirmation_of_a_changed_rule_names_it() {
+    let undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 10,
+        change: UndoneChange::RuleChanged {
+            rule: file_sharing_public(),
+        },
+    };
+    let screen: Screen = undo_confirmation_screen(&undo, NOW);
+    let rendered: String = rendered_block(&screen);
+    assert!(rendered.contains("you changed a rule that"));
+    assert!(rendered.contains("public network"));
+    assert!(rendered.contains("Type y"));
+}
+
 /// A rule with a protocol but no ports offers no change-port choice and no port clause.
 #[test]
 fn protocol_without_ports_has_no_change_port_option() {

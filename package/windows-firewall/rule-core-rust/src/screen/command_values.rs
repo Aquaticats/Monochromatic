@@ -34,6 +34,19 @@ use crate::rule::{
 /// import { WindowsPath } from '../windows_path.ts';
 /// ```
 use crate::windows_path::WindowsPath;
+/// What:
+///     `serde::{ Deserialize, Serialize }` turn setup values into saved data and build them back.
+/// Why:
+///     Setup steps and what holds cross to the raised part as JSON data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     `SetupStep` is one thing `wfwc setup` will do or repair.
@@ -52,7 +65,7 @@ use crate::windows_path::WindowsPath;
 ///   | { kind: 'switch_on_recording' }
 ///   | { kind: 'put_on_path'; folder: WindowsPath };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum SetupStep {
     /// Copy the programs into the folder ordinary users cannot write to.
     PutPrograms {
@@ -84,7 +97,8 @@ pub enum SetupStep {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SetupPlan {
-    /// The steps to do or repair, in the order they run.
+    /// The steps to do or repair,
+    /// in the order they run.
     pub steps: Vec<SetupStep>,
 }
 
@@ -100,7 +114,7 @@ pub struct SetupPlan {
 ///   service_running: boolean; recording: boolean; on_path: boolean;
 /// };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct SetupHolds {
     /// The install folder the programs belong in.
     pub folder: WindowsPath,

@@ -197,7 +197,7 @@ reads files,
 reads a clock or calls Windows.
 The current time is passed in to screens that speak elapsed or remaining time,
 and [`RenderOptions`](src/screen/layout.rs) passes the terminal width and whether colour is shown.
-The width is kept between 60 and 90 columns.
+The width is kept between 40 and 90 columns.
 
 Emphasis carries meaning:
 a heading,

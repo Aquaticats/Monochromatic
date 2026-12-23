@@ -105,20 +105,13 @@ fn setup_screens_match_the_file() {
 fn own_duration_confirmation_matches_the_file() {
     let now: i64 = 1_000_000;
     let change: OwnDurationChange = OwnDurationChange {
-        rule: folder_rule(
-            r"C:\Program Files\Adobe",
-            Action::Block,
-            Expiry::Forever,
-        ),
+        rule: folder_rule(r"C:\Program Files\Adobe", Action::Block, Expiry::Forever),
         new_expiry: Expiry::At {
             unix_seconds: now + 3600,
         },
     };
     let screen: Screen = own_duration_confirmation_screen(&change, now);
-    assert_screen_matches_section(
-        &screen,
-        "Changing how long one of your own answers lasts",
-    );
+    assert_screen_matches_section(&screen, "Changing how long one of your own answers lasts");
     let question: &Question = screen.question.as_ref().expect("duration change asks");
     assert_eq!(question.interpret(""), Some(AnswerMeaning::Leave));
     assert_eq!(question.interpret("y"), Some(AnswerMeaning::Confirm));

@@ -23,13 +23,13 @@ fn numbers_and_times_read_like_speech() {
     assert_eq!(format_plural(266, "program", "programs"), "266 programs");
 }
 
-/// Widths wrap prose inside sixty to ninety columns and never cut a long path.
+/// Widths wrap prose inside forty to ninety columns and never cut a long path.
 #[test]
 fn widths_wrap_prose_and_keep_long_paths_whole() {
     assert_eq!(RenderOptions::new(20, false).width, MIN_SCREEN_WIDTH);
     assert_eq!(RenderOptions::new(200, false).width, MAX_SCREEN_WIDTH);
     let spans: Vec<Span> = vec![Span::plain(
-        "  This is a long sentence that has to wrap across several lines so every line fits inside sixty columns.",
+        "  This is a long sentence that has to wrap across several lines so every line fits inside forty columns.",
     )];
     let prose: Screen = Screen::new(vec![Line::new(spans)], None);
     let wrapped: String = prose.render(RenderOptions::plain(MIN_SCREEN_WIDTH));

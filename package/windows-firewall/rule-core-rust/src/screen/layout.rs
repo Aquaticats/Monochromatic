@@ -42,7 +42,7 @@ use crate::screen::text::sanitize_external;
 /// const MIN_SCREEN_WIDTH = 60;
 /// const MAX_SCREEN_WIDTH = 90;
 /// ```
-pub const MIN_SCREEN_WIDTH: usize = 60;
+pub const MIN_SCREEN_WIDTH: usize = 40;
 /// The widest column count a screen may use.
 pub const MAX_SCREEN_WIDTH: usize = 90;
 /// What:

@@ -55,6 +55,19 @@ use crate::windows_path::WindowsPath;
 /// import { ProgramMatch } from '../word_lookup_types.ts';
 /// ```
 use crate::word_lookup_types::ProgramMatch;
+/// What:
+///     `serde::{ Deserialize, Serialize }` turn a rule choice and an undone change into saved data.
+/// Why:
+///     The command keeps the last change per person so undo works in a later command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     `StatusNotices` says whether the background service is running
@@ -286,7 +299,7 @@ impl Default for RulesList {
 ///   came_with_windows: boolean;
 /// };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuleChoice {
     /// Whether the rule allows or blocks traffic.
     pub action: Action,
@@ -320,7 +333,7 @@ pub struct RuleChoice {
 /// ```ts
 /// type RuleChoiceList = { name: string; choices: RuleChoice[] };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuleChoiceList {
     /// The rule name Windows gives,
     /// such as `File sharing`.
@@ -626,7 +639,7 @@ impl AudienceChoice {
 ///   | { kind: 'port_opened'; port: number; restored_rule_name?: string }
 ///   | { kind: 'rule_deleted'; rule: RuleChoice };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum UndoneChange {
     /// The last change allowed one program.
     ProgramAllowed {
@@ -659,6 +672,11 @@ pub enum UndoneChange {
     /// The last change deleted one existing firewall rule.
     RuleDeleted {
         /// The rule that comes back when the deletion is undone.
+        rule: RuleChoice,
+    },
+    /// The last change changed one existing firewall rule.
+    RuleChanged {
+        /// The rule as it was before the change.
         rule: RuleChoice,
     },
 }

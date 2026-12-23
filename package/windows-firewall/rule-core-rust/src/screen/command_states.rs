@@ -40,9 +40,21 @@ use crate::screen::layout::{
     Span,
 };
 /// What:
+///     `crate::screen::rows::program_display_name` names a program the way every row does.
+/// Why:
+///     The still-refused screen names the allowed program by product or file name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { programDisplayName } from './rows.ts';
+/// ```
+use crate::screen::rows::program_display_name;
+/// What:
 ///     `crate::screen::stopped::command_line` builds a line with one command to type.
 /// Why:
-///     These screens point to `wfwc`, `wfwc setup`, `wfwc rules` or `--yes`.
+///     These screens point to `wfwc`,
+///     `wfwc setup`,
+///     `wfwc rules` or `--yes`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,16 +71,6 @@ use crate::screen::stopped::command_line;
 /// import { sanitizeExternal } from './text.ts';
 /// ```
 use crate::screen::text::sanitize_external;
-/// What:
-///     `crate::screen::rows::program_display_name` names a program the way every row does.
-/// Why:
-///     The still-refused screen names the allowed program by product or file name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { programDisplayName } from './rows.ts';
-/// ```
-use crate::screen::rows::program_display_name;
 /// What:
 ///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
 /// Why:
@@ -101,10 +103,11 @@ use crate::word_lookup_types::ProgramMatch;
 /// function stillSearchingScreen(path: WindowsPath): Screen
 /// ```
 pub fn still_searching_screen(path: &WindowsPath) -> Screen {
-    let mut spans: Vec<Span> = Vec::new();
-    spans.push(Span::plain("  Still searching "));
-    spans.push(Span::unbreakable(path.as_str()));
-    spans.push(Span::plain(" ..."));
+    let spans: Vec<Span> = Vec::from([
+        Span::plain("  Still searching "),
+        Span::unbreakable(path.as_str()),
+        Span::plain(" ..."),
+    ]);
     let line: Line = Line::new(spans);
     let lines: Vec<Line> = Vec::from([line]);
     return Screen::new(lines, None);
@@ -182,9 +185,7 @@ pub fn allowed_but_refused_screen(
 /// ```
 pub fn yes_required_screen() -> Screen {
     let lines: Vec<Line> = Vec::from([
-        Line::plain(
-            "  Nothing was asked because this is not a terminal, so nothing was changed.",
-        ),
+        Line::plain("  Nothing was asked because this is not a terminal, so nothing was changed."),
         command_line("  To do it, add  ", "--yes", "  to the command."),
     ]);
     return Screen::new(lines, None);

@@ -34,6 +34,16 @@ use crate::rule::{
 /// ```
 use crate::screen::Screen;
 /// What:
+///     `crate::screen::command_values::OwnDurationChange` holds the rule and its new expiry.
+/// Why:
+///     The screen takes the plain change value rather than reading stored rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OwnDurationChange } from './command_values.ts';
+/// ```
+use crate::screen::command_values::OwnDurationChange;
+/// What:
 ///     `crate::screen::layout::Line` builds one plain sentence line.
 /// Why:
 ///     Both lines are plain sentences before wrapping and colour.
@@ -76,16 +86,6 @@ use crate::screen::text::{
     format_remaining,
     sanitize_external,
 };
-/// What:
-///     `crate::screen::command_values::OwnDurationChange` holds the rule and its new expiry.
-/// Why:
-///     The screen takes the plain change value rather than reading stored rules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OwnDurationChange } from './command_values.ts';
-/// ```
-use crate::screen::command_values::OwnDurationChange;
 
 /// What:
 ///     `duration_phrase` writes one expiry as a length of time without `for` or `more`.

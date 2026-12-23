@@ -20,6 +20,18 @@
 ///     folder and port answer deletion wording lives beside the other change screens.
 mod answer_deletion;
 /// What:
+///     `screen::undo_confirmation` builds the confirmation screen before undo.
+/// Why:
+///     Undo names the earlier change and says what returns.
+mod undo_confirmation;
+/// What:
+///     `screen::changes` builds confirmation screens for allowing,
+///     blocking,
+///     opening a port and undoing.
+/// Why:
+///     Every question about a change uses one place for its wording and answers.
+mod changes;
+/// What:
 ///     `screen::command_states` builds the command-state screens the recording does not show.
 /// Why:
 ///     Long searches,
@@ -35,13 +47,6 @@ mod command_values;
 /// Why:
 ///     Changing how long an answer lasts asks once with both durations named.
 mod duration_confirmation;
-/// What:
-///     `screen::changes` builds confirmation screens for allowing,
-///     blocking,
-///     opening a port and undoing.
-/// Why:
-///     Every question about a change uses one place for its wording and answers.
-mod changes;
 /// What:
 ///     `screen::layout` holds spans,
 ///     lines,
@@ -132,6 +137,33 @@ mod values;
 /// ```
 pub use answer_deletion::delete_own_answer_confirmation_screen;
 /// What:
+///     The change-confirmation and conflict screen builders re-exported here.
+/// Why:
+///     Allow,
+///     block,
+///     open,
+///     undo and conflict wording all come from the one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { alreadyHoldsScreen, blockConflictScreen, folderAllowConfirmationScreen,
+///   folderBlockConfirmationScreen, openPortConfirmationScreen,
+///   programChangeConfirmationScreen, undoConfirmationScreen } from './changes.ts';
+/// ```
+pub use changes::{
+    already_holds_screen,
+    block_conflict_screen,
+    folder_allow_confirmation_screen,
+    folder_block_confirmation_screen,
+    open_port_confirmation_screen,
+    program_change_confirmation_screen,
+};
+/// What:
+///     The undo confirmation screen builder re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+pub use undo_confirmation::undo_confirmation_screen;
+/// What:
 ///     The command-state screen builders re-exported here.
 /// Why:
 ///     Callers import every screen builder from the one `screen` module.
@@ -174,29 +206,6 @@ pub use command_values::{
 /// export { ownDurationConfirmationScreen } from './duration_confirmation.ts';
 /// ```
 pub use duration_confirmation::own_duration_confirmation_screen;
-/// What:
-///     The change-confirmation and conflict screen builders re-exported here.
-/// Why:
-///     Allow,
-///     block,
-///     open,
-///     undo and conflict wording all come from the one screen module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { alreadyHoldsScreen, blockConflictScreen, folderAllowConfirmationScreen,
-///   folderBlockConfirmationScreen, openPortConfirmationScreen,
-///   programChangeConfirmationScreen, undoConfirmationScreen } from './changes.ts';
-/// ```
-pub use changes::{
-    already_holds_screen,
-    block_conflict_screen,
-    folder_allow_confirmation_screen,
-    folder_block_confirmation_screen,
-    open_port_confirmation_screen,
-    program_change_confirmation_screen,
-    undo_confirmation_screen,
-};
 /// What:
 ///     The layout types re-exported for callers that build or inspect screens.
 /// Why:
@@ -529,11 +538,6 @@ pub fn render_screen(
 #[cfg(test)]
 #[path = "screen_added_tests.rs"]
 mod added_tests;
-/// Command and setup screen controls,
-/// compiled only for a test run.
-#[cfg(test)]
-#[path = "screen_command_states_tests.rs"]
-mod command_states_tests;
 /// Own-answer deletion screen controls,
 /// compiled only for a test run.
 #[cfg(test)]
@@ -544,6 +548,11 @@ mod answer_deletion_tests;
 #[cfg(test)]
 #[path = "screen_approved_tests.rs"]
 mod approved_tests;
+/// Command and setup screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_command_states_tests.rs"]
+mod command_states_tests;
 /// Shared helpers for the screen test files,
 /// compiled only for a test run.
 #[cfg(test)]
