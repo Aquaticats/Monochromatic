@@ -54,6 +54,23 @@ use serde::{
     Deserialize,
     Serialize,
 };
+/// What:
+///  `Value` is `serde_json`'s tree for any JSON value,
+///  with `Object`,
+///  `Array`,
+///  `String`,
+///  `Number`,
+///  `Bool` and `Null` variants.
+///  Its sibling is the typed `Deserialize` above,
+///  which refuses a value the type does not describe.
+/// Why:
+///  the custom deserializer below reads one captured field into this tree first,
+///  then feeds it to the typed columns of the fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value: unknown = JSON.parse(text);
+/// ```
 use serde_json::Value;
 
 /// Import the shared ledger records and mutable ledger.
@@ -74,6 +91,23 @@ use crate::concurrent_report_ledger::{
     WorkloadLedger,
     create_ledger,
 };
+/// What:
+///  These five types are the shared ledger records the captured fixture document deserialises into:
+///  `AttemptRecord` one finished attempt,
+///  `AuxiliaryRecord` one finished auxiliary command,
+///  `ProcessOutcome` a settled child's exit code,
+///  signal,
+///  streams and duration,
+///  and `CapturedBytes` and `CapturedPath` the fixture's byte and path columns.
+///  Its sibling `WorkloadLedger` above is the mutable ledger they are added to.
+/// Why:
+///  the fixture cases below deserialise the captured JSON into these types and feed
+///  them to the observation modules unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord, AuxiliaryRecord, CapturedBytes, CapturedPath, ProcessOutcome } from './ledger-fixture.ts';
+/// ```
 use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     AuxiliaryRecord,
