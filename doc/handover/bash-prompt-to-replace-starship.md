@@ -212,6 +212,9 @@ Keep system services running.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
+- No routine check runs the package's tests on Windows; only its lint compiles them there.
+  Run them natively in an `mvm` Windows guest before relying on a Windows change:
+  [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.
