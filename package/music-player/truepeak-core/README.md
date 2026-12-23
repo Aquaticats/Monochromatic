@@ -68,6 +68,12 @@ and three quarters between samples,
 and tracks the largest magnitude.
 The same meter drives both full scans and window probes,
 which is what makes their peaks comparable.
+It is an estimate:
+for a 997 Hz tone clipped to a square it gives +1.14 dBTP where ffmpeg's `ebur128` reads +3.0,
+so such a track is turned down by about 1.9 dB too little
+(measured on invented tones on 2026-12-23;
+no music was found where it matters,
+and none was searched).
 
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,
