@@ -61,6 +61,10 @@
     int deleteNote(java.lang.String);
     dev.monochromatic.musicplayer.MusicFolderLongResult writerNumber();
     dev.monochromatic.musicplayer.MusicFolderLongResult takeNewWriterNumber();
+    java.lang.String folderKey();
+    java.lang.String openedPrefix();
+    java.lang.String openedPathOfTrackUri(java.lang.String);
+    java.lang.Throwable takeCaughtFailure();
 }
 -keep class dev.monochromatic.musicplayer.MusicFolderListResult { *; }
 -keep class dev.monochromatic.musicplayer.MusicFolderBytesResult { *; }

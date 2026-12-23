@@ -39,7 +39,10 @@ use truepeak_core::appended_records::RecordFile;
 /// Import the shared cache entry shape.
 use truepeak_core::music_folder_library::CacheFileEntry;
 /// Import the error-code mapping helper.
-use crate::music_folder_cache_folders::error_from_code;
+use crate::music_folder_cache_folders::{
+    CaughtException,
+    error_with_exception,
+};
 
 /// A record file over a real file that maps a failed sync to the full-card error kind.
 pub(crate) struct SyncMappedFile {
@@ -80,22 +83,11 @@ impl RecordFile for SyncMappedFile {
         return self.file.set_len(length);
     }
 
-    /// Force the file to storage and report a full card as `StorageFull`.
+    /// Force the file to storage.
+    /// The error keeps its error number,
+    /// which the answer hands to Kotlin.
     fn sync_all(&self) -> io::Result<()> {
-        return match self.file.sync_all() {
-            Ok(()) => Ok(()),
-            Err(error) => {
-                let full: bool = error.kind() == io::ErrorKind::StorageFull
-                    || matches!(error.raw_os_error(), Some(28) | Some(122));
-                if full {
-                    return Err(io::Error::new(
-                        io::ErrorKind::StorageFull,
-                        "the storage card is full",
-                    ));
-                }
-                return Err(error);
-            }
-        };
+        return self.file.sync_all();
     }
 }
 
@@ -196,6 +188,91 @@ impl JniKotlinStore {
         };
     }
 
+    /// The error of one failed Kotlin call,
+    /// with the exception Kotlin caught during it.
+    pub(crate) fn failed(&self, code: i32) -> io::Error {
+        return error_with_exception(code, self.take_caught_failure());
+    }
+
+    /// Ask Kotlin for the exception it caught in the call that just failed.
+    fn take_caught_failure(&self) -> Option<CaughtException> {
+        let taken = self.with_env("takeCaughtFailure", |env| -> jni::errors::Result<Option<Global<JObject<'static>>>> {
+            let thrown: JObject = env
+                .call_method(
+                    self.store.as_obj(),
+                    jni_str!("takeCaughtFailure"),
+                    jni_sig!("()Ljava/lang/Throwable;"),
+                    &[],
+                )?
+                .l()?;
+            if thrown.is_null() {
+                return Ok(None);
+            }
+            return Ok(Some(env.new_global_ref(&thrown)?));
+        });
+        // A Kotlin call that cannot be asked was logged already; the code still stands.
+        let exception: Global<JObject<'static>> = taken.ok()??;
+        return Some(std::sync::Arc::new(exception));
+    }
+
+    /// Ask one Kotlin method that answers text or nothing.
+    fn text_of(
+        &self,
+        method: &str,
+        argument: Option<&str>,
+    ) -> io::Result<Option<String>> {
+        return self.with_env(method, |env| -> jni::errors::Result<Option<String>> {
+            let value = match argument {
+                Some(text) => {
+                    let passed: JString = env.new_string(text)?;
+                    env.call_method(
+                        self.store.as_obj(),
+                        jni_str!("openedPathOfTrackUri"),
+                        jni_sig!("(Ljava/lang/String;)Ljava/lang/String;"),
+                        &[jni::JValue::Object(&passed)],
+                    )?
+                }
+                None if method == "folderKey" => env.call_method(
+                    self.store.as_obj(),
+                    jni_str!("folderKey"),
+                    jni_sig!("()Ljava/lang/String;"),
+                    &[],
+                )?,
+                None => env.call_method(
+                    self.store.as_obj(),
+                    jni_str!("openedPrefix"),
+                    jni_sig!("()Ljava/lang/String;"),
+                    &[],
+                )?,
+            };
+            let object: JObject = value.l()?;
+            if object.is_null() {
+                return Ok(None);
+            }
+            let text: JString = JString::cast_local(env, object)?;
+            return Ok(Some(text.try_to_string(env)?));
+        });
+    }
+
+    /// The key naming the folder that holds the cache;
+    /// finding it asks the provider.
+    pub(crate) fn folder_key(&self) -> io::Result<String> {
+        return self
+            .text_of("folderKey", None)?
+            .ok_or_else(|| return io::Error::other("the music folder has no key"));
+    }
+
+    /// The opened folder's path below the folder that holds the cache.
+    pub(crate) fn opened_prefix(&self) -> io::Result<String> {
+        return Ok(self.text_of("openedPrefix", None)?.unwrap_or_default());
+    }
+
+    /// A track address's path below the opened folder,
+    /// or nothing when it lies outside.
+    pub(crate) fn opened_path_of_track_uri(&self, track_uri: &str) -> io::Result<Option<String>> {
+        return self.text_of("openedPathOfTrackUri", Some(track_uri));
+    }
+
     /// Call the Kotlin list method and convert its result fields.
     pub(crate) fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
         let outcome = self.with_env("list", |env| -> jni::errors::Result<Result<Vec<CacheFileEntry>, i32>> {
@@ -230,7 +307,7 @@ impl JniKotlinStore {
         });
         return match outcome {
             Ok(Ok(entries)) => Ok(entries),
-            Ok(Err(code)) => Err(error_from_code(code)),
+            Ok(Err(code)) => Err(self.failed(code)),
             Err(error) => Err(error),
         };
     }

@@ -10,46 +10,58 @@
 package dev.monochromatic.musicplayer
 
 /**
- * Answer of one opening or look event from the music-folder worker.
+ * Answer of the opening, or of a look or a write.
  *
  * What:
- * `class MusicFolderEventResult` carries either the opened answer or the looked answer through public fields.
+ * `class MusicFolderEventResult` is filled by Rust field by field.
  * Why:
- * one event object lets Kotlin poll every worker answer without blocking a caller thread.
+ * one object shape carries every answer; [kind] says which.
  *
- * @property kind event kind: `1` opened, `2` looked
- * @property errorCode result code, zero on success
- * @property paths launch list paths for opened, live paths with levels for looked
- * @property gains gains aligned with [paths], NaN when unknown
- * @property kinds rank bytes aligned with [paths]
- * @property changedPaths paths below the opened folder whose old level must leave the table
- * @property keptPaths paths below the opened folder of records a failed flush kept
- * @property written count of records the single flush wrote
- * @property kept count of records a failed flush kept in memory
- * @property damagedStart whether the own facts file had a damaged start
- * @property newerFormat whether the own facts file had a newer format
+ * Kind 1, opened: [paths] is the list a launch shows, with [durations], [gains] and [kinds] aligned;
+ * [lastPath] is this device's last listening state, or null for none.
+ *
+ * Kind 2, a look or a write: [paths] are every path with a level now, with [gains] and [kinds] aligned;
+ * [changedPaths] lost their level; [written] records reached the folder; [keptPaths] still wait.
+ *
+ * In both, a nonzero [errorCode] says that opening or writing failed.
  */
 class MusicFolderEventResult {
-    /** Event kind: `1` opened, `2` looked. */
+    /** `1` opened, `2` a look or a write. */
     @JvmField var kind: Int = 0
-    /** Result code of opening or of the flush. */
+    /** Zero, or the `MUSIC_FOLDER_ERROR_*` code of the failure. */
     @JvmField var errorCode: Int = 0
+    /** The Linux error number, when Rust met the error on an open file; else zero. */
+    @JvmField var errno: Int = 0
+    /** The exception Kotlin caught, or one made from [errno]; null when the failure had neither. */
+    @JvmField var failure: Throwable? = null
+    /** Whether this installation had written this folder before. */
+    @JvmField var earlierWriteWorked: Boolean = false
+    /** Bytes the failed write needed; zero when nothing was being written. */
+    @JvmField var bytesNeeded: Long = 0L
     /** Paths below the opened folder. */
     @JvmField var paths: Array<String> = emptyArray()
-    /** Gains aligned with [paths], NaN when unknown. */
+    /** Opened only: length in seconds aligned with [paths], NaN when unknown. */
+    @JvmField var durations: DoubleArray = doubleArrayOf()
+    /** Gains aligned with [paths], NaN when the track has no level. */
     @JvmField var gains: FloatArray = floatArrayOf()
-    /** Rank bytes aligned with [paths]. */
+    /** Level kinds aligned with [paths]: 0 estimate, 1 short track whole, 2 exact whole. */
     @JvmField var kinds: ByteArray = byteArrayOf()
-    /** Paths whose old level must leave the gain table. */
+    /** Paths whose old level no longer counts. */
     @JvmField var changedPaths: Array<String> = emptyArray()
-    /** Paths of records a failed flush kept in memory. */
+    /** Paths of records still waiting to be written. */
     @JvmField var keptPaths: Array<String> = emptyArray()
-    /** Count of records the single flush wrote. */
+    /** Count of records written. */
     @JvmField var written: Int = 0
-    /** Count of records a failed flush kept in memory. */
+    /** Count of records still waiting, the length of [keptPaths]. */
     @JvmField var kept: Int = 0
     /** Whether the own facts file had a damaged start. */
     @JvmField var damagedStart: Boolean = false
     /** Whether the own facts file had a newer format. */
     @JvmField var newerFormat: Boolean = false
+    /** Opened only: path of the track last played here, or null. */
+    @JvmField var lastPath: String? = null
+    /** Position in [lastPath], in seconds. */
+    @JvmField var lastPositionSeconds: Double = 0.0
+    /** When [lastPath] was written, in nanoseconds since 1970. */
+    @JvmField var lastWrittenAtNanos: Long = 0L
 }

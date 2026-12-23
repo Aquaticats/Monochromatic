@@ -1,394 +1,267 @@
 //! The worker thread that owns one Android library cache and answers requests by message.
 //!
 //! What:
-//! `MusicFolderLibraryWorker` starts one named thread that opens the shared
-//! `MusicFolderLibrary` over `AndroidCacheFolder` and `AndroidAppFolder`.
-//! Callers send a look and the answer arrives in a shared event queue;
-//! the open answer is published once opening ends.
+//! `MusicFolderLibraryWorker` starts one named thread that finds the folder,
+//! claims it,
+//! opens the shared `MusicFolderLibrary` and serves requests in the order they were sent.
 //! Why:
 //! a document provider can hang for minutes,
 //! so no main-thread call,
 //! cache actor call or
 //! track start may wait for the folder;
 //! the provider thread hangs while playback goes on.
+//! Every method here returns at once,
+//! except `wait_event`.
 
-/// Import the shared library and its answer shapes.
+/// The library and its two folder traits.
 use truepeak_core::music_folder_library::{
     AppFolder,
     CacheFolder,
-    FlushResult,
     MusicFolderLibrary,
 };
-/// Import the launch entry and level shapes.
-use truepeak_core::facts_of_a_library::{
-    LaunchEntry,
-    Level,
-};
-/// Import the look and report shapes.
-use truepeak_core::facts_of_a_library::{
-    FolderLook,
-    LookReport,
-    ObservedFile,
-};
-/// Import the I/O types.
+/// The walk's shape.
+use truepeak_core::facts_of_a_library::FolderLook;
+/// The I/O result type.
 use std::io;
-/// Import the queue,
-/// channel,
-/// mutex,
-/// condition variable and atomic pieces shared with callers.
-use std::collections::VecDeque;
-/// Import the shared synchronization primitives.
+/// The flag that says a write was asked for.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// `Arc` shares a value between threads;
+/// `mpsc` is a channel from many senders to one receiver.
 use std::sync::{
     Arc,
-    Condvar,
-    Mutex,
     mpsc,
 };
-/// Import the thread join handle.
-use std::thread::{
-    self,
-    JoinHandle,
+/// Starting a named thread.
+use std::thread;
+/// The answers and their queue.
+use crate::music_folder_library_events::{
+    Event,
+    Events,
+    problem_of,
 };
-/// Import the path translation between the opened folder and the cache root.
-use crate::music_folder_paths::{
-    to_cache_path,
-    to_opened_path,
+/// The messages and the loop that serves them.
+use crate::music_folder_library_requests::{
+    Measured,
+    Place,
+    Request,
+    Session,
 };
-/// Import the opened-folder answer views.
-use crate::music_folder_library_worker_views::{
-    open_summary_from_library,
-    opened_fact_paths,
-    opened_levels,
+/// The claim that keeps one folder to one owner.
+use crate::music_folder_one_owner_per_folder::{
+    FolderClaim,
+    claim,
+    wake_waiting_claims,
 };
-/// Import the test opening view.
-#[cfg(test)]
-use crate::music_folder_library_worker_views::open_summary;
 
-/// What a worker publishes once opening finished.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OpenSlot = { ready: boolean; result?: OpenSummary | Error };
-/// ```
-#[cfg(test)]
-struct OpenSlot {
-    /// Whether opening finished.
-    ready: bool,
-    /// The opening answer or error once [ready].
-    result: Option<io::Result<OpenSummary>>,
+/// The two folders the library works on.
+/// `Box<dyn Trait>` is "some value that implements the trait",
+/// as a TS interface type.
+pub(crate) type Folders = (Box<dyn CacheFolder>, Box<dyn AppFolder>);
+
+/// What finding the folder told the owner's thread.
+pub(crate) struct Located {
+    /// Names the folder holding the cache;
+    /// two owners with one key never work at once.
+    pub(crate) folder_key: String,
+    /// The opened folder's path below the folder holding the cache.
+    pub(crate) opened_prefix: Vec<u8>,
+    /// Builds the two folders.
+    /// Run after the claim,
+    /// so the writer number is the one the earlier owner left.
+    /// `FnOnce` is a function that can be called once.
+    pub(crate) folders: Box<dyn FnOnce() -> io::Result<Folders> + Send>,
+    /// Gives a track address's path below the opened folder.
+    pub(crate) opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
 }
 
-/// The public opening answer copied from the shared library.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OpenSummary = { launchList: LaunchEntry[]; levels: [Uint8Array, Level][]; damagedStart: boolean; newerFormat: boolean };
-/// ```
-#[derive(Clone, Debug)]
-pub(crate) struct OpenSummary {
-    /// Sorted list the launch shows,
-    /// with paths below the opened folder.
-    pub(crate) launch_list: Vec<LaunchEntry>,
-    /// Each live path carrying a level,
-    /// with paths below the opened folder.
-    pub(crate) levels: Vec<(Vec<u8>, Level)>,
-    /// Whether the own facts file had a damaged start.
-    pub(crate) damaged_start: bool,
-    /// Whether the own facts file had a newer format.
-    pub(crate) newer_format: bool,
+/// What the handle and the thread both see.
+#[derive(Default)]
+struct Shared {
+    /// Answers for the reading thread,
+    /// and whether the owner was closed or ended.
+    events: Events,
+    /// Whether a measured level,
+    /// a place or a flush was sent.
+    write_sent: AtomicBool,
 }
 
-/// One event the worker publishes to its caller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Event =
-///   | { kind: "opened"; summary?: OpenSummary; errorKind?: string }
-///   | { kind: "looked"; levels: [Uint8Array, Level][]; changed: Uint8Array[];
-///       written: number; failureKind?: string; kept: Uint8Array[] };
-/// ```
-pub(crate) enum Event {
-    /// Opening finished,
-    /// with its answer or error.
-    Opened {
-        /// The opening answer when opening succeeded.
-        summary: Option<OpenSummary>,
-        /// The error kind when opening failed.
-        error_kind: Option<io::ErrorKind>,
-    },
-    /// A look,
-    /// takeover and flush finished.
-    Looked {
-        /// Levels below the opened folder after the look and takeover.
-        levels: Vec<(Vec<u8>, Level)>,
-        /// Paths below the opened folder whose old level must leave the table.
-        changed: Vec<Vec<u8>>,
-        /// Number of records the single flush wrote.
-        written: usize,
-        /// Error kind when the write failed,
-        /// kept in memory for the next task.
-        failure_kind: Option<io::ErrorKind>,
-        /// Paths below the opened folder of records the failed flush kept.
-        kept: Vec<Vec<u8>>,
-    },
+/// What the thread asks before it opens anything.
+impl Shared {
+    /// Closed with nothing to write:
+    /// nothing needs the folder any more.
+    fn abandoned(&self) -> bool {
+        return self.events.is_closed() && !self.write_sent.load(Ordering::SeqCst);
+    }
 }
 
-/// One request the worker thread serves in order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Request = { kind: "look"; look: FolderLook; day: number } | { kind: "flush" };
-/// ```
-enum Request {
-    /// Apply one look,
-    /// take over changed foreign files and flush once.
-    Look {
-        /// The walk's names,
-        /// sizes and times below the opened folder.
-        look: FolderLook,
-        /// Day number for the gone rule.
-        day: u32,
-    },
-    /// Write whatever facts are held in memory.
-    Flush,
+/// Ends the answers when the thread leaves,
+/// by returning or by a panic.
+struct EndsOnDrop {
+    /// The shared state to end.
+    shared: Arc<Shared>,
 }
 
-/// Handle onto the worker thread and its shared opening state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class MusicFolderLibraryWorker {
-///   sender: Sender<Request>; events: SharedEventQueue; open: SharedOpenSlot; join?: JoinHandle<()>;
-///   waitEvent(): Event; look(look, day): void; flush(): void;
-/// }
-/// ```
+/// End the answers.
+impl Drop for EndsOnDrop {
+    /// Wake the reader so it does not wait for ever.
+    fn drop(&mut self) {
+        self.shared.events.end();
+    }
+}
+
+/// Handle onto the worker thread.
 pub(crate) struct MusicFolderLibraryWorker {
     /// Sender of requests to the worker thread.
     sender: mpsc::Sender<Request>,
-    /// Shared opening state with its condition variable.
-    #[cfg(test)]
-    open: Arc<(Mutex<OpenSlot>, Condvar)>,
-    /// Events published by the worker with a condition variable.
-    events: Arc<(Mutex<VecDeque<Event>>, Condvar)>,
-    /// Join handle detached on drop;
-    /// never joined because a provider may hang.
-    _join: JoinHandle<()>,
+    /// State shared with the thread.
+    shared: Arc<Shared>,
 }
 
 /// Methods of the worker handle.
 impl MusicFolderLibraryWorker {
-    /// Start the worker thread with the two folder trait objects.
-    #[cfg(test)]
-    pub(crate) fn start(
-        cache: Box<dyn CacheFolder>,
-        app: Box<dyn AppFolder>,
+    /// Start the worker thread and return at once;
+    /// `load` finds the folder on that thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static startWith(identity: CacheIdentity, load: () => Located): Worker
+    /// ```
+    pub(crate) fn start_with(
         identity: truepeak_core::CacheIdentity,
-        opened_prefix: Vec<u8>,
+        load: impl FnOnce() -> io::Result<Located> + Send + 'static,
     ) -> MusicFolderLibraryWorker {
-        return Self::start_with(identity, opened_prefix, move || return Ok((cache, app)));
-    }
-
-    /// Start the worker thread and let it build the two folder traits on that thread.
-    /// Why:
-    /// Android reads its writer number through a provider call that may hang,
-    /// so that call must run on this worker and never on the caller's thread.
-    pub(crate) fn start_with<L>(
-        identity: truepeak_core::CacheIdentity,
-        opened_prefix: Vec<u8>,
-        load: L,
-    ) -> MusicFolderLibraryWorker
-    where
-        L: FnOnce() -> io::Result<(Box<dyn CacheFolder>, Box<dyn AppFolder>)> + Send + 'static,
-    {
         let (sender, receiver) = mpsc::channel::<Request>();
-        #[cfg(test)]
-        let open: Arc<(Mutex<OpenSlot>, Condvar)> = Arc::new((
-            Mutex::new(OpenSlot {
-                ready: false,
-                result: None,
-            }),
-            Condvar::new(),
-        ));
-        let events: Arc<(Mutex<VecDeque<Event>>, Condvar)> =
-            Arc::new((Mutex::new(VecDeque::new()), Condvar::new()));
-        #[cfg(test)]
-        let thread_open = Arc::clone(&open);
-        let thread_events = Arc::clone(&events);
-        let join: JoinHandle<()> = thread::Builder::new()
+        let shared: Arc<Shared> = Arc::new(Shared::default());
+        // What:     `Arc::clone` makes a second reference to the same value for the thread.
+        let theirs: Arc<Shared> = Arc::clone(&shared);
+        // What:     `move` hands the listed values to the thread, which runs the closure.
+        let spawned = thread::Builder::new()
             .name("music-folder-library".to_owned())
-            .spawn(move || {
-                let opened = load().and_then(|(cache, app)| {
-                    return MusicFolderLibrary::open(cache, app, identity);
-                });
-                let error_kind = match &opened {
-                    Ok(_) => None,
-                    Err(error) => Some(error.kind()),
-                };
-                #[cfg(test)]
-                {
-                    let slot = match &opened {
-                        Ok((_, answer)) => Ok(open_summary(answer, &opened_prefix)),
-                        Err(error) => Err(io::Error::new(error.kind(), error.to_string())),
-                    };
-                    let (lock, cond) = &*thread_open;
-                    let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                    guard.ready = true;
-                    guard.result = Some(slot);
-                    cond.notify_all();
-                }
-                let Ok((mut library, _)) = opened else {
-                    let (lock, cond) = &*thread_events;
-                    let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                    guard.push_back(Event::Opened {
-                        summary: None,
-                        error_kind,
-                    });
-                    cond.notify_all();
-                    return;
-                };
-                {
-                    let (lock, cond) = &*thread_events;
-                    let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                    guard.push_back(Event::Opened {
-                        summary: Some(open_summary_from_library(&library, &opened_prefix)),
-                        error_kind: None,
-                    });
-                    cond.notify_all();
-                }
-                while let Ok(request) = receiver.recv() {
-                    match request {
-                        Request::Look {
-                            look,
-                            day,
-                        } => {
-                            let cache_look = FolderLook {
-                                opened_folder: opened_prefix.clone(),
-                                files: look
-                                    .files
-                                    .iter()
-                                    .map(|file| return ObservedFile {
-                                        path: to_cache_path(&opened_prefix, &file.path),
-                                        size: file.size,
-                                        time_nanos: file.time_nanos,
-                                    })
-                                    .collect(),
-                                ended_without_error: look.ended_without_error,
-                            };
-                            let report: LookReport = library.apply_look(&cache_look, day);
-                            let present = cache_look.files.clone();
-                            if let Err(error) = library.take_over(&present) {
-                                tracing::warn!(?error, "could not take over another device's facts file");
-                            }
-                            let flush: FlushResult = library.flush_facts();
-                            let failure_kind = match flush.failure.as_ref() {
-                                Some(failure) => {
-                                    tracing::warn!(
-                                        kind = ?failure.error.kind(),
-                                        earlier_write_worked = failure.earlier_write_worked,
-                                        kept = flush.kept.len(),
-                                        "music-folder facts flush failed; kept in memory for the next task"
-                                    );
-                                    Some(failure.error.kind())
-                                }
-                                None => None,
-                            };
-                            let mut changed: Vec<Vec<u8>> = Vec::new();
-                            for path in report.changed.iter().chain(report.dropped.iter()) {
-                                if let Some(opened_path) = to_opened_path(&opened_prefix, path) {
-                                    changed.push(opened_path);
-                                }
-                            }
-                            let (lock, cond) = &*thread_events;
-                            let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                            guard.push_back(Event::Looked {
-                                levels: opened_levels(&opened_prefix, library.levels()),
-                                changed,
-                                written: flush.written.len(),
-                                failure_kind,
-                                kept: opened_fact_paths(&opened_prefix, &flush.kept),
-                            });
-                            cond.notify_all();
-                        }
-                        Request::Flush => {
-                            let flush: FlushResult = library.flush_facts();
-                            let failure_kind = flush.failure.as_ref().map(|failure| return failure.error.kind());
-                            let (lock, cond) = &*thread_events;
-                            let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                            guard.push_back(Event::Looked {
-                                levels: opened_levels(&opened_prefix, library.levels()),
-                                changed: Vec::new(),
-                                written: flush.written.len(),
-                                failure_kind,
-                                kept: opened_fact_paths(&opened_prefix, &flush.kept),
-                            });
-                            cond.notify_all();
-                        }
-                    }
-                }
-            })
-            .expect("music-folder library thread starts");
+            .spawn(move || serve(identity, load, receiver, theirs));
+        if let Err(error) = spawned {
+            tracing::warn!(%error, "could not start the music folder's thread");
+            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            shared.events.end();
+        }
         return MusicFolderLibraryWorker {
             sender,
-            #[cfg(test)]
-            open,
-            events,
-            _join: join,
+            shared,
         };
     }
 
-    /// Wait for the opening answer and return it.
-    #[cfg(test)]
-    pub(crate) fn wait_open(&self) -> io::Result<OpenSummary> {
-        let (lock, cond) = &*self.open;
-        let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        while !guard.ready {
-            guard = cond.wait(guard).unwrap_or_else(std::sync::PoisonError::into_inner);
+    /// Send one request unless the owner was closed.
+    fn send(&self, request: Request) {
+        if self.shared.events.is_closed() {
+            return;
         }
-        return match guard.result.take() {
-            Some(Ok(summary)) => Ok(summary),
-            Some(Err(error)) => Err(error),
-            None => Err(io::Error::other("the open answer was already taken")),
-        };
+        // What:     `is_err` is true when the thread is gone and nobody will receive.
+        if self.sender.send(request).is_err() {
+            tracing::warn!("the music folder's thread has ended; the request is dropped");
+        }
     }
 
-    /// Send one look request and return without waiting.
+    /// Send one request that writes.
+    fn send_write(&self, request: Request) {
+        if !self.shared.events.is_closed() {
+            self.shared.write_sent.store(true, Ordering::SeqCst);
+        }
+        self.send(request);
+    }
+
+    /// Apply one walk,
+    /// take over other devices' changed files and write once.
     pub(crate) fn send_look(
         &self,
         look: FolderLook,
         day: u32,
-    ) -> io::Result<()> {
-        return self
-            .sender
-            .send(Request::Look {
-                look,
-                day,
-            })
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+    ) {
+        self.send(Request::Look {
+            look,
+            day,
+        });
     }
 
-    /// Send one flush request and return without waiting.
-    pub(crate) fn send_flush(&self) -> io::Result<()> {
-        return self
-            .sender
-            .send(Request::Flush)
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+    /// Hold one measured level for the next flush.
+    /// The cache actor and JNI both call this with what they have in hand.
+    pub(crate) fn record_measured(&self, measured: Measured) {
+        self.send_write(Request::Record(measured));
     }
 
-    /// Wait for the next event.
-    pub(crate) fn wait_event(&self) -> Option<Event> {
-        let (lock, cond) = &*self.events;
-        let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        while guard.is_empty() {
-            guard = cond.wait(guard).unwrap_or_else(std::sync::PoisonError::into_inner);
+    /// Write the last track and position.
+    pub(crate) fn write_listening_state(&self, place: Place) {
+        self.send_write(Request::Listen(place));
+    }
+
+    /// Write whatever waits.
+    pub(crate) fn send_flush(&self) {
+        self.send_write(Request::Flush);
+    }
+
+    /// Close:
+    /// the reader gets `None` at once,
+    /// later calls do nothing,
+    /// and the thread writes what waits and ends.
+    pub(crate) fn close(&self) {
+        if self.shared.events.is_closed() {
+            return;
         }
-        return guard.pop_front();
+        self.shared.events.close();
+        // The thread may be gone already, which needs no answer.
+        let _ = self.sender.send(Request::Close);
+        wake_waiting_claims();
     }
 
-    /// Read one event already published,
-    /// if any.
-    pub(crate) fn try_event(&self) -> Option<Event> {
-        let (lock, _cond) = &*self.events;
-        let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        return guard.pop_front();
+    /// Wait until the thread ended,
+    /// so a test can read what it wrote.
+    #[cfg(test)]
+    pub(crate) fn wait_until_ended(&self) {
+        self.shared.events.wait_until_ended();
     }
+
+    /// Wait for the next answer,
+    /// or `None` when none can come.
+    pub(crate) fn wait_event(&self) -> Option<Event> {
+        return self.shared.events.wait();
+    }
+}
+
+/// The owner thread's whole life.
+fn serve(
+    identity: truepeak_core::CacheIdentity,
+    load: impl FnOnce() -> io::Result<Located>,
+    receiver: mpsc::Receiver<Request>,
+    shared: Arc<Shared>,
+) {
+    // What:     A value whose only job is its `Drop`; it lives to the end of this function.
+    let _ends: EndsOnDrop = EndsOnDrop { shared: Arc::clone(&shared) };
+    if shared.abandoned() {
+        return;
+    }
+    // What:     `let ... else` leaves the function when the pattern does not match.
+    let located: Located = match load() {
+        Ok(located) => located,
+        Err(error) => {
+            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            return;
+        }
+    };
+    let held: Option<FolderClaim> = claim(&located.folder_key, || return shared.abandoned());
+    if held.is_none() {
+        return;
+    }
+    let opened = (located.folders)()
+        .and_then(|(cache, app)| return MusicFolderLibrary::open(cache, app, identity));
+    let library: MusicFolderLibrary = match opened {
+        Ok((library, _)) => library,
+        Err(error) => {
+            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            return;
+        }
+    };
+    let mut session: Session = Session::new(library, located.opened_prefix, located.opened_path_of);
+    shared.events.push(Event::Opened(Ok(session.summary())));
+    session.run(&receiver, &shared.events);
 }

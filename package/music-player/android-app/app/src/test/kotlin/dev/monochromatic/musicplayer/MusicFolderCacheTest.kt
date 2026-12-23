@@ -778,7 +778,10 @@ class MusicFolderCacheTest {
 
     /** A cache store over one opened folder. */
     private fun store(openedId: String, grants: List<TreeGrant>): MusicFolderCache =
-        MusicFolderCache(application, treeUri(openedId), grants)
+        MusicFolderCache(application, treeUri(openedId), grants).also { made ->
+            // The owner's thread finds the folder before any operation; injected failures come after that.
+            made.folderKey()
+        }
 
     /** Creates one cache file and closes its descriptor. */
     private fun createAndClose(store: MusicFolderCache, name: String) {
@@ -1153,6 +1156,18 @@ class MusicFolderCacheTest {
         val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
         assertEquals(-MUSIC_FOLDER_ERROR_REFUSED_WRITE.toLong(), opened.createFile("a.tmp"))
         assertTrue(provider.documents.values.none { it.name == "a.tmp" })
+    }
+
+    /** A cache folder made after the folder was resolved is used, not doubled. */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun aCacheFolderMadeAfterResolvingIsUsed() {
+        /** Store resolved while there is no cache folder. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
+        addCacheFolder("primary:Music")
+        createAndClose(opened, "a.tmp")
+        assertEquals("primary:Music/" + CACHE_FOLDER_NAME, opened.resolvedCacheDocumentId)
+        assertEquals(1, provider.documents.values.count { it.name == CACHE_FOLDER_NAME })
+        assertEquals(listOf("a.tmp"), opened.list().names.toList())
     }
 
     /** Creating surfaces base and cache document query failures. */

@@ -12,6 +12,8 @@
 
 /// Import the shared short-lived value type the traits exchange with the core.
 use std::sync::Arc;
+/// The "value of any type" trait the carried exception hides behind.
+use std::any::Any;
 /// Import the atomic counter that separates temporary names in this process.
 use std::sync::atomic::AtomicU64;
 /// Import the relaxed ordering the temporary counter needs.
@@ -47,26 +49,80 @@ pub(crate) const ERROR_ALREADY_EXISTS: i32 = 7;
 /// Error code from Kotlin for an unsafe note key.
 pub(crate) const ERROR_INVALID_KEY: i32 = 8;
 
+/// The exception object Kotlin caught.
+/// `dyn Any` hides its type,
+/// so the host tests need no Java to carry one;
+/// on Android it is a global reference to a `Throwable`.
+pub(crate) type CaughtException = Arc<dyn Any + Send + Sync>;
+
+/// What travels inside an I/O error that came from a Kotlin call,
+/// through the shared library and out to the answer.
+pub(crate) struct ProviderFailure {
+    /// The result code Kotlin returned.
+    pub(crate) code: i32,
+    /// The exception Kotlin caught,
+    /// when the call failed by one.
+    pub(crate) exception: Option<CaughtException>,
+    /// What happened,
+    /// in words.
+    message: &'static str,
+}
+
+/// An error must be printable;
+/// this writes the code and words,
+/// never the exception's text,
+/// which may hold folder names.
+impl std::fmt::Debug for ProviderFailure {
+    /// Print for logs.
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        return write!(out, "{} (code {})", self.message, self.code);
+    }
+}
+
+/// The message form of the same.
+impl std::fmt::Display for ProviderFailure {
+    /// Print for messages.
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        return out.write_str(self.message);
+    }
+}
+
+/// Mark the type as an error so an I/O error can hold it.
+impl std::error::Error for ProviderFailure {}
+
 /// Turn one Kotlin error code into an I/O error with a distinct kind a later notice can inspect.
 pub(crate) fn error_from_code(code: i32) -> io::Error {
-    return match code {
+    return error_with_exception(code, None);
+}
+
+/// The same,
+/// keeping the exception Kotlin caught.
+pub(crate) fn error_with_exception(
+    code: i32,
+    exception: Option<CaughtException>,
+) -> io::Error {
+    let (kind, message): (io::ErrorKind, &'static str) = match code {
         ERROR_MISSING_FOLDER | ERROR_MISSING_FILE => {
-            io::Error::new(io::ErrorKind::NotFound, "the music folder or cache file is gone")
+            (io::ErrorKind::NotFound, "the music folder or cache file is gone")
         }
         ERROR_CREATE_UNSUPPORTED => {
-            io::Error::new(io::ErrorKind::Unsupported, "the folder provider offers no file creation")
+            (io::ErrorKind::Unsupported, "the folder provider offers no file creation")
         }
-        ERROR_REFUSED_WRITE => {
-            io::Error::new(io::ErrorKind::PermissionDenied, "the folder refused the write")
-        }
-        ERROR_FULL_CARD => io::Error::new(io::ErrorKind::StorageFull, "the storage card is full"),
-        ERROR_RENAMED_FILE => io::Error::other("the provider gave the file another name than asked"),
-        ERROR_ALREADY_EXISTS => {
-            io::Error::new(io::ErrorKind::AlreadyExists, "the file name is already used")
-        }
-        ERROR_INVALID_KEY => io::Error::new(io::ErrorKind::InvalidInput, "the note key is not valid"),
-        _ => io::Error::other("the music folder operation failed"),
+        ERROR_REFUSED_WRITE => (io::ErrorKind::PermissionDenied, "the folder refused the write"),
+        ERROR_FULL_CARD => (io::ErrorKind::StorageFull, "the storage card is full"),
+        ERROR_RENAMED_FILE => (io::ErrorKind::Other, "the provider gave the file another name than asked"),
+        ERROR_ALREADY_EXISTS => (io::ErrorKind::AlreadyExists, "the file name is already used"),
+        ERROR_INVALID_KEY => (io::ErrorKind::InvalidInput, "the note key is not valid"),
+        _ => (io::ErrorKind::Other, "the music folder operation failed"),
     };
+    return io::Error::new(
+        kind,
+        ProviderFailure {
+            code,
+            exception,
+            message,
+        },
+    );
 }
 
 /// Low-level operations a platform or test stand-in gives the two folder trait implementations.

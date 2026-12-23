@@ -61,16 +61,16 @@ object NativeBridge {
         em: Float,
     ): Boolean
 
-    /** Creates one native music-folder cache handle over a Kotlin MusicFolderCache object. */
-    external fun nativeMusicFolderCacheCreate(store: Any, openedPrefix: String): Long
+    /** Makes the native owner of a music folder over a MusicFolderCache; returns its number, or 0. */
+    external fun nativeMusicFolderCacheCreate(store: Any): Long
 
-    /** Releases a music-folder cache handle returned by [nativeMusicFolderCacheCreate]. */
+    /** Closes the owner with this number; safe during any other call and safe twice. */
     external fun nativeMusicFolderCacheRelease(handle: Long)
 
-    /** Reads the next worker event, or returns null when [nonBlocking] and none is ready. */
-    external fun nativeMusicFolderEvent(handle: Long, nonBlocking: Boolean): MusicFolderEventResult?
+    /** Waits for the owner's next answer, or returns null when none can come. */
+    external fun nativeMusicFolderEvent(handle: Long): MusicFolderEventResult?
 
-    /** Sends one unseen walk's observed files to the worker as a look. */
+    /** Sends one walk; times are in nanoseconds since 1970. */
     external fun nativeMusicFolderLook(
         handle: Long,
         paths: Array<String>,
@@ -79,8 +79,28 @@ object NativeBridge {
         ended: Boolean,
     )
 
-    /** Sends one facts flush request to the worker. */
+    /** Asks the owner to write what waits. */
     external fun nativeMusicFolderFlush(handle: Long)
+
+    /** Sends one measured level to be written at the next flush. */
+    external fun nativeMusicFolderRecordMeasured(
+        handle: Long,
+        trackUri: String,
+        sizeBytes: Long,
+        timeNanos: Long,
+        durationSeconds: Double,
+        gain: Float,
+        measuredPeak: Float,
+        kind: Byte,
+    )
+
+    /** Sends the last track and position, with the caller's time in nanoseconds since 1970. */
+    external fun nativeMusicFolderWriteListeningState(
+        handle: Long,
+        trackUri: String,
+        positionSeconds: Double,
+        writtenAtNanos: Long,
+    )
 
     /** Queues music-folder levels into the cache service's gain table. */
     external fun nativeSetMusicFolderLevels(

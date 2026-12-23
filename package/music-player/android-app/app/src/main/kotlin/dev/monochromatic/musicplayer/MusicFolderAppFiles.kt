@@ -126,6 +126,8 @@ internal class MusicFolderAppFiles(
     private val appFolder: File,
     /** Draw source for fresh writer numbers. */
     private val random: Random = SecureRandom(),
+    /** Where a caught exception is kept for Rust. */
+    private val failures: MusicFolderCaughtFailure = MusicFolderCaughtFailure(),
 ) {
     /**
      * Reads one note from the app's own folder.
@@ -159,10 +161,12 @@ internal class MusicFolderAppFiles(
             result.bytes = file.readBytes()
             result
         } catch (failure: IOException) {
+            failures.record(failure)
             logMusicFolderFailure("readNote", MUSIC_FOLDER_ERROR_IO, failure)
             result.errorCode = MUSIC_FOLDER_ERROR_IO
             result
         } catch (failure: SecurityException) {
+            failures.record(failure)
             logMusicFolderFailure("readNote", MUSIC_FOLDER_ERROR_IO, failure)
             result.errorCode = MUSIC_FOLDER_ERROR_IO
             result
@@ -211,14 +215,17 @@ internal class MusicFolderAppFiles(
             )
             MUSIC_FOLDER_ERROR_NONE
         } catch (failure: IOException) {
+            failures.record(failure)
             logMusicFolderFailure("writeNote", MUSIC_FOLDER_ERROR_IO, failure)
             temp.delete()
             MUSIC_FOLDER_ERROR_IO
         } catch (failure: SecurityException) {
+            failures.record(failure)
             logMusicFolderFailure("writeNote", MUSIC_FOLDER_ERROR_IO, failure)
             temp.delete()
             MUSIC_FOLDER_ERROR_IO
         } catch (failure: InvalidPathException) {
+            failures.record(failure)
             logMusicFolderFailure("writeNote", MUSIC_FOLDER_ERROR_IO, failure)
             temp.delete()
             MUSIC_FOLDER_ERROR_IO
@@ -256,6 +263,7 @@ internal class MusicFolderAppFiles(
                 MUSIC_FOLDER_ERROR_IO
             }
         } catch (failure: SecurityException) {
+            failures.record(failure)
             logMusicFolderFailure("deleteNote", MUSIC_FOLDER_ERROR_IO, failure)
             MUSIC_FOLDER_ERROR_IO
         }
@@ -411,14 +419,17 @@ internal class MusicFolderAppFiles(
             )
             MUSIC_FOLDER_ERROR_NONE
         } catch (failure: IOException) {
+            failures.record(failure)
             logMusicFolderFailure("persistWriterNumber", MUSIC_FOLDER_ERROR_IO, failure)
             temp.delete()
             MUSIC_FOLDER_ERROR_IO
         } catch (failure: SecurityException) {
+            failures.record(failure)
             logMusicFolderFailure("persistWriterNumber", MUSIC_FOLDER_ERROR_IO, failure)
             temp.delete()
             MUSIC_FOLDER_ERROR_IO
         } catch (failure: InvalidPathException) {
+            failures.record(failure)
             logMusicFolderFailure("persistWriterNumber", MUSIC_FOLDER_ERROR_IO, failure)
             temp.delete()
             MUSIC_FOLDER_ERROR_IO

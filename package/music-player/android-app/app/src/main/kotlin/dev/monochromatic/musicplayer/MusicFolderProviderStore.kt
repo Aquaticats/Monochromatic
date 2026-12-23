@@ -142,6 +142,8 @@ private const val CACHE_FILE_MIME_TYPE: String = "application/octet-stream"
 internal class MusicFolderProviderStore(
     /** Resolver used for every query, descriptor, create, rename and delete call. */
     private val resolver: ContentResolver,
+    /** Where a caught exception is kept for Rust. */
+    private val failures: MusicFolderCaughtFailure = MusicFolderCaughtFailure(),
 ) {
     /** Tree URI of the folder the cache is resolved under. */
     lateinit var baseTreeUri: Uri
@@ -396,20 +398,36 @@ internal class MusicFolderProviderStore(
      * function list(): MusicFolderListResult { ... }
      * ```
      */
+    /**
+     * Looks for a cache folder made since the folder was resolved, by another device or an earlier owner.
+     * Creating a second one beside it would get it a changed name.
+     */
+    private fun noticeCacheFolder() {
+        if (cacheDocumentId != null) {
+            return
+        }
+        try {
+            cacheDocumentId = findChildLenient(baseTreeUri, baseDocumentId, CACHE_FOLDER_NAME, directoryOnly = true)
+        } catch (failure: IllegalArgumentException) {
+            // A provider that leaves the name columns out cannot be searched; the folder counts as absent.
+            logMusicFolderFailure("noticeCacheFolder", MUSIC_FOLDER_ERROR_IO, failure)
+        }
+    }
+
     fun list(): MusicFolderListResult {
         /** Answer carrying the error code and parallel name, size and time arrays. */
         val result = MusicFolderListResult()
-        /** Existing hidden cache folder id, or null before the first write. */
-        val cacheId: String? = cacheDocumentId
-        if (cacheId == null) {
+        if (cacheDocumentId == null) {
             /** Row of the base folder, read to report a missing opened folder. */
             val baseInfo: DocumentInfo = documentInfo(baseTreeUri, baseDocumentId)
             if (baseInfo.errorCode != MUSIC_FOLDER_ERROR_NONE) {
                 result.errorCode = baseInfo.errorCode
                 return result
             }
-            return result
+            noticeCacheFolder()
         }
+        /** Existing hidden cache folder id, or null before the first write. */
+        val cacheId: String = cacheDocumentId ?: return result
         /** URI asking the provider for the hidden cache folder's children. */
         val childrenUri: Uri =
             DocumentsContract.buildChildDocumentsUriUsingTree(baseTreeUri, cacheId)
@@ -604,6 +622,11 @@ internal class MusicFolderProviderStore(
         val baseInfo: DocumentInfo = documentInfo(baseTreeUri, baseDocumentId)
         if (baseInfo.errorCode != MUSIC_FOLDER_ERROR_NONE) {
             return baseInfo.errorCode
+        }
+        // Another device or an earlier owner may have made it since the folder was resolved.
+        noticeCacheFolder()
+        if (cacheDocumentId != null) {
+            return MUSIC_FOLDER_ERROR_NONE
         }
         if ((baseInfo.flags and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong()) == 0L) {
             return MUSIC_FOLDER_ERROR_CREATE_UNSUPPORTED
@@ -888,6 +911,10 @@ internal class MusicFolderProviderStore(
     ): ProviderAttempt<T> {
         /** Mapped folder result code for the caught failure. */
         val code: Int = classifyException(failure, query)
+        // A failed cleanup after a failure is not the cause.
+        if (operation != "deleteDocumentQuietly") {
+            failures.record(failure)
+        }
         logMusicFolderFailure(operation, code, failure)
         return ProviderAttempt(null, code)
     }

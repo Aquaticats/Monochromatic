@@ -8,48 +8,45 @@
 
 /// Import the library type.
 use truepeak_core::music_folder_library::MusicFolderLibrary;
-/// Import the opening answer for the test view.
-#[cfg(test)]
-use truepeak_core::music_folder_library::OpenAnswer;
 /// Import the launch entry and level shapes.
 use truepeak_core::facts_of_a_library::{
     LaunchEntry,
     Level,
 };
+/// Import the saved place shape.
+use truepeak_core::appended_records::ListeningState;
 /// Import the path translation between the opened folder and the cache root.
 use crate::music_folder_paths::to_opened_path;
-/// Import the worker's opening summary shape.
-use super::music_folder_library_worker::OpenSummary;
+/// Import the opening summary shape.
+use crate::music_folder_library_events::OpenSummary;
 
-/// Copy one opening answer into the opened folder's view.
-#[cfg(test)]
-pub(super) fn open_summary(
-    answer: &OpenAnswer,
-    opened_prefix: &[u8],
-) -> OpenSummary {
-    return OpenSummary {
-        launch_list: opened_entries(opened_prefix, &answer.launch_list),
-        levels: opened_levels(opened_prefix, answer.levels.clone()),
-        damaged_start: answer.damaged_start,
-        newer_format: answer.newer_format,
-    };
-}
-
-/// Copy the library's current opening answer into the opened folder's view.
-pub(super) fn open_summary_from_library(
+/// Copy the library's opening answer into the opened folder's view.
+/// A saved place outside the opened folder is left out.
+pub(crate) fn open_summary(
     library: &MusicFolderLibrary,
     opened_prefix: &[u8],
 ) -> OpenSummary {
+    // What:     `and_then` is TS's `?.`: nothing stays nothing.
+    let last_place: Option<ListeningState> = library.last_listening_state().and_then(|state| {
+        let path: Vec<u8> = to_opened_path(opened_prefix, &state.path)?;
+        return Some(ListeningState {
+            path,
+            position_secs: state.position_secs,
+            written_at_nanos: state.written_at_nanos,
+        });
+    });
     return OpenSummary {
         launch_list: opened_entries(opened_prefix, &library.launch_list()),
+        #[cfg(test)]
         levels: opened_levels(opened_prefix, library.levels()),
+        last_place,
         damaged_start: library.damaged_start(),
         newer_format: library.newer_format(),
     };
 }
 
 /// Filter and strip launch entries to the opened folder.
-pub(super) fn opened_entries(
+pub(crate) fn opened_entries(
     opened_prefix: &[u8],
     entries: &[LaunchEntry],
 ) -> Vec<LaunchEntry> {
@@ -67,7 +64,7 @@ pub(super) fn opened_entries(
 }
 
 /// Filter and strip level paths to the opened folder.
-pub(super) fn opened_levels(
+pub(crate) fn opened_levels(
     opened_prefix: &[u8],
     levels: Vec<(Vec<u8>, Level)>,
 ) -> Vec<(Vec<u8>, Level)> {
@@ -81,7 +78,7 @@ pub(super) fn opened_levels(
 }
 
 /// Filter and strip kept record paths to the opened folder.
-pub(super) fn opened_fact_paths(
+pub(crate) fn opened_fact_paths(
     opened_prefix: &[u8],
     facts: &[truepeak_core::appended_records::TrackFact],
 ) -> Vec<Vec<u8>> {
