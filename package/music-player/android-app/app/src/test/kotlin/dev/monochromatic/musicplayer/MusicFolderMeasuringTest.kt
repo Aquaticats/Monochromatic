@@ -12,12 +12,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /** Limit of one case. */
 private const val CASE_MS: Long = 20_000L
@@ -251,6 +254,35 @@ class MusicFolderMeasuringTest {
         assertEquals(MusicFolderPlace.ASKING, hanging.known.placeOf(folder))
         assertEquals(emptyList<String>(), opened)
         gate.countDown()
+    }
+
+    /** The service a start asked for, or null when none was started. */
+    private fun startedService(): Intent? =
+        shadowOf(RuntimeEnvironment.getApplication()).nextStartedService
+
+    /** A launch asks whether there is work only once the folder answered, and finds none. */
+    @Test(timeout = CASE_MS)
+    fun aLaunchStartsNoMeasuringForWhatTheFileHolds() {
+        PeakSweepService.resetStartStateForTests()
+        owner.follow { folder }
+        /** Invented tracks, all of them measured in the file. */
+        val tracks: List<String> = (0 until LARGE_LIBRARY).map { number -> "$folder/document/$number.flac" }
+        PeakSweepService.startIfNeeded(context, tracks)
+        assertNull("nothing is known yet", startedService())
+        library.answers.put(
+            MusicFolderAnswer.Written(
+                tracks.map { uri -> MusicFolderLevel(path = uri, gain = 0.5f, kind = 2) },
+                emptyList(),
+                recordsWritten = 0,
+                failure = null,
+                looked = true,
+            ),
+        )
+        runBlocking { owner.known.await(folder) }
+        PeakSweepService.startIfNeeded(context, tracks)
+        assertNull(startedService())
+        PeakSweepService.startIfNeeded(context, tracks + "$folder/document/New.flac")
+        assertNotNull("a track the file lacks starts the service", startedService())
     }
 
     /** With 5,000 levels in the file a launch and a background check open no music file. */
