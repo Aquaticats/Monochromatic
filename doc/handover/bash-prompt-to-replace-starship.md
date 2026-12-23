@@ -204,20 +204,17 @@ Keep system services running.
 
 ## Next
 
-- `0.1.0-alpha.8` is installed (2026-12-21):
-  one space between things,
-  wrapping instead of `…`,
-  rows inserted for late results,
-  the worker erasing a row before writing it,
-  and `❯ ` keeping its space.
-  The owner confirmed in OdyTTY on 2026-12-21:
-  "The clock works now."
-- How async-prompt reaches `PATH` on Windows waits off the priority path in
-  [questions for the owner](questions-for-the-owner.md).
-- The owner checks the prompt by hand in OdyTTY (piece 6).
-- Fix every finding of the `0.1.0-alpha.8` review in one release, as
-  [accepted](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md),
-  on branch `fix/async-prompt-cli-alpha-8-review`.
+- `0.1.0-alpha.10` is installed (2026-12-23),
+  with every accepted finding of the `0.1.0-alpha.8` review fixed
+  ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
+  The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
+- Releases are to carry Windows archives that a person places by hand
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section "How async-prompt reaches Windows, and the check by hand"):
+  in progress on branch `feat/async-prompt-cli-windows-downloads`.
+- No routine check runs the package's tests on Windows; only its lint compiles them there.
+  Run them natively in an `mvm` Windows guest before relying on a Windows change:
+  [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.

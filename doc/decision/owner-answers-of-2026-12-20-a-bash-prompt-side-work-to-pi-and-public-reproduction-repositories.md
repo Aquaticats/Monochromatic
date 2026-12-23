@@ -925,3 +925,20 @@ Pro: matches what you chose and what Starship shows.
 Con: the line gets longer over SSH,
 with jobs,
 or in a container."
+
+## How async-prompt reaches Windows, and the check by hand
+
+Asked on 2026-12-23 how async-prompt should reach a Windows machine,
+whose releases then built Linux archives only,
+the owner chose "Downloads by hand (Recommended)".
+The option's text:
+"Releases also build Windows downloads (x86_64 and ARM64),
+and the README says to put async-prompt.exe in a folder on PATH.
+Pro: small;
+the publish workflow already does this for other crates.
+Con: every update is by hand.
+First: usable at once with the least new machinery."
+The options passed over were a Scoop manifest and `chromapm` on Windows.
+
+Asked the same day to use the installed `0.1.0-alpha.10` in a new OdyTTY terminal,
+the owner answered "Looks right".

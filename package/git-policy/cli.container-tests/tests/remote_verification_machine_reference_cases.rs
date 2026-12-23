@@ -18,6 +18,8 @@ mod standin_env;
 mod capture;
 #[path = "remote_verification_machine_support/normalizer.rs"]
 mod normalizer;
+#[path = "recordings_that_name_the_repository_path/recording_as_read_in_this_checkout.rs"]
+mod recording_as_read_in_this_checkout;
 #[path = "remote_verification_machine_support/replay.rs"]
 mod replay;
 #[path = "remote_verification_machine_support/snapshot_probe.rs"]

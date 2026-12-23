@@ -61,12 +61,11 @@ which are closed.
 The owner's computer runs it for the account and as root handler since 2026-12-22.
 A whole rented run of the same shipped code passed all 14,641 tests,
 Clippy and the type check.
+The `checks` call passed on a fresh machine on 2026-12-23T00:35:46-05:00:
+the type check and every test of `cli.container-tests`,
+`cli.e2e` and `cli.mutation`.
 Still open:
 
-- The `checks` call of the rented gate has to pass on a fresh machine.
-  Its machine lacked the crates,
-  then disk space and time;
-  `b1ad819d6ea` repairs the last two.
 - The push check of `main` has to pass with the Rust tests it runs now.
 - [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138):
   a new worktree waits a minute or more while every file is recorded,
@@ -74,6 +73,10 @@ Still open:
   `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy` works on both
   ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
   Its guest arms have to run before it merges.
+- The default images of `mvm` get the repository's dev tools
+  ([plan](../planning/mvm-default-images-carry-the-repositorys-dev-tools.md)).
+  `feat/mvm-cli-bake-the-dev-tools-into-the-default-images` builds the recipe and the local images;
+  the cloud images and the jobs that use them follow.
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,

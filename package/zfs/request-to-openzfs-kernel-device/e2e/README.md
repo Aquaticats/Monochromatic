@@ -88,8 +88,7 @@ The run's own log names are `step7-pool.log`,
   recipe (`zfs-2.4.4.tar.gz` against OpenZFS's signed `sha256.asc`,
   `rustup-init` against the digest of the rustup release the recipe pins,
   and the kernel.org tarball against the release's digest in `sha256sums.asc`).
-  `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit`
-  runs its stand-in check,
+  `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit` runs its stand-in check,
   `e2e/prepare-the-ubuntu-guest.check.ts`.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
@@ -482,8 +481,7 @@ and the word `stand-in` appears in no `BUILD` file of this repository but this o
 in a comment.
 So the round that made them drove those drivers,
 whose host side of a guest's shared folder was a join on `homedir()`
-(`shared_file` in
-`package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_host_shared_log.rs`).
+(`shared_file` in `package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_host_shared_log.rs`).
 That rests on the names,
 on the seven-byte logs each `shared` folder holds,
 and on those drivers' own code;
@@ -1103,6 +1101,9 @@ Without the test switches an interrupted add could run to completion.
 
 For a prepared OVHcloud guest run these steps in order.
 Keep the same log directory.
+The build reads the checkout this recipe lives in,
+so start the recipe from the worktree under test.
+The `zfs-add` and `zfs-batch` steps refuse a `--wrapper-repository` that names another one.
 
 1.  `zfs-add-pool` creates an encrypted checkout under `/home/zfs-step-10-fixture` and the clone container,
     with the checkout's mount shared as the real setup's propagation step leaves it.

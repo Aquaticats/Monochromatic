@@ -338,8 +338,8 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["nextest", "run", "--all-targets"],
+    runnable="//:node",
+    args=["../monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts", "nextest", "run", "--all-targets"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

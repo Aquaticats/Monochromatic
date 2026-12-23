@@ -8,16 +8,9 @@ The design and the whole list are in
 
 ## Held now
 
-This package has a branch `docs/<name>-readme-recordings`.
-Until it is merged,
-its `README.md`,
-`asset/readme/`,
-`package.json` and `tsconfig.json` are being edited there:
-
-- `package/git-policy/cli`.
-
-The branch also adds entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
-and may change `package/terminal-recording`.
+No package's README is held.
+The branch `feat/terminal-recording-windows-desktop-video` adds `package/terminal-recording/windows-desktop-video`
+and changes `package/terminal-recording/recorder` until it is merged.
 
 ## Recorded and merged
 
@@ -70,7 +63,8 @@ and may change `package/terminal-recording`.
 `package/crate-release/cli`,
 `package/pi-shared/subagent-driver`,
 `package/nested-wayland-session/cli`,
-`package/pi-plugin/spawn` and `package/mvm/cli`.
+`package/pi-plugin/spawn`,
+`package/mvm/cli` and `package/git-policy/cli`.
 
 ## When you change the output of a recorded tool
 

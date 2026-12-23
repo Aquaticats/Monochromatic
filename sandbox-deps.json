@@ -3032,6 +3032,16 @@
         "version": "26.6.12"
       }
     },
+    "package/git-policy/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/hardware-error/watch": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",

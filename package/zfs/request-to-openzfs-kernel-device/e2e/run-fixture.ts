@@ -77,7 +77,10 @@ import {
   addNextest,
   addTestSteps,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
-import { wrapperTestsBuild, } from './build-the-wrapper-tests-in-the-guest.ts';
+import {
+  refuseAnotherRepositoryForTheWrapperTests,
+  wrapperTestsBuild,
+} from './build-the-wrapper-tests-in-the-guest.ts';
 import {
   addPool,
   batchPool,
@@ -2423,6 +2426,10 @@ const commands: ReadonlyMap<string, (checked: Options) => void> = new Map(Object
 refuseAStepThatNeedsAPowerCycle({
   backend: chosen.backend,
   step: chosen.step,
+},);
+refuseAnotherRepositoryForTheWrapperTests({
+  step: chosen.step,
+  wrapperRepository: chosen.wrapperCrate,
 },);
 
 /**

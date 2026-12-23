@@ -3978,3 +3978,7 @@ pub mod apply_source_move_git_stand_in_program;
 ///  Recorded fixture errors keep the form captured on one file system layout
 ///  while another machine prints the other form.
 pub mod git_not_a_repository_sentence;
+
+/// A program that does nothing and ends with one exit status,
+/// for a test that must not start the real one.
+pub mod stand_in_program_that_only_exits;

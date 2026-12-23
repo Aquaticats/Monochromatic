@@ -6,27 +6,22 @@ The owner accepted one release holding every fix, and the four parts turned on
 section "How the fixes from the alpha.8 review ship").
 The review was done on 2026-12-22 at commit `69ffa0b0`;
 its file is outside this repository.
-No commit under `package/async-prompt` followed that one when this was written.
-
-One further finding is held back from this public record until its fix is released.
+Every fix listed under "What the release holds" was merged on 2026-12-22 for `0.1.0-alpha.9`.
+The finding held back from this record at first:
+entering a folder could run a program that folder's repository named,
+through `git status`.
+The prompt now sets `core.fsmonitor=false` and `safe.bareRepository=explicit`.
+A content filter named by a folder's own `.git` settings still runs, as under `git status`.
 
 ## What the release holds
 
-Every fix ships together,
-each with a test shown to fail without it.
-The held finding is committed last,
-so it is public for as short a time as possible before the release.
+Every fix ships together, each with a test.
 
 - A Git mark or tool version stays after its fresh result is empty.
   Read in code: the worker writes no result for an empty text,
   so the folder's last value is never removed.
 - A late paint in bash and PowerShell can erase the last line of a command's output.
-  Measured by the review, not repeated here.
-  Its proposed wait for the terminal's typing mode narrows the window between
-  readline preparing the terminal and drawing the prompt, and may not close it:
-  repeat the loaded run on the installed bash before calling it fixed.
-  [Issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186) stays open
-  until its own screen is reproduced.
+  Measured by the review, and again on the fixed versions (see "Outcome").
 - Each repaint reads the time again, so the clock and duration move.
   Read in code (`rendering_the_prompt_from_the_command_line.rs`).
 - zsh drops the window-size handler when the hook's load function returns.
@@ -55,3 +50,22 @@ so it is public for as short a time as possible before the release.
 ## Unknown
 
 Nothing was run on Windows or in OdyTTY by the review.
+
+## Outcome
+
+Written 2026-12-23.
+
+`0.1.0-alpha.9` held every fix listed, and `0.1.0-alpha.10` followed it.
+
+With eight bash shells pinned to one CPU,
+alpha.8 lost the last line of output in 59 of 640 commands and alpha.9 in none;
+alpha.10 lost none of 640, while alpha.8 beside it lost 17 of 320.
+
+[Issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186) was a second fault,
+not the early paint the review took it for:
+the worker of a prompt left by an empty Enter painted over that prompt.
+alpha.9 had it, and alpha.10 checks the line editor before every paint.
+
+alpha.9 did not compile for Windows.
+alpha.10 does, the package's `lint` task now lints the Windows build,
+and the package tests passed natively in a Windows guest.

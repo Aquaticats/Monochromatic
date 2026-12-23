@@ -5,10 +5,11 @@
 
 /// Import the sorted map keyed by unit name.
 use std::collections::BTreeMap;
-/// Import the directory and symlink calls the binary runner needs.
+/// Import the directory calls the binary runner needs.
 use std::fs;
-/// Import the Unix symlink call that places the native `systemctl` stand-in first on `PATH`.
-use std::os::unix::fs::symlink;
+/// Import the writer of a program that only exits,
+/// which stands in for `systemctl` first on `PATH`.
+use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -252,7 +253,7 @@ pub fn observe_operation(case: &Value) -> ObservedCase {
 /// Run one fixture case through the real binary in a disposable working directory.
 ///
 /// What:
-///  Places a native `systemctl` symlink to `/bin/true` first on `PATH`,
+///  Places a `systemctl` that only succeeds first on `PATH`,
 ///  runs the binary with an isolated home and runtime directory,
 ///  restores permissions and returns the normalized status and text.
 /// Why:
@@ -271,8 +272,7 @@ pub fn observe_binary(case: &Value) -> ObservedCase {
     let runtime_directory: PathBuf = root.path().join("runtime");
     fs::create_dir_all(bin_directory.as_path()).expect("stand-in bin directory is made");
     fs::create_dir_all(runtime_directory.as_path()).expect("runtime directory is made");
-    symlink("/bin/true", bin_directory.join("systemctl"))
-        .expect("native systemctl stand-in is linked");
+    write_a_program_that_only_exits(bin_directory.join("systemctl").as_path(), 0);
     let existing_path: String = std::env::var("PATH").unwrap_or_default();
     let bin_text: String = bin_directory.to_string_lossy().into_owned();
     let path_value: String = if existing_path.is_empty() {
