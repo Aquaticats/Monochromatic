@@ -65,12 +65,14 @@ use crate::question::{
 /// ```
 use crate::input_source::ClickSource;
 
-/// Import the pop-up's fixed labels from rule core.
+/// Import the choice and countdown labels from rule core.
 /// What:
 ///     `wfwc_rule_core::pop_up_text` holds the scope,
 ///     time and Block labels a person reads.
 /// Why:
-///     Every word the window shows is written in rule core.
+///     `PromptState` builds choice labels,
+///     countdown answers and close answers from these shared words,
+///     so the state machine's answers match the shown labels.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1067,9 +1069,12 @@ fn scope_value(
 }
 
 /// What:
-///     `mod tests;` pulls in the sidecar tests for the state machine.
+///     `mod tests;` pulls in the sidecar test file `prompt_state_tests.rs`,
+///     which covers the countdown,
+///     choice lists,
+///     picks and closing answers.
 /// Why:
-///     The repository keeps unit tests in `*_tests.rs` records beside the code.
+///     The state machine's rules must be pinned on Linux without opening a Slint window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

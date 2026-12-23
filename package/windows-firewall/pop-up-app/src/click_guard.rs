@@ -575,8 +575,8 @@ pub fn click_verdict(
         // ```
         return ClickVerdict::Ignore;
     }
-    // What: Answer with the click source origin.
-    // Why: Hardware becomes a person and other origins need permission.
+    // What: Answer with the click source's `hardware` flag in the verdict.
+    // Why: Callbacks turn that one flag into a person's answer or a needs-permission mark.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -662,9 +662,12 @@ pub enum ActionButton {
 }
 
 /// What:
-///     `mod tests;` pulls in the sidecar tests for the click guard.
+///     `mod tests;` pulls in the sidecar test file `click_guard_tests.rs`,
+///     which covers the window settle,
+///     pointer rest,
+///     touch and pen contact and hardware-origin rules.
 /// Why:
-///     The repository keeps unit tests in `*_tests.rs` records beside the code.
+///     The click-readiness rules must be pinned on Linux without a real window or pointer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

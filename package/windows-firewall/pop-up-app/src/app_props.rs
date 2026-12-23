@@ -46,7 +46,8 @@ use std::time::Instant;
 
 /// Import the action button names.
 /// What:
-///     `crate::click_guard::ActionButton` names Allow and Block.
+///     `crate::click_guard::ActionButton` names Allow and Block,
+///     the two buttons whose labels and readiness this publisher updates.
 /// Why:
 ///     The readiness publisher asks the shared record about each button separately.
 ///
@@ -68,7 +69,7 @@ use crate::click_guard::ActionButton;
 /// ```
 use crate::app::shared::Shared;
 
-/// Import the pop-up's fixed button words from rule core.
+/// Import the Allow button label from rule core.
 /// What:
 ///     `wfwc_rule_core::pop_up_text` holds the Allow button label.
 /// Why:
@@ -276,7 +277,7 @@ pub(crate) fn publish_prompt(shared: &Shared) {
     // const ui = shared.popup.upgrade(); if (!ui) return;
     // ```
     let ui = match shared.popup.upgrade() {
-        // What: Use the live window handle.
+        // What: Use the live handle for the window property setters.
         // Why: The setters are called through it.
         //
         // In TS you'd write (pseudocode):
@@ -284,7 +285,7 @@ pub(crate) fn publish_prompt(shared: &Shared) {
         // Some(handle) => handle
         // ```
         Some(handle) => handle,
-        // What: Return when the window is gone.
+        // What: Return when the main window handle is gone before any property update.
         // Why: A closed window needs no property update.
         //
         // In TS you'd write (pseudocode):
@@ -348,7 +349,7 @@ pub(crate) fn publish_block(shared: &Shared) {
     // const ui = shared.popup.upgrade(); if (!ui) return;
     // ```
     let ui = match shared.popup.upgrade() {
-        // What: Use the live window handle.
+        // What: Use the live handle for the Block label setter.
         // Why: The Block label setter needs it.
         //
         // In TS you'd write (pseudocode):
@@ -356,7 +357,7 @@ pub(crate) fn publish_block(shared: &Shared) {
         // Some(handle) => handle
         // ```
         Some(handle) => handle,
-        // What: Return when the window is gone.
+        // What: Return when the main window handle is gone before the Block label update.
         // Why: A closed window has no label to update.
         //
         // In TS you'd write (pseudocode):
@@ -484,7 +485,7 @@ pub(crate) fn publish_readiness(shared: &Shared) {
     // const ui = shared.popup.upgrade(); if (!ui) return;
     // ```
     let ui = match shared.popup.upgrade() {
-        // What: Use the live window handle.
+        // What: Use the live handle for the readiness setters.
         // Why: The readiness setters need it.
         //
         // In TS you'd write (pseudocode):
@@ -492,7 +493,7 @@ pub(crate) fn publish_readiness(shared: &Shared) {
         // Some(handle) => handle
         // ```
         Some(handle) => handle,
-        // What: Return when the window is gone.
+        // What: Return when the main window handle is gone before repainting readiness.
         // Why: There is nothing left to repaint.
         //
         // In TS you'd write (pseudocode):

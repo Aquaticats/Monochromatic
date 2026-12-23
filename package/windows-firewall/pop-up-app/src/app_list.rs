@@ -169,11 +169,15 @@ use crate::app::props::{
 /// ```
 use crate::app::shared::Shared;
 
-/// Import the pop-up's fixed diagnostics from rule core.
+/// Import the choice-list failure sentences from rule core.
 /// What:
-///     `wfwc_rule_core::pop_up_text` holds the choice-list failure sentences.
+///     `wfwc_rule_core::pop_up_text` holds the choice-list failure sentences
+///     and the `stderr_line` helper that wraps each one for standard error.
 /// Why:
-///     Every word the pop-up prints is written in rule core.
+///     `sync_list` and `pick_row` print these sentences when creating,
+///     showing,
+///     styling or hiding the list fails,
+///     so the list's errors read in the same voice as the rest of the pop-up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -597,7 +601,7 @@ fn show_list(
         // ```
         None => return false,
     };
-    // What: Read the primary monitor's work area.
+    // What: Read the work area the list window is clamped inside.
     // Why: The list stays inside the area above the taskbar.
     //
     // In TS you'd write (pseudocode):

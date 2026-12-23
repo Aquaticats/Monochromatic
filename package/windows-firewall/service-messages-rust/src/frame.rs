@@ -540,13 +540,33 @@ fn decode_body<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, FrameError> {
 /// function checkVersion(found: number): void
 /// ```
 fn check_version(found: u32) -> Result<(), FrameError> {
+    // What: `found != PROTOCOL_VERSION` compares the message's version with this build's.
+    // Why: A message from another build must be refused before its body is used.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (found !== PROTOCOL_VERSION) { ... }
+    // ```
     if found != PROTOCOL_VERSION {
+        // What: `Err(FrameError::VersionMismatch { found, supported })` names both versions.
+        // Why: The sender can check which build it speaks to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Err({ kind: 'version_mismatch', found, supported: PROTOCOL_VERSION });
+        // ```
         return Err(FrameError::VersionMismatch {
             found,
             supported: PROTOCOL_VERSION,
         });
     }
-    // `Ok(())` is success with no value when the versions match.
+    // What: `Ok(())` is success with no value when the versions match.
+    // Why: The caller may now use the decoded message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return;
+    // ```
     return Ok(());
 }
 
@@ -800,7 +820,7 @@ pub fn read_frame<R: Read>(stream: &mut R) -> Result<Vec<u8>, FrameError> {
         return Err(FrameError::Io(error.to_string()));
     }
     // What: `Ok(body)` wraps the frame body bytes as success.
-    // Why: The caller decodes them into a message next.
+    // Why: `decode_client_message` or `decode_server_message` parses these bytes into a message next.
     //
     // In TS you'd write (pseudocode):
     // ```ts

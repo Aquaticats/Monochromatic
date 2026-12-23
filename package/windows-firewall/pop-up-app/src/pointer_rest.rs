@@ -438,9 +438,13 @@ pub fn pointer_rest_after_press(
 }
 
 /// What:
-///     `mod tests;` pulls in the sidecar tests for pointer rests and their event rules.
+///     `mod tests;` pulls in the sidecar test file `pointer_rest_tests.rs`,
+///     which covers pointer arrival,
+///     rest,
+///     leaving and return,
+///     list cover and touch and pen contact.
 /// Why:
-///     The repository keeps unit tests in `*_tests.rs` records beside the code.
+///     The pointer-rest rules must be pinned on Linux without a real pointer or timer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

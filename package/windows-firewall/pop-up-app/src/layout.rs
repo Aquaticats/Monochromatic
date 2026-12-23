@@ -14,9 +14,10 @@
 
 /// Import the two action button names.
 /// What:
-///     `crate::click_guard::ActionButton` names Allow and Block.
+///     `crate::click_guard::ActionButton` names Allow and Block,
+///     the two buttons whose painted rectangles the pointer hit test divides.
 /// Why:
-///     The pointer hit test returns which action button contains a physical point.
+///     `action_button_hit_test` returns which action button contains a physical point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -694,9 +695,12 @@ pub fn list_position(
 }
 
 /// What:
-///     `mod tests;` pulls in the sidecar tests for list placement arithmetic.
+///     `mod tests;` pulls in the sidecar test file `layout_tests.rs`,
+///     which covers list height,
+///     placement,
+///     clamping and the action-button hit test.
 /// Why:
-///     The repository keeps unit tests in `*_tests.rs` records beside the code.
+///     The placement arithmetic must be pinned on Linux at every scale factor without Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

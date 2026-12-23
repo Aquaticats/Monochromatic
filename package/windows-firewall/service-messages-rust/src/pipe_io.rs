@@ -6,13 +6,15 @@
 //!     the service client and the console's private raised pipe all need the same Windows calls.
 
 /// What:
-///     `std::io` holds the byte-slice trait used by the pipe readers and writers.
+///     `std::io::Read` is Rust's byte-stream reading trait,
+///     the sibling of `Write` and of the built-in slice type `&[u8]`.
 /// Why:
-///     The shared frame helpers read and write through ordinary byte slices.
+///     `impl Read for PipeStream` needs the trait in scope
+///     so the console's frame reader can call `read_exact` on the stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `Uint8Array`.
+/// // Built in: a Node `Readable` implements its own `read` method.
 /// ```
 use std::io::Read;
 /// What:
@@ -27,9 +29,13 @@ use std::io::Read;
 /// ```
 use std::time::Instant;
 /// What:
-///     `windows::Win32::Foundation::{ CloseHandle, HANDLE, WAIT_OBJECT_0 }` own handles and test the wait result.
+///     `windows::Win32::Foundation::{ CloseHandle, HANDLE, WAIT_OBJECT_0 }` close a Win32 handle,
+///     name the opaque handle type,
+///     and name the wait result that means "this handle signalled".
 /// Why:
-///     Overlapped waits release every native value once.
+///     `PipeStream::drop` closes its pipe and event through `CloseHandle`,
+///     reads and writes take `HANDLE` arguments,
+///     and the overlapped waits compare their result with `WAIT_OBJECT_0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1146,9 +1152,11 @@ pub fn connect_overlapped_or_event(
 }
 
 /// What:
-///     `crate::pipe_create::{ PIPE_BUFFER_BYTES, create_local_pipe }` create one local pipe.
+///     `crate::pipe_create::{ PIPE_BUFFER_BYTES, create_local_pipe }` create one local pipe
+///     and name its kernel buffer size.
 /// Why:
-///     The service and the console's raised pipe use this one pipe creation helper.
+///     The service and the console's raised pipe import `create_local_pipe`
+///     from this module instead of reaching into `pipe_create`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

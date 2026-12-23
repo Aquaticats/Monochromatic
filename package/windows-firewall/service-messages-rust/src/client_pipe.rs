@@ -1,7 +1,8 @@
 //! What:
 //!     The timed overlapped byte stream and frame reading of the Windows service client.
 //! Why:
-//!     The client connection code stays in a sibling file under the repository line limit.
+//!     Every client exchange reads and writes through one stream that stops waiting at the deadline,
+//!     so a stalled service cannot hold a command past the time limit.
 
 /// What:
 ///     `crate::client::ClientError` is the client failure value.
@@ -30,7 +31,8 @@ use crate::frame::{
 /// What:
 ///     `crate::pipe_io::{ read_pipe, write_pipe }` move bytes through the shared overlapped pipe calls.
 /// Why:
-///     The client and service use one timed read and write implementation.
+///     `TimedClientPipe`'s `Read` and `Write` implementations call these two
+///     so client and service share one timed overlapped implementation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,7 +45,8 @@ use crate::pipe_io::{
 /// What:
 ///     `std::io::{ Read, Write }` let the shared frame helpers work over the timed client pipe.
 /// Why:
-///     Client and service use one frame format and one size limit.
+///     `TimedClientPipe` implements these two traits so the shared frame reader
+///     and `write_frame` can work over the timed stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -368,7 +371,7 @@ pub(crate) fn read_frame_client(pipe: &mut TimedClientPipe) -> Result<Vec<u8>, C
         return Err(ClientError::Frame(FrameError::Io(error.to_string())));
     }
     // What: `Ok(body)` wraps the frame body bytes as success.
-    // Why: The caller decodes them into a message next.
+    // Why: `PipeConnection::call` decodes these reply bytes into a server message next.
     //
     // In TS you'd write (pseudocode):
     // ```ts

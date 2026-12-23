@@ -175,7 +175,8 @@ mod app;
 /// What:
 ///     `crate::question::parse_line` reads one JSON line into a `Question`.
 /// Why:
-///     Both valid and invalid input must go through one parser.
+///     `main` reads the one JSON line from standard input through this parser,
+///     so valid and invalid input follow the same checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,11 +197,14 @@ use crate::question::parse_line;
 /// ```
 use crate::question::Question;
 
-/// Import the pop-up's fixed standard-error words from rule core.
+/// Import the read and platform refusal words from rule core.
 /// What:
-///     `wfwc_rule_core::pop_up_text` holds the read and platform refusal sentences.
+///     `wfwc_rule_core::pop_up_text` holds the read and platform refusal sentences
+///     and the `stderr_line` helper that wraps them for standard error.
 /// Why:
-///     Every word the pop-up prints is written in rule core.
+///     `main` reports a failed stdin read,
+///     a failed answer write and a non-Windows run with these shared sentences,
+///     so the program's one-line errors keep the owner's wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,7 +229,8 @@ use crate::answer::Answer;
 /// What:
 ///     `std::io::BufRead::read_line` appends one input line to a String.
 /// Why:
-///     The protocol is exactly one line of JSON on standard input.
+///     `main` reads exactly one line of JSON from standard input,
+///     so `read_line` is the input call it needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,7 +242,8 @@ use std::io::BufRead;
 /// What:
 ///     `std::io::Write` provides `writeln!` and `flush` for standard output.
 /// Why:
-///     The service must receive the complete answer line before the process exits.
+///     `write_answer` writes one line to standard output and flushes it,
+///     so the service receives the complete answer before the process exits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

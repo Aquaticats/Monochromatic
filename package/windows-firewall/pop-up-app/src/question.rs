@@ -59,11 +59,12 @@ use std::fmt;
 /// ```
 use std::error::Error;
 
-/// Import the pop-up's fixed diagnostics from rule core.
+/// Import the question refusal sentences from rule core.
 /// What:
 ///     `wfwc_rule_core::pop_up_text` holds the question refusal sentences a person can read.
 /// Why:
-///     Every word the pop-up prints is written in rule core.
+///     `parse_line` reports every empty or malformed question with these shared sentences,
+///     so a bad input line reaches standard error in the window's own wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -310,7 +311,7 @@ pub fn parse_line(line: &str) -> Result<Question, QuestionError> {
     // ```
     if trimmed.is_empty() {
         // What: Return the explicit empty-input failure.
-        // Why: The exit code must say no answer exists.
+        // Why: An empty input names no question, so no window may open.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -351,7 +352,7 @@ pub fn parse_line(line: &str) -> Result<Question, QuestionError> {
             // ```
             let detail = error.to_string();
             let reason = pop_up_text::invalid_question_message(&detail);
-            // What: Return the wrapped failure.
+            // What: Return the question JSON failure as a `QuestionError`.
             // Why: No window may open for unreadable JSON.
             //
             // In TS you'd write (pseudocode):
@@ -453,9 +454,10 @@ fn validate(question: Question) -> Result<Question, QuestionError> {
 }
 
 /// What:
-///     `mod tests;` pulls in the sidecar test file for this module.
+///     `mod tests;` pulls in the sidecar test file `question_tests.rs`,
+///     which covers question parsing and every refusal case.
 /// Why:
-///     The repository keeps unit tests in `*_tests.rs` records beside the code.
+///     The input parser and its refusal sentences must be pinned before a window opens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

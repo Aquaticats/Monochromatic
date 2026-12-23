@@ -155,11 +155,13 @@ use crate::app::props::{
 /// ```
 use crate::system_theme::system_dark_mode;
 
-/// Import the pop-up's fixed diagnostics from rule core.
+/// Import the event-loop stop sentence from rule core.
 /// What:
-///     `wfwc_rule_core::pop_up_text` holds the event-loop failure sentence.
+///     `wfwc_rule_core::pop_up_text` holds the event-loop failure sentence
+///     and the `stderr_line` helper that wraps it for standard error.
 /// Why:
-///     Every word the pop-up prints is written in rule core.
+///     `finish_shared` builds the one line it prints when `quit_event_loop` fails
+///     from this shared sentence instead of writing the words here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,7 +195,7 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
         // Some(handle) => handle
         // ```
         Some(handle) => handle,
-        // What: Return when the window is gone.
+        // What: Return when the main window handle is gone before attaching callbacks.
         // Why: There is nothing to attach callbacks to.
         //
         // In TS you'd write (pseudocode):
@@ -219,7 +221,8 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_allow_clicked(move || {
         // What: Handle the Allow click with the captured record.
-        // Why: The callback closure owns only a shared clone.
+        // Why: Allow's callback owns only this `Rc` clone, so the record stays
+        // usable after the window holds the closure.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -244,7 +247,8 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_block_clicked(move || {
         // What: Handle the Block click with the captured record.
-        // Why: The callback closure owns only a shared clone.
+        // Why: Block's callback owns only this `Rc` clone and must not move
+        // the record out of `attach`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -269,7 +273,8 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_scope_clicked(move || {
         // What: Handle the scope choice click with the captured record.
-        // Why: The callback closure owns only a shared clone.
+        // Why: The scope choice callback owns only this `Rc` clone, one of
+        // the several callbacks that share the same record.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -294,7 +299,8 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_time_clicked(move || {
         // What: Handle the time choice click with the captured record.
-        // Why: The callback closure owns only a shared clone.
+        // Why: The time choice callback owns only this `Rc` clone so the
+        // record outlives the closure.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -394,7 +400,7 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_allow_pointer_up(move || {
         // What: Clear Allow's recorded press.
-        // Why: The contact ended.
+        // Why: Allow's pointer-up ends the press the earlier down recorded.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -419,7 +425,7 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_allow_pointer_cancel(move || {
         // What: Clear Allow's recorded press.
-        // Why: The contact ended without a click.
+        // Why: Allow's cancelled contact ended without a click.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -469,7 +475,7 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_block_pointer_up(move || {
         // What: Clear Block's recorded press.
-        // Why: The contact ended.
+        // Why: Block's pointer-up ends the press the earlier down recorded.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -494,7 +500,7 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
     // ```
     ui.on_block_pointer_cancel(move || {
         // What: Clear Block's recorded press.
-        // Why: The contact ended without a click.
+        // Why: Block's cancelled contact ended without a click.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -670,7 +676,7 @@ fn handle_pointer_end(
 /// function handleAllow(shared: Shared): void
 /// ```
 fn handle_allow(shared: &Shared) {
-    // What: Ask Windows where this click came from before any other work.
+    // What: Ask Windows where this Allow click came from before any other work.
     // Why: The source belongs to the message currently being dispatched.
     //
     // In TS you'd write (pseudocode):
@@ -703,7 +709,7 @@ fn handle_allow(shared: &Shared) {
         // ```
         ClickVerdict::Ignore => return,
         // What: Use the verdict's hardware origin for the author.
-        // Why: Hardware becomes a person and other origins need permission.
+        // Why: For Allow, a hardware click becomes a person and another origin needs permission.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -749,8 +755,8 @@ fn handle_allow(shared: &Shared) {
         // ```
         state.allow(answer_source)
     };
-    // What: Record the answer and stop the event loop.
-    // Why: The question is finished.
+    // What: Record Allow's answer and stop the event loop.
+    // Why: The question is finished by the Allow click.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -769,7 +775,7 @@ fn handle_allow(shared: &Shared) {
 /// function handleBlock(shared: Shared): void
 /// ```
 fn handle_block(shared: &Shared) {
-    // What: Ask Windows where this click came from before any other work.
+    // What: Ask Windows where this Block click came from before any other work.
     // Why: Only a HARDWARE click may count as the person's answer.
     //
     // In TS you'd write (pseudocode):
@@ -802,7 +808,7 @@ fn handle_block(shared: &Shared) {
         // ```
         ClickVerdict::Ignore => return,
         // What: Use the verdict's hardware origin for the author.
-        // Why: Hardware becomes a person and other origins need permission.
+        // Why: For Block, a hardware click becomes a person and another origin needs permission.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -848,8 +854,8 @@ fn handle_block(shared: &Shared) {
         // ```
         state.block(answer_source)
     };
-    // What: Record the answer and stop the event loop.
-    // Why: The question is finished.
+    // What: Record Block's answer and stop the event loop.
+    // Why: The question is finished by the Block click.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -870,7 +876,7 @@ fn handle_block(shared: &Shared) {
 /// function handleScopeChoice(shared: Shared): void
 /// ```
 fn handle_scope_choice(shared: &Rc<Shared>) {
-    // What: Ask Windows where this click came from before any other work.
+    // What: Ask Windows where this scope choice click came from before any other work.
     // Why: The choice buttons also accept only HARDWARE clicks.
     //
     // In TS you'd write (pseudocode):
@@ -957,7 +963,7 @@ fn handle_scope_choice(shared: &Rc<Shared>) {
 /// function handleTimeChoice(shared: Shared): void
 /// ```
 fn handle_time_choice(shared: &Rc<Shared>) {
-    // What: Ask Windows where this click came from before any other work.
+    // What: Ask Windows where this time choice click came from before any other work.
     // Why: The time choice also accepts only HARDWARE clicks.
     //
     // In TS you'd write (pseudocode):
@@ -1068,7 +1074,7 @@ fn handle_close(shared: &Shared) {
         // ```
         state.close()
     };
-    // What: Record the answer and stop the event loop.
+    // What: Record closing's answer and stop the event loop.
     // Why: The window may finish closing after this.
     //
     // In TS you'd write (pseudocode):
