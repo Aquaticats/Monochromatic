@@ -5055,6 +5055,10 @@ fn a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut() {
 #[path = "binary_zfs_add_grants_guest_tests.rs"]
 mod grants;
 
+/// A service that died while it proved a gone clone at its private slot.
+#[path = "binary_zfs_add_settle_death_guest_tests.rs"]
+mod settle_death;
+
 //endregion The grant split, as the delegated account
 
 /// Both files are written after the mount has recorded its untouched tree.
