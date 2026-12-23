@@ -180,6 +180,16 @@ pub enum FolderWriteFailureSituation {
     FullDrive,
 }
 
+/// What:
+/// `impl FolderWriteFailureSituation` holds the `text` method that turns one situation into the notice's words.
+/// Why:
+/// the design's word-for-word texts live in one match beside the variants they answer for,
+/// so a new situation and its text are added in this one file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class FolderWriteFailureSituation { text(systemReason: string): string { ... } }
+/// ```
 impl FolderWriteFailureSituation {
     /// What:
     /// `text` returns the design's words for this situation with the system reason filled in where named.

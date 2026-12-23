@@ -71,19 +71,30 @@ use super::encoding::{
 /// import { decodePayload } from "./decoding";
 /// ```
 use super::decoding::decode_payload;
-/// Import the record and read-stat types.
+/// Import the positioned-file trait the reader streams through.
+/// What:
+///     `RecordFile` is the small trait whose `len` and `read_exact_at` read one open file at offsets.
+/// Why:
+///     reading takes any open file behind this trait,
+/// so the reader needs no path and keeps no seek cursor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RecordFile } from "./record_file";
+/// ```
+use super::record_file::RecordFile;
+/// Import the result shapes the reader hands back.
 /// What:
 ///     `ReadOutcome`,
 /// `ReadStats`,
 /// and `Record` are the reader's public results.
 /// Why:
-///     The callback receives one decoded `Record` at a time and the outcome carries counters.
+///     the callback receives one decoded `Record` at a time and the outcome carries counters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { ReadOutcome, ReadStats, Record } from "./types";
 /// ```
-use super::record_file::RecordFile;
 use super::types::{
     ReadOutcome,
     ReadStats,

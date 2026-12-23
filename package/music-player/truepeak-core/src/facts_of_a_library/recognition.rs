@@ -492,6 +492,16 @@ pub(super) struct FactIndex<'a> {
     pub(super) name: HashMap<Vec<u8>, Vec<&'a TrackFact>>,
 }
 
+/// What:
+///     `impl<'a> FactIndex<'a>` builds the index from the library's facts and finds the facts that fit one looked file.
+/// Why:
+///     the builder and `candidates_for` share the two key forms,
+/// so a stat key and a name key are computed the same way on both sides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class FactIndex { build(facts); candidatesFor(file); }
+/// ```
 impl<'a> FactIndex<'a> {
     /// What:
     ///     `pub(super) fn build(facts: &'a HashMap<Vec<u8>, TrackFact>) -> FactIndex<'a>`
@@ -641,7 +651,10 @@ pub(super) enum CandidateChoice<'a> {
     /// No stored fact matched the looked file.
     None,
     /// One fact matched and its fields may be copied.
-    Taken(&'a TrackFact),
+    Taken(
+        /// The borrowed stored fact that fitted the looked file.
+        &'a TrackFact,
+    ),
     /// Several facts matched with different usable levels.
     ConflictingLevels,
 }
@@ -766,6 +779,7 @@ pub(super) fn copy_optional_fields(
 /// ```
 pub(super) struct PresentIndex<'a> {
     /// Observed files by exact path.
+    /// Observed files by exact path.
     pub(super) exact: HashMap<&'a [u8], &'a ObservedFile>,
     /// Observed whole-second files by stat key.
     pub(super) stat: HashMap<Vec<u8>, Vec<&'a ObservedFile>>,
@@ -773,6 +787,17 @@ pub(super) struct PresentIndex<'a> {
     pub(super) name: HashMap<Vec<u8>, Vec<&'a ObservedFile>>,
 }
 
+/// What:
+///     `impl<'a> PresentIndex<'a>` builds the index of files present here and finds the present files that fit one foreign fact.
+/// Why:
+///     the builder and `matches` share the path,
+/// stat and name keys,
+/// so a foreign fact is matched by the same rules the files were indexed by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PresentIndex { build(present); matches(fact); }
+/// ```
 impl<'a> PresentIndex<'a> {
     /// What:
     ///     `pub(super) fn build(present: &'a [ObservedFile]) -> PresentIndex<'a>`

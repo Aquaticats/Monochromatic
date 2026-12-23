@@ -105,6 +105,25 @@ pub struct LibraryFacts {
     pub(super) obsolete_records: u64,
 }
 
+/// What:
+///     `impl LibraryFacts` holds every operation that reads or changes one library's facts:
+///     building an empty set,
+///     applying the own records and other devices' take-overs,
+///     answering a look and the launch list,
+///     recording a measurement,
+///     and deciding the rewrite.
+/// Why:
+///     the counts of every record read or replaced live beside the facts map,
+/// so the rewrite rule reads both without a second object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LibraryFacts {
+///   new(identity); fromOwnRecords(records); applyOwnRecord(record);
+///   launchList(); applyLook(files); takeOver(facts); recordMeasurement(...);
+///   rewriteIsDue(); recordsToWrite();
+/// }
+/// ```
 impl LibraryFacts {
     /// What:
     ///     `pub fn new(current_identity: CacheIdentity) -> LibraryFacts`

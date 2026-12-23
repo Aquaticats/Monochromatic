@@ -9,6 +9,19 @@
 //! the pure decision in `folder_write_failure.rs` takes these facts and never touches the system.
 
 /// What:
+/// `mod btrfs;` declares the sibling module `folder_write_failure_facts/btrfs.rs` that reads the btrfs subvolume flag.
+/// Why:
+/// that probe owns its ioctl constants and inode walk apart from the mount and sysfs signs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as btrfs from "./folder_write_failure_facts/btrfs";
+/// ```
+#[cfg(target_os = "linux")]
+#[path = "folder_write_failure_facts/btrfs.rs"]
+mod btrfs;
+
+/// What:
 /// `use super::FolderWriteFailureFacts;` imports the fact record from the parent module.
 /// Why:
 /// the gathering function builds the same type the pure decision reads.
@@ -52,98 +65,6 @@ use std::path::Path;
 /// ```
 #[cfg(target_os = "linux")]
 use std::os::unix::fs::MetadataExt;
-
-/// What:
-/// `use std::os::fd::AsRawFd;` gives a `File` its integer descriptor on Linux.
-/// Why:
-/// the btrfs subvolume flag is read with an ioctl on an open descriptor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node fs constants and ioctl bindings are not built in
-/// ```
-#[cfg(target_os = "linux")]
-use std::os::fd::AsRawFd;
-
-/// What:
-/// `BTRFS_SUBVOL_RDONLY` is the btrfs subvolume flag bit that says it is read-only.
-/// Why:
-/// a read-only snapshot shows no mount or device read-only flag on Linux.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BTRFS_SUBVOL_RDONLY = 1 << 1;
-/// ```
-#[cfg(target_os = "linux")]
-const BTRFS_SUBVOL_RDONLY: u64 = 1 << 1;
-
-/// What:
-/// `BTRFS_IOC_SUBVOL_GETFLAGS` is the ioctl request number that reads a subvolume's flags.
-/// Why:
-/// Linux has no file or `/proc` entry that exposes the btrfs subvolume read-only bit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BTRFS_IOC_SUBVOL_GETFLAGS = (2 << 30) | (8 << 16) | (0x94 << 8) | 25;
-/// ```
-#[cfg(target_os = "linux")]
-const BTRFS_IOC_SUBVOL_GETFLAGS: libc::Ioctl = libc::_IOR::<u64>(BTRFS_IOCTL_MAGIC, 25);
-
-/// What:
-/// `BTRFS_IOCTL_MAGIC` is the number btrfs puts into each of its requests (`linux/btrfs.h`).
-/// Why:
-/// building the request from its parts keeps a mistyped number from asking for something else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BTRFS_IOCTL_MAGIC = 0x94;
-/// ```
-#[cfg(target_os = "linux")]
-const BTRFS_IOCTL_MAGIC: u32 = 0x94;
-
-/// What:
-/// `BTRFS_SUBVOLUME_ROOT_INODE` is the inode number of the top folder of every btrfs subvolume.
-/// Why:
-/// only that folder answers the question for the flags,
-/// and a music folder usually lies further down.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BTRFS_SUBVOLUME_ROOT_INODE = 256;
-/// ```
-#[cfg(target_os = "linux")]
-const BTRFS_SUBVOLUME_ROOT_INODE: u64 = 256;
-
-/// What:
-/// `subvolume_root_of` goes up from a folder to the top of the btrfs subvolume it lies in.
-/// Why:
-/// btrfs refuses the question for the flags everywhere else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (let at = realpathSync(folder); ; at = dirname(at)) if (statSync(at).ino === 256) return at;
-/// ```
-#[cfg(target_os = "linux")]
-fn subvolume_root_of(folder: &Path) -> Option<std::path::PathBuf> {
-    // What:     `canonicalize` resolves symbolic links and relative parts; `.ok()?` gives up on an error.
-    // Why:      going up from a link would leave the drive the folder is really on.
-    //
-    // In TS you'd write (pseudocode):
-    // const resolved = realpathSync(folder);
-    let resolved: std::path::PathBuf = std::fs::canonicalize(folder).ok()?;
-    for ancestor in resolved.ancestors() {
-        // What:     Read the inode number of this folder; an error gives up.
-        // Why:      the top folder of a subvolume has a fixed number.
-        //
-        // In TS you'd write (pseudocode):
-        // if (statSync(ancestor).ino === BTRFS_SUBVOLUME_ROOT_INODE) return ancestor;
-        let metadata: std::fs::Metadata = std::fs::metadata(ancestor).ok()?;
-        if metadata.ino() == BTRFS_SUBVOLUME_ROOT_INODE {
-            return Some(ancestor.to_path_buf());
-        }
-    }
-    return None;
-}
 
 /// What:
 /// `MountEntry` is one line of `/proc/self/mountinfo` that the decision needs.
@@ -678,76 +599,32 @@ fn parse_sysfs_u32(text: Option<String>) -> Option<u32> {
 }
 
 /// What:
-/// `read_btrfs_subvolume_read_only` reads the btrfs subvolume read-only flag with an ioctl.
+/// `mount_file_system` copies the file system name out of one borrowed mount entry.
+/// `&MountEntry` borrows the parsed entry read-only (siblings:
+/// `MountEntry`,
+/// which would take ownership,
+/// and `&str`,
+/// which only lends the text).
+/// `String` is an owned copy that outlives the temporary entry (siblings:
+/// `&str`,
+/// a borrowed view).
 /// Why:
-/// a read-only snapshot showed no other read-only flag in the Linux measurement.
+/// `Option::map` runs this named function on the present entry,
+/// so the gathered fact keeps the name after the mount list is dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readBtrfsSubvolumeReadOnly(folder: string, fileSystem: string | undefined): boolean | undefined { ... }
+/// function mountFileSystem(entry: MountEntry): string { return entry.fileSystem; }
 /// ```
-#[cfg(target_os = "linux")]
-fn read_btrfs_subvolume_read_only(
-    folder: &Path,
-    file_system: Option<&str>,
-) -> Option<bool> {
-    // What:     Only a btrfs folder has a btrfs subvolume flag; every other file system gives `None`.
-    // Why:      calling the btrfs ioctl on another file system only wastes a syscall.
+fn mount_file_system(entry: &MountEntry) -> String {
+    // What:     `entry.file_system.clone()` duplicates the owned string inside the borrowed entry.
+    // Why:      the fact record outlives the temporary mount entry that is dropped after gathering.
     //
     // In TS you'd write (pseudocode):
-    // if (fileSystem !== "btrfs") return undefined;
-    if file_system != Some("btrfs") {
-        return None;
-    }
-    // What:     Find the top folder of the subvolume; `?` answers `None` without one.
-    // Why:      btrfs tells the flags only there.
-    //
-    // In TS you'd write (pseudocode):
-    // const top = subvolumeRootOf(folder); if (top === undefined) return undefined;
-    let top: std::path::PathBuf = subvolume_root_of(folder)?;
-    // What:     Open that folder read-only to get a descriptor for the ioctl.
-    // Why:      the ioctl takes a file descriptor, not a path.
-    //
-    // In TS you'd write (pseudocode):
-    // let file;
-    // try { file = fs.openSync(top, "r"); } catch { return undefined; }
-    let file = match std::fs::File::open(&top) {
-        Ok(handle) => handle,
-        Err(_) => return None,
-    };
-    // What:     `0_u64` is the flags output buffer the ioctl fills; `mut` lets the syscall write it.
-    // Why:      the ioctl writes the subvolume's flags into this 64-bit integer.
-    //
-    // In TS you'd write (pseudocode):
-    // const flags = Buffer.alloc(8);
-    let mut flags: u64 = 0;
-    // What:     Call `ioctl` through the `unsafe` block with the descriptor, request number and flag pointer.
-    // Why:      Rust's standard library exposes no btrfs subvolume flag call.
-    // Gotcha:   `unsafe` means the compiler cannot check the pointer; `&mut flags` points to a live 64-bit integer the kernel writes.
-    //
-    // In TS you'd write (pseudocode):
-    // const result = ioctl(fd, BTRFS_IOC_SUBVOL_GETFLAGS, flags);
-    let result: i32 = unsafe {
-        libc::ioctl(
-            file.as_raw_fd(),
-            BTRFS_IOC_SUBVOL_GETFLAGS,
-            &mut flags as *mut u64,
-        )
-    };
-    // What:     A nonzero ioctl result means the flag could not be read.
-    // Why:      an error answer must leave the flag unknown, not guess a snapshot.
-    //
-    // In TS you'd write (pseudocode):
-    // if (result !== 0) return undefined;
-    if result != 0 {
-        return None;
-    }
-    // What:     Test the read-only bit in the returned flags word.
-    // Why:      bit 2 (`1 << 1`) is btrfs's read-only subvolume flag.
-    //
-    // In TS you'd write (pseudocode):
-    // return (flags & BTRFS_SUBVOL_RDONLY) !== 0;
-    return Some((flags & BTRFS_SUBVOL_RDONLY) != 0);
+    // ```ts
+    // return entry.fileSystem;
+    // ```
+    return entry.file_system.clone();
 }
 
 /// What:
@@ -815,12 +692,12 @@ pub fn gather_folder_write_failure_facts(
     // const fileSystem = mount?.fileSystem;
     let file_system: Option<String> = mount_entry
         .as_ref()
-        // What:     `map` runs the closure on the present entry and leaves `None` alone.
+        // What:     `map` runs the named function `mount_file_system` on the present entry and leaves `None` alone.
         // Why:      the file system name outlives the temporary mount entry as an owned string.
         //
         // In TS you'd write (pseudocode):
         // const fileSystem = mount?.fileSystem;
-        .map(|entry| return entry.file_system.clone());
+        .map(mount_file_system);
     let mount_read_only: Option<bool> = match &mount_entry {
         Some(entry) => entry.mount_read_only,
         None => None,
@@ -861,7 +738,7 @@ pub fn gather_folder_write_failure_facts(
     // In TS you'd write (pseudocode):
     // const readOnlySubvolume = readBtrfsSubvolumeReadOnly(folder, fileSystem);
     let read_only_subvolume: Option<bool> =
-        read_btrfs_subvolume_read_only(folder, file_system.as_deref());
+        btrfs::read_btrfs_subvolume_read_only(folder, file_system.as_deref());
     // What:     Return the complete fact record. Tail expression.
     // Why:      the pure decision reads only this record.
     //
