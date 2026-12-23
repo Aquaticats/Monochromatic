@@ -1,19 +1,40 @@
 //! Controls for refused connection counting,
 //! hiding and the undecided queue.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, PortProtocol, Rule, Target }` build stored answers in the tests.
+///     `super::*` brings the refusal helpers and `ServiceCore` methods of `refusals.rs`
+///     into this test file, private names included.
 /// Why:
-///     The tests check which answers hide refusals and which answers end.
+///     The controls record refusals on the core and check the stopped list,
+///     explained refusals and open question they produce.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, PortProtocol, Rule, Target } from 'wfwc_rule_core';
+/// import * as refusals from './refusals.ts';
+/// ```
+use super::*;
+/// What:
+///     `ServiceData` is the stored service state record with the stopped list and undecided queue.
+/// Why:
+///     The controls start a `ServiceData` with answers and record refusals on a core built from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceData } from './data.ts';
 /// ```
 use crate::data::ServiceData;
+/// What:
+///     `Action` is allow or block, `Expiry` when an answer ends, `Limit` an answer's port or
+///     address restriction, `PortProtocol` a port's protocol, `Rule` one stored answer
+///     and `Target` what an answer covers.
+/// Why:
+///     The controls build answers with a `Limit` on a port or address
+///     to check which answers hide refusals and which answers end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Limit, PortProtocol, Rule, Target } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
@@ -314,6 +335,17 @@ fn allowed_program_does_not_hide_refusal() {
 /// A block limited to another port does not explain a refusal on this port.
 #[test]
 fn block_on_other_port_does_not_hide_refusal() {
+    /// What:
+    ///     `Limit` is an answer's port or address restriction, and `PortLimit` is the protocol
+    ///     and port range one port limit covers.
+    /// Why:
+    ///     This control builds a block limited to another port to prove it does not hide
+    ///     a refusal on this port.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { Limit, PortLimit } from 'wfwc_rule_core';
+    /// ```
     use wfwc_rule_core::{
         Limit,
         PortLimit,

@@ -2,19 +2,39 @@
 //! update watch scans,
 //! notices and scheduling.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, Rule, Target }` build stored answers in the tests.
+///     `super::*` brings the folder-scan and check-schedule helpers of `folders.rs`
+///     into this test file, private names included.
 /// Why:
-///     Folder and program answers drive which scans keep or replace present files.
+///     The controls build a core, feed it scans and notices and check its present files
+///     and next folder check time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, Rule, Target } from 'wfwc_rule_core';
+/// import * as folders from './folders.ts';
+/// ```
+use super::*;
+/// What:
+///     `ServiceData` is the stored service state record with present files and check times.
+/// Why:
+///     The controls start a `ServiceData` and run folder, update and program scans over it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceData } from './data.ts';
 /// ```
 use crate::data::ServiceData;
+/// What:
+///     `Action` is allow or block, `Expiry` when an answer ends, `Rule` one stored answer,
+///     `Signature` a signer state and `Target` what an answer covers.
+/// Why:
+///     `present` builds rows with `Signature::Signed` and `Signature::Unchecked`,
+///     and `folder_rule` builds folder answers with the other values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Rule, Signature, Target } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
