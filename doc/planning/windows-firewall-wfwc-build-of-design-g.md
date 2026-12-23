@@ -372,14 +372,17 @@ and how each piece is shown to work.
   Both work on the test machine,
   also for an ordinary person.
   It is merged into the joined branch at `7f30d8d8699`.
-- Found on 2026-12-23 while reading the removal,
-  and being mended
-  on `fix/windows-firewall-believe-only-administrators` before anything goes to `main`:
-  the kept decisions and the mark of a removal that was cut off lie directly in `C:\ProgramData`,
-  where every user of the PC may create files.
-  An ordinary person could write decisions there that the next setting up puts into the firewall with an administrator's rights,
-  or stop `wfwc` for everybody with an empty file.
-  Nothing that runs with an administrator's rights may believe what an ordinary person could have written.
+- Nothing that runs with an administrator's rights may believe what an ordinary person could have written.
+  The kept decisions,
+  the mark of a removal that was cut off and the note about recording
+  therefore stand in `HKLM\SOFTWARE\wfwc`,
+  which only administrators can write to and which goes with the last value in it.
+  They lay directly in `C:\ProgramData` first,
+  where every user may create files;
+  tests on Windows showed on 2026-12-23 that decisions planted there were believed,
+  and that they are not any more.
+  The part with raised rights takes no path to delete from the part without,
+  and asks Windows for its folders instead of variables that a person can set.
 - The README of `wfwc` gets a true video of its window and commands,
   made by the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
