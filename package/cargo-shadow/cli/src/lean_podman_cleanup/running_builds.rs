@@ -108,7 +108,7 @@ pub fn builds_running(
                 "the deadline passed while scanning the processes for a running build",
             ));
         }
-        let entry = match entry {
+        let found_entry = match entry {
             Ok(found) => found,
             Err(error) => {
                 return Err(format!(
@@ -117,7 +117,7 @@ pub fn builds_running(
                 ));
             }
         };
-        let name = entry.file_name();
+        let name = found_entry.file_name();
         // What: `to_str()` is the name as text when it is valid UTF-8, and `None` otherwise.
         // Why: only numeric process directories are processes; any other entry holds no command line.
         //
@@ -129,10 +129,10 @@ pub fn builds_running(
         let Some(text) = name.to_str() else {
             continue;
         };
-        if !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        if !text.bytes().all(byte_is_digit) {
             continue;
         }
-        let folder = entry.path();
+        let folder = found_entry.path();
         let status_path = folder.join("status");
         // What: `fs::read_to_string` reads `/proc/<pid>/status`; `ErrorKind::NotFound` means the process ended between the listing and
         // this read.
@@ -194,7 +194,7 @@ pub fn builds_running(
         // const arguments_ = cmdline.toString().split('\0').filter((part) => part.length > 0);
         // ```
         let mut arguments: Vec<&[u8]> = Vec::new();
-        for part in cmdline.split(|byte| *byte == 0) {
+        for part in cmdline.split(is_nul_byte) {
             if !part.is_empty() {
                 arguments.push(part);
             }
@@ -241,6 +241,45 @@ fn real_uid(status: &str) -> Option<u32> {
 }
 
 /// What:
+/// `fn byte_is_digit(byte: u8) -> bool` is whether a byte is an ASCII digit.
+/// Why:
+/// It names the test as a function so the iterator call passes a path instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const byteIsDigit = (byte: number): boolean => byte >= 48 && byte <= 57;
+/// ```
+fn byte_is_digit(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// What:
+/// `fn is_nul_byte(byte: &u8) -> bool` is whether a byte is the NUL separator of `/proc/<pid>/cmdline`.
+/// Why:
+/// It names the test as a function so the split call passes a path instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNulByte = (byte: number): boolean => byte === 0;
+/// ```
+fn is_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// What:
+/// `fn is_slash_byte(byte: &u8) -> bool` is whether a byte is a slash.
+/// Why:
+/// It names the test as a function so the search call passes a path instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isSlashByte = (byte: number): boolean => byte === 47;
+/// ```
+fn is_slash_byte(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// What:
 /// `fn program_name(argument: &[u8]) -> &[u8]` is the part of a program path after its last slash,
 /// or the whole argument when it has no slash.
 /// Why:
@@ -259,7 +298,7 @@ fn program_name(argument: &[u8]) -> &[u8] {
     // const at = argument.lastIndexOf(47);
     // return at < 0 ? argument : argument.slice(at + 1);
     // ```
-    return match argument.iter().rposition(|byte| *byte == b'/') {
+    return match argument.iter().rposition(is_slash_byte) {
         Some(index) => &argument[index + 1..],
         None => argument,
     };
@@ -274,24 +313,37 @@ fn program_name(argument: &[u8]) -> &[u8] {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isBuildProcess = (arguments_: Uint8Array[]): boolean => {
-///   const program = programName(arguments_[0]);
-///   if (program === 'buildah') return true;
-///   if (program !== 'podman' && program !== 'podman-remote') return false;
-///   return arguments_.slice(1).some((argument) => ['build', 'bud', 'build-using-dockerfile', 'buildx'].includes(argument));
+///   for (const [index, argument] of arguments_.entries()) {
+///     const program = programName(argument);
+///     if (program === 'buildah') return true;
+///     if (program !== 'podman' && program !== 'podman-remote') continue;
+///     if (arguments_.slice(index + 1).some((one) => ['build', 'bud', 'build-using-dockerfile', 'buildx'].includes(one))) return true;
+///   }
+///   return false;
 /// };
 /// ```
 fn is_build_process(arguments: &[&[u8]]) -> bool {
-    let program: &[u8] = program_name(arguments[0]);
-    if program == BUILD_PROGRAMS[0] {
-        return true;
-    }
-    if program != BUILD_PROGRAMS[1] && program != BUILD_PROGRAMS[2] {
-        return false;
-    }
-    for argument in arguments.iter().skip(1) {
-        for word in &BUILD_SUBCOMMANDS {
-            if *argument == *word {
-                return true;
+    // What: every argument is checked for the program's name;
+    // a script run through its interpreter has the interpreter first and the script path later.
+    // Why: a stand-in or wrapper script named `podman` runs as `/bin/sh /path/podman build`, and its build must be seen too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [index, argument] of arguments_.entries()) { ... }
+    // ```
+    for (index, argument) in arguments.iter().enumerate() {
+        let program: &[u8] = program_name(argument);
+        if program == BUILD_PROGRAMS[0] {
+            return true;
+        }
+        if program != BUILD_PROGRAMS[1] && program != BUILD_PROGRAMS[2] {
+            continue;
+        }
+        for later in arguments.iter().skip(index + 1) {
+            for word in &BUILD_SUBCOMMANDS {
+                if *later == *word {
+                    return true;
+                }
             }
         }
     }

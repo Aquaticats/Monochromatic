@@ -22,10 +22,10 @@ use super::podman_api::{
     Container,
     PodmanApi,
 };
-/// The cleanup's log writer.
-use crate::lean_podman_cleanup::emit;
 /// The run's deadline.
 use crate::lean_identity::Deadline;
+/// The cleanup's log writer.
+use crate::lean_podman_cleanup::emit;
 
 /// What one pass over the working containers did.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -80,9 +80,7 @@ pub fn remove_working_containers(
         if age <= grace_seconds {
             outcome.kept.push((
                 container.id.clone(),
-                format!(
-                    "created {age} s ago, within the grace period of {grace_seconds} s"
-                ),
+                format!("created {age} s ago, within the grace period of {grace_seconds} s"),
             ));
             continue;
         }

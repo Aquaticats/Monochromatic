@@ -169,6 +169,11 @@ pub struct RealPodman {
     proc_root: std::path::PathBuf,
 }
 
+/// Reads Podman's container JSON rows.
+mod parse_containers;
+/// Re-exports the container-list parser.
+pub use self::parse_containers::parse_containers;
+
 /// Real Podman as this account installs it.
 impl RealPodman {
     /// What:
@@ -346,75 +351,6 @@ pub fn parse_volumes(text: &str) -> Result<Vec<Volume>, String> {
     return Ok(volumes);
 }
 
-/// What:
-/// `pub fn parse_containers(text: &str) -> Result<Vec<Container>, String>` reads `podman ps --all --external --no-trunc --format json`.
-/// Why:
-/// Each row keeps the image id,
-/// creation time,
-/// state and command the judgement needs,
-/// and a row with no id is dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function parseContainers(text: string): Container[]
-/// ```
-pub fn parse_containers(text: &str) -> Result<Vec<Container>, String> {
-    let value: serde_json::Value = match serde_json::from_str(text) {
-        Ok(parsed) => parsed,
-        Err(error) => return Err(error.to_string()),
-    };
-    let Some(list) = value.as_array() else {
-        return Err(String::from("the container list is not an array"));
-    };
-    let mut containers: Vec<Container> = Vec::new();
-    for entry in list {
-        let id: String = entry
-            .get("Id")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-        if id.is_empty() {
-            continue;
-        }
-        let image_id: String = entry
-            .get("ImageID")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default()
-            .trim()
-            .chars()
-            .take(12)
-            .collect();
-        let created: i64 = entry
-            .get("Created")
-            .and_then(serde_json::Value::as_i64)
-            .unwrap_or(i64::MAX);
-        let state: String = entry
-            .get("State")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default()
-            .to_string();
-        let mut command: Vec<String> = Vec::new();
-        if let Some(list) = entry.get("Command").and_then(serde_json::Value::as_array) {
-            for part in list.iter().filter_map(serde_json::Value::as_str) {
-                command.push(part.to_string());
-            }
-        } else if let Some(text) = entry.get("Command").and_then(serde_json::Value::as_str)
-            && !text.is_empty()
-        {
-            command.push(text.to_string());
-        }
-        containers.push(Container {
-            id,
-            image_id,
-            created,
-            state,
-            command,
-        });
-    }
-    return Ok(containers);
-}
-
 /// Podman through bounded `podman` runs.
 impl PodmanApi for RealPodman {
     /// Lists every image row,
@@ -501,9 +437,14 @@ impl PodmanApi for RealPodman {
                 // ```ts
                 // if (NOT_AN_IMAGE.test(said)) return undefined;
                 // ```
-                if NOT_AN_IMAGE.iter().any(|word| {
-                    return said.contains(word);
-                }) {
+                let mut not_an_image: bool = false;
+                for word in NOT_AN_IMAGE {
+                    if said.contains(word) {
+                        not_an_image = true;
+                        break;
+                    }
+                }
+                if not_an_image {
                     return Ok(None);
                 }
                 return Err(said);

@@ -80,10 +80,6 @@ pub use self::podman_api::{
     PodmanOutcome,
     Volume,
 };
-/// Re-exports the question whether a build of this account is running.
-pub use self::running_builds::builds_running;
-/// Re-exports the working-container removal.
-pub use self::working_containers::remove_working_containers;
 /// Re-exports Podman's refusals and the words they are read by.
 pub use self::refusals::{
     ALREADY_GONE,
@@ -91,6 +87,10 @@ pub use self::refusals::{
     Refusal,
     refusal_of,
 };
+/// Re-exports the question whether a build of this account is running.
+pub use self::running_builds::builds_running;
+/// Re-exports the working-container removal.
+pub use self::working_containers::remove_working_containers;
 
 /// What:
 /// `pub fn image_references(rows: &[&Image], id: &str) -> Vec<String>` is what Podman is asked to remove for one image:
@@ -269,14 +269,13 @@ pub fn clean_podman(
                     // ```ts
                     // emit(`image ${id} was gone when this run asked again: ${gone}`); outcome.goneWithAnother.push(id); continue;
                     // ```
+                    let gone_text: String = match gone {
+                        Some(text) => text,
+                        None => String::from("no reference names it"),
+                    };
                     emit(
                         log,
-                        format!(
-                            "image {id} was gone when this run asked again: {}",
-                            gone.unwrap_or_else(|| {
-                                return String::from("no reference names it");
-                            })
-                        ),
+                        format!("image {id} was gone when this run asked again: {gone_text}"),
                     );
                     outcome.gone_with_another.push(id);
                     continue;
