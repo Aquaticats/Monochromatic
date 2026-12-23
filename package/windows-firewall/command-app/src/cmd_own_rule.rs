@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function changeOrDeleteOwnRule(env: Environment, rule: Rule, answers: AnswersView, yes: boolean): number
+//! export function changeOrDeleteOwnRule(env: Environment, rule: Rule, answers: AnswerView[], yes: boolean): number
 //! ```
 
 /// What:
@@ -118,10 +118,10 @@ use wfwc_rule_core::{
     Target,
 };
 /// What:
-///     `wfwc_service_messages::AnswersView` is the stored answer list.
+///     `wfwc_service_messages::AnswerView` is one stored answer with who gave it.
 /// Why:
 ///     Choosing an answer needs the answer list to compute folder effects.
-use wfwc_service_messages::AnswersView;
+use wfwc_service_messages::AnswerView;
 
 /// What:
 ///     `wider_folder_action` finds the folder answer that decides again when a program answer is forgotten.
@@ -130,15 +130,15 @@ use wfwc_service_messages::AnswersView;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function widerFolderAction(answers: AnswersView, path: WindowsPath): Action | undefined
+/// function widerFolderAction(answers: AnswerView[], path: WindowsPath): Action | undefined
 /// ```
 fn wider_folder_action(
-    answers: &AnswersView,
+    answers: &[AnswerView],
     path: &wfwc_rule_core::WindowsPath,
 ) -> Option<Action> {
     let mut best_path: Option<wfwc_rule_core::WindowsPath> = None;
     let mut best_action: Option<Action> = None;
-    for view in &answers.answers {
+    for view in answers {
         let folder: &wfwc_rule_core::WindowsPath = match &view.rule.target {
             Target::Folder {
                 path: folder_path,
@@ -168,10 +168,10 @@ fn wider_folder_action(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function deletionValue(answers: AnswersView, rule: Rule): OwnAnswerDeletion
+/// function deletionValue(answers: AnswerView[], rule: Rule): OwnAnswerDeletion
 /// ```
 fn deletion_value(
-    answers: &AnswersView,
+    answers: &[AnswerView],
     rule: &Rule,
     outbound_allows_without_rule: bool,
 ) -> OwnAnswerDeletion {
@@ -191,7 +191,7 @@ fn deletion_value(
             path,
         } => {
             let mut count: usize = 0;
-            for view in &answers.answers {
+            for view in answers {
                 if view.rule == *rule {
                     count = usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0);
                 }
@@ -304,12 +304,12 @@ fn rule_name_text(rule: &Rule) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runOwnRule(env: Environment, rule: Rule, answers: AnswersView, yes: boolean): number
+/// function runOwnRule(env: Environment, rule: Rule, answers: AnswerView[], yes: boolean): number
 /// ```
 pub fn run_own_rule(
     env: &mut dyn Environment,
     rule: &Rule,
-    answers: &AnswersView,
+    answers: &[AnswerView],
     yes: bool,
 ) -> i32 {
     let action_screen: Screen = rule_action_screen();

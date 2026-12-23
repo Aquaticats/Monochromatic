@@ -34,17 +34,19 @@ pub const MAX_UNANSWERED_SHOWN: usize = 5;
 /// What:
 ///     `shown_rule_positions` returns the zero-based positions of the answers to show in display order:
 ///     every own answer in its stored order first,
-///     then the first `MAX_UNANSWERED_SHOWN` unanswered answers in their stored order.
+///     then the newest `MAX_UNANSWERED_SHOWN` unanswered answers with the newest on top.
 ///     `Vec<usize>` is a growable list whose sibling `&[usize]` borrows another owner's positions.
 /// Why:
 ///     The screen lays out these rows and the command maps a typed number back through the same list,
 ///     so a number always means the line the person saw.
+///     Whoever just missed a question looks for it here,
+///     so the newest ones must not be the ones left out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function shownRulePositions(nobodyAnswered: boolean[]): number[] {
 ///   const own = nobodyAnswered.flatMap((quiet, i) => quiet ? [] : [i]);
-///   const quiet = nobodyAnswered.flatMap((quiet, i) => quiet ? [i] : []).slice(0, MAX_UNANSWERED_SHOWN);
+///   const quiet = nobodyAnswered.flatMap((quiet, i) => quiet ? [i] : []).reverse().slice(0, MAX_UNANSWERED_SHOWN);
 ///   return [...own, ...quiet];
 /// }
 /// ```
@@ -62,6 +64,8 @@ pub fn shown_rule_positions(nobody_answered: &[bool]) -> Vec<usize> {
         }
         own_positions.push(position);
     }
+    // New answers are stored at the end, so turning the list around puts the newest first.
+    unanswered_positions.reverse();
     // `.truncate` drops positions past the named cap in place.
     unanswered_positions.truncate(MAX_UNANSWERED_SHOWN);
     // Move the kept unanswered positions after the own positions for one display order.

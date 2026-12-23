@@ -17,8 +17,8 @@ with their decisions kept apart from everything that touches Windows.
   a folder or a numbered line of the last shown list off the internet.
 - `wfwc open <port>` lets friends at home reach a server on this PC and names the rule that still blocks it.
 - `wfwc rules [words]` shows your own answers first,
-  then up to five blocked answers nobody gave in one compact group with one sentence that says they end when the PC restarts.
-  A row names how many more exist,
+  then the newest blocked answers nobody gave in one compact group with one sentence that says they end when the PC restarts.
+  A row names how many older ones exist,
   and `wfwc rules <words>` finds both kinds;
   without answers nobody gave,
   the screen is unchanged.
