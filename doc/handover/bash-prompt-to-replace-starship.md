@@ -204,10 +204,10 @@ Keep system services running.
 
 ## Next
 
-- `0.1.0-alpha.10` is installed (2026-12-23),
+- `0.1.0-alpha.11` is installed (2026-12-23),
   with every accepted finding of the `0.1.0-alpha.8` review fixed
   ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
-  The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
+  The owner used `0.1.0-alpha.10` in OdyTTY on 2026-12-23 and answered "Looks right".
 - From `0.1.0-alpha.11` releases carry Windows `.zip` archives that a person places by hand
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section "How async-prompt reaches Windows, and the check by hand").
