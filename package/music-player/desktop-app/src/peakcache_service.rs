@@ -249,9 +249,7 @@ mod actor_keystore_ask;
 /// Queue plumbing served by the actor loop.
 #[path = "peakcache_service/queues.rs"]
 mod queues;
-/// Page listing,
-/// cluster,
-/// and lookup operations of the actor state.
+/// Page lookup operations of the actor state.
 #[path = "peakcache_service/actor_pages.rs"]
 mod actor_pages;
 /// Wide-page read-ahead planning and row execution.
@@ -272,7 +270,14 @@ pub(crate) mod keystore_retry;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;
-/// Gain-table filling and maintenance on the actor thread.
+/// Gain-table fill state,
+/// startable ordering,
+/// and memory-cap handling on the actor thread.
+#[path = "peakcache_service/actor_gain_fill_order.rs"]
+mod actor_gain_fill_order;
+/// Gain-table recording,
+/// preloading,
+/// and bounded fill slices on the actor thread.
 #[path = "peakcache_service/actor_gains.rs"]
 mod actor_gains;
 
