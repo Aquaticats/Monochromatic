@@ -128,6 +128,56 @@ A run that went badly belongs here as much as one that went well.
 - **Rounds:**
   one.
 
+### Three more descriptor tests hold the numbers they ask for, 2026-12-23
+
+- **Asked:**
+  the same repair for three neighbors of the descriptor test in `package/cargo-shadow/cli`.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with one shared helper.
+  Its first version went red once in a run with threads;
+  it found out why (a program's pipe is closed a moment after its answer was sent),
+  made that happen every time with a planted delay,
+  and repaired it.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a fourth test of the kind.
+- **Found by the session:**
+  nothing to send back.
+  The fourth test went to the same agent.
+- **Rounds:**
+  two.
+
+### CachyOS at Google Cloud, 2026-12-23
+
+- **Asked:**
+  `mvm --backend gcloud create --image cachyos-plain` starts a machine that runs CachyOS,
+  which Google does not offer (`package/mvm/cli`).
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  against a stand-in only.
+  The first run on real machines worked without a change:
+  the image in 248 seconds,
+  then a machine with login,
+  `sudo` and `pacman`,
+  and a second one in 42 seconds.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed what only a real machine could show,
+  and said that its expected time was borrowed from another image.
+- **Found by the session:**
+  nothing it had not named.
+  One of its own findings went back to it:
+  the helper machine had no end of its own.
+- **Rounds:**
+  two.
+
 ### Every rented machine of the Git wrapper has an end, 2026-12-23
 
 - **Asked:**
