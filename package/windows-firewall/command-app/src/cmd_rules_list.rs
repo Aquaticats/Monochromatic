@@ -66,9 +66,11 @@ use crate::saved::{
 };
 /// What:
 ///     `wfwc_rule_core::screen::{ FolderSummary, Screen, rules_empty_screen, rules_list_screen,
-///     rules_search_hint_screen, service_not_running_screen }` are the list screens.
+///     rules_search_hint_screen, service_not_running_screen, shown_rule_positions }` are the list screens
+///     and the display order the command shares with them.
 /// Why:
-///     The rules screen and its hint and notices come from the one screen place.
+///     The rules screen and its hint and notices come from the one screen place,
+///     and the command maps typed numbers through the same shown positions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,6 +87,7 @@ use wfwc_rule_core::screen::{
     rules_search_hint_screen,
     service_not_answering_screen,
     service_not_running_screen,
+    shown_rule_positions,
 };
 /// What:
 ///     This import brings the names below into this file.
@@ -182,22 +185,58 @@ pub(crate) fn entry_from_answer(
 }
 
 /// What:
-///     `build_rules_list` turns the service's answers into the screen list value.
+///     `ordered_shown_views` picks the answers the screen shows in its order:
+///     the person's own answers first,
+///     then at most five answers nobody gave.
+///     `Vec<AnswerView>` owns the reordered copies;
+///     its sibling `&[AnswerView]` would borrow the service reply while the caller needs a new list.
 /// Why:
-///     The screen builder receives one plain list value.
+///     The screen and a typed number use one order,
+///     and hidden unanswered answers stay out of the saved list and the lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function buildRulesList(env: Environment, answers: AnswersView, recording: boolean): RulesList
+/// function orderedShownViews(views: AnswerView[]): AnswerView[] {
+///   const flags = views.map(v => v.decided_by === 'countdown');
+///   return shownRulePositions(flags).map(i => views[i]);
+/// }
+/// ```
+fn ordered_shown_views(views: &[AnswerView]) -> Vec<AnswerView> {
+    // `Vec::new()` starts the flags for each answer empty; `bool` matches the shared position helper.
+    let mut unanswered_flags: Vec<bool> = Vec::new();
+    for view in views {
+        unanswered_flags.push(view.decided_by == wfwc_service_messages::DecidedBy::Countdown);
+    }
+    let positions: Vec<usize> = shown_rule_positions(unanswered_flags.as_slice());
+    // `Vec::new()` starts the ordered copies empty; `AnswerView` owns each cloned view.
+    let mut ordered: Vec<AnswerView> = Vec::new();
+    for position in positions {
+        // `views.get` borrows the answer at a shown position; `None` cannot happen from these flags.
+        let Some(view) = views.get(position) else {
+            continue;
+        };
+        ordered.push(view.clone());
+    }
+    return ordered;
+}
+
+/// What:
+///     `build_rules_list` turns the shown service replies into the screen list value.
+/// Why:
+///     The screen builder receives one plain list value in the same order the typed number uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildRulesList(env: Environment, views: AnswerView[], recording: boolean): RulesList
 /// ```
 fn build_rules_list(
     env: &mut dyn Environment,
-    answers: &AnswersView,
+    views: &[AnswerView],
     recording: bool,
 ) -> RulesList {
     // `Vec::new()` starts the rule row list empty.
     let mut entries: Vec<RuleEntry> = Vec::new();
-    for view in &answers.answers {
+    for view in views {
         entries.push(entry_from_answer(env, view));
     }
     let notices: wfwc_rule_core::screen::StatusNotices = wfwc_rule_core::screen::StatusNotices {
@@ -212,48 +251,38 @@ fn build_rules_list(
 }
 
 /// What:
-///     `own_rules_in_order` collects the stored rules in the list's shown order.
+///     `rules_in_shown_order` collects the stored rules of the shown views in display order.
 /// Why:
-///     The saved list holds the exact rules the person saw for a typed number.
+///     The saved list holds exactly the rules whose numbers the person saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ownRulesInOrder(answers: AnswersView): Rule[]
+/// function rulesInShownOrder(views: AnswerView[]): Rule[]
 /// ```
-fn own_rules_in_order(answers: &AnswersView) -> Vec<Rule> {
+fn rules_in_shown_order(views: &[AnswerView]) -> Vec<Rule> {
     // `Vec::new()` starts the ordered stored rules empty.
     let mut rules: Vec<Rule> = Vec::new();
-    for view in &answers.answers {
+    for view in views {
         rules.push(view.rule.clone());
     }
     return rules;
 }
 
 /// What:
-///     `show_own_rules` shows the given own answers,
-///     saves their order and acts on the chosen line.
+///     `show_own_rules` shows the given answers,
+///     saves their shown order and acts on the chosen line.
 /// Why:
-///     Both `wfwc rules` and a search that finds own answers ask the same number question.
+///     Both `wfwc rules` and a search that finds answered and unanswered rules ask the same number question.
 pub(crate) fn show_own_rules(
     env: &mut dyn Environment,
     views: &[AnswerView],
     recording: bool,
     yes: bool,
 ) -> i32 {
-    let mut entries: Vec<RuleEntry> = Vec::new();
-    let mut rules: Vec<Rule> = Vec::new();
-    for view in views {
-        entries.push(entry_from_answer(env, view));
-        rules.push(view.rule.clone());
-    }
-    let notices: wfwc_rule_core::screen::StatusNotices = wfwc_rule_core::screen::StatusNotices {
-        service_running: true,
-        refusals_recorded: recording,
-    };
-    let list: RulesList = RulesList {
-        entries: entries.clone(),
-        notices,
-    };
+    let displayed: Vec<AnswerView> = ordered_shown_views(views);
+    // The screen groups and caps the full reply itself, so it can report how many stayed hidden.
+    let list: RulesList = build_rules_list(env, views, recording);
+    let rules: Vec<Rule> = rules_in_shown_order(displayed.as_slice());
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Own,
         own_rules: rules.clone(),
@@ -270,9 +299,8 @@ pub(crate) fn show_own_rules(
         show_screen(env, &left);
         return 0;
     };
-    // `answers_view` is rebuilt for the own-rule flow with the shown order.
-    let shown_views: &[AnswerView] = views;
-    let Some(chosen) = shown_views.get(index - 1) else {
+    // `displayed` is the shown order the typed number points into.
+    let Some(chosen) = displayed.get(index - 1) else {
         let left: Screen = nothing_changed_screen();
         show_screen(env, &left);
         return 1;
@@ -280,7 +308,7 @@ pub(crate) fn show_own_rules(
     let answers: AnswersView = AnswersView {
         now_unix_seconds: 1_000_000,
         current_boot_id: 0,
-        answers: shown_views.to_vec(),
+        answers: views.to_vec(),
     };
     return run_own_rule(env, &chosen.rule, &answers, yes);
 }
@@ -332,19 +360,27 @@ pub fn run_rules_list(
     } else {
         env.now_unix_seconds()
     };
-    let ordered: Vec<Rule> = own_rules_in_order(&answers);
+    if answers.answers.is_empty() {
+        let saved: SavedRulesList = SavedRulesList {
+            kind: RulesListKind::Own,
+            own_rules: Vec::new(),
+            other_rules: Vec::new(),
+        };
+        env.save_rules_list(&saved);
+        let screen: Screen = rules_empty_screen();
+        show_screen(env, &screen);
+        return 0;
+    }
+    let displayed: Vec<AnswerView> = ordered_shown_views(answers.answers.as_slice());
+    let ordered: Vec<Rule> = rules_in_shown_order(displayed.as_slice());
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Own,
         own_rules: ordered.clone(),
         other_rules: Vec::new(),
     };
     env.save_rules_list(&saved);
-    if answers.answers.is_empty() {
-        let screen: Screen = rules_empty_screen();
-        show_screen(env, &screen);
-        return 0;
-    }
-    let list: RulesList = build_rules_list(env, &answers, state.recording);
+    // The screen gets every reply in stored order so its group can say how many it hid.
+    let list: RulesList = build_rules_list(env, answers.answers.as_slice(), state.recording);
     let screen: Screen = rules_list_screen(&list, now);
     let meaning: AnswerMeaning = ask_question(env, &screen);
     let AnswerMeaning::Choose {

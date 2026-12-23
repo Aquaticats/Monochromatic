@@ -418,6 +418,8 @@ impl ServiceCore {
         }
         removed.sort_by_key(replaced_rule_index);
         self.set_undo_rules(Some(added), removed, now_unix_seconds);
+        // Changing the person's chosen answer makes it their own, not the countdown's.
+        self.forget_countdown_rule_id(seen.id.as_str());
         return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
     }
 }

@@ -91,6 +91,11 @@ mod rule_changes;
 ///     Two same-named rules need their own descriptions and port details before either changes.
 mod rule_choices;
 /// What:
+///     `screen::rule_order` chooses which stored answers the rules list shows and in what order.
+/// Why:
+///     Own answers come first and the cap on unanswered answers keeps the screen usable.
+mod rule_order;
+/// What:
 ///     `screen::rule_rows` lays out one stored rule row and its details.
 /// Why:
 ///     The rules list and the accepted duration rows share this row wording and alignment.
@@ -118,6 +123,11 @@ mod stopped;
 ///     Every screen needs the same singular,
 ///     plural and sanitizing rules.
 mod text;
+/// What:
+///     `screen::unanswered_group` writes the compact group of answers nobody gave.
+/// Why:
+///     `wfwc rules` keeps its restart wording once and shows each full path in one row.
+mod unanswered_group;
 /// What:
 ///     `screen::undo_confirmation` builds the confirmation screen before undo.
 /// Why:
@@ -315,6 +325,20 @@ pub use rule_changes::{
     change_port_screen,
     other_rule_change_screen,
     own_rule_change_screen,
+};
+/// What:
+///     `screen::rule_order` public helpers re-exported here.
+/// Why:
+///     The command app uses the same shown positions and cap as the screen builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { MAX_UNANSWERED_SHOWN, hiddenUnansweredCount, shownRulePositions } from './rule_order.ts';
+/// ```
+pub use rule_order::{
+    MAX_UNANSWERED_SHOWN,
+    hidden_unanswered_count,
+    shown_rule_positions,
 };
 /// What:
 ///     The rules-list,
@@ -638,6 +662,11 @@ mod question_tests;
 #[cfg(test)]
 #[path = "screen_row_width_tests.rs"]
 mod row_width_tests;
+/// Own-first rules list controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_unanswered_tests.rs"]
+mod unanswered_tests;
 /// Undo confirmation wording controls,
 /// compiled only for a test run.
 #[cfg(test)]

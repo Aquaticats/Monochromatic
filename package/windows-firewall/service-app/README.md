@@ -151,6 +151,8 @@ real path and signer are read again before anything changes;
 a file that changed meanwhile receives no change.
 A person's answer applies through the same changing path with the one-minute undo,
 while a countdown answer stores a block marked as decided by the countdown with no undo and never displaces a person's undo.
+Changing a countdown answer's action or duration through `wfwc rules` clears that mark,
+so it counts as the person's own answer.
 An undo record stores what the change added and what it replaced or removed,
 so taking it back removes only that rule and restores only those rules,
 leaving answers that arrived in between such as a countdown block.

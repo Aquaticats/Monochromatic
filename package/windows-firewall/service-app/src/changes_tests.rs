@@ -863,3 +863,45 @@ fn open_port_over_rule_undo_restores_block_and_removes_port() {
     assert!(core.data.undo.is_none());
     assert!(core.state_view(162, 1).last_change.is_none());
 }
+
+/// Changing a countdown answer's duration makes it the person's own decision.
+#[test]
+fn changing_a_countdown_answer_makes_it_the_persons_decision() {
+    let countdown: Rule = Rule::new(
+        "countdown-1",
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::UntilRestart {
+            boot_id: 1,
+        },
+    );
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(countdown.clone());
+    data.countdown_rule_ids.push(countdown.id.clone());
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let mut replacement: Rule = countdown.clone();
+    replacement.expiry = Expiry::Forever;
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::ChangeAnswer {
+            seen: countdown,
+            replacement,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Changed { .. }));
+    let answers: AnswersView = core.answers_view(100, 1);
+    assert_eq!(answers.answers.len(), 1);
+    assert_eq!(
+        answers.answers[0].decided_by,
+        wfwc_service_messages::DecidedBy::Person
+    );
+    assert!(core.data.countdown_rule_ids.is_empty());
+}
