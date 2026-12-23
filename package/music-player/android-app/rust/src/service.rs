@@ -116,7 +116,8 @@ pub(crate) enum SelectedOpenState {
         /// Plaintext bytes the sealed selection carried.
         Vec<u8>,
     ),
-    /// The cache is not unlocked yet, so no answer whether the bytes open exists.
+    /// The cache is not unlocked yet,
+    /// so no answer whether the bytes open exists.
     Locked,
     /// The cache is unlocked and no retained generation secret opens the bytes.
     Unusable,
