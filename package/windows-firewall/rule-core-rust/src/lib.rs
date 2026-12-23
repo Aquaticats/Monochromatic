@@ -25,6 +25,9 @@
 //!   expiry,
 //!   direction,
 //!   protocol and networks.
+//! - `left_alone.rs`:
+//!   why an older rule or folder stayed untouched after take-over,
+//!   as plain kinds and their person sentences.
 //! - `rule_choice.rs`:
 //!   turning one stored rule into the plain description screens read.
 //! - `answer_name.rs`:
@@ -111,6 +114,16 @@
 //! export * as screen from './screen.ts';
 //! ```
 
+/// What:
+///     `pub mod left_alone` declares the left-alone reason kinds and their person sentences.
+/// Why:
+///     The service sends one reason kind over its read channel and the screens turn it into words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as leftAlone from './left_alone.ts';
+/// ```
+pub mod left_alone;
 /// What:
 ///     `mod answer_name` declares the file `src/answer_name.rs`,
 ///     which builds the safe Windows rule name one stored answer gives its Windows rules.

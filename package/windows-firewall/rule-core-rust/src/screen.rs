@@ -48,6 +48,12 @@ mod doctor_screen;
 ///     Changing how long an answer lasts asks once with both durations named.
 mod duration_confirmation;
 /// What:
+///     `screen::left_alone` builds the summary,
+///     folder and full-list screens for rules the take-over left alone.
+/// Why:
+///     The person finds those rules in the rules list and search screens in one voice.
+mod left_alone;
+/// What:
 ///     `screen::layout` holds spans,
 ///     lines,
 ///     wrapping and colouring.
@@ -322,6 +328,7 @@ pub use rule_changes::{
 /// export { deleteRuleConfirmationScreen, ruleActionScreen, ruleChoicesScreen, rulesEmptyScreen,
 ///   rulesListScreen, rulesSearchHintScreen } from './rules.ts';
 /// ```
+pub use left_alone::left_alone_screen;
 pub use rules::{
     delete_rule_confirmation_screen,
     rule_action_screen,
@@ -435,6 +442,9 @@ pub use values::{
     FolderAllowRequest,
     FolderBlockRequest,
     FolderSummary,
+    LeftAloneFolder,
+    LeftAloneList,
+    LeftAloneRuleRow,
     OpenPortRequest,
     OtherRuleChange,
     OwnAnswerDeletion,
@@ -605,6 +615,11 @@ mod format_tests;
 #[cfg(test)]
 #[path = "screen_further_tests.rs"]
 mod further_tests;
+/// Left-alone screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_left_alone_tests.rs"]
+mod left_alone_tests;
 /// Screen question controls,
 /// compiled only for a test run.
 #[cfg(test)]

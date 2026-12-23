@@ -306,3 +306,58 @@
 
   Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules
+
+=== wfwc rules, with rules and folders left alone
+  What you decided:
+
+    1  allowed   cargo.exe
+                 C:\Games\cargo.exe
+
+  To find one in the list:  wfwc rules <words from its path>
+
+  3 rules or folders from the older wfwc were left alone.
+  To see them:  wfwc rules left alone
+
+  Type a number to change or delete one, or press Enter to leave: 
+
+=== wfwc rules, nothing decided yet, with rules left alone
+  You have not decided anything yet.
+  See what was stopped:  wfwc
+
+  2 rules or folders from the older wfwc were left alone.
+  To see them:  wfwc rules left alone
+
+=== wfwc rules, a rule left alone by the older wfwc
+  One rule is named "wfwc bbbb old.exe".
+
+    1  old.exe is kept off the internet      C:\Tools\old.exe
+       Left alone: Older wfwc tied it to a Windows service. Change or delete it here.
+
+  Folders left alone by the older wfwc:
+
+    C:\Old\Folder
+      Left alone: Older wfwc skipped some files. Use wfwc allow or block.
+
+  Type a number to change or delete one, or press Enter to leave: 
+
+=== wfwc rules, a folder left alone by the older wfwc
+  Folders left alone by the older wfwc:
+
+    C:\Old\Folder
+      Left alone: Older wfwc skipped some files. Use wfwc allow or block.
+
+  To see every rule and folder left alone:  wfwc rules left alone
+
+=== wfwc rules left alone, all kept things
+  Rules left alone by the older wfwc:
+
+    wfwc bbbb old.exe
+      C:\Tools\old.exe
+      Left alone: Older wfwc tied it to a Windows service. Change or delete it here.
+
+  Folders left alone by the older wfwc:
+
+    C:\Old\Folder
+      Left alone: Older wfwc skipped some files. Use wfwc allow or block.
+
+  To change or delete a rule:  wfwc rules <words from its name>

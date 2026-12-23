@@ -18,6 +18,17 @@
 /// ```ts
 /// import { Action, Direction, Networks } from '../rule.ts';
 /// ```
+use crate::left_alone::LeftAloneReason;
+/// What:
+///     `crate::rule::{ Action, Direction, Networks, Target }` are the rule's action,
+///     direction, network profiles and target kind.
+/// Why:
+///     The choice description and detail words come from these shared rule values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Networks, Target } from '../rule.ts';
+/// ```
 use crate::rule::{
     Action,
     Direction,
@@ -188,9 +199,12 @@ pub(crate) fn rule_choice_detail(rule: &RuleChoice) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ruleChoiceRows(choices: RuleChoice[]): Line[]
+/// function ruleChoiceRows(choices: RuleChoice[], reasons: (LeftAloneReason | undefined)[]): Line[]
 /// ```
-pub(crate) fn rule_choice_rows(choices: &[RuleChoice]) -> Vec<Line> {
+pub(crate) fn rule_choice_rows(
+    choices: &[RuleChoice],
+    reasons: &[Option<LeftAloneReason>],
+) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
     let max_digits: usize = max_index_digits(choices.len());
     let prefix_width: usize = 4 + max_digits + 2;
@@ -226,6 +240,13 @@ pub(crate) fn rule_choice_rows(choices: &[RuleChoice]) -> Vec<Line> {
             row_line = row_line.with_detail_hang(detail_span, detail_column, prefix_width);
         }
         lines.push(row_line);
+        let reason: Option<&LeftAloneReason> = match reasons.get(zero_based) {
+            Some(Some(value)) => Some(value),
+            _ => None,
+        };
+        if let Some(found) = reason {
+            lines.push(crate::screen::left_alone::left_alone_rule_line(*found));
+        }
     }
     return lines;
 }

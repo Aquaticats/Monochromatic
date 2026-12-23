@@ -253,6 +253,8 @@ pub fn run_rules_search(
     let list: RuleChoiceList = RuleChoiceList {
         name: name.clone(),
         choices: choices.clone(),
+        left_alone_reasons: Vec::new(),
+        folders_left_alone: Vec::new(),
     };
     let screen: Screen = rule_choices_screen(&list);
     let meaning: AnswerMeaning = ask_question(env, &screen);

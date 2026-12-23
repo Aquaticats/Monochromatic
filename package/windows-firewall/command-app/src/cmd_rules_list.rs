@@ -208,6 +208,7 @@ fn build_rules_list(
     return RulesList {
         entries,
         notices,
+        left_alone_count: 0,
     };
 }
 
@@ -253,6 +254,7 @@ pub(crate) fn show_own_rules(
     let list: RulesList = RulesList {
         entries: entries.clone(),
         notices,
+        left_alone_count: 0,
     };
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Own,
