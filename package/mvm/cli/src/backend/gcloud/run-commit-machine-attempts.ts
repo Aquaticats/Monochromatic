@@ -370,7 +370,7 @@ export async function runGcloudRunCommitAttempts({
           rl.info(gcloudFamilyQuotaRefusalLine({
             attempt: option.attempt,
             model: option.model,
-            nextOption: setup.ordered[index + 1],
+            ...((setup.ordered[index + 1] === undefined) ? {} : { nextOption: setup.ordered[index + 1], }),
             quota: {
               ...regionQuota,
               region,

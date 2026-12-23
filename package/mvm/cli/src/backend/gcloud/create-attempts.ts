@@ -367,7 +367,7 @@ export async function runGcloudCreateAttempts({
           rl.info(gcloudFamilyQuotaRefusalLine({
             attempt,
             model,
-            nextOption: plan.options[index + 1],
+            ...((plan.options[index + 1] === undefined) ? {} : { nextOption: plan.options[index + 1], }),
             quota: {
               ...regionQuota,
               region,

@@ -162,10 +162,14 @@ export async function createGcloudRunCommitMachine({
     route: setup.route,
   },);
   /**
+   Kept template disk, or its sentinel when this run has none.
+   */
+  const { keptDisk, } = setup;
+  /**
    Options ordered by effective hourly cost, keeping the kept template disk's
    zone first when one exists and ordering the rest with standing NAT pairs.
    */
-  const ordered = (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+  const ordered = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
     ? orderGcloudOptionsByStandingNatPairs({
       options: setup.ordered,
       ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
@@ -176,8 +180,7 @@ export async function createGcloudRunCommitMachine({
           .filter(function inKeptZone(option,) {
             return option.attempt
               .zone
-              === setup.keptDisk
-                .zone;
+              === keptDisk.zone;
           },),
         ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
       },),
@@ -186,8 +189,7 @@ export async function createGcloudRunCommitMachine({
           .filter(function outsideKeptZone(option,) {
             return option.attempt
               .zone
-              !== setup.keptDisk
-                .zone;
+              !== keptDisk.zone;
           },),
         ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
       },),
