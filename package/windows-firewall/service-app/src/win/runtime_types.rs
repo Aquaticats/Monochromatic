@@ -130,4 +130,6 @@ pub struct Runtime {
     pub scan_in_progress: bool,
     /// Whether today's recent refusals were already seeded from the log or state file.
     pub refusals_seeded: bool,
+    /// Active troubles already logged once.
+    pub troubles: crate::trouble::Troubles,
 }

@@ -24,11 +24,12 @@
 /// ```ts
 /// // Built in: new Map().
 /// ```
-use std::collections::HashMap;
 /// What:
-///     `std::sync::{ Arc, Mutex, atomic, mpsc::Sender }` share counters and the runtime queue.
+///     `std::sync::{ Arc, OnceLock, atomic, mpsc::Sender }` share counters,
+///     the stop event and the runtime queue.
 /// Why:
-///     Listener and worker threads share connection limits and send events to the runtime.
+///     Listener and worker threads share connection limits,
+///     the stop event and send events to the runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,7 +37,7 @@ use std::collections::HashMap;
 /// ```
 use std::sync::{
     Arc,
-    Mutex,
+    OnceLock,
     atomic::{
         AtomicBool,
         AtomicUsize,
@@ -118,8 +119,9 @@ use crate::win::pipe_connection::{
 /// import { clientUserKey, connectOverlapped, drainBeforeClose } from './pipe_io';
 /// ```
 use crate::win::pipe_io::{
+    ConnectOutcome,
     client_user_key,
-    connect_overlapped,
+    connect_overlapped_until,
     drain_before_close,
 };
 /// What:
@@ -165,7 +167,59 @@ use windows::Win32::Foundation::{
 /// ```ts
 /// // Native Win32 event creation.
 /// ```
-use windows::Win32::System::Threading::CreateEventW;
+use windows::Win32::System::Threading::{
+    CreateEventW,
+    SetEvent,
+};
+/// What:
+///     `STOP_EVENT` stores the manual-reset Win32 event that ends pipe listener waits.
+/// Why:
+///     Both pipe listeners wait on one event so stop ends them without a time limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared stop event handle.
+/// ```
+static STOP_EVENT: OnceLock<usize> = OnceLock::new();
+
+/// What:
+///     `ensure_stop_event` creates the shared stop event once and returns its raw handle.
+/// Why:
+///     Both pipe listeners and the runtime use the same stop event.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ensureStopEvent(): HANDLE
+/// ```
+fn ensure_stop_event() -> HANDLE {
+    let raw: usize = *STOP_EVENT.get_or_init(|| {
+        let created = unsafe { CreateEventW(None, true, false, None) };
+        return match created {
+            Ok(handle) => handle.0 as usize,
+            Err(_) => 0,
+        };
+    });
+    return HANDLE(raw as *mut std::ffi::c_void);
+}
+
+/// What:
+///     `signal_stop` sets the shared stop event to end pipe listener waits.
+/// Why:
+///     The runtime stop event ends the one waiting pipe instance cleanly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signalStop(): void
+/// ```
+pub(crate) fn signal_stop() {
+    let event: HANDLE = ensure_stop_event();
+    if event.0.is_null() {
+        return;
+    }
+    // SAFETY: the event was created by ensure_stop_event and stays live.
+    let _ = unsafe { SetEvent(event) };
+}
+
 /// What:
 ///     `ChannelKind` names which pipe received a request.
 /// Why:
@@ -249,9 +303,9 @@ pub struct PipeJob {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const READ_CHANNEL_SDDL = "D:(A;;GRGW;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)";
+/// const READ_CHANNEL_SDDL = "D:(A;;0x00120183;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)";
 /// ```
-const READ_CHANNEL_SDDL: &str = "D:(A;;GRGW;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)";
+const READ_CHANNEL_SDDL: &str = "D:(A;;0x00120183;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)";
 /// What:
 ///     `CHANGE_CHANNEL_SDDL` lets only the system account and administrators open the changing pipe.
 /// Why:
@@ -296,8 +350,10 @@ pub fn start_pipe_server(
     change_channel: bool,
     sender: Sender<crate::win::runtime::RuntimeEvent>,
 ) {
-    let active: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let per_user: Arc<Mutex<HashMap<String, usize>>> = Arc::new(Mutex::new(HashMap::new()));
+    let limits = Arc::new(crate::connection_limits::ConnectionLimits::new(
+        MAX_ACTIVE_CLIENTS,
+        MAX_ACTIVE_CLIENTS_PER_USER,
+    ));
     let _spawned = thread::spawn(move || {
         let channel: ChannelKind = if change_channel {
             ChannelKind::Change
@@ -308,6 +364,12 @@ pub fn start_pipe_server(
             CHANGE_CHANNEL_SDDL
         } else {
             READ_CHANNEL_SDDL
+        };
+        let stop_event: HANDLE = ensure_stop_event();
+        // SAFETY: creates one auto-reset event for listener connects.
+        let connect_event: HANDLE = match unsafe { CreateEventW(None, false, false, None) } {
+            Ok(event) => event,
+            Err(_) => return,
         };
         let mut first: bool = true;
         loop {
@@ -320,64 +382,40 @@ pub fn start_pipe_server(
                         ));
                         return;
                     }
-                    thread::sleep(Duration::from_millis(200));
+                    thread::sleep(Duration::from_millis(20));
                     continue;
                 }
             };
             first = false;
-            // SAFETY: creates one auto-reset event for this connect wait.
-            let event: HANDLE = match unsafe { CreateEventW(None, false, false, None) } {
-                Ok(event) => event,
+            let outcome = connect_overlapped_until(handle, connect_event, stop_event);
+            match outcome {
+                Ok(ConnectOutcome::Stopped) => {
+                    // SAFETY: the unconnected instance is owned here and released once.
+                    unsafe {
+                        let _ = CloseHandle(handle);
+                        let _ = CloseHandle(connect_event);
+                    }
+                    return;
+                }
+                Ok(ConnectOutcome::Connected) => {}
                 Err(_) => {
-                    // SAFETY: the unconnected instance is owned here and closed once.
+                    // SAFETY: the unconnected instance is owned here and released once.
                     unsafe {
                         let _ = CloseHandle(handle);
                     }
                     continue;
                 }
-            };
-            let limit: Duration = Duration::from_secs(MESSAGE_TIME_LIMIT_SECONDS);
-            let connected: Result<(), String> =
-                connect_overlapped(handle, event, Instant::now() + limit);
-            // SAFETY: the connect event is owned here and closed once.
-            unsafe {
-                let _ = CloseHandle(event);
-            }
-            if connected.is_err() {
-                // SAFETY: the unconnected instance is owned here and released once.
-                unsafe {
-                    let _ = CloseHandle(handle);
-                }
-                continue;
             }
             let user_key: String =
                 client_user_key(handle).unwrap_or_else(|| return "unknown".to_string());
-            let count: usize = active.fetch_add(1, Ordering::SeqCst);
-            let mut user_overflow: bool = false;
-            if let Ok(mut map) = per_user.lock() {
-                let user_count: &mut usize = map.entry(user_key.clone()).or_insert(0);
-                if *user_count >= MAX_ACTIVE_CLIENTS_PER_USER {
-                    user_overflow = true;
-                } else {
-                    *user_count += 1;
-                }
-            }
-            if count >= MAX_ACTIVE_CLIENTS || user_overflow {
-                active.fetch_sub(1, Ordering::SeqCst);
-                if user_overflow && let Ok(mut map) = per_user.lock() {
-                    let user_count: &mut usize = map.entry(user_key.clone()).or_insert(0);
-                    *user_count = user_count.saturating_sub(1);
-                }
-                // SAFETY: the connection is refused by closing its fresh handle.
+            let Some(slot) = limits.try_acquire(user_key.as_str()) else {
+                // SAFETY: the refused connection is closed at once.
                 unsafe {
                     let _ = CloseHandle(handle);
                 }
                 continue;
-            }
+            };
             let worker_sender = sender.clone();
-            let worker_active = active.clone();
-            let worker_per_user = per_user.clone();
-            let worker_user = user_key.clone();
             let moved_handle: SendHandle = SendHandle {
                 handle,
             };
@@ -390,11 +428,7 @@ pub fn start_pipe_server(
                 unsafe {
                     let _ = CloseHandle(worker_handle);
                 }
-                worker_active.fetch_sub(1, Ordering::SeqCst);
-                if let Ok(mut map) = worker_per_user.lock() {
-                    let user_count: &mut usize = map.entry(worker_user.clone()).or_insert(0);
-                    *user_count = user_count.saturating_sub(1);
-                }
+                drop(slot);
             });
         }
     });

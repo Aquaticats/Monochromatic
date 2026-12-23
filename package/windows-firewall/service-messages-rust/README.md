@@ -26,8 +26,8 @@ The read channel answers:
   today's refused programs counted per program,
   direction,
   protocol and port,
-  with `left_out_count` saying how many rows the limit left out
-  and `port_count` saying how many ports one incoming row covers.
+  with `left_out_count` saying how many rows the limit left out,
+  and each entry keeping its distinct `ports` up to a small limit with `ports_truncated` saying when more were seen.
 - `ReadAnswers`:
   the stored answers with how long they still last and how many programs a folder holds.
 - `ResolveWord`:
@@ -59,6 +59,9 @@ nothing changes and the reply is `NotAsSeen`.
 
 A slow folder search sends `StillSearching { found }` replies before the final reply.
 The client keeps reading until a reply is not `StillSearching`.
+A missing pipe is reported quickly as `ClientError::NotRunning`,
+a full service as `ClientError::Busy`,
+and a connected service that does not answer as `ClientError::TimedOut`.
 There is no `WaitUndecided` request:
 the service itself will start the pop-up window,
 and the question arises inside the service.

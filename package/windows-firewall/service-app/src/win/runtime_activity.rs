@@ -153,24 +153,16 @@ pub(crate) fn present_files_same(
     if left.len() != right.len() {
         return false;
     }
-    let mut left_rows: Vec<(&str, &str, Option<&str>)> = left
+    let mut left_rows: Vec<(&str, &str, &wfwc_rule_core::Signature)> = left
         .iter()
         .map(|file| {
-            return (
-                file.path.as_str(),
-                file.real_path.as_str(),
-                file.signer.as_deref(),
-            );
+            return (file.path.as_str(), file.real_path.as_str(), &file.signer);
         })
         .collect();
-    let mut right_rows: Vec<(&str, &str, Option<&str>)> = right
+    let mut right_rows: Vec<(&str, &str, &wfwc_rule_core::Signature)> = right
         .iter()
         .map(|file| {
-            return (
-                file.path.as_str(),
-                file.real_path.as_str(),
-                file.signer.as_deref(),
-            );
+            return (file.path.as_str(), file.real_path.as_str(), &file.signer);
         })
         .collect();
     left_rows.sort_unstable();
@@ -223,14 +215,28 @@ impl Runtime {
             }
         }
         let before: Vec<PresentFile> = self.core.data.present.clone();
-        let (files, checked_unsigned): (Vec<PresentFile>, Vec<WindowsPath>) = match result {
+        let (files, unreadable): (Vec<PresentFile>, Vec<WindowsPath>) = match result {
             Ok(value) => value,
             Err(error) => {
-                eventlog::error(&format!("cannot check folder {}: {error}", folder.as_str()));
+                let key: String = format!("folder:{}", folder.as_str());
+                let message: String = format!("cannot check folder {}: {error}", folder.as_str());
+                self.report_trouble(key.as_str(), Some(message.as_str()));
                 self.core.note_folder_unavailable(folder, now);
                 return false;
             }
         };
+        let folder_key: String = format!("folder:{}", folder.as_str());
+        if unreadable.is_empty() {
+            self.report_trouble(folder_key.as_str(), None);
+        } else {
+            let parts: Vec<&str> = unreadable.iter().map(|part| return part.as_str()).collect();
+            let message: String = format!(
+                "cannot read parts of folder {}: {}; their known rules stay",
+                folder.as_str(),
+                parts.join(", ")
+            );
+            self.report_trouble(folder_key.as_str(), Some(message.as_str()));
+        }
         let folder_answer: bool = self.core.data.rules.iter().any(|rule| {
             return matches!(&rule.target, Target::Folder { path } if path == folder);
         });
@@ -239,13 +245,14 @@ impl Runtime {
                 && watch_roots_for_rule(rule).contains(folder);
         });
         if folder_answer {
-            self.core.apply_folder_scan(folder, files.as_slice(), now);
+            self.core
+                .apply_folder_scan_parts(folder, files.as_slice(), unreadable.as_slice(), now);
         }
         if program_watch {
-            self.core.apply_program_watch_scan_checked(
+            self.core.apply_program_watch_scan_keeping(
                 folder,
                 files.as_slice(),
-                checked_unsigned.as_slice(),
+                unreadable.as_slice(),
                 now,
             );
         }
@@ -301,20 +308,29 @@ impl Runtime {
             }
         };
         let mut present_changed: bool = false;
+        let mut list_changed: bool = false;
         for connection in &connections {
             if let Some(present) =
                 runtime_files::refusal_present_file(&mut self.core, connection.program.as_str())
+                && self.core.update_present_file(present)
             {
-                self.core.update_present_file(present);
                 present_changed = true;
             }
-            let _outcome: RefusalOutcome =
+            let outcome: RefusalOutcome =
                 self.core
                     .record_refusal(connection, day.as_str(), now, self.boot_id);
+            if outcome != RefusalOutcome::Explained {
+                list_changed = true;
+            }
         }
-        self.dirty = true;
-        if present_changed && let Err(error) = self.sync_rules() {
-            eventlog::error(&error);
+        if list_changed || present_changed {
+            self.dirty = true;
+        }
+        if present_changed {
+            match self.sync_rules() {
+                Ok(()) => self.report_trouble("reconcile", None),
+                Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
+            }
         }
     }
     /// What:
@@ -385,5 +401,106 @@ impl Runtime {
         self.last_save_unix = now_unix_seconds().unwrap_or(0);
         self.dirty = false;
         return Ok(());
+    }
+}
+
+/// The wake schedule calculation of `Runtime`.
+impl Runtime {
+    /// What:
+    ///     `wake_input` collects every next deadline into one schedule input.
+    /// Why:
+    ///     The loop waits for real deadlines instead of waking every second.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wakeInput(now: number): WakeInput
+    /// ```
+    pub(crate) fn wake_input(
+        &self,
+        now: i64,
+    ) -> crate::schedule::WakeInput {
+        let mut next_folder: Option<i64> = None;
+        if !self.scan_in_progress {
+            if !self.core.notice_checks.is_empty() {
+                next_folder = Some(now);
+            } else {
+                let roots = crate::paths::all_watch_roots(self.core.data.rules.as_slice());
+                for root in roots {
+                    let checked = crate::folders::check_time_for(
+                        self.core.data.last_folder_checks.as_slice(),
+                        &root,
+                    );
+                    let due: i64 = match checked {
+                        Some(at) => at.saturating_add(crate::data::FULL_FOLDER_CHECK_SECONDS),
+                        None => now,
+                    };
+                    next_folder = Some(match next_folder {
+                        Some(old) => old.min(due),
+                        None => due,
+                    });
+                }
+            }
+        }
+        let next_reconcile: i64 = if self.last_reconcile_unix == 0 {
+            now
+        } else {
+            self.last_reconcile_unix
+                .saturating_add(crate::win::runtime::RECONCILE_INTERVAL_SECONDS)
+        };
+        let mut next_expiry: Option<i64> = None;
+        for rule in &self.core.data.rules {
+            if let wfwc_rule_core::Expiry::At {
+                unix_seconds,
+            } = rule.expiry
+            {
+                next_expiry = Some(match next_expiry {
+                    Some(old) => old.min(unix_seconds),
+                    None => unix_seconds,
+                });
+            }
+        }
+        let missing_rearm: bool = match &self.watcher {
+            Some(watcher) => watcher.has_missing(),
+            None => false,
+        };
+        return crate::schedule::WakeInput {
+            now,
+            dirty: self.dirty,
+            last_save: self.last_save_unix,
+            next_folder,
+            next_reconcile: Some(next_reconcile),
+            next_expiry,
+            missing_rearm,
+            scan_in_progress: self.scan_in_progress,
+            seed_pending: !self.refusals_seeded,
+        };
+    }
+}
+
+/// The trouble logging method of `Runtime`.
+impl Runtime {
+    /// What:
+    ///     `report_trouble` logs one trouble when it begins and once when it ends.
+    /// Why:
+    ///     Repeated failures must not fill the event log.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reportTrouble(key: string, trouble: string | null): void
+    /// ```
+    pub(crate) fn report_trouble(
+        &mut self,
+        key: &str,
+        trouble: Option<&str>,
+    ) {
+        let actions = self.troubles.observe(key, trouble);
+        for action in actions {
+            match action {
+                crate::trouble::TroubleAction::Began(text) => eventlog::error(&text),
+                crate::trouble::TroubleAction::Ended(ended_key) => {
+                    eventlog::notice(&format!("{ended_key} recovered"))
+                }
+            }
+        }
     }
 }

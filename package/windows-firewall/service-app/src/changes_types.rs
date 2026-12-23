@@ -82,7 +82,10 @@ pub enum ObservedTarget {
         modified_seconds: i64,
     },
     /// A folder exists at the typed path.
-    Folder,
+    Folder {
+        /// Subfolders that could not be read during the first search.
+        unreadable: Vec<WindowsPath>,
+    },
     /// A port was named,
     /// which needs no filesystem observation.
     Port,
@@ -178,7 +181,9 @@ pub(crate) fn seen_matches(
             SeenTarget::Folder {
                 ..
             },
-            ObservedTarget::Folder,
+            ObservedTarget::Folder {
+                ..
+            },
         ) => return Ok(()),
         (
             SeenTarget::Port {

@@ -255,8 +255,11 @@ pub struct StoppedEntry {
     pub port: u16,
     /// The transport protocol of the refusal.
     pub protocol: RefusalProtocol,
-    /// How many distinct ports this one entry covers.
-    pub port_count: u32,
+    /// The distinct ports this entry covers,
+    /// up to a small limit.
+    pub ports: Vec<u16>,
+    /// Whether more distinct ports were refused than `ports` holds.
+    pub ports_truncated: bool,
     /// How many refusals this program had for this direction and port.
     pub refused_count: u32,
     /// When the newest refusal happened,

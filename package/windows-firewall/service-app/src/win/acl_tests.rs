@@ -1,5 +1,9 @@
 //! Controls for the Windows owner and DACL checks.
 
+use crate::win::acl_data_folder::{
+    RepairReport,
+    repair_data_folder_at,
+};
 use crate::win::acl_inspect::{
     DaclReport,
     inspect_dacl,
@@ -196,4 +200,45 @@ fn enable_restore_privilege() {
         let _ = unsafe { AdjustTokenPrivileges(token, false, Some(&privileges), 0, None, None) };
     }
     let _ = token;
+}
+
+/// Repairing a trusted data folder keeps its state file.
+#[test]
+fn repair_keeps_trusted_state() {
+    let (root, folder) = folder_with_sddl("repair-good", "D:P(A;;FA;;;SY)(A;;FA;;;BA)", None);
+    let state = folder.join("service-state.json");
+    std::fs::write(&state, "{\"version\":2}\n").expect("write state");
+    let report: RepairReport =
+        repair_data_folder_at(folder.as_path(), state.as_path()).expect("repair");
+    assert!(!report.repaired);
+    assert!(state.exists());
+    assert_eq!(
+        std::fs::read_to_string(&state).expect("read state"),
+        "{\"version\":2}\n"
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// Repairing an untrusted data folder renames its state file and names it.
+#[test]
+fn repair_renames_untrusted_state() {
+    let (root, folder) = folder_with_sddl(
+        "repair-bad",
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FW;;;BU)",
+        None,
+    );
+    let state = folder.join("service-state.json");
+    std::fs::write(&state, "bad\n").expect("write state");
+    let report: RepairReport =
+        repair_data_folder_at(folder.as_path(), state.as_path()).expect("repair");
+    assert!(report.repaired);
+    assert!(!state.exists());
+    assert!(
+        report
+            .renamed
+            .iter()
+            .any(|name| return name.contains("service-state.json.untrusted"))
+    );
+    assert!(folder.join("service-state.json.untrusted").exists());
+    let _ = std::fs::remove_dir_all(root);
 }

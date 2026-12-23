@@ -213,3 +213,22 @@ fn measure_windows_folder_search_time() {
         );
     }
 }
+
+/// The one search reports found counts and stops when cancelled.
+#[test]
+fn report_walk_reports_progress_and_cancels() {
+    let root: PathBuf = scratch_folder("report-walk");
+    write_file(root.join("a.exe").as_path(), "a");
+    write_file(root.join("b.exe").as_path(), "b");
+    let mut last: u32 = 0;
+    let report: FolderWalk =
+        program_files_in_folder_report(root.as_path(), |found| last = found, &|| return false)
+            .expect("folder is readable");
+    assert_eq!(report.files.len(), 2);
+    assert!(last >= 2);
+    let cancelled: FolderWalk =
+        program_files_in_folder_report(root.as_path(), |_found| {}, &|| return true)
+            .expect("folder is readable");
+    assert!(cancelled.cancelled);
+    std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
+}

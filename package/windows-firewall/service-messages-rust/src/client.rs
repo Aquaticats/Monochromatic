@@ -185,6 +185,11 @@ pub enum ClientError {
     /// Connecting,
     /// sending or reading passed the time limit.
     TimedOut,
+    /// The service pipe does not exist:
+    /// the service is not running.
+    NotRunning,
+    /// Every service pipe instance stayed busy until the time limit.
+    Busy,
     /// The pipe's owner is not the system account or administrators.
     UntrustedOwner(
         /// The owner SID text when one could be read.
@@ -224,6 +229,12 @@ impl Display for ClientError {
             ClientError::Frame(error) => return write!(output, "{error}"),
             ClientError::TimedOut => {
                 return write!(output, "the service did not answer within the time limit");
+            }
+            ClientError::NotRunning => {
+                return write!(output, "the service is not running");
+            }
+            ClientError::Busy => {
+                return write!(output, "the service is busy");
             }
             ClientError::UntrustedOwner(owner) => {
                 return write!(output, "refusing the pipe owned by {owner}");

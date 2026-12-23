@@ -140,7 +140,7 @@ fn present_file_still_needed(
                 ..
             } => {
                 *path == file.path
-                    || follows_update(path, signer.as_deref(), &file.path, file.signer.as_deref())
+                    || follows_update(path, signer.as_deref(), &file.path, file.signer.company())
             }
             Target::Port {
                 ..

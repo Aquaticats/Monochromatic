@@ -184,6 +184,16 @@ impl Read for TimedClientPipe {
             if waited != WAIT_OBJECT_0 {
                 // SAFETY: cancel this handle's outstanding overlapped operation.
                 let _ = unsafe { CancelIoEx(self.handle, Some(&raw const overlapped)) };
+                let mut cancelled_bytes: u32 = 0;
+                // SAFETY: waits until Windows really finished writing before the stack buffer leaves.
+                let _ = unsafe {
+                    GetOverlappedResult(
+                        self.handle,
+                        &raw const overlapped,
+                        &mut cancelled_bytes,
+                        true,
+                    )
+                };
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::TimedOut,
                     "timed out",
@@ -253,6 +263,16 @@ impl Write for TimedClientPipe {
             if waited != WAIT_OBJECT_0 {
                 // SAFETY: cancel this handle's outstanding overlapped operation.
                 let _ = unsafe { CancelIoEx(self.handle, Some(&raw const overlapped)) };
+                let mut cancelled_bytes: u32 = 0;
+                // SAFETY: waits until Windows really finished writing before the stack buffer leaves.
+                let _ = unsafe {
+                    GetOverlappedResult(
+                        self.handle,
+                        &raw const overlapped,
+                        &mut cancelled_bytes,
+                        true,
+                    )
+                };
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::TimedOut,
                     "timed out",

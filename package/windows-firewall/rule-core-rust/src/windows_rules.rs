@@ -50,16 +50,13 @@ use crate::answer_replacement::is_hidden_by_ending;
 /// ```
 use crate::precedence::answers_for_file;
 /// What:
-///     `crate::rule::{ Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target }`
-///     are the stored rule pieces and the Windows-level values they become.
+///     `crate::rule::{ ... }` are the stored answer values used by the desired rules.
 /// Why:
-///     The desired Windows rules carry the winning rule's action,
-///     direction,
-///     protocol and limits.
+///     Compute and reconcile match stored rules against present files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule.ts';
+/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule';
 /// ```
 use crate::rule::{
     Action,
@@ -71,6 +68,29 @@ use crate::rule::{
     Rule,
     Target,
 };
+/// What:
+///     `crate::rule::{ Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target }`
+///     are the stored rule pieces and the Windows-level values they become.
+/// Why:
+///     The desired Windows rules carry the winning rule's action,
+///     direction,
+///     protocol and limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule.ts';
+/// ```
+/// What:
+///     `crate::signature::Signature` is the three-case signature state used by present files.
+/// Why:
+///     Present files distinguish unchecked,
+///     unsigned and signed files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { Signature } from './signature';
+/// ```
+pub use crate::signature::Signature;
 /// What:
 ///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
 /// Why:
@@ -139,9 +159,8 @@ pub struct PresentFile {
     /// The real path links resolve to,
     /// used in the Windows rule.
     pub real_path: WindowsPath,
-    /// The company its valid signature names,
-    /// or `None` when it has none.
-    pub signer: Option<String>,
+    /// What is known about the file's signature.
+    pub signer: Signature,
 }
 
 /// What:
@@ -294,7 +313,7 @@ pub fn compute_windows_rules(
         let answers: Vec<&Rule> = answers_for_file(
             rules,
             &file.path,
-            file.signer.as_deref(),
+            file.signer.company(),
             now_unix_seconds,
             current_boot_id,
         );

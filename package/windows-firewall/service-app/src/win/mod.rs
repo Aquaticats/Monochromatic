@@ -178,16 +178,6 @@ mod runtime_reads;
 /// ```
 pub mod runtime_requests;
 /// What:
-///     `mod runtime_scan` declares the folder walker with progress and cancellation.
-/// Why:
-///     Slow folder searches run off the state thread and report progress.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as runtime_scan from './runtime_scan';
-/// ```
-mod runtime_scan;
-/// What:
 ///     `mod runtime_start` declares the runtime startup functions.
 /// Why:
 ///     Startup lives in a sibling file under the repository line limit.
@@ -230,6 +220,16 @@ pub mod service;
 /// import * as service_commands from './service_commands';
 /// ```
 mod service_commands;
+/// What:
+///     `mod service_wait` declares the start-wait and status commands.
+/// Why:
+///     These commands live in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as service_wait from './service_wait';
+/// ```
+mod service_wait;
 /// What:
 ///     `pub mod watch` declares the folder watcher.
 /// Why:

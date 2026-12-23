@@ -18,12 +18,14 @@ the owned rule names and the signature cache.
 
 An existing folder is trusted only when its owner is the system account,
 administrators or TrustedInstaller,
+administrators or TrustedInstaller,
 its DACL is protected,
 and only those accounts may touch it;
 links and junctions are refused.
 Install repairs a wrong folder,
 takes it back with the protected owner and rights,
-drops its old state file and says so.
+renames every old entry inside it untouched (not deleting it) and says which names were kept;
+a trusted folder is left alone at every later install.
 
 ## What it does by itself
 
@@ -36,6 +38,7 @@ drops its old state file and says so.
   a full check of each watched folder runs now and then,
   one folder at a time.
   A folder on a missing drive keeps its rules,
+  an unreadable subfolder is named and keeps what was known below it,
   and its watch is armed again when the drive returns.
   A watcher error or lost notices queues every folder for a check.
 - Follows program updates across version folders when the valid signer is the same,
@@ -57,15 +60,23 @@ drops its old state file and says so.
   Only our own blocking answer that covers the port or address hides a refusal;
   an allow answer never hides one.
   An open question is kept inside the service,
+  only for outgoing refusals with no answer covering that program,
+  port and address,
   never asked for `svchost.exe`,
-  never asked for refusals from before the start,
+  never asked for visitors or refusals from before the start,
   and only one question is open at a time.
+  Each trouble writes one event log line when it begins and one when it ends.
 - Writes to the Windows event log only when it cannot do its work and otherwise stays quiet.
 
 ## The two channels
 
 Both are local named pipes that reject remote clients,
+keep one instance waiting until the stop event,
 and the first instance carries the first-instance flag so a pipe made first by another program is refused and logged.
+The read pipe grants only data read and write,
+attribute read and write,
+control and synchronize,
+so an ordinary user cannot make a further instance.
 
 - `\\.\pipe\wfwc-read` for whoever is signed in at this PC,
   answering state,
@@ -83,7 +94,8 @@ Every message has a version,
 a four-mebibyte size limit and a ten-second time limit.
 All connects,
 reads and writes are overlapped and bounded by the time limit,
-and one user may use only a few connection places.
+with every timed-out operation cancelled and awaited to completion,
+and one user may use only a few connection places with a guard that releases exactly what it acquired.
 A slow folder search or signature read runs off the state thread,
 reports `still searching` with the number found so far,
 and keeps answering other clients;
@@ -99,7 +111,9 @@ depends on the base filtering engine and the event log,
 refuses to run from a folder ordinary users can write to,
 and says so otherwise.
 Windows restarts it after a failure,
-and start reports progress until the runtime is up.
+and start reports progress until the runtime is up;
+it reconciles every five minutes and sleeps until a real deadline or event
+so an idle service stays below a third of a percent of one core.
 
 The pure decision modules compile and run their branch tests on Linux:
 

@@ -57,6 +57,7 @@ use std::time::UNIX_EPOCH;
 /// ```
 use wfwc_rule_core::{
     PresentFile,
+    Signature,
     WindowsPath,
 };
 /// What:
@@ -83,6 +84,7 @@ use wfwc_service_messages::SeenTarget;
 use wfwc_windows_access::{
     AccessError,
     path_text::plain_path_text,
+    program_files_in_folder_report,
     signature_company,
 };
 /// What:
@@ -160,19 +162,25 @@ pub fn modified_seconds(metadata: &std::fs::Metadata) -> i64 {
 pub fn signer_with_cache(
     core: &mut ServiceCore,
     path: &WindowsPath,
-) -> Result<Option<String>, String> {
+) -> Result<Signature, String> {
     let metadata: std::fs::Metadata = std::fs::metadata(path.as_str()).map_err(|error| {
         return AccessError::io("reading file metadata", &error).to_string();
     })?;
     let size: u64 = metadata.len();
     let modified: i64 = modified_seconds(&metadata);
-    if let Some(signer) = core.cached_signature(path, size, modified) {
-        return Ok(signer);
+    if let Some(signature) = core.cached_signature(path, size, modified) {
+        return Ok(signature);
     }
-    let signer: Option<String> =
+    let read: Option<String> =
         signature_company(Path::new(path.as_str())).map_err(|error| return error.to_string())?;
-    core.store_signature(path, size, modified, signer.clone());
-    return Ok(signer);
+    let signature: Signature = match read {
+        Some(company) => Signature::Signed {
+            company,
+        },
+        None => Signature::Unsigned,
+    };
+    core.store_signature(path, size, modified, signature.clone());
+    return Ok(signature);
 }
 
 /// What:
@@ -204,39 +212,16 @@ pub fn present_files_for_folder(
     core: &mut ServiceCore,
     folder: &WindowsPath,
 ) -> Result<Vec<PresentFile>, String> {
-    let (files, _checked): (Vec<PresentFile>, Vec<WindowsPath>) =
-        present_files_for_folder_checked(core, folder)?;
+    let (files, _unreadable): (Vec<PresentFile>, Vec<WindowsPath>) =
+        present_files_for_folder_with_progress(core, folder, |_found| {}, &AtomicBool::new(false))?;
     return Ok(files);
 }
 
 /// What:
-///     `present_files_for_folder_checked` scans one folder,
-///     reads signatures only where an answer depends on them,
-///     and returns the paths that were looked at and found unsigned.
-/// Why:
-///     An unchecked file must not look the same as a file checked and found unsigned.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function presentFilesForFolderChecked(core: ServiceCore, folder: WindowsPath): [PresentFile[], WindowsPath[]]
-/// ```
-pub fn present_files_for_folder_checked(
-    core: &mut ServiceCore,
-    folder: &WindowsPath,
-) -> Result<(Vec<PresentFile>, Vec<WindowsPath>), String> {
-    return present_files_for_folder_with_progress(
-        core,
-        folder,
-        |_found| {},
-        &AtomicBool::new(false),
-    );
-}
-
-/// What:
 ///     `present_files_for_folder_with_progress` scans one folder with progress and cancellation,
-///     returning the files and the paths checked and found unsigned.
+///     returning files with their signature state and the subfolders that could not be read.
 /// Why:
-///     The initial folder scan runs off the state thread and reports found programs while it works.
+///     The one folder search reports found programs and unreadable parts while it works.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,46 +233,35 @@ pub fn present_files_for_folder_with_progress(
     on_progress: impl FnMut(u32),
     cancelled: &AtomicBool,
 ) -> Result<(Vec<PresentFile>, Vec<WindowsPath>), String> {
-    let scanned = crate::win::runtime_scan::scan_folder_with_progress(
-        Path::new(folder.as_str()),
-        on_progress,
-        cancelled,
-    )?;
-    if cancelled.load(Ordering::SeqCst) {
+    let report = program_files_in_folder_report(Path::new(folder.as_str()), on_progress, &|| {
+        return cancelled.load(Ordering::SeqCst);
+    })
+    .map_err(|error| return error.to_string())?;
+    if cancelled.load(Ordering::SeqCst) || report.cancelled {
         return Ok((Vec::new(), Vec::new()));
     }
     let mut files: Vec<PresentFile> = Vec::new();
-    let mut checked_unsigned: Vec<WindowsPath> = Vec::new();
-    for item in scanned {
+    for item in report.files {
         let found_text: String = item.found_path.to_string_lossy().into_owned();
         let real_text: String = item.real_path.to_string_lossy().into_owned();
         let path: WindowsPath = WindowsPath::new(&found_text);
-        let mut signer: Option<String> = None;
-        if core.signature_might_be_needed(&path)
-            && let Ok(metadata) = std::fs::metadata(&item.found_path)
-        {
-            let size: u64 = metadata.len();
-            let modified: i64 = modified_seconds(&metadata);
-            if let Some(cached) = core.cached_signature(&path, size, modified) {
-                if cached.is_none() {
-                    checked_unsigned.push(path.clone());
-                }
-                signer = cached;
-            } else if let Ok(read) = signature_company(&item.found_path) {
-                if read.is_none() {
-                    checked_unsigned.push(path.clone());
-                }
-                signer = read;
-                core.store_signature(&path, size, modified, signer.clone());
-            }
-        }
+        let signature: Signature = if core.signature_might_be_needed(&path) {
+            signer_with_cache(core, &path).unwrap_or(Signature::Unsigned)
+        } else {
+            Signature::Unchecked
+        };
         files.push(PresentFile {
             path,
             real_path: WindowsPath::new(&plain_path_text(&real_text)),
-            signer,
+            signer: signature,
         });
     }
-    return Ok((files, checked_unsigned));
+    let unreadable: Vec<WindowsPath> = report
+        .unreadable
+        .into_iter()
+        .map(|path| return WindowsPath::new(&plain_path_text(path.to_string_lossy().as_ref())))
+        .collect();
+    return Ok((files, unreadable));
 }
 
 /// What:
@@ -333,7 +307,10 @@ pub fn observe_target_with_progress(
                 Ok(_) => return Ok((ObservedTarget::Missing, None)),
                 Err(_) => return Ok((ObservedTarget::Missing, None)),
             };
-            let signer: Option<String> = signer_with_cache(core, path)?;
+            let signature: Signature = signer_with_cache(core, path)?;
+            let signer: Option<String> = signature
+                .company()
+                .map(|company| return company.to_string());
             let real: String = real_path_text(path.as_str())?;
             let observed: ObservedTarget = ObservedTarget::File {
                 real_path: WindowsPath::new(&real),
@@ -352,9 +329,14 @@ pub fn observe_target_with_progress(
             if !is_folder {
                 return Ok((ObservedTarget::Missing, None));
             }
-            let (files, _checked_unsigned): (Vec<PresentFile>, Vec<WindowsPath>) =
+            let (files, unreadable): (Vec<PresentFile>, Vec<WindowsPath>) =
                 present_files_for_folder_with_progress(core, path, &mut on_progress, cancelled)?;
-            return Ok((ObservedTarget::Folder, Some(files)));
+            return Ok((
+                ObservedTarget::Folder {
+                    unreadable,
+                },
+                Some(files),
+            ));
         }
         SeenTarget::Port {
             ..
@@ -389,16 +371,16 @@ pub fn refusal_present_file(
     if !metadata.is_file() {
         return None;
     }
-    let signer: Option<String> = if exact_rule || core.signature_might_be_needed(&path) {
-        signer_with_cache(core, &path).ok().flatten()
+    let signature: Signature = if exact_rule || core.signature_might_be_needed(&path) {
+        signer_with_cache(core, &path).unwrap_or(Signature::Unsigned)
     } else {
-        core.signer_for_present(&path)
+        Signature::Unchecked
     };
     let real: String = real_path_text(path.as_str()).ok()?;
     return Some(PresentFile {
         path,
         real_path: WindowsPath::new(&real),
-        signer,
+        signer: signature,
     });
 }
 

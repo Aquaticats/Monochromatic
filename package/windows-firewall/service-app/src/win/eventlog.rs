@@ -26,6 +26,7 @@
 use windows::Win32::System::EventLog::{
     DeregisterEventSource,
     EVENTLOG_ERROR_TYPE,
+    EVENTLOG_INFORMATION_TYPE,
     RegisterEventSourceW,
     ReportEventW,
 };
@@ -97,6 +98,35 @@ const EVENT_FAILED: u32 = 3;
 /// function error(message: string): void
 /// ```
 pub fn error(message: &str) {
+    write_event(EVENTLOG_ERROR_TYPE, message);
+}
+
+/// What:
+///     `notice` writes one plain information record saying a trouble ended.
+/// Why:
+///     Every trouble gets one line when it begins and one when it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function notice(message: string): void
+/// ```
+pub fn notice(message: &str) {
+    write_event(EVENTLOG_INFORMATION_TYPE, message);
+}
+
+/// What:
+///     `write_event` writes one event log record with the plain message as an insertion string.
+/// Why:
+///     Failures and recoveries share the same source and formatting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeEvent(kind: number, message: string): void
+/// ```
+fn write_event(
+    kind: windows::Win32::System::EventLog::REPORT_EVENT_TYPE,
+    message: &str,
+) {
     let source: HSTRING = HSTRING::from(SOURCE_NAME);
     // SAFETY: the source string outlives the call; a failed registration skips the write.
     let handle = match unsafe { RegisterEventSourceW(None, PCWSTR(source.as_ptr())) } {
@@ -107,16 +137,7 @@ pub fn error(message: &str) {
     let strings: [PCWSTR; 1] = [PCWSTR(text.as_ptr())];
     // SAFETY: the message and pointer array outlive the call and failures are ignored.
     unsafe {
-        let _ = ReportEventW(
-            handle,
-            EVENTLOG_ERROR_TYPE,
-            0,
-            EVENT_FAILED,
-            None,
-            0,
-            Some(&strings),
-            None,
-        );
+        let _ = ReportEventW(handle, kind, 0, EVENT_FAILED, None, 0, Some(&strings), None);
         let _ = DeregisterEventSource(handle);
     }
 }

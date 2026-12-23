@@ -200,33 +200,89 @@ pub(crate) fn is_reparse_point(path: &Path) -> Result<bool, String> {
 /// ```ts
 /// function repairDataFolder(): boolean
 /// ```
-pub fn repair_data_folder() -> Result<bool, String> {
-    let folder: PathBuf = data_folder();
-    if is_reparse_point(folder.as_path())? {
+pub fn repair_data_folder() -> Result<RepairReport, String> {
+    return repair_data_folder_at(data_folder().as_path(), state_file_path().as_path());
+}
+
+/// What:
+///     `RepairReport` says whether the data folder changed and which entries were renamed untouched.
+/// Why:
+///     Install names what it renamed so the person knows where old files went.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RepairReport = { repaired: boolean; renamed: string[] };
+/// ```
+pub struct RepairReport {
+    /// Whether the folder owner or rights were repaired.
+    pub repaired: bool,
+    /// The names of entries renamed untouched inside the folder.
+    pub renamed: Vec<String>,
+}
+
+/// What:
+///     `repair_data_folder_at` repairs one data folder and renames its old entries only when it was untrusted.
+/// Why:
+///     Re-running setup over a trusted folder must keep every stored answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repairDataFolderAt(folder: string, state: string): RepairReport
+/// ```
+pub fn repair_data_folder_at(
+    folder: &Path,
+    state: &Path,
+) -> Result<RepairReport, String> {
+    if is_reparse_point(folder)? {
         return Err(format!(
             "the data folder {} is a link or junction; remove it by hand before installing",
             folder.display()
         ));
     }
     if !folder.exists() {
-        std::fs::create_dir_all(&folder)
+        std::fs::create_dir_all(folder)
             .map_err(|error| return format!("cannot create {}: {error}", folder.display()))?;
-        apply_system_admin_dacl(folder.as_path())?;
-        return Ok(true);
+        apply_system_admin_dacl(folder)?;
+        return Ok(RepairReport {
+            repaired: true,
+            renamed: Vec::new(),
+        });
     }
-    let already_good: bool = check_data_folder().is_ok();
-    apply_admin_owner_and_dacl(folder.as_path())?;
-    let state: PathBuf = state_file_path();
-    for stale in [state.clone(), state.with_extension("json.new")] {
-        if let Ok(metadata) = std::fs::symlink_metadata(&stale)
-            && (metadata.file_attributes() & 0x400) == 0
-            && metadata.is_file()
-        {
-            let _ = std::fs::remove_file(&stale);
+    let already_good: bool = check_data_folder_at(folder).is_ok();
+    if already_good {
+        return Ok(RepairReport {
+            repaired: false,
+            renamed: Vec::new(),
+        });
+    }
+    apply_admin_owner_and_dacl(folder)?;
+    let mut renamed: Vec<String> = Vec::new();
+    let entries = std::fs::read_dir(folder)
+        .map_err(|error| return format!("cannot list {}: {error}", folder.display()))?;
+    for item in entries {
+        let Ok(entry) = item else {
+            continue;
+        };
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        let mut target_name: String = format!("{name}.untrusted");
+        let mut counter: u32 = 1;
+        while folder.join(target_name.as_str()).exists() {
+            target_name = format!("{name}.untrusted-{counter}");
+            counter = counter.saturating_add(1);
+        }
+        let from: PathBuf = entry.path();
+        let to: PathBuf = folder.join(target_name.as_str());
+        if std::fs::rename(&from, &to).is_ok() {
+            renamed.push(target_name);
         }
     }
-    return Ok(!already_good);
+    let _ = state;
+    return Ok(RepairReport {
+        repaired: true,
+        renamed,
+    });
 }
+
 /// What:
 ///     `apply_admin_owner_and_dacl` sets Administrators as owner and writes the protected system-and-admin DACL.
 /// Why:
@@ -315,14 +371,27 @@ fn apply_admin_owner_and_dacl(path: &Path) -> Result<(), String> {
 /// function checkDataFolder(): void
 /// ```
 pub fn check_data_folder() -> Result<(), String> {
-    let folder: PathBuf = data_folder();
-    if is_reparse_point(folder.as_path())? {
+    return check_data_folder_at(data_folder().as_path());
+}
+
+/// What:
+///     `check_data_folder_at` checks one folder's owner and protected DACL.
+/// Why:
+///     Install and the service check the same rules,
+///     and tests use a disposable folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkDataFolderAt(folder: string): void
+/// ```
+pub fn check_data_folder_at(folder: &Path) -> Result<(), String> {
+    if is_reparse_point(folder)? {
         return Err(format!(
             "the data folder {} is a link or junction; remove it before the service can trust it",
             folder.display()
         ));
     }
-    let report: DaclReport = inspect_dacl(folder.as_path())?;
+    let report: DaclReport = inspect_dacl(folder)?;
     if !report.protected || !report.owner_trusted {
         return Err(format!(
             "the data folder {} has the wrong owner or inherits permissions; run install to repair it",

@@ -33,10 +33,7 @@ use crate::core::ServiceCore;
 /// ```ts
 /// import { FolderCheckTime, FULL_FOLDER_CHECK_SECONDS } from './data.ts';
 /// ```
-use crate::data::{
-    FULL_FOLDER_CHECK_SECONDS,
-    FolderCheckTime,
-};
+use crate::data::FolderCheckTime;
 /// What:
 ///     `crate::paths::{ all_watch_roots, root_covering_path, version_roots, watch_roots_for_rule }`
 ///     find the folders a rule watches and the root a notice names.
@@ -50,7 +47,6 @@ use crate::data::{
 use crate::paths::{
     all_watch_roots,
     root_covering_path,
-    version_roots,
     watch_roots_for_rule,
 };
 /// What:
@@ -64,6 +60,7 @@ use crate::paths::{
 /// ```
 use wfwc_rule_core::{
     PresentFile,
+    Signature,
     Target,
     WindowsPath,
     follows_update,
@@ -83,25 +80,42 @@ fn present_file_with_old_signer(
     old: &[PresentFile],
     incoming: PresentFile,
 ) -> PresentFile {
-    if incoming.signer.is_some() {
+    if incoming.signer != Signature::Unchecked {
         return incoming;
     }
     for entry in old {
-        if entry.path == incoming.path
-            && let Some(signer) = &entry.signer
-        {
+        if entry.path == incoming.path {
             return PresentFile {
                 path: incoming.path,
                 real_path: incoming.real_path,
-                signer: Some(signer.clone()),
+                signer: entry.signer.clone(),
             };
         }
     }
     return incoming;
 }
 
-/// The folder scan,
-/// notice and scheduling operations of the core.
+/// What:
+///     `path_under_any` says whether a path lies inside any unreadable subfolder.
+/// Why:
+///     A subfolder that could not be read keeps its known rules and present rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathUnderAny(path: WindowsPath, unreadable: WindowsPath[]): boolean
+/// ```
+fn path_under_any(
+    path: &WindowsPath,
+    unreadable: &[WindowsPath],
+) -> bool {
+    for folder in unreadable {
+        if *path == *folder || path.is_in_folder(folder) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// What:
 ///     `lowercase_name` returns the lowercase last part of one path text,
 /// or `None`.
@@ -112,7 +126,7 @@ fn present_file_with_old_signer(
 /// ```ts
 /// function lowercaseName(path: string): string | undefined
 /// ```
-fn lowercase_name(path: &str) -> Option<String> {
+pub(crate) fn lowercase_name(path: &str) -> Option<String> {
     let wrapped: WindowsPath = WindowsPath::new(path);
     let name: &str = wrapped.file_name()?;
     return Some(name.to_lowercase());
@@ -160,7 +174,7 @@ fn present_has_path(
 
 /// What:
 ///     `folder_check_time` returns the stored check time of one root,
-///     or `None`.
+/// or `None`.
 /// Why:
 ///     Full checks count their gap from the stored completion time.
 ///
@@ -168,7 +182,7 @@ fn present_has_path(
 /// ```ts
 /// function folderCheckTime(checks: FolderCheckTime[], folder: WindowsPath): number | undefined
 /// ```
-fn folder_check_time(
+pub(crate) fn check_time_for(
     checks: &[FolderCheckTime],
     folder: &WindowsPath,
 ) -> Option<i64> {
@@ -196,10 +210,30 @@ impl ServiceCore {
         folder: &WindowsPath,
         files: &[PresentFile],
     ) {
+        self.replace_present_under_parts(folder, files, &[]);
+    }
+
+    /// What:
+    ///     `replace_present_under_parts` replaces files under the readable part of a folder.
+    /// Why:
+    ///     Programs below an unreadable subfolder keep the rules they already had.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// replacePresentUnderParts(folder: WindowsPath, files: PresentFile[], unreadable: WindowsPath[]): void
+    /// ```
+    fn replace_present_under_parts(
+        &mut self,
+        folder: &WindowsPath,
+        files: &[PresentFile],
+        unreadable: &[WindowsPath],
+    ) {
         let old: Vec<PresentFile> = self.data.present.clone();
         let mut kept: Vec<PresentFile> = Vec::new();
         for entry in old {
-            if !entry.path.is_in_folder(folder) {
+            let outside: bool = !entry.path.is_in_folder(folder);
+            let kept_below_unreadable: bool = path_under_any(&entry.path, unreadable);
+            if outside || kept_below_unreadable {
                 kept.push(entry);
             }
         }
@@ -234,6 +268,26 @@ impl ServiceCore {
     }
 
     /// What:
+    ///     `apply_folder_scan_parts` applies one scan result keeping rows below unreadable parts.
+    /// Why:
+    ///     A part that cannot be read keeps the rules it had while the rest updates.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// applyFolderScanParts(folder: WindowsPath, files: PresentFile[], unreadable: WindowsPath[], now: number): void
+    /// ```
+    pub fn apply_folder_scan_parts(
+        &mut self,
+        folder: &WindowsPath,
+        files: &[PresentFile],
+        unreadable: &[WindowsPath],
+        now_unix_seconds: i64,
+    ) {
+        self.replace_present_under_parts(folder, files, unreadable);
+        self.record_folder_checked(folder, now_unix_seconds);
+    }
+
+    /// What:
     ///     `apply_program_watch_scan` updates known files for program answers watched under `root`.
     /// Why:
     ///     A program that moved to a new version folder keeps its answer when a scan finds the new file and its same signer.
@@ -248,26 +302,27 @@ impl ServiceCore {
         files: &[PresentFile],
         now_unix_seconds: i64,
     ) {
-        self.apply_program_watch_scan_checked(root, files, &[], now_unix_seconds);
+        self.apply_program_watch_scan_keeping(root, files, &[], now_unix_seconds);
     }
 
     /// What:
-    ///     `apply_program_watch_scan_checked` is the scan method with paths whose signature was read.
+    ///     `apply_program_watch_scan_keeping` updates watched program files and keeps old rows below unreadable parts.
     /// Why:
-    ///     A checked unsigned file must not keep an old company name.
+    ///     An unreadable subfolder cannot prove a program gone.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// // stub before fix
+    /// applyProgramWatchScanKeeping(root: WindowsPath, files: PresentFile[], unreadable: WindowsPath[], now: number): void
     /// ```
-    pub fn apply_program_watch_scan_checked(
+    pub fn apply_program_watch_scan_keeping(
         &mut self,
         root: &WindowsPath,
         files: &[PresentFile],
-        checked_unsigned: &[WindowsPath],
+        unreadable: &[WindowsPath],
         now_unix_seconds: i64,
     ) {
         let rules = self.data.rules.clone();
+        let old_present: Vec<PresentFile> = self.data.present.clone();
         for rule in &rules {
             let Target::Program {
                 path: stored_path,
@@ -281,22 +336,22 @@ impl ServiceCore {
             if !roots.contains(root) {
                 continue;
             }
-            let file_name: String = match stored_path.file_name() {
-                Some(name) => name.to_lowercase(),
+            let file_name: String = match lowercase_name(stored_path.as_str()) {
+                Some(name) => name,
                 None => continue,
             };
             let mut kept: Vec<PresentFile> = Vec::new();
             for entry in self.data.present.drain(..) {
                 let same_family: bool = file_name_matches(entry.path.as_str(), file_name.as_str())
                     && (root == &entry.path || entry.path.is_in_folder(root));
-                if !same_family {
+                if !same_family || path_under_any(&entry.path, unreadable) {
                     kept.push(entry);
                 }
             }
             self.data.present = kept;
             for candidate in files {
-                let candidate_name: String = match candidate.path.file_name() {
-                    Some(name) => name.to_lowercase(),
+                let candidate_name: String = match lowercase_name(candidate.path.as_str()) {
+                    Some(name) => name,
                     None => continue,
                 };
                 if candidate_name != file_name {
@@ -307,18 +362,16 @@ impl ServiceCore {
                     stored_path,
                     stored_signer.as_deref(),
                     &candidate.path,
-                    candidate.signer.as_deref(),
+                    candidate.signer.company(),
                 );
                 if !exact && !followed {
                     continue;
                 }
-                let mut chosen: PresentFile = candidate.clone();
-                let looked_unsigned: bool = checked_unsigned.contains(&chosen.path);
-                if chosen.signer.is_none() && exact && !looked_unsigned {
-                    chosen.signer = stored_signer.clone();
-                }
-                if !present_has_path(self.data.present.as_slice(), chosen.path.as_str()) {
-                    self.data.present.push(chosen);
+                if !present_has_path(self.data.present.as_slice(), candidate.path.as_str()) {
+                    self.data.present.push(present_file_with_old_signer(
+                        old_present.as_slice(),
+                        candidate.clone(),
+                    ));
                 }
             }
         }
@@ -390,109 +443,6 @@ impl ServiceCore {
             return;
         }
         self.notice_checks.push(root);
-    }
-
-    /// What:
-    ///     `next_folder_to_check` returns one folder to scan now:
-    ///     a queued notice first,
-    ///     then the least recently checked root past its five-minute gap.
-    /// Why:
-    ///     Checks run one at a time and gently,
-    ///     while a notice is looked at shortly after it arrives.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// nextFolderToCheck(now: number): WindowsPath | undefined
-    /// ```
-    pub fn next_folder_to_check(
-        &mut self,
-        now_unix_seconds: i64,
-    ) -> Option<WindowsPath> {
-        if !self.notice_checks.is_empty() {
-            return Some(self.notice_checks.remove(0));
-        }
-        let roots: Vec<WindowsPath> = all_watch_roots(self.data.rules.as_slice());
-        let mut chosen: Option<WindowsPath> = None;
-        let mut chosen_time: Option<i64> = None;
-        for root in roots {
-            let checked_at: Option<i64> =
-                folder_check_time(self.data.last_folder_checks.as_slice(), &root);
-            let due: bool = match checked_at {
-                None => true,
-                Some(at) => now_unix_seconds.saturating_sub(at) >= FULL_FOLDER_CHECK_SECONDS,
-            };
-            if !due {
-                continue;
-            }
-            let better: bool = match chosen_time {
-                None => true,
-                Some(time) => checked_at.unwrap_or(i64::MIN) < time,
-            };
-            if better {
-                chosen = Some(root);
-                chosen_time = Some(checked_at.unwrap_or(i64::MIN));
-            }
-        }
-        return chosen;
-    }
-
-    /// What:
-    ///     `signature_might_be_needed` says whether one scanned file could match a stored program answer by update.
-    /// Why:
-    ///     Signatures cost reading the whole file,
-    ///     so only files that could depend on one are read.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// signatureMightBeNeeded(path: WindowsPath): boolean
-    /// ```
-    pub fn signature_might_be_needed(
-        &self,
-        candidate: &WindowsPath,
-    ) -> bool {
-        let file_name: Option<String> = lowercase_name(candidate.as_str());
-        for rule in &self.data.rules {
-            let Target::Program {
-                path: stored_path,
-                signer: Some(company),
-                ..
-            } = &rule.target
-            else {
-                continue;
-            };
-            if candidate == stored_path {
-                return true;
-            }
-            let stored_name: String = match stored_path.file_name() {
-                Some(name) => name.to_lowercase(),
-                None => continue,
-            };
-            if file_name.as_deref() != Some(stored_name.as_str()) {
-                continue;
-            }
-            if follows_update(
-                stored_path,
-                Some(company.as_str()),
-                candidate,
-                Some(company.as_str()),
-            ) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /// What:
-    ///     `version_paths_under_root` lists the version roots a program rule watches.
-    /// Why:
-    ///     The driver arms a watcher for the place where a program's version folders appear.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// versionPathsUnderRoot(root: WindowsPath): WindowsPath[]
-    /// ```
-    pub fn version_roots_for_path(path: &WindowsPath) -> Vec<WindowsPath> {
-        return version_roots(path);
     }
 }
 

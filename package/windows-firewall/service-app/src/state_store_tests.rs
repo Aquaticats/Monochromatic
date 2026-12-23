@@ -63,7 +63,7 @@ fn state_round_trips_through_versioned_json() {
     data.rules.push(rule);
     write_service_state(&path, &data).expect("the state is written");
     let text: String = fs::read_to_string(&path).expect("the state is readable");
-    assert!(text.contains("\"version\": 1"));
+    assert!(text.contains("\"version\": 2"));
     assert!(text.contains("\"answer-1\""));
     assert!(text.ends_with('\n'));
     let read_back: ServiceData = read_service_state(&path).expect("the state is read");
@@ -81,7 +81,7 @@ fn newer_version_is_refused_and_not_overwritten() {
         error,
         StateStoreError::NewerVersion {
             found: 99,
-            supported: 1
+            supported: 2
         }
     ));
     let data: ServiceData = ServiceData::new();
@@ -124,14 +124,14 @@ fn writing_another_version_is_refused() {
     let folder: PathBuf = test_folder("version-write");
     let path: PathBuf = folder.join("service-state.json");
     let mut data: ServiceData = ServiceData::new();
-    data.version = 2;
+    data.version = 99;
     let error: StateStoreError =
         write_service_state(&path, &data).expect_err("another version is refused");
     assert!(matches!(
         error,
         StateStoreError::NewerVersion {
-            found: 2,
-            supported: 1
+            found: 99,
+            supported: 2
         }
     ));
     assert!(!path.exists());

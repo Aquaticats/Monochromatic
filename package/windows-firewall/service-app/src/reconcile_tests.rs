@@ -15,6 +15,7 @@ use super::*;
 use wfwc_rule_core::{
     Action,
     Expiry,
+    Signature,
     Target,
     WindowsPath,
 };
@@ -34,7 +35,7 @@ fn present_file(path: &str) -> PresentFile {
     return PresentFile {
         path: WindowsPath::new(path),
         real_path: WindowsPath::new(path),
-        signer: None,
+        signer: Signature::Unchecked,
     };
 }
 

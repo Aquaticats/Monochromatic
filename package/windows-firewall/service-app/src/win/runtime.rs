@@ -153,9 +153,9 @@ pub use crate::win::runtime_start::run_runtime;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RECONCILE_INTERVAL_SECONDS = 60;
+/// const RECONCILE_INTERVAL_SECONDS = 300;
 /// ```
-const RECONCILE_INTERVAL_SECONDS: i64 = 60;
+pub(crate) const RECONCILE_INTERVAL_SECONDS: i64 = 300;
 /// What:
 ///     `STOPPED_SAVE_INTERVAL_SECONDS` throttles saving refusal and stopped-list changes.
 /// Why:
@@ -187,7 +187,9 @@ impl Runtime {
         receiver: Receiver<RuntimeEvent>,
     ) {
         loop {
-            match receiver.recv_timeout(Duration::from_millis(1000)) {
+            let now: i64 = now_unix_seconds().unwrap_or(0);
+            let wait_millis: u64 = crate::schedule::next_wake_millis(&self.wake_input(now));
+            match receiver.recv_timeout(Duration::from_millis(wait_millis)) {
                 Ok(event) => {
                     if self.handle_event(event) {
                         break;
@@ -217,7 +219,10 @@ impl Runtime {
         event: RuntimeEvent,
     ) -> bool {
         match event {
-            RuntimeEvent::Stop => return true,
+            RuntimeEvent::Stop => {
+                crate::win::pipe::signal_stop();
+                return true;
+            }
             RuntimeEvent::Pipe {
                 job,
             } => runtime_requests::handle_pipe_job(self, *job),
@@ -228,10 +233,13 @@ impl Runtime {
             }
             RuntimeEvent::Refusals {
                 connections,
-            } => self.handle_refusals(connections),
+            } => {
+                self.report_trouble("refusal-watch", None);
+                self.handle_refusals(connections);
+            }
             RuntimeEvent::RefusalWatchFailed {
                 message,
-            } => eventlog::error(&message),
+            } => self.report_trouble("refusal-watch", Some(message.as_str())),
             RuntimeEvent::ChangeReady {
                 change,
             } => runtime_requests::apply_ready_change(self, *change),
@@ -242,10 +250,11 @@ impl Runtime {
                 now_unix_seconds,
             } => {
                 self.scan_in_progress = false;
-                if self.apply_folder_scan_done(&folder, result, signature_cache, now_unix_seconds)
-                    && let Err(error) = self.sync_rules()
-                {
-                    eventlog::error(&error);
+                if self.apply_folder_scan_done(&folder, result, signature_cache, now_unix_seconds) {
+                    match self.sync_rules() {
+                        Ok(()) => self.report_trouble("reconcile", None),
+                        Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
+                    }
                 }
             }
             RuntimeEvent::FoldersRescan => self.rescan_all_folders(),
@@ -269,7 +278,8 @@ impl Runtime {
         let now: i64 = match now_unix_seconds() {
             Ok(now) => now,
             Err(error) => {
-                eventlog::error(&format!("cannot read the clock: {error}"));
+                let message: String = format!("cannot read the clock: {error}");
+                self.report_trouble("clock", Some(message.as_str()));
                 return;
             }
         };
@@ -277,10 +287,11 @@ impl Runtime {
         self.core.reset_day_if_needed(&day);
         if !self.refusals_seeded {
             match self.record_recent_refusals() {
-                Ok(()) => self.refusals_seeded = true,
-                Err(error) => eventlog::error(&format!(
-                    "cannot read today's recent refusals yet: {error}; retrying"
-                )),
+                Ok(()) => {
+                    self.refusals_seeded = true;
+                    self.report_trouble("recent-refusals", None);
+                }
+                Err(error) => self.report_trouble("recent-refusals", Some(error.as_str())),
             }
         }
         let mut need_reconcile: bool = false;
@@ -293,15 +304,18 @@ impl Runtime {
         {
             self.start_folder_scan(folder, now);
         }
-        if let Some(watcher) = &mut self.watcher {
+        if let Some(watcher) = &mut self.watcher
+            && watcher.has_missing()
+        {
             watcher.rearm_missing();
         }
         if need_reconcile
             || now.saturating_sub(self.last_reconcile_unix) >= RECONCILE_INTERVAL_SECONDS
         {
             self.last_reconcile_unix = now;
-            if let Err(error) = self.sync_rules() {
-                eventlog::error(&error);
+            match self.sync_rules() {
+                Ok(()) => self.report_trouble("reconcile", None),
+                Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
             }
         }
         if self.dirty {

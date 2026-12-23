@@ -10,16 +10,6 @@
 //! ```
 
 /// What:
-///     `std::thread::sleep` waits briefly between pipe-busy connection attempts.
-/// Why:
-///     A command retries until the service is listening or the time limit ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // setTimeout wait between connect attempts.
-/// ```
-use std::thread;
-/// What:
 ///     `std::time::{ Duration, Instant }` bound connecting and its retry loop.
 /// Why:
 ///     The client never waits past the protocol time limit.
@@ -43,8 +33,6 @@ use std::time::{
 /// ```
 use windows::Win32::Foundation::{
     CloseHandle,
-    GENERIC_READ,
-    GENERIC_WRITE,
     HANDLE,
     HLOCAL,
     LocalFree,
@@ -93,9 +81,15 @@ use windows::Win32::Security::{
 use windows::Win32::Storage::FileSystem::{
     CreateFileW,
     FILE_FLAG_OVERLAPPED,
+    FILE_READ_ATTRIBUTES,
+    FILE_READ_DATA,
+    FILE_WRITE_ATTRIBUTES,
+    FILE_WRITE_DATA,
     OPEN_EXISTING,
+    READ_CONTROL,
     SECURITY_IDENTIFICATION,
     SECURITY_SQOS_PRESENT,
+    SYNCHRONIZE,
 };
 /// What:
 ///     `windows::Win32::System::Pipes::WaitNamedPipeW` waits for a busy pipe before retrying.
@@ -259,7 +253,12 @@ pub(crate) fn connect_named_pipe(name: &str) -> Result<HANDLE, ClientError> {
         let created = unsafe {
             CreateFileW(
                 PCWSTR(wide.as_ptr()),
-                GENERIC_READ.0 | GENERIC_WRITE.0,
+                FILE_READ_DATA.0
+                    | FILE_WRITE_DATA.0
+                    | FILE_READ_ATTRIBUTES.0
+                    | FILE_WRITE_ATTRIBUTES.0
+                    | READ_CONTROL.0
+                    | SYNCHRONIZE.0,
                 windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
                 None,
                 OPEN_EXISTING,
@@ -281,16 +280,18 @@ pub(crate) fn connect_named_pipe(name: &str) -> Result<HANDLE, ClientError> {
             Err(error) => {
                 let code: i32 = error.code().0;
                 let busy: bool = code == 0x8007_00e7u32 as i32;
+                if code == 0x8007_0002u32 as i32 {
+                    return Err(ClientError::NotRunning);
+                }
                 let Some(left) = remaining_millis(deadline) else {
-                    return Err(ClientError::TimedOut);
+                    if busy {
+                        return Err(ClientError::Busy);
+                    }
+                    return Err(ClientError::NotRunning);
                 };
                 if busy {
                     // SAFETY: the wide name outlives the call; waiting up to the remaining limit.
                     let _ = unsafe { WaitNamedPipeW(PCWSTR(wide.as_ptr()), left.min(200)) };
-                    continue;
-                }
-                if code == 0x8007_0002u32 as i32 {
-                    thread::sleep(Duration::from_millis(u64::from(left.min(50))));
                     continue;
                 }
                 return Err(ClientError::Pipe(error.message()));

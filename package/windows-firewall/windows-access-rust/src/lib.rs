@@ -364,10 +364,13 @@ pub use firewall_rule::{
 /// export { FoundFile, PROGRAM_FILE_EXTENSION, filesWithExtensionInFolder, programFilesInFolder } from './folder_walk.ts';
 /// ```
 pub use folder_walk::{
+    FolderWalk,
     FoundFile,
     PROGRAM_FILE_EXTENSION,
     files_with_extension_in_folder,
     program_files_in_folder,
+    program_files_in_folder_report,
+    walk_files_with_extension,
 };
 /// What:
 ///     `pub use listening_table::{ ... }` passes the listener row parser and its types.

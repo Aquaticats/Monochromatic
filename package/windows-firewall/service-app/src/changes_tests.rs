@@ -23,6 +23,7 @@ use wfwc_rule_core::{
     PortProtocol,
     PresentFile,
     Rule,
+    Signature,
     Target,
     WindowsPath,
 };
@@ -103,7 +104,7 @@ fn put_program_answer_succeeds_and_plans_rule() {
     ));
     assert_eq!(core.data.rules.len(), 1);
     assert_eq!(core.data.present.len(), 1);
-    assert_eq!(core.data.present[0].signer.as_deref(), Some("Contoso"));
+    assert_eq!(core.data.present[0].signer.company(), Some("Contoso"));
     assert!(core.data.undo.is_some());
     let plan: FirewallPlan = outcome.plan.expect("a plan exists");
     assert_eq!(plan.additions.len(), 1);
@@ -201,7 +202,7 @@ fn put_folder_answer_scans_and_counts_programs() {
     let scan: Vec<PresentFile> = vec![PresentFile {
         path: WindowsPath::new(r"C:\Apps\one.exe"),
         real_path: WindowsPath::new(r"C:\Apps\one.exe"),
-        signer: None,
+        signer: Signature::Unchecked,
     }];
     let outcome: ChangeOutcome = core.apply_change(
         &Request::PutAnswer {
@@ -210,7 +211,9 @@ fn put_folder_answer_scans_and_counts_programs() {
             },
             answer,
         },
-        &ObservedTarget::Folder,
+        &ObservedTarget::Folder {
+            unreadable: Vec::new(),
+        },
         Some(scan),
         &[],
         100,
@@ -288,7 +291,7 @@ fn delete_answer_and_undo_restores_exact_list() {
     data.present.push(PresentFile {
         path: WindowsPath::new(r"C:\Apps\ace.exe"),
         real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
-        signer: None,
+        signer: Signature::Unchecked,
     });
     let mut core: ServiceCore = ServiceCore::new(data);
     let mut changed: Rule = answer.clone();
@@ -331,7 +334,7 @@ fn change_answer_keeps_id_and_replaces() {
     data.present.push(PresentFile {
         path: WindowsPath::new(r"C:\Apps\ace.exe"),
         real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
-        signer: None,
+        signer: Signature::Unchecked,
     });
     let mut core: ServiceCore = ServiceCore::new(data);
     let mut replacement: Rule = answer.clone();
@@ -506,7 +509,9 @@ fn folder_answer_without_scan_is_refused() {
             },
             answer,
         },
-        &ObservedTarget::Folder,
+        &ObservedTarget::Folder {
+            unreadable: Vec::new(),
+        },
         None,
         &[],
         100,

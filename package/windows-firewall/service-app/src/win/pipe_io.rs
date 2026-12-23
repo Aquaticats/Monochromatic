@@ -116,8 +116,10 @@ use windows::Win32::System::Pipes::{
 /// ```
 use windows::Win32::System::Threading::{
     GetCurrentThread,
+    INFINITE,
     OpenThreadToken,
     ResetEvent,
+    WaitForMultipleObjects,
     WaitForSingleObject,
 };
 
@@ -170,14 +172,57 @@ fn remaining_millis(deadline: Instant) -> Option<u32> {
 /// ```ts
 /// function connectOverlapped(handle: HANDLE, event: HANDLE, deadline: Instant): boolean
 /// ```
-pub(crate) fn connect_overlapped(
+/// What:
+///     `cancel_and_complete` cancels one overlapped operation and waits until Windows finishes it.
+/// Why:
+///     Leaving after CancelIoEx lets Windows write into a buffer whose stack frame is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cancelAndComplete(handle: HANDLE, overlapped: OVERLAPPED): void
+/// ```
+fn cancel_and_complete(
+    handle: HANDLE,
+    overlapped: &OVERLAPPED,
+) {
+    // SAFETY: cancels this handle's outstanding overlapped operation.
+    let _ = unsafe { CancelIoEx(handle, Some(overlapped as *const OVERLAPPED)) };
+    let mut bytes: u32 = 0;
+    // SAFETY: waits until the cancelled operation really completed before its buffers leave the stack.
+    let _ =
+        unsafe { GetOverlappedResult(handle, overlapped as *const OVERLAPPED, &mut bytes, true) };
+}
+
+/// What:
+///     `ConnectOutcome` says whether a client connected or the stop event ended the wait.
+/// Why:
+///     The listener keeps one instance waiting until a client or a stop arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ConnectOutcome = 'connected' | 'stopped';
+/// ```
+pub(crate) enum ConnectOutcome {
+    /// A client connected.
+    Connected,
+    /// The stop event ended the wait.
+    Stopped,
+}
+
+/// What:
+///     `connect_overlapped_until` waits for a client or the stop event with no time limit.
+/// Why:
+///     The pipe name always has one waiting instance until the service stops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function connectOverlappedUntil(handle: HANDLE, event: HANDLE, stopEvent: HANDLE): ConnectOutcome
+/// ```
+pub(crate) fn connect_overlapped_until(
     handle: HANDLE,
     event: HANDLE,
-    deadline: Instant,
-) -> Result<(), String> {
-    let Some(wait_ms) = remaining_millis(deadline) else {
-        return Err("the client did not connect within the time limit".to_string());
-    };
+    stop_event: HANDLE,
+) -> Result<ConnectOutcome, String> {
     // SAFETY: the event is a live auto-reset event owned by the listener.
     let _ = unsafe { ResetEvent(event) };
     let mut overlapped: OVERLAPPED = OVERLAPPED {
@@ -190,7 +235,7 @@ pub(crate) fn connect_overlapped(
         Ok(()) => false,
         Err(error) => {
             if error.code().0 == PIPE_CONNECTED_HRESULT {
-                return Ok(());
+                return Ok(ConnectOutcome::Connected);
             }
             error.code().0 == ERROR_IO_PENDING_HRESULT
         }
@@ -199,12 +244,15 @@ pub(crate) fn connect_overlapped(
         return Err(format!("ConnectNamedPipe failed: {:?}", started.err()));
     }
     if pending {
-        // SAFETY: the event is live and the overlapped connect belongs to this handle.
-        let waited = unsafe { WaitForSingleObject(event, wait_ms) };
+        // SAFETY: both events are live handles owned by the listener.
+        let waited = unsafe { WaitForMultipleObjects(&[event, stop_event], false, INFINITE) };
+        if waited.0 == WAIT_OBJECT_0.0 + 1 {
+            cancel_and_complete(handle, &overlapped);
+            return Ok(ConnectOutcome::Stopped);
+        }
         if waited != WAIT_OBJECT_0 {
-            // SAFETY: cancel this handle's outstanding overlapped operation.
-            let _ = unsafe { CancelIoEx(handle, Some(&raw const overlapped)) };
-            return Err("the client did not connect within the time limit".to_string());
+            cancel_and_complete(handle, &overlapped);
+            return Err("ConnectNamedPipe wait failed".to_string());
         }
         let mut transferred: u32 = 0;
         // SAFETY: the overlapped call completed and the count is written here.
@@ -214,7 +262,7 @@ pub(crate) fn connect_overlapped(
             return Err(format!("ConnectNamedPipe failed: {}", error.message()));
         }
     }
-    return Ok(());
+    return Ok(ConnectOutcome::Connected);
 }
 
 /// What:
@@ -260,8 +308,7 @@ pub(crate) fn read_overlapped(
         // SAFETY: the event is live and the overlapped read belongs to this handle.
         let waited = unsafe { WaitForSingleObject(event, wait_ms) };
         if waited != WAIT_OBJECT_0 {
-            // SAFETY: cancel this handle's outstanding overlapped operation.
-            let _ = unsafe { CancelIoEx(handle, Some(&raw const overlapped)) };
+            cancel_and_complete(handle, &overlapped);
             return Err(std::io::Error::new(
                 std::io::ErrorKind::TimedOut,
                 "the client sent too little within the time limit",
@@ -321,8 +368,7 @@ pub(crate) fn write_overlapped(
         // SAFETY: the event is live and the overlapped write belongs to this handle.
         let waited = unsafe { WaitForSingleObject(event, wait_ms) };
         if waited != WAIT_OBJECT_0 {
-            // SAFETY: cancel this handle's outstanding overlapped operation.
-            let _ = unsafe { CancelIoEx(handle, Some(&raw const overlapped)) };
+            cancel_and_complete(handle, &overlapped);
             return Err(std::io::Error::new(
                 std::io::ErrorKind::TimedOut,
                 "the client took too long to read its reply",
