@@ -31,16 +31,19 @@ Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 List the mutants and selected test without starting any container,
-and count the mutant suppressed by a `mutation-test-disable-next-line` directive:
+and count an equivalent mutant suppressed by a `mutation-test-disable-next-line` directive:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/preview-mutants.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-mutants-still-light.svg">
-<img src="asset/readme/preview-mutants-animated-light.svg" width="1024" height="508" alt="Terminal recording: mutation-test --dry-run shows six mutants and the selected test, and reports one mutant suppressed by a directive.">
+<img src="asset/readme/preview-mutants-animated-light.svg" width="1024" height="530" alt="Terminal recording: mutation-test --dry-run shows four mutants and the selected test, and reports one equivalent mutant suppressed by a directive.">
 </picture>
 </a>
+
+The suppressed `>` to `>=` swap in this invented function changes no result:
+at equality both branches return the same number.
 
 **Known issue**:
 with the default setting the tool writes its tagged `[info]` log lines to standard output around the result

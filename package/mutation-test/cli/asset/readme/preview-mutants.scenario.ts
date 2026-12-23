@@ -1,7 +1,7 @@
 /**
  Records `mutation-test --dry-run` listing the mutants and selected test of
- the invented package without containers, with one mutant suppressed by a
- directive.
+ the invented package without containers, with one equivalent mutant
+ suppressed by a directive.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -17,30 +17,32 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~/Projects/ring-size$ ';
 
 /**
- Source of the invented package, with a directive that suppresses its
- boundary swap.
+ Source of the invented package, with a directive that suppresses the
+ equivalent boundary swap of `clamp`.
  */
-const CLASSIFY_SOURCE = [
-  'export function classify(value: number,) {',
-  '  // mutation-test-disable-next-line equality:>= -- positive inputs never reach the boundary',
-  '  if (value > 0)',
-  "    return 'positive';",
+const CLAMP_SOURCE = [
+  'export function clamp(value: number, limit: number,) {',
+  '  // mutation-test-disable-next-line equality:>= -- at equality both branches return limit',
+  '  if (value > limit)',
+  '    return limit;',
   '',
-  "  return 'not positive';",
+  '  return value;',
   '}',
   '',
 ].join('\n',);
 
 /**
- Test of the invented package, which never calls `classify` with zero.
+ Test of the invented package, which checks the boundary and a value above
+ the limit.
  */
-const CLASSIFY_TEST = [
+const CLAMP_TEST = [
   "import assert from 'node:assert/strict';",
   '',
-  "import { classify, } from './classify.ts';",
+  "import { clamp, } from './clamp.ts';",
   '',
-  "assert.equal(classify(-1,), 'not positive',);",
-  "assert.equal(classify(1,), 'positive',);",
+  'assert.equal(clamp(-1, 0,), -1,);',
+  'assert.equal(clamp(1, 1,), 1,);',
+  'assert.equal(clamp(2, 1,), 1,);',
   '',
 ].join('\n',);
 
@@ -79,14 +81,7 @@ const scenario: Scenario = {
   name: 'preview-mutants',
   title: 'mutation-test --dry-run lists mutants and counts a suppressed one',
   columns: 100,
-  rows: 22,
-  knownDefectLines: [
-    {
-      issue: 7_174,
-      text: 'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"',
-      maxOccurrences: 1,
-    },
-  ],
+  rows: 23,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -113,12 +108,12 @@ const scenario: Scenario = {
       from: 'files/workspace-tsconfig.json',
     },
     {
-      path: 'Projects/ring-size/package/demo/core/src/classify.ts',
-      content: CLASSIFY_SOURCE,
+      path: 'Projects/ring-size/package/demo/core/src/clamp.ts',
+      content: CLAMP_SOURCE,
     },
     {
-      path: 'Projects/ring-size/package/demo/core/src/classify.unit.test.ts',
-      content: CLASSIFY_TEST,
+      path: 'Projects/ring-size/package/demo/core/src/clamp.unit.test.ts',
+      content: CLAMP_TEST,
     },
     {
       path: 'Projects/ring-size/package/mutation-test/cli/runtime/Containerfile',
@@ -153,7 +148,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat package/demo/core/src/classify.ts',
+      text: 'cat package/demo/core/src/clamp.ts',
     },
     {
       kind: 'waitFor',
@@ -163,7 +158,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat package/demo/core/src/classify.unit.test.ts',
+      text: 'cat package/demo/core/src/clamp.unit.test.ts',
     },
     {
       kind: 'waitFor',
