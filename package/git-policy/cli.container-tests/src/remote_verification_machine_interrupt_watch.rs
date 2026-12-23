@@ -4,35 +4,48 @@
 //! and ends the process by the signal that arrived.
 //! Dropping the watch restores the actions it replaced.
 
+/// Import the C integer and void pointer types the hand-written `signal` and `write` declarations use.
 use std::ffi::{
     c_int,
     c_void,
 };
+/// Import the `Read` trait:
+/// the watcher thread reads wake bytes from the pipe through its `read` method.
 use std::io::Read;
+/// Import the raw-descriptor conversion that stores the pipe's write end for the signal handler.
 use std::os::fd::AsRawFd;
+/// Import the owned path type the provider records folder is built as.
 use std::path::PathBuf;
+/// Import the atomic integer and its ordering for the wake descriptor and the last signal number the handler records.
 use std::sync::atomic::{
     AtomicI32,
     Ordering,
 };
+/// Import the lock and one-time cell that keep the watch state and the started pipe installed once.
 use std::sync::{
     Mutex,
     OnceLock,
 };
 
+/// Import the process calls that end the process by the signal that arrived.
 use rustix::process::{
     getpid,
     kill_process,
 };
 
+/// Import the signal enum that names the three terminating signals and converts a raw number to one.
 use crate::guest_execution_live_steps::InterruptSignal;
+/// Import the guest backend record and its helpers that name the standing machine's provider for the notice.
 use crate::guest_options_backend::{
     GuestBackend,
     machine_provider_name_of,
     provider_records_folder,
 };
+/// Import the guest facts record naming the guest the notice names.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the shared line builder that spells the interrupt notice and its delete command.
 use crate::remote_machine_interrupt_notice::interrupt_notice_line;
+/// Import the gate's watch trait that the returned handle implements.
 use crate::remote_verdict_machine_operations::RemoteGateWatch;
 
 unsafe extern "C" {
@@ -65,25 +78,65 @@ static PIPE_WRITER: OnceLock<std::io::PipeWriter> = OnceLock::new();
 /// The active notice and the actions replacing the signal dispositions.
 static WATCH_STATE: OnceLock<Mutex<WatchState>> = OnceLock::new();
 
+/// What:
+///  `struct Notice` holds what the interrupt notice prints:
+///  the guest's name and the backend that names its provider.
+/// Why:
+///  the signal handler reads these two values through the process-wide watch state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Notice = { name: string; backend: GuestBackend };
+/// ```
 struct Notice {
+    /// The guest name the notice tells the person to delete.
     name: String,
+    /// The backend whose provider name and delete words the notice spells.
     backend: GuestBackend,
 }
 
+/// What:
+///  `struct WatchState` holds the active notice and the signal actions the watch replaced,
+///  behind one process-wide lock.
+/// Why:
+///  the handler and the dropping guard both read and rewrite the same state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WatchState = { notice: Notice | null; previous: [number, number][] };
+/// ```
 #[derive(Default)]
 struct WatchState {
+    /// The notice the next signal prints,
+    /// absent when no machine stands announced.
     notice: Option<Notice>,
+    /// Each signal number and the action that was in place before the watch installed its handler.
     previous: Vec<(c_int, usize)>,
 }
 
 /// The watch a rented gate call keeps until its work ends.
 pub struct MachineInterruptWatch {
+    /// Whether the watch installed its handlers,
+    /// so a second drop removes nothing.
     active: bool,
 }
 
+/// Marks the production watch as a gate watch handle;
+/// the trait has no methods of its own.
 impl RemoteGateWatch for MachineInterruptWatch {}
 
+/// Restores the replaced signal actions and clears the notice when the gate call's watch drops.
 impl Drop for MachineInterruptWatch {
+    /// What:
+    ///  `fn drop` clears the notice and puts every replaced signal action back when the wave is still active.
+    /// Why:
+    ///  a later signal must take the process's default action,
+    ///  not this call's notice.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// [Symbol.dispose]() { restore(watchState()); }
+    /// ```
     fn drop(&mut self) {
         if !self.active {
             return;
@@ -97,10 +150,30 @@ impl Drop for MachineInterruptWatch {
     }
 }
 
+/// What:
+///  `fn watch_state` answers the process-wide watch state,
+///  creating it on first use.
+/// Why:
+///  the handler,
+///  the installer and the dropping guard all share one state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let watchState: WatchState | undefined; function getWatchState() { return watchState ??= { notice: null, previous: [] }; }
+/// ```
 fn watch_state() -> &'static Mutex<WatchState> {
     return WATCH_STATE.get_or_init(|| return Mutex::new(WatchState::default()));
 }
 
+/// What:
+///  `fn restore` clears the notice and puts every replaced signal action back through `c_signal`.
+/// Why:
+///  a watch's removal must leave the process's signal dispositions exactly as it found them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restore(state: WatchState): void { state.notice = null; while (state.previous.length) { const [raw, previous] = state.previous.pop()!; signal(raw, previous); } }
+/// ```
 fn restore(state: &mut WatchState) {
     state.notice = None;
     while let Some((raw, previous)) = state.previous.pop() {
@@ -109,6 +182,16 @@ fn restore(state: &mut WatchState) {
     }
 }
 
+/// What:
+///  `fn provider_folders` answers the folder the virtual-provider records are read from,
+///  honouring the override variable over the home folder.
+/// Why:
+///  the notice names the provider of a virtual machine from the record found there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// providerRecordsFolder(home, process.env.MVM_PROVIDER_RECORDS_DIR);
+/// ```
 fn provider_folders() -> PathBuf {
     let home: PathBuf = std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -117,6 +200,16 @@ fn provider_folders() -> PathBuf {
     return provider_records_folder(home.as_path(), override_value.as_deref());
 }
 
+/// What:
+///  `fn note_signal` records the signal number and writes one wake byte to the pipe.
+/// Why:
+///  a signal handler may only set an atomic and write a byte,
+///  so the watcher thread does the printing and ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteSignal(raw: number) { pendingSignal = raw; fs.writeSync(pipeWriteFd, Buffer.from([1])); }
+/// ```
 extern "C" fn note_signal(raw: c_int) {
     PENDING_SIGNAL.store(raw, Ordering::SeqCst);
     let descriptor: c_int = PIPE_WRITE_FD.load(Ordering::SeqCst);
@@ -133,6 +226,16 @@ extern "C" fn note_signal(raw: c_int) {
     }
 }
 
+/// What:
+///  `fn start_the_watch_pipe` creates the wake pipe and its watcher thread once per process and answers at once when already started.
+/// Why:
+///  the handler needs an open descriptor to write,
+///  and the watcher thread turns each wake byte into the notice and exit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!pipeStarted) { const [reader, writer] = makePipe(); spawn(() => { for (;;) { read(reader); handleInterrupt(...); } }); }
+/// ```
 fn start_the_watch_pipe() {
     if PIPE_STARTED.get().is_some() {
         return;
@@ -163,6 +266,17 @@ fn start_the_watch_pipe() {
         });
 }
 
+/// What:
+///  `fn handle_interrupt` restores the replaced actions,
+///  prints the standing machine's notice and ends the process by the signal.
+/// Why:
+///  the notice tells the person how to delete the machine a signal left standing,
+///  and the exit status names the signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handleInterrupt(signal: InterruptSignal): void { restore(state); console.error(interruptNoticeLine(...)); process.kill(process.pid, signal); process.exit(128 + raw); }
+/// ```
 fn handle_interrupt(signal: InterruptSignal) {
     let state = watch_state();
     let (taken_notice, previous) = match state.lock() {

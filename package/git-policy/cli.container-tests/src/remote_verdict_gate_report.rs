@@ -2,37 +2,50 @@
 //! printing every report line,
 //! ending the call's machine and deciding the call's final verdict.
 
+/// Import the guest backend record that spells the machine's words for deleting a machine.
 use crate::guest_options_backend::GuestBackend;
+/// Import the guest facts record naming the guest and log folder the report reads for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the POSIX path helpers that join a log path and take its base name.
 use crate::guest_script_host_paths::{
     basename_posix,
     join_posix,
 };
+/// Import the console trait the report prints its lines through.
 use crate::remote_verdict_console::RemoteGateConsole;
+/// Import the gate's refusal type the report returns when a log pull or machine end fails.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the evidence texts record,
+/// the size-line builder and the tail line count of a failed gate.
 use crate::remote_verdict_evidence::{
     FAILED_GATE_TAIL_LINES,
     GateEvidenceTexts,
     evidence_lines_of,
 };
+/// Import the machine operations trait and the destroy outcome record the report ends the machine with.
 use crate::remote_verdict_machine_operations::{
     GateMachineDestroy,
     RemoteGateMachineOperations,
 };
+/// Import the delete command builder and the log file pull the report reads the machine's logs with.
 use crate::remote_verdict_run::{
     delete_request_of,
     pull_machine_log_file,
 };
+/// Import the four evidence log names the report promises to read off the machine.
 use crate::remote_verdict_script_constants::{
     RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
     RENTED_GATE_SAMPLES_FILE,
     RENTED_GATE_TIMELINE,
 };
+/// Import the verdict readers that turn the checks log into the printed answer lines and the gate's final status.
 use crate::remote_verdict_verdict::{
     checks_answer_lines_of,
     gate_verdict_of,
 };
+/// Import the summary readers that pick the stage,
+/// control and failed-tail lines out of a log.
 use crate::rented_options_summary::{
     gate_tail_of,
     not_run_control_lines_of,
