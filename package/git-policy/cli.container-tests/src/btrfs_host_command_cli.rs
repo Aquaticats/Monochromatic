@@ -84,10 +84,9 @@ use tokio::io::{
 /// The clap program name used only for error formatting.
 ///
 /// What:
-///  `PARSER_PROGRAM_NAME` is the binary name clap sees as argv zero;
-///  the sibling TypeScript script name is the value of `USAGE_MESSAGE`.
+///  `PARSER_PROGRAM_NAME` is the binary name clap sees as argv zero.
 /// Why:
-///  captured user-facing messages keep the TypeScript name.
+///  `USAGE_MESSAGE` names the same program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +126,7 @@ const ARGUMENT_SENTINEL: &str = "btrfs-host-command-first-word";
 /// ```
 #[derive(Debug, Parser)]
 #[command(
-    name = "native-test-host-btrfs.ts",
+    name = "run_btrfs_host_tests",
     disable_help_flag = true,
     disable_version_flag = true
 )]

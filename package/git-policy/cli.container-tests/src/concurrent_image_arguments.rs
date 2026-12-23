@@ -85,22 +85,22 @@ use crate::concurrent_image_error::ConcurrentImageError;
 /// Exact usage sentence thrown for an unknown action or leftover argument.
 ///
 /// What:
-///  reproduces the TypeScript `NativeVerificationError` sentence byte for byte.
+///  the usage sentence of every refused command line.
 /// Why:
-///  the captured rejection cases compare the sentence as the oracle.
+///  the recorded rejection cases compare it,
+///  with the program's name put where the TypeScript printed its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// 'Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]'
 /// ```
 pub const USAGE_MESSAGE: &str =
-    "Usage: node bin/e2e-native-container.ts base|image|run [--memory <size>] [--cpus <count>]";
+    "Usage: run_concurrent_suite base|image|run [--memory <size>] [--cpus <count>]";
 
 /// Program name clap expects as the first argument.
 ///
 /// What:
-///  names the TypeScript script in clap's grammar;
-///  its sibling the Rust executable name would change clap's generated context.
+///  the executable's own name.
 /// Why:
 ///  parses share one program word.
 ///
@@ -108,7 +108,7 @@ pub const USAGE_MESSAGE: &str =
 /// ```ts
 /// process.argv[1]
 /// ```
-const PROGRAM_NAME: &str = "e2e-native-container.ts";
+const PROGRAM_NAME: &str = "run_concurrent_suite";
 
 /// Environment variable carrying the `--memory` option from mise.
 ///
@@ -224,7 +224,7 @@ pub enum ConcurrentImageClapCommand {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
 #[command(
-    name = "e2e-native-container.ts",
+    name = "run_concurrent_suite",
     disable_help_flag = true,
     disable_version_flag = true
 )]

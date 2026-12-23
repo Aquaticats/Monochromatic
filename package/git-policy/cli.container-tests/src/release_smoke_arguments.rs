@@ -116,7 +116,7 @@ const VERSION_OPTION: &str = "--version";
 /// const usage = 'usage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]';
 /// ```
 const USAGE: &str =
-    "usage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]";
+    "usage: release_smoke (--binary <path> | --archive <path>) [--version <release>]";
 
 /// What:
 ///  `SmokeInputKind` says whether the one path named a built executable or a
@@ -194,7 +194,7 @@ pub struct SmokeInput {
 /// ```
 #[derive(Debug, Parser)]
 #[command(
-    name = "native-release-smoke.ts",
+    name = "release_smoke",
     disable_help_flag = true,
     disable_version_flag = true
 )]
@@ -439,7 +439,7 @@ pub fn command_line(argv: &[String]) -> Result<SmokeInput, ReleaseSmokeError> {
         return Err(ambiguous_refusal(option));
     }
     // `try_parse_from` gives clap the program name first and then the words.
-    let with_program_name: Vec<String> = std::iter::once(String::from("native-release-smoke.ts"))
+    let with_program_name: Vec<String> = std::iter::once(String::from("release_smoke"))
         .chain(argv.iter().cloned())
         .collect();
     // `parse` is clap's result: the typed fields or a clap error.
