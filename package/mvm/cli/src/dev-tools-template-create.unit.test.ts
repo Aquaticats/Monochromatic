@@ -21,7 +21,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -31,7 +30,13 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import type { SystemdRunCall, } from './fixture.cli-harness.ts';
+
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import {
+  WAIT_CASE_TIMEOUT_MS,
+  waitForSystemdRunCalls,
+} from './fixture.wait-for-systemd-run-calls.ts';
 
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 
@@ -207,16 +212,17 @@ async function textOr({
 }
 
 /**
- Reads the stand-in systemd-run's logged starts.
+ Reads the stand-in systemd-run's logged starts. The local stand-in records no
+ refusal, so every call is marked accepted.
 
- @returns argument arrays, one per start
+ @returns recorded calls, one per start
 
  @example
  ```ts
  const calls = await systemdRunCalls();
  ```
  */
-async function systemdRunCalls(): Promise<readonly (readonly string[])[]> {
+async function systemdRunCalls(): Promise<readonly SystemdRunCall[]> {
   /**
    Log text, empty before the first start.
    */
@@ -226,47 +232,11 @@ async function systemdRunCalls(): Promise<readonly (readonly string[])[]> {
       return line !== '';
     },)
     .map(function parsed(line,) {
-      return JSON.parse(line,) as readonly string[];
+      return {
+        accepted: true,
+        args: JSON.parse(line,) as readonly string[],
+      };
     },);
-}
-
-/**
- Waits for one recorded stand-in systemd-run start naming a unit.
-
- @param unit - unit name to find
-
- @returns its arguments, or empty when none arrived before the deadline
-
- @example
- ```ts
- const call = await unitCallOf('mvm-libvirt-dev-tools-template-bake');
- ```
- */
-async function unitCallOf(unit: string,): Promise<readonly string[]> {
-  /**
-   When this wait gives up unless the start arrived first.
-   */
-  const deadline = Date.now() + 2_000;
-  while (Date.now() < deadline) {
-    /**
-     Recorded calls so far.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
-    const calls = await systemdRunCalls();
-    /**
-     Call naming the unit, if one was recorded.
-     */
-    const found = calls.find(function namesUnit(args,) {
-      return args.some(function unitArgument(arg,) {
-        return arg === `--unit=${unit}`;
-      },);
-    },);
-    if (found !== undefined)
-      return found;
-    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
-    await wait(20,);
-  }
-  return [];
 }
 
 /**
@@ -372,7 +342,10 @@ await describe({
         /**
          Recorded systemd-run unit start.
          */
-        const call = await unitCallOf('mvm-libvirt-dev-tools-template-bake',);
+        const call = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: 'mvm-libvirt-dev-tools-template-bake',
+        },);
         expect(call.length,).toBeGreaterThan(0,);
         expect(call,).toContain('--collect',);
         expect(call,).toContain('bake-dev-tools-template',);
@@ -389,6 +362,7 @@ await describe({
         expect(line,).toContain(chosen,);
         expect(line,).toContain('mvm-libvirt-dev-tools-template-bake',);
       },
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'logs one line naming the differing releases in a CLI create and starts no bake beside it',
