@@ -143,6 +143,15 @@ async fn operations_without_staging_remain_concurrent() {
     }
     let state = process.state();
     let guard = state.lock().expect("the native process state lock is healthy");
+    assert_eq!(
+        guard.commit_starts.len(),
+        2,
+        "both operations start one commit each"
+    );
+    assert_eq!(
+        guard.commit_ends, 2,
+        "both started commits settle once"
+    );
     assert!(
         guard.max_active_commits >= 2,
         "both commits were in flight at once, peak was {}",

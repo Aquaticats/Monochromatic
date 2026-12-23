@@ -161,6 +161,14 @@ impl RunningWorkerProcess for NativeRunning {
                     }
                     ProcessKind::Commit => {
                         state.active_commits -= 1;
+                        // Count the commit settlement so controls can assert every started commit ended.
+                        // Why: The old trace control pins two starts and two ends.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // state.commitEnds += 1;
+                        // ```
+                        state.commit_ends = state.commit_ends.saturating_add(1);
                     }
                     ProcessKind::Other => {}
                 }
