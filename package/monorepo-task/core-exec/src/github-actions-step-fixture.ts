@@ -18,7 +18,10 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -194,6 +197,7 @@ export async function createStepFixture(): Promise<StepFixture> {
       name,
       top,
       members,
+      compression = 'gzip',
     }: ArchiveRequest,): Promise<ArchiveResult> {
       /**
        Folder that is packed.
@@ -214,12 +218,20 @@ export async function createStepFixture(): Promise<StepFixture> {
           string,
           string,
         ],) {
+          /**
+           Path of the member inside the folder that is packed.
+           */
+          const memberPath = join(
+            staging,
+            top,
+            member,
+          );
+          await mkdir(
+            dirname(memberPath,),
+            { recursive: true, },
+          );
           await writeScript({
-            path: join(
-              staging,
-              top,
-              member,
-            ),
+            path: memberPath,
             source,
           },);
         },),);
@@ -236,7 +248,7 @@ export async function createStepFixture(): Promise<StepFixture> {
         command: [
           'tar',
           '--create',
-          '--gzip',
+          `--${compression}`,
           '--file',
           path,
           '--directory',

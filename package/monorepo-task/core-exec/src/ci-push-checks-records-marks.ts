@@ -5,6 +5,10 @@
  */
 
 import {
+  CLOSURE_RUST_CHECK_ID,
+  mergeClosureRecordStates,
+} from './ci-push-checks-closure-record-state.ts';
+import {
   mergeOxlintRecordStates,
   shardOfText,
   type OxlintShard,
@@ -399,7 +403,9 @@ export function recordEntriesInJobsOf({
      The combined record mark for this complete sharded check.
      */
     const mark: RecordMark = {
-      state: mergeOxlintRecordStates({ states, },),
+      state: id === CLOSURE_RUST_CHECK_ID
+        ? mergeClosureRecordStates({ states, },)
+        : mergeOxlintRecordStates({ states, },),
     };
     /**
      What an earlier whole record, such as the quick job's carried pass, declared for this check.

@@ -90,6 +90,7 @@ function recordAtBase(id: string,): RecordState {
     kind: 'found',
     commit: BASE,
     ...(id === 'oxlint-packages' ? { state: 'state=0', } : {}),
+    ...(id === 'closure-rust' ? { state: 'state=0', } : {}),
     observedAt: new Date('2026-12-16T22:00:00Z',),
   };
 }
@@ -183,6 +184,7 @@ await describe({
               dayStart: '',
               checks: CHECK_CATALOGUE,
               graph: EMPTY_GRAPH,
+              cargoFolders: new Set<string>(),
               recordOf: recordAtBase,
               changedPathsFrom: async function rangeFrom(start: string,): Promise<ChangedPaths> {
                 return start === BASE ? RANGE_FROM_BASE : RANGE_FROM_BASE;

@@ -1,13 +1,14 @@
 name: repository tools setup
 description: >
   Fetches the prebuilt tools the checkout's `chromapm.lock.json` names and puts each one on PATH.
-  `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy` and `uv` come from the archive row of the `chromapm` tool,
-  of the `cargo:monochromatic-git-policy-cli` tool, of the `cargo:monochromatic-lint` tool, of the `caddy` tool and of the
-  `uv` tool in the lock (a GitHub release, never crates.io) and are checked against the SHA-256 recorded there. `file-enforcer` and
+  `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv` and `zig` come from the archive row of the `chromapm` tool,
+  of the `cargo:monochromatic-git-policy-cli` tool, of the `cargo:monochromatic-lint` tool, of the `caddy` tool, of the
+  `uv` tool and of the `zig` tool in the lock and are checked against the SHA-256 recorded there. `file-enforcer` and
   `cargo-shadow` come from the release of the version the lock names for `cargo:monochromatic-file-enforcer-cli` and
-  `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest` has no
-  archive in its own row: the step installs it with the locked `cargo-binstall` (installed from that row's archive and
-  SHA-256) at the version the lock records, and switches off the strategies that would build it from source. `pagefind`
+  `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest`, `cargo-dylint`
+  and `dylint-link` have no archive in their own rows: the step installs them with the locked `cargo-binstall` (installed
+  from that row's archive and SHA-256) at the version the lock records, and switches off the strategies that would build
+  them from source. `pagefind`
   and `agent-browser` are npm packages whose rows hold a version and no archive: the step installs each one with
   `npm install --global --prefix <its own folder>` at the version the lock records, and runs whatever else the tool
   needs to be usable (for `agent-browser`, the browser it drives). The work is
@@ -26,8 +27,8 @@ inputs:
   tools:
     description: >
       Space-separated list of the programs to install: `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`,
-      `monochromatic-lint`, `nextest`, `caddy`, `pagefind`, `agent-browser`, `uv`, or any of them. Each name installs from
-      the row of its own tool in `chromapm.lock.json`.
+      `monochromatic-lint`, `cargo-dylint`, `dylint-link`, `nextest`, `caddy`, `pagefind`, `agent-browser`, `uv`, `zig`,
+      or any of them. Each name installs from the row of its own tool in `chromapm.lock.json`.
     required: false
     default: 'file-enforcer'
 
