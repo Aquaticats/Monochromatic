@@ -73,6 +73,20 @@ use std::fs::{
     OpenOptions,
     create_dir_all,
 };
+/// Import the stream writing trait.
+///
+/// What:
+///     `Write` is the trait whose `write_all` puts bytes on a stream and whose `flush` empties its buffer;
+///     its sibling `std::fmt::Write` writes only into text buffers.
+/// Why:
+///     the stand-in appends the record line to the record file,
+///     writes the plan's stdout and stderr bytes,
+///     and flushes both process streams before it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(outcome.stdout);
+/// ```
 use std::io::Write;
 /// Import path types for the program path claim and the run directory.
 /// What:

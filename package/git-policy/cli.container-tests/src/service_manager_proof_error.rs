@@ -2,23 +2,31 @@
 //!  The one refusal type the service-manager proof commands throw.
 //! Why:
 //!  The TypeScript proofs throw `NativeVerificationError`,
-//!  and their callers and
-//!  captured reference outcomes name that class and its exact sentence.
+//!  and their callers and captured reference outcomes name that class and its exact sentence.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! class NativeVerificationError extends Error { override name = 'NativeVerificationError'; }
 //! ```
 
+/// What:
+///  `fmt` is the standard formatting module,
+///  whose `Formatter` and `Result` a `Display` implementation writes into.
+///  Its sibling `std::io::Write` writes bytes rather than accepting format arguments.
+/// Why:
+///  the proof error can then be printed with `{}` and compared as its message text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.toString();
+/// ```
 use std::fmt;
 
 /// What:
-///  `ServiceManagerProofError` holds a refusal sentence and keeps the
-///  TypeScript error's stable class name.
+///  `ServiceManagerProofError` holds a refusal sentence and keeps the TypeScript error's stable class name.
 /// Why:
 ///  Every machine command,
-///  option reader and proof verdict reports failure
-///  through this one typed error.
+///  option reader and proof verdict reports failure through this one typed error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,6 +38,17 @@ pub struct ServiceManagerProofError {
     message: String,
 }
 
+/// What:
+///  `impl ServiceManagerProofError` holds the error's stable class name,
+///  its constructor and its two readers.
+/// Why:
+///  the proof and its option readers raise one error type,
+///  so its name and message are built one way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl ServiceManagerProofError {
     /// What:
     ///  `NAME` is the TypeScript error class name.
@@ -84,6 +103,15 @@ impl ServiceManagerProofError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for ServiceManagerProofError` prints the error as its refusal sentence alone.
+/// Why:
+///  a printed refusal must match the captured message text without a type name in front.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for ServiceManagerProofError {
     /// What:
     ///  `fmt` writes only the refusal sentence.
@@ -99,4 +127,14 @@ impl fmt::Display for ServiceManagerProofError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for ServiceManagerProofError` makes the proof error a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the proof's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for ServiceManagerProofError {}

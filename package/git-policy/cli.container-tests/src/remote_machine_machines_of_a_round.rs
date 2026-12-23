@@ -1,9 +1,14 @@
 //! Prefix checks and printed sentences for one round's machines.
 
+/// Import the rented machine refusal type a name without a round prefix answers with.
 use crate::remote_machine_error::RentedMachineError;
+/// Import the builder of a person's delete command so a refusal can tell how to remove the machine it names.
 use crate::remote_machine_interrupt_notice::delete_request_of;
 
+/// How many lowercase ASCII letters a round's prefix holds,
+/// the two letters in front of the hyphen.
 const PREFIX_LETTER_COUNT: usize = 2;
+/// The hyphen that ends a round's prefix and separates it from the machine's own part.
 const PREFIX_END: &str = "-";
 
 /// Whether one character is a lowercase ASCII letter.
@@ -46,6 +51,15 @@ pub fn machines_of_the_prefix_other_than(names: &[String], name: &str) -> Vec<St
         .collect();
 }
 
+/// What:
+///  `fn delete_lines_of` spells one delete command per machine name and joins them with commas.
+/// Why:
+///  a refusal that names several standing machines tells the person how to delete each of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deleteLinesOf(names: string[], removeWords: string[]): string { return names.map(...).join(', '); }
+/// ```
 fn delete_lines_of(names: &[String], remove_words: &[String]) -> String {
     let lines: Vec<String> = names
         .iter()
@@ -54,6 +68,15 @@ fn delete_lines_of(names: &[String], remove_words: &[String]) -> String {
     return lines.join(", ");
 }
 
+/// What:
+///  `fn quoted_names_of` wraps each machine name in single quotes and joins them with commas.
+/// Why:
+///  a refusal sentence names the standing machines as a list the person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function quotedNamesOf(names: string[]): string { return names.map((name) => `'${name}'`).join(', '); }
+/// ```
 fn quoted_names_of(names: &[String]) -> String {
     let quoted: Vec<String> = names
         .iter()

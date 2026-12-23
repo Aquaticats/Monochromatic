@@ -92,7 +92,7 @@ use std::path::{
     PathBuf,
 };
 
-// Convert the shared source walk into the tree facts source record.
+/// Convert the shared source walk into the tree facts source record.
 fn tree_sources_of(sources: &InputCrateSources) -> TreeSources {
     let files: Vec<String> = sources
         .files
@@ -119,7 +119,7 @@ fn tree_sources_of(sources: &InputCrateSources) -> TreeSources {
     };
 }
 
-// Convert the shared decided rows into the row type the data record carries.
+/// Convert the shared decided rows into the row type the data record carries.
 fn decided_rows_for_facts(
     rows: BTreeMap<String, MoverRow>
 ) -> BTreeMap<String, SplitPlacementRow> {
@@ -138,7 +138,8 @@ fn decided_rows_for_facts(
     return converted;
 }
 
-// Read the manifest test targets, or an empty set when no manifest stands.
+/// Read the manifest test targets,
+/// or an empty set when no manifest stands.
 fn test_targets_in(
     context: &ReadingContext
 ) -> Result<BTreeSet<String>, SplitPlacementTreeError> {
@@ -150,8 +151,8 @@ fn test_targets_in(
     return test_targets_of(context.root.as_path()).map_err(SplitPlacementTreeError::from);
 }
 
-// The decided folder path the mover reader reads, matching the TypeScript
-// reader's treatment of a path that is not a folder as no decided rows.
+/// The decided folder path the mover reader reads,
+/// matching the TypeScript reader's treatment of a path that is not a folder as no decided rows.
 fn decided_path_for_mover(
     root: &Path,
     decided_path: &Path,
@@ -181,7 +182,7 @@ fn decided_path_for_mover(
     }
 }
 
-// Read the mover's facts and turn any refusal into the problem sentence.
+/// Read the mover's facts and turn any refusal into the problem sentence.
 fn mover_reading_or_problem(
     root: &Path,
     crate_root: &Path,

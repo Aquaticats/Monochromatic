@@ -1,6 +1,5 @@
 //! What:
-//!  Repository options and workloads for the interleaved index writers and
-//!  replay degradation scenarios.
+//!  Repository options and workloads for the interleaved index writers and replay degradation scenarios.
 //! Why:
 //!  The concurrent suite dispatches these three TypeScript scenarios by name through
 //!  one Rust module that keeps their seeded decisions,
@@ -14,8 +13,7 @@
 
 /// Import the scenario expectations and context records.
 /// What:
-///     `Expectations` is the list of named expectation records and
-///     `ScenarioContext` carries the live repository,
+///     `Expectations` is the list of named expectation records and `ScenarioContext` carries the live repository,
 ///     ledger,
 ///     seeded source and trace.
 /// Why:
@@ -31,8 +29,7 @@ use crate::concurrent_catalog_scenario_types::{
 };
 /// Import repository option types and defaults.
 /// What:
-///     `RepositoryOptions` is the typed option record and
-///     `RepositoryOverrides` supplies only non-default fields.
+///     `RepositoryOptions` is the typed option record and `RepositoryOverrides` supplies only non-default fields.
 /// Why:
 ///     Scenario repository setup needs the complete option record with seed files.
 ///
@@ -67,6 +64,11 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import type { ConcurrentWorkerProcess } from './worker-process';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+///     `repository_options` builds the complete option record from override fields plus the helper defaults,
+/// imported as `build_repository_options` because this module has a same-named public function.
+/// Why:
+///     this module's own `repository_options` calls it to fill the defaults the three scenarios share.
 use crate::scenario_worker_plans::repository_options as build_repository_options;
 /// Import worker file naming and seed file synthesis.
 /// What:
@@ -97,8 +99,7 @@ use crate::scenario_worker_plans::{
 use crate::seeded_random::SeededRandom;
 /// Import the index writer constants and workload.
 /// What:
-///     `INDEX_WRITER_AGENT_COUNT` is the four-worker count and
-///     `run_index_writers` executes the interleaved scenario.
+///     `INDEX_WRITER_AGENT_COUNT` is the four-worker count and `run_index_writers` executes the interleaved scenario.
 /// Why:
 ///     Repository options and workload dispatch share the same worker count.
 ///

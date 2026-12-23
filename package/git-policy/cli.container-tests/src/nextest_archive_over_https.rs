@@ -75,6 +75,7 @@ const SILENCE_LIMIT: Duration = Duration::from_secs(300);
 /// ```
 pub struct HttpsNextestArchive;
 
+/// Sends the one GET request to the real network and answers its status with the body bytes.
 impl NextestArchiveSource for HttpsNextestArchive {
     /// What:
     ///  Send one GET request,

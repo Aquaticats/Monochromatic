@@ -1,11 +1,21 @@
 //! Reading the memory samples back from a rented machine.
 
+/// Import the guest backend record that spells the backend's `mvm` words for the sample read.
 use crate::guest_options_backend::GuestBackend;
+/// Import the host command bound the sample read runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the guest facts record naming the guest whose samples are read.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the sample readers:
+/// one turns the sample text into the highest reading,
+/// the other spells the guest command that prints the samples.
 use crate::remote_machine_log_pages::{peak_memory_of_samples, samples_read_line_of};
+/// Import the injectable program runner trait the sample command runs through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the memory peak record the sample text yields and the caller prints.
 use crate::rented_options_timeline::MemoryPeak;
+/// Import the `Write` trait:
+/// the machine's own lines are written to this call's standard output through its `write_all` method.
 use std::io::Write;
 
 /// The memory one action read at its highest,
@@ -32,6 +42,16 @@ pub fn peak_memory_of_the_machine<R: RemoteMachineProgramRunner>(
     return peak_memory_of_samples(samples.as_str());
 }
 
+/// What:
+///  `fn read_the_samples` runs the backend's `mvm exec` with the sample read line inside the guest and answers its standard output.
+/// Why:
+///  the peaks are printed by the guest's own awk line,
+///  and only its standard output is parsed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTheSamples(runner, chosen, backend): string { return runner.runCommand('mvm', [...backend.mvmArgumentWords, 'exec', chosen.name, '--', samplesReadLineOf()], HOST_COMMAND_TIMEOUT_MS).stdout; }
+/// ```
 fn read_the_samples<R: RemoteMachineProgramRunner>(
     runner: &mut R,
     chosen: &GuestFacts,

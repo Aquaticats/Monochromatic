@@ -49,7 +49,8 @@ use std::path::Path;
 /// What:
 ///     `errno_of` returns the uppercase POSIX name of a Linux error number when the wrapper lists it.
 /// Why:
-///     Node's error message begins `connect <CODE> <path>`, and the Rust refusal keeps that prefix.
+///     Node's error message begins `connect <CODE> <path>`,
+/// and the Rust refusal keeps that prefix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +60,8 @@ use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::
 
 /// Import the wrapper's longest socket path length and the byte reader of a path.
 /// What:
-///     `LONGEST_SOCKET_PATH` is the kernel address limit minus its terminator, and `path_bytes` lends the path bytes.
+///     `LONGEST_SOCKET_PATH` is the kernel address limit minus its terminator,
+/// and `path_bytes` lends the path bytes.
 /// Why:
 ///     A too-long path is refused with `EINVAL` before the runtime hides the OS error number.
 ///
@@ -68,6 +70,17 @@ use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::
 /// if (Buffer.byteLength(socket) > 107) throw Object.assign(new Error(...), { code: 'EINVAL' });
 /// ```
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::LONGEST_SOCKET_PATH;
+/// What:
+///  `path_bytes` lends a path's exact bytes as the operating system sees them.
+///  Its sibling `path_text` in the same module converts a path for messages.
+/// Why:
+///  the socket length check below compares this path's byte length with `LONGEST_SOCKET_PATH`,
+///  which is what the kernel's address limit counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Buffer.byteLength(socket)
+/// ```
 use crate::concurrent_service_paths::path_bytes;
 
 /// What:
@@ -90,7 +103,8 @@ pub fn is_absent(error: &Error) -> bool {
 /// What:
 ///  Format a connection failure as Node's `connect <CODE> <path>` message prefix.
 /// Why:
-///  Captured rejection rows pin that prefix, including its errno word and path.
+///  Captured rejection rows pin that prefix,
+///  including its errno word and path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,7 +186,8 @@ pub async fn listening(socket: &Path) -> Result<bool, String> {
 /// What:
 ///  Captured-fixture controls for absent-code checks and socket connection probes.
 /// Why:
-///  The connection fixture pins accepted, refused and rejected paths.
+///  The connection fixture pins accepted,
+///  refused and rejected paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

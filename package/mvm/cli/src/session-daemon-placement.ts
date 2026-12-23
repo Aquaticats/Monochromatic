@@ -21,8 +21,10 @@ import {
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { SESSION_DAEMON_UNIT, } from './config.ts';
+import { GuestPlacementError, } from './guest-placement-error.ts';
 import { PROBE_DEADLINE_MS, } from './session-daemon-question.ts';
 import { ensureSessionDaemon, } from './session-daemon.ts';
+import { peerPid, } from './socket-peer-process.ts';
 import { spawn, } from './spawn.ts';
 
 //region Proving which daemon would receive a guest
@@ -31,26 +33,6 @@ import { spawn, } from './spawn.ts';
  Unit started by mvm through the user manager.
  */
 const unit = `${SESSION_DAEMON_UNIT}.service`;
-
-/**
- A refusal to make a new guest depend on an unverified command's lifetime.
- */
-class GuestPlacementError extends Error {
-  /**
-   @param reason - evidence missing or inconsistent for this launch
-   */
-  constructor(reason: string,) {
-    super([
-      `Cannot safely start a libvirt guest. ${reason}`,
-      `The listener must belong to ${unit}. Another job's limit or cleanup could kill the guest.`,
-      'Keep existing guests running. Use mvm --backend libvirt list to inspect them, and destroy only your own guests.',
-      `Check systemctl --user status ${unit} and ss --unix --listening --processes.`,
-      'Use the account’s normal user session with systemd and iproute2 available.',
-      'Let the conflicting daemon exit when its guests finish, then retry. Do not stop another session’s daemon.',
-    ].join('\n',),);
-    this.name = 'GuestPlacementError';
-  }
-}
 
 /**
  Read one field without relying on systemctl's output order.
@@ -83,6 +65,11 @@ function field({
 }
 
 /**
+ Marks an answer or socket listing that named no process ID.
+ */
+const NO_PROCESS_ID: unique symbol = Symbol('no process ID',);
+
+/**
  Require one listener, one process and the filesystem inode of the pinned socket.
  The number printed beside the path by ss is the kernel socket ID.
 
@@ -90,7 +77,7 @@ function field({
 
  @param inode - filesystem inode held for this invocation
 
- @returns PID of the process holding the listener
+ @returns PID of the process holding the listener, or {@link NO_PROCESS_ID} when ss names none
 
  @throws GuestPlacementError when the listener cannot be identified
  */
@@ -100,7 +87,7 @@ async function listenerPid({
 }: {
   readonly path: string;
   readonly inode: bigint;
-},): Promise<string> {
+},): Promise<string | typeof NO_PROCESS_ID> {
   /**
    One exact socket query, including the filesystem inode and owners.
    */
@@ -118,6 +105,13 @@ async function listenerPid({
     ],
     deadlineMs: PROBE_DEADLINE_MS,
   },);
+  if (listing.includes('\n',) || (!listing.startsWith('u_str ',))
+    || (!listing.includes(` ${path} `,))
+    || (!listing.includes(` ino:${String(inode,)} `,))) {
+    throw new GuestPlacementError(`No unique listening process and inode could be verified for ${path}.`,);
+  }
+  if (!listing.includes('users:(',))
+    return NO_PROCESS_ID;
   /**
    The process section follows the path in ss output.
    */
@@ -144,11 +138,7 @@ async function listenerPid({
    */
   const pid = Array.from(pids,)
     .at(0,);
-  if (listing.includes('\n',) || (!listing.startsWith('u_str ',))
-    || (!listing.includes(` ${path} `,))
-    || (!owner.includes(` ino:${String(inode,)} `,))
-    || (pids.size !== 1)
-    || (pid === undefined)) {
+  if ((pids.size !== 1) || (pid === undefined)) {
     throw new GuestPlacementError(`No unique listening process and inode could be verified for ${path}.`,);
   }
   return pid;
@@ -211,16 +201,27 @@ async function provePlacement({
   if (!socket.isSocket())
     throw new GuestPlacementError(`${path} is not a Unix socket.`,);
   /**
-   Process ID from the listener record.
+   Process ID ss named, or {@link NO_PROCESS_ID} when the kernel hid it from ss.
    */
-  const pid = await listenerPid({
+  const named = await listenerPid({
     path,
     inode: socket.ino,
   },);
   /**
+   Process ID from ss, or the peer the kernel names for a connection to the pinned socket.
+   */
+  const pid = named === NO_PROCESS_ID
+    ? await peerPid({
+      path,
+      pinned,
+    },)
+    : named;
+  /**
    Identity used to explain a placement refusal.
    */
-  const where = `Listener ${path} has PID ${pid}`;
+  const where = named === NO_PROCESS_ID
+    ? `Listener ${path} has PID ${pid}, the peer the kernel named for a connection to the pinned socket (SO_PEERCRED) because ss named no process`
+    : `Listener ${path} has PID ${pid}`;
   /**
    Kernel membership of the actual socket owner.
    */

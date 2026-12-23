@@ -5,7 +5,8 @@ use icu_collator::CollatorPreferences;
 use icu_collator::options::CollatorOptions;
 use icu_collator::options::Strength;
 
-/// Writes the root PRIMARY sort key of `input` into `out`; returns its length
+/// Writes the root PRIMARY sort key of `input` into `out`;
+/// returns its length
 /// or `usize::MAX` when `out` is too small or the collator cannot be built.
 #[unsafe(no_mangle)]
 pub extern "Rust" fn search_tie_order_key(input: &str, out: &mut [u8]) -> usize {

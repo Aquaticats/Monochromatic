@@ -1,9 +1,7 @@
 //! What:
-//!  The sidecars and old folder index files the move places by no row of their
-//!  own:
+//!  The sidecars and old folder index files the move places by no row of their own:
 //!  where a sidecar's subject puts it,
-//!  and which old index files the move
-//!  left behind.
+//!  and which old index files the move left behind.
 //! Why:
 //!  A sidecar follows its subject,
 //!  an old index is replaced by a new index,
@@ -96,6 +94,8 @@ pub struct LeftoversError {
     manifest: TestTargetsError,
 }
 
+/// The inherent methods that name,
+/// print and describe the leftovers refusal.
 impl LeftoversError {
     /// The TypeScript error class name this refusal stands for.
     ///
@@ -118,6 +118,7 @@ impl LeftoversError {
     }
 }
 
+/// Prints the refusal as its one sentence.
 impl fmt::Display for LeftoversError {
     /// Write the refusal sentence.
     ///
@@ -133,8 +134,11 @@ impl fmt::Display for LeftoversError {
     }
 }
 
+/// Marks the refusal as a standard error,
+/// so callers can propagate it with `?`.
 impl std::error::Error for LeftoversError {}
 
+/// Wraps the manifest read refusal in the leftovers refusal.
 impl From<TestTargetsError> for LeftoversError {
     /// Wrap the manifest read refusal.
     ///
@@ -184,7 +188,10 @@ pub struct LeftoversInput<'a, 'p> {
 enum SidecarPlacement {
     /// The sidecar stands where the placement names,
     /// or elsewhere.
-    InPlace(bool),
+    InPlace(
+        /// Whether the sidecar stands exactly where the placement names it.
+        bool,
+    ),
     /// The chain cannot be followed to a place.
     Unfollowed,
 }

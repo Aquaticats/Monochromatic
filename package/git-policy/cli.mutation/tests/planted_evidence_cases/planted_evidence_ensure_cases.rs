@@ -367,7 +367,8 @@ fn chained_limits(memory: &str) -> Vec<String> {
 /// Spell the passed-record path inside one campaign directory.
 ///
 /// What:
-///  Joins the disposable root, campaign name and fixed record file name.
+///  Joins the disposable root,
+///  campaign name and fixed record file name.
 /// Why:
 ///  Decisions and proof lookups must name the same file.
 ///

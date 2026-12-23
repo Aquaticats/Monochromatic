@@ -7,8 +7,7 @@ The capture records the current TypeScript answers before the new Rust integrati
 
 ## Boundary and revision
 
-The capture reads these TypeScript files at commit
-`950d8f712f51c6169a13efc4af46a913f14fc39c`:
+The capture reads these TypeScript files at commit `950d8f712f51c6169a13efc4af46a913f14fc39c`:
 
 - `package/git-policy/cli/e2e/commit-shape-log-fixture.ts`
 - `package/git-policy/cli/e2e/commit-shape-trace-fixture.ts`
@@ -56,5 +55,4 @@ and `diff -ru` printed nothing,
 so the captured files were stable across both runs.
 The same TypeScript test files passed under the same isolated environment:
 `package/git-policy/cli/e2e/commit-shape-trace.unit.test.ts`,
-`package/git-policy/cli/e2e/push-work-records.unit.test.ts` and
-`package/git-policy/cli/e2e/trace-replay.unit.test.ts`.
+`package/git-policy/cli/e2e/push-work-records.unit.test.ts` and `package/git-policy/cli/e2e/trace-replay.unit.test.ts`.

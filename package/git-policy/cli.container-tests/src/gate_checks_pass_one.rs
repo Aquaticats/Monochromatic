@@ -36,8 +36,7 @@ use monochromatic_mutation_test_cli_cargo_mutants::rust_module_error::CargoMutan
 /// Import the workspace module scanner and filterset builder.
 ///
 /// What:
-///  `test_scope` and `scope_filterset` read the crate's module graph and
-///  produce the nextest filterset;
+///  `test_scope` and `scope_filterset` read the crate's module graph and produce the nextest filterset;
 ///  its sibling a second scanner here would drift from the mutation engine.
 /// Why:
 ///  pass one selects tests with the shared mutation tooling's own analysis.

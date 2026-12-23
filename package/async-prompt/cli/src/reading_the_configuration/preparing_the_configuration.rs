@@ -26,20 +26,16 @@ use std::collections::BTreeMap;
 
 /// Import the path that can be kept.
 /// What:
-/// `PathBuf` is a file path that owns its text.
-/// Its sibling `Path` is the same thing,
-/// only lent.
+/// `PathBuf` is a file path that owns its text;
+/// its sibling `Path` only lends one.
 /// Why:
-/// Each notice names the file a wrong field came from.
+/// Each notice names the file a wrong field came from and owns that path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in, so there is nothing to import: a path is a plain string in TS.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// Import the pattern matching.
 /// What:
@@ -56,18 +52,6 @@ use std::path::{
 /// ```
 use regex::Regex;
 
-/// What:
-/// Import the types of a configuration file.
-/// Why:
-/// This file validates what the files wrote before making the ready settings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WrittenRewrite } from './configuration_as_written.ts';
-/// ```
-use crate::reading_the_configuration::configuration_as_written::WrittenRewrite;
-
-/// What:
 /// Import the notice type and the segment label helper.
 /// Why:
 /// Every wrong field is reported with the file and the segment it is in.
@@ -79,20 +63,6 @@ use crate::reading_the_configuration::configuration_as_written::WrittenRewrite;
 use crate::reading_the_configuration::configuration_mistakes::{
     Notice,
     segment_rule,
-};
-
-/// What:
-/// Import the resolved template parts and their resolver.
-/// Why:
-/// A rewrite template is checked against its pattern here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ResolvedTemplatePart, resolveTemplateParts } from './filling_matched_text_into_a_rewrite.ts';
-/// ```
-use crate::reading_the_configuration::filling_matched_text_into_a_rewrite::{
-    ResolvedTemplatePart,
-    resolve_template_parts,
 };
 
 /// What:
@@ -127,7 +97,6 @@ use crate::reading_the_configuration::merging_configuration_files::{
 ///   SegmentSwitches,
 ///   SwitchEntry,
 ///   GCLOUD_ACCOUNT_VALUE,
-///   GCLOUD_REGION_VALUE,
 /// } from './configuration_ready_to_use.ts';
 /// ```
 use crate::reading_the_configuration::configuration_ready_to_use::{
@@ -135,7 +104,6 @@ use crate::reading_the_configuration::configuration_ready_to_use::{
     CompiledRewrite,
     Configuration,
     GCLOUD_ACCOUNT_VALUE,
-    GCLOUD_REGION_VALUE,
     LoadedConfiguration,
     OutputPattern,
     SegmentSettings,
@@ -144,6 +112,20 @@ use crate::reading_the_configuration::configuration_ready_to_use::{
 };
 
 /// What:
+/// What:
+/// Import the rewrite compiler.
+/// Why:
+/// Preparation compiles each segment's rewrite and skips a rewrite that never changes its input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compileRewriteForSegment, rewriteChangesNothing } from './compiling_a_rewrite.ts';
+/// ```
+use crate::reading_the_configuration::compiling_a_rewrite::{
+    compile_rewrite_for_segment,
+    rewrite_changes_nothing,
+};
+
 /// Import the name of the shipped default.
 /// Why:
 /// A notice about the default has no real file path.
@@ -154,195 +136,6 @@ use crate::reading_the_configuration::configuration_ready_to_use::{
 /// ```
 use crate::reading_the_configuration::shipped_default::SHIPPED_DEFAULT_NAME;
 
-/// What:
-/// The names of the values the `gcloud` segment has.
-/// Why:
-/// A rewrite on a segment with more than one value has to name which one it applies to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const GCLOUD_VALUES = [GCLOUD_ACCOUNT_VALUE, GCLOUD_REGION_VALUE];
-/// ```
-const GCLOUD_VALUES: &[&str] = &[GCLOUD_ACCOUNT_VALUE, GCLOUD_REGION_VALUE];
-
-/// What:
-/// Lists the value names a segment's rewrite may target.
-/// `None` means the segment has one value and a rewrite names no value.
-/// Why:
-/// Only `gcloud` is known to have more than one value in this piece.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function valuesForSegment(name: string): string[] | undefined
-/// ```
-fn values_for_segment(segment_name: &str) -> Option<&'static [&'static str]> {
-    // What:
-    // `if` compares the segment name with the one segment that has two values.
-    // Why:
-    // A rewrite with `value` on any other segment names a value that does not exist.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (name === 'gcloud') return GCLOUD_VALUES;
-    // return undefined;
-    // ```
-    if segment_name == "gcloud" {
-        // What:
-        // `Some` wraps the borrowed slice as the present case of `Option`.
-        // Why:
-        // The caller needs to tell a segment with values from one without.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return GCLOUD_VALUES;
-        // ```
-        return Some(GCLOUD_VALUES);
-    }
-    // What:
-    // `None` is the absent case of `Option`.
-    // Why:
-    // This segment has one value and names none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return undefined;
-    // ```
-    return None;
-}
-
-/// What:
-/// Compiles one segment's rewrite or records why it cannot run.
-/// Why:
-/// A wrong pattern,
-/// an unknown value or a template naming a missing group becomes a notice and no rewrite.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function compileRewriteForSegment(
-///   segmentName: string,
-///   rewrite: WrittenRewrite,
-///   source: string,
-///   notices: Notice[],
-/// ): CompiledRewrite | undefined
-/// ```
-fn compile_rewrite_for_segment(
-    segment_name: &str,
-    rewrite: &WrittenRewrite,
-    source: &Path,
-    notices: &mut Vec<Notice>,
-) -> Option<CompiledRewrite> {
-    // What:
-    // `match` on the segment's value list and the rewrite's `value` checks both cases together.
-    // Why:
-    // `gcloud` must name one of its two values,
-    // and every other segment must name none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const values = valuesForSegment(segmentName);
-    // if (values !== undefined) {
-    //   if (rewrite.value === undefined || !values.includes(rewrite.value)) { /* notice */ return undefined; }
-    // } else if (rewrite.value !== undefined) { /* notice */ return undefined; }
-    // ```
-    match values_for_segment(segment_name) {
-        Some(values) => match &rewrite.value {
-            Some(value) => {
-                if !values.contains(&value.as_str()) {
-                    notices.push(Notice {
-                        path: source.to_path_buf(),
-                        rule: Some(segment_rule(segment_name)),
-                        message: format!(
-                            "rewrite.value \"{value}\" is unknown: expected one of {values:?}"
-                        ),
-                    });
-                    return None;
-                }
-            }
-            None => {
-                notices.push(Notice {
-                    path: source.to_path_buf(),
-                    rule: Some(segment_rule(segment_name)),
-                    message: format!("rewrite needs \"value\", one of {values:?}"),
-                });
-                return None;
-            }
-        },
-        None => {
-            if let Some(value) = &rewrite.value {
-                notices.push(Notice {
-                    path: source.to_path_buf(),
-                    rule: Some(segment_rule(segment_name)),
-                    message: format!(
-                        "rewrite.value \"{value}\" is unknown because segment \"{segment_name}\" has one value"
-                    ),
-                });
-                return None;
-            }
-        }
-    }
-    // What:
-    // `Regex::new` gives a success or a failure,
-    // and `match` deals with both.
-    // Why:
-    // The library words the failure with a mark under the wrong character,
-    // so its text is passed on as it is.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { const replace = new RegExp(rewrite.replace, 'u'); } catch (error) { /* notice */ return undefined; }
-    // ```
-    let replace: Regex = match Regex::new(&rewrite.replace) {
-        Ok(compiled) => compiled,
-        Err(error) => {
-            notices.push(Notice {
-                path: source.to_path_buf(),
-                rule: Some(segment_rule(segment_name)),
-                message: format!(
-                    "rewrite.replace \"{}\" does not compile: {error}",
-                    rewrite.replace
-                ),
-            });
-            return None;
-        }
-    };
-    // What:
-    // `resolve_template_parts` parses the `with` text and looks up every group name in the pattern.
-    // Why:
-    // A missing group is a mistake now rather than a failure for every prompt.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let template;
-    // try { template = resolveTemplateParts(rewrite.with, replace); } catch (error) { /* notice */ return undefined; }
-    // ```
-    let template: Vec<ResolvedTemplatePart> = match resolve_template_parts(&rewrite.with, &replace)
-    {
-        Ok(parts) => parts,
-        Err(message) => {
-            notices.push(Notice {
-                path: source.to_path_buf(),
-                rule: Some(segment_rule(segment_name)),
-                message: format!("rewrite.with: {message}"),
-            });
-            return None;
-        }
-    };
-    // What:
-    // `.clone()` copies the borrowed `value` and pattern text into owned strings.
-    // Why:
-    // The compiled rewrite outlives the file text it was read from.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { value: rewrite.value, replace, replaceText: rewrite.replace, template };
-    // ```
-    return Some(CompiledRewrite {
-        value: rewrite.value.clone(),
-        replace,
-        replace_text: rewrite.replace.clone(),
-        template,
-    });
-}
 
 /// What:
 /// Turns one written switch list into entries with the `!` taken off.
@@ -601,6 +394,7 @@ pub fn prepare_configuration(
     // ```
     let mut prepared_segments: BTreeMap<String, SegmentSettings> = BTreeMap::new();
     let mut gcloud_account_rewrite: Option<CompiledRewrite> = None;
+    let mut gcloud_account_rewrite_changes_nothing: bool = false;
     let mut gcloud_unmasked: bool = false;
     let mut gcloud_rewrite_source: PathBuf = PathBuf::from(SHIPPED_DEFAULT_NAME);
     for (segment_name, segment_written) in segments {
@@ -679,7 +473,15 @@ pub fn prepare_configuration(
             if let Some(compiled) = &compiled_rewrite
                 && compiled.value.as_deref() == Some(GCLOUD_ACCOUNT_VALUE)
             {
-                gcloud_account_rewrite = Some(compiled.clone());
+                // What:
+                // `rewrite_changes_nothing(compiled)` tests whether the rewrite leaves every sample unchanged.
+                // Why:
+                // Such a rewrite cannot mask, so the account falls back to stars with a notice.
+                if rewrite_changes_nothing(compiled) {
+                    gcloud_account_rewrite_changes_nothing = true;
+                } else {
+                    gcloud_account_rewrite = Some(compiled.clone());
+                }
             }
         }
         // What:
@@ -813,6 +615,24 @@ pub fn prepare_configuration(
         // return { kind: 'unmasked' };
         // ```
         AccountMasking::Unmasked
+    } else if gcloud_account_rewrite_changes_nothing {
+        notices.push(Notice {
+            path: gcloud_rewrite_source,
+            rule: Some(segment_rule("gcloud")),
+            message: String::from(
+                "account masking cannot run: rewrite matches but changes nothing",
+            ),
+        });
+        // What:
+        // `AccountMasking::FailClosed` is the variant that shows only stars.
+        // Why:
+        // A rewrite that leaves the account unchanged would show the whole address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'fail-closed' };
+        // ```
+        AccountMasking::FailClosed
     } else {
         // What:
         // `match` on `gcloud_account_rewrite` picks the compiled rewrite when there is one.

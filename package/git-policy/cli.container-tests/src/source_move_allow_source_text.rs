@@ -1,5 +1,6 @@
 //! What:
-//!  Production-text reading, folder-name matching and link/entry walking for the allow-list port.
+//!  Production-text reading,
+//!  folder-name matching and link/entry walking for the allow-list port.
 //! Why:
 //!  Layout proofs read only production code,
 //!  folder uses match a module path's own module or a module file directly in the folder,
@@ -18,6 +19,17 @@ use std::path::Path;
 use crate::source_move_allow_collections::OrderedStringMap;
 /// Import path and sorting helpers.
 use crate::source_move_allow_paths::module_path_of_folder;
+/// What:
+///  `sort_code_units` sorts strings by their code units,
+///  as JavaScript's `toSorted` does.
+///  Its sibling Rust's default sort compares bytes and would order some non-ASCII names differently.
+/// Why:
+///  the proof lists and allow-list lines are compared as sorted JavaScript arrays in fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// values.toSorted();
+/// ```
 use crate::source_move_allow_paths::sort_code_units;
 
 /// Whether one path is a file only tests compile.
@@ -95,7 +107,8 @@ pub fn production_text_of(
     return kept.join("\n");
 }
 
-/// Whether one path is a symbolic link, read without following it.
+/// Whether one path is a symbolic link,
+/// read without following it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,7 +118,9 @@ pub fn is_a_link(path: &Path) -> bool {
     return fs::read_link(path).is_ok();
 }
 
-/// Every entry below one folder, files and folders alike, in code-unit order.
+/// Every entry below one folder,
+/// files and folders alike,
+/// in code-unit order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,7 +222,8 @@ pub fn is_name_byte(byte: u8) -> bool {
     return byte.is_ascii_alphanumeric() || byte == b'_';
 }
 
-/// Whether one folder holds a child folder of one name, now or after the move.
+/// Whether one folder holds a child folder of one name,
+/// now or after the move.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

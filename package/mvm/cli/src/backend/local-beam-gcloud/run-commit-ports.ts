@@ -14,6 +14,7 @@
  @module
  */
 
+import { PODMAN_BASE_IMAGE, } from '../podman/config.ts';
 import { beamRunCommitPort, } from '../beam/run-commit-port.ts';
 import { createGcloudRunCommitPort, } from '../gcloud/run-commit-port.ts';
 import { createLibvirtRunCommitPort, } from '../libvirt/run-commit-port.ts';
@@ -27,11 +28,10 @@ import type { Backend, } from '../types.ts';
 //region Constants
 
 /**
- Ubuntu image a Podman `run-commit` container starts from: the preparation
- installs Debian-family packages with `apt-get` and keeps `/root`, as Beam's and
- Google Cloud's Ubuntu images do.
+ Plain Ubuntu image the Podman route falls back to when no lock file is found;
+ the dev-tools recipe image is what the route normally starts from.
  */
-export const RUN_COMMIT_PODMAN_IMAGE = 'docker.io/library/ubuntu:24.04';
+export const RUN_COMMIT_PODMAN_IMAGE: string = PODMAN_BASE_IMAGE;
 
 //endregion Constants
 
@@ -69,7 +69,6 @@ export function defaultRunCommitPorts(
       'podman',
       containerRunCommitPort({
         backend: providers.podman,
-        image: RUN_COMMIT_PODMAN_IMAGE,
         kind: 'podman',
         provider: 'podman',
       },),

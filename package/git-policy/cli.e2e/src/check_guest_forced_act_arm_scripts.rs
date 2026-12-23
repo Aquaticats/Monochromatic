@@ -7,8 +7,7 @@
 //!  No guest compiles the crate:
 //!  both scripts start the binary the host built,
 //!  refuse a returning arm,
-//!  grep every marker and copy their log to the shared
-//!  folder.
+//!  grep every marker and copy their log to the shared folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,9 +15,55 @@
 //! releaseArmScript({ name, markers });
 //! ```
 
+/// Import the guest path of the pushed libtest archive.
+/// What:
+///     `LIBTEST_ARCHIVE_IN_THE_GUEST` is where the host's `mvm push` leaves the gzipped archive of the forced-act test
+///     binary in the guest's shared folder.
+/// Why:
+///     `unpack_lines` extracts that archive into the binary's guest folder before either script runs the binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LIBTEST_ARCHIVE_IN_THE_GUEST } from './check-guest-forced-act-constants.ts';
+/// ```
 use crate::check_guest_forced_act_constants::LIBTEST_ARCHIVE_IN_THE_GUEST;
+/// Import the guest path of the unpacked libtest binary.
+/// What:
+///     `LIBTEST_BINARY_IN_THE_GUEST` is the executable inside the guest's build folder that the scripts start
+///     directly,
+///     without compiling anything inside the guest.
+/// Why:
+///     Both scripts run their test sets by starting this binary by its path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LIBTEST_BINARY_IN_THE_GUEST } from './check-guest-forced-act-constants.ts';
+/// ```
 use crate::check_guest_forced_act_constants::LIBTEST_BINARY_IN_THE_GUEST;
+/// Import the guest folder the libtest archive is unpacked into.
+/// What:
+///     `LIBTEST_FOLDER_IN_THE_GUEST` is the guest directory that `unpack_lines` empties and recreates before
+///     extracting the archive.
+/// Why:
+///     Both scripts remove their old binary folder and unpack into this same path before running the binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LIBTEST_FOLDER_IN_THE_GUEST } from './check-guest-forced-act-constants.ts';
+/// ```
 use crate::check_guest_forced_act_constants::LIBTEST_FOLDER_IN_THE_GUEST;
+/// Import the shell word quoter.
+/// What:
+///     `shell_quote` wraps a text in single quotes and turns each inner single quote into `'\''`,
+///     so a shell reads the text as one word.
+/// Why:
+///     `marker_grep_lines` quotes each marker before passing it to `grep --fixed-strings`,
+///     because a marker holds spaces and `=`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from './mvm-guest-command-line.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_command_line::shell_quote;
 
 /// The pool the arm builds and destroys.

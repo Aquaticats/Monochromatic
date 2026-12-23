@@ -6,8 +6,7 @@
 //!  The shared `GuestDriverCommand` limits `--backend` with a `ValueEnum`,
 //!  which would report a mistyped word with clap's exit status and sentence instead of the
 //!  shared backend refusal the TypeScript driver prints.
-//!  This command keeps
-//!  `--backend` as text and resolves it through the shared resolver,
+//!  This command keeps `--backend` as text and resolves it through the shared resolver,
 //!  while its other flags convert through the shared option conversion.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,7 +45,37 @@ use clap::Parser;
 /// import { guestDriverOptions } from './mvm-guest-options.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::guest_cli_options_from_command;
+/// Import the shared clap command record whose flags this driver reuses.
+/// What:
+///     `GuestDriverCommand` is the shared clap struct with `step`,
+///     `name`,
+///     `log_dir`,
+///     `keep_guest` and `backend` fields,
+///     which `options_from_command` fills with this command's flags.
+/// Why:
+///     Building that record from the parsed command lets the shared conversion own every default
+///     and the empty-step rule,
+///     so this driver does not repeat them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverCommand } from './mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_clap::GuestDriverCommand;
+/// Import the shared driver options record the conversion answers with.
+/// What:
+///     `GuestDriverOptions` holds the resolved step,
+///     guest name,
+///     log folder and `--keep-guest` flag with the driver's defaults already applied.
+/// Why:
+///     `options_from_command` returns this record,
+///     which the driver reads for the step word,
+///     the guest name and the log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from './mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 
 /// Import the shared backend resolver and its refusal.
@@ -63,6 +92,18 @@ use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 /// import { resolveGuestBackend } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the backend resolver and its refusal type.
+/// What:
+///     `resolve_guest_backend(raw_word, env_word)` answers a `GuestBackend` from the explicit word or `MVM_BACKEND`
+///     and refuses a missing or unknown word with `GuestBackendChoiceError`.
+/// Why:
+///     `backend_from_command` returns the resolved backend or that shared refusal,
+///     so a mistyped `--backend` prints the shared sentence rather than clap's own error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend, type GuestBackendChoiceError } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     GuestBackendChoiceError,
     resolve_guest_backend,
@@ -79,8 +120,7 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 ///  `keep_guest` is a plain `bool` because presence alone means keep.
 /// Why:
 ///  The driver dispatches on the step and names the guest,
-///  log folder and
-///  backend from these parsed fields.
+///  log folder and backend from these parsed fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

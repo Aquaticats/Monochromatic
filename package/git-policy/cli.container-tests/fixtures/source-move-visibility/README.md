@@ -27,9 +27,15 @@ and no checkout or live source tree is changed.
 
 ## Fixture groups
 
-- `bases/widening`: a small crate with a split folder, its narrow declarations and two user folders.
-- `bases/links`: a small crate with `uses/` symlinks, standing folders, target folders and a retired parent index.
-- `bases/empty`: a manifest only,
+- `bases/widening`:
+  a small crate with a split folder,
+  its narrow declarations and two user folders.
+- `bases/links`:
+  a small crate with `uses/` symlinks,
+  standing folders,
+  target folders and a retired parent index.
+- `bases/empty`:
+  a manifest only,
   used for pure text and explicit-map cases.
 - `cases/<case>/case.json`:
   the camelCase request and the normalized expected outcome.

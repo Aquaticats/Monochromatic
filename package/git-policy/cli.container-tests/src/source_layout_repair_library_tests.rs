@@ -1,10 +1,12 @@
 //! What:
-//!  The repair library's test files, wherever the placement data and its lift
-//!  have put them, with the module name each file holds.
+//!  The repair library's test files,
+//!  wherever the placement data and its lift have put them,
+//!  with the module name each file holds.
 //! Why:
 //!  The repair library's control is about those files naming no program module,
 //!  and this layout step is the part that reaches them and their names.
-//!  The program-use counter is a separate dependency, reported unported.
+//!  The program-use counter is a separate dependency,
+//!  reported unported.
 //!  Captured from `package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,10 +36,10 @@ use crate::source_layout_node_paths::relative_posix;
 use crate::source_placement_the_names_of_a_file::is_sidecar;
 
 /// What:
-///  One test file of a library, with the facts a use counter needs.
+///  One test file of a library,
+///  with the facts a use counter needs.
 /// Why:
-///  A caller that counts program uses gets the file text and module name
-///  without walking the tree again.
+///  A caller that counts program uses gets the file text and module name without walking the tree again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,8 +83,8 @@ pub struct LibraryTestFiles {
 /// What:
 ///  Read the repair library's test files from the crate and its lifted package.
 /// Why:
-///  Names and count are read from the layout alone, while program uses wait on
-///  the unported library use counter.
+///  Names and count are read from the layout alone,
+///  while program uses wait on the unported library use counter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

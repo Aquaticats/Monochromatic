@@ -16,9 +16,50 @@
 //! // test-native-container.ts top-level constants passed to the build path
 //! ```
 
+/// Import the ordered environment map.
+///
+/// What:
+///     `BTreeMap` is a map whose keys stay sorted;
+///     its sibling `HashMap` makes no order promise.
+/// Why:
+///     the input record carries the tag environment and the child environment as one borrowed map each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment: Record<string, string>;
+/// ```
 use std::collections::BTreeMap;
+/// Import the borrowed path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path,
+///     here the repository,
+///     package,
+///     working and context folders;
+///     its sibling `PathBuf` owns a path.
+/// Why:
+///     the input record borrows those four folders from the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repositoryRoot: string;
+/// ```
 use std::path::Path;
 
+/// Import the container limit record.
+///
+/// What:
+///     `ContainerLimits` is the parsed CPU,
+///     memory,
+///     process and disk bounds one container runs under;
+///     its sibling `ContainerLimitFlag` names one bound when a flag is read.
+/// Why:
+///     the input record names one `ContainerLimits` for the suite's jobs and one for the build flags.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ContainerLimits } from './container-limits.ts';
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
 
 /// Disposable build context prefix the gate uses for one test image build.

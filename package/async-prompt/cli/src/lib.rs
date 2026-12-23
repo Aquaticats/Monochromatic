@@ -57,10 +57,13 @@ pub mod reading_what_is_known_at_once;
 /// Reads the Google Cloud account and compute region that `gcloud` would resolve.
 pub mod reading_the_google_cloud_account_and_region;
 
-/// Reads the C compiler, Gradle, Terraform and package versions Starship shows.
+/// Reads the C compiler,
+/// Gradle,
+/// Terraform and package versions Starship shows.
 pub mod reading_the_versions_of_c_gradle_terraform_and_package;
 
-/// Reads the values Starship shows for the Rust, Python and Java tool versions.
+/// Reads the values Starship shows for the Rust,
+/// Python and Java tool versions.
 pub mod reading_the_tool_versions_of_rust_python_and_java;
 
 /// Lays out each configured line's segments into rows that fit the window.
@@ -77,7 +80,8 @@ pub mod running_a_tool_version_entry;
 /// Runs the one Git status child and parses its porcelain v2 answer.
 pub mod reading_git_status;
 
-/// Draws one prompt's rows from known values, results and kept last values for `render`.
+/// Draws one prompt's rows from known values,
+/// results and kept last values for `render`.
 pub mod rendering_the_prompt;
 
 /// Runs one prompt's worker process and starts it as a new process group's leader.

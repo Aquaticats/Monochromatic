@@ -1,8 +1,7 @@
 //! What:
 //!  The unbound layer record that refuses every wrapper operation.
 //! Why:
-//!  The standalone wrapper binary has no production run layers until the integration
-//!  session binds them,
+//!  The standalone wrapper binary has no production run layers until the integration session binds them,
 //!  and no fallback may accept an operation without running its layer.
 //!
 //! In TS you'd write (pseudocode):
@@ -12,6 +11,19 @@
 
 /// Import future and pin types for boxed check futures.
 use std::future::Future;
+/// Import the pinned reference type of a boxed future.
+///
+/// What:
+///  `Pin` guarantees a value stays at one address while a reference to it exists;
+///  its sibling `Box` may move its contents freely.
+/// Why:
+///  `UnboundLayers` answers `Pin<Box<dyn Future<...>>>` from its two check layer methods,
+///  which refuse before a future is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // no move semantics; addresses are stable
+/// ```
 use std::pin::Pin;
 
 /// Import the shared tooling error type for selection refusals.
@@ -57,8 +69,7 @@ pub const UNBOUND_LAYER_MESSAGE: &str = "no run layers are bound to check_wrappe
 /// The layer record whose every operation refuses.
 ///
 /// What:
-///  `UnboundLayers` implements every layer trait by returning
-///  `UNBOUND_LAYER_MESSAGE`;
+///  `UnboundLayers` implements every layer trait by returning `UNBOUND_LAYER_MESSAGE`;
 ///  its sibling a silent success would accept without running.
 /// Why:
 ///  the executable must fail closed until the actual layers are bound.

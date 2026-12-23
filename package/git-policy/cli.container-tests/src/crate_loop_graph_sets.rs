@@ -4,8 +4,7 @@
 //! Why:
 //!  A set of two or more nodes where every node reaches every other is a loop.
 //!  The source walk runs over thousands of files,
-//!  so the walk keeps a frame stack instead of recursing and a deep chain cannot
-//!  end the reading.
+//!  so the walk keeps a frame stack instead of recursing and a deep chain cannot end the reading.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,9 +22,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Edge {
-    // The node that writes the edge.
+    /// The node that writes the edge:
+    /// the file or folder that holds the use.
     pub from: String,
-    // The node the edge names.
+    /// The node the edge names:
+    /// the file or folder that is used.
     pub to: String,
 }
 
@@ -38,14 +39,27 @@ pub struct Edge {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Graph {
-    // Every node in code-unit order.
+    /// Every node of the graph,
+    /// in code-unit order.
     pub nodes: Vec<String>,
-    // Each node's outgoing neighbours in first-seen order.
+    /// Each node's outgoing neighbours in first-seen order;
+    /// a node that writes no edge still holds an empty list.
     pub edges: BTreeMap<String, Vec<String>>,
-    // The insertion order of node keys, for faithful records.
+    /// The node keys in the order the edge list first named them,
+    /// so the JSON record keeps that order.
     pub edge_order: Vec<String>,
 }
 
+/// What:
+///  `impl Graph` answers a node's outgoing neighbours from the graph's edge map.
+/// Why:
+///  the Tarjan walk and the mutual-pair scan both read edges through this one lookup,
+///  which answers an empty list for a node that writes none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// graph.edges.get(node) ?? [];
+/// ```
 impl Graph {
     /// The outgoing neighbours of one node.
     ///
@@ -95,17 +109,42 @@ pub fn graph_of(edges: &[Edge]) -> Graph {
     };
 }
 
-// One node's place in the iterative Tarjan walk.
+/// What:
+///  `Frame` is one node's place in the iterative Tarjan walk:
+///  the node,
+///  its outgoing neighbours sorted,
+///  and the index of the next edge to read.
+/// Why:
+///  keeping frames on a vector keeps the walk iterative,
+///  so a deep chain of edges cannot overflow the call stack.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Frame = { node: string; edges: string[]; at: number };
+/// ```
 struct Frame {
-    // The node whose edges are being read.
+    /// The node whose outgoing edges this frame is reading.
     node: String,
-    // Its outgoing neighbours, sorted so the walk order is fixed.
+    /// The node's outgoing neighbours,
+    /// sorted so the walk order is fixed.
     edges: Vec<String>,
-    // The index of the next edge to read.
+    /// The index of the next edge to read;
+    /// equal to the edge count when every edge was read.
     at: usize,
 }
 
-// Begin one node's Tarjan frame.
+/// What:
+///  give one node its Tarjan index and low-link value,
+///  push it on the walk's node stack and mark it on that stack,
+///  and push its frame with its sorted outgoing edges.
+/// Why:
+///  every node the walk enters needs the same bookkeeping,
+///  whether it is a root or reached from another node's edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// index.set(node, seen); low.set(node, seen++); stack.push(node); onStack.add(node); frames.push({ node, edges: graph.edgesOf(node).sort(), at: 0 });
+/// ```
 fn begin_node(
     node: &str,
     graph: &Graph,

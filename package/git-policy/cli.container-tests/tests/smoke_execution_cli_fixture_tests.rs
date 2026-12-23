@@ -5,8 +5,7 @@
 //!  missing binaries,
 //!  route answers and refusals,
 //!  the version check,
-//!  archive way in and leftover scratch folders are compared with the
-//!  TypeScript capture.
+//!  archive way in and leftover scratch folders are compared with the TypeScript capture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,8 +35,7 @@ mod normalize_root;
 ///  The sibling `tar` shell text would duplicate the builder's staging rules;
 ///  `create_release_archive` stages real gzip tar archives.
 /// Why:
-///  The good archive and missing-executable cases use real release archive
-///  layouts.
+///  The good archive and missing-executable cases use real release archive layouts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,13 +132,10 @@ use std::process::Command;
 use serde_json::Value;
 
 /// What:
-///  `archive_name_of` reads the archive file name from a case's `--archive`
-///  argument.
-///  `&[String]` borrows the mapped arguments because only the matching path is
-///  read.
+///  `archive_name_of` reads the archive file name from a case's `--archive` argument.
+///  `&[String]` borrows the mapped arguments because only the matching path is read.
 /// Why:
-///  The test stages an archive under the same file name the captured argv
-///  names.
+///  The test stages an archive under the same file name the captured argv names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,10 +158,8 @@ fn archive_name_of(argv: &[String]) -> String {
 }
 
 /// What:
-///  `wrapper_response` builds the wrapper-mode helper response from the
-///  fixture's answers object.
-///  `&Value` borrows the answers object because the map is cloned into the
-///  response value.
+///  `wrapper_response` builds the wrapper-mode helper response from the fixture's answers object.
+///  `&Value` borrows the answers object because the map is cloned into the response value.
 /// Why:
 ///  Every CLI case supplies its own answer lines.
 ///
@@ -184,14 +177,12 @@ fn wrapper_response(answers: &Value) -> RecordedResponse {
 }
 
 /// What:
-///  `setup_archive_case` materializes the captured archive setup under the
-///  case folder.
+///  `setup_archive_case` materializes the captured archive setup under the case folder.
 ///  `&str` borrows the setup name and `&Path` the case folder;
 ///  `&str` borrows the archive name.
 /// Why:
 ///  Good archive,
-///  archive without executable and raw non-archive cases start from different
-///  files.
+///  archive without executable and raw non-archive cases start from different files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,8 +242,7 @@ fn setup_archive_case(
 }
 
 /// What:
-///  `runner_temp_entries` lists the runner temp folder's direct entry names
-///  sorted.
+///  `runner_temp_entries` lists the runner temp folder's direct entry names sorted.
 ///  `&Path` borrows the folder because only its entries are read.
 /// Why:
 ///  The capture records that no link or extraction folder remains.

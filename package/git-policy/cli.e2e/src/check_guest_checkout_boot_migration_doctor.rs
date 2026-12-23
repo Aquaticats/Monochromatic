@@ -4,6 +4,24 @@
 //!  The reading runs the installed program inside the migrated checkout and
 //!  judges the route's section through its claim commands.
 
+/// Import the fixture names the doctor reading's fault commands spell.
+/// What:
+///     `CHECKOUT_DATASET` and `MIGRATION_CHECKOUT_DATASET` are the old and migrated checkout datasets the configuration
+///     fault swaps;
+///     `CHECKOUT_PATH` and `MIGRATION_CHECKOUT` are their mountpoints;
+///     `CHECKOUT_RECORD` and `CONFIGURATION_PATH` are the record and handler configuration the faults change or remove;
+///     `CRATE_PACKAGE`,
+///     `RELEASE_BINARY` and `INSTALLED_PROGRAM` are the package folder the fault rebuilds in,
+///     the built binary and its root-owned installed copy.
+/// Why:
+///     Each planted fault edits one of those files or rebuilds the route-section source,
+///     and its put-back restores the same path,
+///     so the fault commands name the fixtures through these constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkoutDataset, checkoutPath, checkoutRecord, configurationPath, cratePackage, installedProgram, migrationCheckout, migrationCheckoutDataset, releaseBinary } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_DATASET,
     CHECKOUT_PATH,
@@ -22,13 +40,67 @@ pub use crate::check_guest_checkout_boot_migration_doctor_claims::{
     THE_WRAPPER_FOLDER,
     THE_WRAPPER_PATH,
 };
+/// Import the two builders of the doctor reading's commands and expected markers.
+/// What:
+///     `reading_commands(fault)` answers the shell lines that link the wrapper,
+///     plant and later put back the optional fault,
+///     run the doctor and apply the claims;
+///     `reading_markers()` answers the marker lines one green reading prints.
+/// Why:
+///     `doctor_report_step` builds one migration step from them,
+///     and the same module captured the claim text these builders return.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readingCommands, readingMarkers } from './migration-doctor-report.ts';
+/// ```
 use crate::check_guest_checkout_boot_migration_doctor_claims::{
     reading_commands,
     reading_markers,
 };
+/// Import the record of one named migration step.
+/// What:
+///     `MigrationStep` holds a step's name,
+///     section heading,
+///     command lines,
+///     optional markers,
+///     optional log name and optional timeout.
+/// Why:
+///     `doctor_report_step` returns the doctor reading packaged as one such step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface MigrationStep { name: string; section: string; commands: string[]; markers?: string[]; log?: string; timeoutMilliseconds?: number }
+/// ```
 use crate::check_guest_checkout_boot_migration_step::MigrationStep;
+/// Import the typed refusal the guest helpers return.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     `the_fault_named` and `doctor_report_step` answer `Result<_, GuestScriptRefusal>`,
+///     so a fault word that names no planted fault refuses in the plain-error class the captured TypeScript threw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error("'no-such-fault' names no fault this reading can plant; it plants ...");
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
+/// What:
+///     `fn release_rebuild() -> Vec<String>` answers the guest shell lines that rebuild only the release binary in
+///     `CRATE_PACKAGE`
+///     and install it over `INSTALLED_PROGRAM`.
+/// Why:
+///     The third planted fault edits the route-section source file,
+///     so the doctor must run a rebuilt binary for the edit to show;
+///     the other two faults change only configuration and records and do not need a rebuild.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function releaseRebuild(): string[] { /* cd cratePackage; cargo build --release --bins; install over installedProgram */ }
+/// ```
 fn release_rebuild() -> Vec<String> {
     return vec![
         format!("cd {CRATE_PACKAGE}"),

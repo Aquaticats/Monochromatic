@@ -5,8 +5,7 @@
 //!  The binary and the fixture tests share one command core,
 //!  including the option refusals,
 //!  path resolution and the count line.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,7 +68,7 @@ pub struct SplitRemainingCommandOutcome {
     pub stderr: String,
 }
 
-// Turn one refusal into the captured refusal outcome.
+/// Turn one refusal into the captured refusal outcome.
 fn refusal_outcome(refusal: &NativeGateError) -> SplitRemainingCommandOutcome {
     return SplitRemainingCommandOutcome {
         status: 1,

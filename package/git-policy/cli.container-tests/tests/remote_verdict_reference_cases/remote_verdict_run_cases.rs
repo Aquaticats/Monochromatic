@@ -253,7 +253,8 @@ fn replay_prepare_gate(input: &Value, expected: &Value) {
     assert!(step_files.contains(&String::from("rented-gate-prepare.log.launch.sh")));
 }
 
-/// Replay one run case, answering whether it was handled.
+/// Replay one run case,
+/// answering whether it was handled.
 pub fn replay(
     group: &str,
     operation: &str,

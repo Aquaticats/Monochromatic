@@ -10,9 +10,7 @@ its `lineOf` line printer and its command-line refusals before the Rust port.
 
 ## Boundary and revision
 
-The capture ran at repository commit
-`73aaa824c7045586738cd5319d9ea6e426156007`
-with Node `v26.15.1`.
+The capture ran at repository commit `73aaa824c7045586738cd5319d9ea6e426156007` with Node `v26.15.1`.
 
 The assigned TypeScript files under `package/git-policy/cli/bin/` are:
 
@@ -66,8 +64,7 @@ and a relative `--repository` path.
 
 ## TypeScript test coverage
 
-The capture covers the tested `it` cases of
-`the-crate-split-rounds-left-read-from-the-tree.unit.test.ts`:
+The capture covers the tested `it` cases of `the-crate-split-rounds-left-read-from-the-tree.unit.test.ts`:
 
 - the untouched fixture,
   the empty ledger,
@@ -75,20 +72,15 @@ The capture covers the tested `it` cases of
   the round seven sidecar and group-file counts,
   and the command exit zero case share `cases/unplanted`;
 - the index-item file-rule control is `cases/round-3-index-item-file-rule`;
-- both stand-in linter controls are
-  `cases/round-2-linter-answers-processing-failure` and
+- both stand-in linter controls are `cases/round-2-linter-answers-processing-failure` and
   `cases/round-2-linter-silent`;
 - the two-ledger round twelve control is `cases/round-12-two-ledgers`;
-- every planted fault and every closed gap is its own `cases/planted-*` or
-  `cases/closed-gap-*` case;
+- every planted fault and every closed gap is its own `cases/planted-*` or `cases/closed-gap-*` case;
 - the lifted-library byte-test site is `cases/round-8-library-site`;
-- the two round four spellings are
-  `cases/round-4-trait-renamed` and
-  `cases/round-4-parameter-renamed`;
+- the two round four spellings are `cases/round-4-trait-renamed` and `cases/round-4-parameter-renamed`;
 - the planned command refusals and fixture paths are in `cli-cases.json`.
 
-The two TypeScript controls that read this checkout rather than a fixture
-are not frozen as trees here:
+The two TypeScript controls that read this checkout rather than a fixture are not frozen as trees here:
 the absence of the four dead `uses/` links and allow-list lines,
 and round nine's count difference with those four lines written back.
 Their live probe results belong in the port report,
@@ -112,8 +104,7 @@ This corpus adds the integrated command behavior that those groups did not freez
   `)` or line end,
   is recorded as `<json-error>`.
 - Stored sample files carry the `.fixture` suffix
-  so ignored component names and source extensions keep the corpus tracked
-  in a fresh checkout.
+  so ignored component names and source extensions keep the corpus tracked in a fresh checkout.
 - The TypeScript capture generator stays in the run scratch and is not committed.
 - Stand-in linter shell scripts are not stored in the corpus;
   their captured status and streams are in `case.json`,

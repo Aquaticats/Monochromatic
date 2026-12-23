@@ -100,14 +100,12 @@ impl BtrfsHostCommandNotRunFilter {
     /// Add one chunk's bytes and answer the complete marker lines.
     ///
     /// What:
-    ///  `chunk` is borrowed because the bytes are also written to the caller's
-    ///  target unchanged;
+    ///  `chunk` is borrowed because the bytes are also written to the caller's target unchanged;
     ///  the sibling taking `Vec<u8>` would consume what the tee still needs.
     ///  Decoding uses lossy UTF-8 per chunk as Node's `String(chunk)` does,
     ///  and every newline completes one line.
     /// Why:
-    ///  the TypeScript scans complete lines as each chunk arrives and leaves the
-    ///  tail pending for the next chunk.
+    ///  the TypeScript scans complete lines as each chunk arrives and leaves the tail pending for the next chunk.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

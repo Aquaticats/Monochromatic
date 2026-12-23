@@ -1,6 +1,5 @@
 //! What:
-//!  Rust tests for the pure assertions of the current
-//!  `native-install.unit.test.ts` cases.
+//!  Rust tests for the pure assertions of the current `native-install.unit.test.ts` cases.
 //! Why:
 //!  The command corpus covers the command runs,
 //!  and these tests hold the pure release,
@@ -81,8 +80,7 @@ use std::cmp::Ordering;
 use std::path::Path;
 
 /// What:
-///  `version_lines_and_root_mode_floor_match_current_tests` checks the version
-///  lines and the root-mode release floor.
+///  `version_lines_and_root_mode_floor_match_current_tests` checks the version lines and the root-mode release floor.
 /// Why:
 ///  The current install test names the release lines and every floor answer.
 ///
@@ -141,8 +139,7 @@ fn version_lines_and_root_mode_floor_match_current_tests() {
 ///  `release_order_and_invalid_versions_match_current_tests` checks release
 ///  ordering and the refusal of malformed versions.
 /// Why:
-///  A rollback orders prereleases by identifiers and refuses text with no
-///  release shape.
+///  A rollback orders prereleases by identifiers and refuses text with no release shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,11 +190,9 @@ fn release_order_and_invalid_versions_match_current_tests() {
 }
 
 /// What:
-///  `journal_example_moment` reads the captured example moment from the
-///  existing installation step fixture.
+///  `journal_example_moment` reads the captured example moment from the existing installation step fixture.
 /// Why:
-///  The current test checks the exact captured journal date without a hand
-///  written timestamp constant.
+///  The current test checks the exact captured journal date without a hand written timestamp constant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,8 +230,7 @@ fn journal_example_moment() -> i64 {
 }
 
 /// What:
-///  `summary_timing_journal_and_lock_helpers_match_current_tests` checks the
-///  pure summary,
+///  `summary_timing_journal_and_lock_helpers_match_current_tests` checks the pure summary,
 ///  timing,
 ///  journal,
 ///  global-lock and step-plan assertions of the current test.

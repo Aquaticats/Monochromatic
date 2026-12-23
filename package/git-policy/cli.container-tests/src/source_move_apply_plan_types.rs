@@ -95,7 +95,8 @@ pub struct ApplyListText {
 pub struct ApplyMadeLink {
     /// The link's path under the crate root.
     pub path: String,
-    /// The folder it points at, as its path under `src/`.
+    /// The folder it points at,
+    /// as its path under `src/`.
     pub to: String,
 }
 
@@ -154,9 +155,11 @@ pub struct ApplyPlan {
     pub level_take: bool,
     /// Each target folder's path under `src/`.
     pub folder_paths: BTreeMap<String, String>,
-    /// Every path renamed, both ends.
+    /// Every path renamed,
+    /// both ends.
     pub moved: Vec<ApplyMovedPath>,
-    /// Every rewritten file, with its changed lines.
+    /// Every rewritten file,
+    /// with its changed lines.
     #[serde(default)]
     pub rewritten: Vec<ApplyRewrittenFile>,
     /// Every planned text write in plan order.
@@ -255,8 +258,7 @@ pub struct DisagreementRequest<'a> {
 ///  `TextDisagreements` reports refusal sentences for a file that writes one path two ways.
 ///  Its sibling a boolean would lose the sentence the refusal prints.
 /// Why:
-///  The shared helper belongs to
-///  `native-source-folder-move-a-file-that-writes-a-folder-twice.ts`.
+///  The shared helper belongs to `native-source-folder-move-a-file-that-writes-a-folder-twice.ts`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

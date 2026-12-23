@@ -28,8 +28,7 @@ mod check_guest_removal_force_support;
 ///     selections,
 ///     filtersets and markers.
 /// Why:
-///     The arm table decides which guest tests run and which markers are
-///     required.
+///     The arm table decides which guest tests run and which markers are required.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +50,7 @@ use crate::check_guest_removal_force_support::check_guest_removal_force_script_c
 
 /// Import the captured driver case replay.
 /// What:
-///     `run_driver_cases` compares every driver outcome through the Rust CLI
-///     dispatch with the inert runner.
+///     `run_driver_cases` compares every driver outcome through the Rust CLI dispatch with the inert runner.
 /// Why:
 ///     The driver's argument arrays,
 ///     logs,

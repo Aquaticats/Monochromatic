@@ -21,6 +21,8 @@ use crate::gate_measurements_memory::GATE_MEMORY_POLL_MILLISECONDS;
 use crate::gate_measurements_processes::GATE_PROCESS_POLL_MILLISECONDS;
 /// Import the recording type and recorder.
 use crate::gate_measurements_peaks_recording::record_gate_container_peaks;
+/// Import the recorded peak samples that the command fills,
+/// counts and writes to its output file.
 use crate::gate_measurements_peaks_types::GatePeakRecording;
 /// Import the container role type for printed role lists.
 use crate::gate_measurements_types::GateContainerRole;

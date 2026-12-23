@@ -4,13 +4,11 @@
 //!  One executable that acts as `mvm`,
 //!  `podman`,
 //!  `tar`,
-//!  `node` or `cp` from
-//!  its argv[0] name,
+//!  `node` or `cp` from its argv[0] name,
 //!  records the invocation and replays a case config.
 //! Why:
 //!  The captured TypeScript cases used inert Node stand-ins;
-//!  this native helper replays the same answers without Node or shell programs and starts
-//!  no guest,
+//!  this native helper replays the same answers without Node or shell programs and starts no guest,
 //!  container,
 //!  service manager or network action.
 //!
@@ -20,14 +18,125 @@
 //! const answer = config[program];
 //! ```
 
+/// Import the serde derive that writes each recorded call as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the stand-in does not need for its call records.
+/// Why:
+///     each recorded call is written to the call log as one JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call);
+/// ```
 use serde::Serialize;
+/// Import the parsed JSON value the control and state files are read into.
+///
+/// What:
+///     `Value` is a parsed JSON value of any shape;
+///     its sibling a typed struct would refuse the control files other modules write.
+/// Why:
+///     the stand-in reads its scenario and state files without one fixed shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(controlFile, 'utf8'));
+/// ```
 use serde_json::Value;
+/// Import the filesystem module the stand-in reads and writes its state with.
+///
+/// What:
+///     `std::fs` is Rust's filesystem module;
+///     its sibling `std::io` holds streams rather than files.
+/// Why:
+///     the stand-in reads its control files and writes markers and state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// Import the open options that append to the call log.
+///
+/// What:
+///     `OpenOptions` builds a file handle with chosen create and append flags;
+///     its sibling `fs::write` would overwrite the log on every call.
+/// Why:
+///     the stand-in appends one line per call to its call log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync } from 'node:fs';
+/// ```
 use std::fs::OpenOptions;
+/// Import the `Write` trait that gives a file handle its writing methods.
+///
+/// What:
+///     `Write` is the trait with a byte sink's writing methods;
+///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
+/// Why:
+///     each recorded call is written to the log as one whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(callsPath, `${line}\n`);
+/// ```
 use std::io::Write;
+/// Import the borrowed filesystem path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     its sibling a `&str` would keep the platform separator in the path text.
+/// Why:
+///     the stand-in builds its state paths from the folder its environment names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readonly paths
+/// ```
 use std::path::Path;
+/// Import the owned filesystem path type.
+///
+/// What:
+///     `PathBuf` is an owned,
+///     growable filesystem path and `Path` its borrowed sibling;
+///     its sibling a `String` would lose the platform's own path handling.
+/// Why:
+///     the stand-in returns the joined paths of its log and state files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::PathBuf;
+/// Import the function that ends the process with a status code.
+///
+/// What:
+///     `exit` ends the whole process at once with the code it is given;
+///     its sibling returning an `ExitCode` would only end the main function.
+/// Why:
+///     the stand-in answers a finished call as a program that exits with its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(code);
+/// ```
 use std::process::exit;
+/// Import the span of time the stand-in sleeps for a scripted delay.
+///
+/// What:
+///     `Duration` is a span of time,
+///     used with `std::thread::sleep`;
+///     its sibling `Instant` is a point on the monotonic clock.
+/// Why:
+///     a scripted answer may make the stand-in wait before it writes its output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
+/// ```
 use std::time::Duration;
 
 /// One recorded program invocation.

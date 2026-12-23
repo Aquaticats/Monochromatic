@@ -33,8 +33,7 @@ The corpus covers these exports:
 - `placementTreeOf`;
 - `filesOfEachFolderOf`.
 
-The Rust port adds public exports for the same three operations and reuses the
-existing `PlacementTree`,
+The Rust port adds public exports for the same three operations and reuses the existing `PlacementTree`,
 `PlacementDataWithTheFacts`,
 `WhereEachTargetFolderStands`,
 `TheMoversReading`,
@@ -62,8 +61,7 @@ The merged tree already covers these parts:
   placement index,
   row lookup,
   reporting and placement fault checks,
-  and preserves the placement rule cases of the one-level-up and moved-file
-  TypeScript unit suites.
+  and preserves the placement rule cases of the one-level-up and moved-file TypeScript unit suites.
 
 This corpus does not copy those fixtures or their covered cases.
 It covers the three producer functions and their rejected inputs.
@@ -83,8 +81,7 @@ The Rust implementation lives in these files under `src/`:
 - `split_placement_tree_placement_data.rs`:
   `placement_data_of`;
 - `split_placement_tree.rs`:
-  the facade re-exporting these exports and the shared
-  `PlacementTree`,
+  the facade re-exporting these exports and the shared `PlacementTree`,
   `PlacementDataWithTheFacts` and `TheMoversReading` records.
 
 The Rust tests live in these files under `tests/`:
@@ -153,8 +150,7 @@ The direct TypeScript cases preserve these case names:
   unreadable files or links.
 - `trees/<case>/files/`:
   overlay files written over the chosen base before the operation runs.
-  Rust and Cargo sample inputs keep the `.fixture` suffix and are stripped in
-  the disposable copy.
+  Rust and Cargo sample inputs keep the `.fixture` suffix and are stripped in the disposable copy.
 
 The tree cases cover all data file shape branches,
 missing data and directories read as files,
@@ -193,28 +189,23 @@ and a decided path that is a file.
 - The capture generator is not committed (`SCR`,
   `NMJ`).
   The committed corpus and `index.json` are the durable oracle.
-- Map insertion order is not recorded because the shared Rust placement data
-  types use `BTreeMap`.
+- Map insertion order is not recorded because the shared Rust placement data types use `BTreeMap`.
   Arrays keep the TypeScript order.
 - Parser wording differs between V8 and the Rust JSON parser.
   Only that detail is replaced by `<json-parse-error>`.
 - Operating system error wording differs between Node and Rust.
   Only that detail is replaced by `<os-error>`.
 - The existing mover `read_every_decided_row` treats only `NotFound` as a
-  missing decided folder while TypeScript also treats `NotADirectory` as
-  missing.
+  missing decided folder while TypeScript also treats `NotADirectory` as missing.
   The Rust binding supplies the same empty decided reading the TypeScript mover
   sees for a decided path that is not a folder.
 - The existing mover `read_placement_data` requires `placements` and
-  `folder_placement` to be JSON objects while TypeScript admits arrays as
-  objects.
-  The three producer exports read such maps with `placement_rows_in` and
-  `folder_targets_in`,
+  `folder_placement` to be JSON objects while TypeScript admits arrays as objects.
+  The three producer exports read such maps with `placement_rows_in` and `folder_targets_in`,
   while the shared mover reading reports its own refusal as `moverProblem`.
   A shared helper change is missing for array maps in the mover reading.
 - Cases of the repair,
-  version-bump and parallel library suites reach `placementDataOf` only as
-  setup,
+  version-bump and parallel library suites reach `placementDataOf` only as setup,
   and their assertions belong to the pending library use modules.
 - The two-readers suite reads the host checkout and is not fixture portable;
   the direct Rust case over `full-facts` covers its data producer reach.

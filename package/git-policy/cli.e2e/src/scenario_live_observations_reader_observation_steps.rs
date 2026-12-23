@@ -41,6 +41,19 @@ use crate::scenario_live_observations_fixture::{
     assert_error_matches,
     normalize_auxiliary,
 };
+/// What:
+///  `LiveReaderFixture` is one captured live-reader case:
+///  the worktree choice,
+///  the inputs and the expected result.
+///  Its sibling `normalize_auxiliary` above normalizes one finished auxiliary command
+///  before comparison.
+/// Why:
+///  the observation check below reads its captured case from this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const testCase: LiveReaderFixture = ...;
+/// ```
 use crate::scenario_live_observations_fixture_cases::LiveReaderFixture;
 
 /// Import the materialized repository handle.
@@ -66,7 +79,33 @@ use crate::concurrent_git_read_test_repository::TestRepository;
 /// await observeRun({ repository, ledger, checks, expectations: [] });
 /// ```
 use crate::concurrent_observations_observation_fixture::observe_run;
+/// What:
+///  `HookChecks` is the three observation flags observation checks against the run:
+///  editor trailer,
+///  after-commit records and signature.
+///  Its sibling `observe_run` above is the function that takes them.
+/// Why:
+///  the observation check below builds these three flags from its captured case and
+///  hands them to the observation function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hooks = { editorTrailer: false, afterCommitRecords: false, signature: false };
+/// ```
 use crate::concurrent_observations_attempt_fixture_the_attempt_parts::HookChecks;
+/// What:
+///  `ObservationRepositoryReads` is the trait of the real Git reads observation needs,
+///  and `ScenarioRepository` is its view of the repository being read,
+///  aliased `ObservationScenarioRepository` because the live model also names a repository type.
+///  Its sibling `observe_run` above is the function generic over that trait.
+/// Why:
+///  the observation check below implements the read trait over the live reader and
+///  builds that repository view from the materialized one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ObservationRepositoryReads, ScenarioRepository } from './concurrent-observations-repository-reads.ts';
+/// ```
 use crate::concurrent_observations_repository_reads::{
     ObservationRepositoryReads,
     ScenarioRepository as ObservationScenarioRepository,
@@ -86,6 +125,18 @@ use crate::concurrent_observations_repository_reads::{
 /// ledger.recordStaged({ path: 'staged.txt', staged: true });
 /// ```
 use crate::concurrent_report_ledger::create_ledger;
+/// What:
+///  `CapturedBytes` is a captured byte column and `CapturedPath` a captured path column of one fixture input,
+///  and `AuxiliaryRecord` is the ledger's record of one finished auxiliary command.
+///  Its sibling `create_ledger` above builds the mutable ledger they are recorded into.
+/// Why:
+///  the observation cases below seed a run ledger with these captured columns and
+///  compare the finished auxiliary records with the captured expectation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ledger.recordWorktree({ path: 'a.txt', bytes: Buffer.from('second\n') });
+/// ```
 use crate::concurrent_report_ledger_model::{
     AuxiliaryRecord,
     CapturedBytes,

@@ -31,23 +31,102 @@ use crate::source_placement::{
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import the old top doc helper and index placement reader.
 use crate::source_placement_old_index_parse::the_top_doc_without_the_list;
+/// Import the reader that answers where one file goes.
+///
+/// What:
+///     `OneFilePlacementInput` is the record of one file's walk inputs,
+///     and `placement_row_of_one_file` answers its row,
+///     split,
+///     refusal or own rules;
+///     its sibling repeating those rules here would drift from the single reading.
+/// Why:
+///     every non-index file of the folder takes the one placement the rules answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { placementRowOfOneFile, type OneFilePlacementInput } from './native-source-placement-one-files-placement.ts';
+/// ```
 use crate::source_placement_one_files_placement::{
     OneFilePlacementInput,
     placement_row_of_one_file,
 };
+/// Import the folder reading and the directory-name helper.
+///
+/// `dirname_of` names the folder a path stands in,
+/// and `the_folder_the_file_stands_in` reads the folder a file immediately belongs to
+/// together with the target folders the data gives it.
 use crate::source_placement_reading_where_a_file_stands::{
     dirname_of,
     the_folder_the_file_stands_in,
 };
+/// Import the index placement reader and its answer shape.
+///
+/// `place_index_file` answers where one folder's own index goes,
+/// and `IndexFilePlacement` is that answer as a placement,
+/// a split,
+/// a retired index or refusals.
 use crate::source_placement_splitting_a_folders_index::{
     IndexFilePlacement,
     place_index_file,
 };
+/// Import the test of whether a file is its folder's index.
+///
+/// What:
+///     `is_index` answers whether a module name is exactly `mod`,
+///     the Rust name for a folder's index file;
+///     its sibling a path ending check would also match a child folder's `mod`.
+/// Why:
+///     the two passes of the walk place non-index files first so each index reads their placements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isIndex } from './native-source-placement-the-names-of-a-file.ts';
+/// ```
 use crate::source_placement_the_names_of_a_file::is_index;
+/// Import the helper that turns a row into a file's placement.
+///
+/// What:
+///     `target_of` builds the placed file's path,
+///     module path and shelf from its row and group record,
+///     or the refusal sentence;
+///     its sibling a bare path join would skip the shelf and module path.
+/// Why:
+///     a row answer must become the path and module path the file is written to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { targetOf } from './native-source-placement-the-path-a-placed-file-takes.ts';
+/// ```
 use crate::source_placement_the_path_a_placed_file_takes::target_of;
+/// Import the placer for a file that takes its own module's rules.
+///
+/// What:
+///     `place_by_its_own_module` builds the placement a file's own module rules name,
+///     or the sentence refusing it;
+///     its sibling `placement_row_of_one_file` answers only the row and leaves this step out.
+/// Why:
+///     a file no row places falls back on the rules of the module it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { placeByItsOwnModule } from './native-source-placement-the-row-of-a-files-own-module.ts';
+/// ```
 use crate::source_placement_the_row_of_a_files_own_module::place_by_its_own_module;
 /// Import sorted maps and sets for placements and targets.
 use std::collections::BTreeMap;
+/// Import the sorted set that lists each target folder once.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     the answer lists each target folder once,
+///     in a fixed order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const targets = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// The inputs of placing every file of one source folder.

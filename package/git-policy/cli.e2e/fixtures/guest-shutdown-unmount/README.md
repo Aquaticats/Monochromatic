@@ -3,16 +3,14 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-They record the TypeScript behavior of
-`package/git-policy/cli/e2e/shutdown-unmount-guest.ts` and
+They record the TypeScript behavior of `package/git-policy/cli/e2e/shutdown-unmount-guest.ts` and
 `package/git-policy/cli/e2e/shutdown-unmount-guest-scripts.ts`
 before the Rust port.
 The owner has not accepted the Rust port or these fixtures.
 
 ## Boundary
 
-These fixtures are the durable oracle for the Rust module and
-`check_guest_shutdown_unmount` binary.
+These fixtures are the durable oracle for the Rust module and `check_guest_shutdown_unmount` binary.
 They capture the parent driver's options,
 backend resolution,
 command arguments,
@@ -56,8 +54,7 @@ The capture ran with Node `v26.15.1`.
 
 ## Determinism and normalization
 
-Every case ran twice in separate Node processes and the two whole documents
-were byte-identical.
+Every case ran twice in separate Node processes and the two whole documents were byte-identical.
 Temporary case folders are written as `<case>` and the disposable repository root as `<repo>`.
 Stack frames and logger timestamps are excluded from error records.
 The `node` stand-in records only the named home and XDG variables,
@@ -85,27 +82,21 @@ and the machine stores under the started home and a named `CHECK_HOME`.
 
 The cases cover:
 
-- the `shutdown-unmount-guest.ts` half of
-  `guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`:
+- the `shutdown-unmount-guest.ts` half of `guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`:
   an unreadable listing,
-  a listing that names this guest and
-  a listing that names another guest;
-- the `shutdown-unmount-guest.ts` half of
-  `a-check-gives-its-children-a-home.unit.test.ts`:
+  a listing that names this guest and a listing that names another guest;
+- the `shutdown-unmount-guest.ts` half of `a-check-gives-its-children-a-home.unit.test.ts`:
   a named `CHECK_HOME` reaches the recipe child and its store,
   and a run with no named home inherits the started home and writes there;
-- the options and defaults of
-  `guest-driver-commands-name-env-local-json.unit.test.ts`
+- the options and defaults of `guest-driver-commands-name-env-local-json.unit.test.ts`
   and the usage line that stays in the old TypeScript file;
 - backend resolution from `--backend`,
   `MVM_BACKEND`,
-  a missing backend and
-  an unknown backend;
+  a missing backend and an unknown backend;
 - the five step words `create`,
   `prepare`,
   `run`,
-  `destroy` and
-  `all`,
+  `destroy` and `all`,
   an unknown step and a missing step word;
   `--name`,
   `--log-dir`,
@@ -117,8 +108,7 @@ The cases cover:
   launcher statuses,
   detached script status,
   pulled arm log markers,
-  a skipped arm line and
-  a failed pull;
+  a skipped arm line and a failed pull;
 - `all` with a failed create,
   prepare or work step,
   a failed work step whose destroy also fails,
@@ -129,8 +119,7 @@ The cases cover:
 
 `scripts_cases.json` holds the exported constants,
 `armEnvironmentLines` for two guest names,
-`buildScript()` and
-`armScript()` for two guest names,
+`buildScript()` and `armScript()` for two guest names,
 byte for byte from the actual TypeScript module.
 
 ## Limitations
@@ -140,23 +129,19 @@ byte for byte from the actual TypeScript module.
   the files written to the log folder are pinned by the driver cases.
 - The detached completion timeout path is not captured here:
   a timeout case would wait out the driver's complete timing bound.
-  The shared completion state machine owns that branch and is captured by
-  the container-tests corpus.
+  The shared completion state machine owns that branch and is captured by the container-tests corpus.
 - The `environment` record of the `node` stand-in lists only the named home,
   XDG,
   temporary and `DBUS_SESSION_BUS_ADDRESS` variables,
   so unrelated inherited variables are deliberately absent from the fixture.
-- Logger timestamps and stack traces are excluded because they vary with the
-  capture process;
+- Logger timestamps and stack traces are excluded because they vary with the capture process;
   the error name and message are kept whole.
 
 ## Reproduction commands
 
 The capture ran the unmodified TypeScript entry point from a disposable copy
-of `package/git-policy/cli/e2e` and `bin` beside a disposable package-shaped
-stand-in tree.
-The copy's external program runner was replaced by an in-process fixed-`PATH`
-stand-in dispatcher,
+of `package/git-policy/cli/e2e` and `bin` beside a disposable package-shaped stand-in tree.
+The copy's external program runner was replaced by an in-process fixed-`PATH` stand-in dispatcher,
 and the `mvm`,
 `node` and `tar` stand-ins answered from each case's input file.
 Run from the repository root:

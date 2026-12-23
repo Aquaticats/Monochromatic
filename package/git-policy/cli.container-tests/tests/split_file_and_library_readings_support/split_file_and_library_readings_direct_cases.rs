@@ -1,6 +1,5 @@
 //! What:
-//!  Direct Rust controls for the split file and library readings public
-//!  surface.
+//!  Direct Rust controls for the split file and library readings public surface.
 //! Why:
 //!  The corpus reaches the round functions and the package list helpers,
 //!  and these controls bind the facade's reused path helpers and the shared
@@ -110,8 +109,7 @@ fn split_file_and_library_readings_package_list_helpers_keep_record_order() {
 ///  The round refusal wraps a lifted crate names refusal with its class name
 ///  and sentence.
 /// Why:
-///  The standing-package reader's arm stays reachable through this group's
-///  public error type.
+///  The standing-package reader's arm stays reachable through this group's public error type.
 #[test]
 fn split_file_and_library_readings_error_wraps_lifted_crate_names_refusal() {
     // The wrapped plain refusal.

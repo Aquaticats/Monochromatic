@@ -12,8 +12,7 @@
 //! ```
 
 /// What:
-///  `THE_CALLS_THE_MOUNT_SWEEP_ASKS` lists the kernel calls the standing-mount sweep asks
-///  by a mount's number.
+///  `THE_CALLS_THE_MOUNT_SWEEP_ASKS` lists the kernel calls the standing-mount sweep asks by a mount's number.
 ///  `&[&str]` is a borrowed slice of borrowed string literals;
 ///  its sibling `Vec<String>` would allocate on every read.
 /// Why:

@@ -19,28 +19,7 @@ export * from './own-work-of-a-run.ts';
 export * from './processes-in-a-runs-folders.ts';
 export * from './the-words-of-a-wake.ts';
 
-export {
-  COUNTS_ONLY_OPTION,
-  MODEL_OPTION,
-  NAME_OPTION,
-  POOL_GATE_USAGE,
-  PROVIDER_OPTION,
-  type PoolGateOptions,
-  PoolGateOptionsError,
-  RUNS_FOLDER_OPTION,
-  SESSION_OF_OPTION,
-  WALL_OPTION,
-  parsePoolGateOptions,
-} from './parse-pool-gate-options.ts';
-export {
-  NO_WORKTREE_BRANCH,
-  type WorktreeLauncherOptions,
-  WORKTREE_LAUNCHER_USAGE,
-  WorktreeLauncherOptionsError,
-  parseWorktreeLauncherOptions,
-  worktreeFolderOf,
-  writtenWordsIn,
-} from './parse-worktree-launcher-options.ts';
+export * from './index-of-start-commands-options.ts';
 export {
   SessionFileUnreadableError,
   sessionFileInSummary,
@@ -111,6 +90,11 @@ export {
   kindOfRun,
   turnCapSizing,
 } from './turn-cap-of-finished-runs.ts';
+export {
+  type WorktreeStartRequest,
+  type WorktreeStartResult,
+  startAPiRunInAWorktree,
+} from './starting-a-pi-run-in-a-worktree.ts';
 export { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 export {
   UNIT_GRACE_SECONDS,
@@ -186,12 +170,6 @@ export {
   retryStartUntilAPoolHasRoom,
   waitingLineOf,
 } from './retry-start.ts';
-export {
-  RETRY_START_USAGE,
-  type RetryStartOptions,
-  RetryStartOptionsError,
-  parseRetryStartOptions,
-} from './parse-retry-start-options.ts';
 export {
   BATCH_DEFAULT_CPU_PERCENT,
   BATCH_DEFAULT_DEADLINE_SECONDS,

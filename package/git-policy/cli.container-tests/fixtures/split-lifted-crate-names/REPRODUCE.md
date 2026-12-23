@@ -1,9 +1,7 @@
 # Reproducing the split lifted crate names fixtures
 
-The capture ran from the repository root at source commit
-`41063927c02320efe81bf309daab4bad328c72aa`.
-A Node process imported the live TypeScript modules and wrote every case
-into fresh disposable fixture trees under
+The capture ran from the repository root at source commit `41063927c02320efe81bf309daab4bad328c72aa`.
+A Node process imported the live TypeScript modules and wrote every case into fresh disposable fixture trees under
 `${HOME}/temp/agent/port-split-lifted-crate-names-for-git-6360-scratch`.
 The same capture ran twice into two separate output directories.
 `diff -r` reported no difference.

@@ -1,8 +1,7 @@
 //! What:
 //!  Replay every captured split dependency uses case against the Rust port.
 //! Why:
-//!  The committed TypeScript corpus is the durable oracle for the manifest
-//!  path helper,
+//!  The committed TypeScript corpus is the durable oracle for the manifest path helper,
 //!  tree-relative name helper,
 //!  manifest uses reading and lifted crates reading.
 //!  See `fixtures/split-dependency-uses/README.md`.

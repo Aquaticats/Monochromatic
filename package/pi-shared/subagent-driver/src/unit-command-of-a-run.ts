@@ -9,6 +9,13 @@
  @module
  */
 
+import {
+  isAboveTheTaskTimeLimit,
+} from './the-time-limit-of-one-task.ts';
+import {
+  DRIVER_OPTION_NAMES,
+  optionWordsOf,
+} from './run-settings-of-one-run.ts';
 import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 import {
   MILLISECONDS_PER_SECOND,
@@ -252,16 +259,24 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       ...((request.runtimeDirectory === undefined) ? [] : [`--setenv=XDG_RUNTIME_DIR=${request.runtimeDirectory}`]),
       request.node,
       request.driverEntry,
-      `--run-folder=${request.runFolder}`,
-      `--working-folder=${request.workingFolder}`,
-      `--prompt-file=${request.promptFile}`,
-      `--scratch-folder=${request.scratchFolder}`,
-      `--provider=${request.provider}`,
-      `--model=${request.model}`,
-      `--wall-seconds=${String(request.wallSeconds,)}`,
-      `--idle-seconds=${String(request.idleSeconds,)}`,
-      `--turn-cap=${String(request.turnCap,)}`,
-      ...((request.session === undefined) ? [] : [`--session=${request.session}`,]),
+      ...optionWordsOf({
+        names: DRIVER_OPTION_NAMES,
+        values: {
+          runFolder: request.runFolder,
+          workingFolder: request.workingFolder,
+          promptFile: request.promptFile,
+          scratchFolder: request.scratchFolder,
+          provider: request.provider,
+          model: request.model,
+          wallSeconds: request.wallSeconds,
+          // The launcher has checked the caller's own limit. What passes the task's limit here is the time a slower pool was given for
+          // the same task, or a run whose caller named the exception.
+          noEnforceTaskTimeLimit: isAboveTheTaskTimeLimit(request.wallSeconds,),
+          idleSeconds: request.idleSeconds,
+          turnCap: request.turnCap,
+          ...((request.session === undefined) ? {} : { session: request.session, }),
+        },
+      },),
     ],
   };
 }

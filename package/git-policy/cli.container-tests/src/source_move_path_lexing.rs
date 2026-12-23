@@ -1,10 +1,8 @@
 //! What:
-//!  The small linear string matchers the source-move path rewrites use
-//!  instead of regular expressions.
+//!  The small linear string matchers the source-move path rewrites use instead of regular expressions.
 //! Why:
 //!  The crate has no regular-expression dependency,
-//!  and every pattern here is one literal between fixed-width boundary
-//!  checks or one delimited token scan,
+//!  and every pattern here is one literal between fixed-width boundary checks or one delimited token scan,
 //!  so one byte pass preserves every untouched literal and attribute byte.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,7 +15,8 @@ use crate::crate_loop_source_characters::is_name_code;
 /// Import UTF-16 length for JavaScript's string length comparisons.
 use crate::module_index_text_units::utf16_len;
 
-/// The byte of a reverse solidus, which escapes a regular-expression symbol.
+/// The byte of a reverse solidus,
+/// which escapes a regular-expression symbol.
 const REVERSE_SOLIDUS: u8 = b'\\';
 /// The pattern-syntax characters the TypeScript escape helper escapes.
 const REGEXP_SYNTAX: &[u8] = b"$()*+.?[\\]^{|}";
@@ -85,7 +84,16 @@ pub(crate) enum AfterRule {
     WholeRewrite,
 }
 
-// Whether one previous byte blocks a match under the named rule.
+/// What:
+///  `blocked_before` says whether one previous byte blocks a match under the named rule,
+///  such as a name byte or a colon.
+/// Why:
+///  a match inside a longer name or after a colon is not the path the move renames.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /(?<![A-Za-z0-9_])/.test(before);
+/// ```
 fn blocked_before(
     bytes: &[u8],
     at: usize,
@@ -105,7 +113,16 @@ fn blocked_before(
     };
 }
 
-// Whether one following byte blocks a match under the named rule.
+/// What:
+///  `blocked_after` says whether one following byte blocks a match under the named rule,
+///  such as a name byte or a star in a glob.
+/// Why:
+///  a match that continues into a longer name or glob is not the path the move renames.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /(?![A-Za-z0-9_])/.test(after);
+/// ```
 fn blocked_after(
     bytes: &[u8],
     after: usize,
@@ -121,7 +138,16 @@ fn blocked_after(
     };
 }
 
-// Count double quotes before one byte position, as the quoted-literal check does.
+/// What:
+///  `inside_a_quoted_literal` says whether one byte offset stands inside a double-quoted literal,
+///  by counting the quotes before it.
+/// Why:
+///  the scan can skip a quoted path when the rule asks it to leave prose alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quotes = bytes.slice(0, at).filter((b) => b === 0x22).length; quotes % 2 === 1;
+/// ```
 fn inside_a_quoted_literal(
     bytes: &[u8],
     at: usize,
@@ -181,8 +207,7 @@ pub(crate) fn replace_matches(
     return out;
 }
 
-/// Whether one whole occurrence of `needle` stands in `text`
-/// under the named boundary rules.
+/// Whether one whole occurrence of `needle` stands in `text` under the named boundary rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -276,7 +301,8 @@ pub(crate) fn after_js_spaces(
     return cursor;
 }
 
-/// Compare two paths' lengths in UTF-16 units, as JavaScript `.length` does.
+/// Compare two paths' lengths in UTF-16 units,
+/// as JavaScript `.length` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

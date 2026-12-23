@@ -52,7 +52,7 @@ export type BackendKind =
  const kind: LeftoverKind = 'run-commit-template';
  ```
  */
-export type LeftoverKind = 'iap-nat-pair' | 'machine-folder' | 'run-commit-template';
+export type LeftoverKind = 'iap-nat-pair' | 'machine-folder' | 'run-commit-template' | 'stored-image';
 
 /**
  One leftover a backend names, rendered with the command that removes its kind.
@@ -426,6 +426,31 @@ export type Backend = {
   readonly removeTemplate?: (args: { readonly name: string; },) => Promise<void>;
 
   /**
+   Removes one stored image mvm made in a cloud backend, on backends that keep
+   one.
+
+   @param args - image name as the backend stores it
+   */
+  readonly removeImage?: (args: { readonly name: string; },) => Promise<void>;
+
+  /**
+   Bakes one dev-tools image in a backend that stores one, run in a unit of its
+   own by a create that found no usable image.
+   */
+  readonly bakeStoredImage?: () => Promise<void>;
+
+  /**
+   Bakes one local dev-tools template in a backend that bakes one, run in a
+   unit of its own by a create that found no template standing.
+   */
+  readonly bakeDevToolsTemplate?: () => Promise<void>;
+
+  /**
+   Bakes one local Podman dev-tools image in a backend that builds one.
+   */
+  readonly bakeDevToolsImage?: () => Promise<void>;
+
+  /**
    Removes one kept Cloud Router and Cloud NAT pair mvm made, on backends that
    keep one.
 
@@ -548,8 +573,10 @@ export type Backend = {
 
   /**
    Refreshes provider-managed images or templates.
+
+   @param args - whether to renew only what changed
    */
-  readonly update: () => Promise<void>;
+  readonly update: (args?: UpdateArgs,) => Promise<void>;
 
   /**
    Opens an interactive session to a VM.
@@ -569,6 +596,26 @@ export type Backend = {
 };
 
 //endregion Backend operations
+
+//region Update options
+
+/**
+ Options one backend's update takes.
+
+ @example
+ ```ts
+ await backend.update({ onlyWhatChanged: true });
+ ```
+ */
+export type UpdateArgs = {
+  /**
+   Renew only what changed where the backend supports it; absent or false renews
+   every image the backend keeps.
+   */
+  readonly onlyWhatChanged?: boolean;
+};
+
+//endregion Update options
 
 //region Backend metadata
 

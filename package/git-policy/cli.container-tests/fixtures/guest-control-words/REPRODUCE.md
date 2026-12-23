@@ -4,8 +4,7 @@ Run the command below from the repository root.
 It reads only repository files,
 writes disposable cases and outputs under `${HOME}/temp/agent`
 in a fresh folder and removes that folder when it finishes.
-It exits zero only when every regenerated fixture file is byte-identical to
-this directory,
+It exits zero only when every regenerated fixture file is byte-identical to this directory,
 and prints `guest-control-words fixtures match`.
 
 No guest,

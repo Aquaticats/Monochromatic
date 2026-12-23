@@ -1,8 +1,7 @@
 //! What:
 //!  Stand-in configuration,
 //!  disposable snapshot root,
-//!  log listing and reporter
-//!  support for the removal-lineage reference fixtures.
+//!  log listing and reporter support for the removal-lineage reference fixtures.
 //! Why:
 //!  These builders keep each test module small while sharing the captured
 //!  stand-in behavior and file-mode/list normalization.

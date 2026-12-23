@@ -13,11 +13,9 @@ The boundary covers these sources:
   `package/mutation-test/cli-cargo-mutants/src/container-limits.ts`.
 - `package/container-limit/core/src/index.ts` and its disk-weight modules.
 - `package/git-policy/cli/bin/native-gate-container-limits.ts`.
-- `package/git-policy/cli/bin/native-test-base.ts` and
-  `package/git-policy/cli/bin/native-test-base-the-base-image.ts`.
+- `package/git-policy/cli/bin/native-test-base.ts` and `package/git-policy/cli/bin/native-test-base-the-base-image.ts`.
 - `package/test-harness/core-matrix/src/locked-rust-toolchain.ts`.
-- `package/git-policy/cli/bin/native-test-containerfile.ts` and
-  `package/git-policy/cli/bin/native-layered-build.ts`.
+- `package/git-policy/cli/bin/native-test-containerfile.ts` and `package/git-policy/cli/bin/native-layered-build.ts`.
 - `package/git-policy/cli/bin/native-test-settings-file.ts`.
 - `package/git-policy/cli/bin/native-fuzz-base-image.ts`.
 - The captured Containerfile,
@@ -38,8 +36,7 @@ The guest side holds the Containerfile text and the paths inside the built image
 Guest paths such as `/work`,
 `/work/package`,
 `/opt/tester-home`,
-`/opt/rustup` and `/control` stay
-exactly as the source spells them.
+`/opt/rustup` and `/control` stay exactly as the source spells them.
 Guest paths under `/var/cache/pacman/pkg` and `/usr/share/man` stay exactly as the source spells them.
 Guest commands such as `pacman --query`,
 `/usr/bin/git --version` and `rustc --version` stay on the guest side.
@@ -68,30 +65,24 @@ host build environment.
 - `base/host-constants.json`:
   repositories,
   build argument names,
-  normalized host paths and the host build
-  environment.
+  normalized host paths and the host build environment.
 - `base/tag-vectors.json`:
   `testBaseTag` behavior for image ID,
   Containerfile text,
-  build arguments and the
-  captured input files.
+  build arguments and the captured input files.
 - `base/lock-toolchain.json`:
   `lockedRustToolchainFromText` accepted and rejected lock texts.
 - `base/base-name-validation.json`:
   base image name and Containerfile base rules,
-  including missing and pinned
-  forms.
+  including missing and pinned forms.
 - `containerfile/generated-test-containerfile.txt`:
-  generated guest Containerfile text for the captured
-  repository settings and two compile jobs.
+  generated guest Containerfile text for the captured repository settings and two compile jobs.
 - `containerfile/generated-test-containerfile-alt.txt`:
-  the same generator with an earlier settings name and
-  one compile job.
+  the same generator with an earlier settings name and one compile job.
 - `containerfile/generated-containerfile-inputs.json`:
   generator inputs and captured constants.
 - `containerfile/layered-build-vectors.json`:
-  `builderPreludeLines` and `touchedCargoRun` generated guest
-  instruction text.
+  `builderPreludeLines` and `touchedCargoRun` generated guest instruction text.
 - `containerfile/settings-file-cases.json`:
   current,
   earlier,
@@ -103,8 +94,7 @@ host build environment.
   `path.relative(repositoryRoot, value)`.
 - The probe fails if a normalized host path escapes the repository root.
 - Wrapper `diskWeightArguments`,
-  `runLimitArguments` and `gateContainerBounds` calls run with
-  `CONTAINER_LIMIT_DISK_WEIGHT=off`.
+  `runLimitArguments` and `gateContainerBounds` calls run with `CONTAINER_LIMIT_DISK_WEIGHT=off`.
 - The wrapper reads host cgroup support without an injection parameter,
   so the switch removes host variation.
 - On the capture host the default wrapper without the switch returned `--blkio-weight=10` and
@@ -118,8 +108,7 @@ host build environment.
 - Fixed synthetic 64-hex image IDs replace any pulled image ID;
   no host pull is recorded.
 - Disposable settings directory paths are not recorded;
-  only logical file names and the returned file name
-  are fixtures.
+  only logical file names and the returned file name are fixtures.
 - No timings,
   temporary paths,
   host names,
@@ -130,15 +119,13 @@ host build environment.
 - `bin/build-git-test-image.ts` exports no functions.
 - Its extra argument refusal,
   package count check,
-  Git version check and nightly compiler check are inline
-  behavior and are not captured.
+  Git version check and nightly compiler check are inline behavior and are not captured.
 - Its `result.json` text and final console line are inline behavior and are not captured.
 - `bin/native-test-base.ts` pulls,
   builds,
   file reads and lock searches are impure and are not captured.
 - Missing Containerfile,
-  lock or download file errors and pull or build failures have no pure function to
-  capture.
+  lock or download file errors and pull or build failures have no pure function to capture.
 - `pullCachyosLatest` and `localImageIds` read host CPU and podman state and are gaps.
 - `bin/native-verification-process.ts` cleanup,
   deadlines,

@@ -1,6 +1,7 @@
 //! Check captured inputs before using the current Rust toolchain or concurrent test recipe.
 //!
-//! The command and library read the repository lock. The captured Podman arguments
+//! The command and library read the repository lock.
+//! The captured Podman arguments
 //! and Containerfile must produce the original tag before we vary the toolchain.
 //! Neither the new toolchain nor its expected tag comes from the tested command.
 
@@ -73,7 +74,9 @@ fn concurrent_tags(inputs: &Path, records: &Value) -> (String, String) {
 }
 
 /// Change only values derived from the live Rust lock row or the live concurrent test recipe.
-/// Podman arguments, return values, all other tags and both streams remain compared.
+/// Podman arguments,
+/// return values,
+/// all other tags and both streams remain compared.
 pub fn using_current_toolchain(mut fixture: Value, root: &Path, records: &Value) -> Value {
     let inputs = root.join("inputs");
     let captured = version(&inputs.join(LOCK_FILE_NAME));

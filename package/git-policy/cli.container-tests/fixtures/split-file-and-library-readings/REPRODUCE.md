@@ -1,8 +1,6 @@
 # Reproducing the split file and library readings fixtures
 
-The capture ran from the repository root at
-`d2cc40ed30093e6bcac3a66870dc0ccec9da41ae`
-with Node `v26.15.1`.
+The capture ran from the repository root at `d2cc40ed30093e6bcac3a66870dc0ccec9da41ae` with Node `v26.15.1`.
 
 ## Capture steps
 
@@ -17,15 +15,13 @@ with Node `v26.15.1`.
    `roundTen` or `roundEleven`,
    and normalizes only the disposable root,
    operating-system error detail and JSON parser detail.
-4. Write each case to `cases/<case>/case.json` plus stored base and overlay
-   samples with the `.fixture` suffix,
+4. Write each case to `cases/<case>/case.json` plus stored base and overlay samples with the `.fixture` suffix,
    then write `index.json` with source digests,
    case names and fixture digests.
 5. Repeat steps 3 and 4 into the second output directory,
    and compare both trees with `diff --recursive`.
    Both captures matched byte for byte.
-6. Copy one capture directory into
-   `package/git-policy/cli.container-tests/fixtures/split-file-and-library-readings`
+6. Copy one capture directory into `package/git-policy/cli.container-tests/fixtures/split-file-and-library-readings`
    and add this page,
    `README.md` and `.gitattributes`.
 

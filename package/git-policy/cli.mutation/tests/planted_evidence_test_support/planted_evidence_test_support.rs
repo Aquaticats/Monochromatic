@@ -1,4 +1,5 @@
-//! Shared readers, disposable roots and normalizers for planted evidence fixture replay.
+//! Shared readers,
+//! disposable roots and normalizers for planted evidence fixture replay.
 //!
 //! What:
 //!  Loads the committed fixture files,

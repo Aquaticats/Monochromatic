@@ -117,7 +117,14 @@ pub struct GitMutationLaunchOutcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GitMutationLauncherError {
     /// A tooling error written for the person at the terminal.
-    Tooling(CargoMutantsToolingError),
+    Tooling(
+        /// What:
+        /// `CargoMutantsToolingError` is the shared crate's typed refusal for launch options and inputs;
+        /// its sibling `Unexpected` carries a plain failure text instead.
+        /// Why:
+        /// a tooling refusal prints only its own sentence with exit status one.
+        CargoMutantsToolingError,
+    ),
     /// A parser or host failure that keeps its failure.
     Unexpected {
         /// The failure text.

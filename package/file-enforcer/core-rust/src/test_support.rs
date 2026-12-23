@@ -36,7 +36,8 @@ use std::path::{
 /// What:
 ///     `Mutex` is a lock around one value that several threads share.
 /// Why:
-///     One test arms the hook and the watch thread consumes it, so the slot needs a lock.
+///     One test arms the hook and the watch thread consumes it,
+/// so the slot needs a lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,7 +64,8 @@ use std::sync::mpsc::{
 };
 /// Imports `Duration` from `std::time`.
 /// What:
-///     `Duration` is a span of time (TS: a number of milliseconds).
+///     `Duration` is a span of time (TS:
+/// a number of milliseconds).
 /// Why:
 ///     A released test must not leave the watch thread blocked forever if the test panics first.
 ///

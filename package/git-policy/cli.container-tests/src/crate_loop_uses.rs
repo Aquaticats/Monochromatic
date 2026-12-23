@@ -33,14 +33,17 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsesOfPath {
-    // The uses one written path makes.
+    /// The uses one written path makes into files other than the writing one.
     pub uses: Vec<Use>,
-    // How many paths named only names of the writing file.
+    /// How many paths named only names of the writing file,
+    /// so the use counts as one inside one file rather than a use of another file.
     pub own: usize,
-    // Whether the path names another crate.
+    /// Whether the path names another crate,
+    /// present as `true` only in that case and then left out of a zero case.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub outside: Option<bool>,
-    // The stop when the path could not be followed.
+    /// The stop when the path could not be followed,
+    /// absent when the path resolved to files.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unfollowed: Option<Unfollowed>,
 }
@@ -61,15 +64,16 @@ pub struct UsesOfPath {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsesReading {
-    // Every use followed to its defining file.
+    /// Every use followed to its defining file.
     pub uses: Vec<Use>,
-    // Every path the walk could not follow, in source order.
+    /// Every path the walk could not follow,
+    /// in source order.
     pub unfollowed: Vec<Unfollowed>,
-    // How many paths the release files wrote.
+    /// How many paths the release files wrote.
     pub paths_written: usize,
-    // How many paths named only names of the writing file.
+    /// How many paths named only names of the writing file.
     pub uses_inside_one_file: usize,
-    // How many paths named another crate.
+    /// How many paths named another crate.
     pub paths_of_another_crate: usize,
 }
 
@@ -168,7 +172,17 @@ pub fn uses_of_path(
     }
 }
 
-// Turn one named use into the path shape the resolver reads.
+/// What:
+///  turn one named `use` entry into the path shape the resolver reads,
+///  dropping its bound name and whether it was exported.
+/// Why:
+///  the resolver works from segments and the glob flag alone,
+///  while the scan records the bound name and publication for the defining-file walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { written: entry.written, segments: entry.segments, glob: entry.glob };
+/// ```
 fn path_of_named(entry: &NamedPath) -> PathWritten {
     return PathWritten {
         written: entry.written.clone(),

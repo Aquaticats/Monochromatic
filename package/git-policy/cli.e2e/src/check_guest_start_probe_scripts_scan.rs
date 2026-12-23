@@ -5,7 +5,30 @@
 //! a source held before the run,
 //! a late mount during it and a pinned empty mount namespace.
 
+/// What:
+///  `PROBE_DATASET` is the fixture dataset the scan arm snaps and mounts as `@ready`
+///  while it holds a mount in another namespace.
+///  Its sibling `PROBE_ENCRYPTED` in the same module is the encrypted dataset.
+/// Why:
+///  the scan script below mounts this one dataset to give the running probe a late mount to notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PROBE_DATASET } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::PROBE_DATASET;
+/// What:
+///  `probe_script` wraps an arm's own shell lines in the shared header that exports `PATH`,
+///  the handler words,
+///  the record path and the two shell helper functions.
+///  Its sibling `record_line_assertion` copies the M1 controls' shared assertion lines into owned strings.
+/// Why:
+///  the scan script below calls the handler through `$H` and reads `$REC` from that header.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeScript } from './check-guest-start-probe-scripts-base.ts';
+/// ```
 use crate::check_guest_start_probe_scripts_base::probe_script;
 
 /// The M7 scan arms script captured from `scan-arm.ts`.

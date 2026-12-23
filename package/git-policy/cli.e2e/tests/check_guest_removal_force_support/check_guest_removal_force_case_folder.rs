@@ -2,8 +2,7 @@
 //!  The disposable case-folder builder shared by removal-force tests.
 //! Why:
 //!  Every fixture replay and binary caller test needs one target-folder
-//!  temporary directory whose removal is automatic and outside real user
-//!  state.
+//!  temporary directory whose removal is automatic and outside real user state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

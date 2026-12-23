@@ -2,18 +2,57 @@
 //!  The lost-event guest driver's command line options and step words.
 //! Why:
 //!  The TypeScript driver reads the shared four flags through `runArguments`
-//!  and adds its own `--test-archive` word with the same first-occurrence
-//!  rule.
+//!  and adds its own `--test-archive` word with the same first-occurrence rule.
 
+/// Import the driver's defaults and path builders.
+/// What:
+///     `DEFAULT_GUEST_NAME` is `zfs-r9-lost-event-triggers`,
+///     `default_log_dir` resolves the default log folder beside the wrapper package and `default_archive` resolves the
+///     default native test archive path.
+/// Why:
+///     `parse_options` applies those three defaults when the command line names none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_GUEST_NAME, defaultArchive, defaultLogDir } from './check-guest-lost-events-fixture.ts';
+/// ```
 use crate::check_guest_lost_events_fixture::{
     DEFAULT_GUEST_NAME,
     default_archive,
     default_log_dir,
 };
+/// Import the shared option reader and its raw argument scan.
+/// What:
+///     `guest_driver_options(argv, defaultName, defaultLogFolder)` reads the step word,
+///     name,
+///     log folder and `--keep-guest` flag;
+///     `run_arguments(argv)` scans the raw words and answers each flag's first value.
+/// Why:
+///     `parse_options_with_defaults` reads the four shared flags through the first and its own `--test-archive` word
+///     through the second,
+///     matching the TypeScript driver's first-occurrence rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestDriverOptions, runArguments } from './mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::{
     guest_driver_options,
     run_arguments,
 };
+/// Import the typed refusal an unknown step word earns.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads;
+///     `plain` builds a plain `Error`.
+/// Why:
+///     `unknown_step_refusal` answers one naming the unknown word and every known step in driver order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error("unknown step no-such-step; the steps are create, prepare, check, arms, judge, destroy, all");
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// The steps the lost-event driver knows,
@@ -33,8 +72,7 @@ pub const KNOWN_STEPS: [&str; 7] = [
 pub struct LostEventGuestOptions {
     /// The step the command line names.
     pub step: String,
-    /// The trusted native test archive to check before the run needs a
-    /// machine.
+    /// The trusted native test archive to check before the run needs a machine.
     pub archive: String,
     /// The guest's `mvm` name.
     pub name: String,

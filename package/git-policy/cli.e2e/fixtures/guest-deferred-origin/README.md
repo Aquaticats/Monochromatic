@@ -46,8 +46,7 @@ installer or real user state was used.
 
 ## Captured revision
 
-Captured at commit
-`6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
+Captured at commit `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
 The TypeScript sources read by the capture were unchanged by the capture commit.
 The capture ran with Node v26.15.1.
 
@@ -146,8 +145,7 @@ It removes each case folder after reading its record.
   missing flag values and flags placed before the step word are
   CLI-grammar differences of the Rust port and are covered by Rust CLI tests,
   not by this TypeScript capture.
-- The temporary capture copy replaces the recipe runner path with
-  `<recipe-driver>`.
+- The temporary capture copy replaces the recipe runner path with `<recipe-driver>`.
   No real recipe driver runs in either the capture or the Rust checks.
 - The TypeScript subject has no dedicated unit test file of its own.
   The helper modules it imports have TypeScript tests whose Rust ports and

@@ -1,6 +1,5 @@
 //! What:
-//!  The typed refusals of the program dependency lines and round thirteen
-//!  readers.
+//!  The typed refusals of the program dependency lines and round thirteen readers.
 //! Why:
 //!  Round thirteen reads the program manifest,
 //!  the placement data,
@@ -31,12 +30,9 @@ use std::path::Path;
 /// What:
 ///  Why a program dependency or round thirteen reading could not answer.
 /// Why:
-///  The TypeScript reader lets a missing manifest or malformed placement data
-///  throw,
-///  while a manifest that stands and declares no package is an ordinary
-///  red reading.
-///  This enum carries those thrown refusals without turning them into
-///  findings.
+///  The TypeScript reader lets a missing manifest or malformed placement data throw,
+///  while a manifest that stands and declares no package is an ordinary red reading.
+///  This enum carries those thrown refusals without turning them into findings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,11 +45,20 @@ use std::path::Path;
 pub enum SplitProgramDependenciesError {
     /// The placement data,
     /// its tree facts or a source read failed.
-    PlacementTree(SplitPlacementTreeError),
+    PlacementTree(
+        /// The refusal naming the tree facts or data the reader could not read.
+        SplitPlacementTreeError,
+    ),
     /// Placing one file refused the tree.
-    Placement(PlacementError),
+    Placement(
+        /// The refusal naming the file and why no rule placed it.
+        PlacementError,
+    ),
     /// A manifest or source file could not be read.
-    Inputs(SplitPlacementInputsError),
+    Inputs(
+        /// The refusal naming the file or folder the reader could not read.
+        SplitPlacementInputsError,
+    ),
 }
 
 /// What:
@@ -100,8 +105,7 @@ impl SplitProgramDependenciesError {
     ///  The Node error code of a failed read,
     ///  when the refusal carries one.
     /// Why:
-    ///  The captured corpus keeps `ENOENT` and `EACCES` beside a normalized
-    ///  operating-system sentence.
+    ///  The captured corpus keeps `ENOENT` and `EACCES` beside a normalized operating-system sentence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -213,8 +217,7 @@ impl From<SplitPlacementInputsError> for SplitProgramDependenciesError {
     /// What:
     ///  Wrap the source reader refusal.
     /// Why:
-    ///  A missing program manifest or unreadable library manifest stays a
-    ///  thrown refusal.
+    ///  A missing program manifest or unreadable library manifest stays a thrown refusal.
     fn from(error: SplitPlacementInputsError) -> Self {
         return Self::Inputs(error);
     }

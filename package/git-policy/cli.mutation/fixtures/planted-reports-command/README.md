@@ -2,8 +2,7 @@
 
 ## What this corpus fixes
 
-`reconcile.json` holds the captured behavior of
-`package/git-policy/cli/bin/native-planted-controls-reconcile.ts`
+`reconcile.json` holds the captured behavior of `package/git-policy/cli/bin/native-planted-controls-reconcile.ts`
 at source commit `e33bbf2bff6febea2a49a0867d0d7f13f4990df0`.
 The source list,
 its SHA-256 digests and byte sizes,
@@ -22,15 +21,13 @@ and the exit status rules.
 
 Obligation parsing,
 record acceptance and description wording below that boundary come from the
-`planted_evidence_*` modules and are fixed by
-`fixtures/planted-evidence/`.
+`planted_evidence_*` modules and are fixed by `fixtures/planted-evidence/`.
 The command reuses `validate_planted_into` and `describe_validation` from that layer.
 
 No campaign,
 container,
 systemd unit or real verification tree was read or changed.
-A disposable Node stand-in answering
-`systemctl --user show --property=ActiveState --property=InvocationID`
+A disposable Node stand-in answering `systemctl --user show --property=ActiveState --property=InvocationID`
 was first on `PATH` for the capture,
 so no host unit was asked.
 
@@ -76,8 +73,7 @@ The capture applied only these transformations:
 - An uncaught filesystem rejection from the evidence root kept its first error line,
   with the detail after the Node code replaced by `<runtime-error>`;
   stack frames and Node housekeeping lines were omitted.
-- Diagnostic stderr lines written directly by the reused gate record reader
-  were omitted,
+- Diagnostic stderr lines written directly by the reused gate record reader were omitted,
   as in the planted-evidence fixtures.
 
 No clock,
@@ -92,8 +88,7 @@ A disposable Node script under `$HOME/temp/agent` did the following for each cas
 1. Create a fresh disposable root with `target/verification` materialized from the case input.
 2. Write the Node `systemctl` stand-in first on `PATH`
    and pass the case's unit-state map through `FAKE_SYSTEMCTL_MAP`.
-3. Run `node package/git-policy/cli/bin/native-planted-controls-reconcile.ts`
-   with that root as `current_dir`,
+3. Run `node package/git-policy/cli/bin/native-planted-controls-reconcile.ts` with that root as `current_dir`,
    an isolated `HOME` and `XDG_RUNTIME_DIR`,
    and no `DBUS_SESSION_BUS_ADDRESS`.
 4. Normalize only the fields named above and write two-space indented JSON with one final newline.

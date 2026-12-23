@@ -27,8 +27,7 @@ use serde::Serialize;
 ///     `OpenOptions`,
 ///     `create_dir_all`,
 ///     `read_to_string`,
-///     `remove_dir_all` and `remove_file`
-///     create,
+///     `remove_dir_all` and `remove_file` create,
 ///     read and remove fixture files.
 /// Why:
 ///     the stand-ins record calls and stand a process group in for a scope cgroup.

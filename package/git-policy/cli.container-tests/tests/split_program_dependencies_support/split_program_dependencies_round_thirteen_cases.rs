@@ -1,9 +1,7 @@
 //! What:
-//!  Round thirteen's line behavior cases from the TypeScript unit test and
-//!  the branch cases beside them.
+//!  Round thirteen's line behavior cases from the TypeScript unit test and the branch cases beside them.
 //! Why:
-//!  Each named TypeScript test and each extra branch keeps a named Rust test
-//!  over its committed fixture.
+//!  Each named TypeScript test and each extra branch keeps a named Rust test over its committed fixture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -4,8 +4,7 @@
 //!  the body each line and declaration stands in,
 //!  and the macro and published-import records the re-export walk reads.
 //! Why:
-//!  A `mod name { ... }` body can hold a path that a re-export names inside
-//!  the same file,
+//!  A `mod name { ... }` body can hold a path that a re-export names inside the same file,
 //!  while a `mod name;` names another file,
 //!  and a macro body's text declares nothing here.
 //!  The text is expected to have comments and literals blanked already.
@@ -34,29 +33,29 @@ use serde::{
     Serialize,
 };
 
-// The code point of an opening brace.
+/// The code point of an opening brace.
 const OPENING_BRACE: u32 = 123;
-// The code point of a closing brace.
+/// The code point of a closing brace.
 const CLOSING_BRACE: u32 = 125;
-// The code point of an opening parenthesis.
+/// The code point of an opening parenthesis.
 const OPENING_PARENTHESIS: u32 = 40;
-// The code point of a closing parenthesis.
+/// The code point of a closing parenthesis.
 const CLOSING_PARENTHESIS: u32 = 41;
-// The code point of an opening square bracket.
+/// The code point of an opening square bracket.
 const OPENING_BRACKET: u32 = 91;
-// The code point of a closing square bracket.
+/// The code point of a closing square bracket.
 const CLOSING_BRACKET: u32 = 93;
-// The code point of a semicolon.
+/// The code point of a semicolon.
 const SEMICOLON: u32 = 59;
-// The code point of a line feed.
+/// The code point of a line feed.
 const LINE_FEED: u32 = 10;
-// The item keywords that declare a name inside a body.
+/// The item keywords that declare a name inside a body.
 const ITEM_KEYWORDS: [&str; 8] = [
     "const", "enum", "fn", "static", "struct", "trait", "type", "union",
 ];
-// The words a declaration may write between its keyword and its name.
+/// The words a declaration may write between its keyword and its name.
 const WORDS_BEFORE_A_NAME: [&str; 6] = ["async", "const", "extern", "fn", "mut", "unsafe"];
-// The words a function writes after a leading `const`.
+/// The words a function writes after a leading `const`.
 const WORDS_OF_A_FUNCTION_AFTER_CONST: [&str; 4] = ["async", "extern", "fn", "unsafe"];
 
 /// One `mod` declaration a text writes.
@@ -68,13 +67,15 @@ const WORDS_OF_A_FUNCTION_AFTER_CONST: [&str; 4] = ["async", "extern", "fn", "un
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleDeclaration {
-    // The module's name.
+    /// The module's name.
     pub name: String,
-    // Whether the declaration is `mod name;` and names another file.
+    /// Whether the declaration is `mod name;` and names another file.
     pub names_a_file: bool,
-    // The bracket whose body the declaration stands in, or -1 at file top level.
+    /// The bracket whose body the declaration stands in,
+    /// or -1 at file top level.
     pub enclosing: isize,
-    // The bracket the declaration's own body opens, or -1 for a file module.
+    /// The bracket the declaration's own body opens,
+    /// or -1 for a file module.
     pub body: isize,
 }
 
@@ -86,9 +87,9 @@ pub struct ModuleDeclaration {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ItemDeclaration {
-    // The declared name.
+    /// The declared name.
     pub name: String,
-    // The bracket of the body that writes the declaration.
+    /// The bracket of the body that writes the declaration.
     pub enclosing: isize,
 }
 
@@ -110,21 +111,22 @@ pub struct ItemDeclaration {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleShape {
-    // The `mod` declarations in source order.
+    /// The `mod` declarations in source order.
     pub declarations: Vec<ModuleDeclaration>,
-    // The bracket each line starts inside.
+    /// The bracket each line starts inside.
     pub enclosing_of_line: Vec<isize>,
-    // The character offset each line starts at.
+    /// The character offset each line starts at.
     pub offset_of_line: Vec<usize>,
-    // The body bracket each `macro_rules!` body stands in.
+    /// The body bracket each `macro_rules!` body stands in.
     pub macro_held_by: Vec<isize>,
-    // The names declared by item keywords, in source order.
+    /// The names declared by item keywords,
+    /// in source order.
     pub items: Vec<ItemDeclaration>,
-    // The body bracket of every body holding a `use` with a visibility.
+    /// The body bracket of every body holding a `use` with a visibility.
     pub published_imports_held_by: Vec<isize>,
 }
 
-// Whether a word is in a fixed list.
+/// Whether a word is in a fixed list.
 fn word_in(
     words: &[&str],
     name: &str,
@@ -137,17 +139,17 @@ fn word_in(
     return false;
 }
 
-// Whether a code point opens one of the three bracket pairs.
+/// Whether a code point opens one of the three bracket pairs.
 fn is_opening_delimiter(code: u32) -> bool {
     return code == OPENING_BRACE || code == OPENING_PARENTHESIS || code == OPENING_BRACKET;
 }
 
-// Whether a code point closes one of the three bracket pairs.
+/// Whether a code point closes one of the three bracket pairs.
 fn is_closing_delimiter(code: u32) -> bool {
     return code == CLOSING_BRACE || code == CLOSING_PARENTHESIS || code == CLOSING_BRACKET;
 }
 
-// The place of the next bracket opened after one place.
+/// The place of the next bracket opened after one place.
 fn place_of_the_next_bracket(
     chars: &[char],
     at: usize,
@@ -160,8 +162,8 @@ fn place_of_the_next_bracket(
     return None;
 }
 
-// The name an item keyword declares,
-// past the words and optional `extern "C"` literal before it.
+/// The name an item keyword declares,
+/// past the words and optional `extern "C"` literal before it.
 fn declared_name_at(
     chars: &[char],
     at: usize,
@@ -184,7 +186,7 @@ fn declared_name_at(
     }
 }
 
-// Whether one name stands inside a bracket that is a macro body or inside one.
+/// Whether one name stands inside a bracket that is a macro body or inside one.
 fn stood_in_a_macro_body(
     stack: &[isize],
     macro_bodies: &[isize],

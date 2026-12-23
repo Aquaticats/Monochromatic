@@ -63,6 +63,12 @@ use crate::run_git_container_campaign_lines::GitContainerCampaignLines;
 use crate::run_git_container_campaign_manifest::manifest_value;
 /// Import the sorted environment map and shared references.
 use std::collections::BTreeMap;
+/// What:
+/// `Arc` is the shared-ownership pointer that lets the hooks and effects share one record,
+/// and `Mutex` is the mutual-exclusion lock guarding their shared state;
+/// their sibling `Rc` and `RefCell` are single-threaded.
+/// Why:
+/// the campaign hooks share their effects and lines across threads.
 use std::sync::{
     Arc,
     Mutex,

@@ -110,7 +110,9 @@ instead of building something wrong.
 ### Repository glibc minimum decided at 2026-12-21T12:15:12-05:00
 
 For [issue 7147](https://github.com/Aquaticats/Monochromatic/issues/7147) the owner said
-"Minimal glibc support: 2.39, repo-wide.
+"Minimal glibc support:
+2.39,
+repo-wide.
 We are free to use cargo-binstall 2.36 ver then."
 
 The minimum supported glibc is 2.39 across the repository.

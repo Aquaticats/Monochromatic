@@ -21,6 +21,18 @@
 /// RENTED_GIT_LFS_RELEASE.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_GIT_LFS_PREFIX,
+    DEV_TOOLS_OPENSSH_PREFIX,
+    DEV_TOOLS_PANTS_DIR,
+    DEV_TOOLS_PNPM_DIR,
+};
+/// What:
+/// imports RENTED_ENVIRONMENT_LAUNCHER_ENTRY,
+/// RENTED_GIT_LFS_PREFIX,
+/// RENTED_GIT_LFS_RELEASE.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_downloaded_release_constants::{
     RENTED_ENVIRONMENT_LAUNCHER_ENTRY,
     RENTED_GIT_LFS_PREFIX,
@@ -41,6 +53,11 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_PANTS_PREFIX,
     RENTED_PNPM_PREFIX,
 };
+/// What:
+/// imports RENTED_GIT_PREFIX.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_machine_constants::RENTED_GIT_PREFIX;
 /// What:
 /// imports crate::remote_prepare_release_types::DownloadedRelease.
 /// Why:
@@ -63,7 +80,13 @@ pub fn git_manual_pages_lines_of() -> Vec<String> {
             "  dpkg-divert --quiet --remove --rename /usr/bin/man || mv --force /usr/bin/man.REAL /usr/bin/man",
         ),
         String::from("fi"),
-        format!("if test ! -f {RENTED_GIT_MANPAGES_DIRECTORY}/man1/git-merge.1; then"),
+        String::from("dev_tools_git_pages_from_image=no"),
+        format!("if dev_tools_has git {RENTED_GIT_RELEASE}; then"),
+        String::from("  dev_tools_git_pages_from_image=yes"),
+        String::from("fi"),
+        format!(
+            "if test \"$dev_tools_git_pages_from_image\" != yes && test ! -f {RENTED_GIT_MANPAGES_DIRECTORY}/man1/git-merge.1; then"
+        ),
         format!("  echo \"RENTED-MACHINE: installing Git {RENTED_GIT_RELEASE} manual pages\""),
         format!("  mkdir --parents {RENTED_GIT_MANPAGES_DIRECTORY}"),
         format!(
@@ -84,7 +107,8 @@ pub fn git_manual_pages_lines_of() -> Vec<String> {
 /// What:
 ///  `git_lfs_lines_of` installs the git-lfs release from its archive and links it where Git finds it.
 /// Why:
-///  The hook bytes and upload refusals match this release rather than the distribution's older package.
+///  The hook bytes and upload refusals match this release rather than the distribution's older package,
+///  and the filters are written into the system configuration file of the Git the machine runs afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,6 +116,11 @@ pub fn git_manual_pages_lines_of() -> Vec<String> {
 /// ```
 pub fn git_lfs_lines_of() -> Vec<String> {
     return vec![
+        format!("if dev_tools_has git-lfs {RENTED_GIT_LFS_RELEASE}; then"),
+        String::from("  dev_tools_record_used git-lfs"),
+        format!("  rm --recursive --force {RENTED_GIT_LFS_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_GIT_LFS_PREFIX} {RENTED_GIT_LFS_PREFIX}"),
+        String::from("else"),
         format!("if test ! -x {RENTED_GIT_LFS_PREFIX}/git-lfs; then"),
         format!("  echo \"RENTED-MACHINE: installing git-lfs {RENTED_GIT_LFS_RELEASE}\""),
         format!("  mkdir --parents {RENTED_GIT_LFS_PREFIX}"),
@@ -101,22 +130,20 @@ pub fn git_lfs_lines_of() -> Vec<String> {
         format!(
             "  printf '%s  %s\\n' {RENTED_GIT_LFS_TARBALL_SHA256} /root/git-lfs.tar.gz | sha256sum --check --strict -"
         ),
-        String::from(
-            "  tar --extract --gzip --file /root/git-lfs.tar.gz --directory /root",
-        ),
+        String::from("  tar --extract --gzip --file /root/git-lfs.tar.gz --directory /root"),
         format!(
             "  install --mode=0755 /root/git-lfs-{RENTED_GIT_LFS_RELEASE}/git-lfs {RENTED_GIT_LFS_PREFIX}/git-lfs"
         ),
         String::from("  rm --force /root/git-lfs.tar.gz"),
-        format!(
-            "  rm --recursive --force /root/git-lfs-{RENTED_GIT_LFS_RELEASE}"
-        ),
+        format!("  rm --recursive --force /root/git-lfs-{RENTED_GIT_LFS_RELEASE}"),
+        String::from("  dev_tools_record_installed git-lfs"),
+        String::from("fi"),
         String::from("fi"),
         format!("if ! test /usr/bin/git-lfs -ef {RENTED_GIT_LFS_PREFIX}/git-lfs; then"),
-        format!(
-            "  ln --force --symbolic {RENTED_GIT_LFS_PREFIX}/git-lfs /usr/bin/git-lfs"
-        ),
+        format!("  ln --force --symbolic {RENTED_GIT_LFS_PREFIX}/git-lfs /usr/bin/git-lfs"),
         String::from("fi"),
+        format!("mkdir --parents {RENTED_GIT_PREFIX}/etc"),
+        String::from("git lfs install --skip-repo --system"),
         String::from("git-lfs --version"),
     ];
 }
@@ -132,8 +159,16 @@ pub fn git_lfs_lines_of() -> Vec<String> {
 /// ```
 pub fn pnpm_lines_of(release: &DownloadedRelease) -> Vec<String> {
     return vec![
+        format!("if dev_tools_has pnpm {}; then", release.release),
+        String::from("  dev_tools_record_used pnpm"),
+        format!("  rm --recursive --force {RENTED_PNPM_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_PNPM_DIR} {RENTED_PNPM_PREFIX}"),
+        String::from("else"),
         format!("if test ! -x {RENTED_PNPM_PREFIX}/pnpm; then"),
-        format!("  echo \"RENTED-MACHINE: installing pnpm {}\"", release.release),
+        format!(
+            "  echo \"RENTED-MACHINE: installing pnpm {}\"",
+            release.release
+        ),
         format!("  mkdir --parents {RENTED_PNPM_PREFIX}"),
         format!(
             "  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz {}",
@@ -143,15 +178,13 @@ pub fn pnpm_lines_of(release: &DownloadedRelease) -> Vec<String> {
             "  printf '%s  %s\\n' {} /root/pnpm.tar.gz | sha256sum --check --strict -",
             release.tarball_sha256
         ),
-        format!(
-            "  tar --extract --gzip --file /root/pnpm.tar.gz --directory {RENTED_PNPM_PREFIX}"
-        ),
+        format!("  tar --extract --gzip --file /root/pnpm.tar.gz --directory {RENTED_PNPM_PREFIX}"),
         String::from("  rm --force /root/pnpm.tar.gz"),
+        String::from("  dev_tools_record_installed pnpm"),
         String::from("fi"),
         format!("chmod 0755 {RENTED_PNPM_PREFIX}/pnpm"),
-        format!(
-            "ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm"
-        ),
+        String::from("fi"),
+        format!("ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm"),
         String::from("pnpm --version"),
     ];
 }
@@ -167,6 +200,11 @@ pub fn pnpm_lines_of(release: &DownloadedRelease) -> Vec<String> {
 /// ```
 pub fn pants_lines_of(release: &DownloadedRelease) -> Vec<String> {
     return vec![
+        format!("if dev_tools_has pants {}; then", release.release),
+        String::from("  dev_tools_record_used pants"),
+        format!("  rm --recursive --force {RENTED_PANTS_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_PANTS_DIR} {RENTED_PANTS_PREFIX}"),
+        String::from("else"),
         format!("if test ! -x {RENTED_PANTS_PREFIX}/pants; then"),
         format!(
             "  echo \"RENTED-MACHINE: installing pants {}\"",
@@ -183,10 +221,10 @@ pub fn pants_lines_of(release: &DownloadedRelease) -> Vec<String> {
         ),
         format!("  install --mode=0755 /root/pants {RENTED_PANTS_PREFIX}/pants"),
         String::from("  rm --force /root/pants"),
+        String::from("  dev_tools_record_installed pants"),
         String::from("fi"),
-        format!(
-            "ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants"
-        ),
+        String::from("fi"),
+        format!("ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants"),
         format!("ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/bin/pants"),
         String::from("mkdir --parents /root/pants-version-check"),
         String::from(": > /root/pants-version-check/pants.toml"),
@@ -231,6 +269,11 @@ pub fn launcher_lines_of() -> Vec<String> {
 /// ```
 pub fn openssh_lines_of() -> Vec<String> {
     return vec![
+        format!("if dev_tools_has openssh {RENTED_OPENSSH_RELEASE}; then"),
+        String::from("  dev_tools_record_used openssh"),
+        format!("  rm --recursive --force {RENTED_OPENSSH_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_OPENSSH_PREFIX} {RENTED_OPENSSH_PREFIX}"),
+        String::from("else"),
         format!("if test ! -x {RENTED_OPENSSH_PREFIX}/sbin/sshd; then"),
         format!(
             "  echo \"RENTED-MACHINE: building OpenSSH {RENTED_OPENSSH_RELEASE} into {RENTED_OPENSSH_PREFIX}\""
@@ -241,9 +284,7 @@ pub fn openssh_lines_of() -> Vec<String> {
         format!(
             "  printf '%s  %s\\n' {RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -"
         ),
-        String::from(
-            "  tar --extract --gzip --file /root/openssh.tar.gz --directory /root",
-        ),
+        String::from("  tar --extract --gzip --file /root/openssh.tar.gz --directory /root"),
         format!("  cd /root/openssh-{RENTED_OPENSSH_RELEASE}"),
         format!(
             "  ./configure --prefix={RENTED_OPENSSH_PREFIX} --with-privsep-path={RENTED_OPENSSH_PRIVSEP_PATH} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth"
@@ -253,6 +294,8 @@ pub fn openssh_lines_of() -> Vec<String> {
         String::from("  cd /"),
         String::from("  rm --force /root/openssh.tar.gz"),
         format!("  rm --recursive --force /root/openssh-{RENTED_OPENSSH_RELEASE}"),
+        String::from("  dev_tools_record_installed openssh"),
+        String::from("fi"),
         String::from("fi"),
         format!("{RENTED_OPENSSH_PREFIX}/sbin/sshd -V"),
         String::from("/usr/sbin/sshd -V"),

@@ -12,16 +12,76 @@
 //! commit({ machine, release, worktree, change, file, background }); seedWorktree(...); waited(...); failedUnits(...); putWrapper(...);
 //! ```
 
+/// What:
+///  `CONTAINER_RUNTIME_DIRECTORY` is the account runtime folder inside the proof container,
+///  and `OLDER_RELEASE` is the folder the previous Git release is installed at.
+///  Their sibling typing the paths here would drift from the scripts that spell them.
+/// Why:
+///  a background commit writes its status file under that runtime folder,
+///  and the upgrade proof installs its old wrapper under that release folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const containerRuntimeDirectory = '/run/user/0'; const olderRelease = '/opt/release-old';
+/// ```
 use crate::service_manager_proof_constants::{
     CONTAINER_RUNTIME_DIRECTORY,
     OLDER_RELEASE,
 };
+/// What:
+///  `ProofContext` is the effectful handle every proof step receives:
+///  command runner,
+///  printer,
+///  sleeper and started containers.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  each commit,
+///  seed,
+///  wait and wrapper step runs its script through the context's injected command seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
 use crate::service_manager_proof_context::ProofContext;
+/// What:
+///  `ServiceManagerProofError` is the refusal a step returns when its container command fails.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  every function here returns it,
+///  so a failed `podman exec` reaches the proof typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `non_empty_lines` trims a listing and drops its blank lines,
+///  and `status_of` reads the status a background commit wrote into its first `status=` line.
+///  Their sibling splitting and parsing inline would repeat the JavaScript-compatible rules.
+/// Why:
+///  the failed-unit listing is read into unit names only,
+///  and the waited commit's status is read from the line the commit wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const units = nonEmptyLines(listed); const status = statusOf(printed);
+/// ```
 use crate::service_manager_proof_install_answers::{
     non_empty_lines,
     status_of,
 };
+/// What:
+///  `Machine` names the one disposable container a proof step runs in.
+///  Its sibling a bare container string would lose the unit count the proof holds.
+/// Why:
+///  every step's `podman exec` names the machine in the `Machine` record it is given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Machine = { readonly container: string; readonly units: number };
+/// ```
 use crate::service_manager_proof_machine_types::Machine;
 
 /// What:

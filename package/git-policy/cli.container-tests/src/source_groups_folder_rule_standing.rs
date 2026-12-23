@@ -23,6 +23,16 @@ use crate::source_placement_reading_where_a_file_stands::dirname_of;
 use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import paths for crate roots and relative paths.
 use std::path::Path;
+/// What:
+///  `PathBuf` is an owned growable filesystem path.
+///  Its sibling `Path` is borrowed and could not be stored in a record that outlives the call that built it.
+/// Why:
+///  the rule builds a folder path and keeps it beside the files it will compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = join(root, name);
+/// ```
 use std::path::PathBuf;
 
 /// The folder of a source folder that holds its links.

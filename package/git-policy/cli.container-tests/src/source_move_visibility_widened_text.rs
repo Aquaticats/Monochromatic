@@ -1,9 +1,7 @@
 //! What:
-//!  A moved file's text with each item a user reaches from another target folder
-//!  widened to `pub(crate)`.
+//!  A moved file's text with each item a user reaches from another target folder widened to `pub(crate)`.
 //! Why:
-//!  A user that lands outside a narrow item's module subtree would be refused by
-//!  the compiler,
+//!  A user that lands outside a narrow item's module subtree would be refused by the compiler,
 //!  so the move widens the item with the user that proved it.
 //!  Captured from `native-source-folder-move-a-user-in-another-folder.ts`.
 //!
@@ -14,6 +12,16 @@
 
 /// Import sorted map and set collections for deterministic users.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of widened item names.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the widening collector keeps each proved item once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const widened = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Import the source line splitter.
@@ -24,10 +32,41 @@ use crate::source_move_visibility_narrow_items::narrow_items_of;
 use crate::source_move_visibility_restricted_fields::restricted_fields_of;
 /// Import whole-word and visibility replacement scanners.
 use crate::source_move_visibility_rust_scanner::contains_whole_word;
+/// What:
+///  `replace_narrow_visibility` is one line with its first narrow visibility replaced by `pub(crate)`,
+///  or none when the line carries none.
+///  Its sibling `widened_text_of` applies it to one file's text.
+/// Why:
+///  a proved item's field gains crate visibility when its folder moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// replaceNarrowVisibility({ line });
+/// ```
 use crate::source_move_visibility_rust_scanner::replace_narrow_visibility;
 /// Import the answer records.
 use crate::source_move_visibility_types::WidenedField;
+/// What:
+///  `WidenedItem` is one item a move widens with the user that proves it.
+///  Its sibling `WidenedField` is one field a move widens instead.
+/// Why:
+///  the widened text records each item it widens so the report can name them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item: WidenedItem = { file, line, item, usedBy, folder };
+/// ```
 use crate::source_move_visibility_types::WidenedItem;
+/// What:
+///  `WidenedText` is one file's widened text with each proof and field.
+///  Its sibling `widened_text_of` produces that answer.
+/// Why:
+///  the widening reader keeps the file text beside the items it widened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: WidenedText = { text, widened, widenedFields };
+/// ```
 use crate::source_move_visibility_types::WidenedText;
 
 /// The inputs one moved file's widening reads.

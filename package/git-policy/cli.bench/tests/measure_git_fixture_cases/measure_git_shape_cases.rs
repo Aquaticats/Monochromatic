@@ -1,7 +1,9 @@
 //! What:
-//!  Replays sample-edit validation, paths and preparation effects.
+//!  Replays sample-edit validation,
+//!  paths and preparation effects.
 //! Why:
-//!  exact messages, edit names and staged changes pin the captured behavior.
+//!  exact messages,
+//!  edit names and staged changes pin the captured behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -210,7 +212,8 @@ async fn sample_edits_paths_match_captured_cases() {
     }
 }
 
-/// Preparing one sample edits files, appends rules text and stages new files.
+/// Preparing one sample edits files,
+/// appends rules text and stages new files.
 #[tokio::test]
 async fn sample_edits_prepare_matches_captured_case() {
     let fixture: JsonValue = load_fixture(SHAPE_FIXTURE);

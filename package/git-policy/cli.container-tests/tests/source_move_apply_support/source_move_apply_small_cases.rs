@@ -1,8 +1,9 @@
 //! What:
-//!  Captured lookup, ordering, process-error and check-command case runners.
+//!  Captured lookup,
+//!  ordering,
+//!  process-error and check-command case runners.
 //! Why:
-//!  These operations compare small direct outputs and their normalized outcomes
-//!  without changing a real checkout.
+//!  These operations compare small direct outputs and their normalized outcomes without changing a real checkout.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

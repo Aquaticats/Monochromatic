@@ -79,11 +79,22 @@ use crate::concurrent_report_work_record::{
     WorkRecordRepository,
     read_branch_tip,
 };
+/// What:
+/// `PushRecordObservation` is the observation the push-record wait polls,
+/// `PushRecordWait` is its verdict and `wait_for_push_record` runs that bounded wait.
+/// Why:
+/// the service-kill scenario waits until its push record appears or its claim is observed.
 use crate::concurrent_report_work_record_wait::{
     PushRecordObservation,
     PushRecordWait,
     wait_for_push_record,
 };
+/// What:
+/// `claims_at_kill` lists the claims present at the kill time,
+/// `claims_run_expectation` builds the claim-run expectation and `wait_for_service_work` waits for successor work to settle.
+/// Why:
+/// the during-work kill observes its claim,
+/// the branch tip and the successor settlement through these helpers.
 use crate::scenario_claim_settlement::{
     claims_at_kill,
     claims_run_expectation,
@@ -108,6 +119,11 @@ use crate::scenario_worker_plans_workers::{
     finish_all,
     rewrite_paths,
 };
+/// What:
+/// `plan_fault_offset` draws a seeded fault offset inside a window;
+/// its sibling a fixed offset would not vary with the printed seed.
+/// Why:
+/// the offset flow draws its seeded fault offset from this helper.
 use crate::seeded_schedule::plan_fault_offset;
 /// Import the scenario repository record.
 /// What:
@@ -126,6 +142,11 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import type { StartedAttempt } from './worker-fixture.ts';
 /// ```
 use crate::concurrent_worker_attempt_launch::StartedAttempt;
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper commands;
+/// its sibling the production supervisor would spawn real programs.
+/// Why:
+/// the kill flows start victim and queued attempts through this boundary.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the recovery helper and path rewriter from the phase-kill sibling.
 /// What:
@@ -145,7 +166,16 @@ use crate::workload_service_death_operations::{
     SERVICE_KILL_WINDOW_MAX_MS,
     SERVICE_KILL_WINDOW_MIN_MS,
 };
+/// What:
+/// `ServiceDeathService` is the service boundary trait the kill flows call through.
+/// Why:
+/// both kill flows are generic over this trait so controls can pass a recording service.
 use crate::workload_service_death_operations::ServiceDeathService;
+/// What:
+/// `recover_and_commit` runs the shared recovery commit and `rewrite_path` rewrites one seeded path;
+/// their sibling a per-scenario copy would drift between the two kill flows.
+/// Why:
+/// the offset and during-work kills reuse the same recovery and seeded write behavior.
 use crate::workload_service_death_phase_kill::{
     recover_and_commit,
     rewrite_path,

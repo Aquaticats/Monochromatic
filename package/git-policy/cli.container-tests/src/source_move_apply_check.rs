@@ -68,6 +68,16 @@ pub trait CheckRunner {
 /// ```
 pub struct ShellCheckRunner;
 
+/// What:
+///  `impl CheckRunner for ShellCheckRunner` makes the shell check runner usable behind the trait object.
+/// Why:
+///  the apply step takes a `&mut dyn CheckRunner`,
+///  so production passes this and a test passes a recorded one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ShellCheckRunner implements CheckRunner { ... }
+/// ```
 impl CheckRunner for ShellCheckRunner {
     /// What:
     ///  `run` starts `/bin/sh -c <command>` and maps its exit and streams.
@@ -133,7 +143,8 @@ impl CheckRunner for ShellCheckRunner {
 pub struct CheckAnswer {
     /// The command string the check ran.
     pub command: String,
-    /// The check's exit status, zero on success.
+    /// The check's exit status,
+    /// zero on success.
     pub exit_code: i32,
 }
 

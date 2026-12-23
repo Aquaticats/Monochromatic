@@ -1,8 +1,7 @@
 //! What:
 //!  Constants of the releases a rented machine downloads and installs.
 //! Why:
-//!  The downloaded-release line builders and the preparation script spell the
-//!  same account,
+//!  The downloaded-release line builders and the preparation script spell the same account,
 //!  paths,
 //!  releases,
 //!  addresses and digests.

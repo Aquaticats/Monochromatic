@@ -15,6 +15,7 @@ import {
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_DEFAULT_IMAGE_PROJECT,
   GCLOUD_GUEST_ACCOUNT,
+  GCLOUD_PLAIN_IMAGE_NAME,
   type GcloudNetworkRoute,
 } from './config.ts';
 import { customNeedsExtensions, } from './create-size-line.ts';
@@ -231,9 +232,25 @@ export function gcloudMetadataArg({
  gcloudImageArgs(); // ['--image-family=ubuntu-2404-lts-amd64', '--image-project=ubuntu-os-cloud']
  ```
  */
-export function gcloudImageArgs(image?: string,): readonly string[] {
+export function gcloudImageArgs({
+  image,
+  imageProject,
+}: {
+  readonly image?: string;
+  readonly imageProject?: string;
+} = {},): readonly string[] {
+  if (imageProject !== undefined) {
+    if ((image === undefined) || (image === '')) {
+      throw new Error('a project image needs an image name beside its project',);
+    }
+    return [
+      `--image=${image}`,
+      `--image-project=${imageProject}`,
+    ];
+  }
   if ((image === undefined) || (image === '')
-    || (image === 'ubuntu')) {
+    || (image === 'ubuntu')
+    || (image === GCLOUD_PLAIN_IMAGE_NAME)) {
     return [
       `--image-family=${GCLOUD_DEFAULT_IMAGE_FAMILY}`,
       `--image-project=${GCLOUD_DEFAULT_IMAGE_PROJECT}`,
@@ -356,6 +373,7 @@ export function gcloudCreateArgs({
   attempt,
   fullName,
   image,
+  imageProject,
   labels,
   model,
   projectArgs,
@@ -366,6 +384,7 @@ export function gcloudCreateArgs({
   readonly attempt: GcloudCreateAttempt;
   readonly fullName: string;
   readonly image?: string;
+  readonly imageProject?: string;
   readonly labels: string;
   readonly model: GcloudProvisioningModel;
   readonly projectArgs: readonly string[];
@@ -380,7 +399,10 @@ export function gcloudCreateArgs({
     fullName,
     ...gcloudMachineTypeArgs(attempt,),
     ...((snapshot === undefined)
-      ? gcloudImageArgs(image,)
+      ? gcloudImageArgs({
+        ...((image === undefined) ? {} : { image, }),
+        ...((imageProject === undefined) ? {} : { imageProject, }),
+      },)
       : [`--source-snapshot=${snapshot}`,]),
     ...((snapshot === undefined)
       ? [`--boot-disk-size=${String(GCLOUD_BOOT_DISK_SIZE_GB,)}GB`,]

@@ -16,6 +16,21 @@
 use crate::module_index_text_units::utf16_len;
 /// Import the carried-lines helper and the old splitter.
 use crate::source_move_index_dependency_order::dependency_order;
+/// What:
+///  The index list helpers:
+///  `doc_entries_of` reads an index's doc list,
+///  `doc_entry_lines` and `entry_line` build one entry's lines,
+///  `index_list_of` reads the listed names,
+///  `index_with_entries` and `index_with_list` write a replaced list
+///  and `set_doc_entry` replaces one doc entry.
+///  Their sibling `index_report` only describes an index rather than editing its text.
+/// Why:
+///  one target folder's index is written with these list edits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const next = indexWithEntries({ text, entries });
+/// ```
 use crate::source_move_index_file_list::{
     doc_entries_of,
     doc_entry_lines,
@@ -25,12 +40,40 @@ use crate::source_move_index_file_list::{
     index_with_list,
     set_doc_entry,
 };
+/// What:
+///  `dirname` is one path's folder,
+///  `last_segment` its final segment,
+///  `read_text` reads a file that must stand
+///  and `read_text_or_missing` reads one that may be absent.
+///  Their sibling `Path::join` only builds a path without reading it.
+/// Why:
+///  the index planner reads the standing folder's index and its files' paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = readTextOrMissing({ path });
+/// ```
 use crate::source_move_index_files_and_paths::{
     dirname,
     last_segment,
     read_text,
     read_text_or_missing,
 };
+/// What:
+///  The target folder's file and index helpers:
+///  `files_of_target_folder` lists the files a target folder holds,
+///  `files_standing_beside` lists the files an index still lists beside it,
+///  `index_report` describes one index,
+///  `merged_index` appends carried lines to a standing index
+///  and `sentence_of_block` reads a target block's sentence for one file.
+///  Their sibling `source_move_index_file_list` edits the index text itself.
+/// Why:
+///  the planner builds its report and its merged text from these answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const files = filesOfTargetFolder({ ... });
+/// ```
 use crate::source_move_index_target_folder_files::{
     files_of_target_folder,
     files_standing_beside,
@@ -47,19 +90,91 @@ use crate::source_move_index_types::{
     TargetBlock,
     TargetFolderFile,
 };
+/// What:
+///  `FilePlacement` is one placed file's source and target,
+///  `PlacementData` is the planning data behind it and `SourceFile` is one source file the move walks.
+///  Their sibling `PlacementAnswer` holds the whole answer one read produced.
+/// Why:
+///  the planner reads the placement rows and the folder's source files together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data = readPlacementData({ path }); const files: SourceFile[] = tree.files;
+/// ```
 use crate::source_placement::{
     FilePlacement,
     PlacementData,
     SourceFile,
 };
+/// What:
+///  `TheGroupOfEachTargetFolder` is the recorded group of every target folder a move writes to.
+///  Its sibling `FilePlacement` carries one file's shelf rather than each folder's group.
+/// Why:
+///  the splitter chooses the index's group sentence from that record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group: TheGroupOfEachTargetFolder = { ... };
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// What:
+///  `SplitIndexAnswer` is what splitting the folder's index answered,
+///  and `split_index` splits it into the indexes its target folders hold.
+///  Their sibling `carried_lines_of` only lists the lines a split carries.
+/// Why:
+///  one target folder's index is the answer of that splitter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: SplitIndexAnswer = splitIndex({ ... });
+/// ```
 use crate::source_placement_splitting_a_folders_index::{
     SplitIndexAnswer,
     split_index,
 };
+/// What:
+///  `carried_lines_of` lists the lines of an old index a split carries to another folder.
+///  Its sibling `preambles_of` lists the preambles each target folder's index starts with.
+/// Why:
+///  the planner appends those carried lines to a standing index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const carried = carriedLinesOf({ text });
+/// ```
 use crate::source_placement_the_modules_an_old_index_declares::carried_lines_of;
+/// What:
+///  `BTreeMap` is a sorted map from one folder or name to its list or text.
+///  Its sibling `HashMap` would give those entries no stable order.
+/// Why:
+///  the target folders' reports and files are keyed in sorted order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reports = new Map<string, IndexReport>();
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of written names or folders.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the planner keeps each merged index path once while it merges.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root as a borrowed path for the one plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The inputs of one target folder's index planner.

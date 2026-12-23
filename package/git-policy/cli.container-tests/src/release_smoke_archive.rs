@@ -1,9 +1,7 @@
 //! What:
-//!  What a release archive must hold and how its executable is found once it
-//!  is unpacked.
+//!  What a release archive must hold and how its executable is found once it is unpacked.
 //! Why:
-//!  A release archive either holds the one executable its crate declares or it
-//!  is not a release,
+//!  A release archive either holds the one executable its crate declares or it is not a release,
 //!  because an archive missing that file fails every install
 //!  that does not compile.
 //!
@@ -32,8 +30,7 @@ use crate::release_smoke_error::ReleaseSmokeError;
 ///  The sibling `std::path::absolute` would not normalize `..` and would error
 ///  on some inputs Node's `path.resolve` accepts.
 /// Why:
-///  The tar archive path and extraction folder are made absolute before tar
-///  runs,
+///  The tar archive path and extraction folder are made absolute before tar runs,
 ///  as the TypeScript resolves them.
 ///
 /// In TS you'd write (pseudocode):
@@ -44,8 +41,7 @@ use crate::release_smoke_paths::resolve_path;
 /// What:
 ///  Imports the program runner and its answer summary.
 ///  The sibling `CommandOutcome` is the runner's result type,
-///  used here only
-///  through its fields and `answer_text_of`.
+///  used here only through its fields and `answer_text_of`.
 /// Why:
 ///  Extraction unpacks through `tar` without a shell and quotes tar's answer
 ///  when it exits nonzero.
@@ -60,14 +56,12 @@ use crate::release_smoke_running_a_command::{
 };
 /// What:
 ///  Imports paths,
-///  a queue and time and atomics for unique scratch folder
-///  names.
+///  a queue and time and atomics for unique scratch folder names.
 ///  The sibling `tempfile::TempDir::new` is banned by the crate's lint and
 ///  would create under the system temporary directory.
 /// Why:
 ///  The TypeScript uses `mkdtemp` with a six-character suffix;
-///  the port needs a
-///  unique owner-only folder under the caller's parent without another crate.
+///  the port needs a unique owner-only folder under the caller's parent without another crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +74,7 @@ use std::collections::VecDeque;
 ///  not the outer enum
 ///  that also carries host filesystem failures.
 /// Why:
-///  Extraction distinguishes a refused build from a host failure while keeping
-///  the cause chain.
+///  Extraction distinguishes a refused build from a host failure while keeping the cause chain.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,14 +83,12 @@ use std::collections::VecDeque;
 use std::fmt;
 /// What:
 ///  Imports filesystem operations for folder creation,
-///  archive listing and
-///  cleanup.
+///  archive listing and cleanup.
 ///  `DirBuilderExt` is imported below for the owner-only mode;
 ///  `Path` and `PathBuf` are the borrowed and owned path siblings.
 /// Why:
 ///  Archive extraction makes folders,
-///  reads the unpacked tree and removes its
-///  scratch folder afterwards.
+///  reads the unpacked tree and removes its scratch folder afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,39 +96,40 @@ use std::fmt;
 /// ```
 use std::fs;
 /// What:
-///  Imports the Unix folder builder extension that sets the mode of newly
-///  created folders.
-///  The sibling `std::fs::set_permissions` would also change an existing
-///  parent folder the caller already made.
+///  Imports the Unix folder builder extension that sets the mode of newly created folders.
+///  The sibling `std::fs::set_permissions` would also change an existing parent folder the caller already made.
 /// Why:
 ///  The extraction parent and its own folder are owner-only,
-///  as the TypeScript
-///  passes mode `0o700`.
+///  as the TypeScript passes mode `0o700`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// await mkdir(parentFolder, { recursive: true, mode: 0o700 });
 /// ```
 use std::os::unix::fs::DirBuilderExt;
+/// Import the borrowed and owned path siblings:
+/// `Path` reads the extracted folder,
+/// while `PathBuf` owns the scratch folder the guard removes on drop.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the atomic counter and its ordering,
+/// which give each scratch folder its own number within this process.
 use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
+/// Import the wall clock pieces that contribute the time part of each scratch folder's name.
 use std::time::{
     SystemTime,
     UNIX_EPOCH,
 };
 
 /// What:
-///  `ARCHIVE_EXECUTABLE_NAME` is the one executable name a release archive
-///  must carry.
+///  `ARCHIVE_EXECUTABLE_NAME` is the one executable name a release archive must carry.
 /// Why:
-///  The crate declares one `[[bin]]` and the archive repeats that name below
-///  its top folder.
+///  The crate declares one `[[bin]]` and the archive repeats that name below its top folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,12 +140,10 @@ pub const ARCHIVE_EXECUTABLE_NAME: &str = "monochromatic-git-policy-cli";
 /// What:
 ///  `TAR_PROGRAM` is the system `tar` used to unpack an archive.
 ///  The sibling choice would be a tar library,
-///  which adds a dependency and a
-///  second archive decoder.
+///  which adds a dependency and a second archive decoder.
 /// Why:
 ///  Release archives are created by GNU tar,
-///  and the TypeScript unpacks them
-///  with the runner's own `tar`.
+///  and the TypeScript unpacks them with the runner's own `tar`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +154,7 @@ const TAR_PROGRAM: &str = "tar";
 /// What:
 ///  `OWNER_ONLY_MODE` gives the owner alone access to the extraction folder.
 /// Why:
-///  A release executable is written there and no other account should read the
-///  scratch folder.
+///  A release executable is written there and no other account should read the scratch folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,13 +165,10 @@ const OWNER_ONLY_MODE: u32 = 0o700;
 /// What:
 ///  `EXTRACTION_DEADLINE_MILLISECONDS` bounds one archive extraction.
 ///  Citation:
-///  the 2026-11-29 measurement of the `0.6.1-alpha.55` release
-///  archive,
+///  the 2026-11-29 measurement of the `0.6.1-alpha.55` release archive,
 ///  12,928,453 bytes,
-///  whose extraction took well under a second on
-///  this machine;
-///  two minutes bounds a runner whose disk stopped answering
-///  without leaving the release step waiting forever.
+///  whose extraction took well under a second on this machine;
+///  two minutes bounds a runner whose disk stopped answering without leaving the release step waiting forever.
 /// Why:
 ///  Nothing in the release step waits without a named bound.
 ///
@@ -205,13 +191,11 @@ const EXTRACTION_DEADLINE_MILLISECONDS: u64 = 120_000;
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-///  `EXTRACTION_ALPHABET` supplies the letters and digits in the six-character
-///  scratch suffix.
+///  `EXTRACTION_ALPHABET` supplies the letters and digits in the six-character scratch suffix.
 ///  Its sibling could be hexadecimal only,
 ///  which would make collisions likelier.
 /// Why:
-///  The TypeScript `mkdtemp` suffix is six random characters from Node's
-///  alphabet;
+///  The TypeScript `mkdtemp` suffix is six random characters from Node's alphabet;
 ///  this port keeps the same width.
 ///
 /// In TS you'd write (pseudocode):
@@ -228,8 +212,7 @@ const EXTRACTION_ALPHABET: &[u8] =
 ///  the folder is private
 ///  because dropping this value removes it.
 /// Why:
-///  The caller must not leave an extraction folder behind whether the run
-///  passes or fails.
+///  The caller must not leave an extraction folder behind whether the run passes or fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,12 +227,12 @@ pub struct ExtractedArchive {
     folder: PathBuf,
 }
 
+/// Removes the extraction folder and everything in it when the caller's scope ends.
 impl Drop for ExtractedArchive {
     /// What:
     ///  `drop` removes the extraction folder and everything in it.
     /// Why:
-    ///  The caller's disposable scope must leave no scratch folder after a
-    ///  passing or failing run.
+    ///  The caller's disposable scope must leave no scratch folder after a passing or failing run.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -267,12 +250,10 @@ impl Drop for ExtractedArchive {
 /// What:
 ///  `ReleaseSmokeArchiveError` is either a refused archive or a host filesystem
 ///  failure while creating or reading the extraction folder.
-///  `Refused` carries the stable TypeScript refusal type and `Host` its
-///  rethrown `std::io::Error` sibling.
+///  `Refused` carries the stable TypeScript refusal type and `Host` its rethrown `std::io::Error` sibling.
 /// Why:
 ///  A tar refusal is about the archive,
-///  while a failed mkdir or readdir is this
-///  host's failure.
+///  while a failed mkdir or readdir is this host's failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,15 +262,22 @@ impl Drop for ExtractedArchive {
 #[derive(Debug)]
 pub enum ReleaseSmokeArchiveError {
     /// The archive was refused.
-    Refused(ReleaseSmokeError),
+    Refused(
+        /// The refusal naming the archive the smoke step found unfit.
+        ReleaseSmokeError,
+    ),
     /// A host filesystem call failed.
-    Host(std::io::Error),
+    Host(
+        /// The host filesystem failure dropped into this archive error.
+        std::io::Error,
+    ),
 }
 
+/// Exposes the refused-archive error when this value is that variant,
+/// so callers read its kind and sentence.
 impl ReleaseSmokeArchiveError {
     /// What:
-    ///  `refused` borrows the refused-archive error when this value is that
-    ///  variant.
+    ///  `refused` borrows the refused-archive error when this value is that variant.
     /// Why:
     ///  Tests read the captured `errorName` and sentence through this accessor.
     ///
@@ -306,7 +294,9 @@ impl ReleaseSmokeArchiveError {
     }
 }
 
+/// Prints the sentence of whichever refusal this archive error carries.
 impl fmt::Display for ReleaseSmokeArchiveError {
+    /// Writes the inner refused-build or host error's own sentence into the formatter.
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -319,6 +309,7 @@ impl fmt::Display for ReleaseSmokeArchiveError {
     }
 }
 
+/// Exposes the inner host error as the cause so error chains keep why the filesystem call failed.
 impl std::error::Error for ReleaseSmokeArchiveError {
     /// What:
     ///  `source` exposes the inner host error so error chains keep the cause.
@@ -340,13 +331,11 @@ impl std::error::Error for ReleaseSmokeArchiveError {
 
 /// What:
 ///  `make_extraction_folder` creates an owner-only,
-///  uniquely named folder
-///  under an existing parent.
+///  uniquely named folder under an existing parent.
 ///  `io::Result<PathBuf>` returns the created path or the host failure;
 ///  a collision retries instead of failing.
 /// Why:
-///  `mkdtemp` is not in the standard library and this crate adds no manifest
-///  dependency for it.
+///  `mkdtemp` is not in the standard library and this crate adds no manifest dependency for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -398,8 +387,7 @@ fn make_extraction_folder(parent: &Path) -> std::io::Result<PathBuf> {
 }
 
 /// What:
-///  `executable_files_below` lists every regular file named after the archive's
-///  executable below an unpacked folder,
+///  `executable_files_below` lists every regular file named after the archive's executable below an unpacked folder,
 ///  breadth first with sorted entries.
 ///  `Vec<PathBuf>` owns the matching paths in a deterministic order;
 ///  the sibling `&[PathBuf]` cannot be built from a directory walk without allocating.
@@ -480,11 +468,9 @@ fn create_archive_folder(parent: &Path) -> std::io::Result<PathBuf> {
 }
 
 /// What:
-///  `refused_unpacking` renders the archive refusal that quotes tar's exit
-///  status and answer.
+///  `refused_unpacking` renders the archive refusal that quotes tar's exit status and answer.
 /// Why:
-///  All three captured archive refusals are refused-build errors with one
-///  sentence each.
+///  All three captured archive refusals are refused-build errors with one sentence each.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -506,14 +492,11 @@ fn refused_unpacking(
 }
 
 /// What:
-///  `extract_into` runs tar into an existing folder and finds its one
-///  executable.
+///  `extract_into` runs tar into an existing folder and finds its one executable.
 ///  `&Path` borrows both paths;
-///  `io::Result` is wrapped into the module error
-///  by the caller.
+///  `io::Result` is wrapped into the module error by the caller.
 /// Why:
-///  Keeping the folder cleanup in the caller ensures both a refusal and a tar
-///  failure remove the scratch folder.
+///  Keeping the folder cleanup in the caller ensures both a refusal and a tar failure remove the scratch folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -615,12 +598,10 @@ fn extract_into(
 ///  `extract_release_archive` unpacks one release archive and returns the
 ///  executable it holds inside a folder that dropping the value removes.
 ///  `&Path` borrows the archive and parent folder;
-///  `ExtractedArchive` owns the
-///  scratch folder and executable path.
+///  `ExtractedArchive` owns the scratch folder and executable path.
 /// Why:
 ///  `--archive` is the release evidence's way in,
-///  and every scratch folder it
-///  makes is disposable.
+///  and every scratch folder it makes is disposable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -667,8 +648,7 @@ pub fn extract_release_archive(
 }
 
 /// What:
-///  Declares the test-only fixture folder and real tar archive builder shared
-///  by the archive and checks controls.
+///  Declares the test-only fixture folder and real tar archive builder shared by the archive and checks controls.
 /// Why:
 ///  Both controls need safe real gzip archives and disposable folders.
 ///

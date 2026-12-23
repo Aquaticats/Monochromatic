@@ -2,8 +2,7 @@
 //!  Runs one captured concurrent image case through the real Rust binary.
 //! Why:
 //!  The same runner body,
-//!  production layer and native stand-in programs replay every captured action and refusal
-//!  without Podman,
+//!  production layer and native stand-in programs replay every captured action and refusal without Podman,
 //!  an image build or a Node process.
 //!
 //! In TS you'd write (pseudocode):

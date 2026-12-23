@@ -19,7 +19,8 @@ use git_policy_cli_container_tests::remote_verdict_program_operations::{
     SyscallProfile,
 };
 
-/// Every call the fake gate program recorded, in order.
+/// Every call the fake gate program recorded,
+/// in order.
 #[derive(Debug, Default)]
 pub struct ProgramCalls {
     pub order: Vec<String>,

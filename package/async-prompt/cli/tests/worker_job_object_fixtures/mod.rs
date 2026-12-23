@@ -1,11 +1,14 @@
 #![allow(dead_code)]
 //! What:
 //! Shared fixtures for the Windows job-object test:
-//! a disposable scratch folder, helper test processes that play the worker,
-//! its child and its grandchild, and bounded process-liveness checks.
+//! a disposable scratch folder,
+//! helper test processes that play the worker,
+//! its child and its grandchild,
+//! and bounded process-liveness checks.
 //! Why:
 //! The test must show real child and grandchild processes end with the worker
-//! after both an ordinary exit and a kill, while leaving no fixture behind.
+//! after both an ordinary exit and a kill,
+//! while leaving no fixture behind.
 
 /// Import the environment readers.
 /// What:
@@ -49,7 +52,8 @@ use std::path::PathBuf;
 /// `Command` describes the test binary invoked as a helper role,
 /// and `Child` is its running handle.
 /// Why:
-/// The test starts the same test binary again as the worker, child and grandchild processes.
+/// The test starts the same test binary again as the worker,
+/// child and grandchild processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,7 +68,8 @@ use std::process::{
 /// What:
 /// `std::thread::sleep` pauses a helper or polling loop for a span of time.
 /// Why:
-/// Long-lived helper roles wait without spinning, and bounded waits pause between looks.
+/// Long-lived helper roles wait without spinning,
+/// and bounded waits pause between looks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,7 +138,8 @@ use windows::Win32::System::Threading::{
 /// What:
 /// The exact name of the helper test the parent runs in a spawned test binary.
 /// Why:
-/// The spawned binary runs only that test, which dispatches on the role environment variable.
+/// The spawned binary runs only that test,
+/// which dispatches on the role environment variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,7 +148,9 @@ use windows::Win32::System::Threading::{
 pub const HELPER_TEST_NAME: &str = "worker_and_its_descendants_helper_role";
 
 /// What:
-/// The environment variable that names the helper's role: `worker`, `child` or `grandchild`.
+/// The environment variable that names the helper's role:
+/// `worker`,
+/// `child` or `grandchild`.
 /// Why:
 /// One helper test function acts as whichever process the parent starts.
 ///
@@ -220,7 +228,8 @@ const ENDING_EXITS_NORMALLY: &str = "exits-normally";
 const STILL_ACTIVE_EXIT_CODE: u32 = 259;
 
 /// What:
-/// The longest a test waits for a marker, an exit or a process ending.
+/// The longest a test waits for a marker,
+/// an exit or a process ending.
 /// Why:
 /// A bug must fail the test within a bounded time rather than hang the run.
 ///
@@ -327,7 +336,8 @@ impl Drop for JobObjectTestScratch {
     /// What:
     /// Removes the scratch folder and its marker files when the test ends.
     /// Why:
-    /// A failing assertion still drops the fixture, leaving no marker files under the build folder.
+    /// A failing assertion still drops the fixture,
+    /// leaving no marker files under the build folder.
     fn drop(&mut self) {
         // `let _ = ...` discards a cleanup failure so it cannot hide the test's own failure.
         let _removed: std::io::Result<()> = fs::remove_dir_all(&self.folder);
@@ -368,7 +378,9 @@ pub fn wait_until(
 
 /// What:
 /// Spawns the test binary again to run one helper role.
-/// `role` is `worker`, `child` or `grandchild`; `extra_environment` holds marker paths for that role.
+/// `role` is `worker`,
+/// `child` or `grandchild`;
+/// `extra_environment` holds marker paths for that role.
 /// Why:
 /// Real separate processes are needed to show the job object ends the worker's descendants.
 ///
@@ -434,7 +446,8 @@ fn spawn_helper(
 
 /// What:
 /// Checks whether a Windows process number still names a running process.
-/// `true` means the process has not ended; a missing process answers `false`.
+/// `true` means the process has not ended;
+/// a missing process answers `false`.
 /// Why:
 /// The test checks the child and grandchild are alive before the worker ends and gone after it.
 ///
@@ -495,8 +508,11 @@ pub fn process_is_alive(process_id: u32) -> bool {
 }
 
 /// What:
-/// Runs the worker's ending test: starts a worker, confirms its child and grandchild run,
-/// ends the worker the chosen way, and checks both descendants are gone.
+/// Runs the worker's ending test:
+/// starts a worker,
+/// confirms its child and grandchild run,
+/// ends the worker the chosen way,
+/// and checks both descendants are gone.
 /// `ending` says whether the worker exits by itself or is killed from outside.
 /// Why:
 /// Both windows of the job object's kill-on-close promise must be shown with real processes.
@@ -695,7 +711,8 @@ pub fn check_worker_ending(ending: WorkerEnding) {
 }
 
 /// What:
-/// Runs the helper role named by the role environment variable, or returns in a normal test run.
+/// Runs the helper role named by the role environment variable,
+/// or returns in a normal test run.
 /// Why:
 /// The helper test function is part of the normal test binary but does work only when spawned.
 pub fn run_helper_role_from_environment() {
@@ -736,9 +753,11 @@ fn grandchild_pid_file_from_environment() -> PathBuf {
 }
 
 /// What:
-/// Runs the helper process that holds the job object, starts a child and records both process numbers.
+/// Runs the helper process that holds the job object,
+/// starts a child and records both process numbers.
 /// Why:
-/// This is the worker in the test: it holds its own job and starts the child before any ending.
+/// This is the worker in the test:
+/// it holds its own job and starts the child before any ending.
 fn run_worker_role() {
     // What:
     // `_worker_job_object` holds the job object for the worker process's whole life.
@@ -878,7 +897,8 @@ fn run_child_role() {
 /// What:
 /// Runs the helper process that is the worker's grandchild.
 /// Why:
-/// The job object must end this process too, which was started by the worker's child.
+/// The job object must end this process too,
+/// which was started by the worker's child.
 fn run_grandchild_role() {
     // `loop { thread::sleep(...) }` keeps the grandchild alive until the job ends it.
     loop {

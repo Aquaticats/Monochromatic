@@ -3,11 +3,9 @@
 //!  re-export lines outside a folder's `mod.rs`,
 //!  counted over the crate and every standing lifted package.
 //! Why:
-//!  A re-export that left the crate with its file stays a finding in the
-//!  package's own files,
+//!  A re-export that left the crate with its file stays a finding in the package's own files,
 //!  and a package folder with no declared manifest is read as not there.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,24 +46,36 @@ use crate::split_syntax_in_code_lines::{
 /// const UNREAD_RE_EXPORTS = 'it reads a pub use in a lib.rs, ...';
 /// ```
 pub const UNREAD_RE_EXPORTS: &str = "it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs";
-// The one file name a re-export is left alone in.
+/// The one file name a re-export is left alone in.
+///
+/// What:
+///     `mod.rs`,
+///     the file name of a folder's index;
+///     its sibling `lib.rs` is the crate root the round does read.
+/// Why:
+///     a folder's index may re-export its children,
+///     so a file with this last segment is skipped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reExportsLeftAloneIn = 'mod.rs';
+/// ```
 const RE_EXPORTS_LEFT_ALONE_IN: &str = "mod.rs";
 
 /// What:
 ///  One file of a place round six counts,
 ///  named as the printed line names it.
 /// Why:
-///  Crate files are named under the source folder and package files under the
-///  repository root.
+///  Crate files are named under the source folder and package files under the repository root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type FileOfAPlace = { readonly named: string; readonly text: string };
 /// ```
 struct FileOfAPlace {
-    // The file's printed name.
+    /// The file's printed name.
     named: String,
-    // The file's whole text.
+    /// The file's whole text.
     text: String,
 }
 
@@ -79,13 +89,28 @@ struct FileOfAPlace {
 /// type ReExportsOfAPlace = { readonly lines: number; readonly files: readonly string[] };
 /// ```
 struct ReExportsOfAPlace {
-    // How many re-export lines the place holds.
+    /// How many re-export lines the place holds.
     lines: usize,
-    // The holding files in walk order.
+    /// The holding files in walk order.
     files: Vec<String>,
 }
 
-// Count the re-export lines of one place and collect its holding files.
+/// Count the re-export lines of one place and collect its holding files.
+///
+/// What:
+///     sums the `pub use` lines of every file
+///     and lists the files that hold at least one;
+///     its sibling a crate-wide total would lose which files carry the re-exports.
+/// Why:
+///     the round's printed reason names each place's count and its first few holding files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reExportsOfAPlace(files: FileOfAPlace[]): ReExportsOfAPlace {
+///   const holding = files.filter((file) => reExportLinesOf(file.text) > 0);
+///   return { lines: holding.reduce((total, file) => total + reExportLinesOf(file.text), 0), files: holding.map((file) => file.named) };
+/// }
+/// ```
 fn re_exports_of_a_place(files: &[FileOfAPlace]) -> ReExportsOfAPlace {
     // The count and holding files found so far.
     let mut lines: usize = 0;
@@ -104,7 +129,19 @@ fn re_exports_of_a_place(files: &[FileOfAPlace]) -> ReExportsOfAPlace {
     };
 }
 
-// Whether one file's last segment names a folder index the round leaves alone.
+/// Whether one file's last segment names a folder index the round leaves alone.
+///
+/// What:
+///     compares the path's last segment with `mod.rs`;
+///     its sibling a full-path check would also skip a folder named `mod.rs`.
+/// Why:
+///     a folder's index may re-export its children,
+///     while any other file may not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isLeftAlone(path: string): boolean { return lastSegmentOf(path) === 'mod.rs'; }
+/// ```
 fn is_left_alone(path: &std::path::Path) -> bool {
     return last_segment_of(path) == RE_EXPORTS_LEFT_ALONE_IN;
 }
@@ -114,8 +151,7 @@ fn is_left_alone(path: &std::path::Path) -> bool {
 ///  `refactor/git-policy-cli-split-flat-re-exports`:
 ///  step 6's deletion of flat re-exports.
 /// Why:
-///  Done means no file but a folder's `mod.rs` re-exports another file's name
-///  in the crate or any lifted package.
+///  Done means no file but a folder's `mod.rs` re-exports another file's name in the crate or any lifted package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

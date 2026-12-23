@@ -6,8 +6,7 @@ replayed by the Rust tests in `package/git-policy/cli.mutation/tests/git_campaig
 
 ## Boundary and source commit
 
-The corpus freezes the native wrapper's campaign inputs at commit
-`879c2d54de180254dbb6ec76b9501a296f7b9bf3`:
+The corpus freezes the native wrapper's campaign inputs at commit `879c2d54de180254dbb6ec76b9501a296f7b9bf3`:
 
 - `package/git-policy/cli/bin/native-gate-image-tag.ts`
 - `package/git-policy/cli/bin/native-pass-one.ts`

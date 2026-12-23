@@ -17,7 +17,8 @@
 /// `Path` is a path lent to a function;
 /// its sibling `PathBuf` owns its text.
 /// Why:
-/// The compiler finder returns owned paths, while the readers take borrowed ones.
+/// The compiler finder returns owned paths,
+/// while the readers take borrowed ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,7 +45,8 @@ use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::Machin
 /// What:
 /// `ToolCommands` starts the compiler and manager commands as children the caller can end.
 /// Why:
-/// Version detection may start a compiler, `rustup default` or `rustup run`.
+/// Version detection may start a compiler,
+/// `rustup default` or `rustup run`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,7 +59,8 @@ use crate::reading_the_tool_versions_of_rust_python_and_java::running_a_tool_com
 /// `RustupSettings` holds the settings file's fields,
 /// and `rustup_home` resolves the folder holding installed toolchains.
 /// Why:
-/// Toolchain selection and the host triple come from settings, and the installed folder lives under the rustup home.
+/// Toolchain selection and the host triple come from settings,
+/// and the installed folder lives under the rustup home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,7 +73,8 @@ use crate::reading_the_tool_versions_of_rust_python_and_java::reading_rustup_set
 
 /// Import the compiler finder.
 /// What:
-/// `RustcSource`, `rustc_source` and `find_rustup` classify the `rustc` on `PATH`.
+/// `RustcSource`,
+/// `rustc_source` and `find_rustup` classify the `rustc` on `PATH`.
 /// Why:
 /// Each compiler kind routes to a different version source.
 ///
@@ -129,7 +133,8 @@ use crate::reading_the_tool_versions_of_rust_python_and_java::reading_the_rust_m
 /// Import the compiler query helpers.
 /// What:
 /// `VersionDetection` is the outcome type,
-/// `RustcQuery`, `query_rustc` and `run_rustc_from_toolchain` ask the compiler,
+/// `RustcQuery`,
+/// `query_rustc` and `run_rustc_from_toolchain` ask the compiler,
 /// and `parse_toolchain_version_output` is not used directly here.
 /// Why:
 /// Every version source among these returns or is wrapped in a `VersionDetection`.
@@ -163,10 +168,20 @@ const TOOLCHAINS_FOLDER_NAME: &str = "toolchains";
 pub(crate) struct CompilerInfo {
     /// The detected version outcome.
     pub(crate) version: VersionDetection,
-    /// The toolchain name to show, when one is known.
+    /// The toolchain name to show,
+    /// when one is known.
     pub(crate) toolchain: Option<String>,
 }
 
+/// What:
+///  The methods that build one cached compiler information value.
+/// Why:
+///  The rest of the program reads its two fields instead of asking the compiler again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CompilerInfo { static from(version: VersionDetection, toolchain?: string): CompilerInfo }
+/// ```
 impl CompilerInfo {
     /// What:
     /// Builds cached compiler information for one outcome.

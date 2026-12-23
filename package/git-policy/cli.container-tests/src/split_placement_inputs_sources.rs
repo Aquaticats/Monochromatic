@@ -4,12 +4,10 @@
 //!  or one folder.
 //! Why:
 //!  A reading never walks the tree twice;
-//!  the walk is taken once by
-//!  `read_crate_sources`,
+//!  the walk is taken once by `read_crate_sources`,
 //!  and a predicate is handed the text it needs.
 //!  The source walk is the existing no-link `source_tree_files` port,
-//!  and a file read decodes invalid UTF-8 with the replacement character the way
-//!  Node's utf8 reader does.
+//!  and a file read decodes invalid UTF-8 with the replacement character the way Node's utf8 reader does.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,14 +17,11 @@
 /// Re-export the existing source-tree walk.
 /// What:
 ///  Every regular file below one folder,
-/// each visited once and never through a
-///  link,
+/// each visited once and never through a link,
 /// sorted by path text.
 /// Why:
-///  The source-placement port already owns the exact no-link walk that
-///  TypeScript `sourceTreeFiles` describes;
-/// reusing it keeps both ports from
-///  descending `uses/` symlinks twice.
+///  The source-placement port already owns the exact no-link walk that TypeScript `sourceTreeFiles` describes;
+/// reusing it keeps both ports from descending `uses/` symlinks twice.
 pub use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import the typed read refusal.
 use crate::split_placement_inputs_error::SplitPlacementInputsError;
@@ -41,8 +36,7 @@ use crate::split_placement_inputs_reading::{
 use std::collections::BTreeMap;
 /// Import borrowed and owned path types.
 /// `Path` is the borrowed view for inputs,
-/// and `PathBuf` owns paths kept in
-/// the source record and error.
+/// and `PathBuf` owns paths kept in the source record and error.
 use std::path::{
     Path,
     PathBuf,
@@ -52,8 +46,7 @@ use std::path::{
 ///  The subfolder of a crate that holds its sources.
 /// Why:
 ///  Every path a round names inside a crate starts with it,
-///  and the walk and
-///  the lifted-library reading spell it once.
+///  and the walk and the lifted-library reading spell it once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,8 +57,7 @@ pub const SOURCE_FOLDER: &str = "src";
 //region The walk of the crate's sources
 
 /// What:
-///  Read every file of the program crate's source tree once and hold the Rust
-///  sources' text.
+///  Read every file of the program crate's source tree once and hold the Rust sources' text.
 /// Why:
 ///  The walk enters each folder once and never descends a `uses/` link,
 ///  because a recursive read reaches one file once per chain of links above it.
@@ -139,8 +131,7 @@ pub fn source_root_of(context: &ReadingContext) -> PathBuf {
 /// Why:
 ///  A missing or unreadable file is reported with the path and I/O kind so the
 ///  predicate can name it as its tool failure.
-///  Invalid UTF-8 bytes become U+FFFD replacement characters as Node's
-///  `readFile(path, 'utf8')` decodes them.
+///  Invalid UTF-8 bytes become U+FFFD replacement characters as Node's `readFile(path, 'utf8')` decodes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,10 +157,8 @@ pub fn read_text(path: &Path) -> Result<String, SplitPlacementInputsError> {
 ///  Whether a regular file stands at the path.
 /// Why:
 ///  A missing path,
-///  a parent that is missing and a path this account may not
-///  read all answer false:
-///  a predicate that asks names a file whose absence is
-///  the round's finding,
+///  a parent that is missing and a path this account may not read all answer false:
+///  a predicate that asks names a file whose absence is the round's finding,
 ///  not a failure to report.
 ///
 /// In TS you'd write (pseudocode):
@@ -192,8 +181,7 @@ pub fn exists(path: &Path) -> bool {
 /// What:
 ///  Whether a folder stands at the path.
 /// Why:
-///  The decided-row reader treats a missing or non-folder path as an empty
-///  set,
+///  The decided-row reader treats a missing or non-folder path as an empty set,
 ///  so this question must answer false rather than fail.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,8 +204,7 @@ pub fn is_directory(path: &Path) -> bool {
 ///  Whether a library stands:
 ///  its manifest is a file that declares a package.
 /// Why:
-///  A `Cargo.toml` that declares no `[package]` is not a library the split
-///  lifted,
+///  A `Cargo.toml` that declares no `[package]` is not a library the split lifted,
 ///  so the reading asks for the substring rather than the name alone.
 ///
 /// In TS you'd write (pseudocode):

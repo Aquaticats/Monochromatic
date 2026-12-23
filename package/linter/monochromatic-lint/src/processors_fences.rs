@@ -33,6 +33,10 @@ use satteri_ast::mdast::{
 };
 /// Share exact parent snapshots between sibling fences.
 use std::sync::Arc;
+/// Count the extractions a test build makes,
+/// so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 
 /// The info-string word that exempts a fence from `rust/require-rustdoc`.
 ///  It follows `rust` after a space (```` ```rust monochromatic-lint-skip-rustdoc ````),
@@ -91,6 +95,8 @@ pub(crate) fn fences(
     parent: &Arc<Mapping>,
     rustdoc: bool,
 ) -> Result<Vec<Mapping>, ProcessorError> {
+    #[cfg(test)]
+    counted_work::note_fence_extraction();
     // Owned parse inputs isolate the parser from the immutable mapping snapshot.
     let parsed: MarkdownSource = match MarkdownSource::new(
         parent.filename.clone(),
@@ -125,6 +131,15 @@ pub(crate) fn fences(
         }
         // Borrow original node coordinates and decoded payload for exact pairing.
         let (marker, node_end): (usize, usize) = parsed.offsets(*id);
+        let written: &str = &parent.text[marker..node_end];
+        let fence_char: u8 = written.as_bytes()[0];
+        let mut fence_width: usize = 0;
+        for byte in written.bytes() {
+            if byte != fence_char {
+                break;
+            }
+            fence_width += 1;
+        }
         let virtual_name: String = format!("{}/{}.rs", parent.filename, result.len());
         let mut child: Mapping = crate::processors::child(
             parent,
@@ -133,10 +148,11 @@ pub(crate) fn fences(
             Guard::Fence {
                 marker,
                 skips_rustdoc: info_string_has_marker(language, parsed.text(data.meta)),
+                fence_char,
+                fence_width,
             },
             marker,
         );
-        let written: &str = &parent.text[marker..node_end];
         let lines = physical_lines(written);
         let decoded: &str = parsed.text(data.value);
         let decoded_lines = physical_lines(decoded);

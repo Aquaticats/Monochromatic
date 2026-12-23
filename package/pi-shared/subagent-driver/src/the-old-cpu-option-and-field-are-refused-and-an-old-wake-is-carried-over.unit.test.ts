@@ -22,6 +22,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  TASK_TIME_LIMIT_SECONDS,
   MINIMUM_CPU_PERCENT_OF_A_RUN,
   batchEntriesIn,
   carriedOverOldCpuOptionIn,
@@ -229,7 +230,7 @@ await describe({
               '--cpu=400',
               '--memory=6G',
               '--tasks=2048',
-              '--wall=21600',
+              `--wall=${String(TASK_TIME_LIMIT_SECONDS,)}`,
               `--session=${RECORDED_SESSION}`,
               `--runs-folder=${runs}`,
             ];
@@ -262,7 +263,7 @@ await describe({
               '--cpu=400',
               '--memory=6G',
               '--tasks=2048',
-              '--wall=21600',
+              `--wall=${String(TASK_TIME_LIMIT_SECONDS,)}`,
               `--session=${RECORDED_SESSION}`,
               `--runs-folder=${runs}`,
               '--run=2',

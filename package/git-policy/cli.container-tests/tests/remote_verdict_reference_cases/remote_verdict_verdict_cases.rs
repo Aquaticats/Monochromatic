@@ -41,7 +41,8 @@ fn replay_verdict(input: &Value, expected: &Value, operation: &str) {
     }
 }
 
-/// Replay one verdict case, answering whether it was handled.
+/// Replay one verdict case,
+/// answering whether it was handled.
 pub fn replay(
     group: &str,
     operation: &str,

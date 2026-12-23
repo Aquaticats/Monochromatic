@@ -8,8 +8,7 @@ The owner has not accepted the Rust port or these fixtures.
 
 ## Boundary and revision
 
-The corpus was captured from the TypeScript files at revision
-`3e909bc1768f735e07e4d451267076a5b4a006cc`,
+The corpus was captured from the TypeScript files at revision `3e909bc1768f735e07e4d451267076a5b4a006cc`,
 the last change to the captured TypeScript files.
 The capture worktree was at `3c11c520ae51ddc42d40df1d500548021d28169c`.
 The captured files are:
@@ -64,15 +63,13 @@ the captured files and its normalization limits.
 
 At the recorded source revision,
 run Node v26.15.1 with an uncommitted script outside the repository.
-Import
-`startPreparedAttempt`,
+Import `startPreparedAttempt`,
 `releasePreparedAttempt`,
 `preparedAttemptsExpectation`,
 `capturedTextExpectation`,
 `killWhenLanded`,
 `BARRIER_TIMEOUT_MS`
-and `RECORD_TIMEOUT_MS`
-from the captured TypeScript files.
+and `RECORD_TIMEOUT_MS` from the captured TypeScript files.
 Create disposable roots under the run's scratch tree with isolated `HOME` and `XDG_RUNTIME_DIR`.
 Build the fixed inputs recorded in these files.
 For each prepared barrier case,
@@ -113,8 +110,7 @@ The TypeScript tests that exercise the captured expectation functions are:
 - `rejects a first agent that failed as already committed`
 - `rejects an agent that settled before the preparation marker`
 
-`prepared-commit-barrier-fixture.ts` and `landing-kill-fixture.ts` have no dedicated
-unit test files.
+`prepared-commit-barrier-fixture.ts` and `landing-kill-fixture.ts` have no dedicated unit test files.
 Their cases come from the exported functions,
 the scenario workloads that call them and the named controls in
 `scenario-shared-file-fixture.unit.test.ts` and `scenario-subsumption-fixture.unit.test.ts`.

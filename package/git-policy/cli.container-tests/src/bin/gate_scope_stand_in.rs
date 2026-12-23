@@ -111,7 +111,8 @@ fn record(
     }
 }
 
-/// Count the lines of a recording file, zero when it does not exist.
+/// Count the lines of a recording file,
+/// zero when it does not exist.
 ///
 /// What:
 ///     reads the calls file and counts nonempty lines.
@@ -129,7 +130,8 @@ fn line_count(path: &Path) -> usize {
     };
 }
 
-/// Read an environment variable, returning empty text when absent.
+/// Read an environment variable,
+/// returning empty text when absent.
 ///
 /// What:
 ///     wraps `std::env::var` with an empty fallback.
@@ -234,7 +236,8 @@ fn podman(arguments: &[String]) -> ExitCode {
 /// Act as the runner test stand-in.
 ///
 /// What:
-///     chooses one outcome from the mode argument: write,
+///     chooses one outcome from the mode argument:
+///     write,
 ///     fail,
 ///     lines or hang.
 /// Why:

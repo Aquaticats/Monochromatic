@@ -98,11 +98,46 @@ use crate::seeded_random_number_text::trim_javascript_whitespace;
 /// import { join } from 'node:path';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///  `fs` is the standard filesystem module,
+///  which holds the directory,
+///  write and remove calls the fixture makes.
+///  Its sibling `std::io` holds the `io::Result` type they answer.
+/// Why:
+///  the fixture repository builder below creates its folders and files through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdir, writeFile, rm } from 'node:fs/promises';
+/// ```
 use std::fs;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the builder below takes the fixture root as a borrowed path and stores the paths it made as owned ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Builder` builds a temporary folder with options such as its prefix,
+///  and `TempDir` deletes that folder when its value is dropped.
+///  Its sibling `tempfile::tempdir_in` is the one-call form used elsewhere in this crate.
+/// Why:
+///  the fixture repository builder below asks for a prefix and keeps the returned
+///  temporary directory so the repository lives for one case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdtemp(join(dir, 'prefix-'))
+/// ```
 use tempfile::{
     Builder,
     TempDir,

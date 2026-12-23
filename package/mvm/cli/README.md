@@ -486,6 +486,34 @@ the next `mvm exec`,
 [What a paused Beam machine keeps and costs](doc/what-a-paused-beam-machine-keeps-and-costs.md)
 for the measurements and why the limit is not shorter).
 
+A create,
+a run,
+and every virtual-provider Beam offer boot the newest fresh saved dev-tools
+Beam template when one stands,
+passing `--template` instead of `--image`;
+a template is fresh while under 24 hours old
+(see [What a baked dev-tools template on Beam is and what it costs](doc/what-a-baked-dev-tools-template-on-beam-is.md)).
+When none is usable,
+the create boots Beam's plain Ubuntu image,
+prints one line saying why,
+and starts a detached `systemd-run --user` unit baking a fresh template beside
+itself,
+which neither delays the create nor dies with the command.
+`--image ubuntu-plain` boots the plain image and starts no bake;
+a named other image and an explicit `run-commit` template keep what they ask
+for.
+A create never fails because of a stored template:
+an unreadable listing or a refused template falls back to the plain image with
+a line naming the reason.
+A create and `mvm --backend beam update` remove expired dev-tools templates they
+meet;
+`mvm --backend beam leftovers` names fresh and expired dev-tools templates and
+worktree run-commit templates with their ages and removes nothing,
+marking an expired one as the next create's or update's removal;
+`mvm --backend beam remove-image <name>` removes one dev-tools template and
+refuses a run-commit template;
+run-commit templates stay until `remove-template` removes them.
+
 `mvm --backend beam destroy <name>` removes the machine by the name mvm gave it and
 returns only after two reads an interval apart find it gone from Beam's listing;
 a destroy that cannot confirm it gone says so,
@@ -927,6 +955,32 @@ and an `arm64` image name takes only ARM64 types
 When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 
+A create with no `--image` also reads one
+`gcloud compute images list --no-standard-images --filter=labels.mvm=true` call
+started beside its machine-type plan,
+and boots the newest mvm-labelled dev-tools image under 24 hours old when its
+disk fits the 50 GiB boot disk;
+the image carries `mvm=true`,
+`mvm-image-made-at` and `mvm-image-digest`.
+Otherwise it boots the plain `ubuntu-2404-lts-amd64` family,
+says so in one line,
+and starts a bake in the detached user unit
+`mvm-gcloud-stored-image-bake`;
+an unreadable listing or a refused stored image falls back to the plain family
+with a line saying why.
+`--image ubuntu-plain` boots the plain family and starts no bake,
+and a named `--image`,
+an arm64 create and a create too small for the image's
+disk keep what they did before.
+Expired mvm-labelled images met by a listing are deleted,
+`mvm --backend gcloud update` removes expired images it meets,
+and `mvm --backend gcloud leftovers` names each stored image with its age and
+`mvm --backend gcloud remove-image <name>`;
+neither that command nor any other touches an image without mvm's label.
+The rules,
+the life of an image and the cited Google Cloud pages are in
+[what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
+
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
 size and region,
@@ -941,11 +995,13 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 `mvm --backend gcloud leftovers` names folders under the vms directory that no
 Google Cloud machine is behind,
 any kept `run-commit` template disk with its zone and label,
+every stored dev-tools image with its age,
 and every kept `mvm-` Cloud Router and NAT pair as kept on purpose,
 apart from those leftovers;
 each line ends with the command that really removes that kind of thing
 (`mvm --backend gcloud destroy <name>` for a folder,
 `mvm --backend gcloud remove-template <template name>` for a template disk,
+`mvm --backend gcloud remove-image <name>` for a stored image,
 `mvm --backend gcloud remove-network <router name>` for a kept pair).
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB by default,
@@ -967,8 +1023,9 @@ creates the destination in the source's zone,
 and deletes the temporary snapshot on the way out,
 including on failure;
 it refuses `--server-type` and honours the source's size and zone.
-`mvm --backend gcloud update` checks the login and project by a read-only listing
-and reports the current default image and the price list's read date or named fallback.
+`mvm --backend gcloud update` checks the login and project by a read-only listing,
+reports the current default image and the price list's read date or named fallback,
+and removes the expired dev-tools images that listing meets.
 `mvm --backend gcloud run` uses the shared ephemeral teardown.
 
 A live,
@@ -2096,8 +2153,23 @@ and again before defining or starting a domain,
 mvm verifies the listener for `$XDG_RUNTIME_DIR/libvirt/virtqemud-sock`.
 This includes template guests and connection retries.
 The Linux host needs `ss` from iproute2 and a reachable systemd user manager.
-The listening PID must match the active `mvm-libvirt-session.service` main PID.
-Its unified cgroup in `/proc/<pid>/cgroup` must match the unit's `ControlGroup`.
+When `ss --processes` names the listener's process,
+mvm checks that PID against the unit and the pinned socket's inode.
+Inside a guarded user namespace the kernel hides other processes' `/proc/<pid>/fd`,
+so `ss` names no process;
+mvm then connects to the pinned socket twice
+and asks the kernel for the peer process with `getsockopt(SOL_SOCKET, SO_PEERCRED)`
+through `python3 -I -c`,
+closing each connection at once without sending a libvirt request or starting a daemon.
+Both answers must name the same process,
+and that process passes the same checks as one `ss` named:
+the active `mvm-libvirt-session.service` main PID,
+its unified cgroup in `/proc/<pid>/cgroup` matching the unit's `ControlGroup`,
+and the pinned socket's inode.
+Without `python3` on PATH,
+mvm refuses and says the peer query needed it;
+install `python3`,
+or run from the account's normal user session where `ss --processes` names the owner.
 An active unit with `MainPID=0` may still hold guests after its daemon exited.
 It cannot vouch for a new listener.
 
@@ -3095,9 +3167,15 @@ the sentence on standard error is what does.
 ## Available images
 
 - **ubuntu** (default):
-   Ubuntu 24.04 LTS (Noble Numbat),
+   Ubuntu 24.04 LTS (Noble Numbat) with the repository's dev tools baked in,
    user:
    `ubuntu`
+   (see [Dev tools in the Ubuntu images](#dev-tools-in-the-ubuntu-images))
+- **ubuntu-plain**:
+   plain Ubuntu 24.04 LTS (Noble Numbat) without the repository's dev tools,
+   user:
+   `ubuntu`;
+   ask for it with `--image ubuntu-plain`
 - **fedora**:
    Fedora 43 Cloud Base,
    user:
@@ -3107,17 +3185,35 @@ the sentence on standard error is what does.
    user:
    `alpine`
 - **windows**:
-   Windows Server 2025 evaluation ISO,
+   Windows Server 2025 evaluation ISO with the repository's dev tools baked in
+   as a layer,
+   with a background bake started when no layer template stands,
+   user:
+   `Administrator`
+   (see [Windows dev tools layer](#windows-dev-tools-layer))
+- **windows-plain**:
+   the same Windows Server 2025 evaluation image without the dev tools layer,
+   the plain template `windows` stands on,
    user:
    `Administrator`
 - **windows-desktop**:
    Windows Server 2025 Standard Evaluation with Desktop Experience,
    WIM image 2 of the same evaluation ISO as `windows`,
+   with the repository's dev tools baked in
+   as a layer,
+   with a background bake started when no layer template stands,
    user:
    `Administrator`,
    ordinary local user:
    `user` (password `mvm`)
    (see [Windows desktop guests](#windows-desktop-guests))
+- **windows-desktop-plain**:
+   the same Desktop Experience image without the dev tools layer,
+   the plain template `windows-desktop` stands on,
+   user:
+   `Administrator`,
+   ordinary local user:
+   `user` (password `mvm`)
 - **reactos**:
    the newest 64-bit debug nightly build of ReactOS's `master`,
    user:
@@ -3147,6 +3243,147 @@ because that is where mvm kept these files then.
 It stays as the producer printed it,
 and the file it names is in the cache folder now.
 
+### Windows dev tools layer
+
+`windows` and `windows-desktop` carry the repository's dev tools,
+installed as a layer over the newest plain Windows template
+(`windows-plain` or `windows-desktop-plain`).
+A create takes the newest dev-tools layer template that stands,
+whatever digest it has,
+and prints one line naming every release that differs from the working folder's
+`chromapm.lock.json`.
+Only when no layer template stands does it use the plain template at once,
+with one line saying so,
+and start a bake beside it in a background user unit of its own;
+one bake runs per image at a time,
+also when many creates start together.
+A missing plain template is still installed first,
+because nothing can start without one.
+A new digest is baked by `mvm update` alone,
+which the daily update runs;
+the Windows installation itself is never repeated for a tool release.
+The layer boots an overlay of the plain template,
+installs the tools,
+shuts the guest down cleanly,
+and publishes a standalone dated template whose name carries the digest,
+such as `template-windows-dev-tools-<digest>-<date>.qcow2`,
+with its release record beside it.
+Only `mvm update` removes an older layer template,
+after the new one is whole and when no guest's disk names it.
+An interrupted or failed bake leaves older templates whole and removes none.
+The plain templates stay reachable as `--image windows-plain` and
+`--image windows-desktop-plain`,
+and a create with `windows` on a host with no `chromapm.lock.json` at or above
+the working folder falls back to the plain template with one line saying so.
+
+The layer installs:
+
+- Rust in the release `chromapm.lock.json` pins (`nightly-2026-12-22` at the time
+  of writing) with its components,
+  the GNU host toolchain,
+  and the `x86_64-pc-windows-gnu` target,
+  plus `cargo-nextest`.
+- Node,
+  pnpm,
+  Git for Windows with its Bash,
+  PowerShell 7,
+  and WinLibs MinGW-w64 with `gcc` and GNU `ld`.
+- The Microsoft Visual C++ 2015-2022 Redistributable x64 that
+  `cargo-nextest.exe` needs for `VCRUNTIME140.dll`.
+- Microsoft Build Tools (MSVC `cl.exe` and `link.exe`) are left out;
+  [the decision record](../../../doc/decision/windows-dev-tools-leave-msvc-out.md) gives the
+  licence terms,
+  size and install time,
+  and what an MSVC job does instead.
+
+Every archive download is checked against its recorded sha256 before it is
+extracted,
+and the layer writes a marker at `C:\mvm-dev-tools\manifest` naming the digest
+and every release,
+so a second run for the same digest changes nothing.
+Each tool folder is on the machine `Path` for Administrator and the desktop
+`user`,
+and long paths are enabled for Windows (`LongPathsEnabled`) and for Git
+(`core.longpaths`).
+No credentials,
+tokens,
+account names or host paths are written into the image.
+The tools live under `C:\mvm-dev-tools`,
+and the install workspace is removed after a successful bake.
+
+### Dev tools in the Ubuntu images
+
+`ubuntu` carries the repository's dev tools in every image and template mvm bakes.
+The tools live in `/opt/mvm-dev-tools`,
+readable by every account,
+with links in `/usr/local/bin` and `/usr/local/sbin`.
+The tools are Node with npm and npx,
+pnpm,
+Pants,
+Rust through rustup,
+`cargo-nextest`,
+`monochromatic-lint`,
+static Podman,
+git-lfs,
+Git and OpenSSH.
+Git and OpenSSH are built from source in the pinned releases,
+and the full set of Ubuntu packages is installed.
+Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
+while each account keeps its own Cargo folder in `$HOME/.cargo`.
+
+Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
+Its first line is `digest=<32 lower-case hex characters>`,
+which names the recipe,
+pins and package list the image was built from.
+The following lines name each release,
+such as `node=`,
+`rust=`,
+`git=` and `openssh=`,
+and the last line lists the Ubuntu packages.
+The same marker is inside the local Podman image,
+`localhost/mvm-dev-tools:<digest>`,
+which `mvm --backend podman` and `run-commit` there use by default.
+The Podman image is built on first use from `docker.io/library/ubuntu:24.04`.
+
+An Ubuntu template carrying the dev tools has a dated name with the digest,
+`template-ubuntu-<date>-<digest>.qcow2`;
+a plain template keeps `template-ubuntu-<date>.qcow2`.
+A create never waits for a bake:
+it uses the newest dev-tools template or
+Podman image that stands,
+whatever digest it carries,
+and logs one line naming
+the releases that differ from the caller's `chromapm.lock.json`.
+When none stands,
+the create uses the plain template or plain Podman image at
+once,
+logs one line saying so,
+and starts a dev-tools bake in a user unit of its
+own.
+What a bake takes and what a create saves:
+[What the Ubuntu dev tools images take to build and what they save](doc/ubuntu-dev-tools-bake-measurements.md).
+Both bakes run at the lowest priority,
+so other work goes first.
+`mvm --backend libvirt update` bakes a new Ubuntu template when the digest changes,
+and renews the Podman dev-tools image when its recipe digest changed;
+`mvm --backend podman update` renews the Podman dev-tools image too;
+only those updates remove an older template or Podman image,
+after the new one
+is whole and when no guest's disk or container names it.
+Both an update on libvirt and an update on podman take one lock around the
+Podman image build,
+so they never build one Podman image at the same time.
+When no `chromapm.lock.json` is found,
+mvm uses the plain template or image,
+logs one line saying so,
+and starts no bake.
+
+Other image writers can call `devToolsRecipeOf({ root })` from [the recipe](src/dev-tools-recipe.ts)
+to get the same script and digest,
+and run `machineTracesRemovalScript()` right before a bake shuts down
+to remove machine identity,
+host keys and account traces.
+
 ### Checking a download
 
 When a bake needs a download,
@@ -3174,6 +3411,46 @@ Deleting the verification record loses that comparison.
 The guest agent,
 VirtIO ISO and serial drivers have separate checks.
 
+### Renewing every image or only what changed
+
+`mvm --backend libvirt update` without a flag renews every image it keeps:
+it downloads each base image again and bakes every template under a new dated
+name,
+even when nothing about them changed.
+`mvm --backend libvirt update --only-what-changed` renews only what changed:
+
+- a base image is downloaded only when its publisher offers other bytes,
+  so a fixed digest matching the cache and a moving publisher whose checksum
+  still names the cached bytes download nothing;
+- a plain template is rebuilt only when its base image changed or the way it is
+  baked changed,
+  and the bake record beside the template records both digests;
+- a dev-tools template is rebuilt only when its recipe digest or its base image
+  changed,
+  except that the Windows dev-tools layer never installs Windows again
+  for a tool release;
+- a plain Windows evaluation template is renewed once it is 150 days old,
+  which is 30 days before Microsoft's 180-day evaluation period ends,
+  so a guest made
+  just before the next renewal still has a month of use.
+
+When a publisher cannot be reached,
+that image and its templates stay as they
+are with one line,
+and the other images go on.
+A Windows evaluation template's age is read from its bake record,
+from the bake
+stamp in its name,
+or from its file's modification time.
+The daily update runs every backend's update with `--only-what-changed`
+(`package/monorepo-task/core-exec/README.md`).
+`mvm --backend podman update` renews the Podman dev-tools image when its recipe
+digest changed,
+as does every update that renews the Ubuntu image;
+the two take turns under one lock,
+so they never build one Podman image at the
+same time.
+
 ### Replacing an image or template
 
 Every file mvm downloads or bakes is written under a temporary name in the same
@@ -3182,7 +3459,9 @@ An interrupted download or template bake therefore leaves nothing at the cached
 name,
 and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
-`mvm update` applies that same rule to replacements:
+Both forms of `mvm update`,
+with and without `--only-what-changed`,
+apply that same rule to replacements:
 it downloads the new base image and bakes a new dated template beside the cached
 ones and renames each into place only when whole,
 so an update that fails or is interrupted leaves the cached images and
@@ -3372,8 +3651,11 @@ and a program reads no input.
 `--image windows-desktop` installs Windows Server 2025 Standard Evaluation with
 Desktop Experience from WIM image 2 of the same evaluation ISO `windows` uses,
 so a cached ISO serves both images and needs no second download.
-It bakes its own `template-windows-desktop-<date>.qcow2` and gives its guests a
-64G disk,
+It stands on its own plain template,
+`template-windows-desktop-<date>.qcow2`,
+and its dev-tools layer bakes over that plain template as
+`template-windows-desktop-dev-tools-<digest>-<date>.qcow2`.
+It gives its guests a 64G disk,
 the larger size the desktop edition's image needs,
 with the same
 default 8 GiB of memory as every Windows guest.
@@ -3402,7 +3684,9 @@ so a guest stays signed in across its overlay's reboots.
 to Windows' secure sign-in screen (send Ctrl+Alt+Delete) where the `user` tile
 signs in with password `mvm`.
 
-The `windows` image and its `template-windows.qcow2` stay unchanged.
+The plain `windows-desktop-plain` image keeps
+`template-windows-desktop.qcow2` without the dev tools layer,
+and `windows-plain` keeps `template-windows.qcow2` the same way.
 `mvm screenshot` saves the desktop,
 and `input-send-event` through QEMU's
 monitor reaches the desktop and the consent window;

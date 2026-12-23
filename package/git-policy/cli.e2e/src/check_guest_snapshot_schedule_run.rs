@@ -1,11 +1,8 @@
 //! What:
-//!  The top-level reusable entry point of the Sanoid snapshot schedule guest
-//!  driver,
-//!  its typed failure channel and the log-folder creation it performs after
-//!  step validation.
+//!  The top-level reusable entry point of the Sanoid snapshot schedule guest driver,
+//!  its typed failure channel and the log-folder creation it performs after step validation.
 //! Why:
-//!  The executable and the reference tests call one function that resolves the
-//!  backend,
+//!  The executable and the reference tests call one function that resolves the backend,
 //!  reads options,
 //!  rejects an unknown step before creating a log folder,
 //!  creates the folder and runs the chosen step.
@@ -23,8 +20,7 @@
 /// Import the backend record and the backend resolution refusal.
 /// What:
 ///     `GuestBackend` owns the selected backend,
-///     `GuestBackendChoiceError` carries the no-backend or unknown-backend
-///     sentence,
+///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence,
 ///     and the driver's own option and step helpers build the rest;
 ///     the sibling `GuestDriverError` is the refusal type for steps.
 /// Why:
@@ -35,6 +31,16 @@
 /// const backend = guestBackend();
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the backend resolution refusal record.
+/// What:
+///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence beside its `Error` class name.
+/// Why:
+///     The run's failure enum keeps a backend refusal apart from a step refusal because the class names differ.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackendChoiceError } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::GuestBackendChoiceError;
 /// Import the guest driver options record and chosen/refusal records.
 /// What:
@@ -52,8 +58,42 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::GuestBacke
 /// import { GuestDriverOptions } from './mvm-guest-options.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     The run reads the step word and log folder from these options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from './mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The run builds one from the parsed options for the chosen step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal step helpers answer with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     A refused step reaches the run's failure enum as one and the log-folder creation answers one as well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error(error.message);
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the shared folder mode constant.
 /// What:
@@ -67,12 +107,10 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
-/// Import the fixed default guest name and the driver's option/environment
-/// helpers.
+/// Import the fixed default guest name and the driver's option/environment helpers.
 /// What:
 ///     `DEFAULT_GUEST_NAME` is the default guest name,
-///     `default_check_guest_snapshot_schedule_log_directory` computes the
-///     default log folder,
+///     `default_check_guest_snapshot_schedule_log_directory` computes the default log folder,
 ///     `read_check_guest_snapshot_schedule_options` parses argv,
 ///     `check_guest_snapshot_schedule_backend` resolves the backend,
 ///     and the environment type supplies provider lookup values;
@@ -85,18 +123,92 @@ use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
 /// // driver constants and helpers.
 /// ```
 use crate::check_guest_snapshot_schedule_constants::DEFAULT_GUEST_NAME;
+/// Import the borrowed run context.
+/// What:
+///     `CheckGuestSnapshotScheduleRunContext` carries the backend,
+///     package root and host environment.
+/// Why:
+///     The run builds one from its resolved backend and inputs and hands it to the chosen step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // backend, packageRoot and the host environment are module-level.
+/// ```
 use crate::check_guest_snapshot_schedule_context::CheckGuestSnapshotScheduleRunContext;
+/// Import the driver's create step.
+/// What:
+///     `run_check_guest_snapshot_schedule_create_step` reads the machine listing and runs the recipe's create step.
+/// Why:
+///     The run dispatches the `create` step word to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCheckGuestSnapshotScheduleCreateStep } from './check-guest-snapshot-schedule-create-step.ts';
+/// ```
 use crate::check_guest_snapshot_schedule_create_step::run_check_guest_snapshot_schedule_create_step;
+/// Import the host environment record.
+/// What:
+///     `CheckGuestSnapshotScheduleEnvironment` holds the home folder and the provider record override.
+/// Why:
+///     The run takes one from its caller and stores it in the run context for provider-record lookups.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSnapshotScheduleEnvironment } from './check-guest-snapshot-schedule-environment.ts';
+/// ```
 use crate::check_guest_snapshot_schedule_environment::CheckGuestSnapshotScheduleEnvironment;
+/// Import the driver's prepare,
+/// build and arm steps.
+/// What:
+///     `run_check_guest_snapshot_schedule_prepare_step`,
+///     `run_check_guest_snapshot_schedule_build_step` and `run_check_guest_snapshot_schedule_arm_step` run those three
+///     parts inside the guest.
+/// Why:
+///     The run dispatches the `prepare`,
+///     `build` and `arm` step words to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCheckGuestSnapshotScheduleArmStep, runCheckGuestSnapshotScheduleBuildStep, runCheckGuestSnapshotSchedulePrepareStep } from './check-guest-snapshot-schedule-guest-steps.ts';
+/// ```
 use crate::check_guest_snapshot_schedule_guest_steps::{
     run_check_guest_snapshot_schedule_arm_step,
     run_check_guest_snapshot_schedule_build_step,
     run_check_guest_snapshot_schedule_prepare_step,
 };
+/// Import the driver's destroy and all steps.
+/// What:
+///     `run_check_guest_snapshot_schedule_destroy_step` keeps or destroys the guest,
+///     and `run_check_guest_snapshot_schedule_all_step` runs create through destroy in order.
+/// Why:
+///     The run dispatches the `destroy` and `all` step words to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCheckGuestSnapshotScheduleAllStep, runCheckGuestSnapshotScheduleDestroyStep } from './check-guest-snapshot-schedule-lifecycle.ts';
+/// ```
 use crate::check_guest_snapshot_schedule_lifecycle::{
     run_check_guest_snapshot_schedule_all_step,
     run_check_guest_snapshot_schedule_destroy_step,
 };
+/// Import the driver's option,
+/// backend and step helpers.
+/// What:
+///     `CheckGuestSnapshotScheduleStep` names the six step words;
+///     `read_check_guest_snapshot_schedule_options` parses argv with the defaults;
+///     `check_guest_snapshot_schedule_backend` resolves the backend;
+///     `check_guest_snapshot_schedule_step` maps a step word to its variant;
+///     `default_check_guest_snapshot_schedule_log_directory` builds the default log folder and
+///     `unknown_check_guest_snapshot_schedule_step_message` formats the unknown-step sentence.
+/// Why:
+///     The run validates the step,
+///     resolves the backend,
+///     builds the log folder and dispatches through these helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = guestDriverOptions({ argv, defaultName, defaultLogDir });
+/// ```
 use crate::check_guest_snapshot_schedule_options::{
     CheckGuestSnapshotScheduleStep,
     check_guest_snapshot_schedule_backend,
@@ -105,11 +217,21 @@ use crate::check_guest_snapshot_schedule_options::{
     read_check_guest_snapshot_schedule_options,
     unknown_check_guest_snapshot_schedule_step_message,
 };
+/// Import the shared stdout writer.
+/// What:
+///     `CheckGuestSnapshotScheduleStdout` wraps one `Write` sink so the arm step and lifecycle reporter share one
+///     ordered output stream.
+/// Why:
+///     The run creates one over its stdout and hands it to the chosen step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(line);
+/// ```
 use crate::check_guest_snapshot_schedule_stdout::CheckGuestSnapshotScheduleStdout;
 /// Import formatting for the typed failure's display and error traits.
 /// What:
-///     `std::fmt` lets the failure print `name: message` like a JavaScript
-///     error;
+///     `std::fmt` lets the failure print `name: message` like a JavaScript error;
 ///     the sibling `std::io::Error` carries only a message and code.
 /// Why:
 ///     The executable prints failures to stderr in the JavaScript shape.
@@ -132,15 +254,34 @@ use std::fmt;
 /// await mkdir(chosen.logDir, { recursive: true, mode: FOLDER_MODE });
 /// ```
 use std::fs::DirBuilder;
+/// Import the standard `Write` trait bound.
+/// What:
+///     `Write` is the output trait the run writes its finished line and failure through.
+/// Why:
+///     The run is generic in `Writer: Write` so tests capture its exact output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(line);
+/// ```
 use std::io::Write;
+/// Import the directory-builder extension that states a folder mode.
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` sets permission bits on a `DirBuilder` before it creates a folder.
+/// Why:
+///     The log folder helper creates its folder owner-only through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(logDir, { recursive: true, mode: FOLDER_MODE });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is a borrowed filesystem path view;
 ///     the sibling `PathBuf` would own a copy the run does not keep.
 /// Why:
-///     The caller supplies the wrapper package folder and repository package
-///     root paths.
+///     The caller supplies the wrapper package folder and repository package root paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,8 +294,7 @@ use std::path::Path;
 ///  a backend resolution refusal or a guest step refusal.
 ///  The enum keeps the two channels apart because their class names differ
 ///  (`Error` against `GuestDriverError`);
-///  the sibling `GuestScriptRefusal` alone would label a backend failure
-///  wrongly.
+///  the sibling `GuestScriptRefusal` alone would label a backend failure wrongly.
 /// Why:
 ///  The executable prints each refusal's class name and sentence.
 ///
@@ -165,11 +305,28 @@ use std::path::Path;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CheckGuestSnapshotScheduleFailure {
     /// Backend resolution found no backend or an unknown backend word.
-    Backend(GuestBackendChoiceError),
+    Backend(
+        /// The backend choice error whose class name and sentence the failure prints.
+        GuestBackendChoiceError,
+    ),
     /// A guest step or validation refused with a shared refusal record.
-    Guest(GuestScriptRefusal),
+    Guest(
+        /// The typed refusal naming the failed step and its sentence.
+        GuestScriptRefusal,
+    ),
 }
 
+/// What:
+///     `impl CheckGuestSnapshotScheduleFailure` gives the failure enum its two printed parts:
+///     `name` answers the JavaScript error class and `message` answers the refusal sentence.
+/// Why:
+///     The executable prints `<name>: <message>` and exits one,
+///     and both wrapped error kinds expose those parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl CheckGuestSnapshotScheduleFailure {
     /// What:
     ///  The JavaScript class name this failure prints.
@@ -220,13 +377,21 @@ impl CheckGuestSnapshotScheduleFailure {
     }
 }
 
+/// What:
+///     `impl fmt::Display for CheckGuestSnapshotScheduleFailure` prints the failure as `name: message`,
+///     matching JavaScript's error string conversion.
+/// Why:
+///     A person reads the same error shape as the TypeScript driver printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `${error.name}: ${error.message}`;
+/// ```
 impl fmt::Display for CheckGuestSnapshotScheduleFailure {
     /// What:
     ///  Print the failure as `name: message`,
-    ///  matching JavaScript's error
-    ///  string conversion.
-    ///  `formatter` is the borrowed formatting sink and the result reports a
-    ///  formatting failure.
+    ///  matching JavaScript's error string conversion.
+    ///  `formatter` is the borrowed formatting sink and the result reports a formatting failure.
     /// Why:
     ///  A person reads the same error shape as the TypeScript driver printed.
     ///
@@ -249,6 +414,16 @@ impl fmt::Display for CheckGuestSnapshotScheduleFailure {
     }
 }
 
+/// What:
+///     `impl std::error::Error for CheckGuestSnapshotScheduleFailure` marks the failure enum as a standard library
+///     error.
+/// Why:
+///     Callers can box it as `Box<dyn Error>` or print it through the error trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CheckGuestSnapshotScheduleFailure extends Error {}
+/// ```
 impl std::error::Error for CheckGuestSnapshotScheduleFailure {}
 
 /// What:

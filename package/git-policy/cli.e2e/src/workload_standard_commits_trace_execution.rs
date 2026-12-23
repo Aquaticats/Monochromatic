@@ -28,20 +28,24 @@ use crate::concurrent_report_ledger::{
     WorkloadLedger,
     create_ledger,
 };
-use crate::concurrent_report_ledger_model::AttemptRecord;
-/// Import the worker process and repository traits.
 /// What:
-///     `ConcurrentWorkerProcess` starts wrapper and real-Git processes,
-///     and `ConcurrentWorkerRepository` exposes repository metadata.
+/// `AttemptRecord` is one settled attempt with its outcome,
+/// captured bytes and label;
+/// its sibling a bare exit status would lose the label and captured bytes.
 /// Why:
-///     The adapter delegates every process and worktree interaction to these interfaces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ConcurrentWorkerProcess } from './worker-process';
-/// import type { ConcurrentWorkerRepository } from './worker-repository';
-/// ```
+/// each executed trace operation returns one of these finished attempt records.
+use crate::concurrent_report_ledger_model::AttemptRecord;
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper and real-Git processes;
+/// its sibling the production supervisor would spawn real programs.
+/// Why:
+/// the trace executor starts its attempts and Git reads through this boundary.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads;
+/// its sibling a concrete repository would need the live Git folders.
+/// Why:
+/// the trace executor reads worktree and environment metadata through this trait.
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
 /// Import the worktree read and write helpers.
 /// What:
@@ -145,6 +149,11 @@ use crate::scenario_preparation_staging_queue::{
 /// import { startAttempt, waitForConnection } from './worker-fixture.ts';
 /// ```
 use super::attempt::start_explicit_attempt;
+/// What:
+/// `RunningConnectionWait` is the trait that observes whether a running wrapper connected to its commit service;
+/// its sibling the native observer waits on a live client socket.
+/// Why:
+/// the trace executor waits for the wrapper's connection through this seam before it releases a claim.
 use super::connection::RunningConnectionWait;
 /// Import the claim signals and planner.
 /// What:
@@ -224,8 +233,19 @@ use tokio::sync::Mutex;
 enum ChangeContent {
     /// Delete the path and record absent bytes.
     Delete,
-    /// Write these exact bytes and record them.
-    Bytes(Vec<u8>),
+    /// What:
+    /// `Bytes` carries the exact bytes one change writes into the worktree;
+    /// its sibling `Delete` carries no bytes at all.
+    /// Why:
+    /// the executor writes these bytes and records them as the change's content.
+    Bytes(
+        /// What:
+        /// `Vec<u8>` is the owned growable byte list of the new file content;
+        /// its sibling `String` would not allow non-UTF-8 bytes in a file.
+        /// Why:
+        /// binary and text changes share this one byte buffer.
+        Vec<u8>,
+    ),
 }
 
 /// What:

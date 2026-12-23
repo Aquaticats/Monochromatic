@@ -3,8 +3,7 @@
 //!  with an optional complete environment,
 //!  a deadline and the 16 MiB capture limit.
 //! Why:
-//!  The TypeScript `runReleaseSmokeCommand` starts the wrapper routes with an
-//!  explicit environment,
+//!  The TypeScript `runReleaseSmokeCommand` starts the wrapper routes with an explicit environment,
 //!  a deadline and a maximum captured output,
 //!  and reports status,
 //!  both streams,
@@ -18,8 +17,7 @@
 //! ```
 
 /// What:
-///  Imports the shared `CommandOutcome` record and `answer_text_of` is not used
-///  here.
+///  Imports the shared `CommandOutcome` record and `answer_text_of` is not used here.
 ///  The sibling `GateCommandOutcome` is the TypeScript name for the same shape;
 ///  `CommandOutcome` is already the Rust owner of those fields.
 /// Why:
@@ -32,8 +30,7 @@
 use crate::release_smoke_running_a_command::CommandOutcome;
 /// What:
 ///  Imports the shared one-shot watcher entry and its terms.
-///  The sibling `run_command` in the older release smoke module has no
-///  environment override and no capture limit;
+///  The sibling `run_command` in the older release smoke module has no environment override and no capture limit;
 ///  this module uses the same supervisor entry with both rules around it.
 /// Why:
 ///  Program control must use `starting-and-watching-programs`,
@@ -142,8 +139,7 @@ pub const STOP_SIGNAL: &str = "SIGKILL";
 const DEADLINE_VARIABLE: &str = "NATIVE_RELEASE_SMOKE_DEADLINE";
 
 /// What:
-///  `MESSAGE_PREFIX` is the prefix the watch library would print before a
-///  notice.
+///  `MESSAGE_PREFIX` is the prefix the watch library would print before a notice.
 ///  `&'static str` matches the terms field;
 ///  the sibling `String` would need allocation for a constant.
 /// Why:
@@ -156,8 +152,7 @@ const DEADLINE_VARIABLE: &str = "NATIVE_RELEASE_SMOKE_DEADLINE";
 const MESSAGE_PREFIX: &str = "native-release-smoke";
 
 /// What:
-///  `spawn_problem_text` maps a failed child start to the Node `execFile`
-///  sentence `spawn <program> <code>`.
+///  `spawn_problem_text` maps a failed child start to the Node `execFile` sentence `spawn <program> <code>`.
 ///  `&std::io::Error` is borrowed because the caller may still print it;
 ///  the sibling owned error would move it out of the supervisor result.
 /// Why:
@@ -198,8 +193,7 @@ fn spawn_problem_text(
 /// What:
 ///  `outcome_for_exited_output` turns a completed run's bytes into the outcome,
 ///  applying the 16 MiB capture limit to each stream.
-///  `std::process::Output` is owned because its byte vectors become the
-///  decoded strings;
+///  `std::process::Output` is owned because its byte vectors become the decoded strings;
 ///  the sibling borrowed output would need copies for both streams.
 /// Why:
 ///  A stream longer than the limit yields Node's maxBuffer failure,
@@ -266,8 +260,7 @@ fn outcome_for_exited_output(output: std::process::Output) -> CommandOutcome {
 }
 
 /// What:
-///  `run_release_smoke_command` starts one program directly with an optional
-///  complete environment,
+///  `run_release_smoke_command` starts one program directly with an optional complete environment,
 ///  waits up to the deadline and returns the Node-compatible outcome.
 ///  `Option<&[(String, String)]>` distinguishes inheriting the process
 ///  environment from replacing it with an explicit empty map;

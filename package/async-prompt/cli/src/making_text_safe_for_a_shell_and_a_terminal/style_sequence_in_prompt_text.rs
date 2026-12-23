@@ -14,10 +14,14 @@
 /// `fn style_sequence_length(text: &str) -> Option<usize>` returns the byte length
 /// of one Select Graphic Rendition (SGR) sequence that starts at byte 0 of `text`,
 /// or `None` when `text` does not start with one.
-/// `&str` is a borrowed text slice (sibling: `String`, which owns its bytes);
+/// `&str` is a borrowed text slice (sibling:
+/// `String`,
+/// which owns its bytes);
 /// it is borrowed because only the length of a prefix is asked for.
 /// `Option<usize>` is either a byte count or nothing;
-/// `usize` is used because slicing text takes a byte index (siblings: `u32`, `u64`);
+/// `usize` is used because slicing text takes a byte index (siblings:
+/// `u32`,
+/// `u64`);
 /// its sibling `Option<u32>` would need a conversion at every slice.
 /// Why:
 /// The renderer's only raw escape bytes are SGR styles it wrote itself:

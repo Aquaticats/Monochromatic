@@ -92,8 +92,7 @@ or live release smoke verification.
 ## Reproduce
 
 From the repository root at the capture revision,
-run the following with a disposable `HOME` and output folders under
-`${HOME}/temp/agent`:
+run the following with a disposable `HOME` and output folders under `${HOME}/temp/agent`:
 
 ```sh
 # repository root
@@ -102,8 +101,7 @@ node package/git-policy/cli/bin/native-release-smoke-arguments.unit.test.ts
 node package/git-policy/cli/bin/native-release-smoke-checks.unit.test.ts
 ```
 
-The capture also used a disposable Node driver that called the exported
-TypeScript functions over fixed inputs.
+The capture also used a disposable Node driver that called the exported TypeScript functions over fixed inputs.
 It is not committed.
 
 ## Limitations

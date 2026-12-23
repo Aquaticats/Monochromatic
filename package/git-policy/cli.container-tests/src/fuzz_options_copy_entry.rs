@@ -42,6 +42,18 @@ pub(crate) enum CopyProblem {
     },
 }
 
+/// What:
+///  `impl CopyProblem` renders one failed fuzz input copy as the sentence the frontend prints:
+///  `ENOENT: no such file or directory, lstat '<path>'` for a missing source,
+///  and `<message>: '<path>'` for another filesystem refusal.
+/// Why:
+///  the captured TypeScript output spells a missing input with Node's own words,
+///  so the frontend's printed sentence must match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// problem.kind === 'missing-source' ? `ENOENT: ...` : `${problem.message}: '${problem.path}'`;
+/// ```
 impl CopyProblem {
     /// What:
     ///  Render the failure sentence the frontend reports for a failed fuzz input copy.

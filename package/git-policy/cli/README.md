@@ -134,6 +134,50 @@ and the toolchain lock names it.
 
 ## What it does
 
+The recordings run `monochromatic-git-policy-cli` as `git`,
+the way [Install](#install) links it,
+in a fresh repository at `~/Projects/example-repo`.
+Before the first prompt,
+each recording prepares that repository and makes its initial commit.
+
+Both notes are edited and staged with `git add .`,
+which the repository configuration allows by turning `add-explicit` off.
+A commit without a pathspec is refused;
+the same commit with `-- notes.txt` succeeds,
+`git show --stat` lists only `notes.txt`,
+and `git status --short` and `cat todo.txt` show `todo.txt` still staged.
+`--no-only` commits the whole index instead.
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-still-light.svg">
+<img src="asset/readme/commit-named-files-animated-light.svg" width="1024" height="662" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+The JSON line is the wrapper's finding on standard error,
+and the refused commit is not made.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+With `linked-worktree-only` listed in `monochromatic-git-policy-cli.config.jsonc`,
+`git restore notes.txt` is refused.
+Following the refusal's advice,
+`git diff -- notes.txt > backup.patch` saves the edit,
+`git restore --no-enforce-worktree -- notes.txt` discards it,
+and `git apply backup.patch` brings the edit back:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-animated-light.svg" width="1024" height="816" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
 Every Git command goes through the wrapper first.
 Read-only commands,
 and commands the wrapper has no rule for,
@@ -10245,7 +10289,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `cargo fmt --check` in the gate image reported 1975 files on 2026-11-19,
   on `main` as much as on any branch.
   The checks this package keeps are the tasks listed here,
-  `format.rust`,
+  `format.rust.check`,
+  which changes nothing,
   and the repository linter.
 - Every process a unit test starts dies with the test thread,
   however the test ends:

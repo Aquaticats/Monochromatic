@@ -4,6 +4,26 @@
 //! The captured TypeScript cases ran against a repository environment with
 //! isolated home and runtime directories and a wrapper-first PATH.
 
+/// Import the repository model records the builder returns and reads.
+///
+/// What:
+///     `RepositoryOptions` holds a scenario's worktree,
+///     hooks,
+///     signing and seed-file choices,
+///     `RepositoryWorktree` chooses the main or a linked worktree and so the branch name,
+///     `ScenarioRepository` is the built repository record,
+///     `ScenarioService` holds the service runtime folder,
+///     and `path_text` prints a path as the platform's text;
+///     their sibling raw strings would let a wrong worktree word or path text pass.
+/// Why:
+///     `repository_for` builds one of these records from the captured options and path text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   RepositoryOptions, RepositoryWorktree, ScenarioRepository, ScenarioService, pathText,
+/// } from './concurrent-repository-model.ts';
+/// ```
 use crate::concurrent_repository_model::{
     RepositoryOptions,
     RepositoryWorktree,
@@ -11,7 +31,32 @@ use crate::concurrent_repository_model::{
     ScenarioService,
     path_text,
 };
+/// Import the sorted map type the environments are made in.
+///
+/// What:
+///     `BTreeMap` is Rust's ordered map keyed by any comparable type;
+///     its sibling `HashMap` would iterate in an arbitrary order,
+///     which makes the environment comparison against captured cases flaky.
+/// Why:
+///     `repository_for` keeps each environment's variables sorted for deterministic comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a Map whose keys stay sorted, or Object.fromEntries(entries.sort())
+/// ```
 use std::collections::BTreeMap;
+/// Import the borrowed filesystem path type for the temporary root.
+///
+/// What:
+///     `Path` is a borrowed filesystem path whose owned sibling is `PathBuf`;
+///     its sibling a `String` would keep the platform separator in the path text.
+/// Why:
+///     `repository_for` only lends the temporary root and joins its subfolders onto it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::Path;
 
 /// Build the repository record the captured cases used.

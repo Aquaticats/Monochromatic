@@ -3,29 +3,50 @@
 //! refuse a sibling,
 //! or make it.
 
+/// Import the guest backend record and its kind,
+/// which decide the machine size words and the provider listing.
 use crate::guest_options_backend::{GuestBackend, GuestBackendKind, kind_word};
+/// Import the guest driver refusal a recipe step answers with when the machine's recipe fails.
 use crate::guest_options_error::GuestDriverError;
+/// Import the guest facts record naming the guest and log folder this create call works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the rented machine refusal that a failed listing or create command answers with.
 use crate::remote_machine_error::RentedMachineError;
+/// Import the listing reader and its refusals,
+/// which tell whether a machine of the round or a sibling already stands.
 use crate::remote_machine_listing::{
     MachinesOfThePrefixListing, refusal_of_a_listing_that_could_not_be_read,
     machines_of_the_prefix_listed,
 };
+/// Import the prefix helpers that cut a machine's name to its round prefix and refuse a standing machine of that prefix.
 use crate::remote_machine_machines_of_a_round::{
     machines_of_the_prefix_other_than, prefix_of_the_machines_name,
     refusal_of_a_machine_of_the_prefix_standing,
 };
+/// Import the injectable program runner trait the machine commands run through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the recipe step runner that prepares the freshly created machine.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
+/// Import the machine size words builder that the create command's argument words end with.
 use crate::rented_options_machine_size::gate_machine_size_words;
 
 /// Why a create call made no machine.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RemoteMachineCreateFailure {
-    Refusal(RentedMachineError),
-    Recipe(GuestDriverError),
+    /// A refusal from the listing or create command,
+    /// keeping its own class name.
+    Refusal(
+        /// The refusal a create step's machine listing or recipe answered with.
+        RentedMachineError,
+    ),
+    /// A guest driver refusal from the recipe step that prepared the new machine.
+    Recipe(
+        /// The guest driver refusal a recipe step returned.
+        GuestDriverError,
+    ),
 }
 
+/// Answers the stable JavaScript class name and refusal sentence for whichever cause a create failed with.
 impl RemoteMachineCreateFailure {
     /// The stable JavaScript class name this failure corresponds to.
     pub fn name(&self) -> &'static str {
@@ -44,14 +65,27 @@ impl RemoteMachineCreateFailure {
     }
 }
 
+/// Prints the failure's refusal sentence.
 impl std::fmt::Display for RemoteMachineCreateFailure {
+    /// Writes the failure's refusal sentence into the formatter.
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         return formatter.write_str(self.message());
     }
 }
 
+/// Marks the failure as a standard error so error bounds and `?` accept it;
+/// every method has its default.
 impl std::error::Error for RemoteMachineCreateFailure {}
 
+/// What:
+///  `fn create_words_for` translates the guest backend kind into the rented backend kind and returns that backend's machine-size words.
+/// Why:
+///  the create call spells the machine with the same size words as the gate for that backend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function createWordsFor(backend: GuestBackend): string[] { return gateMachineSizeWords(kindOf(backend)); }
+/// ```
 fn create_words_for(backend: &GuestBackend) -> Vec<String> {
     let kind = match backend.kind {
         GuestBackendKind::Beam => crate::rented_options_guest_backend_kind::GuestBackendKind::Beam,

@@ -142,6 +142,17 @@ pub enum GeneratorControlsError {
     },
 }
 
+/// What:
+///  `impl GeneratorControlsError` names and explains a controls command that could not start or outlasted its deadline:
+///  `name` gives the TypeScript class name and `message` the sentence without it.
+/// Why:
+///  the captured output prints both,
+///  and tests compare the class name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl GeneratorControlsError {
     /// What:
     ///  Return the TypeScript error class name for this failure.
@@ -157,6 +168,15 @@ impl GeneratorControlsError {
     }
 }
 
+/// What:
+///  `impl Display for GeneratorControlsError` writes the failure sentence for the caller.
+/// Why:
+///  the error is printed through `{}` by the CLI and by tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for GeneratorControlsError {
     /// What:
     ///  Write the failure sentence for the caller.
@@ -189,6 +209,15 @@ impl fmt::Display for GeneratorControlsError {
     }
 }
 
+/// What:
+///  `impl Error for GeneratorControlsError` makes the controls refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  `run_generator_controls` answers `Result<_, GeneratorControlsError>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for GeneratorControlsError {}
 
 /// What:

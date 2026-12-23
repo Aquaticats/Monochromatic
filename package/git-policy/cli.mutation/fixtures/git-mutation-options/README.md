@@ -88,11 +88,14 @@ process identifier,
 random value or user name appears in any fixture.
 
 - The repository root is recorded as `/repo`.
-- In `pass-one.json`, the disposable crate root in a rejection message is recorded as `<crate>`.
+- In `pass-one.json`,
+  the disposable crate root in a rejection message is recorded as `<crate>`.
   No captured pass-one message names it.
-- In `container.json`, the disposable working directory is recorded as `/work`.
+- In `container.json`,
+  the disposable working directory is recorded as `/work`.
   Its `evidenceRoot` and `containerReport` paths use that placeholder.
-- In `parallel.json`, the disposable fake fixture directory is recorded as `/work`,
+- In `parallel.json`,
+  the disposable fake fixture directory is recorded as `/work`,
   and the fake stand-in `PATH` is `/work/path:/usr/bin:/bin`.
 - The unexpected-error case of `parallel.json` keeps the Node stack text as captured.
   The Rust port classifies that failure as unexpected and does not reproduce Node frame text.

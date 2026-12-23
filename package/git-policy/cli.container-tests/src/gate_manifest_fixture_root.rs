@@ -4,8 +4,7 @@
 //! Why:
 //!  The suite's fixtures need a tmpfs whose paths answer kernel overlay properties
 //!  and whose size ceiling sits below the container's memory bound.
-//!  The root stays below the image's `/work` tree so fixture crates still read
-//!  `/work/.cargo/config.toml`.
+//!  The root stays below the image's `/work` tree so fixture crates still read `/work/.cargo/config.toml`.
 //!  The measured bounds and the 768m ceiling are recorded in
 //!  `package/git-policy/cli/bin/native-gate-fixture-root.ts` and
 //!  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`.
@@ -19,8 +18,7 @@
 ///  `IMAGE_PACKAGE_ROOT` and `SUBJECT_CRATE` are the image tree root and wrapper
 ///  crate path shared with the Containerfile model.
 /// Why:
-///  The fixture root is derived below the image's `/work` package tree rather than
-///  duplicating those path constants.
+///  The fixture root is derived below the image's `/work` package tree rather than duplicating those path constants.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,8 +66,7 @@ pub const GATE_FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
 /// What:
 ///  `gate_fixture_root()` returns the absolute fixture root inside the container.
 /// Why:
-///  The root is derived from the image package root and subject crate rather than
-///  repeating their text.
+///  The root is derived from the image package root and subject crate rather than repeating their text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +85,7 @@ pub fn gate_fixture_root() -> String {
 }
 
 /// What:
-///  `gate_fixture_root_mount_options()` returns the tmpfs mount options in podman's
-///  order.
+///  `gate_fixture_root_mount_options()` returns the tmpfs mount options in podman's order.
 /// Why:
 ///  The mount options are derived from the size and mode constants.
 ///

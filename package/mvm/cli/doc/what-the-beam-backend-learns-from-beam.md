@@ -173,3 +173,24 @@ names Beam's masked words to the person and asks for no dearer tier.
 The recogniser in `package/mvm/cli/src/backend/beam/failure.ts` tests the non-numeric words
 `shared tier` and `supports at most`,
 so a changed ceiling needs no code change.
+
+## Stored dev-tools templates
+
+Checked on 2026-12-23 from Beam's current documentation
+(`https://docs.beam.cloud/v2/vm/configuration.md`,
+`https://docs.beam.cloud/v2/vm/storage.md`,
+`https://docs.beam.cloud/v2/vm/cli.md`):
+VM and template names are at most 24 lowercase letters,
+digits and hyphens,
+templates carry a name and description with no label option,
+`beam vm new` accepts only one of `--image`,
+`--image-id`,
+`--dockerfile` and `--template`,
+and storage is not billed yet with planned pricing of 0.0001 USD per GB-hour.
+The name packs the made-at time and eight digest characters;
+the description carries the full digest.
+What the template holds,
+how a bake runs,
+what a create pays,
+and whether `beam-container` can start from our own image are in
+[What a baked dev-tools template on Beam is](what-a-baked-dev-tools-template-on-beam-is.md).

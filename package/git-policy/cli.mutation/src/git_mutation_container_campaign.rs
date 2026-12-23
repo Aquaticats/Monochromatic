@@ -100,12 +100,34 @@ pub const CRATE_DIRECTORY_ENVIRONMENT_VARIABLE: &str = "NATIVE_MUTATION_CRATE_DI
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GitMutationCampaignError {
     /// A rejected container limit option.
-    ContainerLimits(ContainerToolingError),
+    ContainerLimits(
+        /// What:
+        /// `ContainerToolingError` is the shared crate's typed refusal for container limit options;
+        /// its sibling `CargoMutantsToolingError` holds campaign option refusals instead.
+        /// Why:
+        /// a rejected memory or CPU limit keeps its own container refusal type.
+        ContainerToolingError,
+    ),
     /// A rejected campaign option,
     /// pass-one input or environment path.
-    Tooling(CargoMutantsToolingError),
+    Tooling(
+        /// What:
+        /// `CargoMutantsToolingError` is the shared crate's typed refusal for campaign options and paths;
+        /// its sibling `ContainerToolingError` holds container limit refusals instead.
+        /// Why:
+        /// a rejected option,
+        /// input or environment path keeps its own campaign refusal type.
+        CargoMutantsToolingError,
+    ),
     /// A rejected module scan or filterset name.
-    Scanner(ScannerToolingError),
+    Scanner(
+        /// What:
+        /// `ScannerToolingError` is the shared crate's typed refusal for module scans and filtersets;
+        /// its sibling `CargoMutantsToolingError` holds option refusals instead.
+        /// Why:
+        /// a rejected scan or filterset name keeps its own scanner refusal type.
+        ScannerToolingError,
+    ),
 }
 
 /// Helpers that expose the TypeScript class name and message.

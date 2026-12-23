@@ -1,11 +1,8 @@
 //! What:
-//!  Shared fixture materialization and corpus replay helpers for the split
-//!  dependency uses tests.
+//!  Shared fixture materialization and corpus replay helpers for the split dependency uses tests.
 //! Why:
-//!  Every reference case reads one committed fixture base into a disposable
-//!  folder,
-//!  calls the public Rust port and compares its normalized envelope with the
-//!  captured TypeScript answer.
+//!  Every reference case reads one committed fixture base into a disposable folder,
+//!  calls the public Rust port and compares its normalized envelope with the captured TypeScript answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

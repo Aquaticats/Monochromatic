@@ -33,8 +33,7 @@ The closed inert `PATH` held no programs.
 
 ## Captured revision
 
-Captured from the worktree at commit
-`950d8f712f51c6169a13efc4af46a913f14fc39c`.
+Captured from the worktree at commit `950d8f712f51c6169a13efc4af46a913f14fc39c`.
 The document records the last commit touching each captured TypeScript and Rust source.
 The capture imports the current TypeScript fixtures and private test functions directly with Node `v26.15.1`.
 

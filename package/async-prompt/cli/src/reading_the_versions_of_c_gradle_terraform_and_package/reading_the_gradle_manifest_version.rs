@@ -115,7 +115,9 @@ const GRADLE_PROPERTIES_VERSION_PATTERN: &str = r"(?m)^\s*version\s*=\s*(?P<vers
 /// The pattern for a version assignment in a Gradle build script,
 /// from Starship v1.28.0 `src/modules/package.rs:187`.
 /// Why:
-/// It accepts `version '...'`, `version = '...'`, and the same with double quotes.
+/// It accepts `version '...'`,
+/// `version = '...'`,
+/// and the same with double quotes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

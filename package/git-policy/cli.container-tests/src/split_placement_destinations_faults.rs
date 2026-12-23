@@ -1,6 +1,5 @@
 //! What:
-//!  The faults of the plan's placement data that no single file placement
-//!  can answer:
+//!  The faults of the plan's placement data that no single file placement can answer:
 //!  rows whose file stands at neither end,
 //!  and places two rows name.
 //! Why:
@@ -12,8 +11,22 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-placement-faults.ts
 //! ```
 
-/// Import the current placement data and row record.
+/// Import the current placement data.
 use crate::crate_loop_placement_data::PlacementData;
+/// Import the shape one placement row is read in.
+///
+/// What:
+///     `PlacementRow` is one placement row:
+///     crate,
+///     target folder and new file name;
+///     its sibling `source_placement::PlacementRow` is the mover's own type of the same shape.
+/// Why:
+///     the fault reader names the row its key and destination belong to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PlacementRow } from './crate-loop-reading-steps.ts';
+/// ```
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import shared path helpers and standing keys.
 use crate::crate_loop_placement_rows_helpers::{
@@ -21,6 +34,18 @@ use crate::crate_loop_placement_rows_helpers::{
     module_of,
     place_file_of,
 };
+/// Import the helper that spells a folder's standing path key.
+///
+/// What:
+///     `standing_key` builds the data key a folder or file is stored under at the data's level;
+///     its sibling writing the folder path alone would miss a level-prefixed key.
+/// Why:
+///     a stale row is found by asking whether its old or new path key is in the data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { standingKey } from './split-placement-destinations-target-folder-rules.ts';
+/// ```
 use crate::split_placement_destinations_target_folder_rules::standing_key;
 /// Import ordered collections.
 use std::collections::{BTreeMap, BTreeSet};
@@ -34,6 +59,7 @@ pub enum RowKind {
     Decided,
 }
 
+/// The method that prints the word the TypeScript record writes for a kind.
 impl RowKind {
     /// The word the TypeScript record writes for this kind.
     ///

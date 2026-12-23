@@ -23,6 +23,7 @@ use tempfile::TempDir;
 
 use crate::capture::CapturedOutput;
 use crate::case_paths::CasePaths;
+use crate::recording_as_read_in_this_checkout::recording_as_read_in_this_checkout;
 use crate::normalizer::{
     Normalizer,
     materialize_input,
@@ -242,7 +243,11 @@ fn run_local(
 pub fn replay_case(case: &Value) {
     let id: &str = text(case, "id");
     let operation: &str = text(case, "operation");
-    let expected: &Value = &case["expected"];
+    let expected: &Value = &recording_as_read_in_this_checkout(
+        &case["expected"],
+        crate::corpus::repository_root().to_string_lossy().as_ref(),
+        "<root>",
+    );
     let paths: CasePaths = CasePaths::new(id, &case["input"]);
     let snapshot: TempDir = scratch_dir("snapshot-root");
     let input: Value = materialize_input(

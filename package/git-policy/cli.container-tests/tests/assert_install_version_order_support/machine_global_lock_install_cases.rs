@@ -1,6 +1,5 @@
 //! What:
-//!  Replays captured equal and newer machine-global lock rows through the Rust
-//!  install command fixture.
+//!  Replays captured equal and newer machine-global lock rows through the Rust install command fixture.
 //! Why:
 //!  The TypeScript control loops both rows through the installer;
 //!  the captured oracle holds the equal row beside the newer row with status,
@@ -82,8 +81,7 @@ fn expected_string_list(
 }
 
 /// What:
-///  `check_machine_global_lock_equal_and_newer_rows` replays the captured rows
-///  through the install binary fixture.
+///  `check_machine_global_lock_equal_and_newer_rows` replays the captured rows through the install binary fixture.
 /// Why:
 ///  Every row leaves the machine-global lock byte-identical,
 ///  records no chromapm call and returns status zero,

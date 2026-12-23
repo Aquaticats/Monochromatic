@@ -1,5 +1,4 @@
-//! The current gate orchestrator over the production machine binding and
-//! disposable native stand-in executables.
+//! The current gate orchestrator over the production machine binding and disposable native stand-in executables.
 
 #[path = "remote_verification_machine_support/scratch.rs"]
 mod scratch;

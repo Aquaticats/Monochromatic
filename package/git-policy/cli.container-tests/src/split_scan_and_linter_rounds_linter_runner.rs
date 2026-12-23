@@ -2,8 +2,7 @@
 //!  The typed integration point round two uses to run the repository linter.
 //! Why:
 //!  The production path starts the linter through the shared program supervisor,
-//!  while the reference tests inject a captured linter reply without starting
-//!  Node,
+//!  while the reference tests inject a captured linter reply without starting Node,
 //!  a shell stand-in or a host program.
 //!
 //! In TS you'd write (pseudocode):
@@ -53,8 +52,7 @@ pub trait LinterRunner {
 ///  The production runner that starts the linter through the shared supervisor.
 /// Why:
 ///  Round two's default entry uses this zero-sized runner,
-///  and the process control stays in
-///  `starting-and-watching-programs/core-rust`.
+///  and the process control stays in `starting-and-watching-programs/core-rust`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

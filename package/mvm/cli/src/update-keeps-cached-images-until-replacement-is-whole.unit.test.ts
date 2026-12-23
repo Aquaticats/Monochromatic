@@ -52,6 +52,25 @@ process.env.XDG_CACHE_HOME = join(
   home,
   'cache',
 );
+/**
+ Stand-in Podman state directory for the update's dev-tools image step.
+ */
+const FAKE_PODMAN_STATE = join(
+  home,
+  'fake-podman-state',
+);
+await mkdir(
+  FAKE_PODMAN_STATE,
+  { recursive: true, },
+);
+process.env.MVM_FAKE_PODMAN_DIR = FAKE_PODMAN_STATE;
+process.env.MVM_PODMAN_COMMAND = JSON.stringify([
+  process.execPath,
+  join(
+    import.meta.dirname,
+    'fixture.fake-podman.ts',
+  ),
+],);
 
 // The CLI harness also imports the built package, which reads the home on first load.
 const { templateSession, } = await import('./fixture.cli-harness.ts');
@@ -78,6 +97,7 @@ const {
   IMAGES,
   installedFixedImageTemplates,
   refreshTemplate,
+  TEMPLATE_BAKE_RECORD_SUFFIX,
   update,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_DIGEST,
@@ -92,7 +112,10 @@ const {
  */
 const FIXED_IMAGE_ENTRIES: readonly (readonly [string, FixedImageSpec,])[] = Object.entries(IMAGES,)
   .flatMap(function fixedOnly([name, spec,],): readonly (readonly [string, FixedImageSpec,])[] {
-    return (spec.osFamily === 'reactos') ? [] : [[name, spec,],];
+    return ((spec.osFamily === 'reactos')
+      || ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)))
+      ? []
+      : [[name, spec,],];
   },);
 
 /**
@@ -570,7 +593,7 @@ await describe({
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
             ),);
-            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            expect(virtioText,).toBe(oldBytesOf(VIRTIO_WIN_FILENAME,),);
             expect((await namesIn(IMAGES_DIR,))
               .filter(function isHidden(name,): boolean {
                 return name.startsWith('.',);
@@ -628,13 +651,23 @@ await describe({
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
             ),);
-            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            expect(virtioText,).toBe(oldBytesOf(VIRTIO_WIN_FILENAME,),);
           },
         },),
         it({
-          name: 'renews every fixed-image template under a new dated name and keeps an old one a guest holds',
+          name: 'renews every non-layered fixed-image template under a new dated name and keeps an old one a guest holds',
           fn: async ctx => {
             await seedOldCache(ctx,);
+            await using _hook = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                Reflect.deleteProperty(process.env, 'MVM_TEST_UPDATE_ONLY_IMAGES',);
+              },
+            };
+            process.env.MVM_TEST_UPDATE_ONLY_IMAGES = FIXED_IMAGE_ENTRIES
+              .map(function nameOf([name,],): string {
+                return name;
+              },)
+              .join(',',);
             await writeScenario(join(
               home,
               'virsh-state-dated-templates',
@@ -880,7 +913,7 @@ await describe({
             /**
              Path the refresh answered.
              */
-            const templatePath = await refreshTemplate(REFRESH_SPEC,);
+            const templatePath = await refreshTemplate({ spec: REFRESH_SPEC, },);
 
             expect(templatePath,).not.toBe(join(
               IMAGES_DIR,
@@ -903,6 +936,7 @@ await describe({
             expect(await namesIn(IMAGES_DIR,),).toEqual([
               REFRESH_SPEC.fileName,
               templatePath.slice(IMAGES_DIR.length + 1,),
+              `${templatePath.slice(IMAGES_DIR.length + 1,)}${TEMPLATE_BAKE_RECORD_SUFFIX}`,
             ].toSorted(),);
             /**
              What the removed undated template path now answers.

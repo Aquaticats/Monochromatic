@@ -1,12 +1,9 @@
 //! What:
-//!  The production binding of the gate test-container workflow to one
-//!  checkout,
+//!  The production binding of the gate test-container workflow to one checkout,
 //!  working directory and process environment.
 //! Why:
-//!  The runnable `run_test_container` binary is a thin wrapper over this
-//!  callable body,
-//!  and tests drive the same body through the binary with a
-//!  local environment and disposable repository roots.
+//!  The runnable `run_test_container` binary is a thin wrapper over this callable body,
+//!  and tests drive the same body through the binary with a local environment and disposable repository roots.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,6 +12,18 @@
 
 /// Import ordered environment and path types.
 use std::collections::BTreeMap;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `BTreeMap` keeps the environment in deterministic order.
+/// Why:
+///     the driver reads the checkout and working directory as borrows and keeps owned paths for its own folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readonly paths and a plain string map.
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -30,6 +39,18 @@ use crate::test_container_workflow::{
     TestContainerWorkflowOutcome,
     run_test_container_workflow,
 };
+/// Import the workflow's refusal type.
+///
+/// What:
+///     `TestContainerWorkflowError` keeps the stage's own error class name and sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the driver reports the workflow's refusal as one typed error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TestContainerWorkflowError } from './test-container-workflow-error.ts';
+/// ```
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 
 /// Find the package directory holding the wrapper crate and sidecars.
@@ -62,10 +83,8 @@ fn subject_directory_of(working_directory: &Path) -> PathBuf {
 /// What:
 ///  reads this process's environment,
 ///  derives the subject package,
-///  package and repository roots from the
-///  working directory or checkout,
-///  and calls the public workflow with the production program words and
-///  default check bounds.
+///  package and repository roots from the working directory or checkout,
+///  and calls the public workflow with the production program words and default check bounds.
 /// Why:
 ///  The binary and any production caller share one binding without a stub.
 ///

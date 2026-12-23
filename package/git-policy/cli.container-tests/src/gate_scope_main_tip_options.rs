@@ -202,7 +202,8 @@ pub struct MainTipCli {
     /// Container memory cap.
     #[arg(long = "container-memory", value_name = "size")]
     pub container_memory: Option<String>,
-    /// Any positional words, which the command refuses.
+    /// Any positional words,
+    /// which the command refuses.
     #[arg(value_name = "positional")]
     pub positionals: Vec<String>,
 }

@@ -57,7 +57,10 @@ const WORKER_PREFIX: &str = "w";
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ClientDeathScenario {
     /// One SIGKILL scenario for the named kill point.
-    Sigkill(KillPoint),
+    Sigkill(
+        /// The kill point whose hold the victim is stopped at.
+        KillPoint,
+    ),
     /// The foreign `index.lock` holder scenario.
     ForeignLock,
     /// The `gc --prune=now` during queued commits scenario.

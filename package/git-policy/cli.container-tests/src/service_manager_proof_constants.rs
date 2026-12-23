@@ -1,8 +1,7 @@
 //! What:
 //!  Paths,
 //!  names,
-//!  bounds and earlier-release constants shared by both
-//!  service-manager proofs.
+//!  bounds and earlier-release constants shared by both service-manager proofs.
 //! Why:
 //!  The TypeScript modules export these constants,
 //!  and generated scripts,

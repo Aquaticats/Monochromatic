@@ -47,18 +47,18 @@ pub enum LauncherRunError {
     ///  either a tooling refusal or a clap parser error.
     /// Why:
     ///  Parse failures happen before planning and keep their own class name.
-    Options(LauncherOptionsError),
+    Options(/** The option parser rejection with its own class name. */ LauncherOptionsError),
     /// What:
     ///  `Units` wraps a plan,
     ///  image or launch failure from the shared mutation unit helpers.
     /// Why:
     ///  Those helpers already distinguish tooling refusals from host failures.
-    Units(MutationUnitsError),
+    Units(/** The failure from planning images or launching units. */ MutationUnitsError),
     /// What:
     ///  `Directory` wraps a Node-style filesystem failure from creating a directory.
     /// Why:
     ///  The launcher lets that failure propagate as an unexpected error rather than printing it as advice.
-    Directory(SystemError),
+    Directory(/** The Node-style filesystem failure from creating a directory. */ SystemError),
 }
 
 /// What:

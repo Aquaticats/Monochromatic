@@ -8,8 +8,7 @@
 //!  and print the sample commit evidence.
 //! Why:
 //!  The install moves one wrapper release and samples one commit,
-//!  and every refusal must leave the checkout and an unowned lock write as it
-//!  found them.
+//!  and every refusal must leave the checkout and an unowned lock write as it found them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -163,11 +162,9 @@ use std::path::{
 use std::time::Duration;
 
 /// What:
-///  `system_time_milliseconds` reads the wall clock as milliseconds since the
-///  Unix epoch.
+///  `system_time_milliseconds` reads the wall clock as milliseconds since the Unix epoch.
 /// Why:
-///  The captured install reads `Date.now()` for the sample commit duration and
-///  journal start.
+///  The captured install reads `Date.now()` for the sample commit duration and journal start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,8 +234,7 @@ fn lock_file_path(repository: &str) -> PathBuf {
 }
 
 /// What:
-///  `needs_release_refusal` builds the captured refusal for a command line with
-///  no release.
+///  `needs_release_refusal` builds the captured refusal for a command line with no release.
 /// Why:
 ///  The install cannot choose a version to install without one.
 ///
