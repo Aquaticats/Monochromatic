@@ -1,8 +1,9 @@
 //! Controls for listing running programs and resolving a process id to its image.
 
 /// What:
-///     `use super::*;` pulls `running_programs`, `process_image` and `ListeningProgram` out of `process_windows.rs`,
-///     into this test module, its private helpers included.
+///     `use super::*;` pulls every name of `process_windows.rs` into this test module,
+///     the functions `running_programs` and `process_image` and the enum `ListeningProgram`,
+///     with its private helpers included.
 /// Why:
 ///     The control below lists running programs on Windows and looks this test process up by pid.
 ///
