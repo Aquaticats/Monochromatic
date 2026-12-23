@@ -434,7 +434,7 @@ pub const RESULT_MARKER: &str = "ASYNC_PROMPT_RESULT:";
 /// The exact test name the configuration runs as the triggered slow segment.
 /// Why:
 /// The slow segment command runs this one helper test in a fresh test binary.
-
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const RESULT_HELPER_TEST_NAME = 'windows_powershell_hook_helper_result_segment';
@@ -988,7 +988,7 @@ impl WindowsPwshScratch {
             .spawn_command(command)
             .expect("spawn PowerShell in pseudo console");
         // `pair.master.try_clone_reader()` gives the output reader; `take_writer()` gives the input writer.
-        let reader = pair
+        let mut reader = pair
             .master
             .try_clone_reader()
             .expect("clone pseudo console reader");
@@ -1002,7 +1002,6 @@ impl WindowsPwshScratch {
         let (sender, receiver): (mpsc::Sender<Vec<u8>>, Receiver<Vec<u8>>) = mpsc::channel();
         // `thread::spawn(move || { ... })` reads every output chunk until the console closes.
         thread::spawn(move || {
-            let mut reader = reader;
             let mut buffer: [u8; 4096] = [0; 4096];
             loop {
                 match reader.read(&mut buffer) {
@@ -1672,7 +1671,7 @@ pub fn run_result_segment_if_asked() {
     // ```ts
     // if (process.env[SLOW_SWITCH_VARIABLE] !== '1') return;
     // ```
-    let switched_on: bool = env::var(SLOW_SWITCH_VARIABLE).is_ok_and(|value| return value == "1");
+    let switched_on: bool = env::var(SLOW_SWITCH_VARIABLE).is_ok_and(|switch_value| return switch_value == "1");
     if !switched_on {
         return;
     }

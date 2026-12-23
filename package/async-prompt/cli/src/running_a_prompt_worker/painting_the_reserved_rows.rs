@@ -239,6 +239,7 @@ const MOVE_DOWN_ONE_ROW_OR_SCROLL: &str = "\x1bD";
 /// ```ts
 /// const PROMPT_DRAWN_MARKER_FILE = 'prompt-drawn';
 /// ```
+#[cfg(target_os = "linux")]
 const PROMPT_DRAWN_MARKER_FILE: &str = "prompt-drawn";
 
 /// What:
@@ -254,6 +255,7 @@ const PROMPT_DRAWN_MARKER_FILE: &str = "prompt-drawn";
 /// ```ts
 /// const PROMPT_WAIT_POLL_INTERVAL = 5;
 /// ```
+#[cfg(target_os = "linux")]
 const PROMPT_WAIT_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(5);
 
 /// What:
@@ -269,6 +271,7 @@ const PROMPT_WAIT_POLL_INTERVAL: std::time::Duration = std::time::Duration::from
 /// ```ts
 /// const BASH_PROCESS_NAME = 'bash';
 /// ```
+#[cfg(target_os = "linux")]
 const BASH_PROCESS_NAME: &str = "bash";
 
 /// What:
@@ -282,6 +285,7 @@ const BASH_PROCESS_NAME: &str = "bash";
 /// ```ts
 /// const POWERSHELL_PROCESS_NAME = 'pwsh';
 /// ```
+#[cfg(target_os = "linux")]
 const POWERSHELL_PROCESS_NAME: &str = "pwsh";
 
 /// What:
@@ -294,6 +298,7 @@ const POWERSHELL_PROCESS_NAME: &str = "pwsh";
 /// ```ts
 /// const BASH_LINE_EDITOR_WCHAN = 'do_select';
 /// ```
+#[cfg(target_os = "linux")]
 const BASH_LINE_EDITOR_WCHAN: &str = "do_select";
 
 /// What:
@@ -312,6 +317,7 @@ const BASH_LINE_EDITOR_WCHAN: &str = "do_select";
 /// ```ts
 /// const BASH_WAIT_CHANNEL_FALLBACK_AFTER = 500;
 /// ```
+#[cfg(target_os = "linux")]
 const BASH_WAIT_CHANNEL_FALLBACK_AFTER: std::time::Duration =
     std::time::Duration::from_millis(500);
 
@@ -325,6 +331,7 @@ const BASH_WAIT_CHANNEL_FALLBACK_AFTER: std::time::Duration =
 /// ```ts
 /// const FORCED_WAIT_CHANNEL_VARIABLE = 'ASYNC_PROMPT_TEST_WCHAN_READING';
 /// ```
+#[cfg(target_os = "linux")]
 const FORCED_WAIT_CHANNEL_VARIABLE: &str = "ASYNC_PROMPT_TEST_WCHAN_READING";
 
 /// What:
@@ -338,6 +345,7 @@ const FORCED_WAIT_CHANNEL_VARIABLE: &str = "ASYNC_PROMPT_TEST_WCHAN_READING";
 /// ```ts
 /// const UNREADABLE_WAIT_CHANNEL_READING = 'unreadable';
 /// ```
+#[cfg(target_os = "linux")]
 const UNREADABLE_WAIT_CHANNEL_READING: &str = "unreadable";
 
 /// What:
@@ -353,6 +361,7 @@ const UNREADABLE_WAIT_CHANNEL_READING: &str = "unreadable";
 /// ```ts
 /// const MAX_ANCESTOR_STEPS = 64;
 /// ```
+#[cfg(target_os = "linux")]
 const MAX_ANCESTOR_STEPS: usize = 64;
 
 /// What:
@@ -679,6 +688,7 @@ pub struct ReservedRowsPainter {
     terminal: Option<File>,
     /// A duplicate of the liveness pipe's reading end used to notice when the prompt's worker is ended,
     /// or `None` when none was passed.
+    #[cfg(target_os = "linux")]
     liveness_probe: Option<File>,
 }
 
@@ -710,10 +720,7 @@ impl ReservedRowsPainter {
     ///   return { settings, terminal };
     /// }
     /// ```
-    pub fn for_settings(
-        settings: PaintingSettings,
-        liveness_probe: Option<File>,
-    ) -> ReservedRowsPainter {
+    pub fn for_settings(settings: PaintingSettings) -> ReservedRowsPainter {
         // What:
         // `if worker_paints_the_prompt(settings.shell)` asks whether this shell gets the worker's painting.
         // Why:
@@ -751,8 +758,28 @@ impl ReservedRowsPainter {
             reserved_rows,
             prompt_is_drawn: false,
             terminal,
-            liveness_probe,
+            #[cfg(target_os = "linux")]
+            liveness_probe: None,
         };
+    }
+
+    /// What:
+    /// Keeps `probe_file`, a handle on the prompt's liveness pipe, for the waits before painting.
+    /// `probe_file` is moved in, so the painter closes it when the painter is dropped.
+    /// Why:
+    /// A wait for a prompt that already ended must give up instead of painting over what followed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stopWaitingWhenThisPipeEnds(probeFile: File): void { this.livenessProbe = probeFile; }
+    /// ```
+    #[cfg(target_os = "linux")]
+    pub fn stop_waiting_when_this_pipe_ends(
+        &mut self,
+        probe_file: File,
+    ) {
+        // `Some(probe_file)` stores the handle as present.
+        self.liveness_probe = Some(probe_file);
     }
 
     /// What:
@@ -1100,45 +1127,30 @@ impl ReservedRowsPainter {
     ///   }
     /// }
     /// ```
+    #[cfg(target_os = "linux")]
     fn wait_for_non_canonical_mode(&mut self) -> bool {
-        // What:
-        // On non-Linux systems no shell is painted, so the wait succeeds at once.
-        // Why:
-        // The painter only runs for bash and PowerShell on Linux.
-        #[cfg(not(target_os = "linux"))]
-        {
-            self.prompt_is_drawn = true;
-            return true;
-        }
-        // What:
-        // On Linux loop until the terminal mode changes or the liveness pipe ends.
-        // Why:
-        // Readline and PSReadLine both switch the terminal out of canonical mode when the line editor takes over.
-        #[cfg(target_os = "linux")]
-        {
-            // `loop { ... }` repeats the mode and liveness checks.
-            loop {
-                // `if self.liveness_ended()` returns false when this prompt has already ended.
-                if self.liveness_ended() {
-                    return false;
-                }
-                // What:
-                // `let Some(terminal) = self.terminal.as_ref()` borrows the terminal to read its modes,
-                // and `terminal_is_non_canonical(terminal)` asks whether the line editor holds it.
-                // Why:
-                // A line editor in canonical mode has not taken over the terminal yet.
-                let Some(terminal) = self.terminal.as_ref() else {
-                    self.prompt_is_drawn = true;
-                    return true;
-                };
-                // `if terminal_is_non_canonical(terminal)` succeeds once canonical mode is off.
-                if terminal_is_non_canonical(terminal) {
-                    self.prompt_is_drawn = true;
-                    return true;
-                }
-                // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks.
-                std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL);
+        // `loop { ... }` repeats the mode and liveness checks.
+        loop {
+            // `if self.liveness_ended()` returns false when this prompt has already ended.
+            if self.liveness_ended() {
+                return false;
             }
+            // What:
+            // `let Some(terminal) = self.terminal.as_ref()` borrows the terminal to read its modes,
+            // and `terminal_is_non_canonical(terminal)` asks whether the line editor holds it.
+            // Why:
+            // A line editor in canonical mode has not taken over the terminal yet.
+            let Some(terminal) = self.terminal.as_ref() else {
+                self.prompt_is_drawn = true;
+                return true;
+            };
+            // `if terminal_is_non_canonical(terminal)` succeeds once canonical mode is off.
+            if terminal_is_non_canonical(terminal) {
+                self.prompt_is_drawn = true;
+                return true;
+            }
+            // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks.
+            std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL);
         }
     }
 
@@ -1152,43 +1164,29 @@ impl ReservedRowsPainter {
     /// ```ts
     /// livenessEnded(): boolean { return this.livenessProbe?.ready(0) ?? false; }
     /// ```
+    #[cfg(target_os = "linux")]
     fn liveness_ended(&self) -> bool {
-        // What:
-        // On Linux a zero-time poll on the liveness probe asks whether any byte or closing is already pending.
-        // Why:
-        // A ready pipe means the shell ended this prompt, so painting must stop.
-        #[cfg(target_os = "linux")]
-        {
-            // `let Some(probe_file) = self.liveness_probe.as_ref()` borrows the duplicated liveness descriptor.
-            let Some(probe_file) = self.liveness_probe.as_ref() else {
-                return false;
-            };
-            // `watched` asks for readable bytes on the liveness probe.
-            let mut watched: [rustix::event::PollFd<'_>; 1] =
-                [rustix::event::PollFd::new(probe_file, rustix::event::PollFlags::IN)];
-            // `no_wait` is a zero timeout so this check returns at once.
-            let no_wait: rustix::event::Timespec = rustix::event::Timespec {
-                tv_sec: 0,
-                tv_nsec: 0,
-            };
-            // What:
-            // `rustix::event::poll(&mut watched, Some(&no_wait))` returns how many descriptors are ready.
-            // Why:
-            // Any ready result means the pipe has a stop byte or its writing end closed.
-            match rustix::event::poll(&mut watched, Some(&no_wait)) {
-                // `Ok(ready_count)` is ready when at least one descriptor has data or closure.
-                Ok(ready_count) => return ready_count > 0,
-                // `Err(_)` treats an unreadable pipe as ended.
-                Err(_) => return true,
-            }
-        }
-        // What:
-        // Outside Linux the painter never paints, so the probe is treated as not ended.
-        // Why:
-        // Only bash and PowerShell on Linux use the painter.
-        #[cfg(not(target_os = "linux"))]
-        {
+        // `let Some(probe_file) = self.liveness_probe.as_ref()` borrows the duplicated liveness descriptor.
+        let Some(probe_file) = self.liveness_probe.as_ref() else {
             return false;
+        };
+        // `watched` asks for readable bytes on the liveness probe.
+        let mut watched: [rustix::event::PollFd<'_>; 1] =
+            [rustix::event::PollFd::new(probe_file, rustix::event::PollFlags::IN)];
+        // `no_wait` is a zero timeout so this check returns at once.
+        let no_wait: rustix::event::Timespec = rustix::event::Timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        // What:
+        // `rustix::event::poll(&mut watched, Some(&no_wait))` returns how many descriptors are ready.
+        // Why:
+        // Any ready result means the pipe has a stop byte or its writing end closed.
+        match rustix::event::poll(&mut watched, Some(&no_wait)) {
+            // `Ok(ready_count)` is ready when at least one descriptor has data or closure.
+            Ok(ready_count) => return ready_count > 0,
+            // `Err(_)` treats an unreadable pipe as ended.
+            Err(_) => return true,
         }
     }
 }
