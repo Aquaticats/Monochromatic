@@ -81,6 +81,25 @@ and reconciles what the index lacks (hidden folders,
 files not yet indexed) or still lists,
 without moving the viewed page,
 the selection or the playing track.
+The difference between the index listing and the last finished walk of a folder is remembered for the life of the process
+([`core/FolderIndexWalkDifference.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderIndexWalkDifference.kt))
+and laid over every later listing from the index:
+what only the walk had stays in,
+what only the index had stays out,
+until a newer walk says otherwise.
+A return to the front with an unchanged library therefore changes nothing on the screen,
+in the queue or in the saved session.
+Where the media index's version and generation (Android 11 and later) and the granted folder observer's report count
+are the same as at the last finished walk of this process,
+the return to the front leaves the folder walk out;
+a missing mark or an observer report keeps the walk running.
+At a launch a saved track that the index does not list stands without a selection on screen while the stored selection
+is kept;
+the unseen walk restores it paused at its saved second and gain as soon as it lists the track,
+unless somebody chose another track meanwhile,
+and a walk that finished without the track drops the wait.
+A locked saved selection that opens before the walk end waits the same way,
+and one that opens after the walk end restores from the walked library.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,
@@ -108,7 +127,12 @@ so nothing is re-measured.
 
 `FolderIndexSourceTest`,
 `FolderIndexPathTest`,
-`LoadingNoticeWiringTest` and `PlayerControllerBuiltTest` pin these cases.
+`LoadingNoticeWiringTest`,
+`PlayerControllerBuiltTest`,
+`FolderIndexDifferenceTest`,
+`PlayerControllerPendingSelectionTest`,
+`LibraryLoadSessionWalkPendingTest`,
+`LockedCacheLoadTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
 
 ## Prepare the Android toolchain
 
