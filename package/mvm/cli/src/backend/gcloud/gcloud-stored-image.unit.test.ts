@@ -40,6 +40,7 @@ import {
   STORED_IMAGE_LIFETIME_MS,
 } from '../../../dist/final/node/index.mjs';
 import {
+  checkedSandboxEnvironment,
   createSandbox,
   CLI_PATH,
   installFakeSystemdRun,
@@ -316,14 +317,15 @@ function runCliInBackground({
       ...args,
     ],
     {
-      env: {
-        HOME: sandbox.home,
-        MVM_QEMU_IMG_COMMAND: '',
-        MVM_VIRSH_COMMAND: '',
-        PATH: sandbox.bin,
-        XDG_RUNTIME_DIR: sandbox.home,
-        ...env,
-      },
+      env: checkedSandboxEnvironment({
+        env: {
+          MVM_QEMU_IMG_COMMAND: '',
+          MVM_VIRSH_COMMAND: '',
+          PATH: sandbox.bin,
+          ...env,
+        },
+        home: sandbox.home,
+      },),
       stdio: 'ignore',
     },
   );
