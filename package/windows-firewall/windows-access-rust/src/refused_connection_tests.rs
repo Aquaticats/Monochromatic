@@ -186,3 +186,38 @@ fn recent_query_names_event_and_milliseconds() {
         "*[System[(EventID=5157) and TimeCreated[timediff(@SystemTime) <= 3000]]]"
     );
 }
+
+/// The event's filter origin and local address are read for matching rules.
+#[test]
+fn filter_origin_and_local_address_are_kept() {
+    let parsed: WindowsEvent = event(
+        5157,
+        &[
+            ("Direction", DIRECTION_OUTBOUND_CODE),
+            ("SourceAddress", "10.0.2.15"),
+            ("SourcePort", "50000"),
+            ("DestAddress", "1.1.1.1"),
+            ("DestPort", "80"),
+            ("Protocol", "6"),
+            ("FilterOrigin", "trial-win-block"),
+        ],
+    );
+    let found: RefusedConnection =
+        refused_connection_from_event(&parsed, &mappings()).expect("the event is a refusal");
+    assert_eq!(found.local_address, "10.0.2.15");
+    assert_eq!(found.filter_origin, Some("trial-win-block".to_string()));
+    let old_event: WindowsEvent = event(
+        5157,
+        &[
+            ("Direction", DIRECTION_OUTBOUND_CODE),
+            ("SourceAddress", "10.0.2.15"),
+            ("SourcePort", "50000"),
+            ("DestAddress", "1.1.1.1"),
+            ("DestPort", "80"),
+            ("Protocol", "6"),
+        ],
+    );
+    let old: RefusedConnection =
+        refused_connection_from_event(&old_event, &mappings()).expect("the event is a refusal");
+    assert_eq!(old.filter_origin, None);
+}

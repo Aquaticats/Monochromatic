@@ -207,3 +207,35 @@ fn own_duration_confirmation_matches_the_file() {
     assert_eq!(question.interpret(""), Some(AnswerMeaning::Leave));
     assert_eq!(question.interpret("y"), Some(AnswerMeaning::Confirm));
 }
+
+/// A stopped program that a rule blocks is listed under the rule heading with the rule and what to type.
+#[test]
+fn stopped_list_with_a_blocking_rule_names_it_and_says_what_to_type() {
+    let denied: ProgramMatch =
+        program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let mut entry: StoppedEntry = stopped_entry(denied, None);
+    entry.blocked_by_rule = Some("trial-win-block".to_string());
+    let list: StoppedList = StoppedList {
+        entries: vec![entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    let text: String = rendered(&stopped_list_screen(&list, NOW));
+    assert!(
+        text.contains("Stopped today, because a rule blocks them:"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("blocked by \"trial-win-block\""),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("To change that rule:  wfwc rules trial-win-block"),
+        "text: {text}"
+    );
+    assert!(
+        !text.contains("because nothing allows them yet:"),
+        "the heading is true: {text}"
+    );
+}

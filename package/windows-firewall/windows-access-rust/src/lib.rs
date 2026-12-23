@@ -176,6 +176,42 @@ pub mod error;
 /// ```
 pub mod event_xml;
 /// What:
+///     `mod blocking_rule_for_refusal` declares the file `src/blocking_rule_for_refusal.rs`,
+///     which decides from the Windows rules and the event whether a rule stopped a refusal.
+/// Why:
+///     The decision has no Windows call,
+///     so the service uses it on every refusal and the tests run on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as blocking_rule_for_refusal from './blocking_rule_for_refusal.ts';
+/// ```
+pub mod blocking_rule_for_refusal;
+/// What:
+///     `mod blocking_rule_matches` declares the file `src/blocking_rule_matches.rs`,
+///     which compares one firewall rule's limits with one refused connection.
+/// Why:
+///     The comparison is pure,
+///     so its port,
+///     address and network branches are tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as blocking_rule_matches from './blocking_rule_matches.ts';
+/// ```
+pub mod blocking_rule_matches;
+/// What:
+///     `mod firewall_registry_rule` declares the file `src/firewall_registry_rule.rs`,
+///     which parses one firewall rule value from the registry's pipe-separated text.
+/// Why:
+///     Policy rules are absent from COM and their text parsing is tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as firewall_registry_rule from './firewall_registry_rule.ts';
+/// ```
+pub mod firewall_registry_rule;
+/// What:
 ///     `mod firewall_rule` declares the file `src/firewall_rule.rs`,
 ///     which translates between the plain firewall rule and the rule core's exact `WindowsRule`.
 /// Why:
