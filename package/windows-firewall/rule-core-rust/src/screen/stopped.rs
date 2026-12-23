@@ -129,12 +129,15 @@ pub(crate) fn command_line(
     command: &str,
     tail: &str,
 ) -> Line {
+    // What: `Vec::new()` starts an empty owned list of `Span` runs.
+    // Why: The line is one plain lead, one command run and an optional plain tail.
     let mut spans: Vec<Span> = Vec::new();
     spans.push(Span::plain(lead));
     spans.push(Span::styled(command, Emphasis::Command));
     if !tail.is_empty() {
         spans.push(Span::plain(tail));
     }
+    // `Line::new` wraps the runs as one logical screen line.
     return Line::new(spans);
 }
 
@@ -149,6 +152,9 @@ pub(crate) fn command_line(
 /// function serviceNoticeLines(): Line[]
 /// ```
 fn service_notice_lines() -> Vec<Line> {
+    // What: `Vec::from([...])` makes an owned list from a fixed array;
+    //       `Span::styled` carries the warning emphasis.
+    // Why: Both warning lines carry the same warning style.
     let first_spans: Vec<Span> = Vec::from([Span::styled(
         "  The background part of wfwc is not running.",
         Emphasis::Warning,
@@ -179,6 +185,7 @@ fn refusal_notice_lines(mention_wfwc: bool) -> Vec<Line> {
         Emphasis::Warning,
     )]);
     let mut lines: Vec<Line> = Vec::from([Line::new(warning_spans)]);
+    // `if mention_wfwc` adds the repair hint only when the caller wants it.
     if mention_wfwc {
         lines.push(Line::plain("  Type wfwc, it offers to repair this."));
     }
@@ -199,6 +206,7 @@ pub(crate) fn notice_lines(
     mention_wfwc: bool,
 ) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
+    // `!notices.service_running` negates the flag: the service is not running.
     if !notices.service_running {
         for line in service_notice_lines() {
             lines.push(line);
@@ -298,6 +306,7 @@ pub fn stopped_list_screen(
 ) -> Screen {
     let mut lines: Vec<Line> = Vec::new();
     let notices: Vec<Line> = notice_lines(&list.notices, true);
+    // `!notices.is_empty()` checks whether any notice line exists.
     if !notices.is_empty() {
         for notice_line in notices {
             lines.push(notice_line);
@@ -325,6 +334,9 @@ pub fn stopped_list_screen(
         lines.push(row_line);
     }
     if list.left_out_count > 0 {
+        // What: `usize::try_from` converts the stored count into the index width `usize`,
+        //       returning a `Result`; `.unwrap_or(usize::MAX)` falls back to the largest index.
+        // Why: The count comes from a `u32` field and cannot fail on this platform.
         let more: String = format_plural(
             usize::try_from(list.left_out_count).unwrap_or(usize::MAX),
             "program",
@@ -379,6 +391,8 @@ pub fn program_choices_screen(
         lines.push(row_line);
     }
     lines.push(Line::empty());
+    // `Some(program_choice_question(count))` wraps the present variant of `Option` as the question;
+    // `None` would mean the screen asks nothing.
     return Screen::new(lines, Some(program_choice_question(count)));
 }
 
@@ -474,6 +488,8 @@ pub fn number_not_in_list_screen(
 pub fn missing_path_screen(path: &WindowsPath) -> Screen {
     let first_spans: Vec<Span> = Vec::from([
         Span::plain("  There is nothing at "),
+        // `.as_str()` lends the path text without copying it;
+        // `Span::unbreakable` marks that text as never wrapped.
         Span::unbreakable(path.as_str()),
     ]);
     let lines: Vec<Line> = Vec::from([
@@ -520,6 +536,7 @@ pub fn unknown_command_screen(
     suggestion: &str,
 ) -> Screen {
     let typed_text: String = sanitize_external(typed);
+    // `&lead` borrows the owned `String` for `command_line`'s `&str` parameter.
     let lead: String = format!("  There is no \"{typed_text}\". Did you mean  ");
     let lines: Vec<Line> = Vec::from([command_line(&lead, suggestion, " ?")]);
     return Screen::new(lines, None);

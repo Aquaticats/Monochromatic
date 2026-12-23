@@ -61,6 +61,7 @@ use crate::screen::layout::Line;
 /// function takeoverNoOlderScreen(): Screen
 /// ```
 pub fn takeover_no_older_screen() -> Screen {
+    // `None` is the absent variant of `Option`: this screen asks no question.
     let lines: Vec<Line> = Vec::from([
         Line::plain("  No older version of wfwc was found on this PC."),
         Line::plain("  Run wfwc again."),
@@ -80,8 +81,13 @@ pub fn takeover_no_older_screen() -> Screen {
 /// function takeoverFailedScreen(detail: string): Screen
 /// ```
 pub fn takeover_failed_screen(detail: &str) -> Screen {
+    // `.to_lowercase()` returns a new owned `String` with every letter lowercased.
+    // Why: The check for the rollback note ignores how the service capitalised it.
     let lower: String = detail.to_lowercase();
+    // `if lower.contains("...")` tests whether the phrase appears anywhere in the text.
     if lower.contains("rollback is in progress") {
+        // `Vec::from([...])` builds the owned line list from a fixed array;
+        // `warning_line` styles the first line as a warning heading.
         let lines: Vec<Line> = Vec::from([
             warning_line(
                 "  A take-over was cut off and the older version is still being put back.",
@@ -149,6 +155,7 @@ pub fn takeover_declined_screen() -> Screen {
 /// function takeoverDoctorUnreadableReason(): string
 /// ```
 pub fn takeover_doctor_unreadable_reason() -> String {
+    // `.to_string()` copies the borrowed message into the owned `String` the signature returns.
     return "what the older wfwc keeps could not be read".to_string();
 }
 
