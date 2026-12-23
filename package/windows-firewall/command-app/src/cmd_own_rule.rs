@@ -78,20 +78,29 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::rule_shapes::{ action_flipped, rule_choice_from_rule }` return the opposite action
-///     and the screen description of one stored rule.
+///     `crate::rule_shapes::action_flipped` returns the opposite of an allow or block action.
 /// Why:
-///     Changing an answer's action offers the opposite action,
-///     and confirmations name the old and new rule through choices.
+///     Changing an answer's action offers the opposite action in the confirmation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { actionFlipped, ruleChoiceFromRule } from './rule_shapes.ts';
+/// import { actionFlipped } from './rule_shapes.ts';
 /// ```
-use crate::rule_shapes::{
-    action_flipped,
-    rule_choice_from_rule,
-};
+use crate::rule_shapes::action_flipped;
+/// What:
+///     `crate::rule_shapes::rule_choice_from_rule` turns a stored answer into the screen
+///     description of its action,
+///     direction,
+///     networks,
+///     port and program.
+/// Why:
+///     The action confirmation names the old and new rule through these choices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleChoiceFromRule } from './rule_shapes.ts';
+/// ```
+use crate::rule_shapes::rule_choice_from_rule;
 /// What:
 ///     `wfwc_rule_core::screen::{ AnswerMeaning, Screen, delete_own_answer_confirmation_screen,
 ///     nothing_changed_screen, own_rule_change_screen, rule_action_screen,
