@@ -589,8 +589,8 @@ enum WorkerEvent {
         /// The configured segment name whose result this is.
         segment_name: String,
         /// The rewritten,
-        /// visible text to show,
-        /// or `None` when the segment has no result.
+        /// visible text to show (empty when the check found nothing),
+        /// or `None` when the segment failed to run and its old value stays.
         text: Option<String>,
     },
     /// The shell finished drawing one result it was notified of.
@@ -1349,7 +1349,19 @@ pub fn run_the_worker(
             // `read_google_cloud_account_and_region()` reads this process's environment and files.
             let values = read_google_cloud_account_and_region();
             // `gcloud_text(&gcloud_configuration, &values)` borrows both and gives the masked rewritten text or `None`.
-            let text: Option<String> = gcloud_text(&gcloud_configuration, &values);
+            let masked_text: Option<String> = gcloud_text(&gcloud_configuration, &values);
+            // What:
+            // `.unwrap_or_default()` turns `None`, meaning neither account nor region was found, into an empty owned `String`.
+            // Why:
+            // Reading the Google Cloud files is a completed check: no known value replaces the folder's old value and clears its mark.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const found = gcloudText(configuration, values) ?? '';
+            // ```
+            let found_text: String = masked_text.unwrap_or_default();
+            // `Some(found_text)` wraps the completed check's text, possibly empty, as a fresh result.
+            let text: Option<String> = Some(found_text);
             // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
             let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
                 segment_name,
@@ -1444,12 +1456,25 @@ pub fn run_the_worker(
             // ```
             thread::spawn(move || {
                 // `read_a_code_backed_tool_version_result` reads the value through its reader, applies the rewrite and makes it visible.
-                let text: Option<String> = read_a_code_backed_tool_version_result(
+                let found_value: Option<String> = read_a_code_backed_tool_version_result(
                     &segment_name_owned,
                     &code_backed_folder,
                     &code_backed_machine,
                     rewrite.as_ref(),
                 );
+                // What:
+                // `.unwrap_or_default()` turns a reader's `None` into an empty owned `String`.
+                // Why:
+                // The reader checked the folder and environment and found no value,
+                // so the empty fresh result replaces the kept old value instead of leaving its mark.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const value = readACodeBackedToolVersionResult(...) ?? '';
+                // ```
+                let value_text: String = found_value.unwrap_or_default();
+                // `Some(value_text)` wraps the completed reader's text, possibly empty, as a fresh result.
+                let text: Option<String> = Some(value_text);
                 // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
                 let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
                     segment_name: segment_name_owned,
@@ -1552,16 +1577,17 @@ pub fn run_the_worker(
         // ```
         thread::spawn(move || {
             // What:
-            // `started_command.result()` consumes the handle, waits for the child and reads its text,
-            // giving `Option<String>` with `None` for a failed or ended child.
+            // `started_command.completed_result()` consumes the handle, waits for the child and reads its text,
+            // giving `Option<String>` with an empty text for a successful run with nothing to show
+            // and `None` for a failed or ended child.
             // Why:
-            // Only a successful command with usable output gives a result.
+            // A completed empty check replaces the kept value, while a failed child keeps it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const version = started.result();
+            // const version = started.completedResult();
             // ```
-            let version: Option<String> = started_command.result();
+            let version: Option<String> = started_command.completed_result();
             // `match version` turns the optional version into the optional rewritten visible result text.
             let text: Option<String> = match version {
                 Some(version_text) => {
@@ -1575,10 +1601,10 @@ pub fn run_the_worker(
                     // const rewritten = textAfterRewrite(rewrite, versionText);
                     // ```
                     let rewritten: String = text_after_rewrite(rewrite.as_ref(), version_text);
-                    // `Some(visible(&rewritten))` wraps the visible rewritten text as present.
+                    // `Some(visible(&rewritten))` wraps the visible rewritten text (possibly empty) as present.
                     Some(visible(&rewritten))
                 }
-                // `None` means the command gave no result.
+                // `None` means the command failed or was ended, so its old value stays.
                 None => None,
             };
             // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
@@ -1727,42 +1753,45 @@ pub fn run_the_worker(
                 text,
             } => {
                 // What:
-                // `if let Some(result_text) = text` runs only when the segment produced a result.
+                // `if let Some(result_text) = text` runs when the segment reached a fresh result,
+                // including an empty text that says the check found nothing to show.
                 // Why:
-                // A failed Git status or an absent version gives no result file.
+                // A failed segment sends `None` and keeps its old value; a completed empty result replaces it and clears its mark.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (text !== undefined && text !== '') { writeAResult(...); }
+                // if (text !== undefined) { writeAResult(...); }
                 // ```
                 if let Some(result_text) = text {
                     // What:
-                    // `if !result_text.is_empty()` checks that there is text to store.
+                    // `write_a_result` writes the result (even empty) and records it as the folder's last value
+                    // or removes that value when the text is empty;
+                    // `results_folder.path()` borrows the folder path, `state_folder.as_deref()` lends the optional state folder as `Option<&Path>`.
                     // Why:
-                    // A segment with no visible value takes no result file.
+                    // The shell reads the result now and the next prompt can show it until a fresh one arrives.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // if (result_text.length > 0) { ... }
+                    // writeAResult(resultsFolder.path(), workingFolder, stateFolder, segmentName, resultText);
                     // ```
-                    if !result_text.is_empty() {
-                        // What:
-                        // `write_a_result` writes the result and records it as the folder's last value;
-                        // `results_folder.path()` borrows the folder path, `state_folder.as_deref()` lends the optional state folder as `Option<&Path>`.
-                        // Why:
-                        // The shell reads the result now and the next prompt can show it until a fresh one arrives.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // writeAResult(resultsFolder.path(), workingFolder, stateFolder, segmentName, resultText);
-                        // ```
-                        write_a_result(
-                            results_folder.path(),
-                            &working_folder,
-                            state_folder.as_deref(),
-                            &segment_name,
-                            &result_text,
-                        );
+                    let changes_what_is_shown: bool = write_a_result(
+                        results_folder.path(),
+                        &working_folder,
+                        state_folder.as_deref(),
+                        &segment_name,
+                        &result_text,
+                    );
+                    // What:
+                    // `if changes_what_is_shown` runs the notifications and repaint only when the prompt changes visibly.
+                    // Why:
+                    // An empty fresh result with no kept value behind it leaves the prompt as it was,
+                    // so no shell needs a redundant repaint or signal.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (changesWhatIsShown) { /* notify and paint */ }
+                    // ```
+                    if changes_what_is_shown {
                         // What:
                         // `if let Some(result_pipe) = result_pipe_file.as_mut()` writes one notification line
                         // when the shell watches a result pipe.

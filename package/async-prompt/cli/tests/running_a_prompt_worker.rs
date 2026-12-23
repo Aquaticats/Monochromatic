@@ -111,17 +111,34 @@ use std::time::Duration;
 /// ```
 use async_prompt::keeping_results_for_a_prompt::reading_writing_and_removing_results::read_results;
 
-/// Import the state reader.
+/// Import the state reader and writer.
 /// What:
-/// `read_kept_state` reads one folder's last shown values and row counts.
+/// `read_kept_state` reads one folder's last shown values and row counts,
+/// and `write_kept_state` replaces the state file whole by rename.
 /// Why:
-/// A natural-end test checks the last value stored in the state file after the worker removed its results folder.
+/// A natural-end test checks the last value stored in the state file after the worker removed its results folder,
+/// and the empty-fresh-result test seeds an old value before the worker runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
+/// import { readKeptState, writeKeptState } from '../src/keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
 /// ```
-use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
+use async_prompt::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
+    read_kept_state,
+    write_kept_state,
+};
+
+/// Import the data one folder keeps between prompts.
+/// What:
+/// `KeptForFolder` holds the row counts by width and the last shown text of each slow segment.
+/// Why:
+/// The empty-fresh-result test builds a state file holding old values for segments whose fresh results will be empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeptForFolder } from '../src/keeping_what_a_folder_needed/kept_for_a_folder.ts';
+/// ```
+use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
 
 /// Import the fixture types and process helpers.
 /// What:
@@ -300,6 +317,44 @@ const FAST_ONLY_CONFIGURATION: &str = r#"{
     "fast": {
       "when-folder-has": ["fast-marker"],
       "run": ["fast-tool"]
+    }
+  }
+}"#;
+
+/// The environment variable that switches the fast segment on without touching the repository.
+const FAST_SWITCH_VARIABLE: &str = "ASYNC_PROMPT_TEST_FAST";
+
+/// The environment variable that switches the silent segment on without touching the repository.
+const SILENT_SWITCH_VARIABLE: &str = "ASYNC_PROMPT_TEST_SILENT";
+
+/// What:
+/// Configuration whose lines name `git-status`,
+/// `package`,
+/// a fast segment and a silent segment.
+/// Why:
+/// Each of those can finish with nothing to show while keeping the worker alive only long enough to end by itself,
+/// and the environment switches leave the fixture repository clean for `git-status`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EMPTY_FRESH_RESULT_CONFIGURATION = JSON.stringify({
+///   lines: [{ start: ['git-status', 'fast', 'silent', 'package'], end: [] }],
+///   segments: {
+///     fast: { 'when-env': ['ASYNC_PROMPT_TEST_FAST'], run: ['fast-tool'] },
+///     silent: { 'when-env': ['ASYNC_PROMPT_TEST_SILENT'], run: ['silent-tool'] },
+///   },
+/// });
+/// ```
+const EMPTY_FRESH_RESULT_CONFIGURATION: &str = r#"{
+  "lines": [{"start": ["git-status", "fast", "silent", "package"], "end": []}],
+  "segments": {
+    "fast": {
+      "when-env": ["ASYNC_PROMPT_TEST_FAST"],
+      "run": ["fast-tool"]
+    },
+    "silent": {
+      "when-env": ["ASYNC_PROMPT_TEST_SILENT"],
+      "run": ["silent-tool"]
     }
   }
 }"#;
@@ -970,6 +1025,116 @@ fn a_segment_no_line_names_starts_no_process() {
         },
     );
     // `wait` reaps bash and returns its status.
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// Empty fresh results replace the folder's kept values and remove them from the state file.
+#[test]
+fn empty_fresh_results_clear_the_folders_kept_values() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("empty-fresh-results");
+    // `scratch.repository` makes a clean throwaway repository whose Git status has nothing to show.
+    let repository: PathBuf = scratch.repository("repo");
+    // `fast_marker` is the marker the fast stand-in writes from outside the repository.
+    let fast_marker: PathBuf = scratch.path().join("fast-started");
+    // What:
+    // `fast_stand_in` writes its process and group, then prints a version text.
+    // Why:
+    // Its marker tells the test the worker started, and its result shows the state file was also updated for a real value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fastStandIn = `printf '%s %s\\n' "$$" "$(cut -d' ' -f5 "/proc/$$/stat")" > "$ASYNC_PROMPT_TEST_FAST_MARKER"
+    // printf 'fast\\n'`;
+    // ```
+    let fast_stand_in: &str = "printf '%s %s\\n' \"$$\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_FAST_MARKER\"\nprintf 'fast\\n'";
+    // `write_stand_in` writes the fast stand-in command.
+    scratch.write_stand_in("fast-tool", fast_stand_in);
+    // `:` prints nothing and exits successfully, the stand-in for a completed check with nothing to show.
+    scratch.write_stand_in("silent-tool", ":");
+    // `set_variable` switches both custom segments on by environment.
+    scratch.set_variable(FAST_SWITCH_VARIABLE, "1");
+    scratch.set_variable(SILENT_SWITCH_VARIABLE, "1");
+    // `set_variable` points the fast stand-in at its marker.
+    scratch.set_variable(
+        FAST_MARKER_VARIABLE,
+        fast_marker.to_str().expect("fast marker path is UTF-8"),
+    );
+    // `write_configuration` writes the fixture's configuration.
+    scratch.write_configuration(EMPTY_FRESH_RESULT_CONFIGURATION);
+    // `state_directory` is the fixture folder the worker writes folder state into.
+    let state_directory: PathBuf = scratch.state_directory();
+    // What:
+    // `seeded` holds the old values a previous prompt left for the three segments whose fresh results will be empty.
+    // Why:
+    // The test proves each empty fresh result removes its kept value from the state file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seeded = { rowsByWidth: new Map(), lastValues: new Map([
+    //   ['git-status', '!'], ['package', '1.0.0'], ['silent', '9.9.9'],
+    // ]) };
+    // ```
+    let mut seeded: KeptForFolder = KeptForFolder::default();
+    seeded
+        .last_values
+        .insert(String::from("git-status"), String::from("!"));
+    seeded
+        .last_values
+        .insert(String::from("package"), String::from("1.0.0"));
+    seeded
+        .last_values
+        .insert(String::from("silent"), String::from("9.9.9"));
+    // `write_kept_state` seeds the state file for the clean repository folder.
+    write_kept_state(&repository, &state_directory, &seeded).expect("seed kept values");
+    // `start_in_bash` starts real bash holding the liveness pipe until the test closes its input.
+    let mut shell = scratch.start_in_bash(&repository, "hold", Some(&fast_marker));
+    // `.to_path_buf()` copies the printed results folder path into an owned path.
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    // `wait_for_marker` reads the fast stand-in's process and group.
+    let marker_text: String = wait_for_marker(&fast_marker);
+    let (_fast_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `wait_for` waits for the worker to remove its results folder when every segment has finished.
+    wait_for(
+        "worker removed its results folder after its empty results",
+        Duration::from_secs(10),
+        || {
+            return !results_folder.exists();
+        },
+    );
+    // `read_kept_state` reads the state file the worker updated.
+    let kept_after = read_kept_state(&repository, &state_directory);
+    // What:
+    // `EXPECTED_CLEARED_SEGMENTS` names the three segments whose fresh results were empty.
+    // Why:
+    // Each must have had its kept value removed from the state file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of ['git-status', 'package', 'silent']) { ... }
+    // ```
+    for segment_name in ["git-status", "package", "silent"] {
+        assert_eq!(
+            kept_after.last_values.get(segment_name),
+            None,
+            "empty fresh result must clear kept value for {segment_name}: {:?}",
+            kept_after.last_values
+        );
+    }
+    // The fast segment still keeps its non-empty value.
+    assert_eq!(
+        kept_after.last_values.get("fast").map(String::as_str),
+        Some("fast"),
+        "a non-empty fresh result stays as the kept value"
+    );
+    // `processes_in_group` checks no process of the worker's group remains.
+    assert!(
+        processes_in_group(group).is_empty(),
+        "the worker group is gone after the natural end"
+    );
+    // `close_input` lets the waiting shell finish, and `wait` reaps it.
+    shell.close_input();
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }

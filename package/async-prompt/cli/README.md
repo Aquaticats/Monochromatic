@@ -563,6 +563,12 @@ On a terminal that ignores dim,
 an old value looks like a fresh one.
 In a folder with no kept value,
 the segment shows nothing until its fresh result arrives.
+When a fresh result is empty,
+such as a clean tree level with its upstream or a tool version with nothing to show,
+it replaces the kept value and removes it from the state file,
+so the segment and its dimmed mark disappear now and on later prompts.
+A segment that failed to run writes no fresh result,
+so its kept value stays dimmed.
 
 ## What happens when something fails
 
