@@ -402,7 +402,7 @@ impl ActorState {
                 // ```ts
                 // const listing = this.listingOfPath(path);
                 // ```
-                let listed: Option<PrivacyCacheListed> = match self.pages.listed_of_path(&path) {
+                let held_listing: Option<PrivacyCacheListed> = match self.pages.listed_of_path(&path) {
                     Some(found) => Some(found.clone()),
                     None => self.refreshed_listings.get(&path).cloned(),
                 };
@@ -413,7 +413,7 @@ impl ActorState {
                 // ```ts
                 // if (!listed) { this.forgetGain(path); continue; }
                 // ```
-                let Some(listed) = listed else {
+                let Some(listed) = held_listing else {
                     self.forget_gain(&path);
                     continue;
                 };
@@ -587,7 +587,7 @@ impl ActorState {
             // ```ts
             // const cluster = this.clusterForPath(row.path, row.listed);
             // ```
-            let cluster: Option<u64> = self.cluster_for_path(&job.rows[index].path, &job.rows[index].listed);
+            let row_cluster: Option<u64> = self.cluster_for_path(&job.rows[index].path, &job.rows[index].listed);
             job.lookup_next += 1;
             // What:     Mark a fresh row whose cluster cannot be derived.
             // Why:      a row the cache cannot key still rebuilds its folder's time locks from the listing.
@@ -596,7 +596,7 @@ impl ActorState {
             // ```ts
             // if (cluster == null) { job.fresh[index] = true; continue; }
             // ```
-            let Some(cluster) = cluster else {
+            let Some(cluster) = row_cluster else {
                 job.fresh[index] = true;
                 continue;
             };
@@ -632,7 +632,7 @@ impl ActorState {
                         // ```
                         let content: Option<u128> = tracks
                             .get(position)
-                            .and_then(|track| return track.map(|found| return found.content));
+                            .and_then(|track| return track.map(|track_row| return track_row.content));
                         // What:     Read the snapshot's previous content ID.
                         // Why:      a content change after a measurement must mark the Opus lock fresh.
                         //

@@ -810,7 +810,7 @@ fn seed_relock_cache(
 ) -> Vec<truepeak_core::PrivacyCacheListed> {
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
-        .map(|path| crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
+        .map(|path| return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
         .collect();
     let mut library = truepeak_core::PrivacyCacheLibrary::open(
         cache_dir,
@@ -1075,7 +1075,7 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
 
     let updated_listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
-        .map(|path| crate::peakcache::listed_from_path(path).expect("updated metadata is readable"))
+        .map(|path| return crate::peakcache::listed_from_path(path).expect("updated metadata is readable"))
         .collect();
     let mut contents: Vec<Option<u128>> = Vec::with_capacity(updated_listed.len());
     for index in 0..updated_listed.len() {
@@ -1105,7 +1105,7 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         .expect("the cache folder is readable")
         .flatten()
         .map(|entry| return entry.path())
-        .find(|path| path.file_name().is_some_and(|name| return name.to_string_lossy().starts_with("gen-")))
+        .find(|path| return path.file_name().is_some_and(|name| return name.to_string_lossy().starts_with("gen-")))
         .expect("the cache generation exists");
     let salt_bytes = std::fs::read(generation_dir.join("salt")).expect("the salt file is readable");
     let salt = u64::from_le_bytes([
@@ -1149,7 +1149,7 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         .expect("the lock folder is readable")
         .flatten()
         .map(|entry| return entry.path())
-        .find(|path| path.is_dir())
+        .find(|path| return path.is_dir())
         .expect("the unit lock store exists");
     let mut lock_store = truepeak_core::cache_store::Store::open(
         &unit_lock_dir,
