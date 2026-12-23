@@ -117,7 +117,7 @@ pub struct UninstallDecisions {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type UninstallSummary = {
-///   kept: number; deleted: number; ending_removed: number;
+///   kept: number; kept_folders: number; deleted: number; ending_removed: number;
 ///   had_decisions: boolean; restart_pending: boolean; leftovers: string[];
 /// };
 /// ```
@@ -125,6 +125,9 @@ pub struct UninstallDecisions {
 pub struct UninstallSummary {
     /// How many lasting answers stay in Windows Firewall.
     pub kept: usize,
+    /// How many of the kept answers cover a folder.
+    #[serde(default)]
+    pub kept_folders: usize,
     /// How many answers were deleted from Windows Firewall.
     pub deleted: usize,
     /// How many answers that end by themselves were removed.
@@ -342,9 +345,15 @@ pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
     lines.push(Line::new(done_spans));
     if summary.kept > 0 {
         let kept_word: String = format_plural(summary.kept, "decision stays", "decisions stay");
-        lines.push(Line::plain(&format!(
-            "  Your {kept_word} in Windows Firewall and work on without wfwc, but nobody covers new programs in a folder any more."
-        )));
+        if summary.kept_folders > 0 {
+            lines.push(Line::plain(&format!(
+                "  Your {kept_word} in Windows Firewall and work on without wfwc, but nobody covers new programs in a folder any more."
+            )));
+        } else {
+            lines.push(Line::plain(&format!(
+                "  Your {kept_word} in Windows Firewall and work on without wfwc."
+            )));
+        }
     } else if summary.deleted > 0 {
         let deleted_word: String = format_plural(
             summary.deleted,

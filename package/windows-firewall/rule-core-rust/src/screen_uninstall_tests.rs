@@ -70,6 +70,7 @@ fn uninstall_question_is_short_when_outbound_is_allowed() {
 fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
     let summary: UninstallSummary = UninstallSummary {
         kept: 2,
+        kept_folders: 1,
         deleted: 0,
         ending_removed: 1,
         had_decisions: true,
@@ -96,6 +97,7 @@ fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
 fn uninstall_done_with_deleted_decisions_words_it_as_deleted() {
     let summary: UninstallSummary = UninstallSummary {
         kept: 0,
+        kept_folders: 0,
         deleted: 2,
         ending_removed: 0,
         had_decisions: true,
@@ -106,6 +108,30 @@ fn uninstall_done_with_deleted_decisions_words_it_as_deleted() {
     assert!(text.contains("Your 2 decisions were deleted from Windows Firewall."));
     assert!(!text.contains("nobody covers new programs"));
     assert!(!text.contains("next starts"));
+}
+
+/// What:
+///     Kept decisions that name no folder do not mention folder cover in the last screen.
+/// Why:
+///     Saying nobody covers a folder warns about a folder only when one of them was kept.
+#[test]
+fn uninstall_done_with_kept_file_decisions_leaves_out_folder_watch() {
+    let summary: UninstallSummary = UninstallSummary {
+        kept: 2,
+        kept_folders: 0,
+        deleted: 0,
+        ending_removed: 0,
+        had_decisions: true,
+        restart_pending: false,
+        leftovers: Vec::new(),
+    };
+    let text: String = rendered_block(&uninstall_done_screen(&summary));
+    let joined: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(
+        joined.contains("Your 2 decisions stay in Windows Firewall and work on without wfwc."),
+        "text: {text}"
+    );
+    assert!(!text.contains("nobody covers new programs in a folder any more"));
 }
 
 /// What:

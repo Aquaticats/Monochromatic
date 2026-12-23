@@ -434,7 +434,7 @@ fn doctor_notices_missing_entry_and_setup_repairs_it() {
 fn pure_plan_splits_answers_and_selects_only_wfwc_rules() {
     let lasting: Rule = lasting_rule("abc");
     let ending: Rule = ending_rule("def");
-    let split = split_answers(&[lasting, ending]);
+    let split = split_answers(&[lasting.clone(), ending]);
     assert_eq!(split.lasting.len(), 1);
     assert_eq!(split.ending.len(), 1);
     assert_eq!(split.lasting[0].id.as_str(), "abc");
@@ -462,6 +462,15 @@ fn pure_plan_splits_answers_and_selects_only_wfwc_rules() {
         "wfwc 920d63f5c118 notepad OUT-BLOCK",
         split.lasting.as_slice()
     ));
+    let folder: Rule = Rule::new(
+        "folder",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Games"),
+        },
+        Expiry::Forever,
+    );
+    assert_eq!(crate::uninstall_plan::count_folder_answers(&[lasting, folder]), 1);
     assert!(crate::uninstall_plan::is_old_running_copy_name(
         "wfwc-uninstall-4256-1798009236400.exe"
     ));

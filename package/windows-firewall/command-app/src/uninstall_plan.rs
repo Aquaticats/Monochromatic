@@ -21,6 +21,7 @@
 use wfwc_rule_core::{
     Expiry,
     Rule,
+    Target,
 };
 
 /// What:
@@ -38,6 +39,22 @@ pub struct AnswersToKeep {
     pub lasting: Vec<Rule>,
     /// Answers that end at a time or at the next restart and always go.
     pub ending: Vec<Rule>,
+}
+
+/// What:
+///     `count_folder_answers` counts answers whose target is a folder.
+/// Why:
+///     The last screen warns that nobody covers new programs in a folder only when such an answer stayed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countFolderAnswers(rules: Rule[]): number
+/// ```
+pub fn count_folder_answers(rules: &[Rule]) -> usize {
+    return rules
+        .iter()
+        .filter(|rule| return matches!(rule.target, Target::Folder { .. }))
+        .count();
 }
 
 /// What:

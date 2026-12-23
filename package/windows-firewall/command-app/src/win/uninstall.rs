@@ -399,6 +399,7 @@ fn perform_removal(keep_decisions: bool) -> Result<wfwc_rule_core::screen::Unins
         remove_rules(removals.as_slice())?;
         crate::win::kept_answers::write_kept_answers(split.lasting.as_slice())?;
         summary.kept = split.lasting.len();
+        summary.kept_folders = crate::uninstall_plan::count_folder_answers(split.lasting.as_slice());
         summary.ending_removed = split.ending.len();
         let unknown: Vec<FirewallRule> = existing
             .iter()
