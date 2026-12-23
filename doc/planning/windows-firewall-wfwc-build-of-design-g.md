@@ -137,7 +137,8 @@ This page says in what order, and how each piece is shown to work.
   - `feat/windows-firewall-run-the-take-over`: after a yes `wfwc` takes the older version's place, with a line that counts on.
     The offer before it is in the joined branch: what is kept, what is left alone, how long it takes, and one question.
     Switching on the firewall keeps a question of its own.
-  - `feat/windows-firewall-why-rules-were-left-alone`: `wfwc rules` says why the taking over left an old rule alone.
+- `wfwc rules` says why the taking over left an old rule alone, and `wfwc rules left alone` lists them all, grouped by reason.
+  Both are in the joined branch since 2026-12-23. The reasons come from the service, which believes only a report that administrators own.
   `wfwc rules` shows the person's own decisions first since `547ef56f9f5`,
   and what nobody answered as a short group with the newest on top.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
