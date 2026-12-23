@@ -1,0 +1,196 @@
+/**
+ Records `crate-release-dispatch` previewing a release with `--dry-run` and
+ then starting the release for real, inside an invented repository whose
+ origin is a local bare remote and whose `gh` is a labelled stand-in.
+
+ The recorder checks every field when it loads this file, see
+ `package/terminal-recording/recorder/README.md`.
+
+ @module
+ */
+
+import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
+
+/**
+ Prompt of the recorded shell inside the sample repository.
+ */
+const PROMPT = 'recorder@recording:~$ ';
+
+/**
+ Package folder under the invented home's node_modules.
+ */
+const INSTALLED_PACKAGE = 'node_modules/@monochromatic-dev/crate-release-cli';
+
+/**
+ Shell start-up that prepares the sample Git repository, its bare origin
+ remote and the labelled stand-in programs before the first prompt.
+
+ @returns `.bashrc` text for the invented home folder
+ */
+function sampleBashrc(): string {
+  return [
+    'cd "$HOME/Projects/example"',
+    'git init --quiet --initial-branch=main',
+    'git config user.name "Example Author"',
+    'git config user.email "author@example.invalid"',
+    'git config commit.gpgsign false',
+    'git config color.ui false',
+    'git config core.pager cat',
+    "export GIT_AUTHOR_DATE='2026-01-02T00:00:00+00:00'",
+    'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
+    'git add -- pnpm-workspace.yaml package/example-tool/cli/Cargo.toml',
+    'git commit --quiet --message "first commit" -- pnpm-workspace.yaml package/example-tool/cli/Cargo.toml',
+    'git init --quiet --bare --initial-branch=main "$HOME/Projects/example-origin.git"',
+    'git remote add origin "$HOME/Projects/example-origin.git"',
+    'git push --quiet --set-upstream origin main >/dev/null 2>&1',
+    'mkdir --parents "$HOME/Projects/example/.cache/chromapm-bin"',
+    'chmod u+x "$HOME/stand-in/gh.ts" "$HOME/stand-in/curl.ts"',
+    'ln --symbolic --force -- "$HOME/stand-in/gh.ts" "$HOME/Projects/example/.cache/chromapm-bin/gh"',
+    'ln --symbolic --force -- "$HOME/stand-in/curl.ts" "$HOME/Projects/example/.cache/chromapm-bin/curl"',
+    'crate-release-dispatch() {',
+    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" "$@"',
+    '}',
+    'crate-release-await() {',
+    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" "$@"',
+    '}',
+    'cd "$HOME"',
+    '',
+  ].join('\n',);
+}
+
+/**
+ What the recorder types and waits for.
+ */
+const scenario: Scenario = {
+  name: 'preview-and-start-release',
+  title: 'crate-release-dispatch previews a release and starts the release workflow',
+  columns: 100,
+  rows: 18,
+  sampleFiles: [
+    {
+      path: '.bashrc',
+      content: sampleBashrc(),
+    },
+    {
+      path: 'stand-in/gh.ts',
+      from: 'files/standin-gh.ts',
+    },
+    {
+      path: 'stand-in/curl.ts',
+      from: 'files/standin-curl.ts',
+    },
+    {
+      path: 'Projects/example/pnpm-workspace.yaml',
+      from: 'files/workspace-pnpm-workspace.yaml',
+    },
+    {
+      path: 'Projects/example/package/example-tool/cli/Cargo.toml',
+      from: 'files/example-tool-Cargo.toml',
+    },
+    {
+      path: `${INSTALLED_PACKAGE}/releasable-crates.json`,
+      from: 'files/registry-releasable-crates.json',
+    },
+  ],
+  steps: [
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'cat Projects/example/package/example-tool/cli/Cargo.toml',
+    },
+    {
+      kind: 'waitFor',
+      text: 'version = "0.2.0"',
+      label: 'shown crate manifest',
+      readingPauseMs: 700,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the manifest',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: `cat node_modules/@monochromatic-dev/crate-release-cli/releasable-crates.json`,
+    },
+    {
+      kind: 'waitFor',
+      text: '"scope": "example-tool/cli"',
+      label: 'shown registry entry',
+      readingPauseMs: 700,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the registry',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'crate-release-dispatch --crate example-tool --root Projects/example \\',
+    },
+    {
+      kind: 'waitFor',
+      text: '> ',
+      label: 'continuation prompt of the dry-run command',
+      readingPauseMs: 200,
+    },
+    {
+      kind: 'type',
+      text: '  --repo invented/example --dry-run 0.2.0 0.2.1 "add json output"',
+    },
+    {
+      kind: 'waitFor',
+      text: 'RELEASE DRY RUN STARTED https://github.com/invented/example/actions/runs/50000000001',
+      label: 'started dry run',
+      readingPauseMs: 1_500,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the dry run',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'crate-release-dispatch --crate example-tool --root Projects/example \\',
+    },
+    {
+      kind: 'waitFor',
+      text: '> ',
+      label: 'continuation prompt of the release command',
+      readingPauseMs: 200,
+    },
+    {
+      kind: 'type',
+      text: '  --repo invented/example 0.2.0 0.2.1 "add json output"',
+    },
+    {
+      kind: 'waitFor',
+      text: 'RELEASE STARTED https://github.com/invented/example/actions/runs/50000000002',
+      label: 'started release',
+      readingPauseMs: 2_500,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the release',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'exit',
+    },
+    {
+      kind: 'waitForExit',
+      code: 0,
+    },
+  ],
+};
+
+export default scenario;

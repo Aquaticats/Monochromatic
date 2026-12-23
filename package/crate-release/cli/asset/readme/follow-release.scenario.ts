@@ -1,0 +1,170 @@
+/**
+ Records `crate-release-await` following a release run and the publish run it
+ started, then checking crates.io and the GitHub release, against labelled
+ stand-in `gh` and `curl` programs.
+
+ The recorder checks every field when it loads this file, see
+ `package/terminal-recording/recorder/README.md`.
+
+ @module
+ */
+
+import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
+
+/**
+ Prompt of the recorded shell inside the sample repository.
+ */
+const PROMPT = 'recorder@recording:~$ ';
+
+/**
+ Package folder under the invented home's node_modules.
+ */
+const INSTALLED_PACKAGE = 'node_modules/@monochromatic-dev/crate-release-cli';
+
+/**
+ Shell start-up that prepares the sample Git repository and the labelled
+ stand-in programs before the first prompt.
+
+ @returns `.bashrc` text for the invented home folder
+ */
+function sampleBashrc(): string {
+  return [
+    'cd "$HOME/Projects/example"',
+    'git init --quiet --initial-branch=main',
+    'git config user.name "Example Author"',
+    'git config user.email "author@example.invalid"',
+    'git config commit.gpgsign false',
+    'git config color.ui false',
+    'git config core.pager cat',
+    "export GIT_AUTHOR_DATE='2026-01-02T00:00:00+00:00'",
+    'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
+    'git add -- pnpm-workspace.yaml package/example-tool/cli/Cargo.toml',
+    'git commit --quiet --message "first commit" -- pnpm-workspace.yaml package/example-tool/cli/Cargo.toml',
+    'git init --quiet --bare --initial-branch=main "$HOME/Projects/example-origin.git"',
+    'git remote add origin "$HOME/Projects/example-origin.git"',
+    'git push --quiet --set-upstream origin main >/dev/null 2>&1',
+    'mkdir --parents "$HOME/Projects/example/.cache/chromapm-bin"',
+    'chmod u+x "$HOME/stand-in/gh.ts" "$HOME/stand-in/curl.ts"',
+    'ln --symbolic --force -- "$HOME/stand-in/gh.ts" "$HOME/Projects/example/.cache/chromapm-bin/gh"',
+    'ln --symbolic --force -- "$HOME/stand-in/curl.ts" "$HOME/Projects/example/.cache/chromapm-bin/curl"',
+    'crate-release-dispatch() {',
+    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" "$@"',
+    '}',
+    'crate-release-await() {',
+    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" "$@"',
+    '}',
+    'cd "$HOME"',
+    '',
+  ].join('\n',);
+}
+
+/**
+ What the recorder types and waits for.
+ */
+const scenario: Scenario = {
+  name: 'follow-release',
+  title: 'crate-release-await follows a release and its publish run, then prints PUBLISHED',
+  columns: 100,
+  rows: 16,
+  sampleFiles: [
+    {
+      path: '.bashrc',
+      content: sampleBashrc(),
+    },
+    {
+      path: 'stand-in/gh.ts',
+      from: 'files/standin-gh.ts',
+    },
+    {
+      path: 'stand-in/curl.ts',
+      from: 'files/standin-curl.ts',
+    },
+    {
+      path: 'Projects/example/pnpm-workspace.yaml',
+      from: 'files/workspace-pnpm-workspace.yaml',
+    },
+    {
+      path: 'Projects/example/package/example-tool/cli/Cargo.toml',
+      from: 'files/example-tool-Cargo.toml',
+    },
+    {
+      path: `${INSTALLED_PACKAGE}/releasable-crates.json`,
+      from: 'files/registry-releasable-crates.json',
+    },
+  ],
+  steps: [
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'cat Projects/example/package/example-tool/cli/Cargo.toml',
+    },
+    {
+      kind: 'waitFor',
+      text: 'version = "0.2.0"',
+      label: 'shown crate manifest',
+      readingPauseMs: 700,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the manifest',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: `cat node_modules/@monochromatic-dev/crate-release-cli/releasable-crates.json`,
+    },
+    {
+      kind: 'waitFor',
+      text: '"scope": "example-tool/cli"',
+      label: 'shown registry entry',
+      readingPauseMs: 700,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the registry',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'crate-release-await --crate example-tool --root Projects/example \\',
+    },
+    {
+      kind: 'waitFor',
+      text: '> ',
+      label: 'continuation prompt of the await command',
+      readingPauseMs: 200,
+    },
+    {
+      kind: 'type',
+      text: '  --repo invented/example 50000000002 0.2.1',
+    },
+    {
+      kind: 'waitFor',
+      text: 'PUBLISHED example-tool-v0.2.1',
+      label: 'published release',
+      readingPauseMs: 2_500,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the publish check',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'exit',
+    },
+    {
+      kind: 'waitForExit',
+      code: 0,
+    },
+  ],
+};
+
+export default scenario;

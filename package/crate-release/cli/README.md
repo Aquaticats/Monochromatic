@@ -14,6 +14,77 @@ The package is private and has no build output:
 its executables run as TypeScript,
 and tests import the sources directly.
 
+## What it does
+
+The commands typed in these recordings are `crate-release-dispatch` and `crate-release-await`,
+the package's bin names for `node package/crate-release/cli/bin/dispatch-release.ts` and `node package/crate-release/cli/bin/await-release.ts`.
+They run in an invented repository under `~/Projects/example`
+that holds the invented crate `example-tool` and a local bare `origin` remote,
+with an invented registry file beside the bundled package in the invented home's `node_modules`.
+A labelled stand-in `gh` answers the workflow,
+run,
+manifest and release requests,
+and a labelled stand-in `curl` answers the crates.io request,
+both with sample data;
+a line that starts with `gh (stand-in):` is the `gh` stand-in saying it answered.
+Before the first prompt,
+each scenario's shell start-up commits the sample crate and pushes it to the bare remote.
+
+Preview a release with `--dry-run`,
+then start it for real:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/preview-and-start-release.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-and-start-release-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-and-start-release-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-and-start-release-still-light.svg">
+<img src="asset/readme/preview-and-start-release-animated-light.svg" width="1024" height="420" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, then starts the release for real and prints RELEASE STARTED with the run address.">
+</picture>
+</a>
+
+Both commands print each `git` and `gh` call before running it,
+and the closing line names the address of the run it started.
+The dry run passes the workflow's `dry-run` input,
+so that run bumps,
+checks and dry-runs the publish and commits locally,
+pushing nothing and starting no publish.
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+After the release run ends with success,
+follow it and the publish run it started,
+then check crates.io and the GitHub release:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/follow-release.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-release-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-release-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-release-still-light.svg">
+<img src="asset/readme/follow-release-animated-light.svg" width="1024" height="376" alt="Terminal recording: crate-release-await follows the crate-release.yml run 50000000002 and the cargo-publish.yml run 50000000003 it started, prints the crates.io time and the release assets of example-tool-v0.2.1, and ends with PUBLISHED.">
+</picture>
+</a>
+
+The command exits 0 only when both runs concluded with success,
+crates.io holds the version and the release holds the expected archives.
+The crates.io time and the archive names on screen are the stand-ins' sample answers.
+
+While the local default branch holds a commit that `origin` lacks,
+the dispatch refuses before it calls `gh`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-unpushed-commits-still-light.svg">
+<img src="asset/readme/refuse-unpushed-commits-animated-light.svg" width="1024" height="552" alt="Terminal recording: crate-release-dispatch refuses to start crate-release.yml because origin/main lacks the local commit that adds tools to the workspace, names that commit, and gives the two ways to push it.">
+</picture>
+</a>
+
+It names the newest commit origin lacks and the two ways to send it,
+and it calls no `gh`,
+so a release never publishes old source under the new version.
+
 ## Why this location and shape
 
 - `package/crate-release/cli` follows the layout rule `package/<category>/<name>` with singular segments;
@@ -707,7 +778,8 @@ The command
 
 1.  checks that the given run belongs to `crate-release.yml` before following anything,
     reading the workflow name with `gh run view --json=createdAt,status,conclusion,jobs,workflowName`:
-    a run of another workflow ends at once with `REFUSED`, the workflow it belongs to,
+    a run of another workflow ends at once with `REFUSED`,
+    the workflow it belongs to,
     and a line saying `release.wait` takes the run the release command printed after `RELEASE STARTED`,
     found with `gh run list --workflow=crate-release.yml --limit=1`;
     then follows the release run to its own end,
@@ -1022,11 +1094,12 @@ the hash is never placed in a `gh --jq` program.
 ## Tasks
 
 The committed [`BUILD`](BUILD) file defines this package's tasks.
-Run one with `pants --no-pantsd export-codegen //package/crate-release/cli:<task>`:
+Run one of the run tasks with `pants --no-pantsd run //package/crate-release/cli:<task> -- ...`:
 `release` dispatches,
-`release:wait` follows a release,
-`release:run` and `release:push` run the release and push commands,
-and `release:wait:commit` waits for the publish run of a commit.
+`release.wait` follows a release,
+and `release.wait.commit` waits for the publish run of a commit.
+`release.run` and `release.push` are `adhoc_tool` targets that take no command-line arguments through Pants;
+the release workflow runs their programs as `node bin/release.ts` and `node bin/push-release.ts`.
 The package's Pants declarations mark `test.unit` workspace and session and
 pass the repository environment names to the release tasks.
 
