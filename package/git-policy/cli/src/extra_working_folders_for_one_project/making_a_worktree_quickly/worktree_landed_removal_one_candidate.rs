@@ -34,7 +34,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look::{
     SecondLook,
-    why_the_worktree_stays_and_the_programs_it_went_past,
+    why_the_worktree_stays,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_worktree_removal_recording;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::RemoveOperations;
@@ -224,15 +224,11 @@ pub(crate) enum Examined {
 ///  (`remove_the_worktree_of`).
 ///  The `operations` are the kernel and Git a control replaces,
 ///  exactly as `worktree_remove.rs` lets a control replace them for the person's own removal.
-///  `past` collects the name the kernel shows for each listed program the proof went past,
-///  which the sweep prints beside its line about this worktree (issue 6321):
-///  the proof reads the process table once,
-///  and a second walk for the words could meet a different table.
+///  The proof reads the process table once and uses the same answer for the words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const past: string[] = [];
-/// examineAndRemove(place, registration, registered, operations, past)
+/// examineAndRemove(place, registration, registered, operations)
 /// ```
 pub(crate) fn examine_and_remove(
     place: &LandedPlace<'_>,
@@ -240,7 +236,6 @@ pub(crate) fn examine_and_remove(
     one: &RegisteredWorktree,
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
-    past: &mut Vec<String>,
     landing: Option<&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept>,
 ) -> Examined {
     let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
@@ -281,12 +276,11 @@ pub(crate) fn examine_and_remove(
     // let complete: string | undefined;
     // ```
     let mut complete: Option<String> = None;
-    if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
+    if let Some(why) = why_the_worktree_stays(
         &look,
         one.worktree.as_path(),
         one.admin.as_path(),
         &creation,
-        past,
         &mut complete,
     ) {
         // What: the complete list written once to the service's log.

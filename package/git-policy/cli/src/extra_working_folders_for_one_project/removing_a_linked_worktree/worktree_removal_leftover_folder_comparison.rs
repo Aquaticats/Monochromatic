@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const result = lookAtLeftoverFolder({ context, commonDir, procRoot }, target, age);
+//! const result = lookAtLeftoverFolder({ context, commonDir, procRoot }, target);
 //! ```
 
 /// Import the Git setup and its request/answer types.
@@ -68,8 +68,6 @@ use std::fs::File;
 use std::os::unix::ffi::OsStrExt;
 /// Import borrowed paths.
 use std::path::Path;
-/// Import the folder age.
-use std::time::Duration;
 
 /// What:
 ///  Where one comparison looks and what it compares against.
@@ -196,12 +194,11 @@ fn boundary_blocker(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lookAtLeftoverFolder(look: LeftoverLook, target: string, age?: Duration): LookResult
+/// function lookAtLeftoverFolder(look: LeftoverLook, target: string): LookResult
 /// ```
 pub(crate) fn look_at_leftover_folder(
     look: &LeftoverLook<'_>,
     target: &Path,
-    age: Option<Duration>,
 ) -> LeftoverLookResult {
     // What: the commit main names now, or the reason it cannot be resolved.
     // Why: every kept answer records this commit so an unchanged main does not queue another look.
@@ -218,10 +215,10 @@ pub(crate) fn look_at_leftover_folder(
     // Why: a process's working folder or open file in the tree must keep it.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const working = processWorkingInside(target, join(target, '.git'), procRoot, age);
+    // const working = processWorkingInside(target, join(target, '.git'), procRoot);
     // ```
     if let Some(working) =
-        process_working_inside(target, target.join(".git").as_path(), look.proc_root, age)
+        process_working_inside(target, target.join(".git").as_path(), look.proc_root)
     {
         return LeftoverLookResult {
             main: main_text,

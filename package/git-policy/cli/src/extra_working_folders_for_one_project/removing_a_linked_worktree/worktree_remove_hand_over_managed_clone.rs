@@ -8,7 +8,7 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::{
     worktree_removal_second_look::{
         SecondLook,
-        why_the_worktree_stays_and_the_programs_it_went_past,
+        why_the_worktree_stays,
     },
     worktree_remove_hand_over_records_beside_the_registration::why_this_is_another_worktree,
     worktree_remove_registry::registered_worktree,
@@ -87,7 +87,6 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
     let creation = &state.creation;
     let common = state.common_dir.as_path();
     let slot = state.slot.as_str();
-    let mut past = Vec::new();
     // What: the complete list of processes that keep this worktree, when processes kept it.
     // Why:  the person's message names only a few, and the service's log keeps every process once.
     //
@@ -96,12 +95,11 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
     // let complete: string | undefined;
     // ```
     let mut complete: Option<String> = None;
-    if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
+    if let Some(why) = why_the_worktree_stays(
         &look,
         target,
         admin,
         creation,
-        &mut past,
         &mut complete,
     ) {
         // What: the complete list written once to the service's log.
@@ -119,12 +117,6 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
             .as_str());
         }
         return Err(why);
-    }
-    for name in past {
-        log(&format!(
-            "the removal of {} went on past a listed program named {name}, whose working folder the kernel hides",
-            target.display()
-        ));
     }
     if !volumes_below(target).is_empty() {
         return Err(String::from(
