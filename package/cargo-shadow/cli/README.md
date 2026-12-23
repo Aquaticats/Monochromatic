@@ -5326,6 +5326,20 @@ Why it is not simply skipped is the same reason as above:
 a control that returns green without making the name proves nothing about the recovery it guards.
 The record is `doc/the-journal-control-that-makes-a-name-which-is-not-utf8.md` (issue 6550).
 
+`acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
+needs three sparse entries of `i64::MAX` bytes.
+ext4 caps a file at `ext4_max_size` (`fs/ext4/super.c`),
+`((1 << 32) - 1) << blkbits`,
+which is 16 TiB less one 4 KiB block,
+while tmpfs uses `MAX_LFS_FILESIZE` (`include/linux/fs.h:1325`),
+`(loff_t)LLONG_MAX` on 64-bit.
+`src/test_scratch/fixture_root_taking_a_huge_sparse_length.rs` asks the fixture root whether it takes that length and,
+where it does not,
+runs the same test again inside a user and mount namespace of its own with a tmpfs at the root,
+so the overflow schedule runs there instead of being skipped.
+Where a host refuses both the length and an unprivileged user namespace,
+the control prints `cargo-shadow tests: not run [<name>]: ...` and a degraded run leaves it out rather than counting it as passed.
+
 The recycled time-namespace control (`round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone`)
 needs a namespace number the kernel hands back:
 the writer's time namespace must be destroyed and the recovery's must be handed the number it had.
@@ -5635,8 +5649,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   `round_sixteen_tests::a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees`,
   each naming `this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
   and `inherited_limits::inherited_limits_tests::a_real_scope_carries_the_limits_of_its_route`
-  says its scope's `io.weight` file is empty,
-  so the runner's cgroup subtree does not enable the io controller.
+  says the runner's cgroup subtree does not enable the io controller and quotes what the scope's `io.weight` reads.
   The remaining 30 skipped tests are marked `#[ignore]`;
   none of them is run on any host.
   The tests that need the delegated control group are the ones that call `delegated_route`,
@@ -5678,8 +5691,13 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   and nextest runs with `--success-output=final`,
   so a control whose schedule the runner cannot build fails with the line `cargo-shadow tests: not run [<name>]: <reason>`,
   which the task reads to leave that test out of its totals and count it skipped for the stated reason;
-  on the hosted runner `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
-  says `this host cannot build the schedule (this file system refuses a length of 9223372036854775807 bytes (File too large (os error 27)), so the overflow schedule cannot be built here)`.
+  `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
+  asks the scratch root whether it takes a sparse length of `i64::MAX` bytes and,
+  where the root's file system refuses it as ext4 does,
+  starts itself again inside a user and mount namespace with a tmpfs at the scratch root,
+  whose maximum file size is `MAX_LFS_FILESIZE` (`include/linux/fs.h:1325`, `LLONG_MAX` on 64-bit).
+  Where the host lets no unprivileged user namespace either,
+  it says by the package's not-run line that it cannot build the schedule.
   The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
   `sqlite3` and an unprivileged user and mount namespace;
   the workflow keeps both programs installed (the Ubuntu 26.04 image already ships them)
