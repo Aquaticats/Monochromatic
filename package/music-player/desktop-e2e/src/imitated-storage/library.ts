@@ -52,7 +52,9 @@ export function toneWav(seconds: number,): Buffer {
   file.writeUInt16LE(16, 34,);
   file.write('data', 36,);
   file.writeUInt32LE(size, 40,);
-  for (let frame = 0; frame < size / 4; frame += 1) {
+  for (const frame of Array.from({ length: size / 4, }, function index(_unused, at,): number {
+    return at;
+  },)) {
     /**
      One sample of a 440 Hz tone.
      */
@@ -85,16 +87,20 @@ export function writeLibrary(root: string, folders: number, tracksPerFolder: num
    */
   const short = toneWav(1,);
   mkdirSync(`${root}/00 first`, { recursive: true, },);
-  for (let track = 1; track <= 4; track += 1)
+  for (const track of [1, 2, 3, 4,])
     writeFileSync(`${root}/00 first/0${String(track,)} long.wav`, long,);
-  for (let folder = 0; folder < folders; folder += 1) {
+  for (const folder of Array.from({ length: folders, }, function index(_unused, at,): number {
+    return at;
+  },)) {
     /**
      This folder.
      */
     const path = `${root}/set ${String(folder,).padStart(3, '0',)}`;
     mkdirSync(path,);
     writeFileSync(`${path}/000.wav`, short,);
-    for (let track = 1; track < tracksPerFolder; track += 1)
+    for (const track of Array.from({ length: tracksPerFolder - 1, }, function index(_unused, at,): number {
+      return at + 1;
+    },))
       copyFileSync(`${path}/000.wav`, `${path}/${String(track,).padStart(3, '0',)}.wav`,);
   }
 }

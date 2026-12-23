@@ -145,11 +145,15 @@ export async function startApp(
     recording.held = Buffer.concat([recording.held, chunk,],);
     while (recording.held.length >= blockBytes) {
       /**
+       The block's samples.
+       */
+      const block = recording.held.subarray(0, blockBytes,);
+      /**
        Whether any sample of the block is loud.
        */
-      let sounds = false;
-      for (let at = 0; at < blockBytes && !sounds; at += 2)
-        sounds = Math.abs(recording.held.readInt16LE(at,),) > SILENCE_PEAK;
+      const sounds = block.some(function loud(_byte, at,): boolean {
+        return at % 2 === 0 && Math.abs(block.readInt16LE(at,),) > SILENCE_PEAK;
+      },);
       recording.held = recording.held.subarray(blockBytes,);
       blocks.push({ at: arrived - (recording.held.length / blockBytes) * BLOCK_MS, sounds, },);
     }
@@ -197,8 +201,8 @@ export async function startApp(
     return readFileSync(logPath, 'utf8',).replaceAll(/\u001B\[[0-9;]*m/g, '',).split('\n',);
   }
 
-  for (let waited = 0; !existsSync(SOCKET,); waited += LOG_POLL_MS) {
-    if (waited > QUIT_BOUND_MS)
+  while (!existsSync(SOCKET,)) {
+    if (Date.now() - startedAt > QUIT_BOUND_MS)
       throw new Error(`the compositor's socket never appeared; see ${logPath}`,);
     // oxlint-disable-next-line eslint/no-await-in-loop -- polling for the socket
     await pause(LOG_POLL_MS,);

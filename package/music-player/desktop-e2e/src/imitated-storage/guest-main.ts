@@ -73,6 +73,11 @@ const HANG_MS = 12_000;
 const SLOW_MS = 200;
 
 /**
+ How many keys are probed while the library is measured.
+ */
+const KEY_PROBES = 40;
+
+/**
  The rows of the first folder's tracks in a 1200 by 800 window.
  */
 const ROW = { x: 900, first: 90, second: 162, } as const;
@@ -304,7 +309,9 @@ async function main(name: string,): Promise<Record<string, unknown>> {
       mounted.hang(HANG_MS,);
     },
   };
-  for (let at = 0; at < 40; at += 1) {
+  for (const at of Array.from({ length: KEY_PROBES, }, function index(_unused, probe,): number {
+    return probe;
+  },)) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- one action after another
     await actions[at]?.();
     // oxlint-disable-next-line eslint/no-await-in-loop -- keys one by one
