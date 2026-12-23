@@ -87,6 +87,7 @@ fn two_thousand_answers() -> AnswersView {
             ),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         });
     }

@@ -149,6 +149,7 @@ fn block_program_already_blocked_spells_it_out() {
         rule: program_rule(path, Action::Block),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["block", "sharex"]);
@@ -183,6 +184,7 @@ fn allow_inside_blocked_folder_names_the_folder_and_remaining_count() {
         rule: folder_rule,
         remaining: Remaining::Forever,
         folder_program_count: Some(266),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["allow", "acrobat"]);
@@ -218,12 +220,14 @@ fn allow_inside_blocked_folder_counts_inner_allowed_folder_as_not_still_blocked(
         rule: inner,
         remaining: Remaining::Forever,
         folder_program_count: Some(1),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     };
     let outer_answer = AnswerView {
         rule: outer,
         remaining: Remaining::Forever,
         folder_program_count: Some(5),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     };
     let mut env = FakeEnvironment::new()
@@ -260,12 +264,14 @@ fn allow_inside_blocked_folder_keeps_counting_a_program_block_decision_as_blocke
         rule: outer,
         remaining: Remaining::Forever,
         folder_program_count: Some(5),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     };
     let own_block_answer = AnswerView {
         rule: own_block,
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     };
     let mut env = FakeEnvironment::new()
@@ -310,12 +316,14 @@ fn allow_inside_blocked_folder_says_no_other_program_stays_when_none_does() {
         rule: outer,
         remaining: Remaining::Forever,
         folder_program_count: Some(2),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     };
     let inner_answer = AnswerView {
         rule: inner,
         remaining: Remaining::Forever,
         folder_program_count: Some(1),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     };
     let mut env = FakeEnvironment::new()
@@ -686,6 +694,7 @@ fn deleting_a_block_says_it_may_use_the_internet_when_windows_allows_by_default(
             ),
             remaining: wfwc_service_messages::Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         }],
     });
@@ -722,6 +731,7 @@ fn folder_confirmation_counts_programs_with_own_decisions() {
         ),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["block", r"C:\Program Files\Adobe"]);
@@ -749,6 +759,7 @@ fn folder_confirmation_counts_programs_of_decided_folders_inside() {
             ),
             remaining: Remaining::Forever,
             folder_program_count: Some(count),
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         };
     };
@@ -757,6 +768,7 @@ fn folder_confirmation_counts_programs_of_decided_folders_inside() {
             rule: program_rule(path, Action::Allow),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         };
     };

@@ -135,6 +135,16 @@ Paths are shown with the letters as on disk.
 What Windows answered is remembered for a while,
 and a path that is not there is asked for again.
 
+A folder can hold a link to a folder elsewhere,
+which is how `mise` and `scoop` lay out their programs.
+A decision about the folder covers what the link leads to.
+Windows names a stopped program by its real path,
+so the service looks for a decision about both places
+before it says that nobody decided
+(`service-app/src/decisions_about_a_running_program.rs`).
+Links to a whole drive or into the folder of Windows are not followed
+([why](../../windows-access-rust/doc/decision/links-in-folders-are-followed.md)).
+
 Names from other programs' files are cleaned,
 so that nothing in them can move the cursor or turn the direction of the text.
 

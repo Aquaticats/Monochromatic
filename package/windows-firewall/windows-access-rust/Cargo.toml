@@ -8,7 +8,7 @@ license = "LGPL-3.0-or-later"
 publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "The wfwc Windows access piece: firewall rules, folder program files, file names and signature companies, refused connections, listening and running programs, App Paths, Start menu shortcuts, BootId and the clock."
+description = "What wfwc needs from Windows: firewall rules, folder program files, file names and signature companies, refused connections, listening and running programs, App Paths, Start menu shortcuts, BootId and the clock."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

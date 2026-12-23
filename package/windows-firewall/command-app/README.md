@@ -68,6 +68,8 @@ and what it cannot take over stays in Windows as it was.
 - `wfwc block <what>` keeps a program or a whole folder off the internet.
 - `wfwc open <port>` lets people on your home network reach a program on this PC,
   for example a game server.
+  Windows takes a new network for a public one until you tell it otherwise,
+  and `wfwc` says so when that keeps people out.
 - `wfwc rules` shows what you have decided,
   and lets you change or delete it.
   `wfwc rules <words>` finds any rule on the PC,

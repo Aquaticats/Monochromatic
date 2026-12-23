@@ -73,6 +73,11 @@ mod exports;
 /// ```
 mod folder_allow_values;
 /// What:
+///     `screen::folder_row_counts` puts the numbers behind a folder into words.
+/// Why:
+///     The rows stay about their layout.
+mod folder_row_counts;
+/// What:
 ///     `screen::layout` holds spans,
 ///     lines,
 ///     wrapping and colouring.

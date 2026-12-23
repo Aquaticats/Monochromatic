@@ -106,6 +106,7 @@ fn first_stopped_and_rules_rows_match_as_whole_text_at_60_70_and_90() {
             None,
             Some(FolderSummary {
                 program_count: 267,
+                with_own_decision: 0,
                 new_today: 1,
             }),
             None,

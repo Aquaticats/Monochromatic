@@ -343,6 +343,17 @@ pub mod popup_types;
 /// ```
 pub mod port_conflicts;
 /// What:
+///     `mod programs_new_today` declares the file `src/programs_new_today.rs`,
+///     which counts the programs that appeared today in a folder with a decision.
+/// Why:
+///     The scan notes them and the answers list shows their number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./programs_new_today`
+/// ```
+mod programs_new_today;
+/// What:
 ///     `mod reconcile` declares the file `src/reconcile.rs` with the Windows rule plan.
 /// Why:
 ///     The core uses the plan after every change,

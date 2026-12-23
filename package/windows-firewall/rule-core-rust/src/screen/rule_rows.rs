@@ -29,6 +29,16 @@ use crate::rule::{
     Target,
 };
 /// What:
+///     `crate::screen::folder_row_counts::folder_summary_text` says how many programs a folder has.
+/// Why:
+///     A folder's row shows it behind the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { folderSummaryText } from './folder_row_counts.ts';
+/// ```
+use crate::screen::folder_row_counts::folder_summary_text;
+/// What:
 ///     `crate::screen::layout::{ Line, Span }` build rows with aligned spans.
 /// Why:
 ///     Rule rows are logical lines whose plain spans wrap at the terminal width.
@@ -56,57 +66,37 @@ use crate::screen::rows::{
     sanitized_path,
 };
 /// What:
-///     `crate::screen::text` speaks plural counts and remaining times and sanitizes external text.
+///     `crate::screen::text` speaks remaining times,
+///     measures columns and sanitizes external text.
 /// Why:
-///     Folder counts and expiry phrases use the shared speech rules.
+///     Expiry phrases use the shared speech rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { displayWidth, formatPlural, formatRemaining, sanitizeExternal } from './text.ts';
+/// import { displayWidth, formatRemaining, sanitizeExternal } from './text.ts';
 /// ```
 use crate::screen::text::{
     display_width,
-    format_plural,
     format_remaining,
     sanitize_external,
 };
 /// What:
-///     `crate::screen::values::{ FolderSummary, RuleEntry }` are the rule row values.
+///     `crate::screen::values::RuleEntry` is everything one rule row shows.
 /// Why:
 ///     A rule row reads its rule,
 ///     product name,
 ///     folder count,
-///     waiting program and update note from these.
+///     waiting program and update note from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FolderSummary, RuleEntry } from './values.ts';
+/// import { RuleEntry } from './values.ts';
 /// ```
-use crate::screen::values::{
-    FolderSummary,
-    RuleEntry,
-};
+use crate::screen::values::RuleEntry;
 
 /// The narrowest action column in a rule row;
 /// `visitors` plus two spaces fills it.
 const ACTION_COLUMN_MIN_WIDTH: usize = 10;
-
-/// What:
-///     `folder_summary_text` writes a folder rule's program count and any new programs today.
-/// Why:
-///     A folder row says `267 programs, 1 new today` so the person sees how much the rule covers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function folderSummaryText(summary: FolderSummary): string
-/// ```
-pub(crate) fn folder_summary_text(summary: &FolderSummary) -> String {
-    let programs: String = format_plural(summary.program_count, "program", "programs");
-    if summary.new_today > 0 {
-        return format!("{programs}, {} new today", summary.new_today);
-    }
-    return programs;
-}
 
 /// What:
 ///     `rule_limit_text` writes a stored limit as `only port 443` or `only to an address`.

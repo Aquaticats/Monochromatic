@@ -145,6 +145,7 @@ fn rules_list_names_waiting_svchost_service_and_unnamed_program() {
         rule: port_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     svchost_env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
@@ -163,6 +164,7 @@ fn rules_list_names_waiting_svchost_service_and_unnamed_program() {
         rule: port_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     unnamed_env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Unnamed);
@@ -189,18 +191,21 @@ fn rules_list_shows_own_answers_and_hint_after_enter() {
             rule: adobe_folder_rule(),
             remaining: Remaining::Forever,
             folder_program_count: Some(267),
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: port_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
@@ -221,6 +226,45 @@ fn rules_list_shows_own_answers_and_hint_after_enter() {
             .map(|list| return list.own_rules.len()),
         Some(3)
     );
+}
+
+/// A folder's row says how many of its programs follow another decision
+/// and how many came today,
+/// in the whole list and after a search.
+#[test]
+fn a_folder_row_tells_programs_with_their_own_decision_and_new_ones() {
+    let mut program: Rule = cargo_rule();
+    program.target = Target::Program {
+        path: WindowsPath::new(r"C:\Program Files\Adobe\Reader\reader.exe"),
+        signer: None,
+        limit: None,
+    };
+    let whole_list: &[&str] = &["rules"];
+    let search: &[&str] = &["rules", "adobe"];
+    for words in [whole_list, search] {
+        let mut env = FakeEnvironment::new().with_input("");
+        env.service_answers_answer = ReadAnswer::Value(answers(vec![
+            AnswerView {
+                rule: adobe_folder_rule(),
+                remaining: Remaining::Forever,
+                folder_program_count: Some(267),
+                folder_new_today: 1,
+                decided_by: wfwc_service_messages::DecidedBy::Person,
+            },
+            AnswerView {
+                rule: program.clone(),
+                remaining: Remaining::Forever,
+                folder_program_count: None,
+                folder_new_today: 0,
+                decided_by: wfwc_service_messages::DecidedBy::Person,
+            },
+        ]));
+        let (_, output) = run_words(&mut env, words);
+        assert!(
+            flat_text(&output).contains("267 programs, 1 with its own decision, 1 new today"),
+            "{words:?}: {output}"
+        );
+    }
 }
 
 #[test]
@@ -277,6 +321,7 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
             rule,
             remaining: Remaining::Forever,
             folder_program_count: folder_count,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         }]));
         let (code, output) = run_words(&mut env, &["rules"]);
@@ -314,6 +359,7 @@ fn forgetting_an_allow_never_says_that_the_program_is_still_refused() {
         rule: allowed.clone(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["rules"]);
@@ -335,6 +381,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         rule: rule.clone(),
         remaining: Remaining::Forever,
         folder_program_count: Some(267),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut action_env, &["rules"]);
@@ -353,6 +400,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         rule: rule.clone(),
         remaining: Remaining::Forever,
         folder_program_count: Some(267),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code2, output2) = run_words(&mut duration_env, &["rules"]);
@@ -375,6 +423,7 @@ fn change_own_rule_duration_choices_cover_every_expiry() {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         }]));
         let (code, output) = run_words(&mut env, &["rules"]);
@@ -393,6 +442,7 @@ fn rules_question_answers_leave_without_change() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["rules"]);
@@ -404,6 +454,7 @@ fn rules_question_answers_leave_without_change() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code2, output2) = run_words(&mut leave_action, &["rules"]);
@@ -1067,6 +1118,7 @@ fn a_second_setup_keeps_all_answers() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &[]);
@@ -1236,12 +1288,14 @@ fn rules_words_find_own_answers_by_path_and_keep_number() {
             rule: adobe_folder_rule(),
             remaining: Remaining::Forever,
             folder_program_count: Some(267),
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
@@ -1279,6 +1333,7 @@ fn delete_own_program_unknown_firewall_says_could_not_be_read() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["rules"]);
@@ -1298,6 +1353,7 @@ fn delete_own_port_names_another_rule_or_unreadable_rules() {
         rule: port_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     other.all_other_rules = Ok(vec![FakeEnvironment::other_rule(
@@ -1316,6 +1372,7 @@ fn delete_own_port_names_another_rule_or_unreadable_rules() {
         rule: port_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     unreadable.all_other_rules = Err("cannot read rules".to_string());
@@ -1336,6 +1393,7 @@ fn delete_own_folder_counts_programs_with_own_decisions() {
             rule: adobe_folder_rule(),
             remaining: Remaining::Forever,
             folder_program_count: Some(2),
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
@@ -1353,6 +1411,7 @@ fn delete_own_folder_counts_programs_with_own_decisions() {
             ),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            folder_new_today: 0,
             decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
@@ -1372,6 +1431,7 @@ fn delete_own_program_names_other_rule_that_still_blocks_or_allows_it() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
@@ -1395,6 +1455,7 @@ fn delete_own_program_names_other_rule_that_still_blocks_or_allows_it() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let mut win_allow = FakeEnvironment::other_rule("trial-win-allow", Action::Allow, "");
@@ -1420,6 +1481,7 @@ fn delete_own_program_without_other_rule_keeps_the_windows_default_sentence() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["rules"]);
@@ -1438,6 +1500,7 @@ fn delete_own_folder_names_other_rule_that_still_decides_about_a_program() {
         rule: adobe_folder_rule(),
         remaining: Remaining::Forever,
         folder_program_count: Some(2),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
@@ -1463,6 +1526,7 @@ fn delete_own_folder_with_no_other_rule_keeps_the_windows_default_sentence() {
         rule: adobe_folder_rule(),
         remaining: Remaining::Forever,
         folder_program_count: Some(2),
+        folder_new_today: 0,
         decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["rules"]);

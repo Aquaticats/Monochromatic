@@ -234,20 +234,25 @@ impl Default for StoppedList {
 }
 
 /// What:
-///     `FolderSummary` counts the programs a folder rule covers and how many are new today.
+///     `FolderSummary` counts the programs in a folder with a decision,
+///     how many of them have a decision of their own and how many are new today.
 /// Why:
 ///     A folder rule row shows `267 programs, 1 new today` instead of a list of files.
+///     Without the middle number a blocked folder would seem to block a program that is allowed on its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FolderSummary = { program_count: number; new_today: number };
+/// type FolderSummary = { program_count: number; with_own_decision: number; new_today: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FolderSummary {
-    /// How many programs the folder rule currently covers;
+    /// How many programs are in the folder now;
     /// `usize` matches list counts,
     /// where `u32` would need casting.
     pub program_count: usize,
+    /// How many of them follow a decision of their own,
+    /// or one about a folder further in.
+    pub with_own_decision: usize,
     /// How many of those programs appeared today.
     pub new_today: usize,
 }

@@ -98,8 +98,9 @@ fn setup_offer_and_firewall_screens_say_what_happens() {
     );
     assert!(offer.contains("The background part of wfwc is not running."));
     assert!(offer.contains("switch on Windows Firewall"));
-    assert!(offer.contains("programs Windows blocks by default"));
-    let firewall_question: String = plain_text(&switch_firewall_confirmation_screen(), 80);
+    assert!(offer.contains("programs that nothing allows"));
+    // The width keeps each sentence on one line, so the end of a line cannot part the words looked for.
+    let firewall_question: String = plain_text(&switch_firewall_confirmation_screen(), 400);
     assert!(firewall_question.contains("Windows Firewall is off. Switching"));
     assert!(firewall_question.contains("leave it off"));
     let partial_question: String = plain_text(
@@ -333,6 +334,7 @@ fn long_rules_list_starts_with_heading_and_ends_with_question() {
             None,
             Some(FolderSummary {
                 program_count: 267,
+                with_own_decision: 0,
                 new_today: 0,
             }),
             None,

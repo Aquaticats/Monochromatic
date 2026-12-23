@@ -161,13 +161,16 @@ use wfwc_service_messages::{
 /// Why:
 ///     The row needs a product name,
 ///     folder count and waiting program that the stored rule does not carry.
+///     `answers` are all decisions,
+///     because one about a program in a folder takes it out of the decision about the folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function entryFromAnswer(env: Environment, view: AnswerView): RuleEntry
+/// function entryFromAnswer(env: Environment, answers: AnswerView[], view: AnswerView): RuleEntry
 /// ```
 pub(crate) fn entry_from_answer(
     env: &mut dyn Environment,
+    answers: &[AnswerView],
     view: &AnswerView,
 ) -> RuleEntry {
     // `Rule` is a copy of the stored answer with its path spelled as Windows writes it on disk.
@@ -207,10 +210,11 @@ pub(crate) fn entry_from_answer(
     };
     let folder_summary: Option<FolderSummary> = match &rule.target {
         Target::Folder {
-            ..
+            path,
         } => Some(FolderSummary {
             program_count: usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0),
-            new_today: 0,
+            with_own_decision: crate::deletion_facts::programs_with_own_decision(answers, path),
+            new_today: usize::try_from(view.folder_new_today).unwrap_or(0),
         }),
         _ => None,
     };
@@ -299,6 +303,9 @@ fn ordered_shown_views(views: &[AnswerView]) -> Vec<AnswerView> {
 ///     `build_rules_list` turns the shown service replies into the screen list value.
 /// Why:
 ///     The screen builder receives one plain list value in the same order the typed number uses.
+///     After a search `views` are only the decisions that match.
+///     A folder still counts the programs in it that have their own,
+///     because their paths contain the path of the folder and match the same words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -313,7 +320,7 @@ fn build_rules_list(
     // `Vec::new()` starts the rule row list empty.
     let mut entries: Vec<RuleEntry> = Vec::new();
     for view in views {
-        entries.push(entry_from_answer(env, view));
+        entries.push(entry_from_answer(env, views, view));
     }
     let notices: wfwc_rule_core::screen::StatusNotices = wfwc_rule_core::screen::StatusNotices {
         service_running: true,
