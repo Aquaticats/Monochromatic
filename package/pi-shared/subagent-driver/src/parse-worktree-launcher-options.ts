@@ -10,16 +10,18 @@ import {
   TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
   secondsWithinTheTaskTimeLimit,
 } from './the-time-limit-of-one-task.ts';
-import { IDLE_SECONDS_OF_A_RUN, } from './driver-constants.ts';
 import {
   type OptionSpecs,
   parseCommandLine,
 } from './parse-command-line-options.ts';
-import { SHARED_START_OPTION_SPECS, } from './run-settings-of-one-run.ts';
 import {
+  BASE_OF_A_RUN_NAMING_NONE,
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  IDLE_SECONDS_OF_A_RUN,
   MODEL_OF_A_RUN_NAMING_NONE,
   PROVIDER_OF_A_RUN_NAMING_NONE,
-} from './pool-limits.ts';
+  SHARED_START_OPTION_SPECS,
+} from './run-settings-of-one-run.ts';
 import {
   cpuPercentIsTooSmall,
   cpuPercentTooSmallOf,
@@ -33,10 +35,6 @@ import {
   requiredSeconds,
   requiredText,
 } from './required-option-values.ts';
-
-import {
-  BASE_OF_A_RUN_NAMING_NONE,
-} from './worktree-of-a-run.ts';
 
 /**
  The launcher's command line, for the error message.
@@ -70,15 +68,6 @@ const WORKTREE_FOLDER_IN_CHECKOUT: readonly string[] = [
  The prefix every worktree of a Pi run carries, so the folder says which run works there.
  */
 export const WORKTREE_PREFIX = 'pi-';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  A command line the launcher cannot use.

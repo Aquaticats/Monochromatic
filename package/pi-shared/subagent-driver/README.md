@@ -5334,7 +5334,7 @@ For each branch it writes the brief through the command above,
 then starts its review through the retrying start,
 so the review waits for a slot of the review pool instead of refusing.
 The run's words are fixed here,
-with the reasons beside them in `src/reviews-of-finished-branches.ts`:
+with the reasons beside them in `src/run-settings-of-one-run.ts`:
 its worktree starts at the branch's tip;
 its wall is the time one task has to fit in (`TASK_TIME_LIMIT_SECONDS`);
 its turn cap is a quarter above the longest review measured on 2026-11-11,
@@ -6347,7 +6347,7 @@ each written as `--name=value`:
   how long the run may last.
   A value above the time one task has to fit in is refused before anything is made,
   and the refusal names the limit
-  (`TASK_TIME_LIMIT_SECONDS` in `src/the-time-limit-of-one-task.ts`,
+  (`TASK_TIME_LIMIT_SECONDS` in `src/run-settings-of-one-run.ts`,
   rules `A1T` and `1HR` of the `pi-as-subagent` skill):
   split the brief into one run for each result.
   It bounds Pi's start-up,
