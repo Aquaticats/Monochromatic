@@ -406,6 +406,79 @@ fn lowering_and_raising_the_cap_updates_an_older_generation_share() {
     assert_library_within_cap(&library, cap_old, "after raising two generations");
 }
 
+/// A failed save in one generation does not keep the other from its new share.
+/// What:
+///     Two generations are open,
+///     the current one holds unsaved records over its new share,
+///     and its folder is gone,
+///     so its save fails while the cap is lowered.
+/// Why:
+///     A full or read-only disk must not leave the older generation with the room of the old cap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => library.setCap(capLow, transientLow)).toThrow();
+/// expect(generations[1].split).toEqual(split(capLow / 8));
+/// ```
+#[test]
+fn a_failed_save_while_lowering_still_gives_the_older_generation_its_new_share() {
+    // What:     Seed generation one, then start generation two beside it with a folder it never saw.
+    // Why:      The older generation comes second in the loop, after the one whose save fails.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // seedGeneration(root, viewA, capOld, transientOld, secret); second.unlock(viewB, Answer.Unreachable);
+    // ```
+    let scratch = ScratchDir::new("failed-save");
+    let view_a: Vec<Listed> = rows("Album A", 200, 0);
+    let view_b: Vec<Listed> = rows("Album B", 120, 5000);
+    let cap_old: usize = 512 << 10;
+    let transient_old: usize = 1 << 20;
+    let cap_low: usize = 64 << 10;
+    let transient_low: usize = 16 << 10;
+    seed_generation(scratch.path(), &view_a, cap_old, transient_old, [0x15_u8; 32]);
+    let mut library: Library =
+        Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("library opens");
+    let unlocked = library
+        .unlock(&view_b, Answer::Unreachable, &mut |_| return None)
+        .expect("library unlocks");
+    assert_eq!(unlocked.opened, Opened::New);
+    assert_eq!(library.generations(), 2);
+    // What:     Queue records in the current generation and check they are over its lowered share.
+    // Why:      Only then does lowering the cap try to save.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // enqueueRecords(library, viewB, 1000, false);
+    // ```
+    let _contents: Vec<u128> = enqueue_records(&mut library, &view_b, 1000, false);
+    let previous_low: usize = cap_low / 8;
+    let current_low: usize = cap_low - previous_low;
+    assert!(library.cache().unsaved_bytes() > cache_budget::split(current_low).unsaved);
+    // What:     Take the current generation's folder away.
+    // Why:      Writing the new segment then fails, as it does on a disk that is full or gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(join(root, `gen-${number.toString(16).padStart(16, '0')}`), { recursive: true });
+    // ```
+    let current_number: u64 = library.test_generations()[0].0;
+    std::fs::remove_dir_all(scratch.path().join(format!("gen-{current_number:016x}")))
+        .expect("remove the current generation's folder");
+    let lowered = library.set_cap(cap_low, transient_low);
+    assert!(lowered.is_err(), "the failed save is reported");
+    // What:     Check both generations took their share of the lowered cap.
+    // Why:      The older one is what a loop that stops at the error leaves behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(generations.map(([, cache]) => cache.split)).toEqual([split(currentLow), split(previousLow)]);
+    // ```
+    let generations = library.test_generations();
+    assert_eq!(generations[0].1.test_split(), cache_budget::split(current_low));
+    assert_eq!(generations[1].1.test_split(), cache_budget::split(previous_low));
+}
+
 /// A cap change on a locked cache is kept for the stores unlocked later.
 /// What:
 ///     `cap_change_on_a_locked_cache_keeps_the_new_cap_for_unlock` changes caps before unlock,

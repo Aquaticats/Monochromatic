@@ -130,6 +130,15 @@ impl Library {
         // ```ts
         // for (let index = 0; index < this.gens.length; index++) { ... }
         // ```
+        // What:     Keep the first failed save here instead of leaving the loop with it.
+        // Why:      Every generation must take its new share; one that kept its old share would hold more than
+        //           the new cap allows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let result: Error | null = null;
+        // ```
+        let mut result: io::Result<()> = Ok(());
         for (index, (_number, cache)) in self.gens.iter_mut().enumerate() {
             // What:     Choose the current or previous share for this generation.
             // Why:      The older generation always holds one eighth while both exist.
@@ -144,22 +153,24 @@ impl Library {
                 previous_cap
             };
             // What:     Apply the new cap and transient budget to this generation's stores.
-            // Why:      The `?` propagates a failed save so callers know the cap change did not finish.
+            // Why:      The stores take the new sizes before the save, so a failed save leaves only unsaved records
+            //           over their share; `.and(...)` keeps an earlier error and otherwise takes this answer.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // cache.setCap(generationCap, transient);
+            // try { cache.setCap(generationCap, transient); } catch (error) { result ??= error; }
             // ```
-            cache.set_cap(generation_cap, transient)?;
+            let applied: io::Result<()> = cache.set_cap(generation_cap, transient);
+            result = result.and(applied);
         }
-        // What:     Report success after every generation took its new cap.
-        // Why:      Callers only continue when all retained generations were updated.
+        // What:     Report the first failed save, or success.
+        // Why:      Callers log it; the records it could not save stay queued for the next save.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return;
+        // if (result) throw result;
         // ```
-        return Ok(());
+        return result;
     }
 
     /// What:
