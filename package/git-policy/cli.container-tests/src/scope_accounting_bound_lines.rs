@@ -54,8 +54,13 @@ pub enum BoundLine {
     /// The bound did not fail the check,
     /// so there is no sentence.
     NoBound,
-    /// The sentence ending in a full stop.
-    Line(String),
+    /// The sentence ending in a full stop,
+    /// which names the bound that failed the check and the option that raises it.
+    Line(
+        /// The sentence text itself,
+        /// ending in a full stop so the summary can join sentences without adding one.
+        String,
+    ),
 }
 
 /// The punctuation separating thousands in an English number format.

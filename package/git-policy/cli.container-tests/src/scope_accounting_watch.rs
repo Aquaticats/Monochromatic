@@ -170,6 +170,16 @@ pub fn watch_scope_accounting(
     );
 }
 
+/// What:
+///  `impl ScopeAccountingWatch` answers the last whole reading and stops the reading thread.
+/// Why:
+///  a check's figures are read while its scope runs,
+///  and the caller must be able to stop the thread and still read what it last saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ScopeAccountingWatch { lastRead() { ... } async stop() { ... } }
+/// ```
 impl ScopeAccountingWatch {
     /// The last whole reading the scope gave,
     /// or the not-read variant when it gave none.
@@ -214,6 +224,15 @@ impl ScopeAccountingWatch {
     }
 }
 
+/// What:
+///  `Drop for ScopeAccountingWatch` stops the reading thread when a caller drops the watch without stopping it.
+/// Why:
+///  a watch dropped on an early return would otherwise leave its thread polling the control group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { ... } finally { await watch.stop(); }
+/// ```
 impl Drop for ScopeAccountingWatch {
     /// Stop the reading thread when a caller drops the watch without stopping it.
     fn drop(&mut self) {

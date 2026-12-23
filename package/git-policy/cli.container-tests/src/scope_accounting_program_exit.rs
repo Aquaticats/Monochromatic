@@ -163,6 +163,16 @@ pub fn start_scope_client(input: StartScopeClientInput<'_>) -> ScopeProgramExit 
     };
 }
 
+/// What:
+///  `impl ScopeProgramExit` lets a caller read what the client printed once it ended.
+/// Why:
+///  the captured files are read after the client's exit is known,
+///  because a descendant holding a stream open would otherwise block the read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ScopeProgramExit { async output() { ... } }
+/// ```
 impl ScopeProgramExit {
     /// Read what the client printed on both streams.
     ///
