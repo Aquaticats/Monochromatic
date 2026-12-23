@@ -10711,14 +10711,27 @@ and only where the store holds no record for that slot:
 the walk to the slot compares the parent and skips the slot's own record,
 the publication compares `.parent` against the walked parent and links the record in one step that replaces nothing,
 and a sweep that loses that race carries on with the record that won.
-The first observation also checks what the slot holds:
-its `.git` is read as a bounded,
-regular,
-no-follow pointer file,
-resolved nowhere,
-and must name this checkout's `worktrees/<slot>` registration,
-so a slot an account emptied or replaced is refused before any attach.
-Every later walk compares the slot against the record and refuses a folder that moved.
+Every walk to a slot checks what the slot holds after it opens the slot folder,
+for the first observation and every later walk:
+the folder is empty or holds only the one regular `.git` pointer whose text,
+resolved lexically against the slot folder without following a link,
+names this checkout's `worktrees/<slot>` registration,
+absolute as an older Git wrote it or relative as today's Git writes it.
+A file,
+a link,
+an empty folder or any other entry in the slot folder refuses the walk with a finding naming the slot,
+a bounded escaped list of its entries and the ways forward,
+leaving the folder,
+everything in it and the clone as they were;
+a longer list says more entries stand beyond the bound.
+The wrapper's own mount check calls the same function over the opened folder,
+so both accept the same contents.
+A refused sweep writes a `refused` receipt under the request's nonce naming the `slot-entries` step,
+so a waiting command reads it and the nudge stops,
+while a later request with a new nonce is asked again;
+one slot's refusal does not stop the sweep for the other clones.
+`doctor` reports the refusal as a slot-identity finding with the same sentence.
+Every later walk also compares the slot against the record and refuses a folder that moved.
 
 The desired state and the identities are read again under the claim,
 and a sweep attaches nothing when the GUID,
