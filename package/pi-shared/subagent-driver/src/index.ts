@@ -268,7 +268,6 @@ export {
   type WakeOutcome,
   type WakeResumeAnswer,
   wakeIfItsOwnWorkOutlivesItsTurn,
-  wakeResumeWordsOf,
   workWaitMillisecondsOf,
 } from './wake-a-run-whose-work-outlives-its-turn.ts';
 export {

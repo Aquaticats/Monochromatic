@@ -207,7 +207,10 @@ and post-reboot resumption are out of scope for now.
 Keep the desktop's pre-measure-the-whole-library behavior,
 but run the sweep via WorkManager constrained to
 charging plus idle so it warms the cache without draining battery on the go.
-The loading track is still measured synchronously on a cache miss so it starts at the correct gain.
+The loading track never waits for its measurement:
+on a cache miss it starts at the -1 dBTP ceiling gain,
+and its level moves to the measured gain by at most 1 dB per second when that arrives
+([how a track starts at its saved level](../planning/music-player-starts-a-track-at-its-saved-level-without-waiting.md)).
 The true-peak math (CEILING `0.8912509` = -1 dBTP,
 attenuate-only `gain = min(CEILING / peak, 1.0)`,
 4x Catmull-Rom oversampling) and the FNV-1a peak cache are unchanged;

@@ -68,10 +68,10 @@ pub const CHUNK: usize = 4096;
 
 /// Byte width of one index entry:
 /// 8-byte big-endian ID plus 1 continuation flag byte.
-const ENTRY_LEN: usize = 9;
+pub(crate) const ENTRY_LEN: usize = 9;
 
 /// Estimated per-chunk bookkeeping overhead counted toward `cache_bytes`.
-const SLOT_OVERHEAD: usize = 96;
+pub(crate) const SLOT_OVERHEAD: usize = 96;
 
 /// Manifest format header line.
 const MANIFEST_HEAD: &str = "monochromatic-cache-store v3";
@@ -93,6 +93,35 @@ pub struct IoStats {
     pub seeks: u64,
     /// Last ending byte offset read per `(segment_id, array, level)`.
     last_end: HashMap<(u128, u8, u8), u64>,
+}
+
+/// Outcome of one `Store::preload` call.
+/// What:
+///     `PreloadOutcome` names what one preload call achieved:
+///     every requested chunk is held,
+///     a missing chunk does not fit the cache budget,
+///     the configured read-size slice ended before all chunks were held,
+///     or a cache-level caller has no open store because the cache is locked.
+/// Why:
+///     A caller can stop when all records are held or when the budget is full,
+///     and can keep calling at idle when a bounded slice left more to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PreloadOutcome = "allHeld" | "budgetFull" | "moreLeft" | "locked";
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreloadOutcome {
+    /// Every requested record's chunks are in memory;
+    /// later lookups of them read no file.
+    AllHeld,
+    /// The cache budget is full and the next missing chunk does not fit.
+    BudgetFull,
+    /// This call reached its read-size bound with requested chunks still missing.
+    MoreLeft,
+    /// The cache is locked,
+    /// so it has no open store to preload.
+    Locked,
 }
 
 /// Configuration for one `Store` instance.
@@ -295,6 +324,47 @@ impl Store {
         return self.cfg.cache_bytes;
     }
 
+    /// What:
+    ///     `pub fn held_bytes(&self) -> usize` returns the plaintext bytes of cached chunks plus
+    ///     `SLOT_OVERHEAD` for each cached chunk,
+    ///     the same total the budget counts.
+    /// Why:
+    ///     Tests and the cache-level preload compare what is resident with the configured share,
+    ///     and callers need the current occupancy before choosing how much room remains.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// heldBytes(): number { return this.held; }
+    /// ```
+    pub fn held_bytes(&self) -> usize {
+        return self.held;
+    }
+
+    /// Update the transient sorting budget used by batched lookups.
+    /// What:
+    ///     `set_transient_bytes` replaces `cfg.transient_bytes` with the budget that goes with a new cap.
+    /// Why:
+    ///     A cap change also carries its matching transient budget,
+    ///     so a later lookup spills under the new allowance instead of the old one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setTransientBytes(bytes: number): void { this.cfg.transientBytes = bytes; }
+    /// ```
+    pub(crate) fn set_transient_bytes(
+        &mut self,
+        bytes: usize,
+    ) {
+        // What:     Write the new byte allowance into the store's configuration.
+        // Why:      Batched lookups read `cfg.transient_bytes` for their spill threshold.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.cfg.transientBytes = bytes;
+        // ```
+        self.cfg.transient_bytes = bytes;
+    }
+
     /// Update the resident chunk cache budget,
     /// evicting oldest entries if needed.
     pub fn set_cache_bytes(
@@ -310,6 +380,27 @@ impl Store {
                 self.held -= data.len() + SLOT_OVERHEAD;
             }
         }
+    }
+
+    /// What:
+    ///     `transient_bytes` returns the store's current transient sorting budget for tests.
+    /// Why:
+    ///     Tests check that a cap change also updated the transient budget each store holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// transientBytes(): number { return this.cfg.transientBytes; }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn transient_bytes(&self) -> usize {
+        // What:     Read back the configuration field a prior `set_transient_bytes` wrote.
+        // Why:      The test verifies the new transient allowance reached this store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.cfg.transientBytes;
+        // ```
+        return self.cfg.transient_bytes;
     }
 
     /// Clear all cached chunks.

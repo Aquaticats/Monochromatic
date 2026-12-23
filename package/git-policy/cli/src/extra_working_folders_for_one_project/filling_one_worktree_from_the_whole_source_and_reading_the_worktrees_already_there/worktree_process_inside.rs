@@ -323,7 +323,8 @@ fn as_the_kernel_shows(name: &str) -> &str {
 ///  starts when the screen locks,
 ///  and is therefore younger than every worktree made before that,
 ///  so it kept each of them (issue 6321,
-///  twice on 2026-11-20);
+///  twice on 2026-11-20),
+///  and its worker process does the same (issue 7183);
 ///  an `sshd` of this account hides its working folder the same way,
 ///  starts when a connection arrives,
 ///  and is therefore younger than every worktree made before that connection,
@@ -339,12 +340,15 @@ fn as_the_kernel_shows(name: &str) -> &str {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PROGRAMS = ['kscreenlocker_g', 'sshd']; // as /proc/<pid>/comm shows each one
+/// const PROGRAMS = ['kscreenlocker_g', 'kscreenlocker_w', 'sshd']; // as /proc/<pid>/comm shows each one
 /// ```
 const PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE: &[&str] = &[
     // The KDE screen locker (issue 6321, and the owner's answer of 2026-12-04): it hides its working folder and starts
     // when the screen locks, so it is younger than every worktree made before the lock and kept every one of them.
     "kscreenlocker_g",
+    // The locker's worker (`kscreenlocker_worker`, issue 7183): the same package starts it under the same parent when the
+    // screen locks, and it hides its working folder the same way, so the answer for the locker covers it.
+    "kscreenlocker_w",
     // The daemon that serves an ssh connection of this account (the owner's answer of 2026-12-11): it hides its working
     // folder and starts when the connection arrives, so it is younger than every worktree made before that connection.
     "sshd",

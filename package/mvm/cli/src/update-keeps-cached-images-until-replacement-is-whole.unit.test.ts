@@ -34,6 +34,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 
@@ -93,16 +95,22 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   FAKE_VIRSH_PATH,
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   IMAGES,
   installedFixedImageTemplates,
   refreshTemplate,
+  TEMPLATE_BAKE_RECORD_SUFFIX,
   update,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_DIGEST,
   VIRTIO_WIN_URL,
   WINFSP_FILENAME,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  The registry's entries with one fixed file to download, which an update always
@@ -912,7 +920,7 @@ await describe({
             /**
              Path the refresh answered.
              */
-            const templatePath = await refreshTemplate(REFRESH_SPEC,);
+            const templatePath = await refreshTemplate({ spec: REFRESH_SPEC, },);
 
             expect(templatePath,).not.toBe(join(
               IMAGES_DIR,
@@ -935,6 +943,7 @@ await describe({
             expect(await namesIn(IMAGES_DIR,),).toEqual([
               REFRESH_SPEC.fileName,
               templatePath.slice(IMAGES_DIR.length + 1,),
+              `${templatePath.slice(IMAGES_DIR.length + 1,)}${TEMPLATE_BAKE_RECORD_SUFFIX}`,
             ].toSorted(),);
             /**
              What the removed undated template path now answers.

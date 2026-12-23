@@ -193,7 +193,16 @@ pub(crate) fn resolve_and_cache(
     listed: PrivacyCacheListed,
     full: bool,
 ) -> f32 {
-    if let Some(decision) = service.get(unit.clone(), listed.clone())
+    // What:     Wait off the caller's thread until the cache is unlocked or the keystore settles locked.
+    // Why:      A start during an unlock must find its saved gain in the cache as soon as the cache unlocks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unlocked = service.awaitUnlocked();
+    // ```
+    let cache_unlocked: bool = service.await_unlocked();
+    if cache_unlocked
+        && let Some(decision) = service.get(unit.clone(), listed.clone())
         && (!full
             || matches!(
                 decision.kind,

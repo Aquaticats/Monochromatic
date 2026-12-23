@@ -14,8 +14,10 @@ import {
  the file's line limit, the third carries the music-player release programs'
  platform table and selection rule, and the fourth carries the toolchain
  bootstrap's names, lock reader and installer, for the same reason. The
- testing seams and eleven command-line entries land under `dist/final/node/` as
- `.mjs`; command-line shebangs remain preserved.
+ image update unit helper is an entry of its own so the daily update's transient
+ unit can run it from the built bundle too. The testing seams and command-line
+ entries land under `dist/final/node/` as `.mjs`; command-line shebangs remain
+ preserved.
  node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
  `package.json#bin` names the source command-line files, and the build writes
  launchers at the old built paths for shims from older installs. Bootstrap-critical
@@ -34,6 +36,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/playwright-image.ts',
     './src/chromapm.ts',
     './src/daily-update.ts',
+    './src/daily-update-image-unit.ts',
     './src/daily-update-status.ts',
     './src/daily-update-timer-install.ts',
     './src/fetch-rust-dependencies-that-are-missing.ts',

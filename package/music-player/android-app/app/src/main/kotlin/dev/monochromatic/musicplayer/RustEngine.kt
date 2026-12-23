@@ -145,6 +145,60 @@ import android.util.Log
 // ```
 import androidx.core.content.ContextCompat
 
+// What:     `import dev.monochromatic.musicplayer.core.CEILING` brings in the shared -1 dBTP ceiling gain.
+// Why:      A load with no saved or resolved gain starts at this one named value instead of a typed number,
+//           and the missing-metadata answer in the resolver uses it too.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CEILING } from "./core/Normalization";
+// ```
+import dev.monochromatic.musicplayer.core.CEILING
+
+// What:     `import dev.monochromatic.musicplayer.core.GainDelivery` brings in the closed set of actions an
+//           answered gain can take.
+// Why:      The late-gain callback decides between storing a starting gain, queueing a gain for the loaded
+//           track, or dropping it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { GainDelivery } from "./core/StartingGain";
+// ```
+import dev.monochromatic.musicplayer.core.GainDelivery
+
+// What:     `import dev.monochromatic.musicplayer.core.gainDelivery` brings in the pure rule matching an answered
+//           gain to its load generation.
+// Why:      It keeps a gain from reaching another track and lets the old track keep its own gain while a newer
+//           file opens.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { gainDelivery } from "./core/StartingGain";
+// ```
+import dev.monochromatic.musicplayer.core.gainDelivery
+
+// What:     `import dev.monochromatic.musicplayer.core.gainLookupNeeded` brings in the pure rule saying whether a
+//           table miss still needs a cache lookup or measurement.
+// Why:      A load that found its gain in the table asks nothing more, while a miss starts the lookup while
+//           its file opens.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { gainLookupNeeded } from "./core/StartingGain";
+// ```
+import dev.monochromatic.musicplayer.core.gainLookupNeeded
+
+// What:     `import dev.monochromatic.musicplayer.core.knownStartingGain` brings in the pure rule that returns the gain
+//           a track is known to have, or null when no source knew one.
+// Why:      `knownGain` reports the loaded or still-opening track's known gain to the saved session without storing an
+//           unmeasured ceiling start as a measurement.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { knownStartingGain } from "./core/StartingGain";
+// ```
+import dev.monochromatic.musicplayer.core.knownStartingGain
+
 // What:     `import dev.monochromatic.musicplayer.core.QueuedLoadLedger` brings in the counter of queued native loads.
 // Why:      `poll` asks it whether the worker's failure number names the latest load, so a decode failure is
 //           reported once and an older load's failure is not.
@@ -154,6 +208,28 @@ import androidx.core.content.ContextCompat
 // import { QueuedLoadLedger } from "./core/QueuedLoadLedger";
 // ```
 import dev.monochromatic.musicplayer.core.QueuedLoadLedger
+
+// What:     `import dev.monochromatic.musicplayer.core.resolveStartGain` brings in the pure rule that resolves a
+//           finished load's starting gain, reading the table once more when its first read found nothing.
+// Why:      The table can fill while the file opens, and one lock-free read before the native load gives that gain
+//           without the load ever waiting.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { resolveStartGain } from "./core/StartingGain";
+// ```
+import dev.monochromatic.musicplayer.core.resolveStartGain
+
+// What:     `import dev.monochromatic.musicplayer.core.StartGainResolution` brings in the pure record holding a
+//           load's starting gain, its source label, its known gain, and any differing late answer.
+// Why:      `finishLoad` logs the source, loads at the gain, remembers the known gain, and applies the late answer from
+//           one decided value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { StartGainResolution } from "./core/StartingGain";
+// ```
+import dev.monochromatic.musicplayer.core.StartGainResolution
 
 // What:     `import dev.monochromatic.musicplayer.core.volumeWhileDucked` brings in the pure duck volume rule.
 // Why:      A can-duck focus loss lowers the playing volume instead of pausing (D134), and this rule combines the
@@ -361,8 +437,30 @@ class RustEngine(context: Context) : AudioEngine {
      */
     private var loadGeneration: Int = 0
 
+    // What:     `private var loadedGeneration: Int = 0` declares the generation whose load command the native
+    //           engine has queued, zero before the first successful load.
+    // Why:      A late gain for the track the engine still holds may still apply while a newer file opens; once
+    //           a newer load is queued this number moves, so the old gain cannot reach the new track.
+    //           Main-thread only, so it needs no `@Volatile`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private loadedGeneration = 0;
+    // ```
+    /** Generation of the track whose load command the native engine has queued, or zero when none has. */
+    private var loadedGeneration: Int = 0
+
     /** Whether no track is loaded, so position and duration read zero; set by `unload`, cleared by `load`. */
     private var unloaded: Boolean = false
+
+    /** Generation of the track whose known gain [knownGainValue] describes, or -1 when none does. */
+    private var knownGainGeneration: Int = -1
+
+    /** Track address whose known gain [knownGainValue] describes, or null when none does. */
+    private var knownGainUri: String? = null
+
+    /** Gain the [knownGainUri] track is known to have, or null when it started unmeasured. */
+    private var knownGainValue: Float? = null
 
     /** Load whose descriptor is still opening, with the calls made meanwhile; main thread only. */
     private var pendingLoad: PendingLoad? = null
@@ -403,7 +501,7 @@ class RustEngine(context: Context) : AudioEngine {
             openDescriptor = { uri -> openDescriptor(uri) },
             resolveGain = { descriptor, token ->
                 /** Metadata stored when the fingerprint was computed, or null for a stale token. */
-                val meta = gainMetaByToken.remove(token) ?: return@NormalizationGainResolver 0.8912509f
+                val meta = gainMetaByToken.remove(token) ?: return@NormalizationGainResolver CEILING
                 /** Gain resolved by the native decision service for the opened track. */
                 val gain = NativeBridge.nativeResolveGain(
                     TruePeakGain.handle(appContext),
@@ -777,20 +875,25 @@ class RustEngine(context: Context) : AudioEngine {
     }
 
     // What:     `override fun load(uri: String, play: Boolean) { ... }` implements `AudioEngine.load`.
-    // Why:      Start loading a track by URI into the native engine. The descriptor open asks the media provider,
-    //           which can stall for seconds, so it runs on a background thread with a time limit and the rest
-    //           (focus, the native load, the optional seek) continues on the main thread when it answers. Calls
-    //           that arrive meanwhile (`play`, `pause`, `seekTo`) are kept on the pending load and applied
-    //           when it completes. NOTE: it deliberately does NOT reset `endedHandled` here: the worker clears
-    //           the native `ended` flag asynchronously, so an eager reset would let a poll between this load and
-    //           that clear see the OLD `ended=true` with `endedHandled=false` and fire `onTrackEnded` a second
-    //           time (a skipped track). The falling-edge rearm in `poll()` is the correct place.
+    // Why:      Start loading a track by URI into the native engine without touching the gain of the track still
+    //           playing. The descriptor open asks the media provider, which can stall for seconds, so it runs on a
+    //           background thread with a time limit; the gain lookup also starts now so an answer that arrives
+    //           while the file opens is used at the start. The rest (focus, the native load at its starting gain,
+    //           the optional seek) continues on the main thread when the open answers. Calls that arrive meanwhile
+    //           (`play`, `pause`, `seekTo`) are kept on the pending load and applied when it completes. NOTE: it
+    //           deliberately does NOT reset `endedHandled` here: the worker clears the native `ended` flag
+    //           asynchronously, so an eager reset would let a poll between this load and that clear see the OLD
+    //           `ended=true` with `endedHandled=false` and fire `onTrackEnded` a second time (a skipped track).
+    //           The falling-edge rearm in `poll()` is the correct place.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // load(uri: string, play: boolean): void {
+    // load(uri: string, play: boolean, savedSessionGain: number | null = null): void {
     //   const generation = ++this.loadGeneration;
-    //   this.pending = { generation, uri, play, seekSec: null };
+    //   const tableGain = TruePeakGain.tableGain(uri);
+    //   this.pending = { generation, uri, play, seekSec: null, savedGain: savedSessionGain, tableGain,
+    //     gainWhileOpening: null };
+    //   if (gainLookupNeeded(tableGain)) this.launchGainLookup(generation, uri);
     //   this.opener.open(uri, (outcome) => mainThread.post(() => this.finishLoad(generation, outcome)));
     // }
     // ```
@@ -799,18 +902,155 @@ class RustEngine(context: Context) : AudioEngine {
      *
      * @param uri track to load
      * @param play whether playback should start once the track is loaded and audio focus is granted
+     * @param savedSessionGain gain the saved session sealed with this track's address, or null for an ordinary load
      */
-    override fun load(uri: String, play: Boolean) {
+    override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
         Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play")
-        NativeBridge.nativeEngineSetNormalizationGain(handle, UNITY_GAIN)
         unloaded = false
         /** Number of this load; a later load makes every answer to this one stale. */
         val generation: Int = ++loadGeneration
-        pendingLoad = PendingLoad(generation = generation, uri = uri, play = play)
+        // What:     `val tableGain: Float? = TruePeakGain.tableGain(uri)` reads this track's gain from the shared
+        //           memory table without creating the service and without waiting for the cache actor.
+        // Why:      A start reads its saved gain from memory, so a hit asks the cache nothing more; a miss/null
+        //           starts the cache lookup while the file opens.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tableGain = TruePeakGain.tableGain(uri);
+        // ```
+        /** Gain saved in the shared table for this track, or null on a miss. */
+        val tableGain: Float? = TruePeakGain.tableGain(uri)
+        pendingLoad = PendingLoad(
+            generation = generation,
+            uri = uri,
+            play = play,
+            savedGain = savedSessionGain,
+            tableGain = tableGain,
+        )
         // A failure of an older queued load belongs to a replaced request from here on, queued or not.
         queuedLoads.requested()
+        if (gainLookupNeeded(tableGain)) {
+            launchGainLookup(generation = generation, uri = uri)
+        }
         descriptorOpener.open(uri) { outcome ->
             poller.post { finishLoad(generation = generation, outcome = outcome) }
+        }
+    }
+
+    /**
+     * Returns the gain known for [uri] while it is the loaded or still-opening track, or null when none is known.
+     *
+     * @param uri track address whose known gain is asked for
+     */
+    override fun knownGain(uri: String): Float? {
+        // What:     `if (unloaded) return null` answers no known gain after an unload.
+        // Why:      An unloaded engine holds no track to save a gain for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (unloaded) return null;
+        // ```
+        if (unloaded) {
+            return null
+        }
+        // What:     `val opening: PendingLoad? = pendingLoad` reads the load whose file is still opening, if any.
+        // Why:      A save while a resume opens must keep that load's known saved gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const opening = pendingLoad;
+        // ```
+        /** Load still opening its file, or null when none is. */
+        val opening: PendingLoad? = pendingLoad
+        if (opening != null && opening.uri == uri) {
+            return knownStartingGain(
+                tableGain = opening.tableGain,
+                savedGain = opening.savedGain,
+                gainFoundWhileOpening = opening.gainWhileOpening,
+            )
+        }
+        // What:     `if (knownGainUri != uri || knownGainGeneration != loadedGeneration) return null` answers null when
+        //           the recorded known gain belongs to no currently loaded track or another address.
+        // Why:      An old track's gain must not be saved under a newer track's address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (knownGainUri !== uri || knownGainGeneration !== loadedGeneration) return null;
+        // ```
+        if (knownGainUri != uri || knownGainGeneration != loadedGeneration) {
+            return null
+        }
+        return knownGainValue
+    }
+
+    // What:     `private fun launchGainLookup(generation: Int, uri: String)` starts resolving a track's gain off
+    //           the main thread and posts the answer back to the main thread.
+    // Why:      The lookup runs concurrent with the descriptor open, so an answer that arrives before the native
+    //           load becomes that load's starting gain; a later answer is queued for the loaded track through the
+    //           engine's command queue. It runs on the IO pool because its native call may wait for the cache to
+    //           unlock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private launchGainLookup(generation: number, uri: string): void {
+    //   this.resolveScope.launch(Dispatchers.IO) {
+    //     const gain = await this.resolveNormalizationGain(uri);
+    //     this.poller.post { this.deliverGain(generation, gain); };
+    //   };
+    // }
+    // ```
+    /**
+     * Resolves a gain for load [generation] off the main thread and delivers it on the main thread.
+     *
+     * @param generation load generation the answer belongs to
+     * @param uri track whose normalization gain is resolved
+     */
+    private fun launchGainLookup(generation: Int, uri: String) {
+        // What:     `resolveScope.launch(Dispatchers.IO) { ... }` runs the gain lookup on the IO pool.
+        // Why:      its native call may wait for the cache to unlock, which must not hold a compute thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // resolveScope.launch(Dispatchers.IO, async () => { ... });
+        // ```
+        resolveScope.launch(Dispatchers.IO) {
+            /** Normalization gain from the cache or a native measurement, or null when the lookup cannot run. */
+            val gain: Float? = resolveNormalizationGain(uri)
+            poller.post {
+                if (handle == 0L) {
+                    return@post
+                }
+                /** Where this answered gain belongs, or Ignore when it belongs to no current track. */
+                val delivery: GainDelivery = gainDelivery(
+                    generation = generation,
+                    pendingGeneration = pendingLoad?.generation,
+                    loadedGeneration = loadedGeneration,
+                    gain = gain,
+                )
+                when (delivery) {
+                    is GainDelivery.ForOpening -> {
+                        /** Load still opening this answer's file, or null when a newer load replaced it. */
+                        val opening: PendingLoad? = pendingLoad
+                        if (opening != null && opening.generation == generation) {
+                            opening.gainWhileOpening = delivery.gain
+                        }
+                    }
+                    is GainDelivery.ForLoadedTrack -> {
+                        // What:     `knownGainValue = delivery.gain` records the late gain as the loaded track's known
+                        //           gain for the saved session.
+                        // Why:      The track is now known at this gain, and a later save stores it.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // knownGainValue = delivery.gain;
+                        // ```
+                        knownGainValue = delivery.gain
+                        NativeBridge.nativeEngineSetNormalizationGain(handle, delivery.gain)
+                    }
+                    GainDelivery.Ignore -> {
+                    }
+                }
+            }
         }
     }
 
@@ -826,7 +1066,11 @@ class RustEngine(context: Context) : AudioEngine {
     //   if (generation !== this.loadGeneration) { outcome.descriptor?.close(); return; }
     //   const load = this.pending; this.pending = null;
     //   if (outcome.kind !== "opened") { nativePause(); this.onLoadFailed?.(load.uri, reason); return; }
-    //   /* focus, native load, apply the kept seek, resolve the gain */
+    //   const resolved = resolveStartGain(load.tableGain, () => TruePeakGain.tableGain(load.uri),
+    //     load.savedGain, load.gainWhileOpening);
+    //   nativeLoad(handle, fd, startPlaying, resolved.gain);
+    //   loadedGeneration = generation;
+    //   /* apply the kept seek, then resolved.lateGain when it differs from a saved gain */
     // }
     // ```
     /** Finishes the pending load on the main thread with the outcome of its descriptor open. */
@@ -852,46 +1096,115 @@ class RustEngine(context: Context) : AudioEngine {
         }
         /** Whether to start playing: wanted by the caller (as last changed while loading) and granted focus. */
         val startPlaying: Boolean = load.play && requestFocus()
+        // What:     `resolveStartGain(...)` reads the table once more when the load's first read found nothing, then
+        //           picks the start gain, its source, the known gain, and a differing late answer.
+        // Why:      The table can fill while the file opens, and a saved gain that is out of date must not hide the
+        //           cache's newer answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const resolved = resolveStartGain(load.tableGain, () => TruePeakGain.tableGain(load.uri),
+        //   load.savedGain, load.gainWhileOpening);
+        // ```
+        /** One finished load's starting gain, source label, known gain, and any differing late answer. */
+        val resolved: StartGainResolution = resolveStartGain(
+            tableGainAtLoad = load.tableGain,
+            readTableGain = { TruePeakGain.tableGain(load.uri) },
+            savedGain = load.savedGain,
+            gainFoundWhileOpening = load.gainWhileOpening,
+        )
+        // What:     `val startGain: Float = resolved.gain` names the gain the native load begins at.
+        // Why:      The native load needs one value before the worker closes the old output.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const startGain = resolved.gain;
+        // ```
+        /** Gain the new track begins at. */
+        val startGain: Float = resolved.gain
+        // What:     `val gainSource: String = resolved.source` names where the starting gain came from for the log.
+        // Why:      The emulator check reads the source label from the start line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gainSource = resolved.source;
+        // ```
+        /** Where the starting gain came from: table, saved-session, cache-while-opening, or none. */
+        val gainSource: String = resolved.source
         // The borrowed fd is dup'd synchronously by the native loader; `use {}` closes the original afterward.
         /** Native return code, 0 for success. */
-        val result: Int = outcome.descriptor.use { NativeBridge.nativeEngineLoad(handle, it.fd, startPlaying) }
+        val result: Int = outcome.descriptor.use {
+            NativeBridge.nativeEngineLoad(handle, it.fd, startPlaying, startGain)
+        }
         if (result != 0) {
             Log.w(LOG_TAG, "native load failed (code $result) for ${load.uri}")
             onLoadFailed?.invoke(load.uri, LoadFailure.UNREADABLE)
             return
         }
+        // What:     Record the gain this track is known to have for the saved session.
+        // Why:      A save after the start stores the known gain, never an unmeasured ceiling start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // knownGainGeneration = generation; knownGainUri = load.uri; knownGainValue = resolved.knownGain;
+        // ```
+        knownGainGeneration = generation
+        knownGainUri = load.uri
+        knownGainValue = resolved.knownGain
+        // What:     Log one line per start naming where its gain came from and the gain itself, with no track name.
+        // Why:      The emulator check reads this line for the gain in force at each start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.info(`track start gain source=${gainSource} gain=${startGain}`);
+        // ```
+        Log.i(LOG_TAG, "track start gain source=$gainSource gain=$startGain")
         // The worker opens and decodes the file after this call returns; a failure there is read in `poll`.
         queuedLoads.queued(load.uri)
+        loadedGeneration = generation
         load.seekSec?.let { seconds -> NativeBridge.nativeEngineSeek(handle, seconds) }
-        resolveScope.launch {
-            /** Normalization gain from the cache or a native measurement, resolved off the main thread. */
-            val gain: Float = resolveNormalizationGain(load.uri)
-            poller.post {
-                if (generation == loadGeneration && handle != 0L) {
-                    NativeBridge.nativeEngineSetNormalizationGain(handle, gain)
-                }
-            }
+        // What:     `resolved.lateGain?.let {...}` queues a cache answer that differs from the saved gain through the
+        //           engine's command queue, after the load.
+        // Why:      A replaced file's new measurement is applied as a late gain, and the queue order keeps it from
+        //           being overwritten by the load's starting gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // resolved.lateGain?.let((late) => NativeBridge.nativeEngineSetNormalizationGain(handle, late));
+        // ```
+        resolved.lateGain?.let { lateGain ->
+            // What:     `knownGainValue = lateGain` records the differing cache answer as the track's known gain.
+            // Why:      The newer measurement replaces the possibly stale saved gain for later saves.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // knownGainValue = lateGain;
+            // ```
+            knownGainValue = lateGain
+            NativeBridge.nativeEngineSetNormalizationGain(handle, lateGain)
         }
     }
 
-    // What:     `private suspend fun resolveNormalizationGain(uri: String): Float = ...` declares a
-    //           PRIVATE SUSPEND function returning a `Float`.
+    // What:     `private suspend fun resolveNormalizationGain(uri: String): Float? = ...` declares a
+    //           PRIVATE SUSPEND function returning a NULLABLE `Float?`.
     // Why:      Resolve the track's true-peak normalization gain through the native decision service while its
     //           descriptor open uses the same time limit as every other descriptor open: a stalled provider costs
     //           one timeout and a closed late descriptor instead of pinning a Default compute thread. A track that
-    //           cannot be fingerprinted or whose descriptor cannot be opened in time plays at unity gain.
+    //           cannot be fingerprinted or whose descriptor cannot be opened in time gets null and stays at the
+    //           ceiling instead of falling back to full level.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private async resolveNormalizationGain(uri: string): Promise<number> {
-    //   return (await normalizationGainResolver.resolve(uri)) ?? UNITY_GAIN;
+    // private async resolveNormalizationGain(uri: string): Promise<number | null> {
+    //   return await normalizationGainResolver.resolve(uri);
     // }
     // ```
     /**
-     * Resolves [uri]'s normalization gain through the time-limited descriptor open, falling back to unity gain.
+     * Resolves [uri]'s normalization gain through the time-limited descriptor open, or null when the lookup
+     * cannot run so the track stays at the ceiling.
      */
-    private suspend fun resolveNormalizationGain(uri: String): Float =
-        normalizationGainResolver.resolve(uri) ?: UNITY_GAIN
+    private suspend fun resolveNormalizationGain(uri: String): Float? =
+        normalizationGainResolver.resolve(uri)
 
     // What:     `private fun openDescriptor(uri: String): ParcelFileDescriptor? = try { ... } catch (failure:
     //           Exception) { ... }`
@@ -1206,6 +1519,9 @@ class RustEngine(context: Context) : AudioEngine {
         loadGeneration += 1
         pendingLoad = null
         unloaded = true
+        knownGainGeneration = -1
+        knownGainUri = null
+        knownGainValue = null
         NativeBridge.nativeEnginePause(handle)
     }
 
@@ -1651,11 +1967,11 @@ class RustEngine(context: Context) : AudioEngine {
      * shared role.
      */
     // What:     `companion object { ... }` declares the class's static-like member bag.
-    // Why:      Hosts the log tag, poll cadence, and unity-gain constants shared by all instances.
+    // Why:      Hosts the log tag, poll cadence, and open-timeout constants shared by all instances.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // // static readonly LOG_TAG/POLL_MS/UNITY_GAIN on the class
+    // // static readonly LOG_TAG/POLL_MS/OPEN_TIMEOUT_MS on the class
     // ```
     companion object {
         // What:     `private const val LOG_TAG: String = "RustEngine"` declares a private compile-time
@@ -1689,19 +2005,5 @@ class RustEngine(context: Context) : AudioEngine {
 
         /** How long a track may wait for its descriptor before the load is reported as stalled. */
         private const val OPEN_TIMEOUT_MS: Long = 8_000L
-
-        // What:     `private const val UNITY_GAIN: Float = 1.0f` declares a private compile-time `Float`
-        //           (32-bit; the `f` suffix) constant `1.0`.
-        // Why:      Unity (passthrough) normalization gain, applied until a track's gain is resolved.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // private static readonly UNITY_GAIN = 1.0;
-        // ```
-        /**
-         * Defines unity gain value for this music-player component; the TypeScript-oriented notes above explain
-         * its source and use.
-         */
-        private const val UNITY_GAIN: Float = 1.0f
     }
 }

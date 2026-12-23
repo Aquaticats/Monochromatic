@@ -29,6 +29,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 
@@ -60,13 +62,18 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   join(import.meta.dirname, 'fixture.fake-virsh.ts',),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   devToolsReleasesSidecarPath,
   ensureLinuxTemplate,
   ensureTemplate,
   IMAGES,
   refreshTemplate,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder mvm caches images and templates in.
@@ -250,7 +257,7 @@ await describe({
         /**
          New dev-tools template the update baked.
          */
-        const newTemplate = await refreshTemplate(devToolsUbuntuSpec(),);
+        const newTemplate = await refreshTemplate({ spec: devToolsUbuntuSpec(), },);
         expect(newTemplate,).not.toBe(oldTemplate,);
         expect(await readFile(oldTemplate, 'utf8',)).toBe(WHOLE_TEMPLATE,);
         /**
@@ -265,7 +272,7 @@ await describe({
          Update with the same digest removes the old template once no disk names it.
          */
         expect(
-          await refreshTemplate(devToolsUbuntuSpec(),),
+          await refreshTemplate({ spec: devToolsUbuntuSpec(), },),
         ).toBe(newTemplate,);
         expect(
           await textOr({ fallback: 'removed', path: oldTemplate, },),

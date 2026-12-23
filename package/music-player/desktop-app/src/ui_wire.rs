@@ -97,7 +97,14 @@ pub(crate) fn wire(
     });
     crate::ui_overlays::wire(app, engine);
     crate::ui_menu::wire(app, engine);
-    crate::ui_settings::wire(app);
+    // What:     Pass the engine handle to the Settings wiring. Comment on the changed call.
+    // Why:      The memory setting sends a new limit to the peak cache actor directly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiSettings.wire(app, engine);
+    // ```
+    crate::ui_settings::wire(app, engine);
     crate::ui_search::wire(app, engine);
     crate::keystore_notices::wire(app, engine);
 }

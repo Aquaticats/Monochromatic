@@ -17,6 +17,9 @@ import {
 import type {
   OptionSpecs,
 } from './parse-command-line-options.ts';
+import {
+  DEFAULT_OPTION_NAMES,
+} from './run-settings-to-check.ts';
 
 /**
  The option that lets one run last longer, without its leading dashes.
@@ -453,4 +456,145 @@ export function optionSpecsWithOptionsInsertedAfter({
     ...Object.entries(inserted,),
     ...entries.slice(at + 1,),
   ],);
+}
+
+/**
+ The values one run's option words are written from, each optional because a command writes only the settings its run names. The
+ order the object lists them in is the order the words are written.
+ */
+export type OptionWordValues = {
+  readonly name?: string;
+  readonly branch?: string;
+  readonly base?: string;
+  readonly promptFile?: string;
+  readonly briefFile?: string;
+  readonly stateFolder?: string;
+  readonly batchFile?: string;
+  readonly cpuPercent?: number;
+  readonly memory?: string;
+  readonly taskCount?: number;
+  readonly wallSeconds?: number;
+  readonly runNumber?: number;
+  readonly session?: string;
+  readonly sessionOf?: string;
+  readonly provider?: string;
+  readonly model?: string;
+  readonly turnCap?: number;
+  readonly idleSeconds?: number;
+  readonly runsFolder?: string;
+  readonly checkoutFolder?: string;
+  readonly scratchFolder?: string;
+  readonly retryCap?: number;
+  readonly retryBaseSeconds?: number;
+  readonly startPauseSeconds?: number;
+  readonly deadlineSeconds?: number;
+  readonly periodSeconds?: number;
+  readonly runFolder?: string;
+  readonly workingFolder?: string;
+  readonly noEnforceTaskTimeLimit?: boolean;
+};
+
+/**
+ A setting a run's option words can name: every checked setting, and the flag that lets one run last longer than its task.
+ */
+export type OptionWordKey = keyof OptionWordValues;
+
+/**
+ The option name each setting of a launcher run is written as, without its leading dashes.
+ */
+export const LAUNCHER_OPTION_NAMES: Readonly<Record<OptionWordKey, string>> = {
+  ...DEFAULT_OPTION_NAMES,
+  noEnforceTaskTimeLimit: TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+};
+
+/**
+ The option name each setting of the driver's own run is written as, without its leading dashes. The driver names the prompt file
+ and the wall clock differently from the launcher, and the rest of its names match the launcher's.
+ */
+export const DRIVER_OPTION_NAMES: Readonly<Record<OptionWordKey, string>> = {
+  ...LAUNCHER_OPTION_NAMES,
+  promptFile: 'prompt-file',
+  wallSeconds: 'wall-seconds',
+};
+
+/**
+ Writes the option words of one run, under one name table, in the order the values object lists its settings.
+
+ A value of `false` writes no word, so a flag that is off stays absent; `true` writes the flag alone; any other value writes
+ `--name=value`.
+
+ @param names - the option name table of the command the words are for
+
+ @param values - each setting and its value, in the order that command writes them
+
+ @returns the words, each kept whole
+
+ @example
+ ```ts
+ const words = optionWordsOf({ names: LAUNCHER_OPTION_NAMES, values: { name: 'a', wallSeconds: 3_600, noEnforceTaskTimeLimit: true, }, },);
+ ```
+ */
+export function optionWordsOf({
+  names,
+  values,
+}: {
+  readonly names: Readonly<Record<string, string>>;
+  readonly values: OptionWordValues;
+}): readonly string[] {
+  /**
+   The words written so far.
+   */
+  const words: string[] = [];
+  for (const [key, value,] of Object.entries(values,)) {
+    if (value === false) {
+      continue;
+    }
+    /**
+     The option's name, with the leading dashes the command line carries.
+     */
+    const flag = `--${names[key]}`;
+    words.push((value === true) ? flag : `${flag}=${String(value,)}`,);
+  }
+  return words;
+}
+
+/**
+ Writes the words of one retrying start: its own deadline and period, the separator, and the launcher's words for the run.
+
+ @param deadlineSeconds - how long the retrying start keeps asking for a slot
+
+ @param periodSeconds - how long the retrying start waits between asks
+
+ @param launcher - the launcher values the run names
+
+ @returns the retrying start's words, each kept whole
+
+ @example
+ ```ts
+ const words = retryStartWordsOf({ deadlineSeconds: 7_200, periodSeconds: 30, launcher: { runsFolder: '/runs', name: 'a', branch: 'feat/a', }, },);
+ ```
+ */
+export function retryStartWordsOf({
+  deadlineSeconds,
+  periodSeconds,
+  launcher,
+}: {
+  readonly deadlineSeconds: number;
+  readonly periodSeconds: number;
+  readonly launcher: OptionWordValues;
+}): readonly string[] {
+  return [
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: {
+        deadlineSeconds,
+        periodSeconds,
+      },
+    },),
+    '--',
+    ...optionWordsOf({
+      names: LAUNCHER_OPTION_NAMES,
+      values: launcher,
+    },),
+  ];
 }

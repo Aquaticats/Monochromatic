@@ -349,6 +349,10 @@ on a direct fix,
 and in the commit's own patch-enabled convergence,
 the same way `final-newline` corrects a commit;
 a read-only selection or a direct check reports the finding and proposes none.
+With `semantic-line-breaks` selected,
+a candidate the engine cannot check is left as typed and named by one note,
+and the commit goes on;
+see "Markdown autofix".
 A panic,
 or 60 seconds in which the linter thread shows no sign of work,
 ends that candidate's check,
@@ -503,7 +507,7 @@ not a fixed sequence:
      which names the policy at its default severity.
 5.  Validate each policy's options against its fixed schema;
      a policy without options takes none.
-    `markdown/autofix` accepts `rules` (only `lfs-image-url`;
+    `markdown/autofix` accepts `rules` (`lfs-image-url` and `semantic-line-breaks`;
      a repeated rule is refused) and `exclude`;
     `security/forbidden-strings` accepts `builtinRules` and `rulesFile`;
      `rulesFile` is one path string (a required file) or a non-empty array of path strings and
@@ -4349,7 +4353,9 @@ A hidden process whose kernel-shown program name is on the wrapper's short list 
 and the notice names the program and says the removal went on past a listed program:
 the list holds `kscreenlocker_g`,
 the KDE screen locker,
-which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+and `kscreenlocker_w`,
+its worker process (issue 7183),
+which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
 and `sshd`,
 the daemon that serves this account's own ssh connections,
 which starts when a connection arrives and is therefore younger than every worktree made before that connection,
@@ -25360,6 +25366,24 @@ and revert conclusions use index-commit semantics only.
 A commit adds no paths of its own but the dependents of a hand bump,
 and every rewrite a policy made is installed into the worktree by the wrapper after the landing,
 only while the worktree copy still holds the bytes the correction replaced.
+The replacement carries the file's extended attributes,
+access control list,
+owner,
+group and every permission bit the file had,
+the set-user-id,
+set-group-id and sticky bits included,
+is exchanged with the copy through `renameat2(RENAME_EXCHANGE)` on Linux or `renamex_np(RENAME_SWAP)` on macOS,
+and is kept only when the file the exchange displaced still has the identity,
+attributes and exact bytes the inspection read;
+an edit saved between the last look and the exchange is exchanged back and kept,
+and reported with the installer's sentence for a kept copy.
+When an attribute this account may not set,
+an owner it may not keep,
+or a filesystem without the exchange stops a replacement,
+the copy stays as the person left it and the commit is never refused for it.
+A write through a descriptor the editor opened before the exchange that arrives after the displaced file
+was read and before its temporary name was removed is lost,
+which is the window every atomic replacement has.
 
 Direct fix admits added paths under the precondition in "Finding and patch validation":
 `HEAD`,
@@ -30378,6 +30402,60 @@ A landed commit and a pushed tree name bytes a commit already records,
 and their hint tells the person to edit the file and commit the correction.
 Direct fix affects selected worktree bytes only.
 Every real index entry remains exact during direct fix.
+
+### Markdown autofix
+
+`markdown/autofix` runs the linked `monochromatic-lint` engine over the changed candidates of a commit,
+a direct check or a direct fix.
+Its `rules` option selects `lfs-image-url`,
+`semantic-line-breaks`,
+or both.
+`lfs-image-url` reads Markdown and MDX files and never Rust files.
+With `semantic-line-breaks` selected,
+the policy reads Markdown `.md` and `.mdx` files and Rust `.rs` files,
+and the rule rewrites Markdown prose,
+including the rustdoc comments of a Rust file written with `///`,
+`//!`,
+`/** */` or `/*! */`.
+It leaves ordinary Rust comments,
+code and fenced listings unchanged.
+The policy skips a deleted file,
+a symbolic link,
+a submodule,
+and a candidate equal to its parent's bytes;
+its `exclude` patterns skip a path before the linter starts.
+
+The repository's `monochromatic-lint.config.jsonc` exempts what it names from `semantic-line-breaks`.
+An ignores-only block,
+which holds `ignores` and an optional `name` and no `files` or `rules`,
+exempts its paths from the rule.
+A block whose `rules` names `markdown/semantic-line-breaks` keeps its `files`,
+`ignores` and `off` setting,
+leaves the block's other rule settings out,
+and replaces `error` with `warn`;
+a block that names only other rules is left out.
+When no block names `markdown/semantic-line-breaks`,
+the policy runs the rule on every Markdown and MDX file and every rustdoc comment outside the ignores-only blocks.
+A configuration that cannot be read or parsed leaves each candidate it would select as typed,
+with one note naming the file and the reason.
+
+A commit that may correct a candidate writes the corrected bytes into its commit.
+After the commit lands,
+the worktree copy is replaced with those bytes only while it still holds the bytes the correction was made from.
+A partly staged file therefore takes the corrected staged bytes in the commit,
+keeps an unstaged edit in its worktree copy,
+and its real index entry follows the commit.
+A merge commit a plain `git merge` lands takes its sides' bytes and corrects nothing;
+a merge a person concludes with `git commit` after resolving its conflicts is a commit and is corrected.
+A file the linter cannot check,
+because its bytes are not UTF-8,
+the linter fails or stops showing work,
+or the repository linter configuration cannot be read or parsed,
+is committed as it was typed.
+A pre-forward pass names it with one note on standard error,
+an engine-failure event with code `policy-incomplete`;
+a direct check or fix prints the same event on standard output,
+and the post-commit pass does not repeat that note.
 
 ## Benchmark method
 

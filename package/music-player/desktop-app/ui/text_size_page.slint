@@ -1,0 +1,418 @@
+// The Text size page opened by the Text size row of Settings (D146). It holds the four size steppers and Reset text
+// sizes. On a wide window it fills Settings' right pane beside the list; on a narrow window it fills the window and has
+// a Back target in its header, in the same geometry as the Licenses page. Each stepper is the shared NumberStepper
+// component, which knows nothing about text sizes.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { Scrollbar } from "scrollbar.slint";
+import { TextSize } from "text_size.slint";
+import { NumberStepper } from "number_stepper.slint";
+
+// One row of the page: the name of the text and its number stepper. In a pane too narrow for both on one line the
+// stepper sits under the name and the row grows by that line; the row keeps its width at every value.
+component TextSizeRow inherits Rectangle {
+    // Name of the text, such as Track titles.
+    in property <string> label: "";
+    // Current size.
+    in property <length> value: 14px;
+    // Prefix of this row's stepper focus labels.
+    in property <string> focus-prefix: "";
+    // True for the first row, whose number takes keyboard focus when the page opens.
+    in property <bool> first: false;
+    // Corner radii at the top and the bottom edge of the row.
+    in property <length> radius-top: 2px;
+    in property <length> radius-bottom: 2px;
+    // Height of a row that is not stacked, the same 72 px as every other Settings row.
+    in property <length> row-height: 72px;
+    // Width under which the stepper moves under the name: beside it the stepper takes 184 px of the row.
+    in property <length> stack-below: 404px;
+    callback decrease();
+    callback increase();
+    callback edited(int);
+    // Fires with the row's y inside its group and its height when the keyboard arrives on it, so the page scrolls it into view.
+    callback reveal(length, length);
+    callback editing-changed(bool);
+    // Forwarded so the stepper drops its draft when Reset text sizes is pressed.
+    in property <int> cancel-tick: 0;
+
+    property <bool> stacked: self.width < root.stack-below;
+    // Puts the keyboard on the first number one frame after the page is created and laid out: a stop focused while the
+    // page is still being built loses the keyboard focus, so the timer waits one frame, as the list panes do.
+    focus-timer := Timer {
+        interval: 16ms;
+        running: root.first;
+        triggered => {
+            self.running = false;
+            controls.focus-number();
+        }
+    }
+    height: root.stacked ? 12px + label-line.preferred-height + 4px + 48px + 8px : root.row-height;
+
+    label-line := Text {
+        x: 16px;
+        y: root.stacked ? 12px : (root.height - self.preferred-height) / 2;
+        width: root.stacked ? parent.width - 32px : parent.width - 16px - 12px - 184px - 8px;
+        text: root.label;
+        font-size: Theme.body-large;
+        color: Theme.on-surface;
+        wrap: word-wrap;
+    }
+    controls := NumberStepper {
+        x: root.stacked ? 8px : parent.width - self.width - 8px;
+        y: root.stacked ? root.height - self.height - 8px : (root.height - self.height) / 2;
+        label: root.label;
+        unit: "px";
+        spoken-unit: "pixels";
+        value: Math.round(root.value / 1px);
+        minimum: Math.round(TextSize.min-size / 1px);
+        maximum: Math.round(TextSize.max-size / 1px);
+        number-width: 60px;
+        focus-prefix: root.focus-prefix;
+        decrease => { root.decrease(); }
+        increase => { root.increase(); }
+        edited(value) => { root.edited(value); }
+        touched => { root.reveal(root.y, root.height); }
+        editing-changed(editing) => { root.editing-changed(editing); }
+        cancel-tick: root.cancel-tick;
+    }
+    // Applies this row's open field draft before the page leaves.
+    public function commit-editing() {
+        controls.commit-editing();
+    }
+}
+
+// The Text size page: its header with Back when not embedded, and its four rows and Reset below.
+export component TextSizePage inherits Rectangle {
+    background: Theme.canvas;
+    clip: true;
+
+    // True when the page sits in Settings' right pane: no Back target, just the pane title.
+    in property <bool> embedded: false;
+    // True while all four sizes are at their defaults: the Reset text sizes row then does nothing and says so.
+    in property <bool> text-sizes-default: true;
+    // Opacity of the page, 1 at rest.
+    in property <float> pane-opacity: 1;
+    // True while a number is being typed; the host lets Escape reach the field then instead of closing the page.
+    in-out property <bool> number-editing: false;
+    // Changes when the Settings Back arrow is pressed beside this page, so the page applies its draft and leaves.
+    in property <int> leave-tick: 0;
+    // Changes when Reset text sizes is pressed, so the open field drops its old draft.
+    property <int> cancel-tick: 0;
+
+    // Applies any open number field's draft before the page leaves, as leaving the field does.
+    public function commit-number-editing() {
+        pane-title-row.commit-editing();
+        group-heading-row.commit-editing();
+        folder-name-row.commit-editing();
+        track-title-row.commit-editing();
+    }
+    // The Settings Back arrow beside the page applies the draft and leaves as this page's own Back does.
+    changed leave-tick => {
+        root.commit-number-editing();
+        root.back();
+    }
+
+    // Fires with a stepper index and a step of -1 or 1 when a minus or plus button is pressed.
+    callback step-text-size(int, int);
+    // Fires with a stepper index and a typed whole number inside the limits when typing applies a size.
+    callback set-text-size(int, int);
+    // Fires when the Reset text sizes row is clicked, or Space or Enter is pressed on it.
+    callback reset-text-sizes();
+    // Fires when the Back target in the header is tapped or pressed from the keyboard.
+    callback back();
+
+    // Back arrow path on a 24 by 24 grid, the same as the Settings header.
+    property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
+    // Header height and row geometry, in the Settings page's measures.
+    property <length> header-height: 64px;
+    property <length> side-margin: 16px;
+    property <length> row-height: 72px;
+    property <length> row-gap: 2px;
+    property <length> group-radius: 14px;
+    property <length> joint-radius: 2px;
+    // Size of the text with stepper index `index`.
+    pure function text-size-of(index: int) -> length {
+        return index == 0 ? TextSize.pane-title : index == 1 ? TextSize.group-heading : index == 2 ? TextSize.folder-name : TextSize.track-title;
+    }
+    // Scrolls the body so the row the keyboard just reached shows whole, with 8 px of margin.
+    function reveal(row-y: length, row-height: length) {
+        let view-top = -body-flick.content-y;
+        let view-bottom = view-top + body-flick.height;
+        if (row-y - 8px < view-top) {
+            body-flick.content-y = row-y - 8px < 0px ? 0px : -(row-y - 8px);
+        } else if (row-y + row-height + 8px > view-bottom) {
+            body-flick.content-y = max(body-flick.height - body-flick.content-height, -(row-y + row-height + 8px - body-flick.height));
+        }
+    }
+
+    // Header with the Back target when not embedded and the page title, drawn on the canvas with no band and no divider.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.header-height;
+
+        if !root.embedded : Rectangle {
+            // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
+            StateLayer {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                radius: 28px;
+                tint: Theme.on-surface;
+                hovered: back-touch.has-hover;
+                pressed: back-touch.pressed;
+            }
+            Path {
+                x: 32px;
+                y: 20px;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.back-path;
+                fill: Theme.on-surface;
+            }
+            back-touch := TouchArea {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: "Back";
+                accessible-action-default => {
+                    root.commit-number-editing();
+                    root.back();
+                }
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.commit-number-editing();
+                    root.back();
+                }
+                Tooltip {
+                    text: @markdown("Back (\{Keys.texts.back})");
+                }
+            }
+            back-stop := FocusStop {
+                label: "text-size-back";
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                activated => {
+                    root.commit-number-editing();
+                    root.back();
+                }
+            }
+            FocusRing {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                round: true;
+                active: back-stop.ring;
+            }
+        }
+        Text {
+            x: root.embedded ? 24px : 98px;
+            y: 0px;
+            width: parent.width - self.x - 16px;
+            height: root.header-height;
+            text: "Text size";
+            font-size: Theme.title-large;
+            color: Theme.on-surface;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // Body below the header. It scrolls when the rows stack in a narrow pane.
+    body-flick := Flickable {
+        x: 0px;
+        y: root.header-height;
+        width: root.width;
+        height: root.height - root.header-height;
+        content-width: root.width;
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            spacing: 0px;
+            padding-top: 16px;
+            padding-bottom: 18px;
+
+            sizes-group := VerticalLayout {
+                padding-left: root.side-margin;
+                padding-right: root.side-margin;
+                spacing: root.row-gap;
+
+                pane-title-row := TextSizeRow {
+                    label: "Pane titles";
+                    value: root.text-size-of(0);
+                    focus-prefix: "text-size-0";
+                    first: true;
+                    radius-top: root.group-radius;
+                    radius-bottom: root.joint-radius;
+                    reveal(row-y, row-height) => { root.reveal(sizes-group.y + row-y, row-height); }
+                    decrease => { root.step-text-size(0, -1); }
+                    increase => { root.step-text-size(0, 1); }
+                    edited(value) => { root.set-text-size(0, value); }
+                    editing-changed(editing) => { root.number-editing = editing; }
+                    cancel-tick: root.cancel-tick;
+                }
+                group-heading-row := TextSizeRow {
+                    label: "Group heading letter";
+                    value: root.text-size-of(1);
+                    focus-prefix: "text-size-1";
+                    radius-top: root.joint-radius;
+                    radius-bottom: root.joint-radius;
+                    reveal(row-y, row-height) => { root.reveal(sizes-group.y + row-y, row-height); }
+                    decrease => { root.step-text-size(1, -1); }
+                    increase => { root.step-text-size(1, 1); }
+                    edited(value) => { root.set-text-size(1, value); }
+                    editing-changed(editing) => { root.number-editing = editing; }
+                    cancel-tick: root.cancel-tick;
+                }
+                folder-name-row := TextSizeRow {
+                    label: "Folder names";
+                    value: root.text-size-of(2);
+                    focus-prefix: "text-size-2";
+                    radius-top: root.joint-radius;
+                    radius-bottom: root.joint-radius;
+                    reveal(row-y, row-height) => { root.reveal(sizes-group.y + row-y, row-height); }
+                    decrease => { root.step-text-size(2, -1); }
+                    increase => { root.step-text-size(2, 1); }
+                    edited(value) => { root.set-text-size(2, value); }
+                    editing-changed(editing) => { root.number-editing = editing; }
+                    cancel-tick: root.cancel-tick;
+                }
+                track-title-row := TextSizeRow {
+                    label: "Track titles";
+                    value: root.text-size-of(3);
+                    focus-prefix: "text-size-3";
+                    radius-top: root.joint-radius;
+                    radius-bottom: root.joint-radius;
+                    reveal(row-y, row-height) => { root.reveal(sizes-group.y + row-y, row-height); }
+                    decrease => { root.step-text-size(3, -1); }
+                    increase => { root.step-text-size(3, 1); }
+                    edited(value) => { root.set-text-size(3, value); }
+                    editing-changed(editing) => { root.number-editing = editing; }
+                    cancel-tick: root.cancel-tick;
+                }
+
+                // Reset text sizes: one action for all four. At the defaults it does nothing, and says so in its line in a
+                // faded title (two channels, not color alone).
+                reset-row := Rectangle {
+                    property <bool> keyboard-focused: reset-stop.ring;
+                    height: root.row-height;
+
+                    reset-pill := Rectangle {
+                        background: transparent;
+                        border-top-left-radius: root.joint-radius;
+                        border-top-right-radius: root.joint-radius;
+                        border-bottom-left-radius: root.group-radius;
+                        border-bottom-right-radius: root.group-radius;
+                        Rectangle {
+                            background: !root.text-sizes-default && reset-touch.pressed ? Theme.on-surface.with-alpha(0.12)
+                                : (!root.text-sizes-default && reset-touch.has-hover ? Theme.on-surface.with-alpha(0.08) : transparent);
+                            border-top-left-radius: root.joint-radius;
+                            border-top-right-radius: root.joint-radius;
+                            border-bottom-left-radius: root.group-radius;
+                            border-bottom-right-radius: root.group-radius;
+                            animate background { duration: 100ms; }
+                        }
+                    }
+                    FocusRing {
+                        active: reset-stop.ring;
+                        radius-tl: root.joint-radius;
+                        radius-tr: root.joint-radius;
+                        radius-bl: root.group-radius;
+                        radius-br: root.group-radius;
+                    }
+                    reset-title := Text {
+                        x: 16px;
+                        y: 14px;
+                        width: parent.width - 16px - 16px;
+                        height: 24px;
+                        text: "Reset text sizes";
+                        font-size: Theme.body-large;
+                        color: root.text-sizes-default ? Theme.on-surface.with-alpha(0.38) : Theme.on-surface;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 16px;
+                        y: 38px;
+                        width: parent.width - 16px - 16px;
+                        height: 20px;
+                        text: root.text-sizes-default ? "All four are at their default sizes" : "Put all four back to their default sizes";
+                        font-size: Theme.body-medium;
+                        color: Theme.on-surface-variant;
+                        overflow: elide;
+                    }
+                    reset-stop := FocusStop {
+                        label: "reset-text-sizes";
+                        zone: 6;
+                        activates: false;
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: root.row-height;
+                        gained(reason) => {
+                            root.reveal(sizes-group.y + self.y, self.height);
+                        }
+                        extra-key(event) => {
+                            if (event.text == Key.Return || event.text == " ") {
+                                if (!root.text-sizes-default) {
+                                    root.cancel-tick += 1;
+                                    root.reset-text-sizes();
+                                }
+                                return true;
+                            }
+                            return false;
+                        }
+                    }
+                    reset-touch := TouchArea {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        enabled: !root.text-sizes-default;
+                        mouse-cursor: root.text-sizes-default ? default : pointer;
+                        accessible-role: button;
+                        accessible-label: "Reset text sizes";
+                        accessible-description: root.text-sizes-default ? "All four are at their default sizes" : "Put all four back to their default sizes";
+                        accessible-enabled: !root.text-sizes-default;
+                        accessible-action-default => {
+                            if (!root.text-sizes-default) {
+                                root.cancel-tick += 1;
+                                root.reset-text-sizes();
+                            }
+                        }
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.cancel-tick += 1;
+                            root.reset-text-sizes();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch.
+    Scrollbar {
+        x: root.width - self.width;
+        y: body-flick.y;
+        height: body-flick.height;
+        content-y: body-flick.content-y;
+        content-height: body-flick.content-height;
+        scroll-to(y) => {
+            body-flick.content-y = y;
+        }
+    }
+}

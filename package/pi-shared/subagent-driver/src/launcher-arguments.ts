@@ -7,7 +7,6 @@
 
 import {
   isAboveTheTaskTimeLimit,
-  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
 } from './the-time-limit-of-one-task.ts';
 import {
   MODEL_OPTION,
@@ -17,11 +16,11 @@ import {
   WALL_OPTION,
 } from './parse-pool-gate-options.ts';
 import type { ProviderPool, } from './pool-limits.ts';
-
-/**
- The option that names the session file a run resumes.
- */
-const SESSION_OPTION = '--session=';
+import {
+  LAUNCHER_OPTION_NAMES,
+  type OptionWordValues,
+  optionWordsOf,
+} from './run-settings-of-one-run.ts';
 
 /**
  What the launcher is given, and what a reader should be told about it.
@@ -60,6 +59,26 @@ export function wallSecondsOn({
   readonly wallFactor: number;
 },): number {
   return wallSeconds * wallFactor;
+}
+
+/**
+ Writes one option's word through the shared serializer.
+
+ @param values - the one setting and its value
+
+ @returns the whole word, with its leading dashes
+
+ @example
+ ```ts
+ const word = optionWordOf({ session: '/sessions/a.jsonl', });
+ ```
+ */
+function optionWordOf(values: OptionWordValues,): string {
+  return optionWordsOf({
+    names: LAUNCHER_OPTION_NAMES,
+    values,
+  },)
+    .join('',);
 }
 
 /**
@@ -115,59 +134,73 @@ export function launcherArgumentsOf({
    */
   const factor = wallFactor ?? (((movesTheRun) && (pool !== undefined)) ? pool.wallFactor : undefined);
   /**
+   The pool the gate moved the run onto, when it moved it.
+   */
+  const chosenPool = (movesTheRun) ? pool : undefined;
+  /**
+   The wall clock the run is given, when a pool factor scales it.
+   */
+  const scaledWallSeconds = ((wallSeconds === undefined) || (factor === undefined))
+    ? undefined
+    : wallSecondsOn({
+      wallSeconds,
+      wallFactor: factor,
+    },);
+  /**
    The words written so far.
    */
   const words = commandLine.map(function rewritten(word,) {
     if (word.startsWith(SESSION_OF_OPTION,)) {
-      return `${SESSION_OPTION}${sessionFile ?? ''}`;
+      return optionWordOf({ session: sessionFile ?? '', },);
     }
-    if (movesTheRun && (pool !== undefined)) {
+    if (chosenPool !== undefined) {
       if (word.startsWith(PROVIDER_OPTION,)) {
-        return `${PROVIDER_OPTION}${pool.provider}`;
+        return optionWordOf({ provider: chosenPool.provider, },);
       }
       if (word.startsWith(MODEL_OPTION,)) {
-        return `${MODEL_OPTION}${pool.model}`;
+        return optionWordOf({ model: chosenPool.model, },);
       }
     }
-    return (word.startsWith(WALL_OPTION,) && (wallSeconds !== undefined)
-      && (factor !== undefined))
-      ? `${WALL_OPTION}${String(wallSecondsOn({
-        wallSeconds,
-        wallFactor: factor,
-      },),)}`
+    return (word.startsWith(WALL_OPTION,) && (scaledWallSeconds !== undefined))
+      ? optionWordOf({ wallSeconds: scaledWallSeconds, },)
       : word;
+  },);
+  /**
+   Whether the caller's own limit fits one task and the slower pool's time for it needs the exception.
+   */
+  const addsTheTimeLimitException = (wallSeconds !== undefined) && (scaledWallSeconds !== undefined)
+    && (!isAboveTheTaskTimeLimit(wallSeconds,))
+    && isAboveTheTaskTimeLimit(scaledWallSeconds,);
+  /**
+   Whether the caller already named the provider.
+   */
+  const namesProvider = commandLine.some(function namesProvider(word,) {
+    return word.startsWith(PROVIDER_OPTION,);
+  },);
+  /**
+   Whether the caller already named the model.
+   */
+  const namesModel = commandLine.some(function namesModel(word,) {
+    return word.startsWith(MODEL_OPTION,);
+  },);
+  /**
+   Whether the caller already named the runs folder.
+   */
+  const namesRunsFolder = commandLine.some(function namesRunsFolder(word,) {
+    return word.startsWith(RUNS_FOLDER_OPTION,);
   },);
   /**
    The options the caller left out, which the run cannot be started without.
    */
-  const added: string[] = [];
-  if (movesTheRun && (pool !== undefined)) {
-    if (!commandLine.some(function namesProvider(word,) {
-      return word.startsWith(PROVIDER_OPTION,);
-    },)) {
-      added.push(`${PROVIDER_OPTION}${pool.provider}`,);
-    }
-    if (!commandLine.some(function namesModel(word,) {
-      return word.startsWith(MODEL_OPTION,);
-    },)) {
-      added.push(`${MODEL_OPTION}${pool.model}`,);
-    }
-  }
-  if (!commandLine.some(function namesRunsFolder(word,) {
-    return word.startsWith(RUNS_FOLDER_OPTION,);
-  },)) {
-    added.push(`${RUNS_FOLDER_OPTION}${runsFolder}`,);
-  }
-  // The launcher reads the time a slower pool was given as if the caller had asked for it. The caller's own limit fits one task, so the
-  // run still holds one, and the exception is named for it.
-  if ((wallSeconds !== undefined) && (factor !== undefined)
-    && (!isAboveTheTaskTimeLimit(wallSeconds,))
-    && isAboveTheTaskTimeLimit(wallSecondsOn({
-      wallSeconds,
-      wallFactor: factor,
-    },),)) {
-    added.push(TASK_TIME_LIMIT_NOT_ENFORCED_WORD,);
-  }
+  const added = optionWordsOf({
+    names: LAUNCHER_OPTION_NAMES,
+    values: {
+      ...((chosenPool === undefined) || namesProvider ? {} : { provider: chosenPool.provider, }),
+      ...((chosenPool === undefined) || namesModel ? {} : { model: chosenPool.model, }),
+      ...(namesRunsFolder ? {} : { runsFolder, }),
+      ...(addsTheTimeLimitException ? { noEnforceTaskTimeLimit: true, } : {}),
+    },
+  },);
   return {
     words: [
       ...words,

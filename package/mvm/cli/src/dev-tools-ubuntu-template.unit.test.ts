@@ -30,6 +30,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 
 //region Disposable home and stand-ins
@@ -60,13 +62,18 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   join(import.meta.dirname, 'fixture.fake-virsh.ts',),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   devToolsImageChoiceOf,
   ensureLinuxTemplate,
   IMAGES,
   NO_LOCK_PLAIN_TEMPLATE_NOTE,
   refreshTemplate,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder mvm caches images and templates in.
@@ -324,7 +331,7 @@ await describe({
           .split('\n',)
           .length;
         expect(
-          await refreshTemplate(devToolsUbuntuSpec(),),
+          await refreshTemplate({ spec: devToolsUbuntuSpec(), },),
         ).toBe(lockedTemplate,);
         expect(
           (await readFile(qemuLog, 'utf8',)).trim()
@@ -349,7 +356,7 @@ await describe({
         /**
          Template path the changed-digest refresh wrote.
          */
-        const changedTemplate = await refreshTemplate(devToolsUbuntuSpec(),);
+        const changedTemplate = await refreshTemplate({ spec: devToolsUbuntuSpec(), },);
         expect(changedTemplate,).not.toBe(lockedTemplate,);
         expect(changedTemplate,).not.toContain(`-${choice.digest}.qcow2`,);
         expect(

@@ -141,13 +141,18 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
 /// Why:
 /// keep the template draft available on return and clear the focus of the removed editor field.
 pub(crate) fn open_licenses(window: &AppWindow) {
-    if read_screen().route == Route::Licenses {
+    let route = read_screen().route;
+    if route == Route::Licenses {
         return;
     }
-    if read_screen().route != Route::Settings {
+    if !matches!(
+        route,
+        Route::Settings | Route::TemplateEditor | Route::TextSize | Route::Memory
+    ) {
         tracing::warn!("the Licenses row was activated while Settings was not open; nothing opens");
         return;
     }
+    crate::ui_settings::leave_page_for_route_switch(window);
     let started = Instant::now();
     let lines = NoticeLines::new(NOTICES);
     let line_count = lines.row_count();

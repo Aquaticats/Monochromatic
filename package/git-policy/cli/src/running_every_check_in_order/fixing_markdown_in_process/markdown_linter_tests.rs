@@ -22,11 +22,14 @@
 
 /// The linter under test and its private parts.
 use super::{
-    ABANDONED_REASON,
     EmbeddedLinter,
     LINT_QUIET_WINDOW,
     embedded_linter,
     embedded_linter_with,
+};
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_config::rules_for_path;
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_failure_reasons::{
+    ABANDONED_REASON,
     guard_failure_reason,
 };
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
@@ -101,7 +104,7 @@ fn lint(
 /// The bound of the executable's linter is the measured one the former child process had.
 #[test]
 fn the_executable_linter_uses_its_labelled_unmeasured_window() {
-    assert_eq!(embedded_linter().window, LINT_QUIET_WINDOW);
+    assert_eq!(embedded_linter().window(), LINT_QUIET_WINDOW);
 }
 
 /// How many times the planted stall started,
@@ -168,6 +171,33 @@ fn a_stalled_linter_is_abandoned_when_it_shows_no_sign_of_work() {
         STALL_STARTS.load(Ordering::SeqCst),
         starts,
         "no second thread started"
+    );
+    let options: MarkdownAutofixOptions = default_options();
+    let batch: Vec<LintRequest<'_>> = vec![
+        LintRequest {
+            top_level: root.as_path(),
+            options: &options,
+            path: b"c.md",
+            source: b"c\n",
+        },
+        LintRequest {
+            top_level: root.as_path(),
+            options: &options,
+            path: b"d.md",
+            source: b"d\n",
+        },
+    ];
+    assert_eq!(
+        linter.lint_many(batch.as_slice()),
+        vec![
+            Err(String::from(ABANDONED_REASON)),
+            Err(String::from(ABANDONED_REASON)),
+        ]
+    );
+    assert_eq!(
+        STALL_STARTS.load(Ordering::SeqCst),
+        starts,
+        "no batch started another thread after the abandonment"
     );
     remove(root.as_path());
 }
@@ -463,4 +493,239 @@ fn a_linter_that_keeps_working_is_abandoned_at_its_ceiling_naming_the_file() {
 #[test]
 fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
     assert!(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING > LINT_QUIET_WINDOW);
+}
+
+/// A Rust candidate loses only the LFS rule;
+/// a Markdown candidate keeps every selected rule.
+#[test]
+fn the_lfs_rule_is_not_applied_to_a_rust_candidate() {
+    let both: [MarkdownRule; 2] = [
+        MarkdownRule::LfsImageUrl,
+        MarkdownRule::SemanticLineBreaks,
+    ];
+    assert_eq!(
+        rules_for_path(&both, b"a.rs"),
+        vec![MarkdownRule::SemanticLineBreaks]
+    );
+    assert_eq!(rules_for_path(&both, b"a.md"), both.to_vec());
+    assert_eq!(rules_for_path(&both, b"dir/a.mdx"), both.to_vec());
+}
+
+/// The linked linter alone produces the exact bytes the hostile inputs ask for,
+///  on Markdown and on Rust doc comments.
+#[test]
+fn the_linked_linter_fixes_the_hostile_inputs_byte_for_byte() {
+    let root: PathBuf = fixture("linter-hostile-inputs");
+    let quotation: &str = "> I think we can make it much better. Because we control the code.\n> Second line, here.\n";
+    let listing: &str = "- The item explains this. It has a listing:\n  ```rust\n  /// Inner doc. More words.\n  fn g() {}\n  ```\n- Another item. More words here.\n";
+    let url: &str = "See `https://example.com/a/b` for details and then more words. Next sentence here.\n";
+    let no_spaces: &str = "abcdefghijklmnopqrstuvwxyz\n";
+    let crlf: &str = "One sentence. Two sentence.\r\nNext line here.\r\n";
+    let no_final_newline: &str = "One sentence. Two sentence.";
+    let block_doc: &str = "/*!\nInner doc line one. Inner doc line two.\n*/\nfn f() {}\n";
+    let line_doc: &str = "/// One sentence. Two sentence.\nfn f() {}\n";
+    let cases: Vec<(&[u8], &str, &str)> = vec![
+        (
+            b"quotation.md",
+            quotation,
+            "> I think we can make it much better.\n> Because we control the code.\n> Second line,\n> here.\n",
+        ),
+        (
+            b"listing.md",
+            listing,
+            "- The item explains this.\n  It has a listing:\n  ```rust\n  /// Inner doc. More words.\n  fn g() {}\n  ```\n- Another item.\n  More words here.\n",
+        ),
+        (
+            b"url.md",
+            url,
+            "See `https://example.com/a/b` for details and then more words.\nNext sentence here.\n",
+        ),
+        (b"no-spaces.md", no_spaces, no_spaces),
+        (
+            b"crlf.md",
+            crlf,
+            "One sentence.\r\nTwo sentence.\r\nNext line here.\r\n",
+        ),
+        (
+            b"no-final.md",
+            no_final_newline,
+            "One sentence.\nTwo sentence.",
+        ),
+        (
+            b"block-doc.rs",
+            block_doc,
+            "/*!\nInner doc line one.\nInner doc line two.\n*/\nfn f() {}\n",
+        ),
+        (
+            b"line-doc.rs",
+            line_doc,
+            "/// One sentence.\n/// Two sentence.\nfn f() {}\n",
+        ),
+    ];
+    let options: MarkdownAutofixOptions = MarkdownAutofixOptions {
+        rules: vec![MarkdownRule::SemanticLineBreaks],
+        exclude: Vec::new(),
+    };
+    let mut linter: EmbeddedLinter = embedded_linter();
+    let mut requests: Vec<LintRequest<'_>> = Vec::new();
+    for (path, source, _) in &cases {
+        requests.push(LintRequest {
+            top_level: root.as_path(),
+            options: &options,
+            path,
+            source: source.as_bytes(),
+        });
+    }
+    let results: Vec<Result<LintRun, String>> = linter.lint_many(requests.as_slice());
+    assert_eq!(results.len(), cases.len());
+    for (result, (path, _, expected)) in results.into_iter().zip(cases.iter()) {
+        let run: LintRun = result.expect("usable run");
+        assert_eq!(
+            String::from_utf8_lossy(run.fixed.as_slice()),
+            *expected,
+            "{}",
+            String::from_utf8_lossy(path)
+        );
+        assert_eq!(run.remaining, Vec::new());
+    }
+    remove(root.as_path());
+}
+
+/// The repository linter configuration exempts its ignored trees and off blocks,
+///  including rustdoc Markdown,
+///  and a configuration without the rule keeps the base block.
+#[test]
+fn the_linked_linter_honours_the_repository_linter_configuration() {
+    let root: PathBuf = fixture("linter-repository-config");
+    std::fs::write(
+        root.join("monochromatic-lint.config.jsonc"),
+        r#"[
+          { "name": "ignored-trees", "ignores": ["ignored/"] },
+          { "name": "markdown", "files": ["**/*.md", "**/*.mdx"],
+            "rules": { "markdown/semantic-line-breaks": { "severity": "error" } } },
+          { "name": "verbatim-license-texts", "files": ["notices/**"],
+            "rules": { "markdown/semantic-line-breaks": { "severity": "off" } } }
+        ]"#,
+    )
+    .expect("configuration");
+    let options: MarkdownAutofixOptions = MarkdownAutofixOptions {
+        rules: vec![MarkdownRule::SemanticLineBreaks],
+        exclude: Vec::new(),
+    };
+    let unchanged: &str = "One sentence. Two sentence.\n";
+    let rust_unchanged: &str = "//! One sentence. Two sentence.\nfn f() {}\n";
+    let fixed_md: &str = "One sentence.\nTwo sentence.\n";
+    let fixed_rs: &str = "//! One sentence.\n//! Two sentence.\nfn f() {}\n";
+    let cases: Vec<(&[u8], &str, &str)> = vec![
+        (b"ignored/a.md", unchanged, unchanged),
+        (b"notices/a.md", unchanged, unchanged),
+        (b"dir/a.md", unchanged, fixed_md),
+        (b"notices/a.rs", rust_unchanged, rust_unchanged),
+        (b"a.rs", rust_unchanged, fixed_rs),
+    ];
+    let mut linter: EmbeddedLinter = embedded_linter();
+    let mut requests: Vec<LintRequest<'_>> = Vec::new();
+    for (path, source, _) in &cases {
+        requests.push(LintRequest {
+            top_level: root.as_path(),
+            options: &options,
+            path,
+            source: source.as_bytes(),
+        });
+    }
+    let results: Vec<Result<LintRun, String>> = linter.lint_many(requests.as_slice());
+    for (result, (path, _, expected)) in results.into_iter().zip(cases.iter()) {
+        assert_eq!(
+            String::from_utf8_lossy(result.expect("usable run").fixed.as_slice()),
+            *expected,
+            "{}",
+            String::from_utf8_lossy(path)
+        );
+    }
+    remove(root.as_path());
+
+    let fallback: PathBuf = fixture("linter-repository-config-fallback");
+    std::fs::write(
+        fallback.join("monochromatic-lint.config.jsonc"),
+        r#"[{ "name": "ignored-trees", "ignores": ["ignored/"] }]"#,
+    )
+    .expect("fallback configuration");
+    let mut fallback_linter: EmbeddedLinter = embedded_linter();
+    let fallback_cases: Vec<(&[u8], &str, &str)> = vec![
+        (b"ignored/a.md", unchanged, unchanged),
+        (b"a.md", unchanged, fixed_md),
+    ];
+    let mut fallback_requests: Vec<LintRequest<'_>> = Vec::new();
+    for (path, source, _) in &fallback_cases {
+        fallback_requests.push(LintRequest {
+            top_level: fallback.as_path(),
+            options: &options,
+            path,
+            source: source.as_bytes(),
+        });
+    }
+    let fallback_results: Vec<Result<LintRun, String>> = fallback_linter
+        .lint_many(fallback_requests.as_slice());
+    for (result, (path, _, expected)) in fallback_results
+        .into_iter()
+        .zip(fallback_cases.iter())
+    {
+        assert_eq!(
+            String::from_utf8_lossy(result.expect("usable run").fixed.as_slice()),
+            *expected,
+            "{}",
+            String::from_utf8_lossy(path)
+        );
+    }
+    remove(fallback.as_path());
+}
+
+/// A planted failure of one candidate in a batch leaves the other candidate's answer usable.
+#[test]
+fn one_candidate_failing_in_a_batch_leaves_the_other_usable() {
+    let root: PathBuf = fixture("linter-batch-failure");
+    fn fails_on_bad(request: &EmbeddedRequest<'_>) -> Result<EmbeddedRun, EmbeddedFailure> {
+        if request.name.to_string_lossy().contains("bad.md") {
+            return Err(EmbeddedFailure {
+                exit_status: 2,
+                explanation: String::from("planted batch failure"),
+            });
+        }
+        return Ok(EmbeddedRun {
+            fixed: String::from_utf8_lossy(request.source).into_owned(),
+            findings: Vec::new(),
+        });
+    }
+    let options: MarkdownAutofixOptions = MarkdownAutofixOptions {
+        rules: vec![MarkdownRule::SemanticLineBreaks],
+        exclude: Vec::new(),
+    };
+    let good: &[u8] = b"One. Two.\n";
+    let bad: &[u8] = b"One. Two.\n";
+    let requests: Vec<LintRequest<'_>> = vec![
+        LintRequest {
+            top_level: root.as_path(),
+            options: &options,
+            path: b"good.md",
+            source: good,
+        },
+        LintRequest {
+            top_level: root.as_path(),
+            options: &options,
+            path: b"bad.md",
+            source: bad,
+        },
+    ];
+    let mut linter: EmbeddedLinter = embedded_linter_with(fails_on_bad, LINT_QUIET_WINDOW);
+    let results: Vec<Result<LintRun, String>> = linter.lint_many(requests.as_slice());
+    assert_eq!(
+        results[0],
+        Ok(LintRun {
+            fixed: good.to_vec(),
+            remaining: Vec::new(),
+        })
+    );
+    let reason: String = results[1].clone().expect_err("bad candidate refused");
+    assert!(reason.contains("planted batch failure"), "{reason}");
+    remove(root.as_path());
 }

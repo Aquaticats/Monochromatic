@@ -290,9 +290,7 @@ fn target_c_compiler(target: &str) -> Option<String> {
     // ```ts
     // const arch = target.split('-')[0];
     // ```
-    let Some(arch) = target.split('-').next() else {
-        return None;
-    };
+    let arch: &str = target.split('-').next()?;
     // What: refuse an empty architecture.
     // Why: an empty prefix names no executable.
     //

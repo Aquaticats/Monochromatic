@@ -37,6 +37,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home and cache
 
 /**
@@ -53,7 +55,12 @@ process.env.XDG_CACHE_HOME = join(
   'cache',
 );
 
-const { ensureImage, } = await import('../dist/final/node/index.mjs');
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
+const { ensureImage, } = mvm;
 
 /**
  Folder mvm caches downloaded images in, derived from the two variables above.

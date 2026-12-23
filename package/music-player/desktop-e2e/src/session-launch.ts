@@ -60,6 +60,15 @@ export const SESSION_TASKS_MAX = '512';
 export const SESSION_IO_WEIGHT = 10;
 
 /**
+ Deadline, as a systemd `RuntimeMaxSec` value in seconds, of one session unit.
+
+ The gallery capture waits up to 900 s for the warming sweep in one session (`LOG_WAIT_MS` in
+ `readme-gallery/src/capture-run.ts`), so 1800 s leaves room for its steps; a session's normal life is seconds, and
+ the compositor ends the unit when it quits. The run's system-manager guard refuses any unit that names no deadline.
+ */
+export const SESSION_RUNTIME_MAX = '1800';
+
+/**
  The memory, CPU and task limits of one session unit, each a systemd value.
  */
 export type UnitLimits = {
@@ -331,7 +340,7 @@ type EnvironmentEntry = readonly [
  
  @param releaseBinary - the app executable
  
- @param limits - memory, CPU and task limits of the unit; the disk weight is fixed
+ @param limits - memory, CPU and task limits of the unit; the disk weight and deadline are fixed
  
  @returns the arguments, in order
  
@@ -372,6 +381,7 @@ export function systemdRunArguments(
     `--property=CPUQuota=${limits.cpuQuota}`,
     `--property=TasksMax=${limits.tasksMax}`,
     `--property=IOWeight=${String(SESSION_IO_WEIGHT,)}`,
+    `--property=RuntimeMaxSec=${SESSION_RUNTIME_MAX}`,
     `--property=StandardOutput=append:${logPath}`,
     `--property=StandardError=append:${logPath}`,
     ...display.kind === 'headless'

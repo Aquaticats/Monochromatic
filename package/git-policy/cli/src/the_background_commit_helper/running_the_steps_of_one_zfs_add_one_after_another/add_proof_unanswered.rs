@@ -33,14 +33,16 @@ const UNANSWERED_PROOF_KIND: &str = "proof-unanswered";
 /// The most bytes one unanswered-proof record may take.
 const UNANSWERED_PROOF_LIMIT: u64 = 8 * 1024;
 
-/// One answer the proof got no reply for: which tree was kept and which answer was seen at the time.
+/// One answer the proof got no reply for:
+/// which tree was kept and which answer was seen at the time.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct UnansweredProof {
     /// The clone dataset named in the kept-tree sentence.
     clone_dataset: String,
     /// The origin snapshot named in the kept-tree sentence.
     origin_snapshot: String,
-    /// The latest receipt answer seen when the record was written, in milliseconds since the epoch.
+    /// The latest receipt answer seen when the record was written,
+    /// in milliseconds since the epoch.
     answered_through_millis: Option<u64>,
 }
 
@@ -51,7 +53,9 @@ pub(crate) struct UnansweredProof {
 ///  and a release reads the live root-owned folder.
 pub(crate) fn receipts_for_this_thread() -> ReceiptsFolder {
     #[cfg(test)]
-    if let Some(folder) = RECEIPTS_FOLDER_FOR_THIS_THREAD.with(|cell| cell.borrow().clone()) {
+    if let Some(folder) = RECEIPTS_FOLDER_FOR_THIS_THREAD.with(|cell| {
+        return cell.borrow().clone();
+    }) {
         return folder;
     }
     return ReceiptsFolder::live();
@@ -143,7 +147,9 @@ pub(crate) fn publish_unanswered_proof(
 }
 
 /// Read this add's unanswered-proof record,
-/// or nothing when it is missing, belongs to another add, or is damaged.
+/// or nothing when it is missing,
+/// belongs to another add,
+/// or is damaged.
 pub(crate) fn read_unanswered_proof(
     home: &Path,
     slot: &str,
@@ -181,14 +187,14 @@ pub(crate) fn read_unanswered_proof(
     if record_nonce.as_deref() != Some(nonce.as_str()) {
         return None;
     }
-    let clone_dataset: String = clone_dataset?;
-    let origin_snapshot: String = origin_snapshot?;
-    if clone_dataset.is_empty() || origin_snapshot.is_empty() {
+    let clone_dataset_value: String = clone_dataset?;
+    let origin_snapshot_value: String = origin_snapshot?;
+    if clone_dataset_value.is_empty() || origin_snapshot_value.is_empty() {
         return None;
     }
     return Some(UnansweredProof {
-        clone_dataset,
-        origin_snapshot,
+        clone_dataset: clone_dataset_value,
+        origin_snapshot: origin_snapshot_value,
         answered_through_millis: through?,
     });
 }

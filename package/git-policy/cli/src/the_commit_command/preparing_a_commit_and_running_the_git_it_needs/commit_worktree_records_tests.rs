@@ -133,7 +133,8 @@ fn hash_object(
 
 /// A corrected file whose worktree copy still holds the original bytes is recorded with both blob names;
 ///  a copy that changed since,
-/// a missing copy and a symbolic link are not.
+/// a missing copy and a symbolic link are not,
+/// so a copy already different before the commit is not announced as a change.
 #[test]
 fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original() {
     let root: PathBuf = fixture("worktree-records-selected");

@@ -36,12 +36,17 @@ export {
   WorktreeLauncherOptionsError,
   parseWorktreeLauncherOptions,
   worktreeFolderOf,
-  writtenWordsIn,
 } from './parse-worktree-launcher-options.ts';
 export {
+  DRIVER_OPTION_NAMES,
+  LAUNCHER_OPTION_NAMES,
+  type OptionWordKey,
+  type OptionWordValues,
   RUN_DEFAULTS,
   SHARED_START_OPTION_SPECS,
   optionSpecsWithOptionsInsertedAfter,
+  optionWordsOf,
+  retryStartWordsOf,
   turnCapSizedAbove,
 } from './run-settings-of-one-run.ts';
 export {

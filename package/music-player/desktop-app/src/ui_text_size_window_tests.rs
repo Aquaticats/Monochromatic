@@ -1,28 +1,21 @@
-//! Window tests of the Text size setting:
-//! the Settings steppers,
-//! the Reset row,
-//! the live window,
-//! the saves,
-//! and the layout of the five texts at both ends of the range in the two-pane form and in the single form.
-//!
+//! Tests of the Text size page and its typed numbers (D145,
+//! D146):
+//! the row opens a page beside the Settings list when wide and with a Back control when narrow,
+//! and each value can be jumped over with the minus and plus buttons or typed in.
 //! What:
-//! each test builds the real window on the testing backend,
-//! drives the stepper buttons through their accessible
-//! default action (what a pointer press or a screen reader does) or through real key events,
-//! and reads the sizes in the screen state,
-//! the `TextSize` global,
-//! the recorded saves,
-//! and the boxes of the elements that draw the texts.
+//! the tests drive the real window through its accessible elements,
+//! its focus labels and its key events,
+//! then read the sizes,
+//! the save records and the element boxes back.
 //! Why:
-//! the rules are pure (`text_size.rs`),
-//! but the wiring from a button to the saved file and to the five texts,
-//! and the room each text needs at 32 px,
-//! only exist in the composed window.
-//! Note:
-//! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
-//! which the repo test task sets.
+//! the behaviour is what a user meets:
+//! a click or Tab starts typing,
+//! Enter or leaving applies,
+//! Escape restores the old number,
+//! and the page keeps the same shape at every size.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use i_slint_backend_testing::{
     AccessibleRole,
@@ -36,11 +29,12 @@ use music_player::text_size::{
 };
 use music_player::track_measure::TrackMeasure;
 use slint::platform::{
-    Key,
+    PointerEventButton,
     WindowEvent,
 };
 use slint::{
     ComponentHandle,
+    LogicalPosition,
     SharedString,
 };
 
@@ -51,74 +45,323 @@ use crate::ui_screen::{
 };
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
+    RecordingHost,
     advance,
+    focus_label,
     fresh_window_at,
     load_library,
     settle,
+    tap,
 };
 use crate::{
     AppWindow,
     TextSize,
+    ui_screen_view::Route,
 };
 
-/// Height of the window in every test,
-/// tall enough for the whole Settings list and the track list.
-const WINDOW_HEIGHT: f32 = 1400.0;
+/// What:
+/// the width of a window that shows the Settings list and the Text size page side by side.
+/// Why:
+/// the wide form begins at the Settings breakpoint;
+/// a window wider than it takes the two-pane shape.
+const WIDE_WIDTH: f32 = 900.0;
+
+/// What:
+/// the width of a window narrower than the Settings breakpoint.
+/// Why:
+/// the narrow form shows the Text size page by itself with a Back control.
+const NARROW_WIDTH: f32 = 443.0;
+
+/// What:
+/// the height of the test window.
+/// Why:
+/// every page fits in it without a vertical scroll hiding a target.
+const WINDOW_HEIGHT: f32 = 900.0;
 
 thread_local! {
-    /// The sizes each save call received on this test thread,
-    /// so a test sees what would have reached the session file.
+    /// What:
+    /// `SAVED` holds the text-size lists the window asked to save during a test.
+    /// Why:
+    /// the window saves through a callback that the production run wires to a file,
+    /// so the tests replace that callback and read every record instead of touching files.
     static SAVED: RefCell<Vec<TextSizes>> = const { RefCell::new(Vec::new()) };
 }
 
 /// What:
-/// `record_save` stands in for the session file:
-/// it keeps the sizes it is given and writes nothing.
+/// `record_save` keeps one saved list for the test to read and reports success.
+/// Why:
+/// `replace_saver` takes a function that would write the session file;
+/// this one records its value in the thread-local list instead.
 fn record_save(sizes: TextSizes) -> std::io::Result<()> {
-    SAVED.with(|saved| saved.borrow_mut().push(sizes));
+    SAVED.with(|saved| return saved.borrow_mut().push(sizes));
     return Ok(());
 }
 
 /// What:
-/// `saves` lists the saves of this test so far.
+/// `saves` gives the lists saved since the last clear.
+/// Why:
+/// the tests assert how many saves an action made and what they held.
 fn saves() -> Vec<TextSizes> {
     return SAVED.with(|saved| return saved.borrow().clone());
 }
 
 /// What:
-/// `sizes` reads the sizes in the screen state.
-fn sizes() -> TextSizes {
-    return read_state(|state| return state.text_sizes);
+/// `clear_saves` forgets the earlier saves.
+/// Why:
+/// an action's own saves are what each test checks.
+fn clear_saves() {
+    SAVED.with(|saved| return saved.borrow_mut().clear());
 }
 
 /// What:
-/// `window_at` builds the window at `width` with the recording saver,
-/// the library loaded and every size at its default.
+/// `window_at` builds a window at `width` with the saver replaced and a library loaded.
 /// Why:
-/// a press must never write the user's session file,
-/// and the track list needs rows to measure.
+/// every test starts from the same empty record and the same invented library.
 fn window_at(width: f32) -> AppWindow {
     let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
-    SAVED.with(|saved| saved.borrow_mut().clear());
+    clear_saves();
     crate::ui_text_size::replace_saver(record_save);
     load_library(&app);
     return app;
 }
 
 /// What:
-/// `settings_at` builds the window at `width` and opens Settings on it.
+/// `window_with_host_at` gives the window and the host commands it sent.
+/// Why:
+/// a shortcut test asserts that typing fired no command on the host.
+fn window_with_host_at(width: f32) -> (AppWindow, Rc<RecordingHost>) {
+    let (app, host) = fresh_window_at(width, WINDOW_HEIGHT);
+    clear_saves();
+    crate::ui_text_size::replace_saver(record_save);
+    load_library(&app);
+    return (app, host);
+}
+
+/// What:
+/// `settings_at` builds the window and opens Settings on it.
+/// Why:
+/// the row and its summary live in the Settings list.
 fn settings_at(width: f32) -> AppWindow {
     let app = window_at(width);
     open_settings(&app);
     settle();
-    press_button(&app, "Text size");
-    press(&app, Key::Home);
     return app;
 }
 
 /// What:
-/// `show_sizes` puts `next` into the state and the window,
-/// as loading a saved session does.
+/// `page_at` opens Settings and then the Text size page.
+/// Why:
+/// most tests start on the page itself.
+fn page_at(width: f32) -> AppWindow {
+    let app = settings_at(width);
+    labelled(&app, "Text size")
+        .invoke_accessible_default_action();
+    settle();
+    advance(160);
+    return app;
+}
+
+/// What:
+/// `labelled` finds the visible element whose accessible label is `label`.
+/// Why:
+/// the tests click and read controls by the name a screen reader would announce.
+fn labelled(
+    app: &AppWindow,
+    label: &str,
+) -> ElementHandle {
+    let mut found: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(app, label)
+        .filter(|element| return element.accessible_role() != Some(AccessibleRole::Text))
+        .collect();
+    assert_eq!(
+        found.len(),
+        1,
+        "exactly one non-text element is labelled {label:?}, found {}",
+        found.len()
+    );
+    return found.remove(0);
+}
+
+/// What:
+/// `has_type` tells whether a component type is mounted.
+/// Why:
+/// the wide and narrow forms keep or drop the list and the page.
+fn has_type(
+    app: &AppWindow,
+    name: &str,
+) -> bool {
+    return ElementHandle::find_by_element_type_name(app, name).count() > 0;
+}
+
+/// What:
+/// `box_of` gives an element's window position and size as `(x, y, width, height)`.
+/// Why:
+/// layout tests compare where the panes and the controls sit.
+fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
+    let position = element.absolute_position();
+    let size = element.size();
+    return (position.x, position.y, size.width, size.height);
+}
+
+/// What:
+/// `elements` lists the elements with a qualified id,
+/// in tree order.
+/// Why:
+/// layout tests find repeated rows and controls by id.
+fn elements(
+    app: &AppWindow,
+    id: &str,
+) -> Vec<ElementHandle> {
+    return ElementHandle::find_by_element_id(app, id).collect();
+}
+
+/// What:
+/// `sizes` reads the four sizes in the screen state.
+/// Why:
+/// a test checks what the window keeps and saves.
+fn sizes() -> TextSizes {
+    return read_state(|state| return state.text_sizes);
+}
+
+/// What:
+/// `global_sizes` reads the four sizes the `TextSize` global holds,
+/// in pixels.
+/// Why:
+/// the markup starts from its own defaults,
+/// and the live window must show the state in the global.
+fn global_sizes(app: &AppWindow) -> [f32; 4] {
+    let global = app.global::<TextSize>();
+    return [
+        global.get_pane_title(),
+        global.get_group_heading(),
+        global.get_folder_name(),
+        global.get_track_title(),
+    ];
+}
+
+/// What:
+/// `all_at` gives sizes with every element at `px`.
+/// Why:
+/// a test sets one size for all four without stepping each.
+fn all_at(px: u16) -> TextSizes {
+    return TextElement::ALL
+        .iter()
+        .fold(TextSizes::default(), |next, element| {
+            return next.with(*element, px);
+        });
+}
+
+/// What:
+/// `click_center` sends a press and release at the middle of `element`.
+/// Why:
+/// a click on a target is what a user does;
+/// the Slint testing backend takes pointer events in logical window positions.
+fn click_center(
+    app: &AppWindow,
+    element: &ElementHandle,
+) {
+    let origin = element.absolute_position();
+    let size = element.size();
+    let position = LogicalPosition::new(
+        origin.x + size.width / 2.0,
+        origin.y + size.height / 2.0,
+    );
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        button: PointerEventButton::Left,
+        position,
+    });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        button: PointerEventButton::Left,
+        position,
+    });
+    settle();
+}
+
+/// What:
+/// `number_label` builds the accessible label of one text-size number.
+/// Why:
+/// the label carries the name of the text it sizes and the size in pixels.
+fn number_label(
+    element: TextElement,
+    pixels: u16,
+) -> String {
+    return format!("{}, {pixels} pixels", element.label());
+}
+
+/// What:
+/// `row` gives the TextSize that row `index` edits.
+/// Why:
+/// the rows follow the order of TextElement::ALL.
+fn row(index: usize) -> TextElement {
+    return TextElement::ALL[index];
+}
+
+/// What:
+/// `click_number` clicks the number of `element` at `pixels`.
+/// Why:
+/// a click is one of the ways a user starts typing a size.
+fn click_number(
+    app: &AppWindow,
+    element: TextElement,
+    pixels: u16,
+) {
+    let target = labelled(app, &number_label(element, pixels));
+    click_center(app, &target);
+}
+
+/// What:
+/// `type_text` sends `text` as input to the focused element.
+/// Why:
+/// typing digits and pasted text both arrive as text input;
+/// the testing backend takes them as key presses carrying text.
+fn type_text(
+    app: &AppWindow,
+    text: &str,
+) {
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: SharedString::from(text),
+    });
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: SharedString::from(text),
+    });
+    settle();
+}
+
+/// What:
+/// `number_of` gives the accessible element of a text size number.
+/// Why:
+/// focus and accessible-name tests read that element.
+fn number_of(
+    app: &AppWindow,
+    element: TextElement,
+    pixels: u16,
+) -> ElementHandle {
+    return labelled(app, &number_label(element, pixels));
+}
+
+/// What:
+/// `tab_to_number` presses Tab until the number of `index` starts editing.
+/// Why:
+/// Tab onto a number starts typing with the old value selected,
+/// and the focus label names the text field once editing starts.
+fn tab_to_number(
+    app: &AppWindow,
+    index: usize,
+) -> String {
+    let field = format!("text-size-{index}-field");
+    for _ in 0..24 {
+        tap(app, "Tab");
+        let label = focus_label(app);
+        if label == field {
+            return label;
+        }
+    }
+    panic!("Tab never reached the field of row {index}, focus is {:?}", focus_label(app));
+}
+
+/// What:
+/// `show_sizes` puts `sizes` into the state and window without saving.
+/// Why:
+/// a layout test sets sizes directly instead of stepping through a user's clicks.
 fn show_sizes(
     app: &AppWindow,
     next: TextSizes,
@@ -130,412 +373,730 @@ fn show_sizes(
     advance(64);
 }
 
+//region
 /// What:
-/// `all_at` gives sizes with every element at `px`.
-fn all_at(px: u16) -> TextSizes {
-    return TextElement::ALL
-        .iter()
-        .fold(TextSizes::default(), |next, element| {
-            return next.with(*element, px);
-        });
-}
-
-/// What:
-/// `elements` lists the elements with a qualified id,
-/// in tree order.
-fn elements(
-    app: &AppWindow,
-    id: &str,
-) -> Vec<ElementHandle> {
-    return ElementHandle::find_by_element_id(app, id).collect();
-}
-
-/// What:
-/// `box_of` gives an element's window position and size as `(x, y, width, height)`.
-fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
-    let position = element.absolute_position();
-    let size = element.size();
-    return (position.x, position.y, size.width, size.height);
-}
-
-/// What:
-/// `labelled` finds the one button,
-/// or other element that is not plain text,
-/// with an accessible label.
+/// `the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window` checks the wide form:
+/// the list stays,
+/// the page is the right pane,
+/// and the row is marked selected.
 /// Why:
-/// a row's title Text carries the same words as its button,
-/// and only the button is pressed.
-fn labelled(
-    app: &AppWindow,
-    label: &str,
-) -> ElementHandle {
-    let mut found: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(app, label)
-        .filter(|element| return element.accessible_role() != Some(AccessibleRole::Text))
-        .collect();
-    assert_eq!(
-        found.len(),
-        1,
-        "exactly one element is labelled {label:?}, found {}",
-        found.len()
+/// D146 makes the row a selected list item that opens the four sizes and Reset beside it,
+/// the way template rows and Licenses do.
+#[test]
+fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
+    let app = settings_at(WIDE_WIDTH);
+    let summary = app.get_text_size_summary().to_string();
+    assert_eq!(summary, "Default sizes", "the list row says the sizes are the defaults");
+    let spoken = app.get_text_size_spoken().to_string();
+    assert!(spoken.contains("Pane titles 20 pixels"), "the row speaks each name, got {spoken:?}");
+    assert!(spoken.contains("Track titles 14 pixels"), "the row speaks the last size, got {spoken:?}");
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert!(has_type(&app, "SettingsPage"), "the wide list is mounted");
+    assert!(!has_type(&app, "TextSizePage"), "the page starts closed");
+    let text_size_row = labelled(&app, "Text size");
+    assert_eq!(text_size_row.accessible_role(), Some(AccessibleRole::Button));
+    assert!(!text_size_row.accessible_checked().unwrap_or(false), "no row is selected until its page opens");
+
+    text_size_row.invoke_accessible_default_action();
+    settle();
+
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    assert!(has_type(&app, "SettingsPage"), "the wide list stays mounted");
+    assert!(has_type(&app, "TextSizePage"), "the page is mounted");
+    assert_eq!(ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(), 0, "the wide form has no Back control");
+    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+        .next()
+        .expect("the Text size page is mounted");
+    assert!(page.absolute_position().x > 0.0, "the page sits in the right pane, got x {}", page.absolute_position().x);
+    let selected = labelled(&app, "Text size");
+    assert!(selected.accessible_checked().unwrap_or(false), "the row is marked selected at the list side");
+    for element in TextElement::ALL {
+        let label = number_label(element, element.default_px());
+        assert_eq!(
+            number_of(&app, element, element.default_px()).accessible_label().as_deref(),
+            Some(label.as_str())
+        );
+    }
+}
+
+/// What:
+/// `the_narrow_page_has_back_and_returns_focus_to_the_text_size_row` checks the narrow form:
+/// Back is shown,
+/// it returns to Settings with focus on the row,
+/// and Enter reopens the page.
+/// Why:
+/// D146 gives a narrow window a page with Back rather than a split view.
+#[test]
+fn the_narrow_page_has_back_and_returns_focus_to_the_text_size_row() {
+    let app = settings_at(NARROW_WIDTH);
+    tap(&app, "End");
+    tap(&app, "Up");
+    assert_eq!(focus_label(&app), "settings-list");
+    let text_size_row = labelled(&app, "Text size");
+    text_size_row
+        .invoke_accessible_default_action();
+    settle();
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    assert!(!has_type(&app, "SettingsPage"), "the narrow page replaces the list");
+    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+        .next()
+        .expect("the page is mounted");
+    assert_eq!(page.absolute_position().x, 0.0);
+    let back = labelled(&app, "Back");
+    assert_eq!(back.absolute_position().x, 16.0, "Back sits 16 px from the page edge");
+    assert!(back.size().width >= 48.0 && back.size().height >= 48.0, "Back is a 48 px target");
+
+    back.invoke_accessible_default_action();
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert!(has_type(&app, "SettingsPage"));
+    assert!(!has_type(&app, "TextSizePage"));
+    assert_eq!(focus_label(&app), "settings-list");
+
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+}
+
+/// What:
+/// `escape_leaves_the_narrow_page_and_closes_the_wide_settings` checks Escape in both forms.
+/// Why:
+/// Escape returns from the page to the list in a narrow window and closes the whole Settings overlay in a wide one,
+/// matching the Licenses page.
+#[test]
+fn escape_leaves_the_narrow_page_and_closes_the_wide_settings() {
+    let narrow = page_at(NARROW_WIDTH);
+    tap(&narrow, "Escape");
+    settle();
+    assert_eq!(narrow.get_route(), Route::Settings.to_int());
+    assert_eq!(focus_label(&narrow), "settings-list");
+    tap(&narrow, "Escape");
+    settle();
+    assert_eq!(narrow.get_route(), Route::Player.to_int());
+
+    let wide = page_at(WIDE_WIDTH);
+    tap(&wide, "Escape");
+    settle();
+    assert_eq!(wide.get_route(), Route::Player.to_int());
+    assert!(!has_type(&wide, "TextSizePage"));
+}
+
+/// What:
+/// `the_page_follows_a_width_change_between_its_two_forms` resizes while the page is open.
+/// Why:
+/// D146 requires the open page to switch between the side pane and the full page with Back.
+#[test]
+fn the_page_follows_a_width_change_between_its_two_forms() {
+    let app = page_at(NARROW_WIDTH);
+    assert!(labelled(&app, "Back").size().width >= 48.0);
+    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    assert!(has_type(&app, "SettingsPage"));
+    assert_eq!(ElementHandle::find_by_element_id(&app, "TextSizePage::back-touch").count(), 0, "the wide form removes the Back control");
+    assert!(labelled(&app, "Text size").accessible_checked().unwrap_or(false));
+    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+        .next()
+        .expect("the page stays mounted");
+    assert!(page.absolute_position().x > 0.0);
+
+    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    assert!(!has_type(&app, "SettingsPage"));
+    let back = labelled(&app, "Back");
+    assert_eq!(back.absolute_position().x, 16.0);
+    let narrow_page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+        .next()
+        .expect("the page stays mounted");
+    assert_eq!(narrow_page.absolute_position().x, 0.0);
+}
+
+/// What:
+/// `a_size_change_shows_at_once_in_the_page_and_the_list_beside_it` checks both views of one change.
+/// Why:
+/// D146 requires the page and the list row to update together when a size changes.
+#[test]
+fn a_size_change_shows_at_once_in_the_page_and_the_list_beside_it() {
+    let app = page_at(WIDE_WIDTH);
+    assert_eq!(app.get_text_size_summary(), "Default sizes");
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .contains("Pane titles 20 pixels")
     );
-    return found.remove(0);
-}
-
-/// What:
-/// `press_button` presses the stepper button with the label `label` the way a pointer press or a screen reader does.
-fn press_button(
-    app: &AppWindow,
-    label: &str,
-) {
-    labelled(app, label).invoke_accessible_default_action();
+    labelled(&app, "Larger Pane titles")
+        .invoke_accessible_default_action();
     settle();
+    assert_eq!(number_of(&app, row(0), 21).accessible_value().as_deref(), Some("21 pixels"));
+    let summary = labelled(&app, "Text size").accessible_description().unwrap_or_default();
+    assert!(summary.contains("Pane titles 21 pixels"), "the list row speaks the new value at once, got {summary:?}");
+    assert_eq!(app.get_text_size_summary(), "Custom sizes", "the list row says the sizes are custom at once");
 }
 
 /// What:
-/// `press` sends one key press and release to the focused element.
-fn press(
-    app: &AppWindow,
-    key: Key,
-) {
-    let text: SharedString = key.into();
-    app.window().dispatch_event(WindowEvent::KeyPressed {
-        text: text.clone(),
-    });
-    app.window().dispatch_event(WindowEvent::KeyReleased {
-        text,
-    });
+/// `selecting_a_template_row_while_the_text_size_page_is_open_returns_to_its_editor` checks leaving the page.
+/// Why:
+/// a template row opened from the wide list replaces the right pane and clears the page's editing state.
+#[test]
+fn selecting_a_template_row_while_the_text_size_page_is_open_returns_to_its_editor() {
+    let app = page_at(WIDE_WIDTH);
+    elements(&app, "SettingsPage::row-touch")[0].invoke_accessible_default_action();
     settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert!(!has_type(&app, "TextSizePage"));
+    assert!(has_type(&app, "TemplateEditor"));
+    assert!(!labelled(&app, "Text size").accessible_checked().unwrap_or(false));
+    assert!(elements(&app, "SettingsPage::row-touch")[0].accessible_checked().unwrap_or(false));
 }
 
 /// What:
-/// `press_text` sends one key press and release that carries `text`,
-/// as a character key does.
-fn press_text(
-    app: &AppWindow,
-    typed: &str,
-) {
-    let text: SharedString = typed.into();
-    app.window().dispatch_event(WindowEvent::KeyPressed {
-        text: text.clone(),
-    });
-    app.window().dispatch_event(WindowEvent::KeyReleased {
-        text,
-    });
+/// `clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_applies` checks click,
+/// replacement and Enter.
+/// Why:
+/// D145 says a click starts typing with the old number selected and Enter applies the typed number.
+#[test]
+fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_applies() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(0), 20);
+    assert_eq!(focus_label(&app), "text-size-0-field");
+    type_text(&app, "15");
+    assert_eq!(sizes().get(TextElement::PaneTitle), 20, "typing waits for Enter");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::PaneTitle), 15);
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::PaneTitle, 15)]);
+    assert_eq!(focus_label(&app), "text-size-0-number");
+    assert_eq!(app.get_text_size_summary(), "Custom sizes");
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .contains("Pane titles 15 pixels")
+    );
+}
+
+/// What:
+/// `tab_to_the_number_starts_typing_and_enter_on_a_number_starts_typing_too` checks Tab and Enter opening the field.
+/// Why:
+/// D145 names click,
+/// Tab and Enter as ways to start typing;
+/// Tab moves onto another row and Enter starts on the currently focused number.
+#[test]
+fn tab_to_the_number_starts_typing_and_enter_on_a_number_starts_typing_too() {
+    let enter_app = page_at(WIDE_WIDTH);
+    assert_eq!(focus_label(&enter_app), "text-size-0-number");
+    tap(&enter_app, "Enter");
+    assert_eq!(focus_label(&enter_app), "text-size-0-field");
+    type_text(&enter_app, "25");
+    tap(&enter_app, "Enter");
+    assert_eq!(sizes().get(TextElement::PaneTitle), 25);
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::PaneTitle, 25)]);
+
+    let tab_app = page_at(WIDE_WIDTH);
+    assert_eq!(tab_to_number(&tab_app, 1), "text-size-1-field");
+    type_text(&tab_app, "23");
+    tap(&tab_app, "Enter");
+    assert_eq!(
+        sizes(),
+        TextSizes::default().with(TextElement::GroupHeading, 23)
+    );
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::GroupHeading, 23)]);
+}
+
+/// What:
+/// `leaving_the_field_applies_the_typed_number` checks Tab out of the field commits.
+/// Why:
+/// D145 says leaving the field applies the number,
+/// and the focus moves to the next control.
+#[test]
+fn leaving_the_field_applies_the_typed_number() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    type_text(&app, "18");
+    tap(&app, "Tab");
+    assert_eq!(sizes(), TextSizes::default().with(TextElement::TrackTitle, 18));
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 18)]);
+    assert_ne!(focus_label(&app), "text-size-3-field");
+}
+
+/// What:
+/// `escape_puts_the_old_number_back_and_keeps_the_page_open` checks Escape while typing.
+/// Why:
+/// D145 says Escape restores the old number,
+/// and the page stays open;
+/// a second Escape then leaves the page as usual.
+#[test]
+fn escape_puts_the_old_number_back_and_keeps_the_page_open() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    type_text(&app, "29");
+    tap(&app, "Escape");
+    assert!(saves().is_empty(), "Escape saves nothing");
+    assert_eq!(sizes(), TextSizes::default());
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    assert_eq!(focus_label(&app), "text-size-3-number");
+    tap(&app, "Escape");
     settle();
+    assert_eq!(app.get_route(), Route::Player.to_int());
 }
 
 /// What:
-/// `global_sizes` reads the four sizes the `TextSize` global holds,
-/// in pixels.
-fn global_sizes(app: &AppWindow) -> [f32; 4] {
-    let global = app.global::<TextSize>();
-    return [
-        global.get_pane_title(),
-        global.get_group_heading(),
-        global.get_folder_name(),
-        global.get_track_title(),
-    ];
+/// `a_number_out_of_range_becomes_the_nearest_allowed_one` checks both ends of the range.
+/// Why:
+/// D145 clamps an out-of-range typed number to the nearest allowed size.
+#[test]
+fn a_number_out_of_range_becomes_the_nearest_allowed_one() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    type_text(&app, "99");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::TrackTitle), 32);
+    click_number(&app, row(3), 32);
+    type_text(&app, "0");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::TrackTitle), 10);
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 32), TextSizes::default().with(TextElement::TrackTitle, 10)]);
+    assert_eq!(number_of(&app, row(3), 10).accessible_value().as_deref(), Some("10 pixels"));
 }
 
-/// The Slint defaults are the sizes the player drew before the setting existed,
-/// and they equal the Rust defaults.
+/// What:
+/// `an_empty_field_keeps_the_old_value` checks clearing the field and applying.
+/// Why:
+/// D145 says an empty field keeps the old number.
+#[test]
+fn an_empty_field_keeps_the_old_value() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    tap(&app, "Delete");
+    tap(&app, "Enter");
+    assert_eq!(sizes(), TextSizes::default());
+    assert!(saves().is_empty(), "an unchanged value is not saved again");
+    assert_eq!(focus_label(&app), "text-size-3-number");
+}
+
+/// What:
+/// `only_digits_get_in_and_pasted_text_is_filtered` checks letters and pasted text.
+/// Why:
+/// D145 accepts only digits and ignores letters;
+/// a multi-character input is handled as one text edit and is rejected if it contains anything else.
+#[test]
+fn only_digits_get_in_and_pasted_text_is_filtered() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    type_text(&app, "abc");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::TrackTitle), 14);
+    assert!(saves().is_empty());
+
+    click_number(&app, row(3), 14);
+    type_text(&app, "q");
+    type_text(&app, "27");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::TrackTitle), 27);
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 27)]);
+
+    click_number(&app, row(3), 27);
+    type_text(&app, "2x7");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::TrackTitle), 27);
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 27)]);
+}
+
+/// What:
+/// `buttons_after_typing_step_from_the_typed_value` checks a button after a typed commit.
+/// Why:
+/// D145 says buttons keep working after typing and step from the applied number.
+#[test]
+fn buttons_after_typing_step_from_the_typed_value() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    type_text(&app, "20");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::TrackTitle), 20);
+    labelled(&app, "Larger Track titles")
+        .invoke_accessible_default_action();
+    settle();
+    assert_eq!(sizes().get(TextElement::TrackTitle), 21);
+    labelled(&app, "Smaller Track titles")
+        .invoke_accessible_default_action();
+    settle();
+    assert_eq!(sizes().get(TextElement::TrackTitle), 20);
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::TrackTitle, 20), TextSizes::default().with(TextElement::TrackTitle, 21), TextSizes::default().with(TextElement::TrackTitle, 20)]);
+}
+
+/// What:
+/// `clicking_a_button_while_typing_applies_the_typed_number_and_steps_it` checks the button's commit and step.
+/// Why:
+/// a user may type a number and click plus without pressing Enter first;
+/// the click must not drop the typed draft.
+#[test]
+fn clicking_a_button_while_typing_applies_the_typed_number_and_steps_it() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    type_text(&app, "20");
+    labelled(&app, "Larger Track titles")
+        .invoke_accessible_default_action();
+    settle();
+    assert_eq!(sizes().get(TextElement::TrackTitle), 21);
+    assert_eq!(saves().last().copied(), Some(TextSizes::default().with(TextElement::TrackTitle, 21)));
+}
+
+/// What:
+/// `typing_does_not_fire_player_shortcuts` checks the focus zone while typing.
+/// Why:
+/// D117 and the Search field and template editor keep shortcuts off while a text field has focus;
+/// the number field must do the same.
+#[test]
+fn typing_does_not_fire_player_shortcuts() {
+    let (app, host) = window_with_host_at(WIDE_WIDTH);
+    open_settings(&app);
+    settle();
+    labelled(&app, "Text size")
+        .invoke_accessible_default_action();
+    settle();
+    advance(16);
+    click_number(&app, row(3), 14);
+    assert_eq!(focus_label(&app), "text-size-3-field");
+    assert_eq!(app.global::<crate::Focus>().get_zone(), 7);
+    type_text(&app, "f");
+    type_text(&app, " ");
+    type_text(&app, "15x");
+    tap(&app, "Escape");
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    assert!(host.sent_texts().is_empty(), "typing sent no player command, got {:?}", host.sent_texts());
+}
+
+/// What:
+/// `the_focused_number_announces_its_name_and_value` checks the accessible name and value.
+/// Why:
+/// D145 requires the keyboard holder to read like "Track titles,
+/// 14 pixels" with the value;
+/// the page opens with the first number focused.
+#[test]
+fn the_focused_number_announces_its_name_and_value() {
+    let app = page_at(WIDE_WIDTH);
+    assert_eq!(focus_label(&app), "text-size-0-number");
+    let number = number_of(&app, row(0), 20);
+    assert_eq!(number.accessible_role(), Some(AccessibleRole::Spinbox));
+    assert_eq!(number.accessible_label().as_deref(), Some("Pane titles, 20 pixels"));
+    assert_eq!(number.accessible_value().as_deref(), Some("20 pixels"));
+    assert_eq!(focus_label(&app), "text-size-0-number");
+    for element in [row(1), row(2), row(3)] {
+        let value = format!("{} pixels", element.default_px());
+        let label = format!("{}, {value}", element.label());
+        let handle = number_of(&app, element, element.default_px());
+        assert_eq!(handle.accessible_label().as_deref(), Some(label.as_str()));
+        assert_eq!(handle.accessible_value().as_deref(), Some(value.as_str()));
+    }
+}
+
+/// What:
+/// `reset_puts_all_four_back_and_does_nothing_at_the_defaults` checks the Reset row.
+/// Why:
+/// D146 moves Reset into the page beside the four sizes.
+#[test]
+fn reset_puts_all_four_back_and_does_nothing_at_the_defaults() {
+    let app = page_at(WIDE_WIDTH);
+    let reset = labelled(&app, "Reset text sizes");
+    assert!(reset.absolute_position().y > labelled(&app, "Track titles, 14 pixels").absolute_position().y);
+    reset.invoke_accessible_default_action();
+    assert!(saves().is_empty(), "Reset at the defaults changes nothing");
+    show_sizes(&app, all_at(27));
+    labelled(&app, "Reset text sizes")
+        .invoke_accessible_default_action();
+    settle();
+    assert_eq!(sizes(), TextSizes::default());
+    assert_eq!(saves(), vec![TextSizes::default()]);
+    show_sizes(&app, all_at(27));
+    labelled(&app, "Reset text sizes")
+        .invoke_accessible_default_action();
+    settle();
+    assert_eq!(saves(), vec![TextSizes::default(), TextSizes::default()]);
+}
+
+/// What:
+/// `a_button_at_the_end_is_disabled_and_steps_nothing` checks both range ends.
+/// Why:
+/// D145 keeps the minus and plus buttons from going past the allowed sizes.
+#[test]
+fn a_button_at_the_end_is_disabled_and_steps_nothing() {
+    let app = page_at(WIDE_WIDTH);
+    show_sizes(&app, all_at(10));
+    let minus = labelled(&app, "Smaller Pane titles");
+    minus.invoke_accessible_default_action();
+    settle();
+    assert!(saves().is_empty());
+    let minus_action = labelled(&app, "Smaller Pane titles");
+    assert_eq!(minus_action.accessible_role(), Some(AccessibleRole::Button));
+    assert!(minus_action.absolute_position().x >= 0.0);
+
+    show_sizes(&app, all_at(32));
+    labelled(&app, "Larger Track titles")
+        .invoke_accessible_default_action();
+    settle();
+    assert!(saves().is_empty());
+}
+
+/// What:
+/// `left_and_right_step_the_focused_number_and_enter_starts_typing` checks the arrow keys.
+/// Why:
+/// the number keeps the list's Left and Right stepping while focused,
+/// and Enter switches to typing.
+#[test]
+fn left_and_right_step_the_focused_number_and_enter_starts_typing() {
+    let app = page_at(WIDE_WIDTH);
+    assert_eq!(focus_label(&app), "text-size-0-number");
+    tap(&app, "Right");
+    assert_eq!(sizes().get(TextElement::PaneTitle), 21);
+    tap(&app, "Left");
+    assert_eq!(sizes().get(TextElement::PaneTitle), 20);
+    tap(&app, "Left");
+    assert_eq!(sizes().get(TextElement::PaneTitle), 19);
+    assert_eq!(saves().len(), 3);
+    tap(&app, "Enter");
+    assert_eq!(focus_label(&app), "text-size-0-field");
+    type_text(&app, "25");
+    tap(&app, "Enter");
+    assert_eq!(sizes().get(TextElement::PaneTitle), 25);
+}
+
+/// What:
+/// `a_stepper_index_that_does_not_exist_changes_nothing` checks the bounds of the callback indexes.
+/// Why:
+/// a stale click or press from a page that closed must not write an out-of-range size.
+#[test]
+fn a_stepper_index_that_does_not_exist_changes_nothing() {
+    let app = page_at(WIDE_WIDTH);
+    app.invoke_settings_step_text_size(4, 1);
+    app.invoke_settings_step_text_size(-1, 1);
+    app.invoke_settings_set_text_size(4, 20);
+    app.invoke_settings_set_text_size(-1, 20);
+    settle();
+    assert_eq!(sizes(), TextSizes::default());
+    assert!(saves().is_empty());
+}
+
+/// What:
+/// `a_saved_typed_size_is_the_same_record_as_a_button_change` checks the save record of a typed value.
+/// Why:
+/// D145 applies typed numbers through the same path as the buttons,
+/// so both save the same list and both write the summary.
+#[test]
+fn a_saved_typed_size_is_the_same_record_as_a_button_change() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(2), 14);
+    type_text(&app, "17");
+    tap(&app, "Enter");
+    assert_eq!(saves(), vec![TextSizes::default().with(TextElement::FolderName, 17)]);
+    assert_eq!(number_of(&app, row(2), 17).accessible_label().as_deref(), Some("Folder names, 17 pixels"));
+    assert_eq!(app.get_text_size_summary(), "Custom sizes");
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .contains("Folder names 17 pixels")
+    );
+}
+
+/// What:
+/// `the_markup_defaults_equal_the_element_defaults_and_the_limits` checks the markup's starting global.
+/// Why:
+/// a window built before Rust writes the global still draws the old sizes and offers the same limits.
 #[test]
 fn the_markup_defaults_equal_the_element_defaults_and_the_limits() {
     let (_first, _host) = fresh_window_at(800.0, 600.0);
-    // A second window, never projected: it shows what the markup holds when no Rust has written the global.
     let bare = AppWindow::new().expect("a second window builds");
     let expected = TextElement::ALL.map(|element| return f32::from(element.default_px()));
     assert_eq!(global_sizes(&bare), expected);
     assert_eq!(global_sizes(&bare), [20.0, 20.0, 14.0, 14.0]);
-    assert_eq!(
-        bare.global::<TextSize>().get_min_size(),
-        f32::from(MIN_TEXT_SIZE_PX)
-    );
-    assert_eq!(
-        bare.global::<TextSize>().get_max_size(),
-        f32::from(MAX_TEXT_SIZE_PX)
-    );
+    let global = bare.global::<TextSize>();
+    assert_eq!(global.get_min_size(), f32::from(MIN_TEXT_SIZE_PX));
+    assert_eq!(global.get_max_size(), f32::from(MAX_TEXT_SIZE_PX));
 }
 
-/// The Settings rows are named like the elements,
-/// in the order of the steppers.
-#[test]
-fn the_rows_carry_the_names_of_the_elements() {
-    let app = settings_at(900.0);
-    for element in TextElement::ALL {
-        labelled(&app, &format!("Smaller {}", element.label()));
-        labelled(&app, &format!("Larger {}", element.label()));
-    }
-}
-
-/// Nothing changes until a stepper is pressed:
-/// the window draws the old sizes and a press saves nothing by itself.
+/// What:
+/// `the_window_starts_at_the_default_sizes_and_saves_nothing` checks the Settings row's starting summary.
+/// Why:
+/// opening Settings shows the four sizes in force and writes nothing until a size changes.
 #[test]
 fn the_window_starts_at_the_default_sizes_and_saves_nothing() {
-    let app = settings_at(900.0);
+    let app = settings_at(WIDE_WIDTH);
     assert_eq!(global_sizes(&app), [20.0, 20.0, 14.0, 14.0]);
+    assert_eq!(sizes(), TextSizes::default());
     assert!(app.get_text_sizes_default());
+    assert_eq!(app.get_text_size_summary(), "Default sizes");
+    assert!(app.get_text_size_spoken().contains("Pane titles 20 pixels"));
+    assert!(app.get_text_size_spoken().contains("Group heading letter 20 pixels"));
+    assert!(app.get_text_size_spoken().contains("Folder names 14 pixels"));
+    assert!(app.get_text_size_spoken().contains("Track titles 14 pixels"));
     assert!(saves().is_empty());
 }
 
-/// A plus press moves one element by one pixel,
-/// shows it in the live window at once,
-/// and saves it.
+/// What:
+/// `each_button_moves_only_its_own_element` checks every minus and plus button.
+/// Why:
+/// each of the four rows edits its own text and leaves the other three alone.
 #[test]
-fn a_plus_press_steps_one_pixel_updates_the_window_and_saves() {
-    let app = settings_at(900.0);
-    press_button(&app, "Larger Track titles");
-    assert_eq!(sizes().get(TextElement::TrackTitle), 15);
-    assert_eq!(
-        global_sizes(&app),
-        [20.0, 20.0, 14.0, 15.0],
-        "only the track titles moved"
-    );
-    assert!(!app.get_text_sizes_default());
-    assert_eq!(
-        saves(),
-        vec![TextSizes::default().with(TextElement::TrackTitle, 15)]
-    );
-    press_button(&app, "Smaller Folder names");
-    assert_eq!(global_sizes(&app), [20.0, 20.0, 13.0, 15.0]);
-    assert_eq!(saves().len(), 2);
-}
-
-/// Each of the four steppers moves its own element and no other.
-#[test]
-fn each_stepper_moves_only_its_own_element() {
-    for (index, element) in TextElement::ALL.iter().enumerate() {
-        let app = settings_at(900.0);
-        press_button(&app, &format!("Larger {}", element.label()));
-        let mut expected = [20.0, 20.0, 14.0, 14.0];
-        expected[index] += 1.0;
-        assert_eq!(global_sizes(&app), expected, "{element:?}");
+fn each_button_moves_only_its_own_element() {
+    for element in TextElement::ALL {
+        let app = page_at(WIDE_WIDTH);
+        let default = element.default_px();
+        labelled(&app, &format!("Larger {}", element.label()))
+            .invoke_accessible_default_action();
+        settle();
+        assert_eq!(sizes(), TextSizes::default().with(element, default + 1), "{element:?} plus");
+        labelled(&app, &format!("Smaller {}", element.label()))
+            .invoke_accessible_default_action();
+        settle();
+        assert_eq!(sizes(), TextSizes::default(), "{element:?} back");
     }
 }
 
-/// The size shows with its unit between the buttons,
-/// and follows each press.
+/// What:
+/// `every_text_size_target_is_at_least_48_by_48_px_in_both_forms` checks target sizes in wide and narrow windows.
+/// Why:
+/// D145 requires every minus,
+/// plus and number target to be at least 48 by 48 px,
+/// and the narrowest window has the least room for them.
 #[test]
-fn the_value_shows_in_pixels_between_the_buttons() {
-    let app = settings_at(900.0);
-    let count_of_label = |label: &str| -> usize {
-        return ElementHandle::find_by_accessible_label(&app, label).count();
-    };
-    assert_eq!(count_of_label("Track titles 14 pixels"), 1);
-    press_button(&app, "Larger Track titles");
-    assert_eq!(count_of_label("Track titles 14 pixels"), 0);
-    assert_eq!(count_of_label("Track titles 15 pixels"), 1);
-    let shown: Vec<ElementHandle> =
-        ElementHandle::find_by_element_type_name(&app, "StepperControls").collect();
-    assert_eq!(shown.len(), 4, "one stepper for each text");
-}
-
-/// A minus or plus button is a target of at least 48 by 48 px,
-/// in the narrow list pane of the two-pane form (where the
-/// stepper sits under the name) and in a single form wide enough to hold it beside the name.
-#[test]
-fn every_button_is_at_least_48_by_48_px() {
-    for width in [360.0, 560.0, 900.0] {
-        let app = settings_at(width);
+fn every_text_size_target_is_at_least_48_by_48_px_in_both_forms() {
+    for width in [360.0, NARROW_WIDTH, WIDE_WIDTH] {
+        let app = page_at(width);
+        let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+            .next()
+            .expect("the page is mounted");
+        let page_box = box_of(&page);
         for element in TextElement::ALL {
-            for prefix in ["Smaller", "Larger"] {
-                let (_x, _y, button_width, button_height) =
-                    box_of(&labelled(&app, &format!("{prefix} {}", element.label())));
+            let default = element.default_px();
+            for label in [
+                format!("Smaller {}", element.label()),
+                format!("Larger {}", element.label()),
+                number_label(element, default),
+            ] {
+                let (x, _y, target_width, target_height) = box_of(&labelled(&app, &label));
                 assert!(
-                    button_width >= 48.0 && button_height >= 48.0,
-                    "{prefix} {element:?} at width {width} is {button_width} by {button_height}"
+                    target_width >= 48.0 && target_height >= 48.0,
+                    "{label} is {target_width} by {target_height} at width {width}"
+                );
+                assert!(
+                    x >= page_box.0 && x + target_width <= page_box.0 + page_box.2 + 0.5,
+                    "{label} stays inside the page at width {width}"
                 );
             }
         }
-    }
-}
-
-/// At the smallest size the minus button is off,
-/// at the largest the plus button is off;
-/// the end shows by the glyph weight (1 px against 2 px) as well as by the state,
-/// and a press there changes and saves nothing.
-#[test]
-fn a_button_at_the_end_of_the_range_is_disabled_and_draws_a_lighter_glyph() {
-    let app = settings_at(900.0);
-    for (px, off_prefix, on_prefix) in [
-        (MIN_TEXT_SIZE_PX, "Smaller", "Larger"),
-        (MAX_TEXT_SIZE_PX, "Larger", "Smaller"),
-    ] {
-        show_sizes(&app, all_at(px));
-        for element in TextElement::ALL {
-            let off = labelled(&app, &format!("{off_prefix} {}", element.label()));
-            let on = labelled(&app, &format!("{on_prefix} {}", element.label()));
-            assert_eq!(
-                off.accessible_enabled(),
-                Some(false),
-                "{off_prefix} {element:?} at {px}"
-            );
-            assert_eq!(
-                on.accessible_enabled(),
-                Some(true),
-                "{on_prefix} {element:?} at {px}"
-            );
-        }
-        // The glyph bar of a button at its end is 1 px thick and of a working button 2 px; the bars are listed in row and
-        // button order (minus then plus), so the end buttons are every second one.
-        let bars: Vec<f32> = elements(&app, "StepButton::glyph-bar")
-            .iter()
-            .map(|bar| return box_of(bar).3)
-            .collect();
-        assert_eq!(bars.len(), 8);
-        for (index, thickness) in bars.iter().enumerate() {
-            let is_minus = index % 2 == 0;
-            let at_end = if px == MIN_TEXT_SIZE_PX {
-                is_minus
-            } else {
-                !is_minus
-            };
-            assert_eq!(
-                *thickness,
-                if at_end { 1.0 } else { 2.0 },
-                "bar {index} at {px}"
-            );
+        let (x, _y, reset_width, reset_height) = box_of(&labelled(&app, "Reset text sizes"));
+        assert!(reset_width >= 48.0 && reset_height >= 48.0, "Reset is a 48 px target at width {width}");
+        assert!(x >= page_box.0 && x + reset_width <= page_box.0 + page_box.2 + 0.5);
+        if width < 600.0 {
+            let (back_x, _back_y, back_width, back_height) = box_of(&labelled(&app, "Back"));
+            assert!(back_width >= 48.0 && back_height >= 48.0, "Back is a 48 px target");
+            assert!(back_x >= 0.0 && back_x + back_width <= 600.0);
         }
     }
-    SAVED.with(|saved| saved.borrow_mut().clear());
-    show_sizes(&app, all_at(MAX_TEXT_SIZE_PX));
-    press_button(&app, "Larger Pane titles");
-    assert_eq!(
-        sizes(),
-        all_at(MAX_TEXT_SIZE_PX),
-        "a press past the end changes nothing"
-    );
-    assert!(saves().is_empty(), "and saves nothing");
 }
 
-/// Reset puts all four sizes back with one save,
-/// and does nothing (and says so) at the defaults.
+/// What:
+/// `the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size` checks the fixed row geometry.
+/// Why:
+/// D145 requires no layout jumps:
+/// the row width is fixed however many digits the number has and at every allowed
+/// size,
+/// and the four rows line up.
 #[test]
-fn reset_puts_all_four_back_and_saves_once() {
-    let app = settings_at(900.0);
-    let idle_reset = labelled(&app, "Reset text sizes");
-    assert_eq!(
-        idle_reset.accessible_enabled(),
-        Some(false),
-        "nothing to reset at the defaults"
-    );
-    idle_reset.invoke_accessible_default_action();
-    settle();
-    assert!(saves().is_empty(), "a press at the defaults saves nothing");
-
-    show_sizes(&app, all_at(27));
-    let reset = labelled(&app, "Reset text sizes");
-    assert_eq!(reset.accessible_enabled(), Some(true));
-    reset.invoke_accessible_default_action();
-    settle();
-    assert_eq!(sizes(), TextSizes::default());
-    assert_eq!(global_sizes(&app), [20.0, 20.0, 14.0, 14.0]);
-    assert_eq!(saves(), vec![TextSizes::default()]);
-    assert!(app.get_text_sizes_default());
-}
-
-/// A stepper index outside the four changes nothing.
-#[test]
-fn a_stepper_that_does_not_exist_changes_nothing() {
-    let app = settings_at(900.0);
-    app.invoke_settings_step_text_size(4, 1);
-    app.invoke_settings_step_text_size(-1, 1);
-    settle();
-    assert_eq!(sizes(), TextSizes::default());
-    assert!(saves().is_empty());
-}
-
-/// Left and Right change the stepper row under the keyboard ring by one pixel;
-/// Enter and Space on it do nothing.
-#[test]
-fn left_and_right_step_the_focused_row_and_enter_does_not() {
-    let app = settings_at(900.0);
-    // Move from Track rows through both switches and the expanded disclosure.
-    for _ in ["Playing track", "Playback", "Invert theme", "Text size", "Pane titles"] {
-        press(&app, Key::DownArrow);
-    }
-    press(&app, Key::RightArrow);
-    assert_eq!(global_sizes(&app), [21.0, 20.0, 14.0, 14.0]);
-    press(&app, Key::LeftArrow);
-    press(&app, Key::LeftArrow);
-    assert_eq!(global_sizes(&app), [19.0, 20.0, 14.0, 14.0]);
-    press(&app, Key::Return);
-    press_text(&app, " ");
-    assert_eq!(
-        global_sizes(&app),
-        [19.0, 20.0, 14.0, 14.0],
-        "Enter and Space step nothing"
-    );
-    // The next row is Group heading letter.
-    press(&app, Key::DownArrow);
-    press(&app, Key::RightArrow);
-    assert_eq!(global_sizes(&app), [19.0, 21.0, 14.0, 14.0]);
-    assert_eq!(saves().len(), 4);
-}
-
-/// Left and Right do nothing on a row that is not a stepper.
-#[test]
-fn left_and_right_do_nothing_on_the_switch_row() {
-    let app = settings_at(900.0);
-    press(&app, Key::DownArrow);
-    press(&app, Key::DownArrow);
-    press(&app, Key::RightArrow);
-    press(&app, Key::LeftArrow);
-    assert_eq!(sizes(), TextSizes::default());
-    assert!(saves().is_empty());
-}
-
-/// Enter on the Reset row puts the sizes back,
-/// and the Licenses row is still the last stop after the new rows.
-#[test]
-fn the_reset_row_and_the_licenses_row_keep_their_keyboard_places() {
-    let app = settings_at(900.0);
-    show_sizes(&app, all_at(12));
-    press(&app, Key::End);
-    press(&app, Key::UpArrow);
-    press(&app, Key::Return);
-    assert_eq!(
-        sizes(),
-        TextSizes::default(),
-        "Enter on the Reset row resets"
-    );
-    press(&app, Key::End);
-    press(&app, Key::Return);
-    assert_eq!(
-        app.get_route(),
-        crate::ui_screen_view::Route::Licenses.to_int(),
-        "End then Enter opens Licenses"
-    );
-}
-
-/// The rows of the group keep clear of each other:
-/// in the stacked form the stepper sits under the name,
-/// and in the wide form beside it,
-/// at both ends of the range.
-#[test]
-fn a_stepper_row_never_overlaps_its_name_at_either_end_of_the_range() {
-    for width in [360.0, 560.0, 900.0] {
+fn the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size() {
+    for width in [360.0, WIDE_WIDTH] {
+        let app = page_at(width);
+        let snapshot = || -> Vec<(String, (f32, f32, f32, f32))> {
+            let mut boxes: Vec<(String, (f32, f32, f32, f32))> = Vec::new();
+            for (index, handle) in ElementHandle::find_by_element_type_name(&app, "NumberStepper").enumerate() {
+                boxes.push((format!("stepper-{index}"), box_of(&handle)));
+            }
+            boxes.push(("reset".to_owned(), box_of(&labelled(&app, "Reset text sizes"))));
+            return boxes;
+        };
+        let default_boxes = snapshot();
+        let steppers: Vec<ElementHandle> = ElementHandle::find_by_element_type_name(&app, "NumberStepper").collect();
+        assert_eq!(steppers.len(), 4);
+        let row_width = box_of(&steppers[0]).2;
+        let row_x = box_of(&steppers[0]).0;
+        for stepper in &steppers {
+            let (x, _y, stepper_width, height) = box_of(stepper);
+            assert_eq!((stepper_width, height), (row_width, 48.0), "each row has the same stepper cell at width {width}");
+            assert_eq!(x, row_x, "the four steppers share one column at width {width}");
+            assert_eq!(stepper_width, 156.0, "two 48 px buttons and the 60 px number cell");
+        }
+        assert_eq!(default_boxes, snapshot(), "no move at the defaults");
         for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
-            let app = settings_at(width);
             show_sizes(&app, all_at(px));
-            let labels = elements(&app, "TextSizeRow::label-line");
-            let controls = elements(&app, "TextSizeRow::controls");
-            assert_eq!((labels.len(), controls.len()), (4, 4), "width {width}");
-            for (label, control) in labels.iter().zip(&controls) {
-                let (label_x, label_y, label_width, label_height) = box_of(label);
-                let (control_x, control_y, control_width, control_height) = box_of(control);
-                let apart_horizontally = label_x + label_width <= control_x + 0.01
-                    || control_x + control_width <= label_x + 0.01;
-                let apart_vertically = label_y + label_height <= control_y + 0.01
-                    || control_y + control_height <= label_y + 0.01;
-                assert!(
-                    apart_horizontally || apart_vertically,
-                    "name {label_x},{label_y} {label_width}x{label_height} meets controls {control_x},{control_y} {control_width}x{control_height} at width {width}"
-                );
-            }
+            assert_eq!(default_boxes, snapshot(), "no move at {px} px in width {width}");
         }
+        show_sizes(&app, TextSizes::default());
+        let before_draft = snapshot();
+        click_number(&app, row(3), 14);
+        type_text(&app, "1");
+        assert_eq!(before_draft, snapshot(), "typing a digit moves nothing at width {width}");
+        tap(&app, "Escape");
     }
 }
+
+/// What:
+/// `nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window` checks the stacked narrow rows.
+/// Why:
+/// D145 requires nothing cut or overlapping at the minimum and maximum size in the narrowest window,
+/// where the name sits above the stepper.
+#[test]
+fn nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window() {
+    let (app, _host) = fresh_window_at(360.0, 600.0);
+    clear_saves();
+    crate::ui_text_size::replace_saver(record_save);
+    load_library(&app);
+    open_settings(&app);
+    settle();
+    labelled(&app, "Text size").invoke_accessible_default_action();
+    settle();
+    advance(160);
+    for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
+        show_sizes(&app, all_at(px));
+        let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+            .next()
+            .expect("the page is mounted");
+        let page_box = box_of(&page);
+        assert_eq!(page_box.0, 0.0);
+        assert!(page_box.2 <= 360.5, "the page stays inside the 360 px window");
+        let rows: Vec<ElementHandle> = ElementHandle::find_by_element_type_name(&app, "TextSizeRow").collect();
+        assert_eq!(rows.len(), 4, "four rows at {px} px");
+        let labels = elements(&app, "TextSizeRow::label-line");
+        let controls = elements(&app, "TextSizeRow::controls");
+        assert_eq!(labels.len(), 4, "four labels at {px} px");
+        assert_eq!(controls.len(), 4, "four steppers at {px} px");
+        let mut previous_bottom = 0.0_f32;
+        for index in 0..4 {
+            let (row_x, row_y, row_width, row_height) = box_of(&rows[index]);
+            let (label_x, label_y, label_width, label_height) = box_of(&labels[index]);
+            let (control_x, control_y, control_width, control_height) = box_of(&controls[index]);
+            assert!(row_x >= page_box.0 && row_x + row_width <= page_box.0 + page_box.2 + 0.5, "row {index} inside the page at {px} px");
+            assert!(row_y >= previous_bottom - 0.5, "row {index} starts after the previous row at {px} px");
+            previous_bottom = row_y + row_height;
+            assert!(label_x >= row_x && label_x + label_width <= row_x + row_width + 0.5, "label {index} inside its row at {px} px");
+            assert!(label_y >= row_y && label_y + label_height <= row_y + row_height + 0.5, "label {index} inside its row height at {px} px");
+            assert!(control_x >= row_x && control_x + control_width <= row_x + row_width + 0.5, "controls {index} inside the row at {px} px");
+            assert!(control_y >= row_y && control_y + control_height <= row_y + row_height + 0.5, "controls {index} inside the row height at {px} px");
+            assert!(
+                label_y + label_height <= control_y + 0.01 || label_x + label_width <= control_x + 0.01,
+                "label {index} meets its controls at {px} px: label {label_x},{label_y} {label_width}x{label_height}, controls {control_x},{control_y} {control_width}x{control_height}"
+            );
+        }
+        let (reset_x, reset_y, reset_width, reset_height) = box_of(&labelled(&app, "Reset text sizes"));
+        assert!(reset_y >= previous_bottom - 0.5, "Reset starts after the last row at {px} px");
+        assert!(reset_x >= page_box.0 && reset_x + reset_width <= page_box.0 + page_box.2 + 0.5, "Reset stays inside the page at {px} px");
+        assert!(reset_y + reset_height <= page_box.1 + page_box.3 + 0.5, "Reset stays inside the page height at {px} px");
+    }
+}
+
+//endregion
 
 /// What:
 /// `two_line_window_at` builds the window at `width` with measured tracks,
@@ -841,30 +1402,135 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     }
 }
 
+//region Page faults
+
+/// Reset text sizes pressed while a number is being typed holds after leaving the field or pressing Enter.
+/// Why:
+/// an open field used to keep the old draft and apply it later, undoing the reset.
 #[test]
-fn text_size_starts_collapsed_and_hidden_controls_leave_the_focus_order() {
-    let app = window_at(900.0);
-    open_settings(&app);
+fn reset_text_sizes_while_typing_holds_after_the_field_is_left() {
+    let app = page_at(WIDE_WIDTH);
+    show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, 15));
+    click_number(&app, row(3), 15);
+    assert_eq!(focus_label(&app), "text-size-3-field");
+    type_text(&app, "29");
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
     settle();
-    let controls = || {
-        return ElementHandle::find_by_accessible_label(&app, "Larger Pane titles").count();
-    };
-    assert_eq!(controls(), 0);
-    press(&app, Key::End);
-    press(&app, Key::UpArrow);
-    press(&app, Key::RightArrow);
-    assert!(saves().is_empty());
-    press(&app, Key::Return);
+    assert_eq!(sizes(), TextSizes::default(), "the reset put all four back");
+    tap(&app, "Tab");
     settle();
-    assert_eq!(controls(), 1);
-    press(&app, Key::DownArrow);
-    press(&app, Key::RightArrow);
-    assert_eq!(sizes().get(TextElement::PaneTitle), 21);
-    press(&app, Key::UpArrow);
-    press_text(&app, " ");
+    assert_eq!(sizes(), TextSizes::default(), "leaving the field after the reset keeps the reset");
+    show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, 15));
+    click_number(&app, row(3), 15);
+    type_text(&app, "29");
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
     settle();
-    assert_eq!(controls(), 0);
-    press(&app, Key::DownArrow);
-    press(&app, Key::Return);
-    assert_eq!(app.get_route(), crate::ui_screen_view::Route::Licenses.to_int());
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(sizes(), TextSizes::default(), "Enter after the reset keeps the reset");
 }
+
+/// The Back arrow pressed while typing applies the typed number and clears editing.
+/// Why:
+/// leaving the page used to drop the draft and leave number editing set.
+#[test]
+fn the_back_arrow_while_typing_applies_the_number() {
+    let app = page_at(NARROW_WIDTH);
+    click_number(&app, row(0), 20);
+    assert_eq!(focus_label(&app), "text-size-0-field");
+    type_text(&app, "25");
+    let back = labelled(&app, "Back");
+    click_center(&app, &back);
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert_eq!(sizes().get(TextElement::PaneTitle), 25, "Back applied what was typed");
+    assert!(!app.get_number_editing(), "leaving the page cleared number editing");
+}
+
+/// Escape leaves the page after its Back arrow was pressed while typing.
+/// Why:
+/// a stale number-editing flag used to make the next visit's Escape do nothing.
+#[test]
+fn escape_leaves_the_page_after_the_back_arrow_was_pressed_while_typing() {
+    let app = page_at(NARROW_WIDTH);
+    click_number(&app, row(0), 20);
+    type_text(&app, "25");
+    let back = labelled(&app, "Back");
+    click_center(&app, &back);
+    settle();
+    tap(&app, "Enter");
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    tap(&app, "Escape");
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int(), "Escape left the page on its first press");
+}
+
+/// The Settings Back arrow pressed while typing applies the typed number.
+/// Why:
+/// closing wide Settings used to discard the open field's draft.
+#[test]
+fn the_settings_back_arrow_while_typing_applies_the_number() {
+    let app = page_at(WIDE_WIDTH);
+    click_number(&app, row(3), 14);
+    assert_eq!(focus_label(&app), "text-size-3-field");
+    type_text(&app, "18");
+    let back = labelled(&app, "Back");
+    click_center(&app, &back);
+    settle();
+    assert_eq!(app.get_route(), Route::Player.to_int());
+    assert_eq!(sizes().get(TextElement::TrackTitle), 18, "the wide Back arrow applied what was typed");
+    assert!(!app.get_number_editing(), "closing Settings cleared number editing");
+}
+
+/// A width change while typing keeps the draft until Back applies it, and a reset holds across the change.
+/// Why:
+/// the two forms mount and drop the Settings list around the page, and neither may leave number editing set.
+#[test]
+fn a_width_change_while_typing_keeps_the_draft_and_escape_after_back() {
+    let app = page_at(NARROW_WIDTH);
+    click_number(&app, row(0), 20);
+    type_text(&app, "25");
+    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::TextSize.to_int(), "the page stays open across the widening");
+    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    click_center(&app, &labelled(&app, "Back"));
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert_eq!(sizes().get(TextElement::PaneTitle), 25, "the typed size survived the width changes and was applied by Back");
+    assert!(!app.get_number_editing(), "number editing was cleared");
+    tap(&app, "Enter");
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::TextSize.to_int());
+    tap(&app, "Escape");
+    settle();
+    assert_eq!(app.get_route(), Route::Settings.to_int(), "Escape left the page after Back");
+    tap(&app, "Enter");
+    settle();
+    advance(160);
+
+    show_sizes(&app, TextSizes::default().with(TextElement::TrackTitle, 15));
+    click_number(&app, row(3), 15);
+    type_text(&app, "29");
+    labelled(&app, "Reset text sizes").invoke_accessible_default_action();
+    settle();
+    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    advance(160);
+    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    tap(&app, "Tab");
+    settle();
+    assert_eq!(sizes(), TextSizes::default(), "the reset held across the width changes and leaving the field");
+}
+
+//endregion

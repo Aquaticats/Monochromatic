@@ -42,7 +42,22 @@ import {
 } from './parse-send-back-options.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
-import { sendBackLaunchCommandOf, } from './send-back-launch-command.ts';
+import {
+  RUN_UNIT_CPU_PERCENT,
+  RUN_UNIT_MEMORY,
+  RUN_UNIT_TASK_COUNT,
+  RUN_WALL_SECONDS,
+  SEND_BACK_MODEL,
+  SEND_BACK_PROVIDER,
+} from './run-settings-of-one-run.ts';
+import {
+  LAUNCH_UNIT_CPU_PERCENT,
+  LAUNCH_UNIT_IO_WEIGHT,
+  LAUNCH_UNIT_MEMORY,
+  LAUNCH_UNIT_TASK_COUNT,
+  sendBackLaunchCommandOf,
+  sendBackLaunchUnitNameOf,
+} from './send-back-launch-command.ts';
 import { branchOfAnAgent, } from './branch-of-an-ended-agent.ts';
 import { gitRunnerOf, } from './git-command.ts';
 import { ensureWorktreeOfAnEndedAgent, } from './worktree-of-an-ended-agent.ts';
@@ -343,14 +358,32 @@ const launcherEntry = await siblingCommandEntry({
  The command that asks the manager for the launch unit.
  */
 const launch = sendBackLaunchCommandOf({
-  checkoutFolder,
-  runsFolder: options.runsFolder,
-  name: options.name,
-  newRunNumber: options.newRunNumber,
-  branch,
-  promptFile,
-  sessionFile,
-  turnCap,
+  run: {
+    checkoutFolder,
+    runsFolder: options.runsFolder,
+    name: options.name,
+    newRunNumber: options.newRunNumber,
+    branch,
+    promptFile,
+    sessionFile,
+    turnCap,
+    cpuPercent: RUN_UNIT_CPU_PERCENT,
+    memory: RUN_UNIT_MEMORY,
+    taskCount: RUN_UNIT_TASK_COUNT,
+    wallSeconds: RUN_WALL_SECONDS,
+    provider: SEND_BACK_PROVIDER,
+    model: SEND_BACK_MODEL,
+  },
+  unit: {
+    name: sendBackLaunchUnitNameOf({
+      name: options.name,
+      newRunNumber: options.newRunNumber,
+    },),
+    cpuPercent: LAUNCH_UNIT_CPU_PERCENT,
+    memory: LAUNCH_UNIT_MEMORY,
+    taskCount: LAUNCH_UNIT_TASK_COUNT,
+    ioWeight: LAUNCH_UNIT_IO_WEIGHT,
+  },
   sessionPath,
   home: env.HOME ?? homedir(),
   node: execPath,

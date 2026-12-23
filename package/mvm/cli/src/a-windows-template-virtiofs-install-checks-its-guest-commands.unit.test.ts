@@ -26,6 +26,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home and stand-in virsh
 
 /**
@@ -37,6 +39,7 @@ const home = await mkdtemp(join(
   'mvm-virtiofs-install-home-',
 ),);
 process.env.HOME = home;
+process.env.XDG_CACHE_HOME = join(home, 'cache',);
 
 /**
  Stand-in `virsh` this package ships for its tests.
@@ -51,7 +54,12 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   FAKE_VIRSH_PATH,
 ],);
 
-const { installVirtioFs, } = await import('../dist/final/node/index.mjs');
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
+const { installVirtioFs, } = mvm;
 
 /**
  A logger that records nothing: the cases read what the installer throws, not its

@@ -573,8 +573,10 @@ export type Backend = {
 
   /**
    Refreshes provider-managed images or templates.
+
+   @param args - whether to renew only what changed
    */
-  readonly update: () => Promise<void>;
+  readonly update: (args?: UpdateArgs,) => Promise<void>;
 
   /**
    Opens an interactive session to a VM.
@@ -594,6 +596,26 @@ export type Backend = {
 };
 
 //endregion Backend operations
+
+//region Update options
+
+/**
+ Options one backend's update takes.
+
+ @example
+ ```ts
+ await backend.update({ onlyWhatChanged: true });
+ ```
+ */
+export type UpdateArgs = {
+  /**
+   Renew only what changed where the backend supports it; absent or false renews
+   every image the backend keeps.
+   */
+  readonly onlyWhatChanged?: boolean;
+};
+
+//endregion Update options
 
 //region Backend metadata
 

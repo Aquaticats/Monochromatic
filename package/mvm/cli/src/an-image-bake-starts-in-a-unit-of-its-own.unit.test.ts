@@ -16,7 +16,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -33,10 +32,13 @@ import {
 import {
   createSandbox,
   installFakeSystemdRun,
-  systemdRunCalls,
   type Sandbox,
 } from './fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from './fixture.fake-systemd-run.ts';
+import {
+  WAIT_CASE_TIMEOUT_MS,
+  waitForSystemdRunCalls,
+} from './fixture.wait-for-systemd-run-calls.ts';
 
 //region Fixtures
 
@@ -78,43 +80,6 @@ const LOCK_ROOT = '/stand-in/lock-root';
  Repository root the Beam template bake reads its recipe from.
  */
 const BEAM_RECIPE_ROOT = '/stand-in/beam-recipe-root';
-
-/**
- The one systemd-run invocation naming a unit.
-
- @param sandbox - sandbox whose stand-in recorded the start
-
- @param unitName - unit name to find
-
- @returns recorded arguments, oldest matching start first
-
- @throws Error when no start naming the unit arrives before the deadline
- */
-async function unitCallOf(sandbox: Sandbox, unitName: string,): Promise<readonly string[]> {
-  /**
-   When this wait gives up unless the start arrived first.
-   */
-  const deadline = Date.now() + 5_000;
-  for (;;) {
-    /**
-     Calls the stand-in recorded so far.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- short poll until the detached fake records its start
-    const calls = await systemdRunCalls(sandbox,);
-    /**
-     Call naming the unit, when one was recorded.
-     */
-    const found = calls.find(function namesUnit(call,) {
-      return call.args.includes(`--unit=${unitName}`,);
-    },);
-    if (found !== undefined)
-      return found.args;
-    if (Date.now() >= deadline)
-      throw new Error(`the stand-in systemd-run recorded no start naming ${unitName}`,);
-    // oxlint-disable-next-line no-await-in-loop -- short interval between reads of the call log
-    await wait(20,);
-  }
-}
 
 /**
  Sets the process variables the five starts hand on and the stand-in needs, and
@@ -217,7 +182,10 @@ await describe({
           rl: quiet,
           root: LOCK_ROOT,
         },),).toBe(true,);
-        expect(await unitCallOf(sandbox, 'mvm-libvirt-dev-tools-template-bake',),).toEqual([
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-libvirt-dev-tools-template-bake',
+        },),).toEqual([
           '--user',
           '--unit=mvm-libvirt-dev-tools-template-bake',
           '--collect',
@@ -249,7 +217,10 @@ await describe({
           rl: quiet,
           root: LOCK_ROOT,
         },),).toBe(true,);
-        expect(await unitCallOf(sandbox, 'mvm-podman-dev-tools-image-bake',),).toEqual([
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-podman-dev-tools-image-bake',
+        },),).toEqual([
           '--user',
           '--unit=mvm-podman-dev-tools-image-bake',
           '--collect',
@@ -297,7 +268,10 @@ await describe({
           rl: quiet,
           unitName: 'mvm-windows-dev-tools-bake-windows',
         },),).toEqual({ started: true, },);
-        expect(await unitCallOf(sandbox, 'mvm-windows-dev-tools-bake-windows',),).toEqual([
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-windows-dev-tools-bake-windows',
+        },),).toEqual([
           '--user',
           '--slice=agent.slice',
           '--unit=mvm-windows-dev-tools-bake-windows',
@@ -332,7 +306,10 @@ await describe({
           rl: quiet,
           root: BEAM_RECIPE_ROOT,
         },),).toBe(true,);
-        expect(await unitCallOf(sandbox, 'mvm-beam-stored-image-bake',),).toEqual([
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-beam-stored-image-bake',
+        },),).toEqual([
           '--user',
           '--unit=mvm-beam-stored-image-bake',
           '--collect',
@@ -373,7 +350,10 @@ await describe({
           rl: quiet,
           zone: 'us-central1-a',
         },),).toBe(true,);
-        expect(await unitCallOf(sandbox, 'mvm-gcloud-stored-image-bake',),).toEqual([
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-gcloud-stored-image-bake',
+        },),).toEqual([
           '--user',
           '--unit=mvm-gcloud-stored-image-bake',
           '--collect',
@@ -398,6 +378,7 @@ await describe({
 
         //endregion Google Cloud image
       },
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'answers every bake with the same refusal when the script path is missing or PATH holds no systemd-run',

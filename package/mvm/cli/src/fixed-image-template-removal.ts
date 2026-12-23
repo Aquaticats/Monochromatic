@@ -25,6 +25,7 @@ import {
 } from './machine-disks-and-their-backing-files.ts';
 import { devToolsReleasesSidecarPath, } from './dev-tools-template-releases.ts';
 import { installedFixedImageTemplates, } from './fixed-image-templates.ts';
+import { templateBakeRecordPathOf, } from './template-bake-record.ts';
 import type { FixedImageSpec, } from './registry.ts';
 
 /**
@@ -141,6 +142,10 @@ export async function removeOldFixedImageTemplates({
     );
     await rm(
       devToolsReleasesSidecarPath(template.path,),
+      { force: true, },
+    );
+    await rm(
+      templateBakeRecordPathOf(template.path,),
       { force: true, },
     );
     rl.info(`removed the old template ${template.path}: no machine's disk names it`,);

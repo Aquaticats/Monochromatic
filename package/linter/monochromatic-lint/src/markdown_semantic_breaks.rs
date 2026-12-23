@@ -1,12 +1,12 @@
 //! What:
-//!  Semantic line breaks at verified prose boundaries,
-//! removing unnecessary indentation in ordinary top-level paragraphs.
+//!  Semantic line breaks at verified prose boundaries.
 //! Why:
-//!  Text-node tails must be interpreted through their inline delimiters and surrounding block syntax.
+//!  Text-node tails must be interpreted through their inline delimiters and surrounding block syntax,
+//!  and only lines that are certainly prose may receive a break.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // Plan prose breaks, fragment joins and root paragraph indentation edits in source order.
+//! // Plan prose breaks in source order, leaving authored breaks and other syntax alone.
 //! ```
 
 /// Import the established diagnostic/fix model and native source.
@@ -24,26 +24,19 @@ use crate::edits::{
 use crate::markdown_block_start::starts_block_construct;
 /// Import the planner that picks where a paragraph may break without changing its meaning.
 use crate::markdown_break_points::break_offsets;
+/// Import the certain-prose guard that skips paragraphs holding other programs' syntax.
+use crate::markdown_certain_prose::{
+    CertainParagraph,
+    certain_paragraph,
+};
 /// Import the processing-failure finding a rule reports when the document's structure cannot be walked.
 use crate::markdown_finding::structure_failure;
-/// Import the fragment joins that put a word the old hard wrap cut back with its clause.
-use crate::markdown_fragment_joins::{
-    FragmentJoin,
-    fragment_joins,
-};
-/// Import the paragraph's folded inline nodes,
-///  which answer the break-point question once per paragraph.
-use crate::markdown_paragraph_prose::ParagraphProse;
 /// Import the prose-context helpers that locate each paragraph and the prefix its lines are written with.
 use crate::markdown_prose_context::{
     continuation_indent,
     delimiter_tail,
-    paragraph_for,
-};
-/// Import the root paragraph checks shared by existing and new lines.
-use crate::markdown_prose_indent::{
-    indentation_edits,
     ordinary_paragraph,
+    paragraph_for,
 };
 /// Import the parsed Markdown source that paragraphs are read from.
 use crate::markdown_source::MarkdownSource;
@@ -73,40 +66,8 @@ fn is_tag_like_paragraph(
     return text.starts_with('<') && text.ends_with('>');
 }
 
-/// What:
-/// Group a root paragraph's deletions under the location of its first extra indent.
-/// Why:
-/// A paragraph that copied one bad default needs one finding even when every line inherited the space.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function indentFinding(context: MarkdownSource, edits: Edit[], severity: Severity): Diagnostic | undefined;
-/// ```
-fn indent_finding(
-    context: &MarkdownSource,
-    edits: Vec<Edit>,
-    severity: Severity,
-) -> Option<Diagnostic> {
-    // No deletion means no finding. Borrow the first edit to report its original location.
-    let first: &Edit = edits.first()?;
-    let mut diagnostic: Diagnostic = Diagnostic::new(
-        ID,
-        severity,
-        String::from("Remove unnecessary indentation from this top-level paragraph with --fix."),
-        context.filename.clone(),
-        context.span(first.start, first.end - first.start),
-    );
-    // The grouped fix now owns the deletions and leaves each line ending intact.
-    diagnostic.fix = Some(Fix {
-        class: FixClass::Whitespace,
-        edits,
-    });
-    return Some(diagnostic);
-}
-
 /// Report missing line breaks at their insertion points,
-///  not at the paragraph's beginning,
-///  and join a fragment the old hard wrap cut back with the clause it belongs to.
+///  not at the paragraph's beginning.
 pub fn semantic_line_breaks(
     context: &MarkdownSource,
     severity: Severity,
@@ -122,16 +83,10 @@ pub fn semantic_line_breaks(
     //  each with the separator space the break replaces;
     //  paragraphs arrive in document order and their breaks in source order.
     let mut planned: Vec<(u32, Vec<(usize, usize)>)> = Vec::<(u32, Vec<(usize, usize)>)>::new();
+    // Preorder keeps the inline nodes of one paragraph together, so the guard is read once per paragraph.
+    let mut guarded_paragraph: Option<u32> = None;
+    let mut certainty: Option<CertainParagraph> = None;
     for id in context.visible_nodes() {
-        // Existing indentation also matters in paragraphs with no missing wrap.
-        if context.kind(*id) == MdastNodeType::Paragraph
-            && ordinary_paragraph(context, *id)
-            && !is_tag_like_paragraph(context, *id)
-        {
-            // The paragraph's text nodes append their breaks to this entry.
-            planned.push((*id, Vec::new()));
-            continue;
-        }
         if context.kind(*id) != MdastNodeType::Text {
             continue;
         }
@@ -146,9 +101,17 @@ pub fn semantic_line_breaks(
         let Some(paragraph): Option<u32> = paragraph_for(context, ancestors.as_slice()) else {
             continue;
         };
-        if is_tag_like_paragraph(context, paragraph) {
-            continue;
+        if guarded_paragraph != Some(paragraph) {
+            guarded_paragraph = Some(paragraph);
+            certainty = if is_tag_like_paragraph(context, paragraph) {
+                None
+            } else {
+                certain_paragraph(context, paragraph)
+            };
         }
+        let Some(paragraph_certainty) = &certainty else {
+            continue;
+        };
         let tail: u32 = delimiter_tail(context, *id, ancestors.as_slice());
         let (_, tail_end): (usize, usize) = context.offsets(tail);
         let (_, paragraph_end): (usize, usize) = context.offsets(paragraph);
@@ -177,6 +140,10 @@ pub fn semantic_line_breaks(
                 // Preserve the existing container and host behavior.
                 usize::from(context.source.as_bytes().get(at) == Some(&b' '))
             };
+            // A break must not move another program's opening marker to column zero.
+            if !paragraph_certainty.tail_starts_prose(context, at, separator, paragraph_end) {
+                continue;
+            }
             match planned.last_mut() {
                 Some((last_paragraph, breaks)) if *last_paragraph == paragraph => {
                     breaks.push((at, separator));
@@ -189,9 +156,6 @@ pub fn semantic_line_breaks(
         // Root text starts at the left margin. Preserve structural prefixes and embedded host indentation.
         let ordinary: bool = ordinary_paragraph(context, paragraph);
         if breaks.is_empty() {
-            // With no new break there can be no join competing for the same whitespace.
-            let edits: Vec<Edit> = indentation_edits(context, paragraph, &[]);
-            findings.extend(indent_finding(context, edits, severity));
             continue;
         }
         // Only containers and embedded comments need a continuation prefix.
@@ -200,52 +164,19 @@ pub fn semantic_line_breaks(
         } else {
             continuation_indent(context, paragraph)
         };
-        let (_, paragraph_end): (usize, usize) = context.offsets(paragraph);
-        // One fold of the paragraph answers the rule's own break-point question for every fragment it holds,
-        //  where asking the tree once for each walked the paragraph's whole subtree again per fragment.
-        let Ok(prose) = ParagraphProse::new(context, paragraph) else {
-            // A child-index cycle is a defect in this crate, and the fix abstains rather than guess a join.
-            continue;
-        };
-        // A fragment starts past the whole separator the break replaces.
-        let mut fragments: Vec<usize> = Vec::<usize>::new();
-        for (at, separator) in &breaks {
-            fragments.push(at + separator);
-        }
-        let joins: Vec<Option<FragmentJoin>> = fragment_joins(
-            context,
-            &prose,
-            paragraph,
-            paragraph_end,
-            fragments.as_slice(),
-        );
-        if ordinary {
-            // Do not ask the editor to remove an indent a fragment join already consumes.
-            let edits: Vec<Edit> = indentation_edits(context, paragraph, joins.as_slice());
-            findings.extend(indent_finding(context, edits, severity));
-        }
-        for (index, (at, separator)) in breaks.iter().enumerate() {
+        for (at, separator) in breaks {
             // Replace exactly the separator measured at this break point.
-            let mut edits: Vec<Edit> = vec![Edit {
-                start: *at,
-                end: *at + separator,
+            let edits: Vec<Edit> = vec![Edit {
+                start: at,
+                end: at + separator,
                 replacement: format!("{newline}{prefix}"),
             }];
-            // The join belongs to the break that cut the fragment,
-            //  so a fix that is refused takes its join with it and leaves the text as it was.
-            if let Some(join) = &joins[index] {
-                edits.push(Edit {
-                    start: join.start,
-                    end: join.end,
-                    replacement: String::from(" "),
-                });
-            }
             let mut diagnostic: Diagnostic = Diagnostic::new(
                 ID,
                 severity,
                 String::from("A line break belongs here, after a prose break-point character."),
                 context.filename.clone(),
-                context.span(*at, 0),
+                context.span(at, 0),
             );
             diagnostic.fix = Some(Fix {
                 class: FixClass::Whitespace,

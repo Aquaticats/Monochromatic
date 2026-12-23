@@ -56,15 +56,27 @@ struct World {
 fn wanted_releases(pins: &RentedMachinePins) -> Vec<(String, String)> {
     return vec![
         (String::from("git"), String::from(RENTED_GIT_RELEASE)),
-        (String::from("git-lfs"), String::from(RENTED_GIT_LFS_RELEASE)),
-        (String::from("openssh"), String::from(RENTED_OPENSSH_RELEASE)),
+        (
+            String::from("git-lfs"),
+            String::from(RENTED_GIT_LFS_RELEASE),
+        ),
+        (
+            String::from("openssh"),
+            String::from(RENTED_OPENSSH_RELEASE),
+        ),
         (String::from("pnpm"), pins.pnpm.release.clone()),
         (String::from("pants"), pins.pants.release.clone()),
         (String::from("node"), pins.node.release.clone()),
-        (String::from("monochromatic-lint"), pins.lint.release.clone()),
+        (
+            String::from("monochromatic-lint"),
+            pins.lint.release.clone(),
+        ),
         (String::from("cargo-nextest"), pins.nextest.clone()),
         (String::from("rust"), pins.rust.clone()),
-        (String::from("rustup-init"), String::from(RUSTUP_INIT_RELEASE)),
+        (
+            String::from("rustup-init"),
+            String::from(RUSTUP_INIT_RELEASE),
+        ),
         (String::from("podman"), String::from(RENTED_PODMAN_RELEASE)),
     ];
 }
@@ -86,7 +98,10 @@ fn marker_text(releases: &[(String, String)]) -> String {
 ///  `write_program` writes an executable stand-in script.
 /// Why:
 ///  The shell resolves each stand-in from its private search path or its literal prefix.
-fn write_program(path: &Path, text: &str) {
+fn write_program(
+    path: &Path,
+    text: &str,
+) {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).expect("program parent is made");
     }
@@ -100,7 +115,10 @@ fn write_program(path: &Path, text: &str) {
 ///  `log_program` returns a stand-in that logs its name and arguments and exits zero.
 /// Why:
 ///  Each assertion reads the call log to see whether an installer or image tool ran.
-fn log_program(name: &str, calls: &Path) -> String {
+fn log_program(
+    name: &str,
+    calls: &Path,
+) -> String {
     return format!(
         "#!/bin/sh\nprintf '%s %s\\n' '{name}' \"$*\" >> '{}'\nexit 0\n",
         calls.to_string_lossy()
@@ -195,7 +213,15 @@ fn write_stand_ins(world: &World) {
         programs.join("apt-get").as_path(),
         log_program("apt-get", world.calls.as_path()).as_str(),
     );
-    for name in ["chown", "systemctl", "timeout", "mountpoint", "mandb", "uname", "nproc"] {
+    for name in [
+        "chown",
+        "systemctl",
+        "timeout",
+        "mountpoint",
+        "mandb",
+        "uname",
+        "nproc",
+    ] {
         let text: String = if name == "uname" {
             String::from("#!/bin/sh\nprintf '6.8.0-test\\n'\n")
         } else if name == "nproc" {
@@ -228,12 +254,15 @@ fn write_stand_ins(world: &World) {
     write_program(
         programs.join("make").as_path(),
         format!(
-            "#!/bin/sh\nprintf 'make %s\\n' \"$*\" >> '{calls}'\nprefix=\nfor arg in \"$@\"; do case \"$arg\" in prefix=*) prefix=\"${{arg#prefix=}}\" ;; esac; done\ncase \" $* \" in *\" install \"*) if test -n \"$prefix\"; then mkdir --parents \"$prefix/bin\"; printf '#!/bin/sh\\nexit 0\\n' > \"$prefix/bin/git\"; chmod 0755 \"$prefix/bin/git\"; fi ;; esac\nexit 0\n",
-            calls = world.calls.to_string_lossy()
+            "#!/bin/sh\nprintf 'make %s\\n' \"$*\" >> '{calls}'\nprefix=\nfor arg in \"$@\"; do case \"$arg\" in prefix=*) prefix=\"${{arg#prefix=}}\" ;; esac; done\ncase \" $* \" in *\" install \"*) if test -n \"$prefix\"; then mkdir --parents \"$prefix/bin\"; cp --force '{git}' \"$prefix/bin/git\"; chmod 0755 \"$prefix/bin/git\"; fi ;; esac\nexit 0\n",
+            calls = world.calls.to_string_lossy(),
+            git = programs.join("git").to_string_lossy()
         )
         .as_str(),
     );
-    let openssh_dir = world.root.join(format!("root/openssh-{RENTED_OPENSSH_RELEASE}"));
+    let openssh_dir = world
+        .root
+        .join(format!("root/openssh-{RENTED_OPENSSH_RELEASE}"));
     fs::create_dir_all(openssh_dir.as_path()).expect("openssh source dir");
     write_program(
         openssh_dir.join("configure").as_path(),
@@ -313,7 +342,11 @@ fn new_world(prefix: &str) -> World {
 ///  A source path inside the image tree,
 ///  such as its `usr/local` or `etc` child,
 ///  must not be mistaken for a machine path.
-fn replace_path_token(text: &mut String, from: &str, placeholder: &str) {
+fn replace_path_token(
+    text: &mut String,
+    from: &str,
+    placeholder: &str,
+) {
     let mut result: String = String::with_capacity(text.len());
     let mut index: usize = 0;
     while index < text.len() {
@@ -321,7 +354,7 @@ fn replace_path_token(text: &mut String, from: &str, placeholder: &str) {
             let at_boundary: bool = index == 0 || {
                 let previous: char = text[..index].chars().next_back().expect("previous char");
                 !previous.is_ascii_alphanumeric()
-                    && !matches!(previous, '/' | '.' | '_' | '-')
+                    && !matches!(previous, '/' | '.' | '_' | '-' | '\u{1}')
             };
             if at_boundary {
                 result.push_str(placeholder);
@@ -341,16 +374,28 @@ fn replace_path_token(text: &mut String, from: &str, placeholder: &str) {
 /// Why:
 ///  The generated shell runs unchanged except for the paths,
 ///  so no real machine folder is written.
-fn rewrite_paths(script: &str, root: &Path) -> String {
+fn rewrite_paths(
+    script: &str,
+    root: &Path,
+) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
     let replacements: [(&str, String); 19] = [
-        ("/opt/mvm-dev-tools", format!("{root_text}/opt/mvm-dev-tools")),
+        (
+            "/opt/mvm-dev-tools",
+            format!("{root_text}/opt/mvm-dev-tools"),
+        ),
         ("/home/ubuntu", format!("{root_text}/home/ubuntu")),
         ("/opt/git-lfs", format!("{root_text}/opt/git-lfs")),
         ("/opt/openssh", format!("{root_text}/opt/openssh")),
         ("/opt/git", format!("{root_text}/opt/git")),
-        ("/opt/podman-static", format!("{root_text}/opt/podman-static")),
-        ("/opt/btrfs-modules", format!("{root_text}/opt/btrfs-modules")),
+        (
+            "/opt/podman-static",
+            format!("{root_text}/opt/podman-static"),
+        ),
+        (
+            "/opt/btrfs-modules",
+            format!("{root_text}/opt/btrfs-modules"),
+        ),
         ("/usr/local", format!("{root_text}/usr/local")),
         ("/usr/share", format!("{root_text}/usr/share")),
         ("/usr/sbin", format!("{root_text}/usr/sbin")),
@@ -372,11 +417,7 @@ fn rewrite_paths(script: &str, root: &Path) -> String {
     ];
     let mut text: String = script.to_owned();
     for (index, (from, _to)) in replacements.iter().enumerate() {
-        replace_path_token(
-            &mut text,
-            from,
-            format!("\u{1}{index}\u{1}").as_str(),
-        );
+        replace_path_token(&mut text, from, format!("\u{1}{index}\u{1}").as_str());
     }
     for (index, (_from, to)) in replacements.iter().enumerate() {
         text = text.replace(format!("\u{1}{index}\u{1}").as_str(), to.as_str());
@@ -388,7 +429,10 @@ fn rewrite_paths(script: &str, root: &Path) -> String {
 ///  `run_script` runs one rewritten script through sh with the stand-in programs first.
 /// Why:
 ///  The returned status and streams expose any branch that failed or printed an unexpected line.
-fn run_script(world: &World, script: &str) -> (i32, String, String) {
+fn run_script(
+    world: &World,
+    script: &str,
+) -> (i32, String, String) {
     let rewritten: String = rewrite_paths(script, world.root.as_path());
     let path_value: String = format!(
         "{}:{}",
@@ -413,7 +457,10 @@ fn run_script(world: &World, script: &str) -> (i32, String, String) {
 ///  `write_marker` writes the intact marker under the scenario's image root.
 /// Why:
 ///  The generated shell reads this marker at its configured absolute path.
-fn write_marker(world: &World, releases: &[(String, String)]) {
+fn write_marker(
+    world: &World,
+    releases: &[(String, String)],
+) {
     let marker: PathBuf = world.root.join("opt/mvm-dev-tools/manifest");
     fs::write(marker.as_path(), marker_text(releases)).expect("marker writes");
     let man_page: PathBuf = world.root.join("usr/local/share/man/man1/git-merge.1");
@@ -475,22 +522,45 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     let world = new_world("prepare-marker-match-");
     let releases: Vec<(String, String)> = wanted_releases(&world.pins);
     write_marker(&world, releases.as_slice());
+    fs::write(
+        world.root.join("var/lib/dpkg/missing.packages").as_path(),
+        "git-lfs\n",
+    )
+    .expect("missing package list writes");
     let image_before = snapshot_tree(world.root.join("opt/mvm-dev-tools").as_path());
     let script: String = prepare_script_of(&world.pins);
     let (status, stdout, stderr) = run_script(&world, script.as_str());
     assert_eq!(status, 0, "stderr: {stderr}");
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
+    assert!(!calls.contains("apt-get "), "no apt-get ran: {calls}");
     assert!(!calls.contains("curl "), "no download ran: {calls}");
     assert!(!calls.contains("tar "), "no archive extract ran: {calls}");
     assert!(!calls.contains("make "), "no build ran: {calls}");
-    assert!(!calls.contains("rustup-init"), "no rustup installer ran: {calls}");
+    assert!(
+        !calls.contains("rustup-init"),
+        "no rustup installer ran: {calls}"
+    );
+    assert!(
+        calls.contains("git lfs install --skip-repo --system"),
+        "the pinned Git's system LFS filters were installed: {calls}"
+    );
+    assert!(
+        world.root.join("opt/mvm-dev-tools/git/etc").is_dir(),
+        "the pinned Git's system configuration folder exists"
+    );
     assert!(calls.contains("CARGO_HOME="), "cargo ran: {calls}");
     assert!(
-        calls.contains(&format!("RUSTUP_HOME={}/opt/mvm-dev-tools/rustup", world.root.to_string_lossy())),
+        calls.contains(&format!(
+            "RUSTUP_HOME={}/opt/mvm-dev-tools/rustup",
+            world.root.to_string_lossy()
+        )),
         "the build used the image Rust home: {calls}"
     );
     assert!(
-        calls.contains(&format!("CARGO_HOME={}/home/ubuntu/.cargo", world.root.to_string_lossy())),
+        calls.contains(&format!(
+            "CARGO_HOME={}/home/ubuntu/.cargo",
+            world.root.to_string_lossy()
+        )),
         "the account kept its own Cargo folder: {calls}"
     );
     let image = world.root.join("opt/mvm-dev-tools");
@@ -498,8 +568,14 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
         (world.root.join("opt/git"), image.join("git")),
         (world.root.join("opt/git-lfs"), image.join("git-lfs")),
         (world.root.join("opt/openssh"), image.join("openssh")),
-        (world.root.join("home/ubuntu/git-policy-cli-rented/pnpm"), image.join("pnpm")),
-        (world.root.join("home/ubuntu/git-policy-cli-rented/pants"), image.join("pants")),
+        (
+            world.root.join("home/ubuntu/git-policy-cli-rented/pnpm"),
+            image.join("pnpm"),
+        ),
+        (
+            world.root.join("home/ubuntu/git-policy-cli-rented/pants"),
+            image.join("pants"),
+        ),
         (
             world.root.join("home/ubuntu/.cargo/bin/cargo-nextest"),
             image.join("cargo-nextest/cargo-nextest"),
@@ -507,16 +583,26 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     ] {
         assert_eq!(fs::read_link(link.as_path()).expect("link target"), target);
     }
-    let toolchain_cargo = world.root.join(format!(
-        "home/ubuntu/.cargo/bin/cargo"
-    ));
+    let toolchain_cargo = world.root.join(format!("home/ubuntu/.cargo/bin/cargo"));
     let image_cargo = image.join(format!(
         "rustup/toolchains/{}-x86_64-unknown-linux-gnu/bin/cargo",
         world.pins.rust
     ));
-    assert_eq!(fs::read_link(toolchain_cargo.as_path()).expect("cargo link"), image_cargo);
-    assert_eq!(snapshot_tree(image.as_path()), image_before, "the image folder changed");
-    assert!(stdout.contains("used from image: packages git git-lfs pnpm pants openssh rust cargo-nextest"), "{stdout}");
+    assert_eq!(
+        fs::read_link(toolchain_cargo.as_path()).expect("cargo link"),
+        image_cargo
+    );
+    assert_eq!(
+        snapshot_tree(image.as_path()),
+        image_before,
+        "the image folder changed"
+    );
+    assert!(
+        stdout.contains(
+            "used from image: packages git git-lfs pnpm pants openssh rust cargo-nextest"
+        ),
+        "{stdout}"
+    );
     assert!(stdout.contains("installed: none"), "{stdout}");
     assert!(stdout.contains("found git="), "{stdout}");
 }
@@ -528,7 +614,7 @@ fn prepare_script_installs_only_missing_packages() {
     write_marker(&world, releases.as_slice());
     fs::write(
         world.root.join("var/lib/dpkg/missing.packages").as_path(),
-        "bc\nxz-utils\n",
+        "bc\nxz-utils\ngit-lfs\n",
     )
     .expect("missing package list writes");
     let script: String = prepare_script_of(&world.pins);
@@ -543,7 +629,14 @@ fn prepare_script_installs_only_missing_packages() {
         .expect("apt-get install ran");
     assert!(apt_install.contains("bc"), "{apt_install}");
     assert!(apt_install.contains("xz-utils"), "{apt_install}");
-    assert!(!apt_install.contains("bash"), "only missing packages install: {apt_install}");
+    assert!(
+        !apt_install.contains("bash"),
+        "only missing packages install: {apt_install}"
+    );
+    assert!(
+        !apt_install.contains("git-lfs"),
+        "the apt git-lfs package is not asked for: {apt_install}"
+    );
     assert!(!calls.contains("curl "), "no tool download ran: {calls}");
     assert!(
         stdout.contains("used from image: git git-lfs pnpm pants openssh rust cargo-nextest"),
@@ -561,9 +654,7 @@ fn prepare_script_with_damaged_marker_installs_every_tool() {
     let marker: PathBuf = world.root.join("opt/mvm-dev-tools/manifest");
     fs::write(
         marker.as_path(),
-        format!(
-            "digest=short\ngit={RENTED_GIT_RELEASE}\n"
-        ),
+        format!("digest=short\ngit={RENTED_GIT_RELEASE}\n"),
     )
     .expect("damaged marker writes");
     let script: String = prepare_script_of(&world.pins);
@@ -578,10 +669,24 @@ fn prepare_script_with_damaged_marker_installs_every_tool() {
 #[test]
 fn prepare_script_without_marker_installs_every_tool() {
     let world = new_world("prepare-no-marker-");
+    fs::write(
+        world.root.join("var/lib/dpkg/missing.packages").as_path(),
+        "git-lfs\n",
+    )
+    .expect("missing package list writes");
     let script: String = prepare_script_of(&world.pins);
     let (status, stdout, stderr) = run_script(&world, script.as_str());
     assert_eq!(status, 0, "stderr: {stderr}");
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
+    assert!(!calls.contains("apt-get "), "no apt-get ran: {calls}");
+    assert!(
+        calls.contains("git lfs install --skip-repo --system"),
+        "the pinned Git's system LFS filters were installed: {calls}"
+    );
+    assert!(
+        world.root.join("opt/git/etc").is_dir(),
+        "the pinned Git's system configuration folder exists"
+    );
     for needle in [
         "git-2.56.1.tar.xz",
         "git-lfs-linux-amd64",
@@ -591,11 +696,17 @@ fn prepare_script_without_marker_installs_every_tool() {
         "rustup-init",
         &format!("{NEXTEST_DOWNLOAD_URL}/{}/linux", world.pins.nextest),
     ] {
-        assert!(calls.contains(needle), "missing install of {needle}: {calls}");
+        assert!(
+            calls.contains(needle),
+            "missing install of {needle}: {calls}"
+        );
     }
     assert!(stdout.contains("found none"), "{stdout}");
     assert!(stdout.contains("used from image: packages"), "{stdout}");
-    assert!(stdout.contains("installed: git git-lfs pnpm pants openssh rust cargo-nextest"), "{stdout}");
+    assert!(
+        stdout.contains("installed: git git-lfs pnpm pants openssh rust cargo-nextest"),
+        "{stdout}"
+    );
 }
 
 #[test]
@@ -619,8 +730,13 @@ fn prepare_script_installs_each_tool_when_marker_names_another_release() {
         }
         write_marker(&world, releases.as_slice());
         if tool == "git" {
-            fs::remove_file(world.root.join("usr/local/share/man/man1/git-merge.1").as_path())
-                .expect("manual page removed for the guard scenario");
+            fs::remove_file(
+                world
+                    .root
+                    .join("usr/local/share/man/man1/git-merge.1")
+                    .as_path(),
+            )
+            .expect("manual page removed for the guard scenario");
         }
         let script: String = prepare_script_of(&world.pins);
         let (status, stdout, stderr) = run_script(&world, script.as_str());
@@ -645,7 +761,10 @@ fn prepare_script_installs_each_tool_when_marker_names_another_release() {
             "{tool} installed recorded: {stdout}"
         );
         if tool == "git" {
-            assert!(calls.contains("git-manpages-2.56.1.tar.xz"), "git manual pages install too: {calls}");
+            assert!(
+                calls.contains("git-manpages-2.56.1.tar.xz"),
+                "git manual pages install too: {calls}"
+            );
         }
     }
 }
@@ -664,17 +783,32 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
     assert!(!calls.contains("tar "), "no archive extract ran: {calls}");
     let image = world.root.join("opt/mvm-dev-tools");
     for (link, target) in [
-        (world.root.join("home/ubuntu/git-policy-cli-rented/node"), image.join("node")),
-        (world.root.join("home/ubuntu/git-policy-cli-rented/pnpm"), image.join("pnpm")),
-        (world.root.join("home/ubuntu/git-policy-cli-rented/pants"), image.join("pants")),
         (
-            world.root.join("home/ubuntu/git-policy-cli-rented/monochromatic-lint"),
+            world.root.join("home/ubuntu/git-policy-cli-rented/node"),
+            image.join("node"),
+        ),
+        (
+            world.root.join("home/ubuntu/git-policy-cli-rented/pnpm"),
+            image.join("pnpm"),
+        ),
+        (
+            world.root.join("home/ubuntu/git-policy-cli-rented/pants"),
+            image.join("pants"),
+        ),
+        (
+            world
+                .root
+                .join("home/ubuntu/git-policy-cli-rented/monochromatic-lint"),
             image.join("linter"),
         ),
     ] {
         assert_eq!(fs::read_link(link.as_path()).expect("link target"), target);
     }
-    assert_eq!(snapshot_tree(image.as_path()), image_before, "the image folder changed");
+    assert_eq!(
+        snapshot_tree(image.as_path()),
+        image_before,
+        "the image folder changed"
+    );
     assert!(stdout.contains("used from image: podman node pnpm pants monochromatic-lint"));
     assert!(stdout.contains("installed: none"), "{stdout}");
 }
@@ -693,10 +827,16 @@ fn gate_preparation_without_marker_installs_every_tool() {
         world.pins.lint.tarball_url.as_str(),
         world.pins.pants.tarball_url.as_str(),
     ] {
-        assert!(calls.contains(needle), "missing install of {needle}: {calls}");
+        assert!(
+            calls.contains(needle),
+            "missing install of {needle}: {calls}"
+        );
     }
     assert!(stdout.contains("found none"), "{stdout}");
-    assert!(stdout.contains("installed: podman node pnpm pants monochromatic-lint"), "{stdout}");
+    assert!(
+        stdout.contains("installed: podman node pnpm pants monochromatic-lint"),
+        "{stdout}"
+    );
 }
 
 #[test]
@@ -748,7 +888,10 @@ fn guest_root_build_uses_image_toolchain_or_installs_another_release() {
     let (status, stdout, stderr) = run_script(&world, script_lines.join("\n").as_str());
     assert_eq!(status, 0, "stderr: {stderr}");
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
-    assert!(!calls.contains("rustup toolchain install"), "nothing installs: {calls}");
+    assert!(
+        !calls.contains("rustup toolchain install"),
+        "nothing installs: {calls}"
+    );
     assert!(
         calls.contains(&format!(
             "CARGO_HOME={}/root/.cargo RUSTUP_HOME={}/opt/mvm-dev-tools/rustup",
@@ -769,13 +912,14 @@ fn guest_root_build_uses_image_toolchain_or_installs_another_release() {
     }
     write_marker(&other_world, other_releases.as_slice());
     let mut other_lines: Vec<String> = vec![String::from("set -eu")];
-    other_lines.extend(guest_rust_toolchain_lines_of(other_world.pins.rust.as_str()));
+    other_lines.extend(guest_rust_toolchain_lines_of(
+        other_world.pins.rust.as_str(),
+    ));
     other_lines.push(String::from("echo \"HOMES=$RUSTUP_HOME:$CARGO_HOME\""));
     let (other_status, other_stdout, other_stderr) =
         run_script(&other_world, other_lines.join("\n").as_str());
     assert_eq!(other_status, 0, "stderr: {other_stderr}");
-    let other_calls: String =
-        fs::read_to_string(other_world.calls.as_path()).expect("calls read");
+    let other_calls: String = fs::read_to_string(other_world.calls.as_path()).expect("calls read");
     assert!(
         other_calls.contains("rustup toolchain install"),
         "another Rust release installs: {other_calls}"
@@ -805,16 +949,24 @@ fn marker_shell_function_rejects_damaged_markers() {
         String::from("not a marker\n"),
         String::from("digest=0123456789abcdef0123456789abcdef\ngit=\n"),
         String::from("digest=short\ngit=2.56.1\n"),
-        format!("digest=0123456789abcdef0123456789abcdef\ngit={RENTED_GIT_RELEASE}\ngit={RENTED_GIT_RELEASE}\n"),
+        format!(
+            "digest=0123456789abcdef0123456789abcdef\ngit={RENTED_GIT_RELEASE}\ngit={RENTED_GIT_RELEASE}\n"
+        ),
     ] {
         fs::write(marker.as_path(), damaged.as_str()).expect("damaged marker writes");
         let (status, stdout, stderr) = run_script(&world, script.as_str());
         assert_eq!(status, 0, "stderr: {stderr}");
-        assert!(stdout.contains("no"), "damaged marker {damaged:?} was trusted: {stdout}");
+        assert!(
+            stdout.contains("no"),
+            "damaged marker {damaged:?} was trusted: {stdout}"
+        );
     }
     let good_releases: Vec<(String, String)> = wanted_releases(&world.pins);
-    fs::write(marker.as_path(), marker_text(good_releases.as_slice()).as_str())
-        .expect("good marker writes");
+    fs::write(
+        marker.as_path(),
+        marker_text(good_releases.as_slice()).as_str(),
+    )
+    .expect("good marker writes");
     let (status, stdout, stderr) = run_script(&world, script.as_str());
     assert_eq!(status, 0, "stderr: {stderr}");
     assert!(stdout.contains("yes"), "{stdout}");

@@ -372,6 +372,7 @@ fn run_served(
             force: RemovalForce::of_count(facts.removal_force),
             cleanliness: &cleanliness,
             forced_arm,
+            compare_clone_cleanup: &crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_compare_clone_removal_cleanup::clear_the_compare_clone_before_a_removal,
         }) {
             // What:     the refusal the bound slot's removal answered, marked as one that looked at no freed name,
             //           because a removal that did not finish freed none.

@@ -31,6 +31,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home and stand-ins
 
 /**
@@ -64,6 +66,11 @@ await copyFile(
 );
 process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   DEFAULT_IMAGE,
   DEV_TOOLS_BUILD_MEMORY,
@@ -84,7 +91,7 @@ const {
   podmanImageNamed,
   podmanImagePlainFallbackLine,
   updatePodmanDevToolsImage,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder holding the stand-in `systemd-run` executable.

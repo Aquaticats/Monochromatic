@@ -590,3 +590,19 @@ fn the_keep_orphaned_records_key_is_a_top_level_boolean() {
         );
     }
 }
+
+/// `rules` accepts both shipped rules in the order written.
+#[test]
+fn both_shipped_markdown_rules_parse_in_order() {
+    let config: CliGitConfig = parse_config(
+        r#"{ "policies": { "markdown/autofix": ["warn", { "rules": ["lfs-image-url", "semantic-line-breaks"] }] } }"#,
+    )
+    .expect("both shipped rules");
+    assert_eq!(
+        config.policies.markdown_autofix,
+        MarkdownAutofixOptions {
+            rules: vec![MarkdownRule::LfsImageUrl, MarkdownRule::SemanticLineBreaks],
+            exclude: Vec::new(),
+        }
+    );
+}

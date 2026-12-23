@@ -33,8 +33,10 @@ use jni::sys::jlong;
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
+    GainsOfTracksReader,
     KeystoreAnswer,
     PrivacyCacheListed,
+    track_gain_key,
 };
 
 /// Import the Android view payload the actor stores for lock recovery.
@@ -43,6 +45,9 @@ use crate::service_views::ViewPayload;
 /// Handle methods that queue requests for the actor.
 #[path = "service_handle.rs"]
 mod handle;
+/// Handle method that queues the memory limit change without waiting for a reply.
+#[path = "service_handle_memory.rs"]
+mod handle_memory;
 /// Handle methods that queue page reads for the actor.
 #[path = "service_handle_pages.rs"]
 mod handle_pages;
@@ -56,6 +61,66 @@ pub(crate) struct PageReply {
     pub(crate) decisions: Vec<Option<Decision>>,
     /// True when every page record came in one read.
     pub(crate) whole_page: bool,
+}
+
+/// What:
+///     `StartableRequest` names the tracks that can start next without copying whole pages.
+/// Why:
+///     The player sends it on every scroll and start,
+///     so it holds page identities and only the visible rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StartableRequest = {
+///   saved: string | null; playingPage: string | null; openPage: string | null;
+///   visiblePage: string[]; visibleSearch: string[];
+/// };
+/// ```
+#[derive(Clone, Debug)]
+pub(crate) struct StartableRequest {
+    /// Saved or selected track address,
+    /// or None when nothing is selected.
+    pub(crate) saved: Option<String>,
+    /// Page identity of the folder being played,
+    /// or None when no track is playing.
+    pub(crate) playing_page: Option<String>,
+    /// Page identity of the open page,
+    /// or None when none is open.
+    pub(crate) open_page: Option<String>,
+    /// Track addresses of the visible open-page rows,
+    /// at most one screenful.
+    pub(crate) visible_page: Vec<String>,
+    /// Track addresses of the visible Search result rows,
+    /// at most one screenful.
+    pub(crate) visible_search: Vec<String>,
+}
+
+/// What:
+///     `SelectedOpenState` is the three-way answer to opening sealed selected-track bytes:
+///     the opened plaintext,
+///     still locked for now,
+///     or unlocked with no retained secret that opens those bytes.
+/// Why:
+///     "locked for now" and "nothing saved" must stay different answers from this call to the app.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SelectedOpenState =
+///   | { kind: "opened"; plaintext: Uint8Array }
+///   | { kind: "locked" }
+///   | { kind: "unusable" };
+/// ```
+pub(crate) enum SelectedOpenState {
+    /// The cache opened the bytes with a retained generation secret.
+    Opened(
+        /// Plaintext bytes the sealed selection carried.
+        Vec<u8>,
+    ),
+    /// The cache is not unlocked yet,
+    /// so no answer whether the bytes open exists.
+    Locked,
+    /// The cache is unlocked and no retained generation secret opens the bytes.
+    Unusable,
 }
 
 /// Read requests served ahead of queued mutations.
@@ -112,8 +177,15 @@ pub(crate) enum Read {
     OpenSelected {
         /// Sealed selected-track bytes to open.
         sealed: Vec<u8>,
-        /// One-slot reply channel for the plaintext bytes.
-        reply: SyncSender<Option<Vec<u8>>>,
+        /// Whether a locked cache holds the reply until the cache unlocks or the keystore settles.
+        wait_for_unlock: bool,
+        /// One-slot reply channel for the three-way opening answer.
+        reply: SyncSender<SelectedOpenState>,
+    },
+    /// Wait until the cache unlocks or the keystore settles without unlocking it.
+    AwaitUnlocked {
+        /// One-slot reply channel carrying whether the cache is unlocked.
+        reply: SyncSender<bool>,
     },
     /// Take the secret that unlock asked Kotlin to reseal.
     TakeReseal {
@@ -138,6 +210,27 @@ pub(crate) enum Read {
         attempt: u64,
         /// Quiet keystore answer read on the worker thread.
         answer: KeystoreAnswer,
+    },
+    /// The player's startable tracks,
+    /// sent without a reply.
+    SetStartableTracks {
+        /// Named pages plus the saved track and visible rows that can start next.
+        request: StartableRequest,
+    },
+    /// The memory limit for the cache and gain table,
+    /// sent without a reply.
+    SetMemoryLimit {
+        /// Chosen whole megabytes,
+        /// or `None` for Automatic.
+        megabytes: Option<usize>,
+    },
+    /// A host-test hold that keeps the actor busy until the test drops its release sender.
+    #[cfg(test)]
+    Hold {
+        /// Signal sent once the actor has entered the hold.
+        started: SyncSender<()>,
+        /// Receiving end closed when the test releases the actor.
+        release: std::sync::mpsc::Receiver<()>,
     },
 }
 
@@ -254,6 +347,91 @@ impl SharedQueues {
 pub struct TruePeakService {
     /// Queues shared with the actor thread.
     shared: Arc<SharedQueues>,
+    /// What:
+    ///     Lock-free reader onto the actor's in-memory gain table.
+    /// Why:
+    ///     A track start asks this handle for its saved gain at once without sending a message or waiting.
+    gain_table_reader: GainsOfTracksReader,
+    /// What:
+    ///     Resident cache cap in bytes this service opened with in a test build.
+    /// Why:
+    ///     The pre-service limit test checks the service's first opening used the pending chosen cap.
+    #[cfg(test)]
+    opened_with_cap: usize,
+}
+
+/// Read one track's saved gain from the table without waiting for the actor thread.
+impl TruePeakService {
+    /// What:
+    ///     `pub(crate) fn gain_of_track(&self, address: &str) -> Option<f32>` reads the saved gain for one
+    ///     track address from the table snapshot.
+    ///     `&str` (sibling `String`) borrows the caller's address so the key is hashed without copying it.
+    /// Why:
+    ///     A start needs its gain immediately and must neither create a service nor wait for the actor;
+    ///     `None` is the one answer when no measurement is known.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainOfTrack(address: string): number | undefined { return this.gainTableReader.gain(trackGainKey(address)); }
+    /// ```
+    pub(crate) fn gain_of_track(
+        &self,
+        address: &str,
+    ) -> Option<f32> {
+        // What:     Derive the track's eight-byte key and read its gain from the lock-free reader.
+        // Why:      The read touches only the current snapshot pointer, with no queue message or lock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gainTableReader.gain(trackGainKey(address));
+        // ```
+        return self.gain_table_reader.gain(track_gain_key(address));
+    }
+
+    /// Report the gain table's current entry capacity in a test build.
+    /// What:
+    ///     `pub(crate) fn gain_table_capacity_for_test(&self) -> usize` reads the capacity carried by the current
+    ///     table snapshot.
+    /// Why:
+    ///     The async memory-limit test waits until the actor's queued limit changed the table bound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainTableCapacityForTest(): number { return this.gainTableReader.entryCapacity(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn gain_table_capacity_for_test(&self) -> usize {
+        // What:     Read the entry capacity from the handle's lock-free table reader.
+        // Why:      The reader observes the actor's resized snapshot without a queue message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gainTableReader.entryCapacity();
+        // ```
+        return self.gain_table_reader.entry_capacity();
+    }
+
+    /// Report the resident cache cap this service opened with in a test build.
+    /// What:
+    ///     `pub(crate) fn opened_cap_for_test(&self) -> usize` returns the byte cap chosen before the service opened.
+    /// Why:
+    ///     The pre-service limit test proves the first cache opening used the pending limit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// openedCapForTest(): number { return this.openedWithCap; }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn opened_cap_for_test(&self) -> usize {
+        // What:     Copy the stored initial cap out for the test to compare with the chosen limit.
+        // Why:      The cap value is the one the actor passed to the cache library's open call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.openedWithCap;
+        // ```
+        return self.opened_with_cap;
+    }
 }
 
 /// Stop accepting work when the handle is dropped.

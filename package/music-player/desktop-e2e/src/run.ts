@@ -41,6 +41,7 @@ import {
   SafetyStopError,
 } from './errors.ts';
 import { buildLibrary, } from './library.ts';
+import { runMemorySession, } from './memory-session.ts';
 import { runNarrowSession, } from './narrow-session.ts';
 import { createNullSink, } from './pipewire.ts';
 import { runQuitSession, } from './quit-session.ts';
@@ -123,6 +124,10 @@ const SESSION_RUNNERS: SessionRunners<RunContext> = new Map([
   [
     'text-size',
     runTextSizeSession
+  ],
+  [
+    'memory',
+    runMemorySession
   ],
   [
     'quit',

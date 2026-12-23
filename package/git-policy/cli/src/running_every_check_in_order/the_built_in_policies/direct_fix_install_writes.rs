@@ -32,53 +32,41 @@ use std::path::Path;
 ///  so the bytes that were really there are compared after they can no longer be overwritten,
 ///  and the same call puts them back when they differ.
 ///  Both names must exist and share a directory.
+///  `rustix` spells the call `renameat2` on Linux and `renameatx_np` on macOS,
+///  so one function serves both platforms that this crate supports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // renameat2(AT_FDCWD, first, AT_FDCWD, second, RENAME_EXCHANGE)
-/// ```
+///```
 pub fn exchange(
     first: &Path,
     second: &Path,
 ) -> std::io::Result<()> {
-    #[cfg(unix)]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
-        /// `CString` is a pathname as the operating system wants it:
-        /// bytes and a terminator.
-        use std::ffi::CString;
-        /// `OsStrExt` lends a path's bytes.
-        use std::os::unix::ffi::OsStrExt;
-        // A pathname with a NUL byte in it cannot name a file, and the call would truncate it.
-        let Ok(first_name) = CString::new(first.as_os_str().as_bytes()) else {
-            return Err(std::io::Error::from(std::io::ErrorKind::InvalidInput));
-        };
-        let Ok(second_name) = CString::new(second.as_os_str().as_bytes()) else {
-            return Err(std::io::Error::from(std::io::ErrorKind::InvalidInput));
-        };
-        // SAFETY: `renameat2` reads two NUL-terminated pathnames and writes nothing of this process;
-        // both names outlive the call.
-        let status: libc::c_int = unsafe {
-            libc::renameat2(
-                libc::AT_FDCWD,
-                first_name.as_ptr(),
-                libc::AT_FDCWD,
-                second_name.as_ptr(),
-                libc::RENAME_EXCHANGE,
-            )
-        };
-        if status == 0 {
-            return Ok(());
-        }
-        return Err(std::io::Error::last_os_error());
+        // What: The platform's atomic swap: `renameat2(RENAME_EXCHANGE)` on Linux and `renameatx_np(RENAME_SWAP)` on macOS.
+        // Why:  `rustix` selects the right call and flag for the build's own system.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await renameAtWith(CWD, first, CWD, second, RenameFlags.EXCHANGE);
+        // ```
+        return rustix::fs::renameat_with(
+            rustix::fs::CWD,
+            first,
+            rustix::fs::CWD,
+            second,
+            rustix::fs::RenameFlags::EXCHANGE,
+        )
+        .map_err(std::io::Error::from);
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
-    #[cfg(not(unix))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
-        // Only Unix swaps two files in one step; elsewhere nothing is replaced.
+        // Only Linux and macOS swap two files in one step; elsewhere nothing is replaced.
         let _ = (first, second);
-        return Err(std::io::Error::other(
-            "this system has no way to swap two files in one step",
-        ));
+        return Err(std::io::Error::from(std::io::ErrorKind::Unsupported));
     }
 }
 

@@ -58,6 +58,7 @@ import {
   type VmInfo,
 } from '../../../dist/final/node/index.mjs';
 import {
+  checkedSandboxEnvironment,
   createSandbox,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
@@ -640,13 +641,15 @@ function startChild({
     [CHILD_PATH,],
     {
       cwd: work,
-      env: {
-        GIT_CONFIG_GLOBAL: '/dev/null',
-        GIT_CONFIG_NOSYSTEM: '1',
-        HOME: sandbox.home,
-        PATH: '/usr/bin:/bin',
-        ...beamEnv({ state, }),
-      },
+      env: checkedSandboxEnvironment({
+        env: {
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_NOSYSTEM: '1',
+          PATH: '/usr/bin:/bin',
+          ...beamEnv({ state, }),
+        },
+        home: sandbox.home,
+      },),
       stdio: [
         'ignore',
         'pipe',

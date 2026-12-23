@@ -467,6 +467,45 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
     },),
     it({
+      name: 'takes a slightly dearer option in a region whose NAT pair stands instead of creating a new pair',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+              { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+            ],
+            project: 'blue-example-project',
+            routerQuotaLimit: 10,
+            routers: [standingRouter('northamerica-northeast1',),],
+            zones: [
+              { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+              { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+            ],
+          },
+        },);
+        const result = await runCli({
+          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a',],
+          backendWords: ['--backend', 'gcloud',],
+          env: await gcloudCliEnv({ sandbox, state, },),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        const world = await readGcloudWorld({ state, },);
+        expect(world.instances?.[0]?.zone,).toBe('northamerica-northeast1-a',);
+        expect(world.instances?.[0]?.machineType,).toBe('e2-standard-4',);
+        expect(world.routers,).toHaveLength(1,);
+        expect(await callsOf({ action: 'routers', state, }).then(function creates(calls,) {
+          return calls.filter(function isCreate(call,) {
+            return call.includes('create',);
+          },);
+        },),).toEqual([],);
+      },
+      timeout: CASE_TIMEOUT_MS,
+    },),
+    it({
       name: 'run-commit makes the pair before its machine and runs the command over it',
       fn: async () => {
         await using sandbox = await createSandbox({},);

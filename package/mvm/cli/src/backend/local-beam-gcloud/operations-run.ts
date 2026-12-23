@@ -209,7 +209,7 @@ export async function sizesOverChain({
 export async function updateOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<void> {
   await ctx.providers
     .gcloud
-    .update();
+    .update({},);
 }
 
 /**

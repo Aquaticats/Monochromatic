@@ -29,7 +29,17 @@ const asRoot = [
   'the_add_makes_a_verified_clone_and_a_second_add_refuses',
   'an_add_goes_through_while_another_command_holds_the_index_lock',
   'a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes',
-  'an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_clone_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_clone_inventory_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_mount_intent_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_mount_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_proof_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_leave_outs_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_index_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_restore_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_trash_entry_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_publish_is_settled_by_the_next_wrapper_command',
+  'an_add_ended_at_exchange_is_settled_by_the_next_wrapper_command',
   'a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs',
   'a_changed_clone_identity_survives_a_recovery',
   'a_persons_edit_in_an_interrupted_mounted_slot_is_kept',
@@ -109,6 +119,8 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
 
  @param role - fixture owner for this invocation
 
+ @param runner - the nextest invocation, the in-guest build's or the prebuilt archive's
+
  @returns guest shell lines after entering the wrapper's crate and setting the guest variables
 
  @example
@@ -116,7 +128,7 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
  addTestSteps('account');
  ```
  */
-export function addTestSteps(role: 'checkout' | 'account',): readonly string[] {
+export function addTestSteps(role: 'checkout' | 'account', runner: string = addNextest,): readonly string[] {
   /**
    The two invocations leave separate logs even when one of them fails.
    */
@@ -129,7 +141,7 @@ export function addTestSteps(role: 'checkout' | 'account',): readonly string[] {
     account ? 'export CLI_GIT_ZFS_ADD_ACCOUNT_ARM=1' : 'unset CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
     'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
     account ? 'log=/root/step10-account.log' : 'log=/root/step10-suite.log',
-    `if ${addNextest} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
+    `if ${runner} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
     'test "$status" = 0',
     ...checkAddLog(role,),

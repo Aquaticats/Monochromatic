@@ -320,8 +320,7 @@ impl ReceiptsFolder {
     ///  in milliseconds since the Unix epoch.
     /// Why:
     ///  A wrapper can read the root-owned receipts without root,
-    ///  and a newer answer than the one an unanswered-proof record saw
-    ///  shows the handler works again.
+    ///  and a newer answer than the one an unanswered-proof record saw shows the handler works again.
     ///  An absent or unreadable folder or receipt is no trace of an answer.
     pub(crate) fn latest_receipt_millis(&self) -> Option<u64> {
         let opened: std::fs::File = open_the_directory(self.directory.as_path(), self.owner).ok()?;

@@ -92,6 +92,15 @@ pub static BINDINGS: &[Binding] = &[
     ),
     row(ShortcutAction::Back, NONE, &["Escape"], Scope::SearchPage),
     row(ShortcutAction::Back, NONE, &["Escape"], Scope::LicensesPage),
+    row(ShortcutAction::Back, NONE, &["Escape"], Scope::TextSizePage),
+    // What:     Escape is Back on the Memory page as on the Text size page.
+    // Why:      The Memory page leaves its typing field or closes the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // row(ShortcutAction.Back, NONE, ["Escape"], Scope.MemoryPage),
+    // ```
+    row(ShortcutAction::Back, NONE, &["Escape"], Scope::MemoryPage),
     // Editor pages: Control+Enter applies and leaves, Control+Shift+Backspace resets the template.
     row(
         ShortcutAction::EditorApply,

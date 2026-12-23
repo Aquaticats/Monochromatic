@@ -376,6 +376,17 @@ await describe({
     },),
 
     it({
+      name: 'documents --only-what-changed in update help',
+      fn: async () => {
+        const result = await runMvm({ args: ['update', '--help',], },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('Usage: mvm update',);
+        expect(result.stdout,).toContain('--only-what-changed',);
+        expect(result.stdout,).toContain('Renew only what changed',);
+      },
+    },),
+
+    it({
       name: 'refuses a network mode on the command that bakes the templates, which no caller can name',
       fn: async () => {
         const result = await runMvm({

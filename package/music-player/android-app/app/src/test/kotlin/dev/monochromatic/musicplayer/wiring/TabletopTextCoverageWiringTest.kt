@@ -37,6 +37,7 @@ import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.firstRunPane
 import dev.monochromatic.musicplayer.licensesPage
 import dev.monochromatic.musicplayer.searchPage
@@ -300,6 +301,10 @@ class TabletopTextCoverageWiringTest {
                 onBack = { },
                 onOpenTemplate = { },
                 onOpenLicenses = { },
+                trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
+                deviceMemoryMb = 2048,
+                onChooseTrackLevelMemoryLimit = { },
+                onTrackLevelMemoryEdit = { },
                 modifier = Modifier.fillMaxSize(),
             )
         }
