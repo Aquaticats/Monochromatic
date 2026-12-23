@@ -169,8 +169,14 @@ This page says in what order, and how each piece is shown to work.
   Free signing by SignPath Foundation is not open to us yet, because it asks for proof of wide use; the decision says more.
 - Removing `wfwc` is being built since 2026-12-23 on branch `feat/windows-firewall-uninstall`:
   an entry in Installed apps and the command `wfwc uninstall`, with one question about the decisions.
-  Both work on the test machine, also for an ordinary person. Some sentences and what `doctor` says
-  after a removal that was cut off are being mended.
+  Both work on the test machine, also for an ordinary person. It is merged into the joined branch at `7f30d8d8699`.
+- Found on 2026-12-23 while reading the removal, and being mended
+  on `fix/windows-firewall-believe-only-administrators` before anything goes to `main`:
+  the kept decisions and the mark of a removal that was cut off lie directly in `C:\ProgramData`,
+  where every user of the PC may create files.
+  An ordinary person could write decisions there that the next setting up puts into the firewall with an administrator's rights,
+  or stop `wfwc` for everybody with an empty file.
+  Nothing that runs with an administrator's rights may believe what an ordinary person could have written.
 - The README of `wfwc` gets a true video of its window and commands,
   made by the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
