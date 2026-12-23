@@ -1,6 +1,9 @@
 import { join, } from 'node:path';
 
-import { DATA_IMAGES_DIR, } from './config.ts';
+import {
+  DATA_IMAGES_DIR,
+  WINDOWS_DESKTOP_DISK_SIZE,
+} from './config.ts';
 import { pathExists, } from './path-exists.ts';
 
 //region OS family and guest config types
@@ -102,6 +105,12 @@ export type WindowsGuestConfig = {
    Shell executable for guest-exec commands (powershell.exe or cmd.exe).
    */
   readonly shell: string;
+  /**
+   Disk size this image's guests are made with, in `qemu-img`'s spelling, or
+   omitted for the Windows family's default size. The desktop image is larger
+   than Server Core because its installed image is larger.
+   */
+  readonly diskSize?: string;
 };
 
 /**
@@ -219,6 +228,11 @@ export type WindowsImageSpec = WindowsGuestConfig & {
    WIM image index for unattended install (1-based, selects the OS edition).
    */
   readonly imageIndex: number;
+  /**
+   Whether the selected edition has the Windows desktop (Desktop Experience),
+   which needs the desktop unattended settings and an ordinary local user.
+   */
+  readonly desktopExperience?: boolean;
 };
 
 /**
@@ -404,6 +418,24 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     imageIndex: 1,
     shell: 'powershell.exe',
     templateFileName: 'template-windows.qcow2',
+    url:
+      'https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso',
+  },
+  'windows-desktop': {
+    osFamily: 'windows',
+    defaultUser: 'Administrator',
+    // WIM image 2 is Server Standard Evaluation with Desktop Experience.
+    desktopExperience: true,
+    diskSize: WINDOWS_DESKTOP_DISK_SIZE,
+    fileName: 'windows-server-2025-eval.iso',
+    // Same evaluation ISO as windows; the cached copy matched this digest on 2026-12-21.
+    integrity: {
+      algorithm: 'sha256',
+      hex: 'd0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d',
+    },
+    imageIndex: 2,
+    shell: 'powershell.exe',
+    templateFileName: 'template-windows-desktop.qcow2',
     url:
       'https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso',
   },

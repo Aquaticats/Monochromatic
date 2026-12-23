@@ -76,6 +76,7 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
 
 const {
   IMAGES,
+  installedFixedImageTemplates,
   refreshTemplate,
   update,
   VIRTIO_WIN_FILENAME,
@@ -142,15 +143,19 @@ const PARTIAL_TEMPLATE = 'half of a replacement template';
 const WHOLE_TEMPLATE = 'a whole replacement template\n';
 
 /**
- Exit statuses the Windows bake's guest commands report when they succeed: the
- installer's three commands, then the check that the guest has a boot-start
- viostor service before the VirtIO verification boot.
+ Exit statuses the Windows bakes' guest commands report when they succeed: for
+ each Windows image, the installer's three commands and the check that the
+ guest has a boot-start viostor service before the VirtIO verification boot.
  */
+const WINDOWS_BAKE_COMMANDS_SUCCEED = [
+  0,
+  0,
+  0,
+  0,
+] as const;
 const WINDOWS_INSTALL_COMMANDS_SUCCEED = [
-  0,
-  0,
-  0,
-  0,
+  ...WINDOWS_BAKE_COMMANDS_SUCCEED,
+  ...WINDOWS_BAKE_COMMANDS_SUCCEED,
 ] as const;
 
 /**
@@ -687,15 +692,15 @@ await describe({
                  */
                 const names = await namesIn(IMAGES_DIR,);
                 /**
-                 Start of every dated template name of this image.
-                 */
-                const prefix = `${spec.templateFileName.slice(0, -'.qcow2'.length,)}-`;
-                /**
                  The dated templates of this image.
                  */
-                const dated = names.filter(function isDatedOfImage(candidate,): boolean {
-                  return candidate.startsWith(prefix,) && candidate.endsWith('.qcow2',);
-                },);
+                const dated = (await installedFixedImageTemplates(spec,))
+                  .filter(function isDated(template,) {
+                    return template.dated;
+                  },)
+                  .map(function nameOf(template,) {
+                    return template.name;
+                  },);
                 expect(dated,).toHaveLength(1,);
                 /**
                  Bytes the new dated template holds.
@@ -765,15 +770,15 @@ await describe({
             await Promise.all(FIXED_IMAGE_ENTRIES
               .map(async function checkImage([name, spec,],): Promise<void> {
                 /**
-                 Start of every dated template name of this image.
-                 */
-                const prefix = `${spec.templateFileName.slice(0, -'.qcow2'.length,)}-`;
-                /**
                  The dated templates of this image.
                  */
-                const dated = names.filter(function isDatedOfImage(candidate,): boolean {
-                  return candidate.startsWith(prefix,) && candidate.endsWith('.qcow2',);
-                },);
+                const dated = (await installedFixedImageTemplates(spec,))
+                  .filter(function isDated(template,) {
+                    return template.dated;
+                  },)
+                  .map(function nameOf(template,) {
+                    return template.name;
+                  },);
                 if (name === renewedName) {
                   expect(dated,).toHaveLength(1,);
                   /**

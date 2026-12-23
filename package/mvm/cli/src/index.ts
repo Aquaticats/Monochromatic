@@ -513,6 +513,24 @@ export {
 } from './template.ts';
 export { ensureLinuxTemplate, } from './template-linux.ts';
 /**
+ The Windows Autounattend answer file generator, exposed for built-artifact
+ verification: a test reads the desktop image's unattended settings without
+ starting a machine.
+
+ @internal
+ */
+export {
+  createAutounattendIso,
+  generateAutounattend,
+} from './autounattend.ts';
+/**
+ The desktop image's unattended setting names and counts, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './autounattend-desktop.ts';
+/**
  The VirtioFS installer a Windows bake runs in its guest, exposed for
  built-artifact verification.
 
