@@ -140,18 +140,6 @@ pub fn judged_identity_of_trash_name(path: &Path) -> Option<ClaimIdentity> {
 }
 
 /// What:
-/// `pub fn claim_into_trash(item: &Item, trash: &Path, serial: u64) -> Result<PathBuf, Refusal>` moves the item into the trash
-/// when it still is the judged entry,
-/// for a caller whose reason rests on no mount point.
-/// Why:
-/// It is the claim,
-/// and every removal that rests on no folder being a mount point of a file system mounted now names it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const claimIntoTrash = (item: Item, trash: string, serial: number): string => claimIntoTrashUnlessAFileSystemLeft(item, trash, serial, []);
-/// ```
-/// What:
 /// `pub fn claim_order_of_trash_name(path: &Path) -> (u128, u64)` is when a claim was made,
 /// as the nanoseconds and the serial number its name records.
 /// `u128` and `u64` (not `u32` or `i64`) are the unsigned whole numbers those two were written from.
@@ -194,6 +182,18 @@ pub fn claim_order_of_trash_name(path: &Path) -> (u128, u64) {
     return (nanos, serial);
 }
 
+/// What:
+/// `pub fn claim_into_trash(item: &Item, trash: &Path, serial: u64) -> Result<PathBuf, Refusal>` moves the item into the trash
+/// when it still is the judged entry,
+/// for a caller whose reason rests on no mount point.
+/// Why:
+/// It is the claim,
+/// and every removal that rests on no folder being a mount point of a file system mounted now names it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const claimIntoTrash = (item: Item, trash: string, serial: number): string => claimIntoTrashUnlessAFileSystemLeft(item, trash, serial, []);
+/// ```
 pub fn claim_into_trash(
     item: &Item,
     trash: &Path,

@@ -44,7 +44,6 @@ use crate::lean_text::{
     read_regular_text,
     read_small_text,
 };
-/// The digest that keys a workspace.
 /// Import the call that sets a file's times.
 /// What:
 ///     `rustix` is a library of safe wrappers around the system calls of Unix.
@@ -68,6 +67,7 @@ use rustix::fs::{
     UTIME_NOW,
     utimensat,
 };
+/// The digest that keys a workspace.
 use sha2::{
     Digest,
     Sha256,

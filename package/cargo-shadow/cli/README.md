@@ -2978,28 +2978,37 @@ Six mechanisms
   and `.fingerprint`,
   `build`,
   `deps` and `incremental`.
-  The newest modification time of those directories and files is taken.
-  Cargo has no single file every build writes:
-  a unit that runs gets a new `.timestamp` mtime and rewritten fingerprint and dep-info files
-  (`src/compiler/mod.rs:484`,
-  `:1220`,
-  `src/compiler/custom_build.rs:595`,
-  `src/compiler/fingerprint/mod.rs:549-556`,
-  `:1970-1988`),
-  while a build that finds every unit fresh takes `Job::new_fresh()` and writes no file at all
-  (`src/compiler/fingerprint/mod.rs:500-501`).
-  Under `-Z mtime-on-use`,
-  which is unstable and off by default and rejected by a stable toolchain on the command line,
-  a fresh build touches each unit's extensionless fingerprint hash file (`src/compiler/fingerprint/mod.rs:2025-2029`).
-  `.rustc_info.json` is read on every build that reaches Cargo's rustc cache
-  (`src/context/mod.rs:456-481`,
-  `src/util/rustc.rs:215-238`) and written only when its contents are dirty,
-  and the lock files are opened without a write (`src/compiler/layout.rs:178-201`,
-  `src/util/flock.rs:248-251`),
-  so opening a lock changes no time.
-  A metadata change or a read of `.rustc_info.json` moves no modification time here.
-  A rebuild that changes only files deep inside a unit directory leaves all of these fixed paths alone and is missed,
-  which errs toward removing that folder sooner than a deep read would.
+  The newest of these is taken:
+  the modification time and the status-change time of each of those paths,
+  and the access time of `.rustc_info.json`.
+  No reading may make a folder in use look old,
+  and Cargo writes no file at all when a build finds everything fresh.
+  At Cargo commit `39eba940bf913a566c4763c836cbe24b9f975200`:
+  a fresh unit answers `Job::new_fresh()`
+  (`src/cargo/compiler/fingerprint/mod.rs:503`);
+  only `-Z mtime-on-use` touches its fingerprint hash
+  (`:2023`);
+  `<tree>/.rustc_info.json` is read on every build
+  (`src/cargo/context/mod.rs:461`,
+  `src/cargo/util/rustc.rs:238`)
+  and written only when its contents changed
+  (`:305`);
+  the lock files are opened without a write
+  (`src/cargo/compiler/layout.rs:266-276`,
+  `src/cargo/util/flock.rs:248`).
+  The status-change time is never behind a write,
+  and it is the hour of the copy for a folder copied with its old modification times,
+  which therefore stays a day.
+  The access time of `.rustc_info.json` is the one trace a fresh build leaves of itself:
+  it moves only where the mount records reads,
+  and under `relatime` at most once a day,
+  so it can trail a build by a day.
+  So the shadow also sets the modification time of the ledger on every start of Cargo in a folder it keyed
+  (`leave_ledger` in `src/lean_keyed_folder.rs`).
+  A folder the shadow did not key,
+  used only by builds that find everything fresh,
+  can still look old;
+  a held lock and a running program keep it while it is in use.
 
   ZFS returns freed space when its transaction group commits,
   so a step that only re-read `statvfs` would see the old number after every removal and keep removing folders it did not need to.
@@ -3018,9 +3027,11 @@ Six mechanisms
   runs one `/proc` scan for the pass,
   and sets aside every folder older than a day in age order.
   Setting a folder aside is quick:
-  it takes all profile locks without waiting (skipping a profile directory with no lock file),
+  it lists the folder's profile directories as they are now,
+  takes all their locks without waiting (skipping a profile directory with no lock file),
   checks readable process evidence against the folder,
   reads its age again under the locks,
+  keeps a folder that changed since the survey or gained a profile directory,
   and renames the whole folder into `<base>/.cargo-shadow-trash` on the same file system
   (`claim_into_trash` in `src/lean_removal/`).
   The locks are released after the rename.
@@ -3028,6 +3039,7 @@ Six mechanisms
   the step returns an early line saying what was set aside,
   and the final counts are printed when the run joins that job at the end.
   The job finishes claims an earlier run left in the trash first,
+  in the order they were made,
   then deletes this pass's old claims in the order they were set aside with several workers
   (up to `WORKER_LIMIT`,
   measured with eight),
@@ -3065,6 +3077,12 @@ Six mechanisms
   is retried once on a later run,
   and each such retry prints a line naming what stayed and why,
   so it neither stops other removals nor is retried silently without end.
+  A folder that is kept because it cannot be judged
+  (a time or a profile directory that cannot be read,
+  a lock that cannot be taken,
+  a lock table or a process table that cannot be read)
+  is named in the run's lines too,
+  so it does not stay unnoticed.
   A dry run reads ages and takes the same profile locks and process scan for its verdict,
   removes nothing,
   claims nothing,
@@ -3503,7 +3521,8 @@ The rule in `~/.config/user-tmpfiles.d/cargo-build.conf` that this section is na
 A host folder no longer waits for a ledger,
 workspace existence or dependency-information files:
 a person deleting a folder or another tool taking part of it leaves a folder the same fixed timestamps still judge by the one-day bar.
-A deletion inside a tree can refresh the tree directory's own time,
+A deletion inside a tree can refresh a fixed directory's time,
+as the units pass does when it removes a unit,
 so a folder can wait until its newest fixed timestamp is a day old before it goes.
 A ledger a deletion took is written again by the next cargo run through the shadow,
 because `leave_ledger` skips the write only when the record already names this workspace

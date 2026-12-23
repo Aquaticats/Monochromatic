@@ -1122,27 +1122,37 @@ controls (host runs through the shadow;
   and `.fingerprint`,
   `build`,
   `deps` and `incremental`.
-  The newest modification time of those paths is taken.
-  Cargo source at commit `27b02cce6f8ff92dbf8656e555562a9f7af4c850` has no single file every build writes:
-  a unit that runs gets a new `.timestamp` mtime and rewritten fingerprint and dep-info files
-  (`src/compiler/mod.rs:484`,
-  `:1220`,
-  `src/compiler/custom_build.rs:595`,
-  `src/compiler/fingerprint/mod.rs:549-556`,
-  `:1970-1988`);
-  a build that finds every unit fresh takes `Job::new_fresh()` and writes no file at all
-  (`src/compiler/fingerprint/mod.rs:500-501`);
-  under `-Z mtime-on-use`,
-  unstable and off by default and rejected on the command line by a stable toolchain,
-  a fresh build touches each unit's extensionless fingerprint hash file
-  (`src/compiler/fingerprint/mod.rs:2025-2029`);
-  `.rustc_info.json` is read on every build that reaches the rustc cache
-  (`src/context/mod.rs:456-481`,
-  `src/util/rustc.rs:215-238`) and written only when dirty;
-  lock files are opened without a write (`src/compiler/layout.rs:178-201`,
-  `src/util/flock.rs:248-251`).
-  A rebuild that changes only files deep inside a unit directory leaves these fixed paths alone and is missed,
-  which errs toward removing that folder sooner than a deep read would.
+  The newest of these is taken:
+  the modification time and the status-change time of each of those paths,
+  and the access time of `.rustc_info.json`.
+  No reading may make a folder in use look old,
+  and Cargo writes no file at all when a build finds everything fresh.
+  At Cargo commit `39eba940bf913a566c4763c836cbe24b9f975200`:
+  a fresh unit answers `Job::new_fresh()`
+  (`src/cargo/compiler/fingerprint/mod.rs:503`);
+  only `-Z mtime-on-use` touches its fingerprint hash
+  (`:2023`);
+  `<tree>/.rustc_info.json` is read on every build
+  (`src/cargo/context/mod.rs:461`,
+  `src/cargo/util/rustc.rs:238`)
+  and written only when its contents changed
+  (`:305`);
+  the lock files are opened without a write
+  (`src/cargo/compiler/layout.rs:266-276`,
+  `src/cargo/util/flock.rs:248`).
+  The status-change time is never behind a write,
+  and it is the hour of the copy for a folder copied with its old modification times,
+  which therefore stays a day.
+  The access time of `.rustc_info.json` is the one trace a fresh build leaves of itself:
+  it moves only where the mount records reads,
+  and under `relatime` at most once a day,
+  so it can trail a build by a day.
+  So the shadow also sets the modification time of the ledger on every start of Cargo in a folder it keyed
+  (`leave_ledger` in `src/lean_keyed_folder.rs`).
+  A folder the shadow did not key,
+  used only by builds that find everything fresh,
+  can still look old;
+  a held lock and a running program keep it while it is in use.
 - Process evidence follows the owner's rule of 2026-12-23:
   no list of program names,
   command names or program classes decides anything in either direction.
@@ -1166,6 +1176,8 @@ controls (host runs through the shadow;
   Instead `RoomBudget` (`src/lean_build_folders/space_rule.rs`) counts the disk blocks this step itself deleted
   and uses the larger of that counted room and any larger observed free-room reading,
   so the step stops as soon as its own removals cover the deficit and still sees room freed elsewhere.
+  A lock table or process table that cannot be read keeps the folder,
+  and a folder that cannot be judged is named in the run's lines.
   The summary names the bound,
   drive size,
   free room before and after,
@@ -1177,11 +1189,15 @@ controls (host runs through the shadow;
   runs one `/proc` scan for the pass,
   and sets aside every folder older than a day in age order by taking profile locks without waiting,
   checking readable process evidence,
-  rereading its age under the locks,
+  rereading its age under the locks
+  (a folder that changed since the survey,
+  or gained a profile directory,
+  stays),
   and renaming it whole into `<base>/.cargo-shadow-trash` on the same file system (`claim_into_trash`).
   Setting aside is quick and comes first;
   the slow deletion runs in a background job while Podman and the other steps go on.
   The job first finishes claims an earlier run left in the trash,
+  in the order they were made,
   then deletes this pass's old claims in set-aside order with up to `WORKER_LIMIT` workers,
   each deletion checking the recorded identity.
   Room exists only as deletions actually finish:

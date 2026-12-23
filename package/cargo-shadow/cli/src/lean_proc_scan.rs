@@ -177,10 +177,7 @@ impl ScanReport {
 /// export const withSymlinksResolved = (p: string): string => { try { return realpathSync(p); } catch { return p; } };
 /// ```
 fn with_symlinks_resolved(path: &Path) -> PathBuf {
-    return match fs::canonicalize(path) {
-        Ok(resolved) => resolved,
-        Err(_) => path.to_path_buf(),
-    };
+    return fs::canonicalize(path).unwrap_or_else(|_| return path.to_path_buf());
 }
 
 /// What:
