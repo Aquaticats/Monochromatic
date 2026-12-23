@@ -20,12 +20,16 @@
  */
 
 import { spawn, } from 'node:child_process';
+import {
+  randomUUID,
+} from 'node:crypto';
 import { once, } from 'node:events';
 import {
   appendFile,
   mkdir,
   readdir,
   readFile,
+  rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -360,9 +364,17 @@ async function readState(scenario: Scenario,): Promise<State> {
  @param state - State to store
  */
 async function writeState(state: State,): Promise<void> {
+  /**
+   Temporary path beside the state file, renamed over it once whole.
+   */
+  const temporaryPath = `${statePath}.${randomUUID()}.tmp`;
   await writeFile(
-    statePath,
+    temporaryPath,
     JSON.stringify(state,),
+  );
+  await rename(
+    temporaryPath,
+    statePath,
   );
 }
 

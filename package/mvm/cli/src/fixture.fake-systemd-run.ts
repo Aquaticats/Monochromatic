@@ -99,7 +99,7 @@ const HELD_START_MS = 15_000;
  */
 export function systemdRunBody(): string {
   return [
-    'const { appendFileSync, readFileSync, writeFileSync } = require(\'node:fs\');',
+    'const { appendFileSync, readFileSync, renameSync, writeFileSync } = require(\'node:fs\');',
     'const { join } = require(\'node:path\');',
     'const args = process.argv.slice(2);',
     // A real `systemd-run --version` prints its version and exits without starting or contacting anything.
@@ -141,7 +141,9 @@ export function systemdRunBody(): string {
     '  const remaining = JSON.parse(readFileSync(outcomesFile, \'utf8\'));',
     '  if (Array.isArray(remaining) && remaining.length > 0) {',
     '    outcome = remaining.shift();',
-    '    writeFileSync(outcomesFile, JSON.stringify(remaining));',
+    '    const temporaryOutcomesFile = outcomesFile + \'.\' + String(process.pid) + \'.tmp\';',
+    '    writeFileSync(temporaryOutcomesFile, JSON.stringify(remaining));',
+    '    renameSync(temporaryOutcomesFile, outcomesFile);',
     '  }',
     '}',
     'catch (error) {',
