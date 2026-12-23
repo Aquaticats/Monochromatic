@@ -2174,3 +2174,156 @@ fn a_dry_run_removes_an_old_working_container_and_judges_its_image() {
 }
 
 //endregion
+
+//region A build folder goes and its workspace's pin stays
+
+/// A world with an installed nightly that one workspace,
+/// which is no checkout of the repository,
+/// pins,
+/// and that workspace's keyed build folder,
+/// with the pass clock eight days ahead so the folder is past its one-day bar.
+fn a_world_whose_only_pin_is_behind_a_build_folder() -> (World, PathBuf, PathBuf, PathBuf) {
+    let world: World = make_mount_world();
+    let nightly: PathBuf = add_installed_nightly(&world);
+    let workspace: PathBuf = world.root().join("elsewhere").join("a-clone");
+    pin_the_nightly(&workspace);
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    put_the_pass_clock_ahead(&world, 60);
+    return (world, nightly, workspace, tree);
+}
+
+/// The text of every record of a remembered workspace in the fixture's state directory.
+fn remembered_workspaces(world: &World) -> Vec<String> {
+    let folder: PathBuf = world.state_directory().join("lean-remembered-workspaces");
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return Vec::new();
+    };
+    let mut found: Vec<String> = Vec::new();
+    for entry in entries {
+        found.push(std::fs::read_to_string(entry.expect("an entry").path()).expect("a record"));
+    }
+    return found;
+}
+
+/// One run of the named steps that removes for real.
+fn run_the_steps(
+    world: &World,
+    steps: &str,
+) -> String {
+    let output: Output = run(world, &world.repository, &["lean", "run", "--only", steps]);
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    return printed;
+}
+
+/// The folder step and the toolchain step in one run:
+/// the folder and its ledger are set aside before the pins are read,
+/// and the nightly the workspace pins stays.
+/// A dry run before it writes no record.
+#[test]
+fn a_nightly_stays_when_the_folder_of_the_workspace_that_pins_it_goes_in_the_same_run() {
+    let (world, nightly, workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+    let dry: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "trees,toolchains"],
+    );
+    assert_eq!(dry.status.code(), Some(0), "{}", everything(&dry));
+    assert_eq!(remembered_workspaces(&world), Vec::<String>::new());
+    let printed: String = run_the_steps(&world, "trees,toolchains");
+    assert!(!tree.exists(), "the folder goes: {printed}");
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "the pinned nightly is not uninstalled: {printed}"
+    );
+    assert!(nightly.is_dir());
+    assert_eq!(
+        remembered_workspaces(&world),
+        vec![workspace.display().to_string()]
+    );
+}
+
+/// The folder step in one run and the toolchain step in a later one:
+/// the ledger is gone by then,
+/// and the nightly still stays.
+/// The workspace then goes,
+/// and the run after forgets it and retires the nightly,
+/// which is the control that shows the fixture's nightly goes when nothing pins it.
+#[test]
+fn a_nightly_stays_after_the_folder_went_in_an_earlier_run_until_the_workspace_is_gone() {
+    let (world, nightly, workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+    let first: String = run_the_steps(&world, "trees");
+    assert!(!tree.exists(), "the folder goes: {first}");
+    let later: String = run_the_steps(&world, "trees,toolchains");
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "the pinned nightly is not uninstalled: {later}"
+    );
+    assert!(nightly.is_dir());
+    std::fs::remove_dir_all(&workspace).expect("the workspace goes");
+    std::fs::write(world.root().join("elsewhere").join("kept"), b"").expect("a neighbour");
+    let last: String = run_the_steps(&world, "trees,toolchains");
+    assert_eq!(remembered_workspaces(&world), Vec::<String>::new(), "{last}");
+    assert!(
+        started(&world).contains("toolchain uninstall"),
+        "a nightly nothing pins is retired: {last}"
+    );
+}
+
+/// A remembered workspace that is not there,
+/// in a folder that holds nothing,
+/// may be on a file system that is not mounted:
+/// it is not forgotten,
+/// and no nightly is retired.
+#[test]
+fn a_remembered_workspace_that_may_be_on_a_drive_that_is_not_there_is_not_forgotten() {
+    let (world, nightly, workspace, _tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+    run_the_steps(&world, "trees");
+    std::fs::remove_dir_all(&workspace).expect("the drive's content goes");
+    let printed: String = run_the_steps(&world, "trees,toolchains");
+    assert_eq!(
+        remembered_workspaces(&world),
+        vec![workspace.display().to_string()],
+        "{printed}"
+    );
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "no nightly is retired: {printed}"
+    );
+    assert!(nightly.is_dir());
+}
+
+/// A workspace whose path cannot be written down keeps its build folder,
+/// which is then the only record of it,
+/// and the record that cannot be read keeps every nightly.
+/// This also holds the order of the two:
+/// the path is on the disk before the folder is set aside.
+#[test]
+fn a_build_folder_stays_when_its_workspace_cannot_be_remembered() {
+    let (world, nightly, _workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+    std::fs::write(world.state_directory().join("lean-remembered-workspaces"), b"")
+        .expect("a file where the records go");
+    let printed: String = run_the_steps(&world, "trees,toolchains");
+    assert!(tree.exists(), "the folder stays: {printed}");
+    assert!(
+        printed.contains("its workspace could not be written down"),
+        "one line says why the folder stays: {printed}"
+    );
+    assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
+    assert!(nightly.is_dir());
+}
+
+/// A ledger that is there and cannot be read hides which workspace to remember,
+/// so its folder stays and the nightlies are kept for it in this run and the next.
+#[test]
+fn a_build_folder_whose_ledger_cannot_be_read_stays() {
+    let (world, nightly, _workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+    std::fs::write(tree.join(".cargo-shadow-workspace"), b"").expect("an empty ledger");
+    let printed: String = run_the_steps(&world, "trees,toolchains");
+    assert!(tree.exists(), "the folder stays: {printed}");
+    let later: String = run_the_steps(&world, "trees,toolchains");
+    assert!(!started(&world).contains("toolchain uninstall"), "{later}");
+    assert!(nightly.is_dir());
+}
+
+//endregion
