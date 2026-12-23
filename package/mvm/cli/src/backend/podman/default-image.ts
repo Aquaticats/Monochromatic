@@ -19,7 +19,6 @@ import {
   readDevToolsReleasesFile,
   writeDevToolsReleasesFile,
 } from '../../dev-tools-template-releases.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
 import { NO_LOCK_ROOT } from '../run-commit/run-commit-work-needs.ts';
 import {
   ensurePodmanDevToolsImage,
@@ -33,6 +32,10 @@ import {
   podmanImagePlainFallbackLine,
   startPodmanDevToolsImageBake,
 } from './dev-tools-image-bake-start.ts';
+import {
+  LIST_TIMEOUT_MS,
+  listPodmanDevToolsImages,
+} from './dev-tools-image-listing.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -73,11 +76,6 @@ function noLockPodmanImageNoteOf(system: DevToolsSystem,): string {
 export const PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE = 'podman-dev-tools';
 
 /**
- Milliseconds one `podman images` or `podman ps` listing may take.
- */
-const LIST_TIMEOUT_MS = 60_000;
-
-/**
  Milliseconds one `podman image rm` may take.
  */
 const RM_TIMEOUT_MS = 120_000;
@@ -88,147 +86,6 @@ const RM_TIMEOUT_MS = 120_000;
 const l = tagged({ tag: 'mvm', },);
 
 //endregion Constants
-
-//region Listing
-
-/**
- One local dev-tools image Podman lists.
- */
-export type PodmanDevToolsImageEntry = {
-  /**
-   Seconds since the epoch the image was created, or zero when the row has none.
-   */
-  readonly created: number;
-  /**
-   Full repository:tag reference.
-   */
-  readonly reference: string;
-};
-
-/**
- Reads one system's dev-tools image references out of a `podman images --format
- json` answer, newest first.
-
- @param stdout - JSON text Podman printed
-
- @param system - system whose image name the rows must carry, Ubuntu when omitted
-
- @returns dev-tools image rows, newest first
-
- @example
- ```ts
- podmanDevToolsImagesOf('[{"RepoTags":["localhost/mvm-dev-tools:abc"],"Created":10}]');
- ```
- */
-export function podmanDevToolsImagesOf(
-  stdout: string,
-  system: DevToolsSystem = 'ubuntu',
-): readonly PodmanDevToolsImageEntry[] {
-  /**
-   Image name prefix selected rows carry before their digest tag.
-   */
-  const imageName = podmanDevToolsImageNameOf(system,);
-  /**
-   Trimmed answer text.
-   */
-  const text = stdout.trim();
-  if (text === '')
-    return [];
-  /**
-   Parsed JSON value.
-   */
-  const parsed: unknown = JSON.parse(text,);
-  if (!Array.isArray(parsed,))
-    return [];
-  /**
-   Rows collected from the listing.
-   */
-  const rows = new Map<string, PodmanDevToolsImageEntry>();
-  for (const row of parsed) {
-    if (!isRecord(row,))
-      continue;
-    /**
-     Tags a row carries under either field Podman versions use.
-     */
-    const collected = row.RepoTags ?? row.Names;
-    if (!Array.isArray(collected,))
-      continue;
-    /**
-     Creation time of the row as a number of seconds.
-     */
-    const rawCreated = row.Created;
-    /**
-     Creation time converted to a number, zero when the row has none.
-     */
-    const created = ((typeof rawCreated) === 'number')
-      ? rawCreated
-      : (((typeof rawCreated) === 'string') ? (Number(rawCreated) || 0) : 0);
-    for (const tag of collected) {
-      if (((typeof tag) === 'string')
-        && tag.startsWith(`${imageName}:`,)
-        && (!rows.has(tag,)))
-        rows.set(
-          tag,
-          {
-            created,
-            reference: tag,
-          },
-        );
-    }
-  }
-  return [...rows.values()].toSorted(function newestFirst(
-    a,
-    b,
-  ) {
-    if (a.created !== b.created)
-      return b.created - a.created;
-    return b.reference
-      .localeCompare(a.reference,);
-  },);
-}
-
-/**
- Lists one system's local dev-tools images Podman holds.
-
- @param system - system whose images to list, Ubuntu when omitted
-
- @returns dev-tools image rows, newest first
-
- @throws Error when `podman images` fails or prints unreadable JSON
-
- @example
- ```ts
- const images = await listPodmanDevToolsImages('cachyos');
- ```
- */
-export async function listPodmanDevToolsImages(
-  system: DevToolsSystem = 'ubuntu',
-): Promise<readonly PodmanDevToolsImageEntry[]> {
-  /**
-   What `podman images` answered.
-   */
-  const answer = await runPodman({
-    args: [
-      'images',
-      '--format',
-      'json',
-    ],
-    deadlineMs: LIST_TIMEOUT_MS,
-  },);
-  if (answer.status !== 0) {
-    throw new Error(
-      `podman images failed with status ${String(answer.status ?? 'none',)}: ${
-        `${answer.stderr}${answer.stdout}`.trim()
-      }`,
-    );
-  }
-  return podmanDevToolsImagesOf(
-    answer.stdout,
-    system,
-  );
-}
-
-//endregion Listing
 
 //region Choosing
 
@@ -257,7 +114,7 @@ export async function listPodmanDevToolsImages(
  */
 export async function ensureDefaultPodmanImage({
   arch,
-  l,
+  l: choiceLogger,
   readLoader,
   system = 'ubuntu',
 }: {
@@ -269,13 +126,17 @@ export async function ensureDefaultPodmanImage({
   const rl = tagged({ tag: ensureDefaultPodmanImage.name, },);
   /**
    Plain image the create falls back to when no dev-tools image of the system stands.
+
+   @returns full repository:tag reference of the plain base image
    */
-  const plainImage = async (): Promise<string> => await podmanBaseImageOf({
-    ...(arch === undefined ? {} : { arch, }),
-    ...(l === undefined ? {} : { l, }),
-    ...(readLoader === undefined ? {} : { readLoader, }),
-    system,
-  },);
+  async function plainImage(): Promise<string> {
+    return await podmanBaseImageOf({
+      ...(arch === undefined ? {} : { arch, }),
+      ...(choiceLogger === undefined ? {} : { l: choiceLogger, }),
+      ...(readLoader === undefined ? {} : { readLoader, }),
+      system,
+    },);
+  }
   /**
    Folder holding the repository's lock file, or the absent sentinel.
    */

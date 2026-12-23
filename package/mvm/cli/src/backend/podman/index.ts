@@ -81,14 +81,16 @@ export {
 export {
   bakePodmanDevToolsImage,
   ensureDefaultPodmanImage,
-  listPodmanDevToolsImages,
   NO_LOCK_PODMAN_CACHYOS_IMAGE_NOTE,
   NO_LOCK_PODMAN_IMAGE_NOTE,
   PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE,
-  type PodmanDevToolsImageEntry,
-  podmanDevToolsImagesOf,
   updatePodmanDevToolsImage,
 } from './default-image.ts';
+export {
+  listPodmanDevToolsImages,
+  type PodmanDevToolsImageEntry,
+  podmanDevToolsImagesOf,
+} from './dev-tools-image-listing.ts';
 export {
   containerfileOf,
   ensurePodmanDevToolsImage,

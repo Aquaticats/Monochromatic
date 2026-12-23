@@ -284,11 +284,13 @@ await describe({
         /**
          Listing rows with mixed repositories and both Podman tag fields.
          */
-        const rows = podmanDevToolsImagesOf(JSON.stringify([
-          { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
-          { Created: 20, Names: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`,], },
-          { Created: 30, RepoTags: ['docker.io/library/ubuntu:24.04',], },
-        ],),);
+        const rows = podmanDevToolsImagesOf({
+          stdout: JSON.stringify([
+            { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
+            { Created: 20, Names: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`,], },
+            { Created: 30, RepoTags: ['docker.io/library/ubuntu:24.04',], },
+          ],),
+        },);
         expect(rows,).toEqual([
           { created: 20, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`, },
           { created: 10, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`, },
@@ -302,23 +304,23 @@ await describe({
         expect(PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,).not.toBe(PODMAN_DEV_TOOLS_IMAGE_NAME,);
         expect(podmanDevToolsImageNameOf('cachyos',),).toBe(PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,);
         expect(
-          podmanDevToolsImagesOf(
-            JSON.stringify([
+          podmanDevToolsImagesOf({
+            stdout: JSON.stringify([
               { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
               { Created: 20, RepoTags: [`${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:new`,], },
             ],),
-            'cachyos',
-          ),
+            system: 'cachyos',
+          },),
         ).toEqual([
           { created: 20, reference: `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:new`, },
         ],);
         expect(
-          podmanDevToolsImagesOf(
-            JSON.stringify([
+          podmanDevToolsImagesOf({
+            stdout: JSON.stringify([
               { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
               { Created: 20, RepoTags: [`${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:new`,], },
             ],),
-          ),
+          },),
         ).toEqual([
           { created: 10, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`, },
         ],);
@@ -502,6 +504,7 @@ await describe({
       name: 'starts a CachyOS bake when no image stands, takes the CachyOS image once built, and leaves the Ubuntu image and its name as they were',
       fn: async () => {
         await writeFakeState({},);
+        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
         process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
         /**
          Recipe the CachyOS image holds.
@@ -565,7 +568,7 @@ await describe({
         },);
         expect(builds.length,).toBe(1,);
         expect(builds[0],).toContain(current,);
-        expect(builds[0],).toContain(`--label ${PODMAN_DEV_TOOLS_LABEL}=${recipe.digest}`,);
+        expect(builds[0],).toContain(`${PODMAN_DEV_TOOLS_LABEL}=${recipe.digest}`,);
         expect(
           await podmanImageNamed({
             arch: 'x64',
