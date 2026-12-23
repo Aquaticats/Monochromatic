@@ -1615,8 +1615,7 @@ fn a_landed_worktree_with_a_listed_process_working_inside_stays() {
     let landed: Landed = a_repository_with_a_worktree("landed-listed-inside");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    let table: PathBuf =
-        a_table_with_one_process(&landed, 4343, Some(landed.worktree.as_path()));
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, Some(landed.worktree.as_path()));
     let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
     assert!(
         sweep.removed.is_empty() && sweep.handed_over.is_empty(),
@@ -3967,7 +3966,10 @@ fn a_landed_worktree_stays_when_the_process_table_cannot_be_listed_and_logs_one_
         1,
         "the service log has one line saying the worktree stays for a later pass: {entries:?}"
     );
-    assert!(landed.worktree.exists(), "the worktree stays for the next pass");
+    assert!(
+        landed.worktree.exists(),
+        "the worktree stays for the next pass"
+    );
     let readable: PathBuf = an_empty_process_table(landed.root.as_path());
     let later_tip: String = head_of(landed.main.as_path());
     let later: LandedSweep = sweep_with_recorded_candidates(
@@ -3982,7 +3984,10 @@ fn a_landed_worktree_stays_when_the_process_table_cannot_be_listed_and_logs_one_
     if !later.handed_over.is_empty() {
         assert_eq!(let_the_service_finish(&later, &landed), vec![Verdict::Done]);
     }
-    assert!(!landed.worktree.exists(), "the retried removal takes the worktree");
+    assert!(
+        !landed.worktree.exists(),
+        "the retried removal takes the worktree"
+    );
     remove(landed.root.as_path());
 }
 

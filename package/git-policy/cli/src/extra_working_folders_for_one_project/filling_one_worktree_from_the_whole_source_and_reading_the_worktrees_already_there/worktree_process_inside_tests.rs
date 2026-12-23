@@ -695,7 +695,8 @@ fn an_empty_table_answers_nothing_and_a_missing_one_is_an_error() {
         process_working_inside_result(worktree.as_path(), git_dir.as_path(), missing.as_path())
             .expect_err("a table that cannot be listed is no reading");
     assert!(
-        reason.contains("could not be listed") && reason.contains("nothing proves no process works there"),
+        reason.contains("could not be listed")
+            && reason.contains("nothing proves no process works there"),
         "{reason}"
     );
 }
@@ -806,9 +807,12 @@ fn this_command_working_in_the_folder_keeps_it() {
     let own: u32 = std::process::id();
     let table: PathBuf = an_empty_process_table("own");
     let _entry: PathBuf = a_process_entry_working_in(table.as_path(), own, worktree.as_path());
-    let found: WorkingProcesses =
-        process_working_inside(worktree.as_path(), worktree.join(".git").as_path(), table.as_path())
-            .expect("the command itself works there");
+    let found: WorkingProcesses = process_working_inside(
+        worktree.as_path(),
+        worktree.join(".git").as_path(),
+        table.as_path(),
+    )
+    .expect("the command itself works there");
     assert_eq!(found, WorkingProcesses::named(own, WorkingFolder::Inside));
     let why: String = found.why();
     assert!(
@@ -829,14 +833,14 @@ fn a_real_process_in_a_real_folder_is_found_through_the_hosts_own_entry() {
     let table: PathBuf =
         a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), child.id());
     let helper_pid: u32 = child.id();
-    let found: Option<WorkingProcesses> = process_working_inside(
-        root.as_path(),
-        root.join(".git").as_path(),
-        table.as_path(),
-    );
+    let found: Option<WorkingProcesses> =
+        process_working_inside(root.as_path(), root.join(".git").as_path(), table.as_path());
     let _ended = child.kill();
     let _waited = wait_within(child, CHILD_TEST_DEADLINE);
-    assert_eq!(found, Some(WorkingProcesses::named(helper_pid, WorkingFolder::Inside)));
+    assert_eq!(
+        found,
+        Some(WorkingProcesses::named(helper_pid, WorkingFolder::Inside))
+    );
 }
 
 #[test]
@@ -859,18 +863,21 @@ fn a_real_process_holding_a_file_open_is_found_through_the_hosts_own_entry() {
         said.as_path(),
         elsewhere.as_path(),
     );
-    assert!(wait_until(&|| return said.exists()), "the helper says it holds the file");
+    assert!(
+        wait_until(&|| return said.exists()),
+        "the helper says it holds the file"
+    );
     let table: PathBuf =
         a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), helper.id());
     let helper_pid: u32 = helper.id();
-    let found: Option<WorkingProcesses> = process_working_inside(
-        root.as_path(),
-        root.join(".git").as_path(),
-        table.as_path(),
-    );
+    let found: Option<WorkingProcesses> =
+        process_working_inside(root.as_path(), root.join(".git").as_path(), table.as_path());
     let _ended = helper.kill();
     let _waited = wait_within(helper, CHILD_TEST_DEADLINE);
-    assert_eq!(found, Some(WorkingProcesses::named(helper_pid, WorkingFolder::OpenFile)));
+    assert_eq!(
+        found,
+        Some(WorkingProcesses::named(helper_pid, WorkingFolder::OpenFile))
+    );
 }
 
 #[test]
@@ -889,29 +896,33 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     );
     let table: PathBuf =
         a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), helper.id());
-    let before: Option<WorkingProcesses> = process_working_inside(
-        root.as_path(),
-        root.join(".git").as_path(),
-        table.as_path(),
+    let before: Option<WorkingProcesses> =
+        process_working_inside(root.as_path(), root.join(".git").as_path(), table.as_path());
+    assert!(
+        !before.is_some(),
+        "nothing names the helper before it opens the file"
     );
-    assert!(!before.is_some(), "nothing names the helper before it opens the file");
     {
         use std::io::Write as _;
         let go: &mut std::process::ChildStdin =
             helper.stdin.as_mut().expect("the helper's own input");
-        go.write_all(b"go\n").expect("the helper is told to open the file");
+        go.write_all(b"go\n")
+            .expect("the helper is told to open the file");
         go.flush().expect("the word reaches the helper");
     }
-    assert!(wait_until(&|| return said.exists()), "the helper says it holds the file");
-    let helper_pid: u32 = helper.id();
-    let after: Option<WorkingProcesses> = process_working_inside(
-        root.as_path(),
-        root.join(".git").as_path(),
-        table.as_path(),
+    assert!(
+        wait_until(&|| return said.exists()),
+        "the helper says it holds the file"
     );
+    let helper_pid: u32 = helper.id();
+    let after: Option<WorkingProcesses> =
+        process_working_inside(root.as_path(), root.join(".git").as_path(), table.as_path());
     let _ended = helper.kill();
     let _waited = wait_within(helper, CHILD_TEST_DEADLINE);
-    assert_eq!(after, Some(WorkingProcesses::named(helper_pid, WorkingFolder::OpenFile)));
+    assert_eq!(
+        after,
+        Some(WorkingProcesses::named(helper_pid, WorkingFolder::OpenFile))
+    );
 }
 
 #[test]
@@ -921,14 +932,13 @@ fn a_table_with_two_processes_is_answered_with_both_in_the_listings_order() {
     std::fs::create_dir(worktree.as_path()).expect("a folder two processes work in");
     let table: PathBuf = a_table_with_two_processes(worktree.as_path(), 4242, 4343);
     let listed: Vec<u32> = the_numbers_the_listing_gives(table.as_path());
-    let found: WorkingProcesses =
-        process_working_inside(worktree.as_path(), worktree.join(".git").as_path(), table.as_path())
-            .expect("both processes work inside the worktree");
-    let answered: Vec<u32> = found
-        .processes
-        .iter()
-        .map(|one| return one.pid)
-        .collect();
+    let found: WorkingProcesses = process_working_inside(
+        worktree.as_path(),
+        worktree.join(".git").as_path(),
+        table.as_path(),
+    )
+    .expect("both processes work inside the worktree");
+    let answered: Vec<u32> = found.processes.iter().map(|one| return one.pid).collect();
     assert_eq!(answered, listed);
 }
 

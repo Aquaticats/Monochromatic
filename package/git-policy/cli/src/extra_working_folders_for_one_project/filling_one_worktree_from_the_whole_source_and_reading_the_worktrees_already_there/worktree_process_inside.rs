@@ -140,7 +140,9 @@ fn process_working_inside_from<I>(
     git_dir: &Path,
     entries: I,
 ) -> Result<Option<WorkingProcesses>, String>
-where I: IntoIterator<Item = Result<std::path::PathBuf, String>> {
+where
+    I: IntoIterator<Item = Result<std::path::PathBuf, String>>,
+{
     // What: every process this walk has found that keeps the worktree.
     // Why:  a person has to end all of them, so the walk goes on after the first and answers them together.
     //
