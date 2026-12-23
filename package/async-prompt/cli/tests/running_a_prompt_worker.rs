@@ -9,7 +9,8 @@
 //! and the worker ending by itself when every segment has a result.
 //! Why:
 //! These are the worker's promises in the accepted design,
-//! and only real processes, a real bash session and real Git children show them.
+//! and only real processes,
+//! a real bash session and real Git children show them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -87,7 +88,8 @@ use std::path::{
 
 /// Import the time spans.
 /// What:
-/// `Duration` is a span of time, used here for bounded waits.
+/// `Duration` is a span of time,
+/// used here for bounded waits.
 /// Why:
 /// Every wait for processes or results has a deadline.
 ///
@@ -141,9 +143,12 @@ use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder
 /// Import the fixture types and process helpers.
 /// What:
 /// `WorkerScratch` makes disposable folders and a real bash session;
-/// `wait_for`, `wait_for_marker`, `processes_in_group` and `group_has_process_named` observe processes.
+/// `wait_for`,
+/// `wait_for_marker`,
+/// `processes_in_group` and `group_has_process_named` observe processes.
 /// Why:
-/// Every test uses disposable folders, stand-in commands and bounded waits.
+/// Every test uses disposable folders,
+/// stand-in commands and bounded waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -273,7 +278,8 @@ const SLOW_ONLY_CONFIGURATION: &str = r#"{
 /// What:
 /// Configuration for one fast stand-in whose result lets the worker end by itself.
 /// Why:
-/// With every segment finished and the pipe still open, the worker must exit and remove its folder.
+/// With every segment finished and the pipe still open,
+/// the worker must exit and remove its folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,7 +305,9 @@ const FAST_SWITCH_VARIABLE: &str = "ASYNC_PROMPT_TEST_FAST";
 const SILENT_SWITCH_VARIABLE: &str = "ASYNC_PROMPT_TEST_SILENT";
 
 /// What:
-/// Configuration whose lines name `git-status`, `package`, a fast segment and a silent segment.
+/// Configuration whose lines name `git-status`,
+/// `package`,
+/// a fast segment and a silent segment.
 /// Why:
 /// Each of those can finish with nothing to show while keeping the worker alive only long enough to end by itself,
 /// and the environment switches leave the fixture repository clean for `git-status`.
@@ -677,7 +685,8 @@ fn a_broken_account_mask_reaches_the_folder_as_stars() {
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }
 
-/// Closing the shell's end of the liveness pipe ends the worker group, Git's own children included.
+/// Closing the shell's end of the liveness pipe ends the worker group,
+/// Git's own children included.
 #[test]
 fn closing_the_pipe_ends_the_group_with_gits_children() {
     // `WorkerScratch::new` makes disposable folders and environment.
@@ -805,7 +814,8 @@ fn the_shell_exit_ends_the_worker_group() {
     );
 }
 
-/// The worker ends by itself when every segment has a result, removing its folder and keeping the last value.
+/// The worker ends by itself when every segment has a result,
+/// removing its folder and keeping the last value.
 #[test]
 fn the_worker_ends_by_itself_when_every_segment_has_a_result() {
     // `WorkerScratch::new` makes disposable folders and environment.

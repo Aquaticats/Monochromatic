@@ -15,7 +15,8 @@
 /// `Path` is a borrowed file path whose bytes may be any the operating system allows.
 /// Its sibling `PathBuf` owns its text and can grow.
 /// Why:
-/// The results folder, working folder and optional state folder are all lent to this write.
+/// The results folder,
+/// working folder and optional state folder are all lent to this write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,7 +57,8 @@ use crate::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
 /// `write_result` writes one segment's text into the results folder by rename
 /// with owner-only permissions.
 /// Why:
-/// A shell reading the folder sees no result or the whole new result, never half of one.
+/// A shell reading the folder sees no result or the whole new result,
+/// never half of one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

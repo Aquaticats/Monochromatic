@@ -287,10 +287,13 @@ fn find_program_on_path(
 
 /// What:
 /// Says whether one `PATH` candidate is a program this system would start.
-/// `bool` is true when the path is a regular file and, on Unix, has an execute bit;
+/// `bool` is true when the path is a regular file and,
+/// on Unix,
+/// has an execute bit;
 /// its siblings `Option<bool>` and `Result<bool, Error>` would carry absence or a failure reason.
 /// Why:
-/// Only a real executable file counts as a program, while Windows has no Unix execute bits.
+/// Only a real executable file counts as a program,
+/// while Windows has no Unix execute bits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
