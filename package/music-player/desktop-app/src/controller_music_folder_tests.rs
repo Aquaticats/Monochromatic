@@ -1270,7 +1270,6 @@ fn a_second_device_measures_nothing_before_the_first_write_and_after_takeover() 
     std::fs::create_dir_all(&home).expect("home");
     put_fixture(&root.join("a.flac"), "tone.flac");
     put_fixture(&root.join("b.wav"), "tone.wav");
-    seed_cache(&root, &app, &home, &[("a.flac", None), ("b.wav", None)]);
     seed_cache(&root, &other_app, &home, &[("a.flac", Some(0.42)), ("b.wav", Some(0.43))]);
     crate::duration_probe::reset_duration_probes();
     crate::decode::reset_audio_opens();
@@ -1289,8 +1288,9 @@ fn a_second_device_measures_nothing_before_the_first_write_and_after_takeover() 
         },
         "the taken-over rows",
     );
+    std::thread::sleep(Duration::from_millis(300));
     assert_eq!(crate::duration_probe::duration_probes(), 0, "the taken-over levels opened no file");
-    assert_eq!(crate::decode::audio_opens(), 0, "the sweep measured nothing after takeover");
+    assert_eq!(crate::decode::audio_opens(), 0, "no sweep measured before the first write or after takeover");
     assert_eq!(controller.peaks.gain_of_path(&root.join("a.flac")), Some(0.42));
 }
 
