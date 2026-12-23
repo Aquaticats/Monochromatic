@@ -7,14 +7,8 @@
 //! the trait methods stay synchronous,
 //! so the next integration calls them from a library worker.
 
-#![allow(dead_code)]
-
-/// Import raw-descriptor ownership conversion for descriptors Kotlin detaches.
-use std::os::fd::{
-    FromRawFd,
-    OwnedFd,
-    RawFd,
-};
+/// Import the owned descriptor type that closes when the record file drops.
+use std::os::fd::OwnedFd;
 /// Import the owned file type wrapped as the record-file handle.
 use std::fs::File;
 /// Import the I/O result and error kinds.
@@ -26,8 +20,6 @@ use jni::{
     Env,
     EnvUnowned,
     JavaVM,
-    jni_sig,
-    jni_str,
     objects::{
         Global,
         JClass,
@@ -53,7 +45,6 @@ use crate::music_folder_cache_folders::{
     AndroidAppFolder,
     AndroidCacheFolder,
     FolderOps,
-    error_from_code,
 };
 /// Import the Kotlin store and its provider thread.
 use crate::music_folder_cache_jni_store::{
@@ -184,7 +175,7 @@ impl FolderOps for JniFolderOps {
 }
 
 /// Native handle holding one open Android music-folder bridge.
-#[allow(dead_code)]
+#[expect(dead_code, reason = "the library-service integration in the next task reads this handle")]
 pub(crate) struct AndroidMusicFolderHandle {
     /// Provider operations shared by the cache folder and app folder.
     ops: Arc<JniFolderOps>,
@@ -192,10 +183,10 @@ pub(crate) struct AndroidMusicFolderHandle {
     writer_number: u64,
 }
 
-#[allow(dead_code)]
 /// Methods of this implementation.
 impl AndroidMusicFolderHandle {
     /// Build the two shared trait objects for a library service.
+    #[expect(dead_code, reason = "the library-service integration in the next task calls this")]
     pub(crate) fn folders(&self) -> (Box<dyn CacheFolder>, Box<dyn AppFolder>) {
         let ops: Arc<dyn FolderOps> = Arc::clone(&self.ops) as Arc<dyn FolderOps>;
         let cache = AndroidCacheFolder::new(Arc::clone(&ops));

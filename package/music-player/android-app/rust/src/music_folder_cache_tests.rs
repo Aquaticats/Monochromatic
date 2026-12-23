@@ -23,6 +23,8 @@ use crate::music_folder_cache_folders::{
     ERROR_ALREADY_EXISTS,
     ERROR_CREATE_UNSUPPORTED,
     ERROR_FULL_CARD,
+    ERROR_INVALID_KEY,
+    ERROR_MISSING_FILE,
     ERROR_MISSING_FOLDER,
     ERROR_REFUSED_WRITE,
     ERROR_RENAMED_FILE,
@@ -334,11 +336,13 @@ fn open_library(ops: &StandIn) -> (MusicFolderLibrary, truepeak_core::music_fold
 #[test]
 fn error_codes_map_to_distinct_io_kinds() {
     assert_eq!(error_from_code(ERROR_MISSING_FOLDER).kind(), io::ErrorKind::NotFound);
+    assert_eq!(error_from_code(ERROR_MISSING_FILE).kind(), io::ErrorKind::NotFound);
     assert_eq!(error_from_code(ERROR_CREATE_UNSUPPORTED).kind(), io::ErrorKind::Unsupported);
     assert_eq!(error_from_code(ERROR_REFUSED_WRITE).kind(), io::ErrorKind::PermissionDenied);
     assert_eq!(error_from_code(ERROR_FULL_CARD).kind(), io::ErrorKind::StorageFull);
     assert_eq!(error_from_code(ERROR_RENAMED_FILE).kind(), io::ErrorKind::Other);
     assert_eq!(error_from_code(ERROR_ALREADY_EXISTS).kind(), io::ErrorKind::AlreadyExists);
+    assert_eq!(error_from_code(ERROR_INVALID_KEY).kind(), io::ErrorKind::InvalidInput);
 }
 
 #[test]
@@ -361,6 +365,11 @@ fn write_cut_off_at_each_step_is_reported_and_retried_without_new_number() {
             let result = library.flush_facts();
             assert!(result.failure.is_some(), "fault {fault:?} must be reported");
             assert_eq!(result.kept.len(), 1, "fault {fault:?} keeps records");
+            assert!(
+                ops.names().iter().all(|name| return !name.ends_with(".tmp")),
+                "fault {fault:?} removes its temporary file: {:?}",
+                ops.names()
+            );
         }
         ops.clear_faults();
         let (mut library, _) = open_library(&ops);
@@ -426,4 +435,27 @@ fn notes_round_trip_and_delete_as_absent() {
     assert_eq!(app.take_new_writer_number().expect("new number"), 8);
     assert_eq!(app.writer_number(), 8);
     let _ = OsStr::new("unused");
+}
+
+#[test]
+fn non_utf8_names_are_refused_by_every_folder_call() {
+    use std::os::unix::ffi::OsStrExt;
+    let ops = Arc::new(StandIn::new(7));
+    let cache_ops: Arc<dyn FolderOps> = ops.clone();
+    let cache = AndroidCacheFolder::new(cache_ops);
+    let bad = OsStr::from_bytes(b"\xff");
+    let read_error = match cache.open_for_read(bad) {
+        Ok(_) => panic!("non-UTF-8 read name was accepted"),
+        Err(error) => error,
+    };
+    assert_eq!(read_error.kind(), io::ErrorKind::InvalidInput);
+    let append_error = match cache.open_for_append(bad) {
+        Ok(_) => panic!("non-UTF-8 append name was accepted"),
+        Err(error) => error,
+    };
+    assert_eq!(append_error.kind(), io::ErrorKind::InvalidInput);
+    let create_error = cache.create_new_file(bad, &mut |_| return Ok(())).expect_err("create refused");
+    assert_eq!(create_error.kind(), io::ErrorKind::InvalidInput);
+    let delete_error = cache.delete(bad).expect_err("delete refused");
+    assert_eq!(delete_error.kind(), io::ErrorKind::InvalidInput);
 }
