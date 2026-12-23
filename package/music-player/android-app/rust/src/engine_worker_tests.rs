@@ -1,6 +1,7 @@
 //! Tests for the worker's seek and output-reconfiguration failure paths.
 
 use super::*;
+use super::test_output::FakeSpeaker;
 use crate::decode::{
     AudioSpec,
     Source,
@@ -36,7 +37,7 @@ impl Source for FailingSeekSource {
 // A refused seek must not publish the requested position or clear the ended flags.
 #[test]
 fn a_rejected_seek_keeps_the_published_position_and_track_flags() {
-    let mut state = WorkerState::new();
+    let mut state = WorkerState::new(FakeSpeaker::default());
     state.source = Some(Box::new(FailingSeekSource {
         spec: AudioSpec {
             rate: 48000,
@@ -65,11 +66,12 @@ fn a_rejected_seek_keeps_the_published_position_and_track_flags() {
 // A failed output start must leave no ring producer or stream behind.
 #[test]
 fn a_failed_output_start_leaves_no_ring_producer_behind() {
-    let mut state = WorkerState::new();
+    let speaker = FakeSpeaker::default();
+    speaker.refuse_openings();
+    let mut state = WorkerState::new(speaker);
     let control = Arc::new(Control::new());
 
-    // 65535 channels is rejected by AAudio, so the stream never starts.
-    let result = reconfigure_output(&mut state, &control, 48000, u16::MAX);
+    let result = reconfigure_output(&mut state, &control, 48000, 2);
 
     assert!(result.is_err());
     assert!(state.prod.is_none());

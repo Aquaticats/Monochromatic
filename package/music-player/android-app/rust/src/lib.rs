@@ -80,7 +80,7 @@ mod decode;
 /// ```ts
 /// import * as engine from "./engine";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine;
 /// What:
 ///      `mod engine_jni;` declares the playback-engine JNI entry points (`engine_jni.rs`):
@@ -133,7 +133,7 @@ mod keystore_notice_decider_jni;
 /// ```ts
 /// import * as engine_worker from "./engine_worker";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine_worker;
 /// What:
 ///      `mod engine_worker_gain_order;` declares the worker's starting-gain and late-gain order

@@ -1,11 +1,11 @@
 //! What:
-//!  The worker's failure-state reset and audio-error conversion.
+//!  The worker's failure-state reset.
 //! Why:
-//!  Both helpers sit beside the worker's playback logic so each file stays within the line budget.
+//!  It sits beside the worker's playback logic so each file stays within the line budget.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // failLoad(state, control) and audioError(error)
+//! // failLoad(state, control)
 //! ```
 
 /// What:
@@ -47,17 +47,17 @@ use std::sync::Arc;
 use crate::engine::Control;
 
 /// What:
-///  `use crate::error::PlayerError;`.
-///  The crate's one app-wide error type,
-///  a tagged union of failure cases.
+///  `use super::AudioOutput;`.
+///  The interface the worker opens its output through.
 /// Why:
-///  `audio_error` converts an AAudio error into the player's own error enum.
+///  `WorkerState` is written over it,
+///  so naming that type names the interface.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlayerError } from "./error";
+/// import type { AudioOutput } from "./engine_worker_audio_output";
 /// ```
-use crate::error::PlayerError;
+use super::AudioOutput;
 
 /// What:
 ///  `use super::WorkerState;`.
@@ -72,7 +72,9 @@ use crate::error::PlayerError;
 use super::WorkerState;
 
 /// What:
-///      `fn fail_load(state: &WorkerState, control: &Arc<Control>)`.
+///      `fn fail_load<O: AudioOutput>(state: &WorkerState<O>, control: &Arc<Control>)`.
+///  `<O: AudioOutput>` is a type parameter:
+///      whichever output the worker was built with.
 ///  Resets every track fact the previous track left in `control` (silent,
 ///           not ended,
 ///  no rate,
@@ -91,8 +93,8 @@ use super::WorkerState;
 /// ```ts
 /// function failLoad(state: WorkerState, control: Control): void { ... }
 /// ```
-pub(super) fn fail_load(
-    state: &WorkerState,
+pub(super) fn fail_load<O: AudioOutput>(
+    state: &WorkerState<O>,
     control: &Arc<Control>,
 ) {
     control.playing.store(false, Ordering::Release);
@@ -106,38 +108,4 @@ pub(super) fn fail_load(
     control
         .failed_load
         .store(state.loads_handled, Ordering::Release);
-}
-
-/// What:
-///      `fn audio_error<E: std::fmt::Debug>(error: E) -> PlayerError`.
-///  A GENERIC function:
-///  `<E: std::fmt::Debug>` introduces one type parameter `E` constrained
-///           (the `:` is a trait BOUND) to types that implement `std::fmt::Debug` (the
-///           developer-facing `{:?}` formatting trait).
-///  `error: E` takes any such value BY VALUE;
-///  it returns a `PlayerError`.
-/// Why:
-///       AAudio builder/stream calls return DIFFERENT error types;
-///  one generic helper turns any of them into our single `PlayerError` so callers can `?` them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function audioError(error: unknown): PlayerError { return new PlayerError(`${error}`); }
-/// ```
-pub(super) fn audio_error<E: std::fmt::Debug>(error: E) -> PlayerError {
-    // What:     `PlayerError::Audio(format!("{error:?}"))`. `format!(...)` is a MACRO (the `!`
-    //           marks it) that builds an owned `String` from a template; `{error:?}` formats
-    //           `error` with its `Debug` representation. `PlayerError::Audio(...)` wraps that
-    //           string in the `Audio` variant of our error enum. No trailing `;`, so this is
-    //           the TAIL EXPRESSION the function returns.
-    // Why:      Flatten the opaque AAudio error to readable text and hand it back as our
-    //           `Audio` error case.
-    // Gotcha:   `format!` ALLOCATES a `String`; that is fine here because `audio_error` runs
-    //           on the worker thread (during setup), never inside the realtime callback.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return new PlayerError({ kind: "audio", message: String(error) });
-    // ```
-    return PlayerError::Audio(format!("{error:?}"));
 }

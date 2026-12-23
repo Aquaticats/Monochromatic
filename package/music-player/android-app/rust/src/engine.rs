@@ -182,6 +182,20 @@ use std::thread::{
 use crate::engine_worker;
 
 /// What:
+///      `use crate::engine_worker::AudioOutput;`.
+///      The interface the worker opens its output through.
+/// Why:
+///      The engine is built over whichever output it is given:
+///      AAudio on the phone,
+///      a stand-in in tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AudioOutput } from "./engine_worker";
+/// ```
+use crate::engine_worker::AudioOutput;
+
+/// What:
 ///      `use crate::error::PlayerError;`.
 ///  Import the crate's one unified error enum
 ///           (defined in `error.rs`) so this file can return and construct it.
@@ -868,7 +882,34 @@ pub struct Engine {
 /// ```
 impl Engine {
     /// What:
-    ///      `pub fn new() -> Result<Engine, std::io::Error>`.
+    ///      `pub fn new() -> Result<Engine, std::io::Error>` builds the engine that plays through AAudio.
+    ///      `#[cfg(target_os = "android")]` compiles it for Android only,
+    ///      where AAudio exists.
+    /// Why:
+    ///      The app's JNI entry asks for an engine without naming an output.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(): Engine { return Engine.spawnWithOutput(new AaudioOutput()); }
+    /// ```
+    #[cfg(target_os = "android")]
+    pub fn new() -> Result<Engine, std::io::Error> {
+        // What:     `return Engine::spawn_with_output(engine_worker::AaudioOutput);` passes the device's output.
+        //           `AaudioOutput` has no fields, so writing its name makes the value.
+        // Why:      This is the one place that picks the device.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Engine.spawnWithOutput(new AaudioOutput());
+        // ```
+        return Engine::spawn_with_output(engine_worker::AaudioOutput);
+    }
+
+    /// What:
+    ///      `pub(crate) fn spawn_with_output<O>(output: O) -> Result<Engine, std::io::Error>`.
+    ///  `<O>` is a type parameter for the output;
+    ///  `AudioOutput + Send + 'static` says it opens outputs,
+    ///      may move to the worker thread and borrows nothing.
     ///  The constructor.
     ///  Returns a `Result<Engine, std::io::Error>`:
     ///  Rust's two-channel "either it worked or it failed" type,
@@ -880,9 +921,11 @@ impl Engine {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(): Engine { /* throws on OS thread-spawn failure */ }
+    /// static spawnWithOutput(output: AudioOutput): Engine { /* throws on OS thread-spawn failure */ }
     /// ```
-    pub fn new() -> Result<Engine, std::io::Error> {
+    pub(crate) fn spawn_with_output<O: AudioOutput + Send + 'static>(
+        output: O,
+    ) -> Result<Engine, std::io::Error> {
         // What:     `let control = Arc::new(Control::new());`. Inner first: `Control::new()`
         //           builds a fresh control value; `Arc::new(...)` is the WRAPPER
         //           CONSTRUCTOR that moves it onto the heap behind an atomic refcount so it
@@ -921,7 +964,7 @@ impl Engine {
         // ```
         let worker_control = Arc::clone(&control);
         // What:     `let worker = thread::Builder::new() .name("mp-engine".to_string())
-        //           .spawn(move || engine_worker::worker_run(rx, worker_control))?;`. A
+        //           .spawn(move || engine_worker::worker_run(rx, worker_control, output))?;`. A
         //           builder chain: `Builder::new()` starts a configurable thread spec;
         //           `.name("mp-engine".to_string())` gives the OS thread a name (the
         //           `&str` literal is converted to an owned `String` via `.to_string()`,
@@ -939,11 +982,11 @@ impl Engine {
         // In TS you'd write (pseudocode):
         // ```ts
         // const worker = startNamedWorker("mp-engine", () =>
-        //   engineWorker.workerRun(rx, workerControl)); // throws on thread-spawn failure
+        //   engineWorker.workerRun(rx, workerControl, output)); // throws on thread-spawn failure
         // ```
         let worker = thread::Builder::new()
             .name("mp-engine".to_string())
-            .spawn(move || engine_worker::worker_run(rx, worker_control))?;
+            .spawn(move || engine_worker::worker_run(rx, worker_control, output))?;
         // What:     `Ok(Engine { tx, worker: Some(worker), control, play_intent: false })`.
         //           `Engine { ... }` is a struct literal (with field shorthand for `tx` and
         //           `control`, whose variable names match the field names). `Some(worker)`

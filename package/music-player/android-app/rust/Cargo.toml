@@ -86,9 +86,11 @@ ringbuf = { workspace = true }
 paranoid-android = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 
-# The decoders again for the tests on the host, which cover the decode loop (src/decode_tests.rs).
+# The decoders and the ring buffer again for the tests on the host, which cover the decode loop (src/decode_tests.rs)
+# and the engine with its worker (src/engine_tests.rs, src/engine_worker_tests.rs).
 [dev-dependencies]
 opus = { workspace = true }
+ringbuf = { workspace = true }
 symphonia = { workspace = true, features = ["all"] }
 
 # UniFFI's Kotlin JNI generator: build.rs calls it to write the JNI scaffolding into OUT_DIR

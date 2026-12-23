@@ -1,8 +1,8 @@
-//! The Android worker's implementation of the load-output seam.
+//! The worker's implementation of the load-output seam.
 //!  It closes the old decoder and output,
 //!  opens the new decoder,
 //!  publishes the new track's facts,
-//!  and starts the AAudio output for the shared `perform_load` order in `engine_worker_gain_order`.
+//!  and starts the output for the shared `perform_load` order in `engine_worker_gain_order`.
 
 /// What:
 ///      `use std::sync::atomic::Ordering;`.
@@ -70,7 +70,7 @@ use crate::engine_worker_gain_order::{
 };
 
 /// What:
-///      `use super::{fail_load, reconfigure_output, WorkerState};`.
+///      `use super::{fail_load, reconfigure_output, AudioOutput, WorkerState};`.
 ///  Imports the parent worker's state type,
 ///      its output builder,
 ///      and its failed-load reset.
@@ -79,9 +79,10 @@ use crate::engine_worker_gain_order::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { failLoad, reconfigureOutput, WorkerState } from "./engine_worker";
+/// import { failLoad, reconfigureOutput, AudioOutput, WorkerState } from "./engine_worker";
 /// ```
 use super::{
+    AudioOutput,
     WorkerState,
     fail_load,
     reconfigure_output,
@@ -100,7 +101,9 @@ use super::{
 use symphonia::core::formats::probe::Hint;
 
 /// What:
-///      `pub(super) struct NativeLoadOutput<'worker> { ... }`.
+///      `pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> { ... }`.
+///  `'worker` names how long the borrows last,
+///      and `O` is the worker's kind of output.
 ///  The real worker's load-output implementation,
 ///  holding exclusive access to the worker state and shared access to the control block for one load.
 ///  `file` is the file descriptor duplicate handed over by Kotlin until the decoder-open step consumes it;
@@ -117,11 +120,11 @@ use symphonia::core::formats::probe::Hint;
 ///   ...
 /// }
 /// ```
-pub(super) struct NativeLoadOutput<'worker> {
+pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> {
     /// Exclusive borrow of the worker's owned decoder,
     /// output stream,
     /// ring producer and carryover.
-    pub(super) state: &'worker mut WorkerState,
+    pub(super) state: &'worker mut WorkerState<O>,
     /// Shared borrow of the atomic control block read by Kotlin and the realtime callback.
     pub(super) control: &'worker std::sync::Arc<Control>,
     /// The open file waiting for the decoder-open step,
@@ -151,9 +154,9 @@ pub(crate) struct PreparedNativeSource {
 }
 
 /// What:
-///      `impl LoadOutput for NativeLoadOutput<'_> { ... }`.
+///      `impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> { ... }`.
 ///  Implements each load step over the real worker state,
-///      decoder and AAudio output.
+///      decoder and output.
 /// Why:
 ///       `perform_load` calls these methods in the shared order,
 ///      and the host test checks that order with a fake.
@@ -162,7 +165,7 @@ pub(crate) struct PreparedNativeSource {
 /// ```ts
 /// // NativeLoadOutput implements LoadOutput
 /// ```
-impl LoadOutput for NativeLoadOutput<'_> {
+impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
     /// What:
     ///      `type Prepared = PreparedNativeSource;` the opened decoder and its stream spec.
     /// Why:
