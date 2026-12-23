@@ -30,10 +30,10 @@ import type { ScanStateFiles, } from './forbidden-strings-scan-state-files.ts';
 /**
  The event names of the runs that propose a change to `main`, whose range is what they add to it.
  */
-const PROPOSING_EVENTS: readonly string[] = [
+const PROPOSING_EVENTS: ReadonlySet<string> = new Set([
   'pull_request',
   'merge_group',
-];
+],);
 
 /**
  The comparison the pull-request and merge-group arms scan against, which Git resolves to the merge base of the two.
@@ -121,7 +121,7 @@ function sayOnStandardError({ line, }: { readonly line: string; },): void {
  ```
  */
 export async function selectScanScope(request: ScopeRequest,): Promise<number> {
-  if (PROPOSING_EVENTS.includes(request.eventName,))
+  if (PROPOSING_EVENTS.has(request.eventName,))
     return await scopeMergeBaseRun({ request, },);
   return await scopeBaselineRun({ request, },);
 }

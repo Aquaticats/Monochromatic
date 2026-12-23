@@ -114,7 +114,9 @@ await describe({
               expect(true,).toBe(false,);
             }
             catch (error: unknown) {
-              const execError = error as { code: number; stdout: string; };
+              const execError = error as { code: number; stdout: string; stderr: string; };
+              // A program that could not start says why here, and the failed comparison shows it.
+              expect(execError.stderr,).toBe('',);
               expect(execError.code,).toBeGreaterThan(0,);
               expect(execError.stdout,).toContain('error TS',);
             }
@@ -152,7 +154,9 @@ await describe({
               expect(true,).toBe(false,);
             }
             catch (error: unknown) {
-              const execError = error as { code: number; stdout: string; };
+              const execError = error as { code: number; stdout: string; stderr: string; };
+              // A program that could not start says why here, and the failed comparison shows it.
+              expect(execError.stderr,).toBe('',);
               expect(execError.code,).toBeGreaterThan(0,);
               expect(execError.stdout,).toContain('error TS',);
             }
