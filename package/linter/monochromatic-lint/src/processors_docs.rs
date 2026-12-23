@@ -21,6 +21,7 @@ use crate::processors_line_doc::{
 /// Retain original physical lines and mapping records.
 use crate::processors_lines::{
     PhysicalLine,
+    copy_line,
     physical_lines,
 };
 /// Keep extraction failures explicit and snapshots immutable.
