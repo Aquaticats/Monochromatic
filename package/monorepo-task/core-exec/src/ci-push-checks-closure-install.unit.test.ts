@@ -54,6 +54,12 @@ const SWITCHED_MIRRORS_TEXT = 'https://archive.ubuntu.com/ubuntu/\tpriority:1\n'
 const BOUND_MILLISECONDS = 250;
 
 /**
+ The bound of the case whose stand-ins have to finish. With the short bound this case failed on a computer whose load
+ was over twice its number of processors.
+ */
+const BOUND_A_STAND_IN_FINISHES_WITHIN_MILLISECONDS = 8_000;
+
+/**
  The bound as the error sentence prints it, in seconds.
  */
 const BOUND_SECONDS_TEXT = String(BOUND_MILLISECONDS / 1_000,);
@@ -348,7 +354,7 @@ await describe({
               fixture,
               mode: 'download-hangs-first',
               mirrorsText: RUNNER_MIRRORS_TEXT,
-              boundMilliseconds: BOUND_MILLISECONDS,
+              boundMilliseconds: BOUND_A_STAND_IN_FINISHES_WITHIN_MILLISECONDS,
             },);
             expect(run.status,).toBe(0,);
             expect(run.stderr,).toBe('',);
@@ -356,7 +362,7 @@ await describe({
             expect(await readFile(mirrorsFile, 'utf8',),).toBe(SWITCHED_MIRRORS_TEXT,);
             expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toHaveLength(4,);
           },
-          timeout: 15_000,
+          timeout: 60_000,
         },),
       ],
     },),

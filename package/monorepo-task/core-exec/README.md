@@ -1994,16 +1994,10 @@ every package whose check reads a changed package or shared input,
 and the packages that were red at the last run that looked at them;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the quick job's outputs.
-`src/ci-push-checks-closure-shards.ts` sizes the shards from the package times measured in run 51378725186:
-282 seconds for `package/git-policy/cli.mutation`,
-231 for `package/git-policy/cli.container-tests` and `package/git-policy/cli.e2e`,
-201 for `package/git-policy/cli`,
-187 for `package/file-manager/variant-qt`,
-133 for `package/before-enter/cli`,
-and the small-package default of 60 seconds elsewhere.
-`src/ci-push-checks-closure-package-times.ts` holds the measured table.
+`src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
+which `src/ci-push-checks-closure-package-times.ts` holds with the run it comes from.
 The assignment fills the longest package first onto the lightest part,
-so no part of the run 51378725186 selection is estimated more than a quarter above the mean
+so no part of the whole selection is estimated more than a quarter above the mean
 and every selected package is in exactly one part;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls that property.
 `src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
