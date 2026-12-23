@@ -171,7 +171,7 @@ pub fn run_undo(
     };
     let now: i64 = env.now_unix_seconds();
     if record.undo_confirmed {
-        if !env.is_elevated() {
+        if !env.is_elevated() && !env.raised_change_ready() {
             let permission: Screen = permission_window_screen();
             show_screen(env, &permission);
         }
@@ -196,7 +196,7 @@ pub fn run_undo(
     pending.undo_confirmed = true;
     pending.resume = ConfirmedChange::Undo;
     env.save_last_change(&pending);
-    if !env.is_elevated() {
+    if !env.is_elevated() && !env.raised_change_ready() {
         let permission: Screen = permission_window_screen();
         show_screen(env, &permission);
     }

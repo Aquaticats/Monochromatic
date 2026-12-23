@@ -531,6 +531,10 @@ fn first_run_with_a_block_opens_one_permission_window() {
         "setup and the block share one window: {output}"
     );
     assert!(
+        !output.contains("Windows asks for your permission in its own window."),
+        "no second window is announced after setup: {output}"
+    );
+    assert!(
         !env.setup_session_open,
         "the raised part is closed at the end"
     );

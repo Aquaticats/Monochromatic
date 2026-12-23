@@ -491,6 +491,9 @@ pub trait Environment {
     /// Closes a raised part left waiting after setup,
     /// with no further change.
     fn finish_setup(&mut self);
+    /// Says whether a raised part from setup is waiting,
+    /// so the next change opens no window.
+    fn raised_change_ready(&self) -> bool;
     /// Reads the service state and recording state.
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView>;
     /// Reads today's stopped list.

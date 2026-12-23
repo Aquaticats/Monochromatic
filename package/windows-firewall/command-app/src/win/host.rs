@@ -372,6 +372,10 @@ impl Environment for WindowsHost {
     fn finish_setup(&mut self) {
         crate::win::host_setup::finish_raised_setup(self.setup_session.take());
     }
+    /// Says whether a raised part from setup is waiting.
+    fn raised_change_ready(&self) -> bool {
+        return self.setup_session.is_some();
+    }
     /// Reads the service and recording state.
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView> {
         let answer = pipe_client::send_read(&Request::ReadState);

@@ -332,7 +332,7 @@ pub fn perform_confirmed_change(
     undo: &UndoneChange,
     rule: Option<&Rule>,
 ) -> i32 {
-    if !env.is_elevated() {
+    if !env.is_elevated() && !env.raised_change_ready() {
         let permission: Screen = permission_window_screen();
         show_screen(env, &permission);
     }

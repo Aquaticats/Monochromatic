@@ -465,6 +465,9 @@ impl Environment for FakeEnvironment {
     fn finish_setup(&mut self) {
         self.setup_session_open = false;
     }
+    fn raised_change_ready(&self) -> bool {
+        return !self.elevated && self.setup_session_open;
+    }
 }
 
 /// Runs one command line against a fake and returns its exit code and output.
