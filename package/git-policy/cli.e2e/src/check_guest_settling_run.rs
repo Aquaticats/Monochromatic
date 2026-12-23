@@ -32,27 +32,200 @@
 /// import { pushWorktreeSnapshot } from './mvm-guest-host-command.ts';
 /// import { awaitDetachedGuestScript, pullGuestLog } from './mvm-guest-detached-script.ts';
 /// ```
+/// Import the shared detached-script completion.
+/// What:
+///     `complete_detached_with_runner` waits for one detached script's status line through the runner and pulls its log.
+/// Why:
+///     The run step waits that way for the guest build and for the arm shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await awaitDetachedGuestScript({ chosen, log: BUILD_LOG, finishTimeoutMilliseconds });
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_completion::complete_detached_with_runner;
+/// Import the shared shared-folder preparation.
+/// What:
+///     `ensure_guest_shared_folder` makes the guest's shared folder once and records the guest in `PreparedGuests`.
+/// Why:
+///     `SettlingStepHandle` calls it through the closure the detached start receives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await ensureTheGuestSharedFolder({ chosen, backend });
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
+/// Import the shared snapshot push.
+/// What:
+///     `push_worktree_snapshot(runner, backend, facts, packageRoot)` archives the package folder and pushes it into the
+///     guest's shared folder.
+/// Why:
+///     The run step pushes the snapshot the guest build unpacks before either detached script starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await pushWorktreeSnapshot({ chosen });
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::push_worktree_snapshot;
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     The run step and its two handle types are generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared step runners the closure handles call.
+/// What:
+///     `run_required_step_command` and `run_quiet_step_command` wrap the runner with their log and failure behaviour.
+/// Why:
+///     `SettlingStepHandle`'s `run_required` and `run_quiet` call them through the detached start's closures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runQuietStepCommand, runRequiredStepCommand } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::{
     run_quiet_step_command,
     run_required_step_command,
 };
+/// Import the resolved guest backend record.
+/// What:
+///     `GuestBackend` names the backend,
+///     its `mvm` argument words and its hostname rule.
+/// Why:
+///     The run step takes the resolved backend to build its script words and shared-folder command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the guest facts record the snapshot push takes.
+/// What:
+///     `GuestFacts` holds the guest's name and log folder.
+/// Why:
+///     The run step builds one from the chosen guest for the shared push helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the shared pulled-log scans.
+/// What:
+///     `holds_line_starting_with` tests a line's first word,
+///     and `require_markers` refuses a log naming the first marker it lacks.
+/// Why:
+///     The run step refuses a pulled arm log with a `SKIPPED` line and requires every expected marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsLineStartingWith, requireMarkers } from './mvm-guest-arm-log.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::{
     holds_line_starting_with,
     require_markers,
 };
+/// Import the provider-aware backend words record.
+/// What:
+///     `GuestScriptBackendWords` holds the guest name words,
+///     hostname rule and shared folder that guest script helpers read.
+/// Why:
+///     The run step builds one from the backend and passes it to the detached start and pull helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from './mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The run step takes one to name its guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the shared guest-log pull.
+/// What:
+///     `pull_guest_log(chosen, file, log, words, runStep, runQuiet)` copies one guest log and probes an absent pull.
+/// Why:
+///     The run step pulls the arm log through it to judge its markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pullGuestLog } from './mvm-guest-detached-script.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_log;
+/// Import the shared detached guest script starter.
+/// What:
+///     `start_detached_guest_script` writes and pushes a detached script's files,
+///     prepares the share through the callbacks and starts the launcher.
+/// Why:
+///     The run step starts its build and arm scripts detached through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startDetachedGuestScript } from './mvm-guest-detached-script.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_detached_start::start_detached_guest_script;
+/// Import the typed refusal the run step and its handles answer with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     Every helper here answers it,
+///     so a refused command,
+///     script or missing marker keeps its class and words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('the pulled arm log holds a SKIPPED line, so the arm did not run');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the choice of whether a started script's hostname check runs.
+/// What:
+///     `GuestNameCheck::None` puts no hostname check in either script file.
+/// Why:
+///     Both settling-command detached scripts carry no hostname check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// nameCheck: 'none'
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::GuestNameCheck;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     The run step hands its caller's preparation state to the detached start and pull helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// Import the two request records the runner closures take.
+/// What:
+///     `GuestStepCommandRequest` holds a logged step's log folder,
+///     program,
+///     argument words,
+///     log and bound;
+///     `GuestQuietCommandRequest` is the same without a log.
+/// Why:
+///     The run step's handles take one type each to hand the shared start and pull helpers their closures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GuestStepCommandRequest { logDirectory: string; program: string; argumentWords: string[]; log: string; timeoutMilliseconds: number }
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
@@ -72,6 +245,24 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
 /// // from './check_guest_settling_scripts.ts'
 /// ```
 use crate::check_guest_settling_backend::CheckGuestSettlingBackend;
+/// Import this driver's script builders,
+/// markers,
+/// logs and bounds.
+/// What:
+///     `build_script()` and `arm_script(hostname)` are the two guest scripts;
+///     `expected_markers()` answers the arm's expected marker lines;
+///     `BUILD_LOG`,
+///     `ARM_SHELL_LOG`,
+///     `ARM_LOG` and `HOST_PULL_ARM_LOG` are the four logs;
+///     `CRATE_BUILD_TIMEOUT_MS` and `ARM_TIMEOUT_MS` are the two bounds and the finish margins extend the host waits;
+///     and `SKIP_WORD` is the returning-test word.
+/// Why:
+///     The run step starts those scripts with those names and bounds and judges their logs from these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARM_FINISH_MARGIN_MS, ARM_LOG, ARM_SHELL_LOG, ARM_TIMEOUT_MS, BUILD_FINISH_MARGIN_MS, BUILD_LOG, CRATE_BUILD_TIMEOUT_MS, HOST_PULL_ARM_LOG, SKIP_WORD, armScript, buildScript, expectedMarkers } from './check-guest-settling-scripts.ts';
+/// ```
 use crate::check_guest_settling_scripts::{
     ARM_FINISH_MARGIN_MS,
     ARM_LOG,
@@ -124,6 +315,20 @@ struct SettlingStepHandle<'runner, Runner: ProgramRunner> {
     prepared: RefCell<&'runner mut PreparedGuests>,
 }
 
+/// What:
+///     `impl<'runner, Runner: ProgramRunner> SettlingStepHandle<'runner, Runner>` gives the shared handle its three closure
+///     methods:
+///     `ensure_shared_folder`,
+///     `run_required` and `run_quiet`,
+///     each borrowing the runner and preparation cell for one call.
+/// Why:
+///     The shared detached start takes those three closures over one runner,
+///     and the handler lets them borrow it one at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SettlingStepHandle { ensureSharedFolder(...) {} runRequired(req) {} runQuiet(req) {} }
+/// ```
 impl<'runner, Runner: ProgramRunner> SettlingStepHandle<'runner, Runner> {
     /// Make the guest shared folder once,
     /// as the backend needs.
@@ -203,6 +408,18 @@ struct SettlingRunStepHandle<'runner, Runner: ProgramRunner> {
     runner: RefCell<&'runner mut Runner>,
 }
 
+/// What:
+///     `impl<'runner, Runner: ProgramRunner> SettlingRunStepHandle<'runner, Runner>` gives the pull handle its two closure
+///     methods `run_step` and `run_quiet`,
+///     each borrowing the runner cell for one call.
+/// Why:
+///     `pull_guest_log` takes a logged command closure and a quiet probe closure,
+///     and both borrow the one runner borrowed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SettlingRunStepHandle { runStep(req) {} runQuiet(req) {} }
+/// ```
 impl<'runner, Runner: ProgramRunner> SettlingRunStepHandle<'runner, Runner> {
     /// Run one logged step command.
     ///
