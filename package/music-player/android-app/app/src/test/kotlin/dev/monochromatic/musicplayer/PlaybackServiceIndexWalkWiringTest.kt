@@ -76,6 +76,9 @@ private const val HELD_TREE_OVERLAY_SITES: Int = 2
 // ```
 private const val INDEX_LISTING_SITES: Int = 3
 
+/** Number of complete branches in the analysis service that store the media index mark. */
+private const val COMPLETE_LOOK_SITES: Int = 2
+
 /** Pins the playback service calls that keep the index listing, the walk gate and the waiting selection. */
 class PlaybackServiceIndexWalkWiringTest {
     /** Reads one Kotlin source file of the app, wherever Gradle starts the test JVM. */
@@ -167,6 +170,33 @@ class PlaybackServiceIndexWalkWiringTest {
             "each listing from the index says that a walk follows",
             INDEX_LISTING_SITES,
             Regex("""registerViews\(this@PlaybackService, tracks, walkFollows = indexed != null\)""").findAll(service).count(),
+        )
+    }
+
+    /** Every complete look records the media index mark on disk: the launch walk, the analysis service and the worker. */
+    @Test(timeout = 10_000L)
+    fun theCompleteLooksRecordTheirMediaIndexMark() {
+        /** PlaybackService code text without comments. */
+        val service: String = codeOnly(source("PlaybackService.kt"))
+        /** The walk's own function, up to the next member. */
+        val walk: String = service.substringAfter("private fun startBackgroundWalk(").substringBefore("private val localBinder")
+        assertTrue(
+            "the finished launch walk stores its mark",
+            walk.substringAfter("if (walked != null) {").contains(
+                "writeSweepLook(this@PlaybackService, folderKey = treeUri.toString(), mark = markAtStart)",
+            ),
+        )
+        /** PeakSweepService code text without comments. */
+        val analysis: String = codeOnly(source("PeakSweepService.kt"))
+        assertTrue(
+            "the analysis service captures the chosen folder's mark before listing",
+            analysis.indexOf("FolderIndexSource.mediaStoreMarkOf(applicationContext, chosenRoot)") <
+                analysis.indexOf("val library = LibrarySource.load(applicationContext)"),
+        )
+        assertTrue(
+            "both complete branches of the analysis service store the mark",
+            Regex("""writeSweepLook\(applicationContext, folderKey = chosenKey, mark = chosenMark\)""")
+                .findAll(analysis).count() >= COMPLETE_LOOK_SITES,
         )
     }
 

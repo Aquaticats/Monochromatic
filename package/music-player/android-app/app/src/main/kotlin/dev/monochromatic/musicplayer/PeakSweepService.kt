@@ -32,6 +32,7 @@ import androidx.core.net.toUri
 import dev.monochromatic.musicplayer.core.AnalysisNotificationContent
 import dev.monochromatic.musicplayer.core.AnalysisNotificationPublisher
 import dev.monochromatic.musicplayer.core.AnalysisUpdatePacer
+import dev.monochromatic.musicplayer.core.MediaStoreMark
 import dev.monochromatic.musicplayer.core.analysisNotificationContent
 import dev.monochromatic.musicplayer.core.SweepLedger
 import dev.monochromatic.musicplayer.core.SweepPlan
@@ -47,6 +48,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Foreground service that performs the parallel true-peak analysis of the tracks the analysis has not looked at.
@@ -75,6 +77,12 @@ class PeakSweepService : Service() {
     /** Whether the next pass tries earlier failures again, set from the start command's intent. */
     @Volatile
     private var retryFailed: Boolean = false
+
+    /** Marks this process as needing the peak cache before the service runs any sweep. */
+    override fun onCreate() {
+        super.onCreate()
+        ProcessStartCacheGate.needCache()
+    }
 
     /** Bound clients are not supported; this service is start-only. */
     override fun onBind(intent: Intent?): IBinder? = null
@@ -204,6 +212,18 @@ class PeakSweepService : Service() {
     private suspend fun runSweep(newPublisher: AnalysisNotificationPublisher): Boolean {
         AnalysisControl.pauseGate.resume()
         SweepProgress.reset()
+        /** Chosen folder tree URI when a folder grant is held, or null for the device-wide library. */
+        val chosenRoot: android.net.Uri? = LibraryRoot.heldRoot(applicationContext)
+        /** Text of the chosen folder used as the stored look's key. */
+        val chosenKey: String? = chosenRoot?.toString()
+        /** Media index mark read before the listing, kept for the completed look record. */
+        val chosenMark: MediaStoreMark? = if (chosenRoot == null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                FolderIndexSource.mediaStoreMarkOf(applicationContext, chosenRoot)
+            }
+        }
         /** The production track enumeration, the exact list the background worker also walks. */
         val library = LibrarySource.load(applicationContext)
         TruePeakGain.registerViews(applicationContext, library)
@@ -237,6 +257,9 @@ class PeakSweepService : Service() {
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         if (tracks.isEmpty()) {
             TruePeakGain.viewLookupsDone(library)
+            if (chosenKey != null && chosenMark != null) {
+                writeSweepLook(applicationContext, folderKey = chosenKey, mark = chosenMark)
+            }
             Log.i(TAG, "PeakSweepService found no new tracks to index library=${library.size}")
             return false
         }
@@ -303,6 +326,9 @@ class PeakSweepService : Service() {
         /** The ledger with this sweep's results and the files that failed for the first time. */
         val record: SweepRecord = ledger.record(done = done.toList(), failures = failures.toList())
         writeSweepLedger(applicationContext, record.ledger)
+        if (chosenKey != null && chosenMark != null) {
+            writeSweepLook(applicationContext, folderKey = chosenKey, mark = chosenMark)
+        }
         if (record.newFailures.isNotEmpty()) {
             Log.w(TAG, "PeakSweepService could not decode ${record.newFailures.size} files")
             AnalysisFailures.report(

@@ -623,6 +623,7 @@ class PlaybackService : MediaSessionService() {
                         mark = markAtStart,
                         folderChanges = folderChangesAtStart,
                     )
+                    writeSweepLook(this@PlaybackService, folderKey = treeUri.toString(), mark = markAtStart)
                 }
                 TruePeakGain.registerViews(this@PlaybackService, walked)
                 analyzeNewTracks()
@@ -807,6 +808,7 @@ class PlaybackService : MediaSessionService() {
         // super.onCreate();
         // ```
         super.onCreate()
+        ProcessStartCacheGate.needCache()
         // What:     `setListener(object : MediaSessionService.Listener { ... })` installs the callback media3 invokes
         //           after it catches a refused foreground start.
         // Why:      media3 catches `ForegroundServiceStartNotAllowedException`, and the default listener swallows it;
