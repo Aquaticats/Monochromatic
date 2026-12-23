@@ -24,6 +24,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
@@ -50,11 +51,6 @@ fn names_in_bytes_order(
     right: &OsString,
 ) -> std::cmp::Ordering {
     return left.as_bytes().cmp(right.as_bytes());
-}
-
-/// The byte that separates path components.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// Read one path below the tree root for an error message.
