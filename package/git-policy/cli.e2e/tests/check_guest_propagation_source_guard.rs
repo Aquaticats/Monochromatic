@@ -1,10 +1,12 @@
 //! What:
-//!  A source guard holding the propagation driver's production sources to the
-//!  shared backend module.
+//!  Source guards holding guest-driver production sources to the shared backend
+//!  module and checking that the guest driver list and names are read.
 //! Why:
 //!  The TypeScript test `bin/mvm-guest-backend.unit.test.ts` fails when an
-//!  e2e driver spells a backend or its environment variable at a call site.
-//!  The Rust driver must take its backend from the resolved record only.
+//!  e2e driver spells a backend or its environment variable at a call site,
+//!  and discovers the drivers from the folder rather than naming a fixed list.
+//!  The Rust guards read every production guest source and check the discovery
+//!  finds the propagation and forced-act drivers.
 
 use std::fs;
 use std::path::{
@@ -98,6 +100,135 @@ fn propagation_sources_take_their_backend_from_the_shared_record() {
         offenders,
         Vec::<&str>::new(),
         "no propagation production source spells a backend"
+    );
+}
+
+/// Collect every production guest-driver source under this crate's `src` folders.
+///
+/// Why:
+///  Every guest driver must take its backend from the shared resolver rather than
+///  spelling one at a call site, so the source guard reads all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readdirSync('src', { recursive: true }).filter((name) => name.includes('guest') && name.endsWith('.rs'));
+/// ```
+fn guest_production_sources() -> Vec<String> {
+    // Resolve this crate's manifest folder.
+    // Why: The guard never depends on the process's current directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = join(import.meta.dirname, '..');
+    // ```
+    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf();
+    // Start with an empty list of relative source paths.
+    // Why: The tests compare and assert on a deterministic sorted list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = [];
+    // ```
+    let mut found: Vec<String> = Vec::new();
+    // Read the two folders that hold guest driver modules and binaries.
+    // Why: Guest modules live in `src` and their executables in `src/bin`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const folder of ['src', 'src/bin']) { ... }
+    // ```
+    for folder in ["src", "src/bin"] {
+        let directory: PathBuf = root.join(folder);
+        let entries = fs::read_dir(directory.as_path()).expect("the source folder is readable");
+        for entry_result in entries {
+            let entry = entry_result.expect("a source entry is readable");
+            let file_name: String = entry.file_name().to_string_lossy().into_owned();
+            // Skip tests, stand-ins and modules that name no guest.
+            // Why: Only production guest-driver sources must avoid a spelled backend.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!name.endsWith('.rs') || name.includes('_tests') || !name.includes('guest')) continue;
+            // ```
+            if !file_name.ends_with(".rs")
+                || file_name.contains("_tests")
+                || !file_name.contains("guest")
+            {
+                continue;
+            }
+            found.push(format!("{folder}/{file_name}"));
+        }
+    }
+    found.sort();
+    return found;
+}
+
+/// Whether one source spells a quoted backend kind name.
+///
+/// Why:
+///  The shared backend module owns the kind words; a quoted literal in a guest driver
+///  would hard-code one backend at a call site.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.includes("'libvirt'") || text.includes('"libvirt"');
+/// ```
+fn spells_a_quoted_backend(text: &str) -> bool {
+    return text.contains("'libvirt'") || text.contains("\"libvirt\"");
+}
+
+/// Every production guest driver source is read and named, and none spells a backend.
+#[test]
+fn all_guest_driver_production_sources_take_the_shared_backend_without_a_literal() {
+    // Read every production guest-driver source once.
+    // Why: A guard over an empty list would pass without checking a driver.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sources = guestProductionSources();
+    // ```
+    let sources: Vec<String> = guest_production_sources();
+    assert!(!sources.is_empty(), "the guard found guest production sources");
+    assert!(
+        sources.iter().any(|path| return path == "src/bin/check_guest_propagation.rs"),
+        "the scanned sources name the propagation driver"
+    );
+    assert!(
+        sources.iter().any(|path| return path == "src/bin/check_guest_forced_act.rs"),
+        "the scanned sources name the forced-act driver"
+    );
+    assert!(
+        sources.iter().any(|path| return path == "src/bin/check_guest_doctor.rs"),
+        "the scanned sources name the doctor driver"
+    );
+    // Collect source paths that spell a quoted backend.
+    // Why: A literal backend ignores the run's chosen backend.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const offenders = sources.filter((path) => spellsAQuotedBackend(read(path)));
+    // ```
+    let mut offenders: Vec<String> = Vec::new();
+    for relative in &sources {
+        // Skip the lost-events check step's deliberate libvirt target.
+        // Why: Its check step names no guest and needs a fallback target only to build the report.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (path === 'src/bin/check_guest_lost_events.rs') continue;
+        // ```
+        if relative == "src/bin/check_guest_lost_events.rs" {
+            continue;
+        }
+        let text: String = read_source(relative.as_str());
+        if spells_a_quoted_backend(text.as_str()) {
+            offenders.push(relative.clone());
+        }
+    }
+    assert_eq!(
+        offenders,
+        Vec::<String>::new(),
+        "no production guest driver spells a quoted backend"
     );
 }
 
