@@ -19,23 +19,97 @@ use crate::crate_loop_source_characters::{
     is_name_code,
 };
 
-// The code point of a number sign, which opens an attribute.
+/// What:
+///  `NUMBER_SIGN` is the code point of `#` (35).
+/// Why:
+///  `leading_attributes` starts reading an attribute at this character and stops before the rest of the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '#'.charCodeAt(0);
+/// ```
 const NUMBER_SIGN: u32 = 35;
-// The code point of an opening square bracket.
+/// What:
+///  `OPENING_BRACKET` is the code point of `[` (91).
+/// Why:
+///  `leading_attributes` reads the attribute's text between the brackets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '['.charCodeAt(0);
+/// ```
 const OPENING_BRACKET: u32 = 91;
-// The code point of a closing square bracket.
+/// What:
+///  `CLOSING_BRACKET` is the code point of `]` (93).
+/// Why:
+///  `leading_attributes` ends an attribute at this character and looks for more attributes after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ']'.charCodeAt(0);
+/// ```
 const CLOSING_BRACKET: u32 = 93;
-// The code point of an opening parenthesis.
+/// What:
+///  `OPENING_PARENTHESIS` is the code point of `(` (40).
+/// Why:
+///  `split_top_level` counts it to skip commas nested in a `cfg(...)` predicate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '('.charCodeAt(0);
+/// ```
 const OPENING_PARENTHESIS: u32 = 40;
-// The code point of a closing parenthesis.
+/// What:
+///  `CLOSING_PARENTHESIS` is the code point of `)` (41).
+/// Why:
+///  `split_top_level` stops its nesting count at it,
+///  so an `all(/*,*/)` list splits only at its own commas.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ')'.charCodeAt(0);
+/// ```
 const CLOSING_PARENTHESIS: u32 = 41;
-// The code point of a comma.
+/// What:
+///  `COMMA` is the code point of `,` (44).
+/// Why:
+///  `split_top_level` cuts the predicate list at each comma that is outside parentheses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ','.charCodeAt(0);
+/// ```
 const COMMA: u32 = 44;
-// The code point of a double quote.
+/// What:
+///  `DOUBLE_QUOTE` is the code point of `"` (34).
+/// Why:
+///  `read_one` reads the quoted text of a `#[path = "..."]` attribute between these quotes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '"'.charCodeAt(0);
+/// ```
 const DOUBLE_QUOTE: u32 = 34;
-// The code point of a space.
+/// What:
+///  `SPACE` is the code point of the space character (32).
+/// Why:
+///  `read_one` accepts the spaces an attribute may write around its `=` and its value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ' '.charCodeAt(0);
+/// ```
 const SPACE: u32 = 32;
-// The code point of a reverse solidus.
+/// What:
+///  `REVERSE_SOLIDUS` is the code point of the backslash `\` (92).
+/// Why:
+///  `read_one` unescapes a `\\` in a path attribute's text,
+///  as Rust's string literal does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '\\'.charCodeAt(0);
+/// ```
 const REVERSE_SOLIDUS: u32 = 92;
 
 /// One `mod` declaration of a file.
@@ -47,21 +121,43 @@ const REVERSE_SOLIDUS: u32 = 92;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Declaration {
-    // The module's name.
+    /// The module's declared name,
+    /// which is the name the file answers to in a use path.
     pub name: String,
-    // Whether a test-only cfg attribute gates the module.
+    /// Whether a `cfg(...)` attribute gates the module on `test`,
+    /// so only a test build compiles the module it names.
     pub test_only: bool,
-    // The file a `#[path = "..."]` attribute names, when one is written.
+    /// The file a `#[path = "..."]` attribute names,
+    /// absent when the declaration writes none and the compiler's lookup applies.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path_attribute: Option<String>,
 }
 
-// Trim a predicate before asking whether it is a test gate.
+/// What:
+///  trim leading and trailing white space from one predicate text.
+/// Why:
+///  `is_test_gate` compares the trimmed text against `test` and `all(`,
+///  so spacing around it must be gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim();
+/// ```
 fn trimmed_text(text: &str) -> &str {
     return text.trim();
 }
 
-// Cut a cfg predicate list at commas outside parentheses.
+/// What:
+///  cut a `cfg` predicate list at each comma that stands outside parentheses,
+///  and answer the trimmed pieces in order.
+/// Why:
+///  `is_test_gate` asks each condition of `all(...)` in turn,
+///  and a nested `any(a, b)` must not be cut at its own commas.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.split(',').map((s) => s.trim()); // at top level only
+/// ```
 fn split_top_level(text: &str) -> Vec<String> {
     let chars: Vec<char> = characters_of(text);
     let mut pieces: Vec<String> = Vec::new();
@@ -107,7 +203,19 @@ pub fn is_test_gate(predicate: &str) -> bool {
     return false;
 }
 
-// The attributes a line starts with and the rest after them.
+/// What:
+///  split one declaration line into the `#[...]` attributes it starts with
+///  and the rest of the line after them.
+/// Why:
+///  `declarations_of` reads the `#[path]` and `#[cfg]` attributes from this split,
+///  and a quoted bracket or backslash inside an attribute does not end it.
+/// An unclosed attribute ends the line:
+///  it is kept whole and the rest is empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const match = line.match(/^((?:#\[(?:[^"\\]|"(?:\\.|[^"])*")*\]\s*)*)(.*)$/);
+/// ```
 fn leading_attributes(line: &str) -> (Vec<String>, String) {
     let chars: Vec<char> = characters_of(line);
     let mut attributes: Vec<String> = Vec::new();
@@ -189,7 +297,17 @@ pub fn module_name_of(declaration: &str) -> Option<String> {
     return Some(name.to_string());
 }
 
-// Turn one declaration and its attributes into the record the tree places.
+/// What:
+///  build one declaration record from a module's name and the attribute texts above it:
+///  `#[path = "..."]` sets the path attribute and a `#[cfg(...)]` test gate sets `test_only`.
+/// Why:
+///  the module tree follows the file a `#[path]` names
+///  and marks a module only tests compile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { name, testOnly: attributes.some((a) => a.startsWith('#[cfg(') && isTestGate(inner(a))), pathAttribute: ... };
+/// ```
 fn read_one(name: String, attributes: &[String]) -> Declaration {
     let mut path_attribute: Option<String> = None;
     let mut test_only: bool = false;
