@@ -1,7 +1,6 @@
 //! Controls for `wfwc allow` and `wfwc block`,
 //! their questions and every service reply.
 
-use wfwc_rule_core::screen::UndoneChange;
 use wfwc_rule_core::{
     Action,
     ResolvedWord,
@@ -72,14 +71,7 @@ fn allow_program_shows_full_path_and_asks_before_changing() {
     assert!(output.contains("Try again in cargo."));
     assert!(output.contains("wfwc undo"));
     assert!(output.contains("Windows asks for your permission in its own window."));
-    assert!(env.last_change.is_some());
-    let change = env.last_change.as_ref().expect("last change saved");
-    assert_eq!(
-        change.undo,
-        UndoneChange::ProgramAllowed {
-            path: WindowsPath::new(path),
-        }
-    );
+    assert_eq!(env.change_calls, 1);
 }
 
 #[test]
@@ -93,7 +85,7 @@ fn enter_alone_never_changes_anything() {
     assert_eq!(code, 1);
     assert!(output.contains("will not be able to use the internet."));
     assert!(output.contains("Nothing was changed."));
-    assert!(env.last_change.is_none());
+    assert_eq!(env.change_calls, 0);
 }
 
 #[test]
@@ -107,12 +99,13 @@ fn block_program_already_blocked_spells_it_out() {
         rule: program_rule(path, Action::Block),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["block", "sharex"]);
     assert_eq!(code, 0);
     assert!(output.contains("is already blocked. You blocked it."));
     assert!(output.contains("Nothing was changed."));
-    assert!(env.last_change.is_none());
+    assert_eq!(env.change_calls, 0);
 }
 
 #[test]
@@ -140,6 +133,7 @@ fn allow_inside_blocked_folder_names_the_folder_and_remaining_count() {
         rule: folder_rule,
         remaining: Remaining::Forever,
         folder_program_count: Some(266),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["allow", "acrobat"]);
     assert_eq!(code, 0);
@@ -496,6 +490,7 @@ fn deleting_a_block_says_it_may_use_the_internet_when_windows_allows_by_default(
             ),
             remaining: wfwc_service_messages::Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         }],
     });
     env.change_answers.push_back(ChangeAnswer::Changed {

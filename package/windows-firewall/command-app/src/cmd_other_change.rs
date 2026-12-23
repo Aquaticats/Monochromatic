@@ -68,16 +68,6 @@ use crate::rule_shapes::{
     rule_choice_from_other,
 };
 /// What:
-///     `wfwc_rule_core::{ UndoneChange }` describes the deletion or change for undo.
-/// Why:
-///     Undo takes back a changed or deleted other rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { UndoneChange } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::screen::UndoneChange;
-/// What:
 ///     `wfwc_rule_core::screen::{ ... }` are the screens for choosing,
 ///     changing and deleting another rule.
 /// Why:
@@ -183,11 +173,7 @@ fn confirm_other_change(
         seen: seen.clone(),
         replacement: Box::new(replacement),
     };
-    let undo: UndoneChange = UndoneChange::RuleChanged {
-        name: Some(name.to_string()),
-        rule: old,
-    };
-    return perform_confirmed_change(env, &change, ChangeKind::RuleChange, &undo, None);
+    return perform_confirmed_change(env, &change, ChangeKind::RuleChange, None);
 }
 
 /// What:
@@ -292,7 +278,7 @@ fn change_other_audience(
 /// ```
 fn delete_other_rule(
     env: &mut dyn Environment,
-    name: &str,
+    _name: &str,
     other: &OtherRule,
     choice: RuleChoice,
     home: bool,
@@ -309,11 +295,7 @@ fn delete_other_rule(
     let change: ConfirmedChange = ConfirmedChange::DeleteOtherRule {
         seen: other.clone(),
     };
-    let undo: UndoneChange = UndoneChange::RuleDeleted {
-        name: Some(name.to_string()),
-        rule: choice,
-    };
-    return perform_confirmed_change(env, &change, ChangeKind::RuleDelete, &undo, None);
+    return perform_confirmed_change(env, &change, ChangeKind::RuleDelete, None);
 }
 
 /// What:

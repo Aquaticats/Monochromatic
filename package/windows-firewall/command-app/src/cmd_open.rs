@@ -240,16 +240,10 @@ pub fn run_open(
         port,
         protocol: PortProtocol::Tcp,
     };
-    let restored_name: Option<String> = blocking.as_ref().map(|named| return named.name.clone());
-    let undo: wfwc_rule_core::screen::UndoneChange =
-        wfwc_rule_core::screen::UndoneChange::PortOpened {
-            port,
-            restored_rule_name: restored_name,
-        };
     let confirmed: ConfirmedChange = ConfirmedChange::OpenPort {
         seen,
         answer: rule.clone(),
         blocking_rule: blocking.map(Box::new),
     };
-    return perform_confirmed_change(env, &confirmed, ChangeKind::OpenPort, &undo, Some(&rule));
+    return perform_confirmed_change(env, &confirmed, ChangeKind::OpenPort, Some(&rule));
 }

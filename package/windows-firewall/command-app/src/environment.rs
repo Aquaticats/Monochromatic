@@ -25,18 +25,15 @@ use serde::{
 };
 
 /// What:
-///     `crate::saved::SavedLastChange` is the last person's change as it is saved on this PC.
+///     `crate::saved::SavedRulesList` is the rules list last shown to this person.
 /// Why:
-///     The undo screen reads the saved change and its time.
+///     A typed number after `wfwc rules` picks the line this person last saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SavedLastChange } from './saved.ts';
+/// import { SavedRulesList } from './saved.ts';
 /// ```
-use crate::saved::{
-    SavedLastChange,
-    SavedRulesList,
-};
+use crate::saved::SavedRulesList;
 /// What:
 ///     `crate::setup_plan::SetupState` is what setup found wrong before it planned.
 /// Why:
@@ -264,8 +261,14 @@ pub enum ConfirmedChange {
         /// Every property of the replacement rule.
         replacement: Box<OtherRule>,
     },
-    /// Take back the last person's change.
-    Undo,
+    /// Take back the last person's change,
+    /// naming when the person typed `wfwc undo` and which change was shown.
+    Undo {
+        /// The Unix second when the person typed `wfwc undo`.
+        asked_at_unix_seconds: i64,
+        /// The service's moment of the change shown to the person.
+        seen_made_at_unix_seconds: i64,
+    },
 }
 
 /// What:
@@ -418,15 +421,6 @@ pub trait Environment {
         &mut self,
         list: &SavedRulesList,
     );
-    /// Loads the last change this person made and when.
-    fn load_last_change(&mut self) -> Option<SavedLastChange>;
-    /// Saves the last change this person made.
-    fn save_last_change(
-        &mut self,
-        change: &SavedLastChange,
-    );
-    /// Forgets the saved last change after a successful undo.
-    fn clear_last_change(&mut self);
     /// Reads the product name and valid signer of one program file.
     fn describe_program(
         &mut self,

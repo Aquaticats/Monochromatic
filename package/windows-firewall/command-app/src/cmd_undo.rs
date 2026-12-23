@@ -1,8 +1,9 @@
 //! What:
 //!     `wfwc undo`:
-//!     taking back the last change for one minute after it was made.
+//!     asking the service what the last change was and taking it back for one minute.
 //! Why:
 //!     Only a person's own change can be undone,
+//!     from a command or the pop-up,
 //!     and the confirmation says what will return before asking `y`.
 //!
 //! In TS you'd write (pseudocode):
@@ -11,18 +12,19 @@
 //! ```
 
 /// What:
-///     `crate::environment::{ ChangeAnswer, ConfirmedChange, Environment }` are the undo change types.
+///     `crate::environment::{ ChangeAnswer, ConfirmedChange, Environment, ReadAnswer }` are the undo change types.
 /// Why:
-///     Undo is sent as one structured change through the environment.
+///     Undo is sent as one structured change through the environment after the service says what it holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ChangeAnswer, ConfirmedChange, Environment } from './environment.ts';
+/// import { ChangeAnswer, ConfirmedChange, Environment, ReadAnswer } from './environment.ts';
 /// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
     Environment,
+    ReadAnswer,
 };
 /// What:
 ///     `crate::output::{ confirm_screen, show_screen }` print and ask through the environment.
@@ -38,20 +40,7 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::saved::SavedLastChange` is the last change saved per person.
-/// Why:
-///     Undo reads the change and its time and clears it after success.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SavedLastChange } from './saved.ts';
-/// ```
-use crate::saved::SavedLastChange;
-/// What:
-///     `wfwc_rule_core::screen::{ Screen, UndoConfirmation, change_failed_screen, done_after_undo_screen,
-///     nothing_changed_screen, nothing_to_undo_screen, not_as_seen_screen, permission_denied_screen,
-///     permission_window_screen, service_not_answering_screen, undo_confirmation_screen, undo_too_late_screen }`
-///     are the undo screens.
+///     `wfwc_rule_core::screen::{ ... }` are the undo screens.
 /// Why:
 ///     Every word of undo comes from the one screen place.
 ///
@@ -69,20 +58,24 @@ use wfwc_rule_core::screen::{
     permission_denied_screen,
     permission_window_screen,
     service_not_answering_screen,
+    service_not_running_screen,
     undo_confirmation_screen,
     undo_too_late_screen,
 };
-
 /// What:
-///     `UNDO_WINDOW_SECONDS` is how long after a change `wfwc undo` accepts it.
+///     `wfwc_service_messages::{ LastChangeView, ServiceStateView }` are the state reply values.
 /// Why:
-///     The owner asked for one minute of undo.
+///     The service says what the last change was,
+///     when it was made and whether it can still be undone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const UNDO_WINDOW_SECONDS = 60;
+/// import { LastChangeView, ServiceStateView } from 'wfwc_service_messages';
 /// ```
-const UNDO_WINDOW_SECONDS: i64 = 60;
+use wfwc_service_messages::{
+    LastChangeView,
+    ServiceStateView,
+};
 
 /// What:
 ///     `show_undo_answer` renders one undo change answer and returns its exit code.
@@ -103,19 +96,16 @@ fn show_undo_answer(
         | ChangeAnswer::Changed {
             ..
         } => {
-            env.clear_last_change();
             let screen: Screen = done_after_undo_screen();
             show_screen(env, &screen);
             return 0;
         }
         ChangeAnswer::NothingToUndo => {
-            env.clear_last_change();
             let screen: Screen = nothing_to_undo_screen();
             show_screen(env, &screen);
             return 1;
         }
         ChangeAnswer::UndoTooLate => {
-            env.clear_last_change();
             let screen: Screen = undo_too_late_screen();
             show_screen(env, &screen);
             return 1;
@@ -148,12 +138,51 @@ fn show_undo_answer(
 }
 
 /// What:
-///     `run_undo` checks the saved last change,
+///     `read_last_change` reads the service state and its last change,
+///     or shows the failure screen.
+/// Why:
+///     The service is the one truth about what undo takes back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readLastChange(env: Environment): { state: ServiceStateView } | { exit: number }
+/// ```
+fn read_last_change(env: &mut dyn Environment) -> Result<ServiceStateView, i32> {
+    let answer: ReadAnswer<ServiceStateView> = env.service_state();
+    // `match` maps the service state answer to a value or one shown failure.
+    match answer {
+        ReadAnswer::Value(value) => {
+            return {
+                // `Ok(...)` wraps the service state carrying the last change.
+                Ok(value)
+            };
+        }
+        ReadAnswer::Refused(reason) => {
+            let screen: Screen = change_failed_screen(reason.as_str());
+            show_screen(env, &screen);
+            return {
+                // `Err(...)` carries the failure exit code out of this helper.
+                Err(1)
+            };
+        }
+        ReadAnswer::NoAnswer => {
+            let screen: Screen = service_not_running_screen();
+            show_screen(env, &screen);
+            return {
+                // `Err(...)` carries the failure exit code out of this helper.
+                Err(1)
+            };
+        }
+    }
+}
+
+/// What:
+///     `run_undo` reads the last change from the service,
 ///     confirms it within its minute and takes it back.
 /// Why:
 ///     Undo asks once,
 ///     refuses a change older than a minute,
-///     and clears the saved change after success.
+///     and sends the moment `wfwc undo` was typed and the change it showed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,22 +192,30 @@ pub fn run_undo(
     env: &mut dyn Environment,
     yes: bool,
 ) -> i32 {
-    let saved: Option<SavedLastChange> = env.load_last_change();
-    let Some(record) = saved else {
+    let asked_at_unix_seconds: i64 = env.now_unix_seconds();
+    let state: ServiceStateView = match read_last_change(env) {
+        Ok(value) => value,
+        Err(code) => return code,
+    };
+    let last_change: Option<LastChangeView> = state.last_change.clone();
+    let Some(record) = last_change else {
         let screen: Screen = nothing_to_undo_screen();
         show_screen(env, &screen);
         return 1;
     };
-    let now: i64 = env.now_unix_seconds();
-    let elapsed: i64 = now.saturating_sub(record.made_at_unix_seconds);
-    if elapsed > UNDO_WINDOW_SECONDS {
+    if !record.can_undo {
         let screen: Screen = undo_too_late_screen();
         show_screen(env, &screen);
         return 1;
     }
+    let now: i64 = if state.now_unix_seconds != 0 {
+        state.now_unix_seconds
+    } else {
+        asked_at_unix_seconds
+    };
     let confirmation: UndoConfirmation = UndoConfirmation {
         changed_at_unix_seconds: record.made_at_unix_seconds,
-        change: record.undo.clone(),
+        change: record.change.clone(),
     };
     let screen: Screen = undo_confirmation_screen(&confirmation, now);
     if !confirm_screen(env, &screen, yes) {
@@ -188,6 +225,10 @@ pub fn run_undo(
         let permission: Screen = permission_window_screen();
         show_screen(env, &permission);
     }
-    let answer: ChangeAnswer = env.perform_change(&ConfirmedChange::Undo);
+    let change: ConfirmedChange = ConfirmedChange::Undo {
+        asked_at_unix_seconds,
+        seen_made_at_unix_seconds: record.made_at_unix_seconds,
+    };
+    let answer: ChangeAnswer = env.perform_change(&change);
     return show_undo_answer(env, answer);
 }

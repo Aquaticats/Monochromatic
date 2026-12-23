@@ -37,7 +37,6 @@ use crate::output::{
 ///     `crate::rule_shapes` supplies the names this file uses.
 /// Why:
 ///     This file keeps its decisions in one place and imports what it needs.
-use crate::rule_shapes::rule_choice_from_rule;
 /// What:
 ///     `wfwc_rule_core::screen` supplies the names this file uses.
 /// Why:
@@ -47,7 +46,6 @@ use wfwc_rule_core::screen::{
     ExpiryChoice,
     OwnDurationChange,
     Screen,
-    UndoneChange,
     change_expiry_screen,
     nothing_changed_screen,
     own_duration_confirmation_screen,
@@ -147,15 +145,5 @@ pub(crate) fn change_duration(
         seen: rule.clone(),
         replacement: replacement.clone(),
     };
-    let undo: UndoneChange = UndoneChange::RuleChanged {
-        name: None,
-        rule: rule_choice_from_rule(rule),
-    };
-    return perform_confirmed_change(
-        env,
-        &change,
-        ChangeKind::RuleChange,
-        &undo,
-        Some(&replacement),
-    );
+    return perform_confirmed_change(env, &change, ChangeKind::RuleChange, Some(&replacement));
 }

@@ -74,13 +74,13 @@ pub(crate) const SERVICE_PARAMETERS_SUBKEY: &str =
 /// What:
 ///     `START_FAILURE_VALUE_NAME` names the registry value holding the last failed start reason.
 /// Why:
-///     The start command reads this one value.
+///     The service and the commands read the shared constant instead of two copies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const START_FAILURE_VALUE_NAME = "LastStartFailure";
+/// export { LAST_START_FAILURE_VALUE as START_FAILURE_VALUE_NAME } from 'wfwc-service-messages';
 /// ```
-pub(crate) const START_FAILURE_VALUE_NAME: &str = "LastStartFailure";
+pub(crate) use wfwc_service_messages::LAST_START_FAILURE_VALUE as START_FAILURE_VALUE_NAME;
 
 /// What:
 ///     `record_start_failure` writes one plain line naming why the service failed to start.

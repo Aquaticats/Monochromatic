@@ -101,7 +101,6 @@ use wfwc_rule_core::screen::{
     OwnAnswerDeletion,
     OwnRuleChange,
     RuleChangeConfirmation,
-    UndoneChange,
 };
 /// What:
 ///     `wfwc_rule_core::{ Action, Expiry, OwnAnswerDeletion, OwnRuleChange, OwnDurationChange, Rule,
@@ -238,17 +237,7 @@ fn confirm_answer_change(
         seen: seen.clone(),
         replacement: replacement.clone(),
     };
-    let undo: UndoneChange = UndoneChange::RuleChanged {
-        name: None,
-        rule: rule_choice_from_rule(seen),
-    };
-    return perform_confirmed_change(
-        env,
-        &change,
-        ChangeKind::RuleChange,
-        &undo,
-        Some(&replacement),
-    );
+    return perform_confirmed_change(env, &change, ChangeKind::RuleChange, Some(&replacement));
 }
 
 /// What:
@@ -340,17 +329,7 @@ pub fn run_own_rule(
             let change: ConfirmedChange = ConfirmedChange::DeleteAnswer {
                 seen: rule.clone(),
             };
-            let undo: UndoneChange = UndoneChange::RuleDeleted {
-                name: None,
-                rule: rule_choice_from_rule(rule),
-            };
-            return perform_confirmed_change(
-                env,
-                &change,
-                ChangeKind::OwnAnswerDelete,
-                &undo,
-                Some(rule),
-            );
+            return perform_confirmed_change(env, &change, ChangeKind::OwnAnswerDelete, Some(rule));
         }
         AnswerMeaning::Change => {
             let own_change: OwnRuleChange = OwnRuleChange {

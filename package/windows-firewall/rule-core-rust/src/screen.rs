@@ -615,3 +615,8 @@ mod question_tests;
 #[cfg(test)]
 #[path = "screen_row_width_tests.rs"]
 mod row_width_tests;
+/// Undo confirmation wording controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_undo_wording_tests.rs"]
+mod undo_wording_tests;

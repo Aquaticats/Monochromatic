@@ -177,7 +177,7 @@ pub(crate) fn entry_from_answer(
         folder_summary,
         visitors_program,
         update_followed: None,
-        nobody_answered: false,
+        nobody_answered: view.decided_by == wfwc_service_messages::DecidedBy::Countdown,
     };
 }
 

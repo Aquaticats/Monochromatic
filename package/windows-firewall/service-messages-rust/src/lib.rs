@@ -13,6 +13,12 @@
 //! - `types.rs`:
 //!   the request,
 //!   reply and list value types.
+//! - `rule_choice_from_other.rs`:
+//!   turning another program's rule into the plain description screens read.
+//! - `pipe_create.rs`:
+//!   creating one local byte-mode overlapped pipe with an SDDL permission list.
+//! - `pipe_io.rs`:
+//!   the shared overlapped local named-pipe stream and connect wait.
 //! - `frame.rs`:
 //!   the versioned JSON framing,
 //!   size limit and time limit.
@@ -74,6 +80,38 @@ mod client_pipe;
 /// ```
 pub mod frame;
 /// What:
+///     `mod pipe_create` declares the shared local pipe creation helper.
+/// Why:
+///     The service pipes and the console's raised pipe share one creation path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./pipe_create`
+/// ```
+#[cfg(windows)]
+mod pipe_create;
+/// What:
+///     `pub mod pipe_io` declares the shared Windows overlapped pipe stream.
+/// Why:
+///     The service and every command use one pipe creation and timed I/O implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pipe_io from './pipe_io.ts';
+/// ```
+#[cfg(windows)]
+pub mod pipe_io;
+/// What:
+///     `mod rule_choice_from_other` declares the file with another rule's screen description.
+/// Why:
+///     Commands and the service describe a rule of another program the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as rule_choice_from_other from './rule_choice_from_other.ts';
+/// ```
+pub mod rule_choice_from_other;
+/// What:
 ///     `mod types` declares the file `src/types.rs` with every message value type.
 /// Why:
 ///     Callers import the request,
@@ -129,6 +167,19 @@ pub use frame::{
     write_frame,
 };
 /// What:
+///     `pub use rule_choice_from_other::{ ... }` passes another rule's description at the crate root.
+/// Why:
+///     Commands and the service describe another program's rule through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { isWindowsBuiltinOther, ruleChoiceFromOther } from './rule_choice_from_other.ts';
+/// ```
+pub use rule_choice_from_other::{
+    is_windows_builtin_other,
+    rule_choice_from_other,
+};
+/// What:
 ///     `pub use types::{ ... }` passes every message and list value at the crate root.
 /// Why:
 ///     Callers build requests and read replies through the short names.
@@ -140,10 +191,15 @@ pub use frame::{
 pub use types::{
     AnswerView,
     AnswersView,
+    CONFIRM_POPUP_QUESTION_FLAG,
     ClientMessage,
     DecidedBy,
     LAST_START_FAILURE_VALUE,
+    LastChangeView,
     OtherRule,
+    PERMISSION_EXIT_ANSWERED,
+    PERMISSION_EXIT_DECLINED,
+    PERMISSION_EXIT_FAILED,
     RECONCILE_INTERVAL_SECONDS,
     RefusalProtocol,
     Remaining,

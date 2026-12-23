@@ -67,6 +67,26 @@ pub mod changes;
 /// ```
 mod changes_answers;
 /// What:
+///     `mod changes_helpers` declares the stored-answer lookup helpers.
+/// Why:
+///     The changing requests share one exact-answer and replacement-index lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./changes_helpers`
+/// ```
+mod changes_helpers;
+/// What:
+///     `mod changes_open_port` declares opening a port over one blocking rule as one change.
+/// Why:
+///     That combined change lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as changes_open_port from './changes_open_port.ts';
+/// ```
+mod changes_open_port;
+/// What:
 ///     `mod changes_other` declares the other-rule and undo changing methods.
 /// Why:
 ///     These methods live beside the changing module under the repository line limit.
@@ -349,6 +369,16 @@ pub mod state_store;
 /// export * as trouble from './trouble.ts';
 /// ```
 pub mod trouble;
+/// What:
+///     `mod undo_view` declares the last-change view built from the undo record.
+/// Why:
+///     Commands read the one service undo truth through this pure builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as undo_view from './undo_view.ts';
+/// ```
+pub mod undo_view;
 
 /// What:
 ///     `pub use core::ServiceCore` passes the pure decision core at the crate root.

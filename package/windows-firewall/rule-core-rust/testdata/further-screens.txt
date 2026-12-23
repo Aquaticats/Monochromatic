@@ -10,7 +10,7 @@
   Type wfwc, it offers to repair this.
 
 === wfwc, nothing was stopped
-  Nothing was stopped today.
+  No program you did not decide on was stopped today.
   See what you have decided:  wfwc rules
 
 === wfwc rules, nothing decided yet
@@ -256,7 +256,7 @@
     1  put the programs in C:\Program Files\wfwc
     2  install the background service
     3  start the background service
-    4  remember what Windows stops, so wfwc can list it
+    4  remember what Windows stops, so wfwc can list it and ask about it
     5  make the word wfwc work in every terminal
 
   Type y to do it, or press Enter to leave it: 

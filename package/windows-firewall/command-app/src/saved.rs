@@ -1,15 +1,12 @@
 //! What:
 //!     What this person's commands remember between runs:
-//!     the list last shown,
-//!     the rules last listed,
-//!     and the last change with its undo details.
+//!     the list last shown and the rules last listed.
 //! Why:
 //!     A typed number picks the line this person last saw,
-//!     and undo needs the last change and its restart details in a later command.
+//!     while the service keeps the one truth about undo.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type SavedChange = ...;
 //! export function encodePersonState(state: PersonState): string
 //! export function decodePersonState(text: string): PersonState
 //! ```
@@ -28,34 +25,27 @@ use serde::{
     Serialize,
 };
 /// What:
-///     `wfwc_rule_core::screen::UndoneChange` is the undo description saved with the last change.
-/// Why:
-///     `wfwc undo` shows what will be taken back from this saved value.
-use wfwc_rule_core::screen::UndoneChange;
-/// What:
-///     `wfwc_rule_core::{ Action, RefusedProgram, Rule, UndoneChange, WindowsPath }` are the stored answers,
-///     refused rows and undo descriptions the commands remember.
+///     `wfwc_rule_core::{ RefusedProgram, Rule }` are the refused rows,
+///     stored answers and undo descriptions the commands remember.
 /// Why:
 ///     These values are already serializable and shared with the screens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, RefusedProgram, Rule, UndoneChange, WindowsPath } from 'wfwc_rule_core';
+/// import { RefusedProgram, Rule } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
-    Action,
     RefusedProgram,
     Rule,
-    WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ OtherRule, SeenTarget }` are the other-rule and seen-fact values.
+///     `wfwc_service_messages::OtherRule` is a rule of Windows or another program.
 /// Why:
-///     The saved change holds the exact facts that were confirmed.
+///     The saved rules list holds the exact other rules the person saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OtherRule, SeenTarget } from 'wfwc_service_messages';
+/// import { OtherRule } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::OtherRule;
 
@@ -109,26 +99,8 @@ pub struct SavedRulesList {
 }
 
 /// What:
-///     `SavedLastChange` is one change the person made and how to undo it.
-/// Why:
-///     `wfwc undo` works for one minute in a later command and across a raised part.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type SavedLastChange = { made_at_unix_seconds: number; undo: UndoneChange };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub struct SavedLastChange {
-    /// When the change was made,
-    /// in Unix seconds.
-    pub made_at_unix_seconds: i64,
-    /// The undo confirmation the screens need.
-    pub undo: UndoneChange,
-}
-
-/// What:
 ///     `PersonState` is everything saved per person:
-///     the refused list last shown and the last change.
+///     the refused list last shown and the rules list last shown.
 /// Why:
 ///     The per-person file stays under the user's profile so others cannot change it.
 ///
@@ -136,7 +108,7 @@ pub struct SavedLastChange {
 /// ```ts
 /// type PersonState = {
 ///   version: number; stopped_last_shown: RefusedProgram[];
-///   rules_list: SavedRulesList | null; last_change: SavedLastChange | null;
+///   rules_list: SavedRulesList | null;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -148,9 +120,6 @@ pub struct PersonState {
     /// The rules list last shown to this person,
     /// when one was shown.
     pub rules_list: Option<SavedRulesList>,
-    /// The last change this person made,
-    /// when one was made.
-    pub last_change: Option<SavedLastChange>,
 }
 
 /// An empty saved state for a person who has not run a list command yet.
@@ -161,7 +130,6 @@ impl Default for PersonState {
             version: PERSON_STATE_VERSION,
             stopped_last_shown: Vec::new(),
             rules_list: None,
-            last_change: None,
         };
     }
 }
@@ -203,27 +171,4 @@ pub fn decode_person_state(text: &str) -> PersonState {
         return PersonState::default();
     }
     return state;
-}
-
-/// What:
-///     `undo_screen_value` keeps the undo description for a stored rule change.
-/// Why:
-///     The undo confirmation speaks the same words as every other change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function undoneRule(choice: RuleChoice): UndoneChange { return { RuleChanged: choice }; }
-/// ```
-pub fn saved_program_change(
-    action: Action,
-    path: WindowsPath,
-) -> UndoneChange {
-    if action == Action::Allow {
-        return UndoneChange::ProgramAllowed {
-            path,
-        };
-    }
-    return UndoneChange::ProgramBlocked {
-        path,
-    };
 }

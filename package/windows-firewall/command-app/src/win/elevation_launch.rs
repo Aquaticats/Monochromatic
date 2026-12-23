@@ -18,6 +18,16 @@ use windows::Win32::Foundation::{
     HANDLE,
 };
 /// What:
+///     `windows::Win32::System::Threading::{ GetExitCodeProcess, WaitForSingleObject, INFINITE }`
+///     wait for the raised copy and read its exit code.
+/// Why:
+///     The outer hidden command returns the raised copy's answer to the service.
+use windows::Win32::System::Threading::{
+    GetExitCodeProcess,
+    INFINITE,
+    WaitForSingleObject,
+};
+/// What:
 ///     `windows::Win32::UI::Shell::{ SEE_MASK_FLAG_NO_UI, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW }`
 ///     start the raised copy of wfwc through Windows' own permission window.
 /// Why:
@@ -95,4 +105,63 @@ pub fn launch_process(
         return Err("the raised part did not start".to_string());
     }
     return Ok(info.hProcess);
+}
+
+/// What:
+///     `launch_confirm_question` raises `wfwc.exe` with the same hidden word and question number,
+///     waits for that raised copy and returns the documented exit code.
+/// Why:
+///     Without raised rights the hidden command asks Windows' permission window first
+///     and the service reads only zero,
+///     two or three from the outer process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function launchConfirmQuestion(number: number): number
+/// ```
+pub fn launch_confirm_question(number: u64) -> i32 {
+    let exe: std::path::PathBuf = match std::env::current_exe() {
+        Ok(value) => value,
+        Err(_) => return crate::confirm_question::confirm_question_child_exit(9),
+    };
+    let verb: HSTRING = HSTRING::from("runas");
+    let file: HSTRING = HSTRING::from(exe.to_string_lossy().as_ref());
+    let parameters: HSTRING = HSTRING::from(format!(
+        "{} {number}",
+        wfwc_service_messages::CONFIRM_POPUP_QUESTION_FLAG
+    ));
+    let mut info: SHELLEXECUTEINFOW = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI,
+        lpVerb: PCWSTR(verb.as_ptr()),
+        lpFile: PCWSTR(file.as_ptr()),
+        lpParameters: PCWSTR(parameters.as_ptr()),
+        nShow: 0,
+        ..Default::default()
+    };
+    // SAFETY: Every string and field lives through the call.
+    let launched = unsafe { ShellExecuteExW(&mut info) };
+    if let Err(error) = launched {
+        let code: i32 = error.code().0;
+        if code == ERROR_CANCELLED.0 as i32 || (code & 0xFFFF) == ERROR_CANCELLED.0 as i32 {
+            return crate::confirm_question::confirm_question_child_exit(
+                wfwc_service_messages::PERMISSION_EXIT_DECLINED,
+            );
+        }
+        return crate::confirm_question::confirm_question_child_exit(9);
+    }
+    if info.hProcess.is_invalid() {
+        return crate::confirm_question::confirm_question_child_exit(9);
+    }
+    // SAFETY: the process handle came from ShellExecuteEx and is waited on once.
+    let _ = unsafe { WaitForSingleObject(info.hProcess, INFINITE) };
+    let mut exit_code: u32 = 0;
+    // SAFETY: the process handle is valid and the exit code buffer is writable.
+    let read = unsafe { GetExitCodeProcess(info.hProcess, &raw mut exit_code) };
+    // SAFETY: the process handle is owned here and closed once.
+    let _ = unsafe { CloseHandle(info.hProcess) };
+    if read.is_err() {
+        return crate::confirm_question::confirm_question_child_exit(9);
+    }
+    return crate::confirm_question::confirm_question_child_exit(exit_code);
 }

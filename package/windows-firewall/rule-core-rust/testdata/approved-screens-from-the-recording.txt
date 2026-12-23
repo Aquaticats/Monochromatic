@@ -126,7 +126,7 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 > wfwc allow blender
 
   No program called blender was stopped, is running, or is known to Windows.
-  Start it once and look again with wfwc, or give its full path.
+  Start it once so the window asks about it, or give its full path.
 
 > wfwc alow 2
 

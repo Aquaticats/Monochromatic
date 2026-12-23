@@ -46,21 +46,6 @@ use crate::other_rules::blocking_rule_for;
 /// ```
 use crate::output::show_screen;
 /// What:
-///     `crate::saved::SavedLastChange` is the last change saved for undo.
-/// Why:
-///     A successful change becomes the one change `wfwc undo` can take back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SavedLastChange } from './saved.ts';
-/// ```
-use crate::saved::SavedLastChange;
-/// What:
-///     This import brings the names below into this file.
-/// Why:
-///     The file uses those names directly.
-use wfwc_rule_core::screen::UndoneChange;
-/// What:
 ///     `wfwc_rule_core::screen::{ Screen, done_after_folder_change_screen, done_after_open_port_screen,
 ///     done_after_program_change_screen, done_after_rule_delete_screen, done_after_undo_screen,
 ///     change_failed_screen, not_as_seen_screen, permission_denied_screen, permission_window_screen,
@@ -149,28 +134,6 @@ pub enum ChangeKind {
     OwnAnswerDelete,
     /// The last change was taken back.
     Undo,
-}
-
-/// What:
-///     `save_change` stores one successful change for undo.
-/// Why:
-///     Only a successful change replaces the saved undo,
-///     and the screen reading it comes from the same record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function saveChange(env: Environment, undo: UndoneChange): void
-/// ```
-pub fn save_change(
-    env: &mut dyn Environment,
-    undo: &UndoneChange,
-) {
-    let now: i64 = env.now_unix_seconds();
-    let record: SavedLastChange = SavedLastChange {
-        made_at_unix_seconds: now,
-        undo: undo.clone(),
-    };
-    env.save_last_change(&record);
 }
 
 /// What:
@@ -312,21 +275,20 @@ pub fn show_change_answer(
 
 /// What:
 ///     `perform_confirmed_change` shows the permission line when needed,
-///     performs the change,
-///     saves it on success and shows its outcome.
+///     performs the change and shows its outcome.
 /// Why:
-///     No command repeats the permission window rule or the outcome handling.
+///     No command repeats the permission window rule or the outcome handling,
+///     and the service alone keeps what undo takes back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function performConfirmedChange(env: Environment, change: ConfirmedChange, kind: ChangeKind,
-///   undo: UndoneChange, rule: Rule | undefined): i32
+///   rule: Rule | undefined): i32
 /// ```
 pub fn perform_confirmed_change(
     env: &mut dyn Environment,
     change: &ConfirmedChange,
     kind: ChangeKind,
-    undo: &UndoneChange,
     rule: Option<&Rule>,
 ) -> i32 {
     if !env.is_elevated() && !env.raised_change_ready() {
@@ -334,60 +296,5 @@ pub fn perform_confirmed_change(
         show_screen(env, &permission);
     }
     let answer: ChangeAnswer = env.perform_change(change);
-    if matches!(answer, ChangeAnswer::Changed { .. }) {
-        save_change(env, undo);
-    }
     return show_change_answer(env, &answer, &kind, rule);
-}
-
-/// What:
-///     `undo_for_rule` describes one stored rule change for the undo screen.
-/// Why:
-///     Saving the last change needs the exact undo description beside the confirmed request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function undoForRule(rule: Rule): UndoneChange
-/// ```
-pub fn undo_for_answer(
-    rule: &Rule,
-    blocking_rule_name: Option<String>,
-) -> UndoneChange {
-    // `match` picks the answer kind and builds the screen description.
-    match &rule.target {
-        Target::Program {
-            path,
-            ..
-        } => {
-            if rule.action == Action::Allow {
-                return UndoneChange::ProgramAllowed {
-                    path: path.clone(),
-                };
-            }
-            return UndoneChange::ProgramBlocked {
-                path: path.clone(),
-            };
-        }
-        Target::Folder {
-            path,
-        } => {
-            if rule.action == Action::Allow {
-                return UndoneChange::FolderAllowed {
-                    path: path.clone(),
-                };
-            }
-            return UndoneChange::FolderBlocked {
-                path: path.clone(),
-            };
-        }
-        Target::Port {
-            port,
-            ..
-        } => {
-            return UndoneChange::PortOpened {
-                port: *port,
-                restored_rule_name: blocking_rule_name,
-            };
-        }
-    }
 }

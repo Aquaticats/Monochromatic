@@ -27,12 +27,11 @@ use crate::environment::{
     SetupOutcome,
 };
 /// What:
-///     `crate::saved::{ PersonState, SavedLastChange, SavedRulesList }` are the per-person saved values.
+///     `crate::saved::{ PersonState, SavedRulesList }` are the per-person saved values.
 /// Why:
-///     The Windows host keeps this person's list and last change in memory.
+///     The Windows host keeps this person's shown lists in memory.
 use crate::saved::{
     PersonState,
-    SavedLastChange,
     SavedRulesList,
 };
 /// What:
@@ -233,23 +232,6 @@ impl Environment for WindowsHost {
         list: &SavedRulesList,
     ) {
         self.state.rules_list = Some(list.clone());
-        save_person_state(&self.state);
-    }
-    /// Loads the last change this person made.
-    fn load_last_change(&mut self) -> Option<SavedLastChange> {
-        return self.state.last_change.clone();
-    }
-    /// Saves the last change this person made.
-    fn save_last_change(
-        &mut self,
-        change: &SavedLastChange,
-    ) {
-        self.state.last_change = Some(change.clone());
-        save_person_state(&self.state);
-    }
-    /// Forgets the saved last change.
-    fn clear_last_change(&mut self) {
-        self.state.last_change = None;
         save_person_state(&self.state);
     }
     /// Reads one program file's product name and valid signer.

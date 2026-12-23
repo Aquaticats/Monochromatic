@@ -265,7 +265,9 @@ pub fn validate_elevated_action(
                     }
                     return None;
                 }
-                ConfirmedChange::Undo => return None,
+                ConfirmedChange::Undo {
+                    ..
+                } => return None,
             }
         }
         ElevatedAction::Stop => return None,

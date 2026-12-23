@@ -54,6 +54,7 @@ fn program_answer(
         ),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     };
 }
 
@@ -69,6 +70,7 @@ fn folder_answer(path: &str) -> AnswerView {
         ),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     };
 }
 

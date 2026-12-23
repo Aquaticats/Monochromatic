@@ -135,6 +135,7 @@ pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
 /// ```ts
 /// type UndoAction =
 ///   | { kind: 'rules_edit'; added: Rule | null; removed: ReplacedRule[] }
+///   | { kind: 'open_port'; added: Rule; removed: ReplacedRule[]; restored_other_rule: OtherRule | null }
 ///   | { kind: 'restore_other_rule'; rule: OtherRule }
 ///   | { kind: 'revert_other_rule'; before: OtherRule; after: OtherRule };
 /// ```
@@ -149,6 +150,17 @@ pub enum UndoAction {
         /// The rules the change removed or replaced,
         /// each with its position before the change.
         removed: Vec<ReplacedRule>,
+    },
+    /// Remove the added visitors answer and put back one removed blocking rule.
+    OpenPort {
+        /// The visitors answer the change added.
+        added: Rule,
+        /// The rules the visitors change removed or replaced,
+        /// each with its position before the change.
+        removed: Vec<ReplacedRule>,
+        /// The blocking rule the same change removed,
+        /// when one was shown and agreed to.
+        restored_other_rule: Option<Box<OtherRule>>,
     },
     /// Put back one other rule that was deleted.
     RestoreOtherRule {

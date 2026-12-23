@@ -153,13 +153,13 @@ pub use crate::win::runtime_start::run_runtime;
 /// What:
 ///     `RECONCILE_INTERVAL_SECONDS` is how often the runtime compares its wanted rules with Windows.
 /// Why:
-///     Periodic reconciliation repairs rules Windows or another administrator changed.
+///     The service reads the shared constant doctor names instead of keeping a second copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RECONCILE_INTERVAL_SECONDS = 300;
+/// export { RECONCILE_INTERVAL_SECONDS } from 'wfwc-service-messages';
 /// ```
-pub(crate) const RECONCILE_INTERVAL_SECONDS: i64 = 300;
+pub(crate) use wfwc_service_messages::RECONCILE_INTERVAL_SECONDS;
 /// What:
 ///     `STOPPED_SAVE_INTERVAL_SECONDS` throttles saving refusal and stopped-list changes.
 /// Why:

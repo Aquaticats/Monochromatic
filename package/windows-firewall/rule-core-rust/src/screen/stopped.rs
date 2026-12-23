@@ -257,7 +257,7 @@ pub fn notices_screen(notices: &StatusNotices) -> Screen {
 /// ```
 fn stopped_empty_lines() -> Vec<Line> {
     return Vec::from([
-        Line::plain("  Nothing was stopped today."),
+        Line::plain("  No program you did not decide on was stopped today."),
         command_line("  See what you have decided:  ", "wfwc rules", ""),
     ]);
 }
@@ -418,11 +418,9 @@ pub fn no_match_screen(word: &str) -> Screen {
     let first: String =
         format!("  No program called {word_text} was stopped, is running, or is known to Windows.");
     lines.push(Line::plain(&first));
-    let spans: Vec<Span> = Vec::from([
-        Span::plain("  Start it once and look again with "),
-        Span::styled("wfwc", Emphasis::Command),
-        Span::plain(", or give its full path."),
-    ]);
+    let spans: Vec<Span> = Vec::from([Span::plain(
+        "  Start it once so the window asks about it, or give its full path.",
+    )]);
     lines.push(Line::new(spans));
     return Screen::new(lines, None);
 }

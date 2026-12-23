@@ -64,14 +64,18 @@ pub(crate) fn confirmed_changes(
             blocking_rule,
         } => {
             if let Some(blocking) = blocking_rule {
-                changed.push(Request::DeleteOtherRule {
-                    seen: Box::new(blocking.as_ref().clone()),
+                // `Request::OpenPortOverRule` opens the port and removes the blocking rule in one undoable change.
+                changed.push(Request::OpenPortOverRule {
+                    seen: seen.clone(),
+                    answer: answer.clone(),
+                    blocking_rule: Box::new(blocking.as_ref().clone()),
+                });
+            } else {
+                changed.push(Request::OpenPort {
+                    seen: seen.clone(),
+                    answer: answer.clone(),
                 });
             }
-            changed.push(Request::OpenPort {
-                seen: seen.clone(),
-                answer: answer.clone(),
-            });
         }
         ConfirmedChange::DeleteOtherRule {
             seen,
@@ -89,8 +93,15 @@ pub(crate) fn confirmed_changes(
                 replacement: Box::new(replacement.as_ref().clone()),
             });
         }
-        ConfirmedChange::Undo => {
-            changed.push(Request::Undo);
+        ConfirmedChange::Undo {
+            asked_at_unix_seconds,
+            seen_made_at_unix_seconds,
+        } => {
+            // `Request::Undo` carries the typed moment and the change the person was shown.
+            changed.push(Request::Undo {
+                asked_at_unix_seconds: *asked_at_unix_seconds,
+                seen_made_at_unix_seconds: *seen_made_at_unix_seconds,
+            });
         }
     }
 }

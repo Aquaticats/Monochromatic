@@ -183,7 +183,9 @@ On Windows Server 2025 Standard Evaluation in a four-vCPU virtual machine:
   Windows `InjectTouchInput` was tested instead:
   it is reported as `INJECTED` and needs permission on `Allow` or `Block`.
   A real finger tap is not verified.
-- The service that starts the window and applies the answer is a separate piece.
+- The service starts the window,
+  rechecks the program file and applies the answer;
+  the window itself writes only the answer line.
 - The choice list window is created when a list is first opened.
 - On a short screen the time list is capped to the work area and scrolls with the mouse wheel or a drag.
 - A program that draws over the window remains possible as described under Behaviour.

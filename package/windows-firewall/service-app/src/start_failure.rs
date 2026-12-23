@@ -19,12 +19,13 @@
 /// function describeStoppedStart(recorded: string | null): string
 /// ```
 pub fn describe_stopped_start(recorded: Option<&str>) -> String {
+    let value_name: &str = wfwc_service_messages::LAST_START_FAILURE_VALUE;
     return match recorded {
         Some(reason) => format!(
-            "the service stopped before it finished starting: {reason} (recorded in the service registry key HKLM\\SYSTEM\\CurrentControlSet\\Services\\wfwc\\Parameters under LastStartFailure)"
+            "the service stopped before it finished starting: {reason} (recorded in the service registry key HKLM\\SYSTEM\\CurrentControlSet\\Services\\wfwc\\Parameters under {value_name})"
         ),
-        None => String::from(
-            "the service stopped before it finished starting; no reason was recorded in the service registry key HKLM\\SYSTEM\\CurrentControlSet\\Services\\wfwc\\Parameters under LastStartFailure",
+        None => format!(
+            "the service stopped before it finished starting; no reason was recorded in the service registry key HKLM\\SYSTEM\\CurrentControlSet\\Services\\wfwc\\Parameters under {value_name}"
         ),
     };
 }

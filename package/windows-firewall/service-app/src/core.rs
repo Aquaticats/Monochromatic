@@ -315,6 +315,14 @@ impl ServiceCore {
             older_rule_count: self.data.older_rule_count,
             wanted_rule_count: u32::try_from(self.data.wanted_rules.len()).unwrap_or(u32::MAX),
             watched_folder_count: u32::try_from(watched.len()).unwrap_or(u32::MAX),
+            last_change: {
+                // `as_ref()` borrows the saved undo record without taking it.
+                let record = self.data.undo.as_ref();
+                match record {
+                    Some(saved) => crate::undo_view::last_change_view(saved, now_unix_seconds),
+                    None => None,
+                }
+            },
         };
     }
 

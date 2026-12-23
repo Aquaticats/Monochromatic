@@ -146,6 +146,15 @@ pub enum Request {
         /// The visitors answer to store.
         answer: Rule,
     },
+    /// Open a visitors port and remove one blocking rule as one person's change.
+    OpenPortOverRule {
+        /// The port fact the person saw.
+        seen: SeenTarget,
+        /// The visitors answer to store.
+        answer: Rule,
+        /// The blocking rule the person saw and agreed to remove.
+        blocking_rule: Box<OtherRule>,
+    },
     /// Delete one rule made by Windows or another program after rechecking all its properties.
     DeleteOtherRule {
         /// Every property of the rule the person saw.
@@ -202,6 +211,7 @@ impl Request {
                 | Request::DeleteAnswer { .. }
                 | Request::ChangeAnswer { .. }
                 | Request::OpenPort { .. }
+                | Request::OpenPortOverRule { .. }
                 | Request::DeleteOtherRule { .. }
                 | Request::ChangeOtherRule { .. }
                 | Request::Undo { .. }
@@ -480,6 +490,27 @@ pub struct UndecidedEvent {
 }
 
 /// What:
+///     `LastChangeView` is the last person's change the service can still undo,
+///     when it was made and what taking it back will do.
+/// Why:
+///     The command shows the one service truth before asking `wfwc undo`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LastChangeView = { made_at_unix_seconds: number; can_undo: boolean; change: UndoneChange };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LastChangeView {
+    /// The Unix second when the change was made.
+    pub made_at_unix_seconds: i64,
+    /// Whether the one-minute window has not passed at the service's clock.
+    pub can_undo: bool,
+    /// What the person changed,
+    /// as the undo screen names it.
+    pub change: wfwc_rule_core::screen::UndoneChange,
+}
+
+/// What:
 ///     `ServiceStateView` is what the service reports about itself and recording.
 /// Why:
 ///     A caller shows whether the service runs,
@@ -493,6 +524,7 @@ pub struct UndecidedEvent {
 ///   boot_id: number; now_unix_seconds: number; answer_count: number;
 ///   folder_count: number; older_rule_count: number;
 ///   wanted_rule_count: number; watched_folder_count: number;
+///   last_change: LastChangeView | null;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -518,6 +550,10 @@ pub struct ServiceStateView {
     pub wanted_rule_count: u32,
     /// How many folders the service watches.
     pub watched_folder_count: u32,
+    /// The last person's change the service may still undo,
+    /// or `None` when there is none.
+    #[serde(default)]
+    pub last_change: Option<LastChangeView>,
 }
 
 /// What:
@@ -720,3 +756,48 @@ pub const RECONCILE_INTERVAL_SECONDS: i64 = 300;
 /// const LAST_START_FAILURE_VALUE = 'LastStartFailure';
 /// ```
 pub const LAST_START_FAILURE_VALUE: &str = "LastStartFailure";
+
+/// What:
+///     `CONFIRM_POPUP_QUESTION_FLAG` is the hidden word the service passes `wfwc.exe` with one pop-up question number.
+/// Why:
+///     The service starts `wfwc.exe` with this shared word and the command accepts it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONFIRM_POPUP_QUESTION_FLAG = '--confirm-popup-question';
+/// ```
+pub const CONFIRM_POPUP_QUESTION_FLAG: &str = "--confirm-popup-question";
+
+/// What:
+///     `PERMISSION_EXIT_ANSWERED` is `wfwc.exe`'s exit code after it applied a confirmed answer.
+/// Why:
+///     The service treats this code as an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PERMISSION_EXIT_ANSWERED = 0;
+/// ```
+pub const PERMISSION_EXIT_ANSWERED: u32 = 0;
+
+/// What:
+///     `PERMISSION_EXIT_DECLINED` is `wfwc.exe`'s exit code when the person said no
+///     or closed Windows' permission window.
+/// Why:
+///     A declined window decides nothing and is not a trouble.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PERMISSION_EXIT_DECLINED = 2;
+/// ```
+pub const PERMISSION_EXIT_DECLINED: u32 = 2;
+
+/// What:
+///     `PERMISSION_EXIT_FAILED` is `wfwc.exe`'s exit code when it could not ask or apply the answer.
+/// Why:
+///     The service logs only this code or an unknown one as trouble.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PERMISSION_EXIT_FAILED = 3;
+/// ```
+pub const PERMISSION_EXIT_FAILED: u32 = 3;

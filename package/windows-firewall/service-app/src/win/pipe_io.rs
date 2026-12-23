@@ -1,173 +1,69 @@
 //! What:
-//!     Overlapped,
-//!     time-limited pipe I/O and the connected client's user key.
+//!     The service's overlapped pipe helpers built on the shared Windows pipe stream.
 //! Why:
-//!     A client that never reads or never writes must not hold a service thread,
-//!     and one user must not take every connection place.
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! export function connectOverlapped(handle: HANDLE, event: HANDLE, deadline: Instant): boolean
-//! export function readOverlapped(handle: HANDLE, event: HANDLE, buffer: Uint8Array, deadline: Instant): number
-//! export function writeOverlapped(handle: HANDLE, event: HANDLE, buffer: Uint8Array, deadline: Instant): number
-//! export function clientUserKey(handle: HANDLE): string | undefined
-//! ```
+//!     A client that never reads or writes must not hold a service worker,
+//!     and the timed I/O lives in one shared place.
 
 /// What:
-///     `std::time::{ Duration, Instant }` bound every overlapped wait.
+///     `std::time::Duration` is the short wait between drain polls.
+/// Why:
+///     Draining a slow client polls without spinning the worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // setTimeout delay in milliseconds.
+/// ```
+use std::time::Duration;
+/// What:
+///     `std::time::Instant` holds the deadline of one connection's timed operation.
 /// Why:
 ///     Connect,
 ///     read and write all stop at the connection deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Wall-clock deadlines for pipe I/O.
+/// // Date.now() deadline milliseconds.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
+use std::time::Instant;
+/// What:
+///     `wfwc_service_messages::pipe_io::{ ConnectWait, connect_overlapped_or_event, read_pipe, write_pipe }`
+///     are the shared connect,
+///     read and write calls.
+/// Why:
+///     The service and its client share one overlapped pipe implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConnectWait, connectOverlappedOrEvent, readPipe, writePipe } from 'wfwc-service-messages';
+/// ```
+use wfwc_service_messages::pipe_io::{
+    ConnectWait,
+    connect_overlapped_or_event,
+    read_pipe,
+    write_pipe,
 };
+/// What:
+///     `windows::Win32::Foundation::HANDLE` is one live pipe or event handle.
+/// Why:
+///     The helpers pass handles to the shared pipe calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 handle type.
+/// ```
+use windows::Win32::Foundation::HANDLE;
 
 /// What:
-///     `windows::Win32::Foundation::{ CloseHandle, ERROR_IO_PENDING, ERROR_SUCCESS, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT }`
-///     are the native handle,
-///     pending status and wait results.
+///     `remaining_millis` returns the milliseconds left before a deadline.
 /// Why:
-///     Each overlapped operation checks these exact values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 handle and wait results.
-/// ```
-use windows::Win32::Foundation::{
-    HANDLE,
-    WAIT_OBJECT_0,
-};
-/// What:
-///     `windows::Win32::Storage::FileSystem::{ ReadFile, WriteFile }` move bytes on one connected pipe.
-/// Why:
-///     The timed stream uses overlapped versions of both calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 pipe I/O calls.
-/// ```
-use windows::Win32::Storage::FileSystem::{
-    ReadFile,
-    WriteFile,
-};
-/// What:
-///     `windows::Win32::System::IO::{ CancelIoEx, GetOverlappedResult, OVERLAPPED }` start,
-///     wait and cancel one overlapped operation.
-/// Why:
-///     A stalled client is cancelled at the deadline instead of blocking the worker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 overlapped I/O calls.
-/// ```
-use windows::Win32::System::IO::{
-    CancelIoEx,
-    GetOverlappedResult,
-    OVERLAPPED,
-};
-/// What:
-///     `windows::Win32::System::Pipes::{ ConnectNamedPipe, ImpersonateNamedPipeClient }`
-///     connect one client and impersonate it for the token read.
-/// Why:
-///     Connecting and the per-user key both need these pipe operations.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 named pipe calls.
-/// ```
-use windows::Win32::System::Pipes::ConnectNamedPipe;
-/// What:
-///     `windows::Win32::System::Threading::{ GetCurrentThread, OpenThreadToken, ResetEvent, WaitForSingleObject }`
-///     wait on the operation's event and open the impersonated user token.
-/// Why:
-///     Every operation waits up to its remaining deadline,
-///     and the key comes from the client token.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 thread and event waits.
-/// ```
-use windows::Win32::System::Threading::{
-    INFINITE,
-    ResetEvent,
-    WaitForMultipleObjects,
-    WaitForSingleObject,
-};
-
-/// What:
-///     `ERROR_IO_PENDING_HRESULT` is the signed HRESULT of Win32 error 997.
-/// Why:
-///     An overlapped call reports a started operation with this error value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ERROR_IO_PENDING_HRESULT = 0x800703E5 | 0;
-/// ```
-const ERROR_IO_PENDING_HRESULT: i32 = 0x8007_03e5u32 as i32;
-/// What:
-///     `PIPE_CONNECTED_HRESULT` is the HRESULT of ERROR_PIPE_CONNECTED (535).
-/// Why:
-///     ConnectNamedPipe reports an already-connected client with this success status.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PIPE_CONNECTED_HRESULT = 0x80070217 | 0;
-/// ```
-const PIPE_CONNECTED_HRESULT: i32 = 0x8007_0217u32 as i32;
-
-/// What:
-///     `remaining_millis` returns the milliseconds left before a deadline,
-///     or `None` when passed.
-/// Why:
-///     Win32 waits take a bounded millisecond count.
+///     The drain poll loop and shared pipe waits use one bounded wait calculation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function remainingMillis(deadline: Instant): number | undefined
 /// ```
-fn remaining_millis(deadline: Instant) -> Option<u32> {
-    let now: Instant = Instant::now();
-    if now >= deadline {
-        return None;
-    }
-    let left: Duration = deadline.saturating_duration_since(now);
-    return Some(u32::try_from(left.as_millis()).unwrap_or(u32::MAX));
-}
-
-/// What:
-///     `connect_overlapped` waits for one client to connect or returns false at the deadline.
-/// Why:
-///     A connecting client that never finishes must not hold the listener for ever.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function connectOverlapped(handle: HANDLE, event: HANDLE, deadline: Instant): boolean
-/// ```
-/// What:
-///     `cancel_and_complete` cancels one overlapped operation and waits until Windows finishes it.
-/// Why:
-///     Leaving after CancelIoEx lets Windows write into a buffer whose stack frame is gone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cancelAndComplete(handle: HANDLE, overlapped: OVERLAPPED): void
-/// ```
-fn cancel_and_complete(
-    handle: HANDLE,
-    overlapped: &OVERLAPPED,
-) {
-    // SAFETY: cancels this handle's outstanding overlapped operation.
-    let _ = unsafe { CancelIoEx(handle, Some(overlapped as *const OVERLAPPED)) };
-    let mut bytes: u32 = 0;
-    // SAFETY: waits until the cancelled operation really completed before its buffers leave the stack.
-    let _ =
-        unsafe { GetOverlappedResult(handle, overlapped as *const OVERLAPPED, &mut bytes, true) };
+pub(crate) fn remaining_millis(deadline: Instant) -> Option<u32> {
+    return wfwc_service_messages::pipe_io::remaining_millis(deadline);
 }
 
 /// What:
@@ -200,46 +96,18 @@ pub(crate) fn connect_overlapped_until(
     event: HANDLE,
     stop_event: HANDLE,
 ) -> Result<ConnectOutcome, String> {
-    // SAFETY: the event is a live auto-reset event owned by the listener.
-    let _ = unsafe { ResetEvent(event) };
-    let mut overlapped: OVERLAPPED = OVERLAPPED {
-        hEvent: event,
-        ..OVERLAPPED::default()
-    };
-    // SAFETY: the pipe handle is open and the overlapped value outlives the call.
-    let started = unsafe { ConnectNamedPipe(handle, Some(&mut overlapped)) };
-    let pending: bool = match &started {
-        Ok(()) => false,
-        Err(error) => {
-            if error.code().0 == PIPE_CONNECTED_HRESULT {
-                return Ok(ConnectOutcome::Connected);
-            }
-            error.code().0 == ERROR_IO_PENDING_HRESULT
+    let outcome: ConnectWait = connect_overlapped_or_event(handle, event, stop_event)?;
+    // `match` turns the shared wait result into the listener's outcome.
+    match outcome {
+        ConnectWait::Connected => {
+            // `Ok(ConnectOutcome::Connected)` says a client connected.
+            return Ok(ConnectOutcome::Connected);
         }
-    };
-    if !pending && started.is_err() {
-        return Err(format!("ConnectNamedPipe failed: {:?}", started.err()));
-    }
-    if pending {
-        // SAFETY: both events are live handles owned by the listener.
-        let waited = unsafe { WaitForMultipleObjects(&[event, stop_event], false, INFINITE) };
-        if waited.0 == WAIT_OBJECT_0.0 + 1 {
-            cancel_and_complete(handle, &overlapped);
+        ConnectWait::Other => {
+            // `Ok(ConnectOutcome::Stopped)` says the service stop event ended the wait.
             return Ok(ConnectOutcome::Stopped);
         }
-        if waited != WAIT_OBJECT_0 {
-            cancel_and_complete(handle, &overlapped);
-            return Err("ConnectNamedPipe wait failed".to_string());
-        }
-        let mut transferred: u32 = 0;
-        // SAFETY: the overlapped call completed and the count is written here.
-        if let Err(error) =
-            unsafe { GetOverlappedResult(handle, &raw const overlapped, &mut transferred, false) }
-        {
-            return Err(format!("ConnectNamedPipe failed: {}", error.message()));
-        }
     }
-    return Ok(ConnectOutcome::Connected);
 }
 
 /// What:
@@ -257,52 +125,11 @@ pub(crate) fn read_overlapped(
     buffer: &mut [u8],
     deadline: Instant,
 ) -> std::io::Result<usize> {
-    if buffer.is_empty() {
-        return Ok(0);
-    }
-    let Some(wait_ms) = remaining_millis(deadline) else {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::TimedOut,
-            "the client sent too little within the time limit",
-        ));
-    };
-    // SAFETY: the event is a live auto-reset event owned by the worker.
-    let _ = unsafe { ResetEvent(event) };
-    let mut overlapped: OVERLAPPED = OVERLAPPED {
-        hEvent: event,
-        ..OVERLAPPED::default()
-    };
-    // SAFETY: the handle is open and the slice and overlapped outlive the call.
-    let started = unsafe { ReadFile(handle, Some(buffer), None, Some(&mut overlapped)) };
-    let pending: bool = match &started {
-        Ok(()) => false,
-        Err(error) => error.code().0 == ERROR_IO_PENDING_HRESULT,
-    };
-    if !pending && started.is_err() {
-        return Err(std::io::Error::other("the client connection failed"));
-    }
-    if pending {
-        // SAFETY: the event is live and the overlapped read belongs to this handle.
-        let waited = unsafe { WaitForSingleObject(event, wait_ms) };
-        if waited != WAIT_OBJECT_0 {
-            cancel_and_complete(handle, &overlapped);
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "the client sent too little within the time limit",
-            ));
-        }
-    }
-    let mut taken: u32 = 0;
-    // SAFETY: the overlapped operation completed and the count is written here.
-    if let Err(error) =
-        unsafe { GetOverlappedResult(handle, &raw const overlapped, &mut taken, false) }
-    {
-        return Err(std::io::Error::other(error.message()));
-    }
-    if taken == 0 {
-        return Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof));
-    }
-    return Ok(taken as usize);
+    // `read_pipe` with a deadline stops a silent client at the time limit.
+    return read_pipe(handle, event, buffer, {
+        // `Some(...)` sets the shared read deadline.
+        Some(deadline)
+    });
 }
 
 /// What:
@@ -320,46 +147,11 @@ pub(crate) fn write_overlapped(
     buffer: &[u8],
     deadline: Instant,
 ) -> std::io::Result<usize> {
-    let Some(wait_ms) = remaining_millis(deadline) else {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::TimedOut,
-            "the client took too long to read its reply",
-        ));
-    };
-    // SAFETY: the event is a live auto-reset event owned by the worker.
-    let _ = unsafe { ResetEvent(event) };
-    let mut overlapped: OVERLAPPED = OVERLAPPED {
-        hEvent: event,
-        ..OVERLAPPED::default()
-    };
-    // SAFETY: the handle is open and the slice and overlapped outlive the call.
-    let started = unsafe { WriteFile(handle, Some(buffer), None, Some(&mut overlapped)) };
-    let pending: bool = match &started {
-        Ok(()) => false,
-        Err(error) => error.code().0 == ERROR_IO_PENDING_HRESULT,
-    };
-    if !pending && started.is_err() {
-        return Err(std::io::Error::other("the client connection failed"));
-    }
-    if pending {
-        // SAFETY: the event is live and the overlapped write belongs to this handle.
-        let waited = unsafe { WaitForSingleObject(event, wait_ms) };
-        if waited != WAIT_OBJECT_0 {
-            cancel_and_complete(handle, &overlapped);
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "the client took too long to read its reply",
-            ));
-        }
-    }
-    let mut written: u32 = 0;
-    // SAFETY: the overlapped operation completed and the count is written here.
-    if let Err(error) =
-        unsafe { GetOverlappedResult(handle, &raw const overlapped, &mut written, false) }
-    {
-        return Err(std::io::Error::other(error.message()));
-    }
-    return Ok(written as usize);
+    // `write_pipe` with a deadline stops a client that never reads.
+    return write_pipe(handle, event, buffer, {
+        // `Some(...)` sets the shared write deadline.
+        Some(deadline)
+    });
 }
 
 /// What:

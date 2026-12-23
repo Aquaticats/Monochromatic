@@ -133,9 +133,11 @@ pub(super) fn folder_path() -> PathBuf {
 }
 
 /// What:
-///     `programs_present` checks that both programs sit in the install folder with the right bytes.
+///     `programs_present` checks that `wfwc.exe`,
+///     `wfwc-svc.exe` and `wfwc-popup.exe` sit in the install folder with the right bytes.
 /// Why:
-///     Setup repairs missing or replaced program files.
+///     Setup repairs missing or replaced program files,
+///     including the pop-up window the service starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,13 +154,17 @@ pub(super) fn programs_present() -> bool {
     };
     let target: PathBuf = folder_path();
     let source_service: PathBuf = source.join("wfwc-svc.exe");
+    let source_popup: PathBuf = source.join("wfwc-popup.exe");
     let target_wfwc: PathBuf = target.join("wfwc.exe");
     let target_service: PathBuf = target.join("wfwc-svc.exe");
+    let target_popup: PathBuf = target.join("wfwc-popup.exe");
     let base_ok: bool = same_file(current.as_path(), target_wfwc.as_path())
         || files_equal(current.as_path(), target_wfwc.as_path());
     let service_ok: bool = same_file(source_service.as_path(), target_service.as_path())
         || files_equal(source_service.as_path(), target_service.as_path());
-    return base_ok && service_ok;
+    let popup_ok: bool = same_file(source_popup.as_path(), target_popup.as_path())
+        || files_equal(source_popup.as_path(), target_popup.as_path());
+    return base_ok && service_ok && popup_ok;
 }
 
 /// What:
@@ -260,7 +266,9 @@ pub fn inspect_setup() -> Result<SetupState, String> {
     let marker: PathBuf = folder.join(MARKER_FILE);
     let marker_ok: bool = marker.exists();
     let probe = setup_system::service_probe();
-    let any_file: bool = folder.join("wfwc.exe").exists() || folder.join("wfwc-svc.exe").exists();
+    let any_file: bool = folder.join("wfwc.exe").exists()
+        || folder.join("wfwc-svc.exe").exists()
+        || folder.join("wfwc-popup.exe").exists();
     let older: bool = !marker_ok && (any_file || probe.installed);
     if older {
         return Ok(SetupState {

@@ -25,28 +25,19 @@ use crate::win::elevation_pipe_io::{
 };
 
 /// What:
-///     `windows::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, HLOCAL, LocalFree}`
-///     own handles and free the security descriptor.
+///     `windows::Win32::Foundation::{CloseHandle, HANDLE}` own handles and close them once.
 /// Why:
-///     Pipe creation and failed checks release every native value once.
+///     Pipe creation,
+///     accept and client open release every native value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 handle helpers.
+/// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
-    HLOCAL,
-    INVALID_HANDLE_VALUE,
-    LocalFree,
 };
-
-/// What:
-///     `windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1}`
-///     build the pipe permission descriptor from one SDDL text.
-/// Why:
-///     Only the system account and administrators may connect as the raised side.
-use windows::Win32::Security::Authorization::{
-    ConvertStringSecurityDescriptorToSecurityDescriptorW,
-    SDDL_REVISION_1,
-};
-
 /// What:
 ///     `windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom}`
 ///     fill the pipe name with system random bytes.
@@ -58,30 +49,17 @@ use windows::Win32::Security::Cryptography::{
 };
 
 /// What:
-///     `windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES}` hold the pipe descriptor.
+///     `windows::Win32::Storage::FileSystem::{CreateFileW, FILE_FLAG_OVERLAPPED, FILE_READ_DATA, FILE_SHARE_NONE, FILE_WRITE_DATA, OPEN_EXISTING, READ_CONTROL, SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT, SYNCHRONIZE}`
+///     open the console's pipe with the right sharing and client security.
 /// Why:
-///     CreateNamedPipeW takes the DACL through security attributes.
-use windows::Win32::Security::{
-    PSECURITY_DESCRIPTOR,
-    SECURITY_ATTRIBUTES,
-};
-
-/// What:
-///     `windows::Win32::Storage::FileSystem::{CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, FILE_READ_DATA, FILE_SHARE_NONE, FILE_WRITE_DATA, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, READ_CONTROL, SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT, SYNCHRONIZE}`
-///     create or open the pipe with the right sharing and client security.
-/// Why:
-///     The pipe is first instance,
-///     local only,
-///     and the client lets the server identify it but never act as it.
+///     The client lets the server identify it but never act as it.
 use windows::Win32::Storage::FileSystem::{
     CreateFileW,
-    FILE_FLAG_FIRST_PIPE_INSTANCE,
     FILE_FLAG_OVERLAPPED,
     FILE_READ_DATA,
     FILE_SHARE_NONE,
     FILE_WRITE_DATA,
     OPEN_EXISTING,
-    PIPE_ACCESS_DUPLEX,
     READ_CONTROL,
     SECURITY_IDENTIFICATION,
     SECURITY_SQOS_PRESENT,
@@ -89,21 +67,20 @@ use windows::Win32::Storage::FileSystem::{
 };
 
 /// What:
-///     `windows::Win32::System::Pipes::{CreateNamedPipeW, GetNamedPipeClientProcessId, GetNamedPipeServerProcessId, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT}`
-///     create the first instance and read both process ids.
+///     `windows::Win32::System::Pipes::{GetNamedPipeClientProcessId, GetNamedPipeServerProcessId}`
+///     read both process ids on the connected pipe.
 /// Why:
-///     The server rejects any client that is not the process ShellExecuteExW returned,
+///     The server rejects any client that is not the raised process,
 ///     and the client rejects any server that is not its parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 named pipe process-id calls.
+/// ```
 use windows::Win32::System::Pipes::{
-    CreateNamedPipeW,
     GetNamedPipeClientProcessId,
     GetNamedPipeServerProcessId,
-    PIPE_READMODE_BYTE,
-    PIPE_REJECT_REMOTE_CLIENTS,
-    PIPE_TYPE_BYTE,
-    PIPE_WAIT,
 };
-
 /// What:
 ///     `windows::Win32::System::Threading::{CreateEventW, GetProcessId, WaitForSingleObject, INFINITE}`
 ///     create the connect event and read the launched process id.
@@ -140,11 +117,6 @@ const RANDOM_NAME_BYTES: usize = 16;
 /// Why:
 ///     The raised side may run as another administrator account when a person types a password.
 const CONTROL_PIPE_SDDL: &str = "D:P(A;;GA;;;SY)(A;;GA;;;BA)";
-/// What:
-///     `PIPE_BUFFER_BYTES` is the kernel buffer size for one pipe direction.
-/// Why:
-///     One confirmed action or result fits without stalling the writer.
-const PIPE_BUFFER_BYTES: u32 = 64 * 1024;
 /// What:
 ///     `PIPE_CLIENT_ACCESS` is read and write access plus the synchronise right.
 /// Why:
@@ -186,49 +158,8 @@ pub fn random_pipe_name() -> Result<String, String> {
 /// function createServerPipe(name: string): Result<HANDLE, string>
 /// ```
 pub fn create_server_pipe(name: &str) -> Result<HANDLE, String> {
-    let mut descriptor: PSECURITY_DESCRIPTOR = PSECURITY_DESCRIPTOR::default();
-    let wide_sddl: HSTRING = HSTRING::from(CONTROL_PIPE_SDDL);
-    // SAFETY: the SDDL text outlives the call and the descriptor is freed below.
-    let converted = unsafe {
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            PCWSTR(wide_sddl.as_ptr()),
-            SDDL_REVISION_1,
-            &mut descriptor,
-            None,
-        )
-    };
-    if let Err(error) = converted {
-        return Err(format!("cannot build the pipe permission list: {error}"));
-    }
-    let attrs: SECURITY_ATTRIBUTES = SECURITY_ATTRIBUTES {
-        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
-        lpSecurityDescriptor: descriptor.0,
-        bInheritHandle: windows::core::BOOL(0),
-    };
-    let wide_name: HSTRING = HSTRING::from(name);
-    let open_mode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE;
-    let pipe_mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
-    // SAFETY: the name, attributes and descriptor all outlive the creation call.
-    let handle: HANDLE = unsafe {
-        CreateNamedPipeW(
-            PCWSTR(wide_name.as_ptr()),
-            open_mode,
-            pipe_mode,
-            1,
-            PIPE_BUFFER_BYTES,
-            PIPE_BUFFER_BYTES,
-            0,
-            Some(&raw const attrs),
-        )
-    };
-    // SAFETY: the descriptor came from the conversion call and is freed once.
-    unsafe {
-        let _ = LocalFree(Some(HLOCAL(descriptor.0)));
-    }
-    if handle == INVALID_HANDLE_VALUE || handle.is_invalid() {
-        return Err("cannot create the console pipe".to_string());
-    }
-    return Ok(handle);
+    // `create_local_pipe` makes the same first local byte-mode instance the service uses.
+    return wfwc_service_messages::pipe_io::create_local_pipe(name, CONTROL_PIPE_SDDL, true, 1);
 }
 
 /// What:

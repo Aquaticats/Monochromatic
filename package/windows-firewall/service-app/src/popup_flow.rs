@@ -128,45 +128,20 @@ pub const POPUP_FAILURE_BACKOFF_SECONDS: i64 = 60;
 /// ```
 pub const PENDING_PERMISSION_LIFETIME_SECONDS: i64 = 300;
 /// What:
-///     `CONFIRM_POPUP_QUESTION_FLAG` is the hidden word the service passes `wfwc.exe` with the question number.
+///     `CONFIRM_POPUP_QUESTION_FLAG` and the permission exit codes are the shared command constants.
 /// Why:
-///     One hidden entry lets `wfwc.exe` raise itself through Windows' permission window and confirm the number.
+///     The service and `wfwc.exe` agree on these words and codes from one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CONFIRM_POPUP_QUESTION_FLAG = '--confirm-popup-question';
+/// export { CONFIRM_POPUP_QUESTION_FLAG, PERMISSION_EXIT_ANSWERED, PERMISSION_EXIT_DECLINED, PERMISSION_EXIT_FAILED } from 'wfwc-service-messages';
 /// ```
-pub const CONFIRM_POPUP_QUESTION_FLAG: &str = "--confirm-popup-question";
-/// What:
-///     `PERMISSION_EXIT_ANSWERED` is the exit code of `wfwc.exe` after it applied the confirmed answer.
-/// Why:
-///     The service treats exit code zero as an answer and expects the changing request already made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PERMISSION_EXIT_ANSWERED = 0;
-/// ```
-pub const PERMISSION_EXIT_ANSWERED: u32 = 0;
-/// What:
-///     `PERMISSION_EXIT_DECLINED` is the exit code when the person said no or closed the permission window.
-/// Why:
-///     A declined permission window decides nothing and is not a trouble.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PERMISSION_EXIT_DECLINED = 2;
-/// ```
-pub const PERMISSION_EXIT_DECLINED: u32 = 2;
-/// What:
-///     `PERMISSION_EXIT_FAILED` is the exit code when `wfwc.exe` could not ask or could not apply the answer.
-/// Why:
-///     Only a real failure is reported as a trouble.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PERMISSION_EXIT_FAILED = 3;
-/// ```
-pub const PERMISSION_EXIT_FAILED: u32 = 3;
+pub use wfwc_service_messages::{
+    CONFIRM_POPUP_QUESTION_FLAG,
+    PERMISSION_EXIT_ANSWERED,
+    PERMISSION_EXIT_DECLINED,
+    PERMISSION_EXIT_FAILED,
+};
 
 /// What:
 ///     `PermissionLauncherEnd` is what one permission launcher exit code means to the service.

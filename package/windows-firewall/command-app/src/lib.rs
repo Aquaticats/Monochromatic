@@ -139,6 +139,16 @@ pub mod cmd_stopped;
 ///     Undo reads the saved last change and confirms it.
 pub mod cmd_undo;
 /// What:
+///     `mod confirm_question` declares the hidden permission-confirmation entry.
+/// Why:
+///     The service starts `wfwc.exe` with it and reads its exit code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as confirm_question from './confirm_question.ts';
+/// ```
+pub mod confirm_question;
+/// What:
 ///     `mod confirmed_check` declares the elevated data shapes and their rechecks.
 /// Why:
 ///     The raised part validates every confirmed change before acting.

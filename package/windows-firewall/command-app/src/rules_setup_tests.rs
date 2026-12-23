@@ -92,16 +92,19 @@ fn rules_list_shows_own_answers_and_hint_after_enter() {
             rule: adobe_folder_rule(),
             remaining: Remaining::Forever,
             folder_program_count: Some(267),
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: port_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
     env.listening = Some(FakeEnvironment::program(
@@ -179,6 +182,7 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
             rule,
             remaining: Remaining::Forever,
             folder_program_count: folder_count,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         }]));
         let (code, output) = run_words(&mut env, &["rules"]);
         assert_eq!(code, 0);
@@ -200,6 +204,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         rule: rule.clone(),
         remaining: Remaining::Forever,
         folder_program_count: Some(267),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut action_env, &["rules"]);
     assert_eq!(code, 0);
@@ -217,6 +222,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         rule: rule.clone(),
         remaining: Remaining::Forever,
         folder_program_count: Some(267),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code2, output2) = run_words(&mut duration_env, &["rules"]);
     assert_eq!(code2, 0);
@@ -238,6 +244,7 @@ fn change_own_rule_duration_choices_cover_every_expiry() {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         }]));
         let (code, output) = run_words(&mut env, &["rules"]);
         assert_eq!(code, 0, "choice {index}");
@@ -255,6 +262,7 @@ fn rules_question_answers_leave_without_change() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["rules"]);
     assert_eq!(code, 0);
@@ -265,6 +273,7 @@ fn rules_question_answers_leave_without_change() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code2, output2) = run_words(&mut leave_action, &["rules"]);
     assert_eq!(code2, 1);
@@ -439,11 +448,13 @@ fn first_run_wfwc_offers_setup_and_after_yes_shows_the_list() {
     assert!(output.contains("1  put the programs in C:\\Program Files\\wfwc"));
     assert!(output.contains("2  install the background service"));
     assert!(output.contains("3  start the background service"));
-    assert!(output.contains("4  remember what Windows stops, so wfwc can list it"));
+    assert!(
+        output.contains("4  remember what Windows stops, so wfwc can list it and ask about it")
+    );
     assert!(output.contains("5  make the word wfwc work in every terminal"));
     assert!(output.contains("Type y to do it"));
     assert!(output.contains("wfwc is set up."));
-    assert!(output.contains("Nothing was stopped today."));
+    assert!(output.contains("No program you did not decide on was stopped today."));
     assert_eq!(env.setup_steps_seen.len(), 1);
 }
 
@@ -639,7 +650,7 @@ fn second_start_offers_nothing_when_all_works() {
     assert_eq!(code, 0);
     assert!(!output.contains("wfwc will:"));
     assert!(!output.contains("The background part of wfwc"));
-    assert!(output.contains("Nothing was stopped today."));
+    assert!(output.contains("No program you did not decide on was stopped today."));
 }
 
 #[test]
@@ -675,13 +686,15 @@ fn recording_off_says_so_first_and_only_bare_wfwc_offers_after_its_list() {
     });
     let (code2, output2) = run_words(&mut bare, &[]);
     assert_eq!(code2, 0);
-    assert!(output2.contains("Nothing was stopped today."));
+    assert!(output2.contains("No program you did not decide on was stopped today."));
     assert!(
         !output2.contains("Type wfwc, it offers"),
         "bare wfwc offers below: {output2}"
     );
     assert!(output2.contains("wfwc will:"));
-    assert!(output2.contains("1  remember what Windows stops, so wfwc can list it"));
+    assert!(
+        output2.contains("1  remember what Windows stops, so wfwc can list it and ask about it")
+    );
     assert_eq!(bare.setup_steps_seen.len(), 1);
 }
 
@@ -851,6 +864,7 @@ fn a_second_setup_keeps_all_answers() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -1009,11 +1023,13 @@ fn rules_words_find_own_answers_by_path_and_keep_number() {
             rule: adobe_folder_rule(),
             remaining: Remaining::Forever,
             folder_program_count: Some(267),
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
     env.change_answers.push_back(ChangeAnswer::Changed {

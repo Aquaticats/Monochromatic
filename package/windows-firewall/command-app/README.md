@@ -19,6 +19,8 @@ with their decisions kept apart from everything that touches Windows.
 - `wfwc rules [words]` shows your own answers,
   or finds a rule of Windows or another program to change or delete.
 - `wfwc undo` takes back your last change,
+  from a command or from the pop-up window,
+  from any terminal,
   for one minute.
 - `wfwc doctor` checks that everything works and says what to do if not;
   it changes nothing and needs no raised rights.
@@ -43,7 +45,8 @@ Enter leaves everything unchanged and says `wfwc` will offer this again,
 with exit code 1.
 `wfwc doctor` never offers setup.
 
-Setup puts the programs into `C:\Program Files\wfwc`,
+Setup puts `wfwc.exe`,
+`wfwc-svc.exe` and `wfwc-popup.exe` into `C:\Program Files\wfwc`,
 which ordinary users cannot write to,
 installs and starts the service,
 remembers what Windows stops,
@@ -119,7 +122,8 @@ Taking it over comes in a later piece.
   as a signed-in person;
   the background service is installed by the offered setup.
 - The stopped list reads only today's refusals that Windows recorded while refusal recording was on.
-- Undo works for one minute after a change.
+- Undo works for one minute after a change,
+  whether a command or the pop-up window made it.
 - A rule owned by a company policy cannot be changed here;
   the command says so.
 - Setup does not take over an older wfwc version;

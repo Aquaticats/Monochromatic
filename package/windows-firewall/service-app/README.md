@@ -88,12 +88,14 @@ so an ordinary user cannot make a further instance.
 - `\\.\pipe\wfwc-read` for whoever is signed in at this PC,
   answering state,
   recording state,
+  the last change with its time and whether undo can still take it,
   stopped list,
   answers and word resolution.
 - `\\.\pipe\wfwc-change` for administrators with raised rights only,
   accepting put,
   delete and change of an answer,
   opening a port,
+  opening a port over a blocking rule as one change,
   delete and change of another program's rule,
   undo,
   switching recording on and confirming a pending pop-up question.
@@ -158,11 +160,11 @@ An answer whose click came from input Windows does not call hardware is marked `
 The service then starts `wfwc.exe` itself in that user's session with that person's token,
 hidden,
 as `wfwc.exe --confirm-popup-question <number>`.
-The commands side does not offer this entry yet:
-`wfwc.exe` must accept the hidden word `--confirm-popup-question` and one numeric question number,
-raise itself through `ShellExecuteExW` with the `runas` verb and the same two arguments,
-and in the raised copy send `ConfirmPendingQuestion { number }` on the changing pipe.
-It must exit with code zero after the answer was applied,
+`wfwc.exe` accepts the hidden word `--confirm-popup-question` and one numeric question number
+without putting either in its help text,
+raises itself through `ShellExecuteExW` with the `runas` verb and the same two arguments,
+and in the raised copy sends `ConfirmPendingQuestion { number }` on the changing pipe.
+It exits with code zero after the answer was applied,
 code two when the person said no or closed the permission window,
 and code three when it could not ask or could not apply the answer;
 the service checks the file again and applies the stored answer as a person's change.
@@ -176,6 +178,10 @@ A closed or refused permission window decides nothing.
 the moment `wfwc undo` was typed,
 and `seen_made_at_unix_seconds`,
 the `undo_made_at_unix_seconds` returned in the `Changed` reply of the change the person was shown.
+`ReadState` gives the last change as `last_change`,
+with what changed,
+when it was made,
+and whether the one-minute window still allows undo.
 The service accepts the undo when that typed moment lies within the minute after the change,
 is not in the future,
 is not older than five minutes,

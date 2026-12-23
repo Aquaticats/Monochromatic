@@ -27,6 +27,19 @@
 /// ```
 use crate::change_reply::changed_reply;
 /// What:
+///     `crate::changes_helpers::{ replaced_rule_index, rule_position }` find stored answers and restore order.
+/// Why:
+///     The answer changes share these lookups with the rest of this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { replacedRuleIndex, rulePosition } from './changes_helpers';
+/// ```
+use crate::changes_helpers::{
+    replaced_rule_index,
+    rule_position,
+};
+/// What:
 ///     `crate::changes_types::{ ChangeOutcome, ObservedTarget, normalize_put_answer, refused }`
 ///     are the shared observation,
 ///     outcome and answer-normalizing values.
@@ -98,41 +111,6 @@ use wfwc_service_messages::{
 /// ```
 use wfwc_windows_access::FirewallRule;
 
-/// What:
-///     `replaced_rule_index` returns the saved list index of one replaced rule.
-/// Why:
-///     Restoring replaced rules puts them back in their original order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function replacedRuleIndex(placed: ReplacedRule): number { return placed.index; }
-/// ```
-fn replaced_rule_index(placed: &wfwc_rule_core::ReplacedRule) -> usize {
-    return placed.index;
-}
-
-/// What:
-///     `rule_position` returns the index of the stored answer equal to `seen`,
-///     or `None`.
-/// Why:
-///     Delete and change act only on the exact answer the person saw.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rulePosition(rules: Rule[], seen: Rule): number | undefined
-/// ```
-fn rule_position(
-    rules: &[Rule],
-    seen: &Rule,
-) -> Option<usize> {
-    for (index, rule) in rules.iter().enumerate() {
-        if rule == seen {
-            return Some(index);
-        }
-    }
-    return None;
-}
-
 /// The change-request operations of the core.
 impl ServiceCore {
     /// What:
@@ -184,6 +162,22 @@ impl ServiceCore {
                 return self.change_put_answer(
                     seen,
                     answer,
+                    observed,
+                    folder_scan,
+                    existing,
+                    now_unix_seconds,
+                    current_boot_id,
+                );
+            }
+            Request::OpenPortOverRule {
+                seen,
+                answer,
+                blocking_rule,
+            } => {
+                return self.change_open_port_over_rule(
+                    seen,
+                    answer,
+                    blocking_rule,
                     observed,
                     folder_scan,
                     existing,
@@ -251,7 +245,7 @@ impl ServiceCore {
     /// changePutAnswer(...): ChangeOutcome
     /// ```
     #[allow(clippy::too_many_arguments)]
-    fn change_put_answer(
+    pub(crate) fn change_put_answer(
         &mut self,
         seen: &SeenTarget,
         answer: &Rule,

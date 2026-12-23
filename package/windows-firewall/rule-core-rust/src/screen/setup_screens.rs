@@ -137,7 +137,7 @@ pub fn setup_step_label(step: &SetupStep) -> String {
         SetupStep::InstallService => return "install the background service".to_string(),
         SetupStep::StartService => return "start the background service".to_string(),
         SetupStep::SwitchOnRecording => {
-            return "remember what Windows stops, so wfwc can list it".to_string();
+            return "remember what Windows stops, so wfwc can list it and ask about it".to_string();
         }
         SetupStep::PutOnPath {
             ..

@@ -159,6 +159,10 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                     source_folder.join("wfwc-svc.exe").as_path(),
                     folder.join("wfwc-svc.exe").as_path(),
                 )?;
+                setup_system::copy_file_if_needed(
+                    source_folder.join("wfwc-popup.exe").as_path(),
+                    folder.join("wfwc-popup.exe").as_path(),
+                )?;
                 setup_system::set_folder_permissions(folder.as_path())?;
                 std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT)
                     .map_err(|error| return format!("cannot write the setup marker: {error}"))?;

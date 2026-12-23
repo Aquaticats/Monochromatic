@@ -145,7 +145,41 @@ pub fn run_program(args: &[String]) -> i32 {
         let parent: Option<u32> = args.get(3).and_then(|text| return text.parse().ok());
         return elevation_raised::run_elevated_file(args[2].as_str(), parent);
     }
+    if let Some(parsed) = crate::confirm_question::hidden_confirm_question_number(args) {
+        // `match` sends a valid number to the raised or outer confirmation path.
+        match parsed {
+            Ok(number) => return run_confirm_question(number),
+            Err(()) => {
+                // `as i32` gives the failed process exit code in the width `main` returns.
+                return wfwc_service_messages::PERMISSION_EXIT_FAILED as i32;
+            }
+        }
+    }
     let color: bool = console::color_enabled();
     let mut windows_host: host::WindowsHost = host::WindowsHost::new();
     return crate::run_command_line(args, color, &mut windows_host);
+}
+
+/// What:
+///     `run_confirm_question` confirms a pop-up question in the raised copy or raises itself first.
+/// Why:
+///     The service starts this hidden command without raised rights;
+///     the raised copy sends the one confirmation request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runConfirmQuestion(number: number): number {
+///   if (isElevated()) return replyExit(sendChange({ kind: 'confirm_popup_question', number }));
+///   return launchConfirmQuestion(number);
+/// }
+/// ```
+fn run_confirm_question(number: u64) -> i32 {
+    if !elevation::is_elevated() {
+        return elevation_launch::launch_confirm_question(number);
+    }
+    let request = wfwc_service_messages::Request::ConfirmPendingQuestion {
+        number,
+    };
+    let answer = pipe_client::send_change(&request);
+    return crate::confirm_question::confirm_question_reply_exit(&answer);
 }

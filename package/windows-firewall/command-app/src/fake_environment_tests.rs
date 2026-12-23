@@ -38,10 +38,7 @@ use crate::environment::{
     ReadAnswer,
     SetupOutcome,
 };
-use crate::saved::{
-    SavedLastChange,
-    SavedRulesList,
-};
+use crate::saved::SavedRulesList;
 use crate::setup_plan::SetupState;
 
 /// A scripted environment that records output and replays scripted answers.
@@ -56,7 +53,6 @@ pub struct FakeEnvironment {
     pub boot_id: u32,
     pub last_shown: Vec<RefusedProgram>,
     pub rules_list: Option<SavedRulesList>,
-    pub last_change: Option<SavedLastChange>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
     pub folder_count: Result<usize, String>,
     pub listening: Option<ProgramMatch>,
@@ -80,7 +76,6 @@ pub struct FakeEnvironment {
     pub setup_state: Result<SetupState, String>,
     pub setup_outcome: SetupOutcome,
     pub setup_steps_seen: Vec<Vec<SetupStep>>,
-    pub cleared_last_change: bool,
     pub new_ids: u64,
     /// How many Windows permission windows a non-raised run opened.
     pub permission_windows: usize,
@@ -88,6 +83,8 @@ pub struct FakeEnvironment {
     pub setup_session_open: bool,
     /// How many times a command asked the environment to perform a change.
     pub change_calls: usize,
+    /// Every confirmed change the command asked the environment to perform.
+    pub change_requests: Vec<ConfirmedChange>,
 }
 
 impl FakeEnvironment {
@@ -104,6 +101,7 @@ impl FakeEnvironment {
             older_rule_count: 0,
             wanted_rule_count: 0,
             watched_folder_count: 0,
+            last_change: None,
         };
         let stopped = StoppedView {
             recording: true,
@@ -137,7 +135,6 @@ impl FakeEnvironment {
             boot_id: 7,
             last_shown: Vec::new(),
             rules_list: None,
-            last_change: None,
             descriptions: BTreeMap::new(),
             folder_count: Ok(0),
             listening: None,
@@ -168,11 +165,11 @@ impl FakeEnvironment {
                 firewall_kept_off_by_policy: false,
             }),
             setup_steps_seen: Vec::new(),
-            cleared_last_change: false,
             new_ids: 0,
             permission_windows: 0,
             setup_session_open: false,
             change_calls: 0,
+            change_requests: Vec::new(),
         };
     }
 
@@ -221,6 +218,7 @@ impl FakeEnvironment {
             older_rule_count: 0,
             wanted_rule_count: 0,
             watched_folder_count: 0,
+            last_change: None,
         };
     }
 
@@ -340,19 +338,6 @@ impl Environment for FakeEnvironment {
     ) {
         self.rules_list = Some(list.clone());
     }
-    fn load_last_change(&mut self) -> Option<SavedLastChange> {
-        return self.last_change.clone();
-    }
-    fn save_last_change(
-        &mut self,
-        change: &SavedLastChange,
-    ) {
-        self.last_change = Some(change.clone());
-    }
-    fn clear_last_change(&mut self) {
-        self.last_change = None;
-        self.cleared_last_change = true;
-    }
     fn describe_program(
         &mut self,
         path: &WindowsPath,
@@ -419,9 +404,10 @@ impl Environment for FakeEnvironment {
     }
     fn perform_change(
         &mut self,
-        _change: &ConfirmedChange,
+        change: &ConfirmedChange,
     ) -> ChangeAnswer {
         self.change_calls += 1;
+        self.change_requests.push(change.clone());
         if !self.elevated && !self.setup_session_open {
             self.permission_windows += 1;
         }

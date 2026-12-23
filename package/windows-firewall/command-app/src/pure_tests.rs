@@ -46,7 +46,6 @@ use crate::saved::{
     PERSON_STATE_VERSION,
     PersonState,
     RulesListKind,
-    SavedLastChange,
     SavedRulesList,
     decode_person_state,
     encode_person_state,
@@ -62,16 +61,6 @@ fn person_state_round_trips_and_ignores_bad_or_other_version_files() {
         },
         Expiry::Forever,
     );
-    let other = wfwc_rule_core::screen::RuleChoice {
-        action: Action::Allow,
-        direction: wfwc_rule_core::Direction::Incoming,
-        networks: wfwc_rule_core::Networks::HOME,
-        address: None,
-        local_port: Some(445),
-        remote_port: None,
-        program_path: None,
-        came_with_windows: true,
-    };
     let state = PersonState {
         version: PERSON_STATE_VERSION,
         stopped_last_shown: vec![wfwc_rule_core::RefusedProgram {
@@ -84,13 +73,6 @@ fn person_state_round_trips_and_ignores_bad_or_other_version_files() {
             kind: RulesListKind::Own,
             own_rules: vec![rule.clone()],
             other_rules: Vec::new(),
-        }),
-        last_change: Some(SavedLastChange {
-            made_at_unix_seconds: 1_000_000,
-            undo: wfwc_rule_core::screen::UndoneChange::RuleDeleted {
-                name: None,
-                rule: other,
-            },
         }),
     };
     let text = encode_person_state(&state).expect("state encodes");
@@ -211,7 +193,13 @@ fn elevated_change_is_checked_again_before_sending() {
             },
             true,
         ),
-        (ConfirmedChange::Undo, true),
+        (
+            ConfirmedChange::Undo {
+                asked_at_unix_seconds: 100,
+                seen_made_at_unix_seconds: 90,
+            },
+            true,
+        ),
         (
             ConfirmedChange::DeleteOtherRule {
                 seen: simple_other("Rule"),

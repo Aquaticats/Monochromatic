@@ -2,29 +2,54 @@
 //! their questions and every service reply.
 
 use wfwc_rule_core::screen::UndoneChange;
-use wfwc_rule_core::screen::UndoneChange as ScreenUndoneChange;
 use wfwc_rule_core::{
     Action,
     WindowsPath,
 };
+use wfwc_service_messages::{
+    LastChangeView,
+    ServiceStateView,
+};
 
 use crate::environment::{
     ChangeAnswer,
+    ConfirmedChange,
     ReadAnswer,
 };
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,
 };
-use crate::saved::SavedLastChange;
 
-fn last_allow_change(path: &str) -> SavedLastChange {
-    return SavedLastChange {
-        made_at_unix_seconds: 1_000_000,
-        undo: ScreenUndoneChange::ProgramAllowed {
+/// Builds a service state carrying one undoable last change.
+fn state_with_last_change(
+    change: UndoneChange,
+    made_at: i64,
+    can_undo: bool,
+    now: i64,
+) -> ServiceStateView {
+    let mut state: ServiceStateView = FakeEnvironment::state(true, now);
+    state.last_change = Some(LastChangeView {
+        made_at_unix_seconds: made_at,
+        can_undo,
+        change,
+    });
+    return state;
+}
+
+/// Builds the state for a program allowed one minute ago.
+fn last_allow_state(
+    path: &str,
+    now: i64,
+) -> ServiceStateView {
+    return state_with_last_change(
+        UndoneChange::ProgramAllowed {
             path: WindowsPath::new(path),
         },
-    };
+        1_000_000,
+        now.saturating_sub(1_000_000) <= 60,
+        now,
+    );
 }
 
 #[test]
@@ -52,15 +77,20 @@ fn open_port_names_waiting_program_and_blocking_rule_then_done() {
     assert!(output.contains("Done. The firewall lets your home network in."));
     assert!(output.contains("A friend somewhere else also needs your router"));
     assert!(output.contains("Windows asks for your permission in its own window."));
-    assert!(env.last_change.is_some());
-    let undo = &env.last_change.as_ref().expect("undo saved").undo;
-    assert_eq!(
-        *undo,
-        ScreenUndoneChange::PortOpened {
-            port: 25565,
-            restored_rule_name: Some("Java".to_string()),
+    assert_eq!(env.change_requests.len(), 1);
+    let change: &ConfirmedChange = env.change_requests.first().expect("one change");
+    match change {
+        ConfirmedChange::OpenPort {
+            blocking_rule,
+            ..
+        } => {
+            assert!(
+                blocking_rule.is_some(),
+                "blocking rule travels in the change"
+            );
         }
-    );
+        other => panic!("unexpected change {other:?}"),
+    }
 }
 
 #[test]
@@ -155,27 +185,33 @@ fn undo_with_nothing_saved_says_so() {
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 1);
     assert!(output.contains("There is nothing to undo."));
+    assert_eq!(env.change_calls, 0);
 }
 
 #[test]
 fn undo_too_late_says_so_and_points_to_rules() {
     let mut env = FakeEnvironment::new();
     env.now = 1_000_061;
-    env.last_change = Some(last_allow_change(r"C:\Games\cargo.exe"));
+    env.service_state_answer =
+        ReadAnswer::Value(last_allow_state(r"C:\Games\cargo.exe", 1_000_061));
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 1);
     assert!(output.contains("Your last change is more than a minute old"));
     assert!(output.contains("wfwc rules"));
+    assert_eq!(
+        env.change_calls, 0,
+        "a late undo asks nothing and opens no window"
+    );
 }
 
 #[test]
-fn undo_within_a_minute_confirms_then_takes_back() {
+fn undo_within_a_minute_confirms_and_sends_the_moment_it_was_typed() {
     let path = r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe";
     let mut env = FakeEnvironment::new()
         .with_input("y")
         .with_change(ChangeAnswer::Undone);
     env.now = 1_000_020;
-    env.last_change = Some(last_allow_change(path));
+    env.service_state_answer = ReadAnswer::Value(last_allow_state(path, 1_000_020));
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 0);
     assert!(output.contains("20 seconds ago you allowed Acrobat.exe. It will be blocked again."));
@@ -183,19 +219,41 @@ fn undo_within_a_minute_confirms_then_takes_back() {
     assert!(output.contains("Type y to do it"));
     assert!(output.contains("Windows asks for your permission in its own window."));
     assert!(output.contains("Done."));
-    assert!(env.last_change.is_none());
+    assert_eq!(env.change_requests.len(), 1);
+    assert_eq!(
+        env.change_requests[0],
+        ConfirmedChange::Undo {
+            asked_at_unix_seconds: 1_000_020,
+            seen_made_at_unix_seconds: 1_000_000,
+        }
+    );
+}
+
+#[test]
+fn undo_typed_at_59_seconds_keeps_that_moment_after_a_slow_confirmation() {
+    let path = r"C:\Games\cargo.exe";
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Undone);
+    env.now = 1_000_059;
+    env.service_state_answer = ReadAnswer::Value(last_allow_state(path, 1_000_059));
+    let (code, _output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 0);
+    assert_eq!(
+        env.change_requests[0],
+        ConfirmedChange::Undo {
+            asked_at_unix_seconds: 1_000_059,
+            seen_made_at_unix_seconds: 1_000_000,
+        }
+    );
 }
 
 #[test]
 fn undo_after_a_missing_answer_asks_again_and_changes_nothing_on_enter() {
     let mut env = FakeEnvironment::new().with_input("");
     env.now = 1_000_020;
-    env.last_change = Some(SavedLastChange {
-        made_at_unix_seconds: 1_000_000,
-        undo: UndoneChange::ProgramAllowed {
-            path: WindowsPath::new(r"C:\Games\cargo.exe"),
-        },
-    });
+    env.service_state_answer =
+        ReadAnswer::Value(last_allow_state(r"C:\Games\cargo.exe", 1_000_020));
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 1);
     assert!(output.contains("Type y to do it"), "output: {output}");
@@ -206,15 +264,15 @@ fn undo_after_a_missing_answer_asks_again_and_changes_nothing_on_enter() {
 fn undo_enter_alone_or_non_terminal_without_yes_changes_nothing() {
     let path = r"C:\Games\cargo.exe";
     let mut enter_env = FakeEnvironment::new().with_input("");
-    enter_env.last_change = Some(last_allow_change(path));
+    enter_env.service_state_answer = ReadAnswer::Value(last_allow_state(path, 1_000_000));
     let (code, output) = run_words(&mut enter_env, &["undo"]);
     assert_eq!(code, 1);
     assert!(output.contains("Nothing was changed."));
-    assert!(enter_env.last_change.is_some());
+    assert_eq!(enter_env.change_calls, 0);
 
     let mut pipe = FakeEnvironment::new();
     pipe.terminal = false;
-    pipe.last_change = Some(last_allow_change(path));
+    pipe.service_state_answer = ReadAnswer::Value(last_allow_state(path, 1_000_000));
     let (code2, output2) = run_words(&mut pipe, &["undo"]);
     assert_eq!(code2, 1);
     assert!(output2.contains("add  --yes  to the command"));
@@ -265,7 +323,7 @@ fn undo_shows_every_service_answer() {
     ];
     for (answer, expected_code, expected_text) in cases {
         let mut env = FakeEnvironment::new().with_input("y").with_change(answer);
-        env.last_change = Some(last_allow_change(path));
+        env.service_state_answer = ReadAnswer::Value(last_allow_state(path, 1_000_000));
         let (code, output) = run_words(&mut env, &["undo"]);
         assert_eq!(code, expected_code);
         assert!(
@@ -281,7 +339,8 @@ fn undo_in_an_already_raised_prompt_opens_no_window() {
         .with_input("y")
         .with_change(ChangeAnswer::Undone);
     env.elevated = true;
-    env.last_change = Some(last_allow_change(r"C:\Games\cargo.exe"));
+    env.service_state_answer =
+        ReadAnswer::Value(last_allow_state(r"C:\Games\cargo.exe", 1_000_000));
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 0);
     assert!(!output.contains("Windows asks for your permission"));
@@ -293,13 +352,15 @@ fn undo_port_restores_rule_name_line() {
         .with_input("y")
         .with_change(ChangeAnswer::Undone);
     env.now = 1_000_030;
-    env.last_change = Some(SavedLastChange {
-        made_at_unix_seconds: 1_000_000,
-        undo: UndoneChange::PortOpened {
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::PortOpened {
             port: 25565,
             restored_rule_name: Some("Java".to_string()),
         },
-    });
+        1_000_000,
+        true,
+        1_000_030,
+    ));
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 0);
     assert!(output.contains("30 seconds ago you let in visitors on port 25565."));

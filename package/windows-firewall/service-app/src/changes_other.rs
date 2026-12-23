@@ -121,7 +121,7 @@ use wfwc_windows_access::{
 /// ```ts
 /// function ruleInList(rules: FirewallRule[], wanted: FirewallRule): boolean
 /// ```
-fn rule_in_list(
+pub(crate) fn rule_in_list(
     rules: &[FirewallRule],
     wanted: &FirewallRule,
 ) -> bool {
@@ -317,6 +317,34 @@ impl ServiceCore {
                 self.prune_countdown_rule_ids();
                 let plan: FirewallPlan =
                     self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
+                return ChangeOutcome {
+                    reply: Reply::Undone,
+                    plan: Some(plan),
+                };
+            }
+            UndoAction::OpenPort {
+                added,
+                removed,
+                restored_other_rule,
+            } => {
+                apply_rules_edit(
+                    &mut self.data.rules,
+                    {
+                        // `Some(...)` lends the added visitors answer for removal.
+                        Some(&added)
+                    },
+                    removed.as_slice(),
+                );
+                self.prune_countdown_rule_ids();
+                let mut plan: FirewallPlan =
+                    self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
+                if let Some(other) = restored_other_rule {
+                    let plain: FirewallRule = firewall_rule_from_other(&other);
+                    if !rule_in_list(existing, &plain) {
+                        // `.push(...)` adds the restored blocking rule to the reconcile plan.
+                        plan.additions.push(plain);
+                    }
+                }
                 return ChangeOutcome {
                     reply: Reply::Undone,
                     plan: Some(plan),

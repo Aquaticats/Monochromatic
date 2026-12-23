@@ -87,89 +87,48 @@ use wfwc_service_messages::{
     write_frame,
 };
 /// What:
-///     `windows::Win32::Foundation::{ CloseHandle, ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree, INVALID_HANDLE_VALUE }`
-///     own and release native handles and converted descriptors.
+///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` own and release native handles.
 /// Why:
-///     Pipe instance creation and the client token check release every native value.
+///     Pipe creation and the client token check release every native value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native Win32 handle and memory helpers.
+/// // Native Win32 handle helpers.
 /// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
-    HLOCAL,
-    INVALID_HANDLE_VALUE,
-    LocalFree,
 };
 /// What:
-///     `windows::Win32::Security::Authorization::{ ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1 }`
-///     build the pipe permission descriptor from SDDL.
+///     `windows::Win32::Security::{ GetTokenInformation, RevertToSelf, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation }`
+///     read the connected client's raised-rights token.
 /// Why:
-///     Each channel gets its one explicit permission list at pipe creation.
+///     The changing channel checks the client token.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native Win32 SDDL conversion.
-/// ```
-use windows::Win32::Security::Authorization::{
-    ConvertStringSecurityDescriptorToSecurityDescriptorW,
-    SDDL_REVISION_1,
-};
-/// What:
-///     `windows::Win32::Security::{ GetTokenInformation, PSECURITY_DESCRIPTOR, RevertToSelf, SECURITY_ATTRIBUTES, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation }`
-///     read the connected client's raised-rights token and hold the pipe descriptor.
-/// Why:
-///     The changing channel checks the client token and the pipe creation takes its DACL.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 security calls and descriptor wrapper.
+/// // Native Win32 security calls.
 /// ```
 use windows::Win32::Security::{
     GetTokenInformation,
-    PSECURITY_DESCRIPTOR,
     RevertToSelf,
-    SECURITY_ATTRIBUTES,
     TOKEN_ELEVATION,
     TOKEN_QUERY,
     TokenElevation,
 };
 /// What:
-///     `windows::Win32::Storage::FileSystem::{ PIPE_ACCESS_DUPLEX, ReadFile, WriteFile }` create and move bytes on one pipe.
+///     `windows::Win32::System::Pipes::{ ImpersonateNamedPipeClient, PIPE_UNLIMITED_INSTANCES }`
+///     impersonate the client and create the service's pipe instances.
 /// Why:
-///     The timed pipe handles one two-way byte stream.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 pipe I/O calls.
-/// ```
-use windows::Win32::Storage::FileSystem::{
-    FILE_FLAG_FIRST_PIPE_INSTANCE,
-    FILE_FLAG_OVERLAPPED,
-    PIPE_ACCESS_DUPLEX,
-};
-/// What:
-///     `windows::Win32::System::Pipes::{ CreateNamedPipeW, ImpersonateNamedPipeClient, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT, PeekNamedPipe }`
-///     create a local pipe,
-///     reject remote clients,
-///     peek bytes and impersonate the client.
-/// Why:
-///     The channel rules use these pipe primitives.
+///     The channel rules check the client token and keep many pipe instances open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Native Win32 named pipe calls and flags.
 /// ```
 use windows::Win32::System::Pipes::{
-    CreateNamedPipeW,
     ImpersonateNamedPipeClient,
-    PIPE_READMODE_BYTE,
-    PIPE_REJECT_REMOTE_CLIENTS,
-    PIPE_TYPE_BYTE,
     PIPE_UNLIMITED_INSTANCES,
-    PIPE_WAIT,
 };
 /// What:
 ///     `windows::Win32::System::Threading::{ GetCurrentThread, OpenThreadToken }` open the impersonated client token.
@@ -184,30 +143,6 @@ use windows::Win32::System::Threading::{
     GetCurrentThread,
     OpenThreadToken,
 };
-/// What:
-///     `windows::core::{ HSTRING, PCWSTR }` own and lend UTF-16 strings.
-/// Why:
-///     Pipe creation takes wide names and SDDL text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // UTF-16 string helpers for the Win32 boundary.
-/// ```
-use windows::core::{
-    HSTRING,
-    PCWSTR,
-};
-
-/// What:
-///     `PIPE_BUFFER_BYTES` is the kernel buffer size for one pipe direction.
-/// Why:
-///     A full answers reply fits without stalling the writer on ordinary replies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PIPE_BUFFER_BYTES = 64 * 1024;
-/// ```
-const PIPE_BUFFER_BYTES: u32 = 64 * 1024;
 
 /// What:
 ///     `create_pipe_instance` builds one local byte-mode pipe instance with the given SDDL permission list.
@@ -223,56 +158,13 @@ pub(crate) fn create_pipe_instance(
     sddl: &str,
     first_instance: bool,
 ) -> Result<HANDLE, String> {
-    let mut descriptor: PSECURITY_DESCRIPTOR = PSECURITY_DESCRIPTOR::default();
-    let wide_sddl: HSTRING = HSTRING::from(sddl);
-    // SAFETY: the SDDL string outlives the call and the descriptor is freed below.
-    let converted = unsafe {
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            PCWSTR(wide_sddl.as_ptr()),
-            SDDL_REVISION_1,
-            &mut descriptor,
-            None,
-        )
-    };
-    if let Err(error) = converted {
-        return Err(format!("cannot build the pipe permission list: {error}"));
-    }
-    let attrs: SECURITY_ATTRIBUTES = SECURITY_ATTRIBUTES {
-        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
-        lpSecurityDescriptor: descriptor.0,
-        bInheritHandle: windows::core::BOOL(0),
-    };
-    let name: HSTRING = HSTRING::from(pipe_name);
-    let mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
-    // SAFETY: the name, attributes and descriptor all outlive the creation call.
-    let open_mode: windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES =
-        PIPE_ACCESS_DUPLEX
-            | FILE_FLAG_OVERLAPPED
-            | if first_instance {
-                FILE_FLAG_FIRST_PIPE_INSTANCE
-            } else {
-                windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0)
-            };
-    let handle: HANDLE = unsafe {
-        CreateNamedPipeW(
-            PCWSTR(name.as_ptr()),
-            open_mode,
-            mode,
-            PIPE_UNLIMITED_INSTANCES,
-            PIPE_BUFFER_BYTES,
-            PIPE_BUFFER_BYTES,
-            0,
-            Some(&attrs),
-        )
-    };
-    // SAFETY: the descriptor was allocated by the conversion and is freed once.
-    unsafe {
-        let _ = LocalFree(Some(HLOCAL(descriptor.0)));
-    }
-    if handle == INVALID_HANDLE_VALUE {
-        return Err("cannot create a service pipe".to_string());
-    }
-    return Ok(handle);
+    // `create_local_pipe` builds the same local byte-mode pipe the console uses.
+    return wfwc_service_messages::pipe_io::create_local_pipe(
+        pipe_name,
+        sddl,
+        first_instance,
+        PIPE_UNLIMITED_INSTANCES,
+    );
 }
 /// What:
 ///     `client_has_raised_rights` reports whether the connected client's token is elevated.

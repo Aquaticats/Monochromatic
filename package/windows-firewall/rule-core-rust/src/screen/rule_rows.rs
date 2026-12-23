@@ -254,7 +254,12 @@ fn rule_detail_text(
             unix_seconds,
         } => {
             let remaining: i64 = unix_seconds.saturating_sub(now_unix_seconds);
-            parts.push(format_remaining(remaining));
+            let spoken: String = format_remaining(remaining);
+            if entry.nobody_answered {
+                parts.push(format!("{spoken}, nobody answered"));
+            } else {
+                parts.push(spoken);
+            }
         }
         Expiry::UntilRestart {
             ..

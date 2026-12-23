@@ -141,7 +141,7 @@ fn check_programs(
         return trouble(
             "Programs folder",
             &format!("the programs are not in {}", folder.as_str()),
-            Vec::new(),
+            Vec::from(["wfwc.exe, wfwc-svc.exe and wfwc-popup.exe must all be there.".to_string()]),
         );
     }
     match env.install_folder_protected() {

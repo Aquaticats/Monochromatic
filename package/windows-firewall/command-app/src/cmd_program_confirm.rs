@@ -16,7 +16,6 @@
 use crate::change_flow::{
     ChangeKind,
     perform_confirmed_change,
-    undo_for_answer,
 };
 /// What:
 ///     `crate::environment` supplies the names this file uses.
@@ -235,12 +234,11 @@ pub(crate) fn confirm_program_change(
         seen,
         answer: rule.clone(),
     };
-    let undo = undo_for_answer(&rule, None);
     let kind: ChangeKind = ChangeKind::Program {
         action,
         program,
     };
-    return perform_confirmed_change(env, &confirmed, kind, &undo, Some(&rule));
+    return perform_confirmed_change(env, &confirmed, kind, Some(&rule));
 }
 
 /// What:
@@ -296,6 +294,5 @@ pub(crate) fn confirm_folder_change(
         seen,
         answer: rule.clone(),
     };
-    let undo = undo_for_answer(&rule, None);
-    return perform_confirmed_change(env, &confirmed, ChangeKind::Folder, &undo, Some(&rule));
+    return perform_confirmed_change(env, &confirmed, ChangeKind::Folder, Some(&rule));
 }

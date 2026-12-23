@@ -21,6 +21,7 @@ The read channel answers:
 - `ReadState`:
   whether the service runs,
   whether refusals are recorded,
+  the last change with its time and whether undo can still take it,
   and the count of older `wfwc` rules left alone for piece 7.
 - `ReadStopped`:
   today's refused programs counted per program,
@@ -41,12 +42,16 @@ The changing channel accepts:
   `DeleteAnswer` and `ChangeAnswer`:
   put,
   delete or change a stored answer.
-- `OpenPort`:
-  open a visitors port.
+- `OpenPort` and `OpenPortOverRule`:
+  open a visitors port,
+  with `OpenPortOverRule` removing one blocking rule in the same change.
 - `DeleteOtherRule` and `ChangeOtherRule`:
   remove or change a rule made by Windows or another program.
 - `Undo`:
-  take back the last change within one minute.
+  take back the last change within one minute,
+  carrying the moment undo was typed and the change it showed.
+- `ConfirmPendingQuestion`:
+  submit the stored answer of one pop-up question as a person's change.
 - `SwitchRecordingOn`:
   turn on recording refused connections.
 
@@ -90,6 +95,8 @@ Connecting uses identification-only security so a false server cannot act as the
 The client refuses a pipe whose owner is not the system account or administrators,
 and connects,
 sends and reads with overlapped calls bounded by the time limit.
+The shared overlapped stream and pipe creation in `pipe_io` serve the service,
+this client and the console's private raised pipe alike.
 
 ## Checks
 

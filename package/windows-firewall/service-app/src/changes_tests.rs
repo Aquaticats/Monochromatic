@@ -773,3 +773,93 @@ fn open_port_with_blocked_listener_reports_conflict() {
         other => panic!("unexpected reply {other:?}"),
     }
 }
+
+/// Opening a port over a wfwc blocking rule is one change and undo restores the block.
+#[test]
+fn open_port_over_rule_undo_restores_block_and_removes_port() {
+    let data: ServiceData = ServiceData::new();
+    let blocker: OtherRule = other_rule("Windows block");
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let answer: Rule = Rule::new(
+        "port-1",
+        Action::Allow,
+        Target::Port {
+            port: 25565,
+            protocol: PortProtocol::Tcp,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::OpenPortOverRule {
+            seen: SeenTarget::Port {
+                port: 25565,
+                protocol: PortProtocol::Tcp,
+            },
+            answer: answer.clone(),
+            blocking_rule: Box::new(blocker.clone()),
+        },
+        &ObservedTarget::Port {
+            listeners: Vec::new(),
+        },
+        None,
+        &[firewall_rule_from_other(&blocker)],
+        100,
+        1,
+    );
+    let plan: FirewallPlan = outcome.plan.expect("a plan exists");
+    let answer_name: String = wfwc_rule_core::windows_rule_name(&answer);
+    assert!(
+        plan.additions
+            .iter()
+            .any(|rule| return rule.name == answer_name)
+    );
+    assert!(
+        plan.removals
+            .iter()
+            .any(|rule| return rule.name == "Windows block")
+    );
+    assert!(matches!(outcome.reply, Reply::Changed { .. }));
+    core.finish_plan(&plan);
+    let state = core.state_view(110, 1);
+    let last = state.last_change.expect("a last change exists");
+    assert!(last.can_undo);
+    assert_eq!(
+        last.change,
+        wfwc_rule_core::screen::UndoneChange::PortOpened {
+            port: 25565,
+            restored_rule_name: Some("Windows block".to_string()),
+        }
+    );
+    let desired = wfwc_rule_core::compute_windows_rules(std::slice::from_ref(&answer), &[], 110, 1);
+    let existing_answer =
+        wfwc_windows_access::firewall_rule_from_windows_rule(&desired.rules[0], "");
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 160,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Port {
+            listeners: Vec::new(),
+        },
+        None,
+        &[existing_answer],
+        161,
+        1,
+    );
+    let undo_plan: FirewallPlan = undo.plan.expect("undo has a plan");
+    assert!(
+        undo_plan
+            .removals
+            .iter()
+            .any(|rule| return rule.name == answer_name)
+    );
+    assert!(
+        undo_plan
+            .additions
+            .iter()
+            .any(|rule| return rule.name == "Windows block")
+    );
+    assert!(matches!(undo.reply, Reply::Undone));
+    assert!(core.data.undo.is_none());
+    assert!(core.state_view(162, 1).last_change.is_none());
+}

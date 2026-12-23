@@ -36,6 +36,7 @@ fn two_thousand_answers() -> AnswersView {
             ),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         });
     }
     return AnswersView {

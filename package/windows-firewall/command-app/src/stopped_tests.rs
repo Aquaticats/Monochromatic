@@ -82,7 +82,7 @@ fn stopped_list_warns_when_refusals_are_not_recorded() {
     assert_eq!(code, 0);
     assert!(output.contains("Windows is not recording what it stops"));
     assert!(output.contains("Type wfwc, it offers to repair this."));
-    assert!(output.contains("Nothing was stopped today."));
+    assert!(output.contains("No program you did not decide on was stopped today."));
 }
 
 #[test]
@@ -165,6 +165,7 @@ fn service_state_reply_with_clock_zero_uses_the_host_clock() {
         older_rule_count: 0,
         wanted_rule_count: 0,
         watched_folder_count: 0,
+        last_change: None,
     });
     let (code, _output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);

@@ -35,11 +35,6 @@ use crate::screen::rows::{
     sanitized_path,
 };
 /// What:
-///     `crate::screen::rule_choices::rule_choice_description` writes what a rule does.
-/// Why:
-///     Undo names the rule that returns or goes back.
-use crate::screen::rule_choices::rule_choice_description;
-/// What:
 ///     `crate::screen::text::{ format_ago, sanitize_external }` speak elapsed time and escape external text.
 /// Why:
 ///     Undo says how long ago the change happened and keeps stranger names safe.
@@ -67,6 +62,44 @@ fn indented_line(text: &str) -> Line {
 }
 
 /// What:
+///     `undo_rule_phrase` writes the relative clause that says what an existing rule did.
+/// Why:
+///     `you deleted the rule "X", which ...` needs a verb phrase that reads as one sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function undoRulePhrase(rule: RuleChoice): string
+/// ```
+fn undo_rule_phrase(rule: &RuleChoice) -> String {
+    // `local_port.or(remote_port)` picks the one port a rule names, when it has one.
+    let port: Option<u16> = rule.local_port.or(rule.remote_port);
+    let port_text: String = match port {
+        Some(value) => format!(" on port {value}"),
+        None => String::new(),
+    };
+    // `match` picks incoming visitors and outgoing programs separately.
+    match rule.direction {
+        crate::rule::Direction::Incoming => {
+            let networks: String = crate::screen::rule_choices::network_phrase(&rule.networks);
+            if rule.action == crate::rule::Action::Allow {
+                return format!("lets in {networks}{port_text}");
+            }
+            return format!("keeps out {networks}{port_text}");
+        }
+        crate::rule::Direction::Outgoing => {
+            let name: String = match &rule.program_path {
+                Some(path) => program_file_name(path),
+                None => "a program".to_string(),
+            };
+            if rule.action == crate::rule::Action::Allow {
+                return format!("lets {name} use the internet{port_text}");
+            }
+            return format!("keeps {name} off the internet{port_text}");
+        }
+    }
+}
+
+/// What:
 ///     `rule_undo_subject` names the rule by its Windows name when known and always its port when it has one.
 /// Why:
 ///     The person must know which rule an undo takes back or restores.
@@ -79,18 +112,13 @@ fn rule_undo_subject(
     rule: &RuleChoice,
     name: Option<&String>,
 ) -> String {
-    let description: String = rule_choice_description(rule);
-    let port: Option<u16> = rule.local_port.or(rule.remote_port);
-    let port_text: String = match port {
-        Some(value) => format!(" on port {value}"),
-        None => String::new(),
-    };
+    let phrase: String = undo_rule_phrase(rule);
     match name {
         Some(text) => {
             let safe_name: String = sanitize_external(text);
-            return format!("the rule \"{safe_name}\", which {description}{port_text}");
+            return format!("the rule \"{safe_name}\", which {phrase}");
         }
-        None => return format!("a rule that {description}{port_text}"),
+        None => return format!("a rule that {phrase}"),
     }
 }
 

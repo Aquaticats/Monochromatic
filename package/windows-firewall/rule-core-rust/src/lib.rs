@@ -25,6 +25,8 @@
 //!   expiry,
 //!   direction,
 //!   protocol and networks.
+//! - `rule_choice.rs`:
+//!   turning one stored rule into the plain description screens read.
 //! - `answer_name.rs`:
 //!   the safe Windows rule name one stored answer gives its Windows rules.
 //! - `answer_replacement.rs`:
@@ -154,6 +156,17 @@ pub mod precedence;
 /// export * as rule from './rule.ts';
 /// ```
 pub mod rule;
+/// What:
+///     `mod rule_choice` declares the file `src/rule_choice.rs`,
+///     which turns one stored rule into the plain description screens read.
+/// Why:
+///     It is public so commands and the service describe an answered rule the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as rule_choice from './rule_choice.ts';
+/// ```
+pub mod rule_choice;
 /// What:
 ///     `mod screen` declares the file `src/screen.rs`,
 ///     the one place that writes every word a person reads.
@@ -289,7 +302,6 @@ pub mod word_lookup_types;
 /// ```
 pub use answer_name::windows_rule_name;
 /// What:
-/// What:
 ///     `put_answer` puts a new answer into the stored rules,
 ///     replacing the answer already there for the same thing.
 ///     `AnswerReplacement` and `ReplacedRule` record what it changed so undo can restore it.
@@ -344,6 +356,16 @@ pub use rule::{
     Target,
     remove_ended,
 };
+/// What:
+///     `rule_choice_from_rule` turns one stored rule into the plain description screens read.
+/// Why:
+///     Undo and rule screens describe a stored rule through one shared shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ruleChoiceFromRule } from './rule_choice.ts';
+/// ```
+pub use rule_choice::rule_choice_from_rule;
 /// What:
 ///     The versioned rules file type,
 ///     its error and the read and write functions.
