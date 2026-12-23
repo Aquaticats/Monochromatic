@@ -1022,6 +1022,48 @@ and posted:
   commit `1d32bc0272d`,
   with `Refs #11`.
 
+### What the maintainer asked for
+
+On 2026-12-23 the maintainer confirmed the defect on issue #11,
+found that plain `CSI J` (erase in display) has it too,
+and asked on pull request #12 for two changes:
+
+- `erase_line` returns early on an unsupported mode.
+  The first commit cleared the pending wrap after the mode match for every mode,
+  so `CSI 9 K` erased nothing and still cancelled the wrap,
+  and the next character overwrote the last cell.
+- `erase_display` gets the same reset,
+  with a test for each supported mode.
+
+The second commit does both.
+It resets the wrap for ED 0 to ED 3,
+because ED 3 also replaces every visible row in OdyTTY,
+and `selective_erase_display` in `src/core/screen/rect.rs` already treated it so.
+xterm's `do_erase_display` clears only the saved lines for ED 3 and leaves the wrap alone.
+DEC STD 070 D.6.1 lists ERASE IN DISPLAY among the controls that reset the Last Column Flag.
+
+The new tests for ED 0 to ED 3 and for `CSI 9 K` failed on the first commit and passed on the second.
+The full suite passed at `RUST_TEST_THREADS=4`.
+At `RUST_TEST_THREADS=1`,
+`attached_cr_pastes_wait_for_confirmation_and_cancel_sends_no_input` failed once;
+run alone on a build without the second commit's source changes,
+it failed 19 times in 400 with the same assertion.
+
+The maintainer [accepted both changes](https://github.com/ghreprimand/odytty/pull/12#issuecomment-8007983538) for v0.17.6 at 2026-12-23T15:37:48-05:00,
+and agreed with resetting the wrap for ED 3.
+They called the paste test failure a real,
+unrelated bug,
+in which closing an attached session could drop input that was still queued,
+and said its fix goes into v0.17.6 too.
+That cause is the maintainer's finding and was not checked here.
+
+A trap in the check itself:
+a source file copied into an image keeps its host modification time,
+and Cargo took a build made after that time as current,
+so a first run tested the old code.
+`touch` the copied file,
+and look for `Compiling odytty` in the output.
+
 ### Draft issue
 
 The draft in this section is kept as the audit record of what was drafted;

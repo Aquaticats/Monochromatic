@@ -6901,9 +6901,74 @@ owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/exposure/ r,
 Checked after the reload:
 `git init` in a new `build-of-` folder,
 `rg --search-zip` in a packed file,
-and `pkill -KILL` in an `ubuntu:26.04` container.
+`pkill -KILL` in an `ubuntu:26.04` container,
+and `umount` started without its setuid right (`setpriv --no-new-privs`),
+the only way in which it was refused:
+under the same profile without the rule the read of `/run/mount/utab` was refused,
+with it no longer.
 The state of `/etc/apparmor.d` from before the full system policy (2026-11-17) moved from the scratch folder
 to `/var/lib/apparmor-profile-backups/before-the-full-system-policy-2026-11-17`,
 because a folder of root there failed every clean of `~/temp`.
 The former local files stand beside them as `<name>.before-the-owner-s-widening-2026-12-23`;
 `pgrep` and `rg` had none.
+
+## Git in the second drive's repository folder, Helix as its editor, and the wrapper's clone results, loaded 2026-12-23T15:48:19-05:00
+
+The owner requested "Widen apparmor."
+for a refused clone,
+then "Set my git editor to helix if it isn't already.".
+Claude Code added these rules,
+made `/etc/apparmor.d/local/git_editor`,
+and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/repository/ rw,
+owner /mnt/encrypted/repository/** rwlk -> /mnt/encrypted/repository/**,
+owner /mnt/encrypted/repository/**/.git/hooks/* rix,
+@{lib}/helix/hx cx -> editor,
+@{run}/git-worktree-clone-mount-results/{,*} r,
+```
+
+- The folder:
+  [the second drive's record](apparmor-git-profile-denies-a-clone-into-the-second-drives-repository-folder.md).
+- Helix,
+  with the rules of `local/git_editor`:
+  [the Helix record](apparmor-git-profile-refuses-helix-as-the-commit-editor.md).
+- The clone results:
+  root's handler files one result and one list of holders per ZFS worktree clone in `/run/git-worktree-clone-mount-results`
+  (`package/git-policy/cli/SPEC.md:10918`),
+  and the wrapper reads them.
+  Under this profile it was refused opening the folder about twice every half minute.
+  After the load the audit log held no refusal of `git` for over a minute.
+  The rule only reads,
+  and root owns the files.
+
+The file from before is
+`/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
+To undo,
+put it back as `/etc/apparmor.d/local/git`,
+remove `/etc/apparmor.d/local/git_editor`,
+run `git config --global --unset core.editor`,
+and reload the profile.
+
+## Git's signing buffer on the second drive, loaded 2026-12-23T15:55:09-05:00
+
+Under the owner's "And widen apparmor.":
+agent runs keep their temporary files on the second drive since 2026-12-23,
+and `ssh-keygen` could not open what Git gave it to sign there
+("Cannot open .../.git_signing_buffer_tmp... for signing:
+Permission denied"),
+so a run had to move its `TMPDIR` to commit.
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner /mnt/encrypted/temp/agent/**/.git_signing_buffer_tmp@{rand6}{,.sig} rw,
+owner /mnt/encrypted/temp/agent/**/.git_vtag_tmp@{rand6} r,
+```
+
+They are the two rules `~/temp/agent` has.
+After the reload `ssh-keygen -Y sign` with a throwaway key signed such a file there.
+To undo,
+put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drive-2026-12-23`
+as `/etc/apparmor.d/local/ssh-keygen` and reload the profile.
