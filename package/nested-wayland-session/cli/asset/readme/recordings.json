@@ -1,0 +1,14 @@
+{
+  "command": "monochromatic-nested-wayland-session",
+  "entry": "target/release/monochromatic-nested-wayland-session",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/nested-wayland-session/cli:build"
+      ]
+    }
+  ]
+}
