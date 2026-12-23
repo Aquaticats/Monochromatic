@@ -301,7 +301,10 @@ export function promptFileOf({
    The prompt the entry names, or the one its name gives.
    */
   const named = entry.prompt ?? `${entry.name}-prompt.md`;
-  return isAbsolute(named,) ? named : join(runsFolder, named);
+  return isAbsolute(named,) ? named : join(
+    runsFolder,
+    named,
+  );
 }
 
 /**
@@ -547,16 +550,27 @@ export async function startBatch({
     readonly failed: boolean;
   }> {
     /**
-     What the entry's start answered.
+     What the entry's start answered, or the refusal of the entry's values before any start was spawned.
      */
-    const answered = await start({
-      name,
-      words: retryWordsOf({
-        entry,
-        runsFolder,
-        deadlineSeconds,
-      },),
-    },);
+    let answered: StartedEntry;
+    try {
+      answered = await start({
+        name,
+        words: retryWordsOf({
+          entry,
+          runsFolder,
+          deadlineSeconds,
+        },),
+      },);
+    }
+    catch (error) {
+      // A refused entry answers as a failed start whose output is the refusal, so the batch keeps its one line per entry and the
+      // whole refusal beside the runs rather than ending with an uncaught error before the other entries answer.
+      answered = {
+        status: 1,
+        output: `${String(error,)}\n`,
+      };
+    }
     /**
      Whether the entry started.
      */
