@@ -6951,3 +6951,24 @@ put it back as `/etc/apparmor.d/local/git`,
 remove `/etc/apparmor.d/local/git_editor`,
 run `git config --global --unset core.editor`,
 and reload the profile.
+
+## Git's signing buffer on the second drive, loaded 2026-12-23T15:55:09-05:00
+
+Under the owner's "And widen apparmor.":
+agent runs keep their temporary files on the second drive since 2026-12-23,
+and `ssh-keygen` could not open what Git gave it to sign there
+("Cannot open .../.git_signing_buffer_tmp... for signing:
+Permission denied"),
+so a run had to move its `TMPDIR` to commit.
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner /mnt/encrypted/temp/agent/**/.git_signing_buffer_tmp@{rand6}{,.sig} rw,
+owner /mnt/encrypted/temp/agent/**/.git_vtag_tmp@{rand6} r,
+```
+
+They are the two rules `~/temp/agent` has.
+After the reload `ssh-keygen -Y sign` with a throwaway key signed such a file there.
+To undo,
+put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drive-2026-12-23`
+as `/etc/apparmor.d/local/ssh-keygen` and reload the profile.

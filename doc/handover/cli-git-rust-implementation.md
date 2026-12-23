@@ -161,11 +161,12 @@ Still open:
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
   names the causes.
-  About 2 TB of build folders are being removed by hand
-  (unit `delete-idle-build-folders-6360`,
-  from `~/.cargo/build/.deleted-by-hand-2026-12-23`;
-  check at its end that this folder is gone,
-  because folders without write permission can stay).
+  94,862 build folders were removed by hand that afternoon,
+  and 2,453 GiB were free at its end.
+  A `git worktree add` took 143 to 273 seconds while that ran and 33 afterwards,
+  with the load near 50 both times:
+  the drive was the reason,
+  not the wrapper.
   Left,
   each done only when it was seen to work by itself on this computer:
   - `cargo-shadow lean run` (issue 7254):
@@ -180,8 +181,10 @@ Still open:
 - **CachyOS guests in `mvm`** (issue 7257),
   asked for by the owner on 2026-12-23,
   plain and with the dev tools baked in:
-  branches `feat/mvm-cli-a-plain-cachyos-guest-on-libvirt`,
-  `feat/mvm-cli-a-plain-cachyos-container-on-podman`
+  `cachyos-plain` works on Podman (branch `feat/mvm-cli-a-plain-cachyos-container-on-podman`,
+  on its way to `main`).
+  Open branches:
+  `feat/mvm-cli-a-plain-cachyos-guest-on-libvirt`
   and `feat/mvm-cli-the-dev-tools-recipe-for-a-system-with-pacman`.
   After them the baked images,
   the daily update,
@@ -189,11 +192,6 @@ Still open:
 - **A rented machine deletes itself** (issue 7258):
   branch `feat/mvm-cli-a-rented-machine-deletes-itself` for Google Cloud,
   then the gate asks for it.
-- **How long a `git worktree add` takes here**:
-  143 to 273 seconds on 2026-12-23 while the drive was being emptied and the load stood at 50 to 70.
-  Measure it again when the removal has ended,
-  and split it by the wrapper's own steps.
-
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.

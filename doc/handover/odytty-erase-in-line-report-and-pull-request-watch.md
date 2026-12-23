@@ -29,10 +29,12 @@ A change of scope the maintainer did not ask for still goes to the owner.
 - The maintainer [accepted it][accepted] at 2026-12-23T15:37:48-05:00,
   with its commits kept as they are:
   push nothing more to the branch unless a check fails because of it or the maintainer asks.
-- CI started right after.
-  `scripts/ci-display.sh`,
-  macOS and Windows were not run locally,
-  so CI is their first run.
+- [CI passed][ci] on Linux,
+  macOS and Windows,
+  `scripts/ci-display.sh` included,
+  at 2026-12-23T16:03:36-05:00,
+  and GitHub reports no merge conflict.
+  Only the release is left.
 - Commits to that branch use the author identity of the branch's first commit,
   a GitHub noreply address,
   with `--signoff`.
@@ -41,7 +43,7 @@ A change of scope the maintainer did not ask for still goes to the owner.
 ## The watch
 
 - Unit `odytty-12-pull-request-events.service`,
-  started 2026-12-23T15:38:26-05:00,
+  started 2026-12-23T16:03:50-05:00,
   runs `gh event listen` with `--timeout 24h`.
   It ends on the first comment,
   review,
@@ -77,11 +79,12 @@ A change of scope the maintainer did not ask for still goes to the owner.
     and reply.
 4.  Merged or closed:
     stop the watch with `systemctl --user stop odytty-12-pull-request-events.service`,
-    remove the images `localhost/odytty-pr-12-checks` and the scratch folder,
+    remove the scratch folder,
     move what lasts to the troubleshooting doc,
     and delete this handover.
 
 [accepted]: https://github.com/ghreprimand/odytty/pull/12#issuecomment-8007983538
+[ci]: https://github.com/ghreprimand/odytty/actions/runs/51431497496
 [issue]: https://github.com/ghreprimand/odytty/issues/11
 [pr]: https://github.com/ghreprimand/odytty/pull/12
 [reply]: https://github.com/ghreprimand/odytty/pull/12#issuecomment-8007806462
