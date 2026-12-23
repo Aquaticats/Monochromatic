@@ -5064,3 +5064,24 @@ open to a veto.
 - The number,
   both buttons and the reset have names of their own for a screen reader,
   and the buttons say the new size.
+
+### D145. A Text size can be typed as a number on desktop (2026-12-22)
+
+The human asked,
+right after choosing buttons and a typed number for the memory setting:
+"And the fonts - allow putting in a number too."
+What follows is the implementer's reading,
+open to a veto.
+
+- Each of the four Text size values on desktop can be typed between its minus and plus buttons.
+  The buttons and **Reset text sizes** stay as they are.
+- The rules are those of the memory number:
+  `Enter` or leaving the field applies it,
+  a number outside the range becomes the nearest allowed one,
+  and an empty field keeps the old value.
+  `Escape` puts the old value back.
+- The range stays `MIN_TEXT_SIZE_PX` to `MAX_TEXT_SIZE_PX` in `desktop-app/src/text_size.rs`.
+- Both settings use one control,
+  so they look and behave alike.
+- Android has no Text size setting,
+  because it follows the device's font size.
