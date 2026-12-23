@@ -13,6 +13,7 @@ use super::settling_clone_notices::{
     settling_clone_notices,
     settling_notice_folder,
 };
+use super::settling_proof_refused_clone_steps::the_worktree_is_gone;
 use super::settling_clone_pool::{
     CloneAtName,
     ListedSnapshot,
@@ -224,6 +225,89 @@ impl CloneFixture {
             createtxg,
         };
     }
+}
+
+/// A slot path that cannot be read is not known gone,
+/// so the clone stays.
+#[test]
+fn a_slot_that_cannot_be_read_is_not_gone() {
+    let fixture: CloneFixture = CloneFixture::new("slot-cannot-be-read");
+    fixture.plant_records();
+    let slot_parent: PathBuf = fixture
+        .slot_path
+        .parent()
+        .expect("the slot parent")
+        .to_path_buf();
+    std::fs::remove_dir_all(slot_parent.as_path()).expect("the slot parent is removed");
+    std::fs::write(slot_parent.as_path(), b"not a folder\n").expect("a file at the slot parent");
+    assert!(
+        !the_worktree_is_gone(&fixture.record),
+        "ENOTDIR on the slot path is not absence"
+    );
+    assert!(
+        proof_refused_slots_whose_worktree_is_gone(fixture.common.as_path())
+            .expect("the slots list")
+            .is_empty(),
+        "the clone stays in settling"
+    );
+    let pool: ScriptedSettlingPool = ScriptedSettlingPool {
+        live: Some(fixture.live_clone()),
+        proof: Ok(()),
+        snapshots: Vec::new(),
+        calls: RefCell::new(Vec::new()),
+    };
+    let ends: Vec<SettledCloneEnd> =
+        settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+            .expect("the settle runs");
+    assert!(
+        ends.is_empty(),
+        "no settle runs while the slot is unreadable"
+    );
+    assert!(pool.calls().is_empty(), "the pool is not asked to destroy");
+    fixture.cleanup();
+}
+
+/// A registration path that cannot be read is not known gone,
+/// so the clone stays.
+#[test]
+fn a_registration_that_cannot_be_read_is_not_gone() {
+    let fixture: CloneFixture = CloneFixture::new("registration-cannot-be-read");
+    fixture.plant_records();
+    let registration_parent: PathBuf = fixture
+        .registration
+        .parent()
+        .expect("the registration parent")
+        .to_path_buf();
+    std::fs::write(
+        registration_parent.as_path(),
+        b"not a folder\n",
+    )
+    .expect("a file at the registration parent");
+    assert!(
+        !the_worktree_is_gone(&fixture.record),
+        "ENOTDIR on the registration path is not absence"
+    );
+    assert!(
+        proof_refused_slots_whose_worktree_is_gone(fixture.common.as_path())
+            .expect("the slots list")
+            .is_empty(),
+        "the clone stays in settling"
+    );
+    let pool: ScriptedSettlingPool = ScriptedSettlingPool {
+        live: Some(fixture.live_clone()),
+        proof: Ok(()),
+        snapshots: Vec::new(),
+        calls: RefCell::new(Vec::new()),
+    };
+    let ends: Vec<SettledCloneEnd> =
+        settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+            .expect("the settle runs");
+    assert!(
+        ends.is_empty(),
+        "no settle runs while the registration is unreadable"
+    );
+    assert!(pool.calls().is_empty(), "the pool is not asked to destroy");
+    fixture.cleanup();
 }
 
 /// The state found on 2026-12-23:

@@ -84,17 +84,23 @@ pub enum SettledCloneEnd {
     },
 }
 
+/// Whether one recorded path is known to be absent.
+/// Only `NotFound` is absence,
+/// an unreadable path or an input error leaves the worktree not known gone.
+fn one_path_is_gone(path: Option<std::path::PathBuf>) -> bool {
+    let Some(path) = path else {
+        return true;
+    };
+    return match std::fs::symlink_metadata(path.as_path()) {
+        Ok(_found) => false,
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    };
+}
+
 /// Whether the slot folder and the Git registration are both gone.
 pub(super) fn the_worktree_is_gone(record: &BindingRecord) -> bool {
-    let slot_gone: bool = match record.slot_path() {
-        Some(path) => std::fs::symlink_metadata(path.as_path()).is_err(),
-        None => true,
-    };
-    let registration_gone: bool = match record.registration_path() {
-        Some(path) => std::fs::symlink_metadata(path.as_path()).is_err(),
-        None => true,
-    };
-    return slot_gone && registration_gone;
+    return one_path_is_gone(record.slot_path())
+        && one_path_is_gone(record.registration_path());
 }
 
 /// The slots whose binding names this settle's state,
