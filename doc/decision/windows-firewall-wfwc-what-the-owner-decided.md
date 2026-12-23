@@ -37,6 +37,8 @@ Stated on 2026-12-21.
 - A command may ask a short question (2026-12-22,
   "Allow short questions").
 
+- The commands of the first builds need not be kept (2026-12-21).
+
 ## Rules and decisions
 
 - One kind of rule for a program and a folder.
@@ -65,6 +67,10 @@ Stated on 2026-12-21.
 - "We're not going to keep a changelog.
   One step undo within 1min is fine."
   (2026-12-22)
+
+- Rules for encrypted connections between PCs (IPsec) are not covered.
+  Nobody asked for them;
+  leaving them out is our choice.
 
 ## Setting up, checking and removing
 
