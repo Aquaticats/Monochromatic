@@ -50,6 +50,49 @@ use crate::lean_identity::{
     identity_of,
 };
 
+/// The one listing of the process table,
+/// and what a table that was not read whole answers.
+mod process_table;
+/// What:
+///     `pub use` hands on a name of the module declared here as if it were declared in this one.
+///     `UnreadTable` is the refusal side of the scan's `Result`,
+///     `list_process_table` the listing,
+///     and `unread_table_line` the line a step prints.
+/// Why:
+///     Every caller names them beside the scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type UnreadTable, listProcessTable, unreadTableLine } from './lean-proc-scan/process-table.ts'
+/// ```
+pub use self::process_table::UnreadTable;
+/// The listing and the printed line,
+/// which the steps of this crate share with the scan.
+pub(crate) use self::process_table::{
+    list_process_table,
+    unread_table_line,
+};
+
+/// What a process's status file says about it.
+mod process_status;
+/// What:
+///     The three readers of a `/proc/<pid>/status` text:
+///     one field of it,
+///     the real user id of its `Uid:` field,
+///     and whether the process can hold no file.
+/// Why:
+///     A process whose entries cannot be read is classified by them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsNoFile, realUidOf, statusField } from './lean-proc-scan/process-status.ts'
+/// ```
+use self::process_status::{
+    holds_no_file,
+    real_uid_of,
+    status_field,
+};
+
 /// The command-line evidence of the scan.
 mod command_line;
 /// Imports the command-line read and its path match.
@@ -83,127 +126,6 @@ pub struct ProcessUse {
     /// for `uninspectable`,
     /// the root that process could reach).
     pub path: PathBuf,
-}
-
-/// What:
-///     `UnreadTable` says the process table was not read whole:
-///     it could not be listed at all,
-///     or its listing broke off.
-///     It is the error side of the scan's `Result`,
-///     the sibling of `ScanReport`.
-/// Why:
-///     A process the listing never reached may use anything,
-///     so no report exists then.
-///     Code that wants one has to say what it does without it,
-///     which an empty list of uses with a mark beside it did not make it do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type UnreadTable = { why: string }
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct UnreadTable {
-    /// The sentence a report prints:
-    /// what could not be read,
-    /// and the kernel's reason.
-    pub why: String,
-}
-
-/// What:
-///     `list_process_table` reads every entry of the procfs at `proc_root`,
-///     or answers why it could not.
-///     `Result<Vec<fs::DirEntry>, UnreadTable>` is either the whole list or the refusal,
-///     never a shorter list.
-/// Why:
-///     Every question a removal asks the process table goes through this one listing,
-///     so a listing that breaks off is never taken for a shorter table.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function listProcessTable(procRoot: string): fs.Dirent[] // throws UnreadTable
-/// ```
-pub(crate) fn list_process_table(proc_root: &Path) -> Result<Vec<fs::DirEntry>, UnreadTable> {
-    // What: `match` takes the two sides of the `Result`; `return Err(..)` leaves at once with the refusal.
-    // Why: a folder that cannot be opened answers for no process.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let opened; try { opened = fs.opendirSync(procRoot) } catch (error) { throw new UnreadTable(...) }
-    // ```
-    let opened: fs::ReadDir = match fs::read_dir(proc_root) {
-        Ok(found) => found,
-        Err(error) => {
-            return Err(UnreadTable {
-                why: format!(
-                    "the process table could not be listed ({}: {error})",
-                    proc_root.display()
-                ),
-            });
-        }
-    };
-    // What: `#[cfg(not(test))]` and `#[cfg(test)]` compile one of the two lines: the shipped program reads the listing as it is,
-    // and a test build reads it through the switch that makes one entry fail.
-    // Why: no real folder can be made to break off in the middle of its listing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries = underTest ? withTheArmedFailure(procRoot, opened) : opened
-    // ```
-    #[cfg(not(test))]
-    let entries: fs::ReadDir = opened;
-    #[cfg(test)]
-    let entries = crate::failpoints::directory_listing::with_the_armed_failure(proc_root, opened);
-    let mut found: Vec<fs::DirEntry> = Vec::new();
-    for listing in entries {
-        // What: each entry of a listing is itself a `Result`.
-        // Why: skipping a failed one would answer a table with processes missing from it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (listing instanceof Error) throw new UnreadTable(...)
-        // ```
-        match listing {
-            Ok(entry) => found.push(entry),
-            Err(error) => {
-                return Err(UnreadTable {
-                    why: format!(
-                        "the process table could be read only in part (the listing of {} broke off: {error})",
-                        proc_root.display()
-                    ),
-                });
-            }
-        }
-    }
-    return Ok(found);
-}
-
-/// What:
-///     `unread_table_line` is the one line a step prints for everything it kept because the process table was not read.
-///     `&[UnreadTable]` borrows one refusal for each thing kept (its sibling `Vec` would take the list over),
-///     and `Option<String>` is that line or nothing.
-/// Why:
-///     A step says once that the table could not be read and that what was due stays,
-///     with how many stayed,
-///     and says nothing when nothing did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unreadTableLine = (unread: UnreadTable[], stay: string): string | undefined =>
-///     unread[0] && `  ${unread[0].why}, so ${unread.length} ${stay}`
-/// ```
-pub(crate) fn unread_table_line(
-    unread: &[UnreadTable],
-    stay: &str,
-) -> Option<String> {
-    // What: `first()?` answers the first entry, or returns nothing from this function when the list is empty.
-    // Why: the reason is the same sentence for every one of them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const first = unread[0]; if (first === undefined) return undefined
-    // ```
-    let first: &UnreadTable = unread.first()?;
-    return Some(format!("  {}, so {} {stay}", first.why, unread.len()));
 }
 
 /// What the scan saw.
@@ -428,71 +350,6 @@ fn scan_foreign(
         }
     }
     note_command_line(report, pid, entry, roots);
-}
-
-/// What:
-/// `fn status_field(status: &str, name: &str) -> Option<&str>` is one field of `/proc/<pid>/status`.
-/// Why:
-/// The status of another user's process is readable where its descriptors are not,
-/// and it says as whom that process runs and whether it has any file at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const statusField = (status: string, name: string): string | undefined => status.split('\n').find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1).trim();
-/// ```
-fn status_field<'a>(
-    status: &'a str,
-    name: &str,
-) -> Option<&'a str> {
-    for line in status.lines() {
-        let Some(rest) = line.strip_prefix(name) else {
-            continue;
-        };
-        let Some(value) = rest.strip_prefix(':') else {
-            continue;
-        };
-        return Some(value.trim());
-    }
-    return None;
-}
-
-/// What:
-/// `fn holds_no_file(status: &str) -> bool` says whether a process whose entries cannot be read still cannot hold any file:
-/// it has ended,
-/// or it is a kernel thread,
-/// which has no descriptor table.
-/// Why:
-/// Neither can hold a record,
-/// so neither is uncertainty a removal has to carry.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holdsNoFile = (status: string): boolean => (statusField(status, 'State') ?? '').startsWith('Z') || statusField(status, 'Kthread') === '1';
-/// ```
-fn holds_no_file(status: &str) -> bool {
-    let state: &str = status_field(status, "State").unwrap_or("");
-    if state.starts_with('Z') {
-        return true;
-    }
-    return status_field(status, "Kthread") == Some("1");
-}
-
-/// What:
-/// `fn real_uid_of(field: &str) -> Option<u32>` is the real uid of a `/proc/<pid>/status` `Uid:` field,
-/// which lists the real,
-/// the effective,
-/// the saved and the file-system uid in that order.
-/// Why:
-/// The real uid says as whom the process started,
-/// which is the owner whose access decides whether it could reach a path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const realUidOf = (field: string): number | undefined => { const first = field.split(/\s+/u)[0]; return first === undefined ? undefined : Number(first); };
-/// ```
-fn real_uid_of(field: &str) -> Option<u32> {
-    let first: &str = field.split_whitespace().next()?;
-    return first.parse::<u32>().ok();
 }
 
 /// What:

@@ -73,6 +73,7 @@ use crate::lean_sweep_plan::OlderCompilerSweep;
 use crate::lean_unit_removal::{
     ProfileOutcome,
     apply_removals,
+    table_unread_of,
 };
 
 /// What:
@@ -231,7 +232,7 @@ pub fn sweep_and_cap(
             [Some(&sweep), aged.as_ref(), Some(&capped)]
                 .into_iter()
                 .flatten()
-                .find_map(|outcome| return outcome.table_unread.clone()),
+                .find_map(table_unread_of),
         );
         sweep_units += sweep.units;
         sweep_incremental += sweep.incremental;

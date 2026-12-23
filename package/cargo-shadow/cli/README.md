@@ -4062,6 +4062,15 @@ recorded in the log line of every removal:
   (measured 2026-11-11 in a throwaway build folder:
   the unit holding the program a live process was running went with `0 uses under the roots`,
   and the same fixture spelled without the link kept it with `pid N uses ... as exe`).
+  A process table that cannot be listed,
+  or whose listing breaks off,
+  proves nothing:
+  the units,
+  run records,
+  toolchains and whole build folders due for removal then stay,
+  and each of those steps says so once,
+  with how many stayed
+  (`src/lean_proc_scan/process_table.rs`).
   Processes in another mount namespace are judged by the device and inode of what they hold,
   by the paths that namespace spells,
   and by the program they run and the files they mapped;

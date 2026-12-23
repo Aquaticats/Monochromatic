@@ -93,6 +93,23 @@ use crate::lean_unit_reader::{
 pub const CUT_READ: &str =
     "the deadline passed while reading the profile directory, so nothing in it was judged";
 
+/// What:
+///     `table_unread_of` copies out why a pass over a directory kept what was due,
+///     when the process table was not read.
+///     `&ProfileOutcome` borrows the outcome,
+///     and `clone` copies the refusal out of it.
+/// Why:
+///     The units step asks this of each of its passes,
+///     and a named function is what `find_map` is handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tableUnreadOf = (outcome: ProfileOutcome): UnreadTable | undefined => outcome.tableUnread
+/// ```
+pub(crate) fn table_unread_of(outcome: &ProfileOutcome) -> Option<UnreadTable> {
+    return outcome.table_unread.clone();
+}
+
 /// What happened to one profile directory.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProfileOutcome {
