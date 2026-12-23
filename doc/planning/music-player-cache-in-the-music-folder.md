@@ -377,6 +377,48 @@ so there is no place for the cache beside the music.
 
 How it looks is shown to the owner in pictures from the running apps before it is settled.
 
+## The file with the facts
+
+One file for each device,
+to which changes are added at the end.
+Each record carries its own checksum (XXH3-64,
+from `twox-hash`,
+which the cache uses already),
+so no new library is needed.
+When the added part has grown large against the rest,
+the file is written anew beside the old one and put in its place.
+
+It was chosen by
+[a comparison of five formats](../audit/music-player-cache-file-format-in-the-music-folder-2026-12-23.md):
+
+- **Appended records**
+  read 5,000 tracks in about 1 ms and a million in 206 ms from memory (577 ms from the disk),
+  write 118 bytes when one track changes,
+  and lose only the last,
+  unfinished record when a write is cut short.
+  They need nothing but an open file,
+  which is all Android gives.
+- The store of the private cache without its encryption
+  writes 8 KB for one change,
+  and needs four files that belong together.
+- SQLite cannot work from an open file alone:
+  it wants a path for its second file.
+  Three of its files belong together while it writes,
+  which a sync program can tear apart,
+  and it returned wrong data unnoticed for 232 of 512 flipped bits.
+- A sorted table and JSON Lines
+  write the whole file for each change,
+  114 and 215 MB at a million tracks,
+  and JSON Lines returned wrong data unnoticed for 78 of 512 flipped bits.
+
+The file is not made for reading by a person.
+A sync program that copies whole files,
+like the owner's,
+uploads about 600 KB for a library of 5,000 tracks after each batch of changes.
+At a billion tracks the list no longer fits into memory,
+whatever the file:
+there the app has to go on with the private cache's way of loading only what is looked at.
+
 ## Open: a shared folder that can be written
 
 The listening state goes into the music folder,
