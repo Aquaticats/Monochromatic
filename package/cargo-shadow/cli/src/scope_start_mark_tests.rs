@@ -753,15 +753,6 @@ fn run_this_test_again_holding_the_callers_descriptors(the_marks_number: i32) {
 #[test]
 fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
-    let directory: tempfile::TempDir = scratch();
-    // What:     `report` is the file the command writes what it read to, which the control reads after the run.
-    // Why:      The command's own words are read from a file, so a stream the run also reads cannot mix with them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const report = join(dir, 'what-the-command-read')
-    // ```
-    let report: PathBuf = directory.path().join("what-the-command-read");
     // What:     `the_marks_number` is the highest number of the range, which is the one the run takes when every other is held.
     // Why:      The control hands every number below it, so the free number is the top one and the assertion about the mark's own
     //           number has a number to name.
@@ -782,6 +773,15 @@ fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks() {
         run_this_test_again_holding_the_callers_descriptors(the_marks_number);
         return;
     }
+    let directory: tempfile::TempDir = scratch();
+    // What:     `report` is the file the command writes what it read to, which the control reads after the run.
+    // Why:      The command's own words are read from a file, so a stream the run also reads cannot mix with them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const report = join(dir, 'what-the-command-read')
+    // ```
+    let report: PathBuf = directory.path().join("what-the-command-read");
     // What:     `body` is one block of shell per number of the range: it says whether the number is open, and what it reads when it
     //           is.
     // Why:      `true <&<number>` performs the redirection and nothing else, so it says whether the number is open at all, and the
