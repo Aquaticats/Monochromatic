@@ -138,6 +138,10 @@ pub mod remote_prepare_gate_images_vendor;
 #[path = "remote_prepare_gate_images_context.rs"]
 pub mod remote_prepare_gate_images_context;
 
+/// The mvm dev-tools image marker and the paths of the tools it already holds.
+#[path = "remote_prepare_dev_tools.rs"]
+pub mod remote_prepare_dev_tools;
+
 /// Building the rented gate's test image and its public image helpers.
 #[path = "remote_prepare_gate_images.rs"]
 pub mod remote_prepare_gate_images;

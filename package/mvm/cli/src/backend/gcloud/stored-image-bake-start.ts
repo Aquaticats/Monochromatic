@@ -13,19 +13,16 @@
  @module
  */
 
-import { spawn as startProcess, } from 'node:child_process';
-import { access, } from 'node:fs/promises';
-import {
-  delimiter,
-  join,
-} from 'node:path';
-
 import { VM_PREFIX, } from '../../config.ts';
+import {
+  imageBakeUnitCouldNotStartLine,
+  startImageBakeInItsOwnUnit,
+} from '../../start-an-image-bake-in-its-own-unit.ts';
 import {
   GCLOUD_BAKE_ROOT_ENV,
   GCLOUD_BAKE_ZONE_ENV,
 } from './stored-image-bake.ts';
-import { repositoryRootFrom, } from './repository-root.ts';
+import { repositoryRootFrom, } from '../../repository-root.ts';
 
 //region Constants
 
@@ -50,54 +47,11 @@ const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
 ];
 
 /**
- Environment `systemd-run` itself runs under: one language for its error
- messages, as the session daemon start uses.
+ What could not start, in the sentence a start failure logs.
  */
-const SYSTEMD_RUN_ENV = { LC_ALL: 'C', } as const;
+const SUBJECT = 'the Google Cloud dev-tools image bake';
 
 //endregion Constants
-
-//region Path lookup
-
-/**
- Finds one executable on this process's `PATH`.
-
- @param name - executable name to look up
-
- @returns its absolute path, or empty text when no directory on `PATH` holds it
-
- @example
- ```ts
- const systemdRun = await executableOnPath('systemd-run');
- ```
- */
-async function executableOnPath(name: string,): Promise<string> {
-  for (const directory of (process.env
-    .PATH
-    ?? '').split(delimiter,)) {
-    if (directory === '')
-      continue;
-    /**
-     Candidate path in this `PATH` directory.
-     */
-    const candidate = join(
-      directory,
-      name,
-    );
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one PATH entry checked at a time until the executable is found
-      await access(candidate,);
-      return candidate;
-    }
-    catch (error: unknown) {
-      if (!(Error.isError(error,)))
-        throw error;
-    }
-  }
-  return '';
-}
-
-//endregion Path lookup
 
 //region Starting
 
@@ -105,7 +59,7 @@ async function executableOnPath(name: string,): Promise<string> {
  Starts one dev-tools image bake as a transient user unit and answers at once,
  never waiting for the bake or for `systemd-run`.
 
- @param zone - zone the bake machine starts in
+ @param zone - zone of the machine the create made, whose region has passed the router and NAT gate
 
  @param rl - logger the start reports through
 
@@ -127,29 +81,13 @@ export async function startGcloudDevToolsImageBake({
   readonly zone: string;
 },): Promise<boolean> {
   /**
-   Script that runs this mvm command, which the unit starts.
-   */
-  const entry = process.argv[1] ?? '';
-  if (entry === '') {
-    rl.info('the Google Cloud dev-tools image bake could not start: this mvm command has no script path to run in a unit',);
-    return false;
-  }
-  /**
-   Absolute path of `systemd-run` on this process's `PATH`, or empty text.
-   */
-  const systemdRun = await executableOnPath('systemd-run',);
-  if (systemdRun === '') {
-    rl.info('the Google Cloud dev-tools image bake could not start: systemd-run is not on PATH, so no unit can outlive this command',);
-    return false;
-  }
-  /**
    Repository root the bake reads its recipe from.
    */
   const root = await repositoryRootFrom(process.cwd(),);
   /**
    Environment settings the unit receives.
    */
-  const passedEnvironment: string[] = [];
+  const environment: Record<string, string> = {};
   for (const key of PASSED_ENVIRONMENT_KEYS) {
     /**
      Value this process holds for the key, when any.
@@ -157,47 +95,31 @@ export async function startGcloudDevToolsImageBake({
     const value = process.env[key];
     if ((value === undefined) || (value === ''))
       continue;
-    passedEnvironment.push(`--setenv=${key}=${value}`,);
+    environment[key] = value;
   }
+  environment[GCLOUD_BAKE_ROOT_ENV] = root;
+  environment[GCLOUD_BAKE_ZONE_ENV] = zone;
   /**
-   Complete `systemd-run` arguments.
+   What starting the background bake answered.
    */
-  const args = [
-    '--user',
-    `--unit=${GCLOUD_BAKE_UNIT}`,
-    '--collect',
-    '--expand-environment=no',
-    ...passedEnvironment,
-    `--setenv=${GCLOUD_BAKE_ROOT_ENV}=${root}`,
-    `--setenv=${GCLOUD_BAKE_ZONE_ENV}=${zone}`,
-    process.execPath,
-    entry,
-    '--backend',
-    'gcloud',
-    'bake-stored-image',
-  ];
-  /**
-   Detached `systemd-run` child, whose streams this command does not hold.
-   */
-  const child = startProcess(
-    systemdRun,
-    args,
-    {
-      detached: true,
-      env: {
-        ...process.env,
-        ...SYSTEMD_RUN_ENV,
-      },
-      stdio: 'ignore',
-    },
-  );
-  child.on(
-    'error',
-    function onStartError(error: unknown,): void {
-      rl.debug(`the Google Cloud dev-tools image bake unit start failed: ${String(error)}`,);
-    },
-  );
-  child.unref();
+  const outcome = await startImageBakeInItsOwnUnit({
+    entryArgs: [
+      '--backend',
+      'gcloud',
+      'bake-stored-image',
+    ],
+    environment,
+    rl,
+    subject: SUBJECT,
+    unitName: GCLOUD_BAKE_UNIT,
+  },);
+  if (!outcome.started) {
+    rl.info(imageBakeUnitCouldNotStartLine({
+      refusal: outcome.refusal,
+      subject: SUBJECT,
+    },),);
+    return false;
+  }
   rl.info(`started a dev-tools image bake in the background unit ${GCLOUD_BAKE_UNIT}.service`,);
   return true;
 }

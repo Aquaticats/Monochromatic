@@ -12,8 +12,8 @@ one bake per backend at a time,
 and what a failed or interrupted bake removes;
 the Google Cloud backend lists and removes mvm-labelled images,
 boots one when the rules allow it,
-starts a detached `systemd-run --user` unit baking a fresh one beside the create
-when none is usable,
+starts a detached `systemd-run --user` unit baking a fresh one
+once the create has made its machine and none was usable,
 and `mvm --backend gcloud remove-image` removes one named stored image.
 What is checked:
 the unit tests in
@@ -91,11 +91,21 @@ timestamp.
    or the listing unreadable),
    boots the plain `ubuntu-2404-lts-amd64` family,
    prints one line saying why,
-   and starts a bake beside itself.
+   and starts a bake once its machine is made,
+   in that machine's zone.
+   The region then has the router and public NAT pair a machine without an address of its own needs
+   to reach the internet.
+   Until 2026-12-23 the create named the first zone of its list instead,
+   and the bake took it without asking:
+   on that day its machine stood in `us-east1`,
+   where no pair was,
+   could download nothing,
+   and the bake failed.
 2. The bake is started with
    `systemd-run --user --unit=mvm-gcloud-stored-image-bake --collect --expand-environment=no`
    followed by this Node executable and `mvm --backend gcloud bake-stored-image`,
-   with the create's environment keys and the repository root and chosen zone
+   with the create's environment keys,
+   the repository root and the machine's zone
    passed by `--setenv=`.
    The start is spawned detached and never awaited,
    so it outlives a create that runs inside a guarded `systemd-run --scope` and
@@ -314,6 +324,9 @@ family by name and starts no bake.
 `mvm --backend gcloud leftovers` names stored images with their age and the
 `mvm --backend gcloud remove-image <name>` command.
 `mvm --backend gcloud update` removes expired images it meets.
+When the listing fails or an expired image cannot be removed,
+the update finishes its other work and then ends with an error that names what may still stand,
+so whatever started it learns of it.
 
 ## The live run
 

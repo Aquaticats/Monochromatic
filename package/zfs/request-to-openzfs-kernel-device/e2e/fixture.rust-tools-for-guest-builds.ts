@@ -3,6 +3,13 @@
  A guest that receives a checked executable needs only OpenZFS.
  */
 
+import {
+  DEV_TOOLS_ROOT,
+  devToolsLinkToolchainLines,
+  devToolsLogLine,
+  devToolsMarkerLines,
+} from './dev-tools-marker-for-the-guest.ts';
+
 //region Installer versions recorded with the guest build
 
 /**
@@ -11,7 +18,7 @@
  so an unpinned download would
  need a new digest with every rustup release.
  */
-const RUSTUP_VERSION = '1.29.3';
+export const RUSTUP_VERSION = '1.29.3';
 /**
  The pinned installer's own archive path.
  */
@@ -24,12 +31,12 @@ const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d3
  The stable Rust release the guest installs.
  The pinned version matches `versions.log` from the 2026-11-19 guest verification.
  */
-const RUST_TOOLCHAIN = '1.100.0';
+export const RUST_TOOLCHAIN = '1.100.0';
 /**
  The `cargo-nextest` release the guest installs.
  The pin matches the same guest's `versions.log`.
  */
-const NEXTEST_VERSION = '0.9.152';
+export const NEXTEST_VERSION = '0.9.152';
 /**
  The published GNU/Linux executable runs on the same x86-64 Ubuntu guest as the Rust installer.
  */
@@ -77,34 +84,93 @@ export const templateRustChecks = [
 export function guestRustInstallScript({
   retries,
   downloadTimeoutSeconds,
+  devToolsRoot = DEV_TOOLS_ROOT,
+  rootDirectory = '/root',
 }: {
   readonly retries: number;
   readonly downloadTimeoutSeconds: number;
+  readonly devToolsRoot?: string;
+  readonly rootDirectory?: string;
 },): string {
   return [
     'set -eu',
-    'if test ! -x /root/.cargo/bin/cargo; then',
-    `  curl --fail --location --retry ${String(retries,)} --max-time ${String(downloadTimeoutSeconds,)} --output /root/rustup-init ${RUSTUP_INIT_URL}`,
-    `  printf '%s  %s\\n' ${RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -`,
-    '  chmod +x /root/rustup-init',
-    `  /root/rustup-init --yes --profile minimal --default-toolchain ${RUST_TOOLCHAIN} > /root/zfs-toolchain.log 2>&1`,
-    'fi',
-    'if test ! -x /root/.cargo/bin/cargo-nextest; then',
-    `  archive=/root/${NEXTEST_ARCHIVE}`,
-    `  checksum="${NEXTEST_SHA256}  $archive"`,
-    String.raw`  if ! test -f "$archive" || ! printf "%s\n" "$checksum" | sha256sum --check --strict --status -; then`,
-    `    curl --fail --location --retry ${String(retries,)} --max-time ${String(downloadTimeoutSeconds,)} --output "$archive" ${NEXTEST_URL}`,
-    String.raw`    printf "%s\n" "$checksum" | sha256sum --check --strict -`,
+    ...devToolsMarkerLines({ root: devToolsRoot, }),
+    `if dev_tools_has rust ${RUST_TOOLCHAIN}; then`,
+    '  dev_tools_record_used rust',
+    ...devToolsLinkToolchainLines({ accountHome: rootDirectory, root: devToolsRoot, toolchain: RUST_TOOLCHAIN, },),
+    `  ln --force --symbolic ${devToolsRoot}/rustup-cargo/bin/rustup ${rootDirectory}/.cargo/bin/rustup`,
+    'else',
+    `  if test ! -x ${rootDirectory}/.cargo/bin/cargo; then`,
+    `    curl --fail --location --retry ${String(retries,)} --max-time ${String(downloadTimeoutSeconds,)} --output ${rootDirectory}/rustup-init ${RUSTUP_INIT_URL}`,
+    `    printf '%s  %s\\n' ${RUSTUP_INIT_SHA256} ${rootDirectory}/rustup-init | sha256sum --check --strict -`,
+    `    chmod +x ${rootDirectory}/rustup-init`,
+    `    ${rootDirectory}/rustup-init --yes --profile minimal --default-toolchain ${RUST_TOOLCHAIN} > ${rootDirectory}/zfs-toolchain.log 2>&1`,
     '  fi',
-    // Publish only a complete executable. A failed extraction must leave the next preparation free to retry.
-    '  staged=/root/.cargo/bin/cargo-nextest.part',
-    '  tar --extract --gzip --to-stdout --file "$archive" cargo-nextest > "$staged"',
-    '  chmod +x "$staged"',
-    '  mv "$staged" /root/.cargo/bin/cargo-nextest',
+    '  dev_tools_record_installed rust',
     'fi',
-    '/root/.cargo/bin/cargo --version',
-    '/root/.cargo/bin/cargo nextest --version',
+    `if dev_tools_has cargo-nextest ${NEXTEST_VERSION}; then`,
+    '  dev_tools_record_used cargo-nextest',
+    `  mkdir --parents ${rootDirectory}/.cargo/bin`,
+    `  ln --force --symbolic ${devToolsRoot}/cargo-nextest/cargo-nextest ${rootDirectory}/.cargo/bin/cargo-nextest`,
+    'else',
+    `  if test ! -x ${rootDirectory}/.cargo/bin/cargo-nextest; then`,
+    `    archive=${rootDirectory}/${NEXTEST_ARCHIVE}`,
+    `    checksum="${NEXTEST_SHA256}  $archive"`,
+    String.raw`    if ! test -f "$archive" || ! printf "%s\n" "$checksum" | sha256sum --check --strict --status -; then`,
+    `      curl --fail --location --retry ${String(retries,)} --max-time ${String(downloadTimeoutSeconds,)} --output "$archive" ${NEXTEST_URL}`,
+    String.raw`      printf "%s\n" "$checksum" | sha256sum --check --strict -`,
+    '    fi',
+    // Publish only a complete executable. A failed extraction must leave the next preparation free to retry.
+    `    staged=${rootDirectory}/.cargo/bin/cargo-nextest.part`,
+    '    tar --extract --gzip --to-stdout --file "$archive" cargo-nextest > "$staged"',
+    '    chmod +x "$staged"',
+    `    mv "$staged" ${rootDirectory}/.cargo/bin/cargo-nextest`,
+    '  fi',
+    '  dev_tools_record_installed cargo-nextest',
+    'fi',
+    `${rootDirectory}/.cargo/bin/cargo --version`,
+    `${rootDirectory}/.cargo/bin/cargo nextest --version`,
+    devToolsLogLine('zfs prepare',),
   ].join('\n',);
+}
+
+/**
+ Shell lines one guest account runs to link its Cargo bin folder to the image's
+ shared Rust toolchain and cargo-nextest without writing into the image.
+
+ @param options - the account home and the image folder
+
+ @returns POSIX shell lines, leaving `account_rustup_home` set
+
+ @example
+ ```ts
+ const lines = guestRustAccountEnvironmentLines();
+ ```
+ */
+export function guestRustAccountEnvironmentLines({
+  accountHome = '/home/ubuntu',
+  devToolsRoot = DEV_TOOLS_ROOT,
+}: {
+  readonly accountHome?: string;
+  readonly devToolsRoot?: string;
+} = {},): readonly string[] {
+  return [
+    ...devToolsMarkerLines({ root: devToolsRoot, }),
+    `if dev_tools_has rust ${RUST_TOOLCHAIN}; then`,
+    '  dev_tools_record_used rust',
+    ...devToolsLinkToolchainLines({ accountHome, root: devToolsRoot, toolchain: RUST_TOOLCHAIN, },),
+    `  mkdir --parents ${accountHome}/.cargo/bin`,
+    `  ln --force --symbolic ${devToolsRoot}/rustup-cargo/bin/rustup ${accountHome}/.cargo/bin/rustup`,
+    'fi',
+    `if dev_tools_has cargo-nextest ${NEXTEST_VERSION}; then`,
+    '  dev_tools_record_used cargo-nextest',
+    `  mkdir --parents ${accountHome}/.cargo/bin`,
+    `  ln --force --symbolic ${devToolsRoot}/cargo-nextest/cargo-nextest ${accountHome}/.cargo/bin/cargo-nextest`,
+    'fi',
+    `account_rustup_home=${accountHome}/.rustup`,
+    `if test ! -d ${accountHome}/.rustup; then account_rustup_home=${devToolsRoot}/rustup; fi`,
+    devToolsLogLine('zfs prepare',),
+  ];
 }
 
 //endregion Guest commands for building Rust tests

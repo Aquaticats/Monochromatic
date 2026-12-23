@@ -243,12 +243,6 @@ export async function gcloudCreate({
   for (const note of imageChoice.notes) {
     rl.info(note,);
   }
-  if (imageChoice.startBake) {
-    await startGcloudDevToolsImageBake({
-      rl,
-      zone: zones[0] ?? '',
-    },);
-  }
   /**
    Labels carried by the instance and its boot disk.
    */
@@ -283,14 +277,18 @@ export async function gcloudCreate({
     rl,
     zones,
   },);
-  if ((made.fellBackFromStoredImage === true) && (!imageChoice.startBake)) {
-    await startGcloudDevToolsImageBake({
-      rl,
-      zone: zones[0] ?? '',
-    },);
-  }
   if (made.made === undefined) {
     return { sizeLine: '', };
+  }
+  // The bake starts once the machine is made and in that machine's zone, because the gate has then found or made the
+  // router and public NAT pair of its region: a zone that is only first in the list may have no way to the internet.
+  if (imageChoice.startBake || (made.fellBackFromStoredImage === true)) {
+    await startGcloudDevToolsImageBake({
+      rl,
+      zone: made.made
+        .attempt
+        .zone,
+    },);
   }
   rl.info(readyLine({
     backend: 'gcloud',

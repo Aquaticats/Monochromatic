@@ -13,6 +13,7 @@
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readlinkSync,
@@ -51,6 +52,12 @@ import {
   UBUNTU_GUEST_PACKAGES,
   ubuntuGuestInstallLines,
 } from './prepare-the-ubuntu-guest-install.ts';
+import {
+  guestRustAccountEnvironmentLines,
+  guestRustInstallScript,
+  NEXTEST_VERSION,
+  RUST_TOOLCHAIN,
+} from './fixture.rust-tools-for-guest-builds.ts';
 
 const BASE_SCENARIO: Scenario = {
   name: 'base',
@@ -259,6 +266,200 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   const result = runShell(trees, scenario, ubuntuGuestZfsDeviceLines({ devicePath: join(trees.work, 'dev', 'zfs',), },),);
   ok(result.status !== 0, 'a missing ZFS device must stop the preparation',);
   ok(result.err.includes('is not there after loading the module'), 'the refusal says the device is missing',);
+}
+
+/**
+ Write a valid dev-tools marker with the given release lines.
+
+ @param trees - the scenario's trees
+
+ @param releases - each tool key and release value
+ */
+function writeDevToolsManifest(trees: { readonly devToolsRoot: string; }, releases: Record<string, string>,): void {
+  writeFileSync(
+    join(trees.devToolsRoot, 'manifest',),
+    [
+      `digest=${'a'.repeat(32,)}`,
+      ...Object.entries(releases,).map(function line(entry: [string, string],): string {
+        return `${entry[0]}=${entry[1]}`;
+      },),
+      'packages=acl bc',
+    ].join('\n',) + '\n',
+  );
+}
+
+/**
+ Write stand-in image toolchain and nextest files under the scenario's dev-tools root.
+
+ @param trees - the scenario's trees
+
+ @return the image toolchain bin folder
+ */
+function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonly calls: string; },): string {
+  const toolchainBin = join(
+    trees.devToolsRoot,
+    'rustup',
+    'toolchains',
+    `${RUST_TOOLCHAIN}-x86_64-unknown-linux-gnu`,
+    'bin',
+  );
+  mkdirSync(toolchainBin, { recursive: true, },);
+  for (const tool of ['cargo', 'rustc', 'rustdoc', 'rustfmt', 'cargo-clippy', 'cargo-fmt', 'clippy-driver',]) {
+    writeFileSync(
+      join(toolchainBin, tool,),
+      `#!/bin/sh\nprintf '%s\\n' "$*" >> '${trees.calls}'\nif test -n "$CARGO_HOME"; then : > "$CARGO_HOME/build-touch"; fi\n`,
+      { mode: 0o755, },
+    );
+  }
+  mkdirSync(join(trees.devToolsRoot, 'cargo-nextest',), { recursive: true, },);
+  writeFileSync(
+    join(trees.devToolsRoot, 'cargo-nextest', 'cargo-nextest',),
+    '#!/bin/sh\nprintf \'cargo-nextest %s\\n\' "$*"\nexit 0\n',
+    { mode: 0o755, },
+  );
+  mkdirSync(join(trees.devToolsRoot, 'rustup-cargo', 'bin',), { recursive: true, },);
+  writeFileSync(
+    join(trees.devToolsRoot, 'rustup-cargo', 'bin', 'rustup',),
+    '#!/bin/sh\nprintf \'rustup %s\\n\' "$*"\nexit 0\n',
+    { mode: 0o755, },
+  );
+  return toolchainBin;
+}
+
+// The image's packages: dpkg reports every package installed, so no apt-get install runs.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'image-packages-installed', dpkgInstalled: true, };
+  const trees = makeTrees(scenario,);
+  writeDevToolsManifest(trees, { node: '26.15.1', },);
+  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  strictEqual(result.status, 0, result.err,);
+  const calls = readText(trees.calls,);
+  ok(calls.includes('apt-get --option Acquire::Retries=2 update'), 'apt-get update still runs for the headers archive',);
+  ok(
+    !calls.split('\n',).some(function installs(line: string,): boolean {
+      return line.startsWith('apt-get ',) && line.includes('--yes install');
+    },),
+    'no package install runs when dpkg reports every package installed',
+  );
+  ok(result.out.includes('zfs prepare: dev tools: found node=26.15.1'), 'the log names the marker it found',);
+  ok(result.out.includes('used from image: packages'), 'the log names the packages used from the image',);
+  ok(result.out.includes('installed: none'), 'the log names nothing installed',);
+}
+
+// One missing package is the only one apt-get installs.
+{
+  const scenario: Scenario = {
+    ...BASE_SCENARIO,
+    name: 'image-packages-one-missing',
+    dpkgInstalled: true,
+    dpkgMissing: ['xz-utils',],
+  };
+  const trees = makeTrees(scenario,);
+  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  strictEqual(result.status, 0, result.err,);
+  const installLines = readText(trees.calls,)
+    .split('\n',)
+    .filter(function installs(line: string,): boolean {
+      return line.startsWith('apt-get ',) && line.includes('--yes install');
+    },);
+  strictEqual(installLines.length, 1, installLines.join('\n',),);
+  const firstInstallLine = installLines.at(0,) ?? '';
+  ok(firstInstallLine.includes('xz-utils'), 'the missing package is installed',);
+  ok(!firstInstallLine.includes('build-essential'), 'an installed package is not installed again',);
+}
+
+// Without a marker and with missing packages, the package list is installed as before.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'no-marker-packages-installed', };
+  const trees = makeTrees(scenario,);
+  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  strictEqual(result.status, 0, result.err,);
+  const installLines = readText(trees.calls,)
+    .split('\n',)
+    .filter(function installs(line: string,): boolean {
+      return line.startsWith('apt-get ',) && line.includes('--yes install');
+    },);
+  ok(installLines.some(function names(line: string,): boolean {
+    return line.includes('build-essential') && line.includes('xz-utils');
+  },), 'without a marker the missing packages are installed',);
+  ok(result.out.includes('installed: packages='), 'the log names the packages it installed',);
+}
+
+// Matching image Rust and nextest releases: link the shared toolchain and install nothing.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'rust-image-marker', };
+  const trees = makeTrees(scenario,);
+  writeDevToolsManifest(trees, { rust: RUST_TOOLCHAIN, 'cargo-nextest': NEXTEST_VERSION, },);
+  const toolchainBin = writeDevToolsImageFiles(trees,);
+  const result = runShell(
+    trees,
+    scenario,
+    [guestRustInstallScript({ retries: 2, downloadTimeoutSeconds: 300, devToolsRoot: trees.devToolsRoot, rootDirectory: trees.root, },)],
+  );
+  strictEqual(result.status, 0, result.err,);
+  const calls = readText(trees.calls,);
+  ok(!calls.includes('curl '), 'no installer download runs',);
+  ok(!calls.includes('tar '), 'no archive extraction runs',);
+  strictEqual(readlinkSync(join(trees.root, '.cargo', 'bin', 'cargo',)), join(toolchainBin, 'cargo',),);
+  strictEqual(readlinkSync(join(trees.root, '.cargo', 'bin', 'cargo-nextest',)), join(trees.devToolsRoot, 'cargo-nextest', 'cargo-nextest',),);
+  strictEqual(readlinkSync(join(trees.root, '.cargo', 'bin', 'rustup',)), join(trees.devToolsRoot, 'rustup-cargo', 'bin', 'rustup',),);
+  ok(!existsSync(join(trees.root, '.rustup',)), 'no account Rust home is needed for the shared toolchain',);
+  ok(result.out.includes(`used from image: rust cargo-nextest`), 'the log names the image toolchain and nextest',);
+  ok(result.out.includes('installed: none'), 'the log names nothing installed',);
+}
+
+// A marker naming another Rust release must install the wanted toolchain.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'rust-image-marker-other-release', acceptAnyChecksum: true, };
+  const trees = makeTrees(scenario,);
+  writeDevToolsManifest(trees, { rust: '9.9.9', 'cargo-nextest': '0.0.0', },);
+  writeDevToolsImageFiles(trees,);
+  const result = runShell(
+    trees,
+    scenario,
+    [guestRustInstallScript({ retries: 2, downloadTimeoutSeconds: 300, devToolsRoot: trees.devToolsRoot, rootDirectory: trees.root, },)],
+  );
+  strictEqual(result.status, 0, result.err,);
+  const calls = readText(trees.calls,);
+  ok(calls.includes('/root/rustup-init'), 'another Rust release installs rustup',);
+  ok(calls.includes('cargo-nextest-0.9.152'), 'another nextest release downloads its archive',);
+  ok(!lstatSync(join(trees.root, '.cargo', 'bin', 'cargo',)).isSymbolicLink(), 'the installed cargo is the job\'s own file',);
+  ok(result.out.includes('installed: rust cargo-nextest'), 'the log names what it installed',);
+}
+
+// Without a marker the Rust tools install as before.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'rust-no-marker', acceptAnyChecksum: true, };
+  const trees = makeTrees(scenario,);
+  const result = runShell(
+    trees,
+    scenario,
+    [guestRustInstallScript({ retries: 2, downloadTimeoutSeconds: 300, devToolsRoot: trees.devToolsRoot, rootDirectory: trees.root, },)],
+  );
+  strictEqual(result.status, 0, result.err,);
+  ok(readText(trees.calls,).includes('/root/rustup-init'), 'without a marker rustup installs',);
+  ok(result.out.includes('installed: rust cargo-nextest'), 'without a marker both tools are recorded installed',);
+}
+
+// Root and the ubuntu account both build with the shared image toolchain and own Cargo folders.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'rust-image-both-accounts', };
+  const trees = makeTrees(scenario,);
+  writeDevToolsManifest(trees, { rust: RUST_TOOLCHAIN, 'cargo-nextest': NEXTEST_VERSION, },);
+  const toolchainBin = writeDevToolsImageFiles(trees,);
+  for (const accountHome of [trees.root, join(trees.work, 'home', 'ubuntu',),]) {
+    const result = runShell(trees, scenario, [
+      ...guestRustAccountEnvironmentLines({ accountHome, devToolsRoot: trees.devToolsRoot, },),
+      `printf 'rustup_home=%s\\n' "$account_rustup_home"`,
+      `CARGO_HOME=${accountHome}/.cargo RUSTUP_HOME=$account_rustup_home ${accountHome}/.cargo/bin/cargo build`,
+      `CARGO_HOME=${accountHome}/.cargo RUSTUP_HOME=$account_rustup_home ${accountHome}/.cargo/bin/cargo nextest --version`,
+    ],);
+    strictEqual(result.status, 0, result.err,);
+    ok(result.out.includes(`rustup_home=${trees.devToolsRoot}/rustup`), `the shared toolchain is used for ${accountHome}`,);
+    strictEqual(readlinkSync(join(accountHome, '.cargo', 'bin', 'cargo',)), join(toolchainBin, 'cargo',),);
+    ok(existsSync(join(accountHome, '.cargo', 'build-touch',)), `cargo wrote only ${accountHome}'s Cargo folder`,);
+    ok(!existsSync(join(trees.devToolsRoot, 'build-touch',)), 'the image folder is not written',);
+  }
 }
 
 //endregion The claims
