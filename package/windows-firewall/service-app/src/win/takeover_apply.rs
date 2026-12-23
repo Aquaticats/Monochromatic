@@ -155,6 +155,16 @@ use crate::win::takeover_acl::{
     apply_program_folder_acl,
 };
 /// What:
+///     `handle_forward_failure` keeps the saved step during shutdown or rolls back.
+/// Why:
+///     One failure handler owns the shutdown check and the rollback record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handleForwardFailure } from './takeover_failure_handling.ts';
+/// ```
+use crate::win::takeover_failure_handling::handle_forward_failure;
+/// What:
 ///     `StagedBinaries` names the command and pop-up binaries the staging installed;
 ///     `keep_old_data_files` renames the older data files aside;
 ///     `stage_new_binaries` copies the new programs beside the old;
@@ -179,21 +189,6 @@ use crate::win::takeover_files_windows::{
     write_final_layout_marker,
     write_layout_marker,
 };
-/// What:
-///     `rollback_journal` restores the older version from the journal:
-///     old rules,
-///     data files,
-///     programs,
-///     settings and the old service.
-/// Why:
-///     `run_with_rollback` calls it when a forward phase fails,
-///     so the PC is not left half switched.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { rollbackJournal } from './takeover_rollback.ts';
-/// ```
-use crate::win::takeover_rollback::rollback_journal;
 /// What:
 ///     `apply_takeover_rules` adds the new Windows rules and removes the covered old ones,
 ///     reporting progress as it goes.
@@ -548,22 +543,13 @@ pub(crate) fn run_with_rollback(
     ) {
         Ok(()) => return Ok(()),
         Err(error) => {
-            journal.phase = TakeoverPhase::RollingBack;
-            let journal_write = write_journal(journal_path, journal);
-            let rollback_result: Result<(), String> = match journal_write {
-                Ok(()) => rollback_journal(journal, journal_path, progress),
-                Err(write_error) => Err(write_error),
-            };
-            return match rollback_result {
-                Ok(()) => Err(crate::takeover_command_failure::TakeoverFailure::failed(
-                    format!("takeover failed: {error}; the older version was restored"),
-                )),
-                Err(rollback_error) => Err(
-                    crate::takeover_command_failure::TakeoverFailure::rollback_failed(format!(
-                        "takeover failed: {error}; rollback also failed: {rollback_error}"
-                    )),
-                ),
-            };
+            // `handle_forward_failure` keeps the saved step during shutdown and rolls back otherwise.
+            return Err(handle_forward_failure(
+                journal,
+                journal_path,
+                error,
+                progress,
+            ));
         }
     }
 }

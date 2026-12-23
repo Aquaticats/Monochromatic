@@ -421,6 +421,11 @@ mod takeover_command;
 ///     The entry points live in a sibling file under the repository line limit.
 mod takeover_entry;
 /// What:
+///     `mod takeover_failure_handling` declares what one failed forward step does next.
+/// Why:
+///     Shutdown keeps the saved step while every other failure rolls back.
+mod takeover_failure_handling;
+/// What:
 ///     `mod takeover_files_windows` declares the file staging and ACL calls.
 /// Why:
 ///     Old files keep named copies and new files replace them atomically.
@@ -468,6 +473,11 @@ mod takeover_rules;
 /// Why:
 ///     Takeover stops the old service only when new is ready and restores its dependencies on rollback.
 mod takeover_service;
+/// What:
+///     `mod takeover_shutdown_windows` declares the Windows shutdown metric call.
+/// Why:
+///     The failure decision asks Windows whether this session is shutting down.
+mod takeover_shutdown_windows;
 /// What:
 ///     `pub mod watch` declares the folder watcher.
 /// Why:

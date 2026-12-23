@@ -533,6 +533,16 @@ pub mod takeover_report;
 /// ```
 pub mod takeover_service_settings;
 /// What:
+///     `pub mod takeover_shutdown` declares the decision that keeps the saved step while Windows shuts down.
+/// Why:
+///     Starting a service fails during shutdown and must not put the older version back halfway.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_shutdown from './takeover_shutdown.ts';
+/// ```
+pub mod takeover_shutdown;
+/// What:
 ///     `pub mod takeover_stored_rule` declares the journal's serializable firewall rule.
 /// Why:
 ///     Rollback restores removed older rules exactly from the journal.
