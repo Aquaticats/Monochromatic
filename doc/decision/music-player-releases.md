@@ -554,6 +554,11 @@ The backup is two sops files encrypted to the maintainer's age identity,
 in `~/.local/share/music-player-release-keys` on the maintainer's machine (the owner chose sops over a password
 manager on 2026-10-15;
 the plaintext copies were deleted after a decrypt-and-compare of both files).
+Since 2026-12-23 they lie in `~/.config/monochromatic-dev/music-player-release-keys`:
+the new system of 2026-11-16 had not taken the old folder over,
+and only the leftovers of the old drive still held it.
+The owner asked for a durable place,
+and Kopia carries `~/.config` to pCloud.
 
 `app/build.gradle.kts` has a `release` signing config that reads the four values from the environment or Gradle
 properties.
