@@ -76,9 +76,10 @@ use crate::kept_reasons::{
 /// ```
 use crate::other_rules::matching_other_rules;
 /// What:
-///     `crate::output::{ ask_question, show_screen }` print and ask through the environment.
+///     `crate::output::{ ask_question, show_screen }` print a screen and read the chosen number.
 /// Why:
-///     The search asks for a number and leaves on Enter.
+///     The search asks for a number and prints its failure and nothing-changed screens
+///     through the environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,9 +100,11 @@ use crate::output::{
 /// ```
 use crate::rule_shapes::rule_choice_from_other;
 /// What:
-///     `crate::saved::{ RulesListKind, SavedRulesList }` is the list saved per person.
+///     `crate::saved::{ RulesListKind, SavedRulesList }` are the kind of saved list and the list
+///     itself saved per person.
 /// Why:
-///     A typed number after `wfwc rules` picks the line the person saw.
+///     A typed number after `wfwc rules` picks the line the person saw,
+///     so the found rules are saved before the number is asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,12 +115,19 @@ use crate::saved::{
     SavedRulesList,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `wfwc_rule_core::Target` is what a stored answer applies to:
+///     a program path,
+///     a folder path or a port with its protocol.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The search matches typed words against the program or folder path or the port text of own answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Target } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Target;
 /// What:
-///     `wfwc_rule_core::RuleChoice` describes one found rule for the screen.
+///     `wfwc_rule_core::screen::RuleChoice` describes one found rule for the screen.
 /// Why:
 ///     Each choice carries the rule's action,
 ///     direction,
@@ -149,13 +159,15 @@ use wfwc_rule_core::screen::{
     rule_choices_screen,
 };
 /// What:
-///     `wfwc_service_messages::OtherRule` is every property of a found rule.
+///     `wfwc_service_messages::{ AnswerView, OtherRule }` are one stored answer with its facts
+///     and every property of a found Windows or other-program rule.
 /// Why:
-///     Acting on a chosen line needs the exact rule the person saw.
+///     The search matches own answers by their targets,
+///     and acting on a chosen line needs the exact other rule the person saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OtherRule } from 'wfwc_service_messages';
+/// import { AnswerView, OtherRule } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
     AnswerView,
@@ -187,20 +199,30 @@ fn same_name_group(matches: &[OtherRule]) -> Vec<OtherRule> {
 }
 
 /// What:
-///     `run_rules_search` finds rules by words,
-///     lists one name's rules as choices and acts on the chosen line.
+///     `own_answer_matches` says whether one stored answer's target text contains every typed word.
 /// Why:
-///     Finding a rule reads every rule once,
-///     and changing or deleting one asks first.
+///     `wfwc rules <words>` finds the person's own answers,
+///     matching program or folder paths and port numbers without case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runRulesSearch(env: Environment, words: string, yes: boolean): number
+/// function ownAnswerMatches(view: AnswerView, loweredWords: string[]): boolean
 /// ```
 fn own_answer_matches(
     view: &AnswerView,
     lowered_words: &[String],
 ) -> bool {
+    // What:     `match` over the target reads a shared `path` field from either the Program or
+    //           Folder variant (`|` joins two patterns in one arm), or builds `port <n>` for a Port.
+    //           `.to_lowercase()` copies the borrowed text into a new lower-case `String`.
+    // Why:      One search phrase matches all three target kinds, and case does not matter.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let text: string;
+    // if (target.kind === 'program' || target.kind === 'folder') text = target.path.toLowerCase();
+    // else text = `port ${target.port}`;
+    // ```
     let text: String = match &view.rule.target {
         Target::Program {
             path,
@@ -223,9 +245,16 @@ fn own_answer_matches(
 }
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `run_rules_search` finds rules by words,
+///     lists one name's rules as choices and acts on the chosen line.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Finding a rule reads every rule once,
+///     and changing or deleting one asks first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runRulesSearch(env: Environment, words: string, yes: boolean): number
+/// ```
 pub fn run_rules_search(
     env: &mut dyn Environment,
     words: &str,
@@ -235,12 +264,24 @@ pub fn run_rules_search(
     if is_left_alone_search(words) {
         return run_left_alone_search(env, yes);
     }
+    // What:     `.split_whitespace()` walks the words without allocating,
+    //           `.to_lowercase()` copies each one into an owned lower-case `String`,
+    //           and `Vec::new()` starts the owned list they go into.
+    // Why:      Both own answers and Windows rules are matched without letter case,
+    //           and all typed words must appear.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const loweredWords: string[] = words.split(/\s+/).map(word => word.toLowerCase());
+    // ```
     let mut lowered_words: Vec<String> = Vec::new();
     for word in words.split_whitespace() {
         lowered_words.push(word.to_lowercase());
     }
     if !lowered_words.is_empty() {
         let answers_answer = env.service_answers();
+        // `if let ... = ...` reads the answers only when the service gave a value;
+        // a refusal or silence simply falls through to the other-rule search.
         if let crate::environment::ReadAnswer::Value(answers) = answers_answer {
             let mut matched: Vec<AnswerView> = Vec::new();
             for view in &answers.answers {
@@ -249,6 +290,8 @@ pub fn run_rules_search(
                 }
             }
             if !matched.is_empty() {
+                // `_ => true` treats a refused or missing service state as recording on,
+                // because the answer list already loaded and its screen needs a setting.
                 let recording: bool = match env.service_state() {
                     crate::environment::ReadAnswer::Value(state) => state.recording,
                     _ => true,
@@ -257,6 +300,16 @@ pub fn run_rules_search(
             }
         }
     }
+    // What:     `Result<Vec<OtherRule>, String>` is either the owned rule list in `Ok(list)`
+    //           or the read error in `Err(message)`.
+    // Why:      A failure to read Windows rules is shown on the change-failed screen
+    //           and ends the search with code 1.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let rules: OtherRule[];
+    // try { rules = env.allOtherRules(); } catch (message) { showScreen(env, changeFailedScreen(message)); return 1; }
+    // ```
     let rules_result: Result<Vec<OtherRule>, String> = env.all_other_rules();
     let rules: Vec<OtherRule> = match rules_result {
         Ok(list) => list,
