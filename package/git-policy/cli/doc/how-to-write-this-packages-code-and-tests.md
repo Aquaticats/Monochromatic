@@ -1661,7 +1661,13 @@ and end with `cargo fmt --check` printing nothing.
 The package's `format.rust` task is where that runs,
 so no round spells the tool itself:
 `pants --no-pantsd export-codegen //package/git-policy/cli:format.rust` formats,
-and `pants --no-pantsd export-codegen //package/git-policy/cli:format.rust -- --check` is the check.
+and `pants --no-pantsd export-codegen //package/git-policy/cli:format.rust.check` is the check,
+which changes nothing.
+Words after `--` do not reach these tasks:
+`format.rust -- --check` formats every file of the crate instead of checking it.
+Commit only the files you changed yourself:
+`cargo fmt` and `rustfmt <file>` follow each `mod` line into the files below,
+so both also change files that had drifted before you came.
 The root `rustfmt.toml` sets two unstable options,
 so the toolchain is the nightly `rustfmt` that `chromapm.lock.json` pins.
 Nothing but a round's own habit ran that check before this task existed,

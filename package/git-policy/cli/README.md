@@ -10289,7 +10289,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `cargo fmt --check` in the gate image reported 1975 files on 2026-11-19,
   on `main` as much as on any branch.
   The checks this package keeps are the tasks listed here,
-  `format.rust`,
+  `format.rust.check`,
+  which changes nothing,
   and the repository linter.
 - Every process a unit test starts dies with the test thread,
   however the test ends:
