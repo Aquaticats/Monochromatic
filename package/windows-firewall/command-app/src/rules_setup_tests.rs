@@ -308,10 +308,7 @@ fn search_other_rules_finds_two_same_named_rules_and_deletes_one() {
     assert!(output.contains("Two rules are named \"File sharing\". Both came with Windows."));
     assert!(output.contains("lets in your home network"));
     assert!(output.contains("lets in any public network"));
-    let flat: String = output
-        .split_whitespace()
-        .collect::<Vec<&str>>()
-        .join(" ");
+    let flat: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(
         flat.contains(
             "This removes the rule that let people on public networks reach port 445. Home still can."

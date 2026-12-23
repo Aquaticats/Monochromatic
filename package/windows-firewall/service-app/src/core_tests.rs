@@ -85,7 +85,13 @@ fn state_reply_reports_counts() {
 #[test]
 fn read_takeover_kept_reports_stored_reasons_and_defaults_empty() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    let first_reply = core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7);
+    let first_reply = core.read_request(
+        &Request::ReadTakeoverKept,
+        LookupInput::default(),
+        100,
+        7,
+        None,
+    );
     let Reply::TakeoverKept {
         list: first_list,
     } = first_reply
@@ -107,8 +113,13 @@ fn read_takeover_kept_reports_stored_reasons_and_defaults_empty() {
             reason: wfwc_rule_core::left_alone::LeftAloneReason::FolderExceptions,
         }],
     };
-    let second_reply =
-        core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7);
+    let second_reply = core.read_request(
+        &Request::ReadTakeoverKept,
+        LookupInput::default(),
+        100,
+        7,
+        None,
+    );
     let Reply::TakeoverKept {
         list: second_list,
     } = second_reply
