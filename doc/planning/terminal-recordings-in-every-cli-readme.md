@@ -378,6 +378,9 @@ its readme can embed true video."
   and [a free plan allows 10 MB for each video](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).
   The video file stays in this repository as well,
   because the attachment is only a published copy.
+  [Issue #7260](https://github.com/Aquaticats/Monochromatic/issues/7260) holds the published copies;
+  a new recording gets a new comment there,
+  and its address replaces the old one in the README.
 - **Reduced motion**:
   GitHub's player starts only when the reader presses play.
 - **How the weekly check notices an outdated video**:

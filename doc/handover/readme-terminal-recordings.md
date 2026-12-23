@@ -62,7 +62,10 @@ No package is held.
 `package/pi-shared/subagent-driver`,
 `package/nested-wayland-session/cli`,
 `package/pi-plugin/spawn`,
-`package/mvm/cli` and `package/git-policy/cli`.
+`package/mvm/cli`,
+`package/git-policy/cli` and,
+with videos,
+`package/windows-firewall/command-app`.
 
 ## When you change the output of a recorded tool
 
@@ -84,22 +87,7 @@ A moved entry file or build command also needs a change in the package's `asset/
 ## Coming later
 
 A package that another session is rebuilding is recorded after that work lands.
-Known now:
-
-- `package/windows-firewall/command-app` gets three videos.
-  Their scenarios are in its `asset/readme/videos`,
-  and "Videos of Windows tools" in the design says what each shows.
-  `allow-from-the-list` waits for a change of `wfwc` on the branch `fix/windows-firewall-what-a-real-pc-showed`:
-  plain `wfwc` hid a program after nobody answered the window,
-  and its sentence said that nothing was stopped.
-  After that change is on `main`:
-  build the three programs,
-  record,
-  upload the videos,
-  and put them into the README together with `.\wfwc` for the first start,
-  because PowerShell does not start `wfwc` from the current folder.
-  The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
-  and go into no README.
+Nothing is waiting now.
 
 To move a package later in the queue,
 write it here or tell the session.
