@@ -52,8 +52,7 @@ const LATE_GAIN: f32 = 0.5;
 ///  A fake `LoadOutput` and `NormalizationGainTarget` that records the event order and the gain each event saw.
 /// Why:
 ///       AAudio does not exist on the host,
-///      so this fake output stands in for it and lets the test see whether the
-///           old close,
+///      so this fake output stands in for it and lets the test see whether the old close,
 ///      the starting-gain store and the new output start happen in order.
 ///
 /// In TS you'd write (pseudocode):

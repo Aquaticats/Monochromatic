@@ -56,8 +56,7 @@ pub(super) const FILL_SLICE_TRACKS: usize = 1024;
 ///     `struct PageCursor` holds the next row of one named page to visit while filling its page.
 /// Why:
 ///     A page can be larger than one slice;
-///     the cursor resolves its rows through the views' page indexes
-///     without the player sending the page's rows.
+///     the cursor resolves its rows through the views' page indexes without the player sending the page's rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
