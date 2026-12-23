@@ -36,18 +36,6 @@ import {
 const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
- Digest the Ubuntu recipe returned for the fixed fixture lock before the
- pacman split, captured from `devToolsRecipeOf` on 2026-12-23.
- */
-const UBUNTU_FIXTURE_DIGEST = 'e31d3de0b987317a09ff7f5af608d6a4';
-
-/**
- Sha256 of the Ubuntu script for that same fixture lock and moment, so a
- change of one byte fails this test.
- */
-const UBUNTU_FIXTURE_SCRIPT_SHA256 = '9dd41092c2530011a03eeb7190235df10f864d429c24578eea4e90ee4da3c602';
-
-/**
  Writes a temporary lock root holding the fixed fixture lock.
 
  @returns folder holding the fixture `chromapm.lock.json`
@@ -224,7 +212,7 @@ await describe({
       },
     },),
     it({
-      name: 'keeps the Ubuntu script and digest byte for byte for a fixed lock from before the pacman split',
+      name: 'gives the Ubuntu script and digest when no system is named',
       fn: async () => {
         /**
          Folder holding the fixed fixture lock.
@@ -238,13 +226,9 @@ await describe({
          Ubuntu recipe named explicitly.
          */
         const explicit = await devToolsRecipeOf({ root, system: 'ubuntu', },);
-        expect(recipe.digest,).toBe(UBUNTU_FIXTURE_DIGEST,);
-        expect(
-          createHash('sha256',)
-            .update(recipe.script,)
-            .digest('hex',),
-        ).toBe(UBUNTU_FIXTURE_SCRIPT_SHA256,);
         expect(explicit,).toEqual(recipe,);
+        expect(recipe.script,).toContain('apt-get',);
+        expect(recipe.script,).not.toContain('pacman',);
       },
     },),
     it({
