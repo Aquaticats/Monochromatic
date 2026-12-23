@@ -25,6 +25,8 @@ use super::{
     mark_left_with_no_pass_line,
     mark_not_removed_line,
     mark_unreadable_line,
+    waiting_request_pass_line,
+    waiting_request_unreadable_line,
 };
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
 use std::path::PathBuf;
@@ -49,6 +51,11 @@ fn every_device_line_is_one_line_about_its_own_subject() {
             "another-pass-is-due stands",
         ),
         (extra_pass_line(), "one more pass"),
+        (waiting_request_pass_line(), "waiting request"),
+        (
+            waiting_request_unreadable_line("the read failed"),
+            "could not be checked",
+        ),
         (mark_left_standing_line(), "next trigger"),
         (
             device_unreadable_line("the run claim could not be read"),

@@ -28,7 +28,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 use std::io::Write;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-use std::path::PathBuf;
+use std::path::{Path,PathBuf};
 
 /// What:
 ///  What looking for the mark answered.
@@ -92,20 +92,59 @@ impl MarkReading {
 /// writeTheMark(folder);
 /// ```
 pub fn write_the_mark(folder: &SweepsFolder) -> Result<(), String> {
-    folder.prepare()?;
     let path: PathBuf = folder.pass_mark_path();
+    return write_a_mark(folder, path.as_path(), "the mark");
+}
+
+/// What:
+///  Ask for a pass that a trigger stepped aside for while its own clone had an unanswered request.
+/// Why:
+///   The trigger writes this mark before `another-pass-is-due`,
+///  so the claim holder that reads the pass mark also reads this one,
+///  and its admission lets the extra pass run although the budget is spent.
+///
+/// # Errors
+/// The folder or the file could not be created,
+/// in the words a pass reports before it runs anyway.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeTheWaitingRequestMark(folder);
+/// ```
+pub(crate) fn write_the_waiting_request_mark(folder: &SweepsFolder) -> Result<(), String> {
+    let path: PathBuf = folder.waiting_request_mark_path();
+    return write_a_mark(folder, path.as_path(), "the waiting-request mark");
+}
+
+/// What:
+///  Create one mark file exclusively,
+///  give it its mode and write its version line.
+/// Why:
+///   Both marks have the same shape and mode and differ only in path and the words a failure reports,
+///  so one writer keeps their behavior from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeAMark = (folder, path, what) => { folder.prepare(); open(path, 'wx'); write('v1\n'); };
+/// ```
+fn write_a_mark(
+    folder: &SweepsFolder,
+    path: &Path,
+    what: &str,
+) -> Result<(), String> {
+    folder.prepare()?;
     let opened: Result<std::fs::File, std::io::Error> = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(PASS_MARK_MODE)
-        .open(path.as_path());
+        .open(path);
     let mut file: std::fs::File = match opened {
         Ok(file) => file,
         // A mark another trigger wrote is the request this one would have made.
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => return Ok(()),
         Err(error) => {
             return Err(format!(
-                "the mark {} could not be written ({error})",
+                "{what} {} could not be written ({error})",
                 path.display()
             ));
         }
@@ -114,14 +153,14 @@ pub fn write_the_mark(folder: &SweepsFolder) -> Result<(), String> {
     // writer just created, even if the taker has already removed its name.
     if let Err(error) = file.set_permissions(std::fs::Permissions::from_mode(PASS_MARK_MODE)) {
         return Err(format!(
-            "the mark {} was created but could not be made readable with mode {PASS_MARK_MODE:04o} ({error})",
+            "{what} {} was created but could not be made readable with mode {PASS_MARK_MODE:04o} ({error})",
             path.display()
         ));
     }
     // Presence is the meaning, so a body that did not reach the file is reported and the mark stands.
     if let Err(error) = file.write_all(format!("{PASS_MARK_TEXT}\n").as_bytes()) {
         return Err(format!(
-            "the mark {} could not be written ({error})",
+            "{what} {} could not be written ({error})",
             path.display()
         ));
     }
@@ -142,14 +181,45 @@ pub fn write_the_mark(folder: &SweepsFolder) -> Result<(), String> {
 /// ```
 pub fn the_mark_is_there(folder: &SweepsFolder) -> MarkReading {
     let path: PathBuf = folder.pass_mark_path();
-    return match std::fs::symlink_metadata(path.as_path()) {
+    return look_for_a_mark(path.as_path(), "the mark");
+}
+
+/// What:
+///  Look whether a trigger stepped aside for an unanswered request.
+/// Why:
+///   The taker's admission and its look after a pass both treat this mark as a waiting request,
+///  and an unreadable look counts as present for the same reason the pass mark's does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reading = theWaitingRequestMarkIsThere(folder);
+/// ```
+pub(crate) fn the_waiting_request_mark_is_there(folder: &SweepsFolder) -> MarkReading {
+    let path: PathBuf = folder.waiting_request_mark_path();
+    return look_for_a_mark(path.as_path(), "the waiting-request mark");
+}
+
+/// What:
+///  Read one mark's presence with one `lstat`.
+/// Why:
+///   Two marks share this reading,
+///  so a file,
+///  a link,
+///  a folder or an unreadable entry has one meaning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return symlinkMetadata(path) ? 'present' : 'absent';
+/// ```
+fn look_for_a_mark(
+    path: &Path,
+    what: &str,
+) -> MarkReading {
+    return match std::fs::symlink_metadata(path) {
         Ok(_found) => MarkReading::Present,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => MarkReading::Absent,
         Err(error) => MarkReading::Unreadable {
-            reason: format!(
-                "the mark {} could not be looked at ({error})",
-                path.display()
-            ),
+            reason: format!("{what} {} could not be looked at ({error})", path.display()),
         },
     };
 }
@@ -174,11 +244,50 @@ pub fn the_mark_is_there(folder: &SweepsFolder) -> MarkReading {
 /// ```
 pub fn remove_the_mark(folder: &SweepsFolder) -> Result<(), String> {
     let path: PathBuf = folder.pass_mark_path();
-    return match std::fs::remove_file(path.as_path()) {
+    return remove_a_mark(path.as_path(), "the mark");
+}
+
+/// What:
+///  Drop the waiting-request mark,
+///  because the pass that is about to run covers a request that was waiting for it.
+/// Why:
+///   A failed removal is reported and the pass runs anyway (V7);
+///  the unlink is one call,
+///  so no process waits on the mark.
+///
+/// # Errors
+/// The waiting-request mark is there and could not be removed,
+/// in the words a pass reports before it runs anyway.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// removeTheWaitingRequestMark(folder);
+/// ```
+pub(crate) fn remove_the_waiting_request_mark(folder: &SweepsFolder) -> Result<(), String> {
+    let path: PathBuf = folder.waiting_request_mark_path();
+    return remove_a_mark(path.as_path(), "the waiting-request mark");
+}
+
+/// What:
+///  Unlink one mark file and report whether a name that is no file could not go.
+/// Why:
+///   Both marks are removed the same way,
+///  and a name that is no file at all cannot be unlinked,
+///  which is a report rather than a refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { unlink(path); } catch (e) { if (e.code !== 'ENOENT') return `${what} could not be removed`; }
+/// ```
+fn remove_a_mark(
+    path: &Path,
+    what: &str,
+) -> Result<(), String> {
+    return match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(format!(
-            "the mark {} could not be removed ({error})",
+            "{what} {} could not be removed ({error})",
             path.display()
         )),
     };

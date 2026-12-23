@@ -24,6 +24,7 @@ use super::{
     SWEEPS_FOLDER,
     SWEEPS_FOLDER_MODE,
     SweepsFolder,
+    WAITING_REQUEST_MARK_NAME,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::os::unix::fs::{
@@ -43,6 +44,7 @@ fn the_designed_names_are_the_ones_this_build_uses() {
     assert_eq!(SWEEPS_FOLDER, "/run/git-worktree-clone-mount-sweeps");
     assert_eq!(RUN_CLAIM_PREFIX, "run");
     assert_eq!(PASS_MARK_NAME, "another-pass-is-due");
+    assert_eq!(WAITING_REQUEST_MARK_NAME, "a-waiting-request-is-due");
     assert_eq!(PASS_MARK_TEXT, "v1");
     assert_eq!(SWEEPS_FOLDER_MODE, 0o755);
     assert_eq!(PASS_MARK_MODE, 0o644);
@@ -62,6 +64,10 @@ fn a_folder_a_fresh_boot_lacks_is_made_at_its_mode() {
     assert_eq!(
         folder.pass_mark_path(),
         folder.directory().join(PASS_MARK_NAME)
+    );
+    assert_eq!(
+        folder.waiting_request_mark_path(),
+        folder.directory().join(WAITING_REQUEST_MARK_NAME)
     );
     assert_eq!(
         folder.run_claim_file(3),

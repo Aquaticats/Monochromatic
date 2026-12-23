@@ -1874,12 +1874,17 @@ beside the receipts and readiness folders this route already publishes (fact F16
   form `<prefix>.<digits>` and ignores every other name in its folder (`single_owner_claim.rs`,
   lines 208 to 234),
   and the per-slot directory already holds every slot's claim files in one folder,
-  so the other two names sit beside the generations and no subfolder is needed (fact F22).
+  so the other names sit beside the generations and no subfolder is needed (fact F22).
 - `another-pass-is-due`,
   a root-owned regular file of mode `0644` whose presence means a trigger asked for a pass no pass has covered.
   Its content is the single line `v1`;
   its modification time is the time it was written,
   because a handler has no nonce of its own to record and a non-property event carries none.
+- `a-waiting-request-is-due`,
+  a root-owned regular file of mode `0644` with the line `v1`
+  that a trigger writes when it steps aside for the claim holder while its own clone has an unanswered request.
+  The trigger writes it before `another-pass-is-due`,
+  and the taker reads it as an unanswered request in admission and as a reason for a further pass.
 - `pass-budget`,
   a root-owned regular file of mode `0644` holding one line of four fields:
   the version word `v1`,
@@ -1898,7 +1903,7 @@ beside the receipts and readiness folders this route already publishes (fact F16
   The window is tumbling,
   V13's second choice inside its first option.
 
-All three live under `/run`,
+All four live under `/run`,
 so a boot clears them,
 and "a claim means nothing across a boot" ([spec][spec],
 line 6264).
@@ -1959,13 +1964,18 @@ does this in order:
 2.  Take the run claim with the repository's numbered claim (fact F22).
     If it is held,
     go to step 8.
-3.  Read `pass-budget`,
-    unless the event names a clone with an unanswered request.
+3.  Decide admission without reading `pass-budget`
+    when the event names a clone with an unanswered request,
+    or when `a-waiting-request-is-due` is present,
+    which a taker treats as an unanswered request.
     When the event names a clone,
     read that clone's intent and the receipt under its GUID first;
     a request without an answering receipt skips the rest of this step and passes,
     which is the project's third answer,
     and the read is what M3 measures.
+    An unreadable waiting-request mark is reported and the pass runs,
+    like an event whose clone read failed.
+    Otherwise read `pass-budget`.
     If the window it names is older than `P`,
     the window is reset to now with nothing spent.
     If what it records as spent has reached the budget,
@@ -1975,7 +1985,7 @@ does this in order:
     the window and the time spent,
     and exit 2,
     because it did no work.
-4.  Remove `another-pass-is-due` if it is there:
+4.  Remove `a-waiting-request-is-due` and `another-pass-is-due` if either is there:
     this pass will enumerate.
 5.  Enumerate:
     each clone's turn under its slot claim,
@@ -1988,30 +1998,48 @@ does this in order:
     then replace the file whole,
     because only the ended pass knows its cost.
 6.  Release the claim.
-7.  Look for `another-pass-is-due`.
-    If it is absent,
-    report and exit 0 or 2 as the pass's own outcome.
-    If it is there,
-    take the claim once more and do steps 3 to 6 once more,
-    without step 7;
-    a mark that survives the second pass is left standing for the next taker,
+7.  Look for both marks.
+    When a waiting-request mark is there and the pass just ended removed the old one,
+    it came from a new trigger with a new waiting request:
+    take the claim and do steps 3 to 6 again,
+    repeating for each such new waiting request,
+    because the number of waiting triggers bounds the passes.
+    A waiting mark that could not be removed is reported and left for the next taker,
+    never looped on by this invocation.
+    When no new waiting mark is there but `another-pass-is-due` is,
+    take the claim and do steps 3 to 6 once more while fewer than `MOST_PASSES` passes have run,
+    without looking again after that idle extra pass;
+    a mark that survives it is left standing for the next taker,
     and the line says so.
+    When neither mark asks for a pass,
+    report and exit 0 or 2 as the last pass's own outcome.
 8.  When step 2 found the claim held:
-    write `another-pass-is-due`,
-    then try the claim once more.
+    ask whether the event names a clone with an unanswered request;
+    a failed read is treated as waiting.
+    When it does,
+    write `a-waiting-request-is-due` first,
+    then write `another-pass-is-due`,
+    so a taker that sees the pass mark sees the waiting-request mark too.
+    Otherwise write only `another-pass-is-due`.
+    Then try the claim once more.
     If that second try succeeds,
     continue at step 3,
-    and step 4 removes the mark the handler wrote.
+    and step 4 removes both marks the handler wrote.
     If it fails,
     print the held line and exit 2.
     The second try never waits (fact F22).
+
+On 2026-12-22,
+issue #7242 added the waiting-request mark so a trigger that steps aside
+while its own clone has an unanswered request is served by a pass that starts after it stepped aside,
+whatever the spent budget says.
 
 A readiness trigger,
 T2 or T3's unit run,
 does steps 1,
 4 and 5:
 it runs the entry order,
-removes the mark and enumerates.
+removes both marks and enumerates.
 It never takes the run claim and never reads or writes `pass-budget`,
 so step 5's charge is skipped,
 and it is never held (V5's first option).
@@ -2024,15 +2052,24 @@ at the cost of one extra pass per readiness transition.
 The sequence holds in the interleavings traced for two and three handlers:
 a mark written before the running pass's release is seen by that pass's look,
 and a mark written after the look finds the claim free for its own second attempt.
-Two things are weaker than an absolute rule would be:
+A waiting-request mark is written before `another-pass-is-due`,
+so a taker that sees the pass mark also sees the waiting request,
+and admission treats the waiting mark as an unanswered request.
+Three things are weaker than an absolute rule would be:
 
-- A mark written while the second pass runs is left standing for the next taker,
+- An idle mark written while the idle extra pass runs is left standing for the next taker,
   and that is the cap in step 7,
   not a bug:
   with one nudge per command per gap,
   an event and its nudge can both be marked and left,
   and the wait's deadline is the only report.
   L3 states it.
+  A waiting-request mark written during any pass is served by a further pass in the same invocation,
+  provided the pass removed the old waiting mark;
+  each further pass needs a new trigger with a new waiting request.
+- A waiting-request mark that could not be removed is reported and left for the next taker,
+  never looped on by one invocation,
+  so a broken record costs no unlimited pass.
 - A mark written by a rate-refused handler,
   step 3,
   is followed by its release and nothing else;
@@ -2044,9 +2081,16 @@ So the invariant this design claims is:
 while a pass holds the claim,
 a mark written before its release is seen by
 that pass or by the next taker;
+a waiting-request mark is either served by a further pass of the same invocation
+or stands for the next taker;
 a mark written after the last look stands for the next trigger.
-No nudge is lost in the record;
-only the pass that would answer it can wait.
+No waiting request is lost in the record;
+only idle work waits for the next trigger or the budget.
+
+On 2026-12-22,
+issue #7242 made a waiting-request mark stand for the request its trigger carried
+after that trigger stepped aside,
+so the budget holds neither the pass that serves it nor the further pass a later waiting trigger earns.
 
 ### Why this needs no lock
 
