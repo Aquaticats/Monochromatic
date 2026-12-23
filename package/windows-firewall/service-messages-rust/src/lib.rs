@@ -135,7 +135,7 @@ pub use frame::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { AnswerView, AnswersView, ClientMessage, OtherRule, RefusalProtocol, Remaining, Reply, Request, SeenTarget, ServerMessage, ServiceStateView, StoppedEntry, StoppedView, UndecidedEvent } from './types.ts';
+/// export { AnswerView, AnswersView, ClientMessage, OtherRule, RefusalProtocol, Remaining, Reply, Request, RuleConflictNotice, SeenTarget, ServerMessage, ServiceStateView, StoppedEntry, StoppedView, UndecidedEvent } from './types.ts';
 /// ```
 pub use types::{
     AnswerView,
@@ -146,6 +146,7 @@ pub use types::{
     Remaining,
     Reply,
     Request,
+    RuleConflictNotice,
     SeenTarget,
     ServerMessage,
     ServiceStateView,

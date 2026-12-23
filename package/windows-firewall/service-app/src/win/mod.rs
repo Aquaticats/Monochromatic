@@ -87,6 +87,25 @@ mod acl_inspect;
 /// ```
 pub mod eventlog;
 /// What:
+///     `mod pipe_connection` declares the timed pipe stream and per-connection helpers.
+/// Why:
+///     The connection code lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_connection from './pipe_connection';
+/// ```
+/// What:
+///     `mod older_service_check` declares the installed service program check.
+/// Why:
+///     Install refuses an older service before changing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as older_service_check from './older_service_check';
+/// ```
+mod older_service_check;
+/// What:
 ///     `pub mod pipe` declares the two named-pipe servers.
 /// Why:
 ///     The runtime starts both channels and handles their jobs.

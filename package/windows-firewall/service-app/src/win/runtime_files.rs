@@ -339,10 +339,47 @@ pub fn observe_target_with_progress(
             ));
         }
         SeenTarget::Port {
-            ..
+            port,
+            protocol,
         } => {
             on_progress(0);
-            return Ok((ObservedTarget::Port, None));
+            let listeners: Vec<wfwc_rule_core::WindowsPath> =
+                match wfwc_windows_access::listening_ports() {
+                    Ok(ports) => {
+                        let mut found: Vec<wfwc_rule_core::WindowsPath> = Vec::new();
+                        for item in ports {
+                            let protocol_matches: bool = matches!(
+                                (item.protocol, protocol),
+                                (
+                                    wfwc_windows_access::ListeningProtocol::Tcp,
+                                    wfwc_rule_core::PortProtocol::Tcp
+                                ) | (
+                                    wfwc_windows_access::ListeningProtocol::Udp,
+                                    wfwc_rule_core::PortProtocol::Udp
+                                )
+                            );
+                            if item.port == *port
+                                && protocol_matches
+                                && item.program != "System"
+                                && !found.iter().any(|known| {
+                                    return known
+                                        .as_str()
+                                        .eq_ignore_ascii_case(item.program.as_str());
+                                })
+                            {
+                                found.push(wfwc_rule_core::WindowsPath::new(item.program.as_str()));
+                            }
+                        }
+                        found
+                    }
+                    Err(_) => Vec::new(),
+                };
+            return Ok((
+                ObservedTarget::Port {
+                    listeners,
+                },
+                None,
+            ));
         }
     }
 }

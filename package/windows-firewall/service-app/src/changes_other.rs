@@ -162,6 +162,7 @@ impl ServiceCore {
         return ChangeOutcome {
             reply: Reply::Changed {
                 undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
+                conflicts: Vec::new(),
             },
             plan: Some(plan),
         };
@@ -206,6 +207,7 @@ impl ServiceCore {
         return ChangeOutcome {
             reply: Reply::Changed {
                 undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
+                conflicts: Vec::new(),
             },
             plan: Some(plan),
         };

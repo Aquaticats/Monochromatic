@@ -120,6 +120,27 @@ fn exact_program_for(
     return exact_program_named(windows_rule_name(rule).as_str(), path, rule.action);
 }
 
+/// Builds one exact incoming Windows rule for a program file with the name of the stored answer.
+fn exact_incoming_for(
+    rule: &Rule,
+    path: &str,
+) -> WindowsRule {
+    let mut incoming = exact_program_for(rule, path);
+    incoming.direction = Direction::Incoming;
+    return incoming;
+}
+
+/// Builds the outgoing and incoming rules of one unlimited block answer for a program file.
+fn exact_block_pair(
+    rule: &Rule,
+    path: &str,
+) -> Vec<WindowsRule> {
+    return vec![
+        exact_program_for(rule, path),
+        exact_incoming_for(rule, path),
+    ];
+}
+
 /// Builds one exact outgoing Windows rule for a program file with the test id name.
 fn exact_program(
     path: &str,
@@ -159,11 +180,13 @@ fn folder_block_expands_to_present_files_only() {
     let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
     assert!(desired.conflicts.is_empty());
     assert_eq!(
-        desired.rules,
-        vec![
+        sorted(desired.rules),
+        sorted(vec![
             exact_program_for(&folder, r"C:\Games\a.exe"),
+            exact_incoming_for(&folder, r"C:\Games\a.exe"),
             exact_program_for(&folder, r"C:\Games\Sub\c.exe"),
-        ]
+            exact_incoming_for(&folder, r"C:\Games\Sub\c.exe"),
+        ])
     );
 }
 
@@ -182,10 +205,12 @@ fn allow_inside_blocked_folder_removes_that_files_block() {
         present(r"C:\Program Files\Adobe\Acrobat.exe", None),
         present(r"C:\Program Files\Adobe\Other.exe", None),
     ];
-    let existing: Vec<WindowsRule> = vec![
-        exact_program_for(&folder, r"C:\Program Files\Adobe\Acrobat.exe"),
-        exact_program_for(&folder, r"C:\Program Files\Adobe\Other.exe"),
-    ];
+    let mut existing: Vec<WindowsRule> =
+        exact_block_pair(&folder, r"C:\Program Files\Adobe\Acrobat.exe");
+    existing.extend(exact_block_pair(
+        &folder,
+        r"C:\Program Files\Adobe\Other.exe",
+    ));
     let changes: RuleChanges = reconcile(&rules, &files, &existing, 0, 50);
     assert!(changes.conflicts.is_empty());
     assert_eq!(
@@ -197,10 +222,7 @@ fn allow_inside_blocked_folder_removes_that_files_block() {
     );
     assert_eq!(
         changes.removals,
-        vec![exact_program_for(
-            &folder,
-            r"C:\Program Files\Adobe\Acrobat.exe",
-        )]
+        exact_block_pair(&folder, r"C:\Program Files\Adobe\Acrobat.exe")
     );
 }
 
@@ -226,13 +248,15 @@ fn program_allow_inside_blocked_folder_survives_repeated_checks() {
     assert!(first.conflicts.is_empty());
     assert_eq!(first, second);
     assert_eq!(second, third);
-    assert_eq!(
-        first.rules,
-        vec![
-            exact_program_for(&program, r"C:\Program Files\Adobe\Acrobat.exe"),
-            exact_program_for(&folder, r"C:\Program Files\Adobe\Other.exe"),
-        ]
-    );
+    let mut expected: Vec<WindowsRule> = vec![exact_program_for(
+        &program,
+        r"C:\Program Files\Adobe\Acrobat.exe",
+    )];
+    expected.extend(exact_block_pair(
+        &folder,
+        r"C:\Program Files\Adobe\Other.exe",
+    ));
+    assert_eq!(first.rules, expected);
     assert!(!first.rules.contains(&exact_program_for(
         &folder,
         r"C:\Program Files\Adobe\Acrobat.exe",
@@ -326,10 +350,7 @@ fn limited_allow_under_program_block_reports_conflict_and_keeps_block() {
     let rules: Vec<Rule> = vec![block.clone(), allow.clone()];
     let files: Vec<PresentFile> = vec![present(r"C:\Apps\app.exe", None)];
     let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
-    assert_eq!(
-        desired.rules,
-        vec![exact_program_for(&block, r"C:\Apps\app.exe")]
-    );
+    assert_eq!(desired.rules, exact_block_pair(&block, r"C:\Apps\app.exe"));
     assert_eq!(
         desired.conflicts,
         vec![RuleConflict {
@@ -341,11 +362,11 @@ fn limited_allow_under_program_block_reports_conflict_and_keeps_block() {
     let changes: RuleChanges = reconcile(&rules, &files, &[], 0, 50);
     assert_eq!(
         changes.additions,
-        vec![exact_program_for(&block, r"C:\Apps\app.exe")]
+        exact_block_pair(&block, r"C:\Apps\app.exe")
     );
     assert!(changes.removals.is_empty());
     assert_eq!(changes.conflicts, desired.conflicts);
-    let existing: Vec<WindowsRule> = vec![exact_program_for(&block, r"C:\Apps\app.exe")];
+    let existing: Vec<WindowsRule> = exact_block_pair(&block, r"C:\Apps\app.exe");
     let steady: RuleChanges = reconcile(&rules, &files, &existing, 0, 50);
     assert!(steady.additions.is_empty());
     assert!(steady.removals.is_empty());
@@ -368,10 +389,7 @@ fn limited_allow_under_folder_block_reports_conflict_and_keeps_block() {
     let rules: Vec<Rule> = vec![folder.clone(), allow.clone()];
     let files: Vec<PresentFile> = vec![present(r"C:\Games\a.exe", None)];
     let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
-    assert_eq!(
-        desired.rules,
-        vec![exact_program_for(&folder, r"C:\Games\a.exe")]
-    );
+    assert_eq!(desired.rules, exact_block_pair(&folder, r"C:\Games\a.exe"));
     assert_eq!(
         desired.conflicts,
         vec![RuleConflict {
@@ -383,7 +401,7 @@ fn limited_allow_under_folder_block_reports_conflict_and_keeps_block() {
     let changes: RuleChanges = reconcile(&rules, &files, &[], 0, 50);
     assert_eq!(
         changes.additions,
-        vec![exact_program_for(&folder, r"C:\Games\a.exe")]
+        exact_block_pair(&folder, r"C:\Games\a.exe")
     );
     assert!(changes.removals.is_empty());
     assert_eq!(changes.conflicts.len(), 1);
@@ -401,13 +419,9 @@ fn program_block_inside_allowed_folder_gives_both_rules() {
     let desired: DesiredRules =
         compute_windows_rules(&[folder.clone(), program.clone()], &files, 0, 50);
     assert!(desired.conflicts.is_empty());
-    assert_eq!(
-        sorted(desired.rules),
-        sorted(vec![
-            exact_program_for(&program, r"C:\Games\cheat.exe"),
-            exact_program_for(&folder, r"C:\Games\play.exe"),
-        ])
-    );
+    let mut expected: Vec<WindowsRule> = exact_block_pair(&program, r"C:\Games\cheat.exe");
+    expected.push(exact_program_for(&folder, r"C:\Games\play.exe"));
+    assert_eq!(sorted(desired.rules), sorted(expected));
 }
 
 /// An inner folder's rule takes over the files under it,
@@ -423,13 +437,9 @@ fn inner_folder_overrides_outer_folder() {
     let desired: DesiredRules =
         compute_windows_rules(&[outer.clone(), inner.clone()], &files, 0, 50);
     assert!(desired.conflicts.is_empty());
-    assert_eq!(
-        desired.rules,
-        vec![
-            exact_program_for(&outer, r"C:\Games\good.exe"),
-            exact_program_for(&inner, r"C:\Games\Untrusted\bad.exe"),
-        ]
-    );
+    let mut expected: Vec<WindowsRule> = vec![exact_program_for(&outer, r"C:\Games\good.exe")];
+    expected.extend(exact_block_pair(&inner, r"C:\Games\Untrusted\bad.exe"));
+    assert_eq!(desired.rules, expected);
 }
 
 /// A signed program rule follows Junie to its new version folder and reconciles as one addition and one removal.
@@ -630,11 +640,11 @@ fn ended_rules_do_not_contribute() {
             .is_empty()
     );
     let same_boot: DesiredRules = compute_windows_rules(&restart_rules, &files, 0, 4);
-    assert_eq!(same_boot.rules.len(), 1);
+    assert_eq!(same_boot.rules.len(), 2);
     let forever: Rule = folder_rule(r"C:\Games", Action::Block);
     assert_eq!(
         compute_windows_rules(std::slice::from_ref(&forever), &files, 0, 9_000).rules,
-        vec![exact_program_for(&forever, r"C:\Games\a.exe")]
+        exact_block_pair(&forever, r"C:\Games\a.exe")
     );
 }
 
@@ -648,12 +658,13 @@ fn duplicates_collapse_and_extra_existing_copies_are_removed() {
         present(r"c:\games\A.EXE", None),
     ];
     let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
-    let expected: WindowsRule = exact_program_for(&folder, r"C:\Games\a.exe");
-    assert_eq!(desired.rules, vec![expected.clone()]);
-    let existing: Vec<WindowsRule> = vec![expected.clone(), expected.clone()];
+    let expected: Vec<WindowsRule> = exact_block_pair(&folder, r"C:\Games\a.exe");
+    assert_eq!(desired.rules, expected);
+    let mut existing: Vec<WindowsRule> = expected.clone();
+    existing.extend(expected.clone());
     let changes: RuleChanges = plan_changes(&desired.rules, &existing);
     assert!(changes.additions.is_empty());
-    assert_eq!(changes.removals, vec![expected]);
+    assert_eq!(changes.removals, expected);
     assert!(changes.conflicts.is_empty());
 }
 
@@ -706,6 +717,35 @@ fn weighted_target_scenarios() -> Vec<(Target, Vec<PresentFile>)> {
     ];
 }
 
+/// Counts desired rules for one active answer on the weighted test targets with one present file.
+fn expected_weighted_count(
+    action: Action,
+    target: &Target,
+    files: &[PresentFile],
+) -> usize {
+    match target {
+        Target::Port {
+            ..
+        } => return 1,
+        Target::Program {
+            limit,
+            ..
+        } => {
+            if action == Action::Block && limit.is_none() {
+                return 2 * files.len();
+            }
+            return files.len();
+        }
+        Target::Folder {
+            ..
+        } => {
+            if action == Action::Block {
+                return 2 * files.len();
+            }
+            return files.len();
+        }
+    }
+}
 /// An active answer with an end hides the lasting answer for every target kind and both directions,
 /// giving one Windows rule and no conflict before,
 /// during and after the end.
@@ -721,8 +761,16 @@ fn ending_answer_hides_lasting_one_for_every_kind_and_direction() {
             let mut rules: Vec<Rule> = vec![lasting];
             let before: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
             assert!(before.conflicts.is_empty());
-            assert_eq!(before.rules.len(), 1);
-            assert_eq!(before.rules[0].action, lasting_action);
+            assert_eq!(
+                before.rules.len(),
+                expected_weighted_count(lasting_action, &target, &files)
+            );
+            assert!(
+                before
+                    .rules
+                    .iter()
+                    .all(|rule| rule.action == lasting_action)
+            );
             let ending: Rule = Rule::new(
                 "T1",
                 ending_action,
@@ -734,12 +782,18 @@ fn ending_answer_hides_lasting_one_for_every_kind_and_direction() {
             crate::answer_replacement::put_answer(&mut rules, ending);
             let during: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
             assert!(during.conflicts.is_empty());
-            assert_eq!(during.rules.len(), 1);
-            assert_eq!(during.rules[0].action, ending_action);
+            assert_eq!(
+                during.rules.len(),
+                expected_weighted_count(ending_action, &target, &files)
+            );
+            assert!(during.rules.iter().all(|rule| rule.action == ending_action));
             let after: DesiredRules = compute_windows_rules(&rules, &files, 100, 4);
             assert!(after.conflicts.is_empty());
-            assert_eq!(after.rules.len(), 1);
-            assert_eq!(after.rules[0].action, lasting_action);
+            assert_eq!(
+                after.rules.len(),
+                expected_weighted_count(lasting_action, &target, &files)
+            );
+            assert!(after.rules.iter().all(|rule| rule.action == lasting_action));
         }
     }
 }
@@ -758,8 +812,16 @@ fn until_restart_answer_hides_lasting_one_until_boot_changes() {
             let mut rules: Vec<Rule> = vec![lasting];
             let before: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
             assert!(before.conflicts.is_empty());
-            assert_eq!(before.rules.len(), 1);
-            assert_eq!(before.rules[0].action, lasting_action);
+            assert_eq!(
+                before.rules.len(),
+                expected_weighted_count(lasting_action, &target, &files)
+            );
+            assert!(
+                before
+                    .rules
+                    .iter()
+                    .all(|rule| rule.action == lasting_action)
+            );
             let ending: Rule = Rule::new(
                 "T1",
                 ending_action,
@@ -771,12 +833,18 @@ fn until_restart_answer_hides_lasting_one_until_boot_changes() {
             crate::answer_replacement::put_answer(&mut rules, ending);
             let during: DesiredRules = compute_windows_rules(&rules, &files, 50, 4);
             assert!(during.conflicts.is_empty());
-            assert_eq!(during.rules.len(), 1);
-            assert_eq!(during.rules[0].action, ending_action);
+            assert_eq!(
+                during.rules.len(),
+                expected_weighted_count(ending_action, &target, &files)
+            );
+            assert!(during.rules.iter().all(|rule| rule.action == ending_action));
             let after: DesiredRules = compute_windows_rules(&rules, &files, 50, 5);
             assert!(after.conflicts.is_empty());
-            assert_eq!(after.rules.len(), 1);
-            assert_eq!(after.rules[0].action, lasting_action);
+            assert_eq!(
+                after.rules.len(),
+                expected_weighted_count(lasting_action, &target, &files)
+            );
+            assert!(after.rules.iter().all(|rule| rule.action == lasting_action));
         }
     }
 }
@@ -808,10 +876,7 @@ fn windows_rule_for_file_uses_real_path_under_found_folder() {
     )];
     let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
     assert!(desired.conflicts.is_empty());
-    assert_eq!(
-        desired.rules,
-        vec![exact_program_for(&folder, r"C:\Shared\a.exe")]
-    );
+    assert_eq!(desired.rules, exact_block_pair(&folder, r"C:\Shared\a.exe"));
 }
 
 /// The same real file found twice gives one Windows rule.
@@ -824,10 +889,7 @@ fn same_real_file_found_twice_gives_one_rule() {
     ];
     let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&folder), &files, 0, 50);
     assert!(desired.conflicts.is_empty());
-    assert_eq!(
-        desired.rules,
-        vec![exact_program_for(&folder, r"C:\Games\a.exe")]
-    );
+    assert_eq!(desired.rules, exact_block_pair(&folder, r"C:\Games\a.exe"));
 }
 
 /// Two folders reaching one real file through different links make a block win and report a conflict.
@@ -843,7 +905,7 @@ fn two_folders_reaching_one_real_file_report_block_conflict() {
     let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
     assert_eq!(
         desired.rules,
-        vec![exact_program_for(&block_folder, r"C:\Shared\a.exe")]
+        exact_block_pair(&block_folder, r"C:\Shared\a.exe")
     );
     assert_eq!(
         desired.conflicts,
@@ -865,9 +927,14 @@ fn folder_answer_rules_share_one_name_and_changed_action_changes_it() {
         present(r"C:\Games\b.exe", None),
     ];
     let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&block), &files, 0, 50);
-    assert_eq!(desired.rules.len(), 2);
+    assert_eq!(desired.rules.len(), 4);
     assert_eq!(desired.rules[0].name, windows_rule_name(&block));
-    assert_eq!(desired.rules[0].name, desired.rules[1].name);
+    assert!(
+        desired
+            .rules
+            .iter()
+            .all(|rule| rule.name == desired.rules[0].name)
+    );
     let allow: Rule = folder_rule(r"C:\Games", Action::Allow);
     let changed: DesiredRules = compute_windows_rules(std::slice::from_ref(&allow), &files, 0, 50);
     assert_ne!(desired.rules[0].name, changed.rules[0].name);

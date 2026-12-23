@@ -37,6 +37,16 @@
 //! ```
 
 /// What:
+///     `mod change_reply` declares the changed reply builder.
+/// Why:
+///     The reply carries plan conflicts so a command can report them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as change_reply from './change_reply.ts';
+/// ```
+pub mod change_reply;
+/// What:
 ///     `mod changes` declares the file `src/changes.rs` with every changing request.
 /// Why:
 ///     The pipe server sends every change through this one decision path.
@@ -138,6 +148,16 @@ pub mod folders;
 /// ```
 mod folders_schedule;
 /// What:
+///     `pub mod older_installation` declares the older installation detector.
+/// Why:
+///     Install refuses an older wfwc version before changing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as older_installation from './older_installation.ts';
+/// ```
+pub mod older_installation;
+/// What:
 ///     `mod other_rule` declares the file `src/other_rule.rs` with rule translations.
 /// Why:
 ///     Changing another program's rule exchanges message and plain firewall rule values.
@@ -168,6 +188,16 @@ pub mod paths;
 /// export * as pipe_instance_order from './pipe_instance_order.ts';
 /// ```
 pub mod pipe_instance_order;
+/// What:
+///     `pub mod port_conflicts` declares the port-allow listener conflict check.
+/// Why:
+///     A blocked program listening on an opened port must be reported as a conflict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as port_conflicts from './port_conflicts.ts';
+/// ```
+pub mod port_conflicts;
 /// What:
 ///     `mod reconcile` declares the file `src/reconcile.rs` with the Windows rule plan.
 /// Why:

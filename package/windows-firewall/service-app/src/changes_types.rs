@@ -87,8 +87,11 @@ pub enum ObservedTarget {
         unreadable: Vec<WindowsPath>,
     },
     /// A port was named,
-    /// which needs no filesystem observation.
-    Port,
+    /// with the programs listening on it as observed.
+    Port {
+        /// Programs listening on the named port and protocol.
+        listeners: Vec<WindowsPath>,
+    },
 }
 /// What:
 ///     `ChangeOutcome` is the reply to one change and the Windows plan it needs.
@@ -189,7 +192,9 @@ pub(crate) fn seen_matches(
             SeenTarget::Port {
                 ..
             },
-            ObservedTarget::Port,
+            ObservedTarget::Port {
+                ..
+            },
         ) => return Ok(()),
         _ => return Err("the file, folder or port is no longer what the person saw".to_string()),
     }

@@ -158,6 +158,12 @@ pub(crate) fn install_service() -> Result<(), String> {
     let exe: std::path::PathBuf = std::env::current_exe()
         .map_err(|error| return format!("cannot find the program path: {error}"))?;
     check_program_folder_safe(exe.as_path())?;
+    if let Some(found) = crate::win::older_service_check::detect_older_installation(exe.as_path())?
+    {
+        return Err(crate::older_installation::describe_older_installation(
+            &found,
+        ));
+    }
     let report = repair_data_folder()?;
     if report.repaired {
         if report.renamed.is_empty() {
