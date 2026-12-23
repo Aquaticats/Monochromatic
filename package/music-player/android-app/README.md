@@ -203,6 +203,49 @@ The app's own folder `music-folder-library` holds the notes and installation wri
 and is excluded from backup and device transfer
 in both `backup_rules.xml` and `data_extraction_rules.xml`.
 
+## The chosen folder's library in the running app
+
+One [`MusicFolderOwner`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderOwner.kt) serves the process
+(`MusicFolderProcessOwner.kt`),
+because two owners would mix their records in one file.
+It opens the remembered folder when the playback service is created,
+when a folder is picked and when a rescan runs,
+and it closes that folder when another is chosen or the grant is gone.
+It asks [`MusicFolderFacade`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderFacade.kt),
+which `PresentMusicFolderFacade.kt` provides over `MusicFolderCache`.
+That file polls for answers and remembers whether a write worked,
+and it carries neither the exception nor the bytes a failed write needed,
+so it goes once `MusicFolderCache` takes the interface on.
+
+The path from a launch to the first level:
+
+1. `PlaybackService.onCreate` asks the owner to follow the remembered folder,
+   and returns at once.
+2. The owner's thread reads the remembered folder and its grant.
+3. A thread for this folder makes the facade,
+   which asks the provider which granted folder holds the cache.
+4. The library worker reads this device's files and answers "opened".
+5. The levels go into the native gain table,
+   which needs no key store.
+
+A track that starts before step five starts as it does without a level.
+For a provider whose document ids say nothing about paths,
+the levels reach the table with the answer to the first walk,
+because only a walk pairs paths with track addresses.
+
+Every finished walk of the chosen folder is handed over,
+a walk that was not whole too
+(`ChosenFolderWalks.kt`);
+the media index is no walk.
+Where the index has nothing for the folder,
+the launch lists the file's list when it arrives before the walk has shown a track,
+and the walk follows (`FirstListOfFolder.kt`).
+
+`MusicFolderOwnerTest`,
+`FirstListOfFolderTest`,
+`MusicFolderNoticesTest` and `SafTreeSourceWalkTest` pin these rules with stand-ins.
+Nothing here has run on a device or an emulator.
+
 ## Prepare the Android toolchain
 
 Run commands from the repository root.
@@ -1136,9 +1179,16 @@ and shows nothing in the app.
 A successful post adds one debug-style info line naming only the situation.
 The notification permission is still asked for only by the first analysis (D107);
 this message asks no second time.
-The in-window notice placements and their `roomAtEnd` list padding were taken out,
-and nothing calls `postReadOnlyFolderNotification` for real folders yet:
-that call belongs to the task that sees the first failed write.
+The in-window notice placements and their `roomAtEnd` list padding were taken out.
+[`MusicFolderNotices.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderNotices.kt) posts it
+and sets the Settings line when the open folder's library answers that a write failed.
+Deciding what the failure means happens on a thread of its own,
+because it asks the provider.
+A write that works again clears the line and the remembered situation,
+and a chosen folder that has gone posts nothing.
+Android's media library is told about when a launch finds no chosen folder and may read the media index;
+`LibraryRoot` marks a folder forgotten for a lost grant,
+so that one is never called the media library.
 
 [`core/ReadOnlyFolderWriteFailure.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderWriteFailure.kt)
 holds the pure decision that tells the situations apart,

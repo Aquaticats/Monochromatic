@@ -141,6 +141,10 @@ private const val MEDIA_LIBRARY_IDENTITY: String = "android-media-library"
 /** Log source of these notices. */
 private const val NOTICES_LOG_TAG: String = "MusicFolderNotices"
 
+/** Whether Android's media library is what was chosen: no folder is remembered, and none has gone. */
+internal fun mediaLibraryIsToBeTold(context: Context): Boolean =
+    LibraryRoot.rememberedRoot(context) == null && !LibraryRoot.chosenFolderWasLost(context)
+
 /** Opens the help page of the Settings line in the phone's browser. */
 internal fun openReadOnlyFolderHelp(context: Context, url: String) {
     /** Request to show the page. */
@@ -190,12 +194,14 @@ internal class MusicFolderNotices(
     /** Counts folder switches, so a late decision about an earlier folder shows nothing. */
     private var switches: Long = 0L
 
+    /** Hides the line of the folder that was open. */
     @Synchronized
     override fun switched() {
         switches += 1
         MusicFolderSettingsLine.notice.value = null
     }
 
+    /** Decides what the failure means and tells it. */
     override fun failed(folder: String, report: MusicFolderWriteFailureReport) {
         /** Switch count the failure belongs to. */
         val at: Long = synchronized(this) { switches }
@@ -220,6 +226,7 @@ internal class MusicFolderNotices(
         }
     }
 
+    /** Clears the line and the remembered situation. */
     override fun worked(folder: String) {
         /** Switch count the success belongs to. */
         val at: Long = synchronized(this) { switches }

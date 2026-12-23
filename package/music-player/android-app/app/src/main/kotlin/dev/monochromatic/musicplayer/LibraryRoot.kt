@@ -488,6 +488,7 @@ object LibraryRoot {
     /** Whether a chosen folder was forgotten because its grant went, and none was chosen since. */
     fun chosenFolderWasLost(context: Context): Boolean = prefs(context).getBoolean(KEY_CHOSEN_FOLDER_LOST, false)
 
+    /** The settings file holding the remembered folder. */
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

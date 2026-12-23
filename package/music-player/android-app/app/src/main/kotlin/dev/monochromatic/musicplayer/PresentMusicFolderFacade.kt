@@ -84,6 +84,7 @@ internal class PresentMusicFolderFacade(
     /** Whether any write of this folder worked in this process. */
     private var wrote: Boolean = false
 
+    /** Makes the present facade and opens it, on the answer thread. */
     override fun start() {
         /** The made facade; making it asks the provider, so it is outside the lock. */
         val made = MusicFolderCache(context = context, openedTreeUri = folder)
@@ -99,6 +100,7 @@ internal class PresentMusicFolderFacade(
         }
     }
 
+    /** Polls until an answer is ready or [close] was called. */
     override fun nextEvent(): MusicFolderAnswer? {
         /** Sleep before the next look for an expected answer. */
         var pause: Long = ANSWER_POLL_FIRST_MS
@@ -125,6 +127,7 @@ internal class PresentMusicFolderFacade(
         }
     }
 
+    /** Hands the walk on, or keeps it until the facade is made. */
     override fun look(walk: FolderWalkResult) {
         synchronized(lock) {
             if (closed) {
@@ -140,8 +143,10 @@ internal class PresentMusicFolderFacade(
         }
     }
 
+    /** Asks the present facade, which answers null before it is made. */
     override fun trackUriOf(path: String): String? = synchronized(lock) { cache?.trackUriOf(path) }
 
+    /** Wakes the answer thread, which then releases the facade. */
     override fun close() {
         synchronized(lock) {
             closed = true

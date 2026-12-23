@@ -1453,13 +1453,15 @@ class PlaybackService : MediaSessionService() {
              */
             // The list in the folder's file, when it stood in for an index that had nothing.
             var fromFile: List<Track>? = null
+            /** What the scan of the first list found. */
             val outcome: ScanOutcome = scanner.scan(
                 source = { onBatch ->
                     if (indexed != null) {
                         onBatch(indexed)
                         FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
                     } else if (heldTree != null) {
-                        val first: FirstList = firstListOfFolder(
+                        /** First list of a folder the media index has nothing for. */
+                        val first: FirstListOfFolder = firstListOfFolder(
                             walkScope = scope,
                             fileList = MusicFolderProcessOwner.fileListOf(this@PlaybackService, heldTree),
                             walk = { shown -> LibrarySource.load(this@PlaybackService, shown) },

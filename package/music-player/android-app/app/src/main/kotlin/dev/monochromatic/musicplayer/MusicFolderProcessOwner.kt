@@ -92,6 +92,7 @@ import java.util.concurrent.Executors
  * ```
  */
 private class NativeMusicFolderGains(private val context: Context) : MusicFolderGains {
+    /** Queues the levels into the native table. */
     override fun set(levels: List<Pair<String, MusicFolderLevel>>) {
         /** Native cache service; making it asks neither the folder nor the key store. */
         val handle: Long = TruePeakGain.handle(context)
@@ -106,6 +107,7 @@ private class NativeMusicFolderGains(private val context: Context) : MusicFolder
         )
     }
 
+    /** Queues the removal of levels that no longer count. */
     override fun forget(uris: List<String>) {
         /** Native cache service. */
         val handle: Long = TruePeakGain.handle(context)
@@ -140,8 +142,10 @@ object MusicFolderProcessOwner {
         owner?.let { made -> return made }
         /** Context that lives as long as the process. */
         val app: Context = context.applicationContext
+        /** Teller of writes for this owner. */
         val teller = MusicFolderNotices(app)
         notices = teller
+        /** The owner being made. */
         val made = MusicFolderOwner(
             facadeFor = { folder -> PresentMusicFolderFacade(app, folder.toUri()) },
             gains = NativeMusicFolderGains(app),
@@ -175,7 +179,7 @@ object MusicFolderProcessOwner {
         /** Context that lives as long as the process. */
         val app: Context = context.applicationContext
         of(app).afterFollowing {
-            if (LibraryRoot.rememberedRoot(app) == null && !LibraryRoot.chosenFolderWasLost(app)) {
+            if (mediaLibraryIsToBeTold(app)) {
                 notices?.mediaLibraryOpened()
             }
         }

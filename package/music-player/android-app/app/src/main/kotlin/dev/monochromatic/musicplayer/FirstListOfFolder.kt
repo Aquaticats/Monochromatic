@@ -86,9 +86,10 @@ import kotlinx.coroutines.sync.withLock
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FirstList = { listing: FolderWalkResult; fromFile: boolean };
+// type FirstListOfFolder = { listing: FolderWalkResult; fromFile: boolean };
 // ```
-internal class FirstList(
+/** The first list of a folder and where it came from. */
+internal class FirstListOfFolder(
     /** The tracks listed first. */
     val listing: FolderWalkResult,
     /** Whether they came from the folder's file, so that the walk still has to follow. */
@@ -104,7 +105,7 @@ internal class FirstList(
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * async function firstListOfFolder(scope, fileList, walk, onBatch): Promise<FirstList>;
+ * async function firstListOfFolder(scope, fileList, walk, onBatch): Promise<FirstListOfFolder>;
  * ```
  */
 internal suspend fun firstListOfFolder(
@@ -112,7 +113,7 @@ internal suspend fun firstListOfFolder(
     fileList: Deferred<List<Pair<String, String>>>,
     walk: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
     onBatch: suspend (List<Track>) -> Unit,
-): FirstList {
+): FirstListOfFolder {
     /** Guards the two flags below. */
     val gate = Mutex()
     /** Whether the walk has shown tracks. */
@@ -149,10 +150,10 @@ internal suspend fun firstListOfFolder(
                 fileShown
             }
             if (stands) {
-                return FirstList(FolderWalkResult(tracks = listed, files = emptyList(), complete = true), true)
+                return FirstListOfFolder(FolderWalkResult(tracks = listed, files = emptyList(), complete = true), true)
             }
         }
-        return FirstList(walking.await(), false)
+        return FirstListOfFolder(walking.await(), false)
     } finally {
         // Ends the walk that is no longer wanted; without effect on a finished one.
         walking.cancel()

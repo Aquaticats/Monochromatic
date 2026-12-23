@@ -83,7 +83,7 @@ class FirstListOfFolderTest {
     private fun first(
         fileList: CompletableDeferred<List<Pair<String, String>>>,
         walking: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
-    ): FirstList = runBlocking {
+    ): FirstListOfFolder = runBlocking {
         firstListOfFolder(this, fileList, walking) { batch -> shown.addAll(batch.map { track -> track.uri }) }
     }
 

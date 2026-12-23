@@ -52,6 +52,7 @@ import kotlinx.coroutines.Deferred
 // ```ts
 // interface MusicFolderGains { set(levels: Map): void; forget(uris: string[]): void; }
 // ```
+/** The table of gains, as the owner sees it. */
 internal interface MusicFolderGains {
     /** Puts levels into the table of gains and returns at once. */
     fun set(levels: List<Pair<String, MusicFolderLevel>>)
