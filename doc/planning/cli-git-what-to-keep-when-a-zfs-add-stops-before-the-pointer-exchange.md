@@ -677,3 +677,11 @@ but only after an interruption.
 - An unexplained difference keeps the tree.
   A record that is missing or cannot be read explains nothing,
   so it keeps the tree too.
+
+A temporary host test at 2026-12-22T23:03:08-05:00 confirmed the first two points for the present code.
+With a draft written before the first record,
+and with one written during the fill,
+`keep_only_the_fills_tree` allowed the rollback.
+With one written after the last record it kept the tree.
+No pool took part,
+so no deletion was run.
