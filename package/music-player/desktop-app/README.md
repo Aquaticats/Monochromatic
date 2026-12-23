@@ -1950,6 +1950,27 @@ without a new load);
 a replaced file leaves the list alone and is measured again when its size or modified time differs from the cache.
 Only "everything" walks and refreshes the whole library,
 and so does a set of more than 100,000 distinct paths.
+No rescan,
+refresh or plain open asks the drive on the controller's thread,
+which fills the audio ring:
+a network drive or a sleeping disk can take minutes to answer.
+One question at a time runs on a thread of its own (`folder_question.rs`),
+and its answer comes back as a message (`controller_folder_questions.rs`),
+applied to the queue as it stands then.
+Changes reported meanwhile merge into one waiting change,
+so a drive that hangs holds one thread however often the watcher reports.
+A list that another step replaced meanwhile has the same paths asked again.
+Opening another folder drops the question with its folder,
+and a thread still waiting then tells nothing more to the player or the cache.
+The queue keeps the old folder's list,
+which goes on playing,
+until a plain open answers;
+a row chosen among the new folder's scan batches is chosen once its list is installed.
+The listings a refresh sweep reads,
+the versions of files it could not decode
+and the check that a measured file did not change are read on the sweep's or the measurement's thread,
+and the music-folder worker compares the saved folder with the opened one.
+Opening the track that is to play still happens on the controller's thread.
 The rescan walk already reads each audio file's size and time for its folder listing,
 so it sends those listings to the cache actor as each folder completes;
 the actor compares them with its catalog,

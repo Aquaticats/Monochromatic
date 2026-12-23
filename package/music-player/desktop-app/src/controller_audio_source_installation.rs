@@ -2,11 +2,11 @@
 //!
 //! What:
 //! `rewatch_source_root` registers the watcher,
-//! `scan_root_into_queue` walks the folder and announces each batch,
+//! `begin_opening_without_the_cache` adopts a folder whose walk then runs on a thread of its own,
 //! `load_current` opens the selected track,
 //! and `install_source` and `install_source_silently` hand a decoder to the output.
 //! Why:
-//! those five are the path from a folder on disk to a decoder the audio thread reads,
+//! those are the path from a folder on disk to a decoder the audio thread reads,
 //! so they are read together,
 //! split from `src/controller_audio.rs` to stay within the line budget.
 
@@ -83,30 +83,6 @@ use crate::decode::AudioSpec;
 use crate::output::Output;
 
 /// What:
-///      `use crate::playback::expand_paths` brings the folder-to-files expansion.
-/// Why:
-///      A Source Root is a folder,
-///  and the queue is the audio files under it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { expand_paths } from "./playback";
-/// ```
-use crate::playback::expand_paths;
-
-/// What:
-///      `use super::ScanBatchAnnouncer` brings the listener that announces each batch of a running walk.
-/// Why:
-///      The walk reports what it found as it goes,
-///  so a person can search the library while it is still being scanned.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ScanBatchAnnouncer } from "./controller_audio";
-/// ```
-use super::ScanBatchAnnouncer;
-
-/// What:
 ///      `impl Controller` with the five methods that install a Source Root,
 ///  walk it into the queue and hand a decoder to the output.
 /// Why:
@@ -132,6 +108,8 @@ impl Controller {
     /// rewatchSourceRoot(): void { if (this.sourceRoot && this.watcher) this.watcher.watch(this.sourceRoot); }
     /// ```
     pub(crate) fn rewatch_source_root(&mut self) {
+        // A folder is being opened: whatever was asked about the one before is dropped.
+        self.forget_folder_questions();
         // What:     `if let Some(root) = self.source_root.clone() { ... }`. Clone the root so
         //           the immutable borrow ends before the mutable watcher borrow.
         // Why:      Nothing to watch without a root.
@@ -156,37 +134,28 @@ impl Controller {
     }
 
     /// What:
-    ///      `pub(crate) fn scan_root_into_queue(&mut self, root: PathBuf)`.
-    ///  Adopt `root`
-    ///           as the Source Root:
-    ///  remember it,
-    ///  re-point the file watcher at it,
-    ///  and rebuild the queue by scanning it from disk.
-    ///  Consumes the owned `root`.
-    ///  `pub(crate)`
-    ///           so the command-handling half can call it.
+    /// `fn begin_opening_without_the_cache(&mut self, root: &Path)` adopts `root` as the Source Root
+    /// before anything on the drive is asked:
+    /// the window is told that the folder is being read,
+    /// and the watcher is pointed at it.
+    /// The queue keeps the old list until the walk answers,
+    /// so what plays goes on playing.
     /// Why:
-    ///       "The Queue is the scan of the Source Root" (see CONTEXT.md).
-    ///  Opening a folder
-    ///           and restoring a session both start with this identical projection,
-    ///  so it lives in one place instead of being duplicated across the two command arms.
+    /// "The Queue is the scan of the Source Root" (see CONTEXT.md),
+    /// and the scan runs on a thread of its own.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// scanRootIntoQueue(root: string): void {
-    ///   this.sourceRoot = root;
-    ///   this.rewatchSourceRoot();
-    ///   this.queue.setTracks(expandPaths([root]));
-    /// }
+    /// beginOpeningWithoutTheCache(root: string): void
     /// ```
-    pub(crate) fn scan_root_into_queue(
+    pub(crate) fn begin_opening_without_the_cache(
         &mut self,
-        root: PathBuf,
+        root: &Path,
     ) {
         // A normal open replaces any restore still walking the old root.
         self.restore_run = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
-        // What:     `self.source_root = Some(root.clone());`. Remember the directory the queue
+        // What:     `self.source_root = Some(root.to_path_buf());`. Remember the directory the queue
         //           is scanned from. `.clone()` because `root` is moved into `expand_paths`.
         // Why:      The session, the watcher, and any rescan need the root.
         //
@@ -194,26 +163,20 @@ impl Controller {
         // ```ts
         // this.sourceRoot = root;
         // ```
-        // What:     `self.emit(Update::Reading { name });`. Tell the window the walk has started, before the walk blocks this
-        //           thread.
+        // What:     `self.emit(Update::Reading { name });`. Tell the window the walk has started.
         // Why:      Until the queue arrives the window used to say "No folder is open" (EM1); now it can say that the
         //           folder is being read.
         self.emit(Update::Reading {
-            name: crate::controller_measures::display_name_of(&root),
+            name: crate::controller_measures::display_name_of(root),
         });
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
-        self.source_root = Some(root.clone());
+        self.source_root = Some(root.to_path_buf());
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
             let mut reported =
                 crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
             reported.clear();
         }
-        // What:     `self.queue.set_display_root(Some(root.clone()));`. Tell the queue which folder its names and pages are
-        //           relative to, before the tracks arrive.
-        // Why:      A library with one top-level folder keeps that folder in its names, while loose files stay in the
-        //           virtual folders of their first letters, as in the picker and in Search (LS1).
-        self.queue.set_display_root(Some(root.clone()));
         // What:     `self.rewatch_source_root();`. Point the file watcher at the new root so
         //           its changes drive live `Rescan`s.
         // Why:      Live updating follows whatever is currently open.
@@ -223,45 +186,25 @@ impl Controller {
         // this.rewatchSourceRoot();
         // ```
         self.rewatch_source_root();
-        // What:     `self.queue.set_tracks(expand_paths(vec![root]));`. Scan the single root
-        //           directory into its files (folders -> their files, recursively) and replace
-        //           the queue with the result (consumes the owned `root`).
-        // Why:      The queue holds files, not directories; one root is scanned into the new
-        //           playlist.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.queue.setTracks(expandPaths([root]));
-        // ```
-        // What:     a directory root is walked with `scan_streaming`, which hands every run of found tracks to
-        //           `Update::ScanBatch` while it walks; the returned list is the whole walk, in queue order.
-        // Why:      D111: Search works while the library is still being scanned. The batch's first position is its
-        //           queue position, because the queue is exactly this list.
-        let tracks: Vec<PathBuf> = if root.is_dir() {
-            let pause: std::time::Duration = crate::scan_stream::pause_from_environment();
-            self.peaks.begin_listing();
-            let mut announcer = ScanBatchAnnouncer {
-                controller: &*self,
-                root: &root,
-                next_index: 0,
-                pause,
-                observed: Vec::new(),
-                ended_without_error: true,
-            };
-            let walked: Vec<PathBuf> = crate::scan_stream::scan_streaming(
-                &root,
-                crate::scan_stream::STREAM_BATCH,
-                &mut announcer,
-            );
-            let observed = std::mem::take(&mut announcer.observed);
-            let ended_without_error = announcer.ended_without_error;
-            self.peaks.finish_listing();
-            self.submit_plain_look(&root, observed, ended_without_error);
-            walked
-        } else {
-            expand_paths(vec![root])
-        };
-        self.queue.set_tracks(tracks);
+    }
+
+    /// Scan `root` into the queue and nothing more,
+    /// for tests of the walk itself:
+    /// the same asking thread a plain open uses,
+    /// waited for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async scanRootIntoQueue(root: string): Promise<void>
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn scan_root_into_queue(
+        &mut self,
+        root: PathBuf,
+    ) {
+        self.begin_opening_without_the_cache(&root);
+        self.ask_plain_open(root, None);
+        self.await_folder_answers_in_a_test();
     }
 
     /// What:

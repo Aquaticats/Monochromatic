@@ -1031,6 +1031,19 @@ pub(crate) mod refresh_coalescer;
 pub mod controller_refresh;
 
 /// What:
+/// `pub(crate) mod folder_question;` what is asked of the music folder's drive,
+/// and the thread that asks.
+/// Why:
+/// the drive can take minutes to answer.
+pub(crate) mod folder_question;
+
+/// What:
+/// `pub(crate) mod controller_folder_questions;` the controller's one question out at a time and its answers.
+/// Why:
+/// nothing that plays waits for the folder.
+pub(crate) mod controller_folder_questions;
+
+/// What:
 /// `refresh_test_support`,
 /// shared helpers of the refresh tests (test builds only).
 /// Why:

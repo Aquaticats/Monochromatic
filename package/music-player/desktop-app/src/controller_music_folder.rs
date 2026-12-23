@@ -134,25 +134,6 @@ impl SessionPlace {
         };
     }
 
-    /// Whether the saved library is this opened library.
-    fn same_library(
-        &self,
-        root: &Path,
-    ) -> bool {
-        let Some(saved) = self.source_root.as_ref() else {
-            return false;
-        };
-        let saved_real: PathBuf = match std::fs::canonicalize(saved) {
-            Ok(path) => path,
-            Err(_) => saved.clone(),
-        };
-        let root_real: PathBuf = match std::fs::canonicalize(root) {
-            Ok(path) => path,
-            Err(_) => root.to_path_buf(),
-        };
-        return saved_real == root_real;
-    }
-
     /// The saved track made absolute below `root`.
     fn saved_track(
         &self,

@@ -16,12 +16,13 @@ impl Controller {
         volume: f32,
         playback_mode: PlaybackMode,
     ) -> bool {
-        let Some(request) = self.open_request(&root) else {
+        let Some(mut request) = self.open_request(&root) else {
             return false;
         };
         self.flush_listening_state_now();
         self.reset_listening_for_library();
         let place: SessionPlace = SessionPlace::load();
+        request.saved_folder = place.source_root.clone();
         self.volume = volume;
         self.restore_run = None;
         self.restore_notice_wait = None;
@@ -63,12 +64,13 @@ impl Controller {
         select: Option<PathBuf>,
         play: bool,
     ) -> bool {
-        let Some(request) = self.open_request(root) else {
+        let Some(mut request) = self.open_request(root) else {
             return false;
         };
         self.flush_listening_state_now();
         self.reset_listening_for_library();
         let place: SessionPlace = SessionPlace::load();
+        request.saved_folder = place.source_root.clone();
         self.restore_run = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
@@ -108,7 +110,39 @@ impl Controller {
         if let Ok(mut facts) = self.music_folder_start.known_facts.lock() {
             facts.clear();
         }
-        self.scan_root_into_queue(root);
+        self.begin_opening_without_the_cache(&root);
+        // The walk runs on a thread of its own; `install_plain_open` takes its answer.
+        self.ask_plain_open(root, Some((select, play)));
+    }
+
+    /// Install the list a plain open's walk found.
+    /// `look` is what the walk saw of a folder,
+    /// for the library facts;
+    /// `then` is the track to select and whether to play,
+    /// or `None` when only the list is wanted.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// installPlainOpen(tracks: string[], look?: [ObservedFile[], boolean], then?: [string | undefined, boolean]): void
+    /// ```
+    pub(crate) fn install_plain_open(
+        &mut self,
+        tracks: Vec<PathBuf>,
+        look: Option<(Vec<ObservedFile>, bool)>,
+        then: Option<(Option<PathBuf>, bool)>,
+    ) {
+        let Some(root) = self.source_root.clone() else {
+            return;
+        };
+        if let Some((observed, ended_without_error)) = look {
+            self.submit_plain_look(&root, observed, ended_without_error);
+        }
+        // Names and pages are relative to the new folder from the moment its list is installed.
+        self.queue.set_display_root(Some(root));
+        self.queue.set_tracks(tracks);
+        let Some((select, play)) = then else {
+            return;
+        };
         self.emit(Update::Library(self.queue.tracks().to_vec()));
         self.emit(Update::Queue(self.queue.display_paths()));
         self.emit_source_root();
@@ -164,7 +198,8 @@ impl Controller {
             self.handle_look_event(event);
         }
         self.poll_music_folder_work();
-        return handled_events || handled_look || listening_due;
+        let handled_answers: bool = self.poll_folder_answers();
+        return handled_events || handled_look || listening_due || handled_answers;
     }
 
     /// Route one worker message.

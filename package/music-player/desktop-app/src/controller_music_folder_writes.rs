@@ -86,6 +86,7 @@ impl Controller {
             app_folder,
             home_folder,
             identity: crate::peakcache::cache_identity(),
+            saved_folder: None,
         });
     }
 

@@ -195,8 +195,8 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` asks the actor to restat watched paths and
-    ///     replace their catalog listings when changed.
+    ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` restats watched paths on the calling thread and
+    ///     hands the actor what to replace.
     /// Why:
     ///     A refresh sweep must not treat a replaced file as exact from the old scan listing or old dirty decision.
     ///
@@ -208,8 +208,18 @@ impl CacheHandle {
         &self,
         paths: &[PathBuf],
     ) {
+        // Read here, on the caller's thread, which may wait for the drive; the actor may not.
+        // A test's stand-in for a drive that does not answer.
+        #[cfg(test)]
+        if let Some(folder) = paths.first().and_then(|path| return path.parent()) {
+            crate::folder_question::hung_drive::wait_for_listing(folder);
+        }
+        let mut listed = Vec::with_capacity(paths.len());
+        for path in paths {
+            listed.push((path.clone(), crate::peakcache::listed_from_path(path)));
+        }
         let _ = self.read_tx.send(Read::RefreshListings {
-            paths: paths.to_vec(),
+            listed,
         });
     }
 

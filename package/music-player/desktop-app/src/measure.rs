@@ -738,8 +738,14 @@ fn report_unreadable(shared: &SweepShared) {
         generation = shared.generation,
         "the sweep could not decode some files"
     );
+    // Read here, on the sweep's thread: the controller's thread must not wait for the drive.
+    let mut versions: Vec<Option<u64>> = Vec::with_capacity(files.len());
+    for file in &files {
+        versions.push(peakcache::fingerprint(file));
+    }
     (shared.sink)(SweepReport::Unreadable {
         generation: shared.generation,
+        versions,
         files,
     });
 }

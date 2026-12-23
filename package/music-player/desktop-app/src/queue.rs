@@ -119,7 +119,7 @@ pub struct Queue {
     /// ```ts
     /// private tracks: string[];
     /// ```
-    tracks: Vec<PathBuf>,
+    tracks: std::sync::Arc<Vec<PathBuf>>,
     /// The opened folder that display names and pages are relative to,
     /// or `None` to strip the shared directory.
     display_root: Option<PathBuf>,
@@ -267,7 +267,7 @@ impl Queue {
         //          repeatTrack: false, rngState: seed === 0n ? 1n : seed };
         // ```
         return Queue {
-            tracks: Vec::new(),
+            tracks: std::sync::Arc::default(),
             display_root: None,
             order: Vec::new(),
             pos: None,
@@ -406,6 +406,21 @@ impl Queue {
         // return this.tracks;
         // ```
         return &self.tracks;
+    }
+
+    /// The list itself,
+    /// lent to another thread without a copy.
+    /// `Arc<T>` is a shared pointer with a thread-safe owner count;
+    /// cloning it copies the pointer only.
+    /// A list installed later is a different pointer,
+    /// which is how an answer made against an older list is told apart.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sharedTracks(): readonly string[] { return this.tracks; }
+    /// ```
+    pub(crate) fn shared_tracks(&self) -> std::sync::Arc<Vec<PathBuf>> {
+        return std::sync::Arc::clone(&self.tracks);
     }
 
     /// Whether the queue has no tracks.
@@ -619,7 +634,7 @@ impl Queue {
         // Why:      the carry-over below rebuilds the display names and the pages of the whole list, about a second at one
         //           million tracks, and its result is an empty scope when no page was selected.
         if self.page_scope.is_empty() {
-            self.tracks = tracks;
+            self.tracks = std::sync::Arc::new(tracks);
             self.page_scope = Vec::new();
             self.rebuild_scope_order(Some(0));
             return;
@@ -633,7 +648,7 @@ impl Queue {
             Some(page) => previous_pages.identity_at(page),
             None => None,
         };
-        self.tracks = tracks;
+        self.tracks = std::sync::Arc::new(tracks);
         let rebuilt_pages = crate::page_index::PageIndex::build(&self.display_paths());
         let found_by_identity: Option<usize> = match previous_page_identity {
             Some(identity) => rebuilt_pages.position_of_identity(&identity),
@@ -690,9 +705,9 @@ impl Queue {
     /// ```
     pub(crate) fn tracks_for_edit(&mut self) -> Vec<PathBuf> {
         if self.page_scope.is_empty() {
-            return std::mem::take(&mut self.tracks);
+            return std::sync::Arc::unwrap_or_clone(std::mem::take(&mut self.tracks));
         }
-        return self.tracks.clone();
+        return self.tracks.as_ref().clone();
     }
 
     /// What:
@@ -713,7 +728,7 @@ impl Queue {
         edited: Vec<PathBuf>,
     ) {
         if self.page_scope.is_empty() {
-            self.tracks = edited;
+            self.tracks = std::sync::Arc::new(edited);
             return;
         }
         self.set_tracks(edited);

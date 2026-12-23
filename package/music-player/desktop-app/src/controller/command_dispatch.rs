@@ -178,6 +178,10 @@ impl Controller {
                 // ```ts
                 // if (this.queue.playIndex(index) != null) { ... }
                 // ```
+                // A row among the batches of a folder still being opened is chosen once its list is installed.
+                if self.hold_selection_for_the_opening_folder(index) {
+                    return;
+                }
                 if self.queue.play_index(index).is_some() {
                     // What:     `self.load_selected();`. Load the chosen track, and only that track, so its
                     //           name/duration show and its row highlights. The bool result
@@ -310,5 +314,8 @@ impl Controller {
             Command::Quit => {}
             Command::WindowLostFront => self.flush_listening_state_now(),
         }
+        // A test build waits here for the drive's answer, so the next line of a test reads the result.
+        #[cfg(test)]
+        self.await_folder_answers_in_a_test();
     }
 }

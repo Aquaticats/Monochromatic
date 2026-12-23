@@ -92,6 +92,7 @@ fn seed_cache_with_duration(
     duration_secs: f64,
 ) {
     let request = OpenRequest {
+        saved_folder: None,
         opened_folder: root.to_path_buf(),
         app_folder: app.to_path_buf(),
         home_folder: home.to_path_buf(),
@@ -376,6 +377,7 @@ fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear
     let (reopened, updates_reopen) = test_controller(&app, &home);
     let _ = updates_reopen;
     let request = OpenRequest {
+        saved_folder: None,
         opened_folder: root.clone(),
         app_folder: app.clone(),
         home_folder: home.clone(),
@@ -449,6 +451,7 @@ fn another_devices_level_arrives_after_the_look_and_fills_the_gain_table_and_own
     );
     drop(controller);
     let request = OpenRequest {
+        saved_folder: None,
         opened_folder: root.clone(),
         app_folder: app.clone(),
         home_folder: home.clone(),

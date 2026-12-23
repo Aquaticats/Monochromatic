@@ -26,6 +26,9 @@
 /// ```ts
 /// import { Update } from "./command";
 /// ```
+use std::path::PathBuf;
+
+/// The engine-to-window message enum.
 use crate::command::Update;
 /// What:
 /// `use crate::controller::Controller;` imports the playback state machine type that the methods of this impl block attach to.
@@ -142,7 +145,7 @@ pub(crate) fn resume_position(
 /// ```
 impl Controller {
     /// What:
-    /// `pub(crate) fn reload_current_when_its_file_changed(&mut self)` opens the selected track's file again when
+    /// `pub(crate) fn reload_if_replaced(&mut self, looked_at)` opens the selected track's file again when
     /// its size or modified time differs from the file the decoder was opened on,
     /// and swaps it in at the same position,
     /// keeping the playing state,
@@ -171,7 +174,10 @@ impl Controller {
     ///   this.seek(resumePosition(pos, dur, this.playing)); this.emit({ kind: "duration", secs: dur });
     /// }
     /// ```
-    pub(crate) fn reload_current_when_its_file_changed(&mut self) {
+    pub(crate) fn reload_if_replaced(
+        &mut self,
+        looked_at: Option<(PathBuf, u64)>,
+    ) {
         // What:     `let Some(current) = self.queue.current_path().cloned() else { return; };` is a `let ... else`. The
         //           queue's `current_path()` answers `Option<&PathBuf>` (an optional borrowed path); `Option` is Rust's
         //           stand-in for `T | null`, with the variants `Some(value)` and `None`. `.cloned()` copies the borrowed
@@ -228,32 +234,21 @@ impl Controller {
         if loaded_path != current || self.source.is_none() {
             return;
         }
-        // What:     `let Some(now) = crate::peakcache::fingerprint(&current) else { ... };` calls the fingerprint
-        //           function with `&current`, a borrow: `&` lends the path read-only and keeps ownership here.
-        //           The function answers `Option<u64>` and the `let ... else` unwraps it. The path is spelled from the
-        //           crate root (`crate::peakcache::fingerprint`) because it was not imported by a `use`.
-        // Why:      Taking the fingerprint of the file as it is now (a hash of path, size and modified time) is how a
-        //           replacement is noticed without reading the audio; `None` means the file cannot be looked at (it is
-        //           gone, or unreadable).
+        // What:     `looked_at` is the file and the version the asking thread read (`src/folder_question.rs`);
+        //           the `match` arm keeps the version only when it is about the file selected now.
+        // Why:      Looking at a file asks the drive, which this thread must not wait for. An answer about another
+        //           file says nothing about this one.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const now = fingerprint(current);
-        // if (now == null) { /* log */ return; }
+        // const now = lookedAt?.path === current ? lookedAt.version : undefined; if (now === undefined) return;
         // ```
-        let Some(now) = crate::peakcache::fingerprint(&current) else {
-            // What:     `tracing::debug!(path = %current.display(), "...");` writes one debug log line. `tracing::debug!`
-            //           is a macro (code that expands at compile time; the `!` marks it). `path = %current.display()` adds
-            //           a named field to the line; the `%` asks for the human-readable (`Display`) form, because a path
-            //           has no built-in text form and `.display()` supplies one.
-            // Why:      The repo logs every branch decision; this one explains why the old file stays loaded.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // logger.debug({ path: current }, "the selected file cannot be looked at; it stays as loaded");
-            // ```
-            tracing::debug!(path = %current.display(), "the selected file cannot be looked at; it stays as loaded");
-            return;
+        let now: u64 = match looked_at {
+            Some((path, version)) if path == current => version,
+            _ => {
+                tracing::debug!(path = %current.display(), "the selected file was not looked at; it stays as loaded");
+                return;
+            }
         };
         // What:     `if now == loaded_key { return; }` compares the two fingerprints, both `u64`, with `==`.
         // Why:      The same fingerprint means the file did not change, so the decoder already plays the right audio.
@@ -419,6 +414,20 @@ impl Controller {
 /// ```ts
 /// // No equivalent: like a `foo.test.ts` file that the production bundle never imports.
 /// ```
+/// The one-step reload the tests use.
+#[cfg(test)]
+impl Controller {
+    /// Look at the selected file and load it again when it was replaced,
+    /// in one step for the tests of the reload.
+    pub(crate) fn reload_current_when_its_file_changed(&mut self) {
+        let looked_at = self.queue.current_path().and_then(|path| {
+            return crate::peakcache::fingerprint(path).map(|version| return (path.clone(), version));
+        });
+        self.reload_if_replaced(looked_at);
+    }
+}
+
+/// Tests of the reload of a replaced file.
 #[cfg(test)]
 #[path = "controller_reload_tests.rs"]
 mod tests;

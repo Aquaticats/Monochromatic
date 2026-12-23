@@ -187,6 +187,14 @@ impl MusicFolderLibrary {
                 Ok(path) => path,
                 Err(_) => request.opened_folder.clone(),
             };
+            // Both sides are resolved here, on the worker, because resolving asks the drive.
+            let saved_folder_is_opened: bool = match request.saved_folder.as_ref() {
+                Some(saved) => match std::fs::canonicalize(saved) {
+                    Ok(resolved) => resolved == opened_canonical,
+                    Err(_) => *saved == opened_canonical,
+                },
+                None => false,
+            };
             let cache_root: PathBuf = match cache_folder.parent() {
                 Some(parent) => PathBuf::from(parent),
                 None => opened_canonical.clone(),
@@ -225,6 +233,7 @@ impl MusicFolderLibrary {
                 events: events_tx,
             };
             let answer = OpenAnswer {
+                saved_folder_is_opened,
                 cache_folder: worker.cache_folder.clone(),
                 launch_list: worker.opened_entries(shared_answer.launch_list),
                 levels: worker.opened_levels(shared_answer.levels),

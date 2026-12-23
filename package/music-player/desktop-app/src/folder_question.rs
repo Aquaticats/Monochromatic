@@ -1,0 +1,360 @@
+//! What the controller asks the music folder's drive,
+//! and the thread that asks it.
+//!
+//! What:
+//! [`Asked`] is a snapshot of what a question needs,
+//! [`ask`] answers it with file-system calls,
+//! and [`Answer`] is what comes back.
+//! Nothing here touches the controller.
+//! Why:
+//! a network drive or a sleeping disk can take minutes to answer,
+//! and the controller's thread fills one second of audio.
+
+/// The named paths of a change.
+use crate::change_set::{Change, DirtyPaths};
+/// The planner of queue edits and its plan.
+use crate::change_plan::{Plan, plan_changes};
+/// The file-system answers the planner asks for.
+use crate::disk_view::RealDisk;
+/// The private cache,
+/// which a plain open's walk reports its listings to.
+use crate::peakcache::CacheHandle;
+/// One folder's page rows for the private cache.
+use crate::peakcache::pages::PageListingChunk;
+/// The folder walk and its listener.
+use crate::scan_stream::{BatchListener, FolderEntry, scan_streaming};
+/// The questions' size and time record of one file.
+use truepeak_core::facts_of_a_library::ObservedFile;
+/// Observed size and time by path,
+/// and the set the facts need.
+use std::collections::HashMap;
+/// Paths of the folder and its files.
+use std::path::{Path, PathBuf};
+/// The list is shared without a copy,
+/// and the flag is shared with the thread.
+use std::sync::Arc;
+/// The flag that says the folder was closed.
+use std::sync::atomic::{AtomicBool, Ordering};
+/// The channel the answers come back through.
+use std::sync::mpsc::Sender;
+/// The controller's thread,
+/// woken for each answer.
+use std::thread::Thread;
+
+/// A test's stand-in for a drive that does not answer.
+#[cfg(test)]
+#[path = "folder_question_hung_drive.rs"]
+pub(crate) mod hung_drive;
+
+/// What is to be found out.
+pub(crate) enum Question {
+    /// What the named paths,
+    /// or the whole folder,
+    /// hold now.
+    Changed(
+        /// The change the watcher reported.
+        Change,
+    ),
+    /// What a folder opened without a music-folder cache holds.
+    PlainOpen,
+}
+
+/// A question with everything it needs,
+/// copied so that the thread borrows nothing from the controller.
+pub(crate) struct Asked {
+    /// The opened folder.
+    pub(crate) root: PathBuf,
+    /// What to find out.
+    pub(crate) question: Question,
+    /// The list as it stood when asked.
+    /// `Arc<T>` is a shared pointer with a thread-safe owner count (not `Rc<T>`,
+    /// which stays on one thread),
+    /// so a million paths are lent and not copied.
+    pub(crate) tracks: Arc<Vec<PathBuf>>,
+    /// The file whose audio is loaded,
+    /// to be looked at again.
+    pub(crate) loaded: Option<PathBuf>,
+    /// The files that failed to decode,
+    /// to be checked for having vanished.
+    pub(crate) reported: Vec<PathBuf>,
+}
+
+/// What the drive said about single files,
+/// beside the listing itself.
+#[derive(Default)]
+pub(crate) struct DriveNow {
+    /// The loaded file and its version now,
+    /// when it could be looked at.
+    pub(crate) loaded: Option<(PathBuf, u64)>,
+    /// The failed files that are gone.
+    pub(crate) vanished: Vec<PathBuf>,
+}
+
+/// One message from the thread.
+pub(crate) enum Answer {
+    /// A plain open listed its first folder with audio.
+    FirstAlbumListed,
+    /// A plain open found more tracks.
+    Batch {
+        /// Position of the first name in the list.
+        first_index: usize,
+        /// Names to show.
+        names: Vec<String>,
+    },
+    /// The whole folder was walked again.
+    Walked {
+        /// Every track,
+        /// in walk order.
+        fresh: Vec<PathBuf>,
+        /// Size and time of every audio file seen.
+        observed: Vec<ObservedFile>,
+        /// Page rows,
+        /// sent to the cache only if the folder is still open.
+        chunks: Vec<PageListingChunk>,
+        /// What single files are like now.
+        drive: DriveNow,
+    },
+    /// The named paths were planned against `tracks`.
+    Planned {
+        /// The list the plan's positions count in.
+        tracks: Arc<Vec<PathBuf>>,
+        /// The named paths,
+        /// asked again when the list has changed.
+        dirty: DirtyPaths,
+        /// The edits.
+        plan: Plan,
+        /// Size and time of the files the plan looked at.
+        observed: HashMap<PathBuf, (u64, i128)>,
+        /// What single files are like now.
+        drive: DriveNow,
+    },
+    /// A plain open ended.
+    Opened {
+        /// Every track.
+        tracks: Vec<PathBuf>,
+        /// Size and time of every audio file seen.
+        observed: Vec<ObservedFile>,
+        /// Whether every folder could be listed.
+        ended_without_error: bool,
+        /// Whether a folder was walked;
+        /// a single file has no listing to tell the library about.
+        was_folder: bool,
+    },
+}
+
+/// Where the thread sends its answers.
+pub(crate) struct Reply {
+    /// The channel to the controller.
+    /// `Sender<T>` is the sending end of a queue between threads.
+    pub(crate) answers: Sender<Answer>,
+    /// The controller's thread,
+    /// woken after each send.
+    pub(crate) wake: Thread,
+    /// Set when the folder was closed:
+    /// the thread then tells the cache nothing more.
+    pub(crate) abandoned: Arc<AtomicBool>,
+}
+
+/// Sending to the controller.
+impl Reply {
+    /// Send one answer.
+    /// A failed send means the controller dropped the question,
+    /// so there is nobody to tell.
+    fn send(&self, answer: Answer) {
+        if self.answers.send(answer).is_ok() {
+            self.wake.unpark();
+        }
+    }
+
+    /// Whether the folder was closed meanwhile.
+    fn is_abandoned(&self) -> bool {
+        return self.abandoned.load(Ordering::Acquire);
+    }
+}
+
+/// Listener of a walk:
+/// size and time of every file,
+/// and either the page rows kept (walk again) or passed on (plain open).
+struct Listener<'a> {
+    /// Root the rows and observed paths are relative to.
+    root: &'a Path,
+    /// Where batches go.
+    reply: &'a Reply,
+    /// The cache a plain open reports to as it walks;
+    /// `None` (Rust's `undefined`) keeps the rows for the answer.
+    cache: Option<&'a CacheHandle>,
+    /// Kept page rows.
+    chunks: Vec<PageListingChunk>,
+    /// Every audio file seen.
+    observed: Vec<ObservedFile>,
+    /// Whether every folder was listed.
+    ended_without_error: bool,
+    /// How many tracks the batches sent so far hold.
+    sent: usize,
+    /// The test and measurement pause between batches.
+    pause: std::time::Duration,
+}
+
+/// What a walk on the asking thread does with each folder.
+impl BatchListener for Listener<'_> {
+    /// Show one batch of a plain open.
+    fn on_batch(&mut self, batch: &[PathBuf]) {
+        if self.cache.is_none() {
+            return;
+        }
+        self.reply.send(Answer::Batch {
+            first_index: self.sent,
+            names: crate::scan_stream::batch_names(self.root, batch),
+        });
+        self.sent += batch.len();
+        if !self.pause.is_zero() {
+            std::thread::sleep(self.pause);
+        }
+    }
+
+    /// Tell the window that a plain open found its first album.
+    fn on_first_album_listed(&mut self) {
+        if self.cache.is_some() {
+            self.reply.send(Answer::FirstAlbumListed);
+        }
+    }
+
+    /// Keep or pass on one folder's rows and record its files.
+    fn on_folder_complete(&mut self, folder: &Path, entries: &[FolderEntry]) {
+        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(self.root, folder, entries);
+        // `match` takes the `Option` apart,
+        // like `if (cache !== undefined)`.
+        match self.cache {
+            Some(cache) => {
+                if !chunks.is_empty() && !self.reply.is_abandoned() {
+                    cache.add_page_listing(chunks);
+                }
+            }
+            None => self.chunks.extend(chunks),
+        }
+        for entry in entries {
+            if let Some(path) = crate::music_folder_library_service::path_below_root(self.root, &entry.path) {
+                self.observed.push(ObservedFile {
+                    path,
+                    size: entry.size,
+                    time_nanos: entry.mtime_ns,
+                });
+            }
+        }
+    }
+
+    /// Try a plain open's time locks for one finished folder.
+    fn on_folder_subtree_complete(&mut self, folder: &Path, _entries: &[FolderEntry]) {
+        if let Some(cache) = self.cache
+            && !self.reply.is_abandoned()
+        {
+            cache.try_folder_locks(crate::peakcache::pages::relative_folder_parts(self.root, folder));
+        }
+    }
+
+    /// Record that a folder could not be listed.
+    fn on_folder_unreadable(&mut self, _folder: &Path) {
+        self.ended_without_error = false;
+    }
+}
+
+/// A listener that has seen nothing yet.
+fn listener<'a>(root: &'a Path, reply: &'a Reply, cache: Option<&'a CacheHandle>) -> Listener<'a> {
+    return Listener {
+        root,
+        reply,
+        cache,
+        chunks: Vec::new(),
+        observed: Vec::new(),
+        ended_without_error: true,
+        sent: 0,
+        pause: crate::scan_stream::pause_from_environment(),
+    };
+}
+
+/// The loaded file's version now,
+/// and which failed files are gone.
+fn drive_now(loaded: Option<PathBuf>, reported: Vec<PathBuf>) -> DriveNow {
+    let mut now: DriveNow = DriveNow::default();
+    if let Some(path) = loaded
+        && let Some(version) = crate::peakcache::fingerprint(&path)
+    {
+        now.loaded = Some((path, version));
+    }
+    for path in reported {
+        if matches!(std::fs::symlink_metadata(&path), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
+            now.vanished.push(path);
+        }
+    }
+    return now;
+}
+
+/// Walk the whole folder again.
+fn walk_again(root: &Path, loaded: Option<PathBuf>, reply: &Reply) {
+    tracing::info!(root = %root.display(), "the folder is walked again and every track is refreshed");
+    let mut listening: Listener<'_> = listener(root, reply, None);
+    // `usize::MAX` as the batch size means no batch is ever reported.
+    let fresh: Vec<PathBuf> = scan_streaming(root, usize::MAX, &mut listening);
+    reply.send(Answer::Walked {
+        fresh,
+        observed: listening.observed,
+        chunks: listening.chunks,
+        drive: drive_now(loaded, Vec::new()),
+    });
+}
+
+/// Answer one question.
+/// Every call here may block for as long as the drive likes.
+pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
+    let Asked { root, question, tracks, loaded, reported } = asked;
+    // A test's stand-in for a drive that does not answer.
+    #[cfg(test)]
+    hung_drive::wait_for(&root);
+    // A folder closed while the drive was silent is asked nothing more:
+    // a late plain open would otherwise clear the new folder's page rows.
+    if reply.is_abandoned() {
+        return;
+    }
+    // `match` picks the arm by the question's kind,
+    // like a `switch` on a tag.
+    match question {
+        Question::Changed(Change::Everything) => walk_again(&root, loaded, reply),
+        Question::Changed(Change::Paths(dirty)) => {
+            // A root that is gone or became a file cannot be planned against.
+            if !root.is_dir() {
+                walk_again(&root, loaded, reply);
+                return;
+            }
+            let disk: RealDisk = RealDisk::new();
+            let plan: Plan = plan_changes(&tracks, &root, &dirty, &disk);
+            // Only a touched loaded file needs a look.
+            let loaded_touched: Option<PathBuf> = match loaded {
+                Some(path) if plan.touched.contains(&path) => Some(path),
+                _ => None,
+            };
+            let drive: DriveNow = drive_now(loaded_touched, reported);
+            reply.send(Answer::Planned { tracks, dirty, plan, observed: disk.observed(), drive });
+        }
+        Question::PlainOpen => {
+            let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
+            let was_folder: bool = root.is_dir();
+            let found: Vec<PathBuf> = if was_folder {
+                cache.begin_listing();
+                let walked: Vec<PathBuf> =
+                    scan_streaming(&root, crate::scan_stream::STREAM_BATCH, &mut listening);
+                if !reply.is_abandoned() {
+                    cache.finish_listing();
+                }
+                walked
+            } else {
+                crate::playback::expand_paths(vec![root.clone()])
+            };
+            reply.send(Answer::Opened {
+                tracks: found,
+                observed: listening.observed,
+                ended_without_error: listening.ended_without_error,
+                was_folder,
+            });
+        }
+    }
+}

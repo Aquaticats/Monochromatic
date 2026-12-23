@@ -550,6 +550,15 @@ pub(crate) struct Controller {
     /// Why:
     /// the controller sends requests and handles answers without waiting for a slow folder.
     pub(crate) music_folder_start: crate::controller_music_folder::MusicFolderStart,
+    /// What:
+    /// `pub(crate) folder_questions: FolderQuestions` records the question asked of the drive on a thread of its
+    /// own,
+    /// and what changed since.
+    /// Why:
+    /// a rescan,
+    /// a refresh and a plain open must not hold up this thread,
+    /// which fills the audio ring.
+    pub(crate) folder_questions: crate::controller_folder_questions::FolderQuestions,
     /// Listening state waiting for the debounce to end.
     pub(crate) listening_pending: Option<truepeak_core::appended_records::ListeningState>,
     /// Nanosecond time when the waiting listening state is due.
@@ -653,6 +662,7 @@ impl Controller {
             restore_notice_wait: None,
             restore_generation: 0,
             music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
+            folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
             listening_pending: None,
             listening_due_nanos: None,
             listening_last_sent: None,
