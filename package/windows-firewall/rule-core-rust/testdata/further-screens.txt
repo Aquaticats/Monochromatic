@@ -1089,6 +1089,7 @@
        blocked by "trial-win-block"
        To change that rule:  wfwc rules trial-win-block
 
+  Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules
 
 === The stopped list with a program a policy of whoever manages this PC blocks
@@ -1233,3 +1234,102 @@
 === A System rule in wfwc rules
     allowed   System
               Windows itself, which opens shared folders and looks for other PCs
+
+# Screens for allowing over a rule that blocks
+
+=== Allow a program a rule keeps off the internet
+  chrome.exe will be able to use the internet.
+  C:\Program Files\Google\Chrome\Application\chrome.exe
+  A rule named "Block Chrome" keeps it off the internet.
+  This deletes that rule.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a program a rule of Windows keeps off the internet
+  chrome.exe will be able to use the internet.
+  C:\Program Files\Google\Chrome\Application\chrome.exe
+  A rule named "File sharing" keeps it off the internet.
+  This rule came with Windows. An update of Windows may bring it back.
+  This deletes that rule.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a program a policy rule keeps off the internet
+  A rule named "policy-block-gpo" keeps chrome.exe off the internet.
+  Whoever manages this PC set it, so allowing changes nothing.
+  Nothing was changed.
+
+=== Allow a folder with its only program kept blocked by a rule
+  Looking for programs in C:\Games ... 1 found.
+
+  It stays blocked, because a rule keeps it off the internet:
+    "Block One"
+  Allowing the folder does not delete that rule.
+  To let it use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with one program kept blocked by a rule of Windows
+  Looking for programs in C:\Games ... 3 found.
+
+  1 of them stays blocked, because a rule of Windows keeps it off the internet:
+    "File sharing"
+  The others will be able to use the internet.
+  Allowing the folder does not delete that rule.
+  To let it use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with several programs kept blocked by rules
+  Looking for programs in C:\Games ... 3 found.
+
+  2 of them stay blocked, because rules keep them off the internet:
+    "Block One"
+    "Block Two"
+  The others will be able to use the internet.
+  Allowing the folder does not delete those rules.
+  To let one of them use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with every program kept blocked by a rule
+  Looking for programs in C:\Games ... 2 found.
+
+  All of them stay blocked, because a rule keeps them off the internet:
+    "Block One"
+  Allowing the folder does not delete that rule.
+  To let one of them use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Allow a folder with more blocking rules than it names
+  Looking for programs in C:\Games ... 5 found.
+
+  4 of them stay blocked, because rules keep them off the internet:
+    "Block One"
+    "Block Two"
+    "Block Three"
+  1 more rule keeps a program in this folder blocked.
+  The others will be able to use the internet.
+  Allowing the folder does not delete those rules.
+  To let one of them use the internet:  wfwc allow C:\Games\one.exe
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a program that was allowed over blocking rules
+  20 seconds ago you allowed chrome.exe. It will be blocked again.
+  C:\Program Files\Google\Chrome\Application\chrome.exe
+  The rules "Block Chrome" and "Windows block" come back.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== A program was allowed and a rule still blocks some of its connections
+  Done. Try again in chrome.
+  Changed your mind?  wfwc undo  works for one minute.
+  A rule named "No mail from here" still blocks some connections of chrome.exe.
+  To find that rule:  wfwc rules No mail from here

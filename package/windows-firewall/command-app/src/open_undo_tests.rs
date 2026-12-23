@@ -109,6 +109,7 @@ fn last_allow_state(
     return state_with_last_change(
         UndoneChange::ProgramAllowed {
             path: WindowsPath::new(path),
+            restored_rule_names: Vec::new(),
         },
         UndoAfter::EarlierDecision {
             action: Action::Block,
@@ -921,5 +922,40 @@ fn open_port_names_another_rule_that_also_lets_visitors_in() {
     assert_eq!(code, 1);
     assert!(
         flat_text(&output).contains("The rule \"Java allow\" also lets visitors in on port 25565.")
+    );
+}
+
+/// Undo of an allow over rules says that the rules come back and what applied before.
+#[test]
+fn undo_of_allow_over_rules_names_restored_rules_and_earlier_state() {
+    let path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_020;
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramAllowed {
+            path: WindowsPath::new(path),
+            restored_rule_names: vec!["Block One".to_string(), "Block Two".to_string()],
+        },
+        UndoAfter::NobodyDecided {
+            windows_allows: false,
+        },
+        1_000_000,
+        true,
+        1_000_020,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains("20 seconds ago you allowed chrome.exe. Nobody had decided about it before."),
+        "output: {output}"
+    );
+    assert!(
+        flat.contains("The rules \"Block One\" and \"Block Two\" come back."),
+        "output: {output}"
+    );
+    assert!(
+        !flat.contains("It will be blocked again."),
+        "output: {output}"
     );
 }

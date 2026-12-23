@@ -798,23 +798,29 @@ fn non_terminal_allow_needs_yes_and_skips_permission_when_already_raised() {
 #[test]
 fn allowed_program_still_refused_by_a_named_rule_says_so() {
     let path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
-    let mut env = FakeEnvironment::new()
-        .with_input("y")
-        .with_change(ChangeAnswer::Changed {
-            undo_remaining_seconds: 60,
-            conflicts: Vec::new(),
-        });
-    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
-        program: FakeEnvironment::program(path, None, None, 0),
-    });
-    let mut blocking = FakeEnvironment::other_rule("File sharing", Action::Block, "*");
+    let mut env = FakeEnvironment::new();
+    // The rules are read again after the change and the block is there,
+    // as when another program puts it back at once.
+    let mut blocking = FakeEnvironment::other_rule("File sharing", Action::Block, "");
     blocking.direction = wfwc_rule_core::Direction::Outgoing;
     blocking.application_name = path.to_string();
     env.all_other_rules = Ok(vec![blocking]);
-    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    let code: i32 = crate::change_flow::show_change_answer(
+        &mut env,
+        &ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        },
+        &crate::change_flow::ChangeKind::Program {
+            action: Action::Allow,
+            program: FakeEnvironment::program(path, None, None, 0),
+        },
+        Some(&program_rule(path, Action::Allow)),
+    );
     assert_eq!(code, 1);
-    assert!(output.contains("was allowed, but it is still refused."));
-    assert!(output.contains("\"File sharing\" blocks it"));
+    assert!(env.output.contains("was allowed, but it is still refused."));
+    assert!(env.output.contains("\"File sharing\" blocks it"));
+    assert!(!env.output.contains("Done."), "output: {}", env.output);
 }
 
 #[test]
@@ -985,4 +991,454 @@ fn folder_confirmation_counts_programs_of_decided_folders_inside() {
         flat.contains("4 of them keep what you decided about them. The rest will be stopped from using the internet."),
         "output: {output}"
     );
+}
+
+/// Allowing a program names every whole-program block rule and asks once to delete them with the allow.
+#[test]
+fn allow_program_names_every_blocking_rule_before_asking() {
+    let path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 4),
+    });
+    let mut first = FakeEnvironment::other_rule("Block Chrome", Action::Block, "");
+    first.direction = wfwc_rule_core::Direction::Outgoing;
+    first.application_name = path.to_string();
+    first.grouping = "Other program".to_string();
+    let mut second = FakeEnvironment::other_rule("Windows block", Action::Block, "");
+    second.direction = wfwc_rule_core::Direction::Outgoing;
+    second.application_name = path.to_string();
+    second.grouping = "@FirewallAPI.dll,-28752".to_string();
+    env.all_other_rules = Ok(vec![first, second]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("A rule named \"Block Chrome\" keeps it off the internet."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("A rule named \"Windows block\" keeps it off the internet."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("This rule came with Windows. An update of Windows may bring it back."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("This deletes those rules."),
+        "output: {output}"
+    );
+    assert_eq!(
+        output.matches("This rule came with Windows").count(),
+        1,
+        "output: {output}"
+    );
+    assert_eq!(env.change_calls, 0);
+}
+
+/// Allowing a folder says how many programs a rule keeps blocked and names its rules.
+#[test]
+fn allow_folder_names_programs_and_rules_that_keep_them_blocked() {
+    let folder = r"C:\Games";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.folder_count = Ok(3);
+    env.programs_in_folder = Some(Ok(vec![
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\one.exe"),
+            real_path: WindowsPath::new(r"C:\Games\one.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\two.exe"),
+            real_path: WindowsPath::new(r"C:\Games\two.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\three.exe"),
+            real_path: WindowsPath::new(r"C:\Games\three.exe"),
+        },
+    ]));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut first = FakeEnvironment::other_rule("Block One", Action::Block, "");
+    first.direction = wfwc_rule_core::Direction::Outgoing;
+    first.application_name = r"C:\Games\one.exe".to_string();
+    first.grouping = "Other program".to_string();
+    let mut second = FakeEnvironment::other_rule("Block Two", Action::Block, "");
+    second.direction = wfwc_rule_core::Direction::Outgoing;
+    second.application_name = r"C:\Games\two.exe".to_string();
+    second.grouping = "Other program".to_string();
+    let mut limited = FakeEnvironment::other_rule("Only port", Action::Block, "");
+    limited.direction = wfwc_rule_core::Direction::Outgoing;
+    limited.application_name = r"C:\Games\three.exe".to_string();
+    limited.remote_ports = "25".to_string();
+    env.all_other_rules = Ok(vec![first, second, limited]);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("2 of them stay blocked, because rules keep them off the internet:"),
+        "output: {output}"
+    );
+    assert!(output.contains("\"Block One\""), "output: {output}");
+    assert!(output.contains("\"Block Two\""), "output: {output}");
+    assert!(
+        output.contains("The others will be able to use the internet."),
+        "output: {output}"
+    );
+    assert!(!output.contains("of Windows"), "output: {output}");
+    assert!(
+        output.contains("Allowing the folder does not delete those rules."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("wfwc allow C:\\Games\\one.exe"),
+        "output: {output}"
+    );
+}
+
+// Allowing a folder sends only the folder answer and no rule deletion.
+#[test]
+fn allow_folder_never_sends_rule_deletions() {
+    let folder = r"C:\Games";
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.folder_count = Ok(2);
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut blocker = FakeEnvironment::other_rule("Block One", Action::Block, "");
+    blocker.direction = wfwc_rule_core::Direction::Outgoing;
+    blocker.application_name = r"C:\Games\one.exe".to_string();
+    env.all_other_rules = Ok(vec![blocker]);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 0, "output: {output}");
+    match env.change_requests.first().expect("one change") {
+        crate::environment::ConfirmedChange::PutAnswer {
+            answer,
+            ..
+        } => {
+            assert!(matches!(
+                answer.target,
+                wfwc_rule_core::Target::Folder { .. }
+            ));
+        }
+        other => panic!("folder allow must not delete rules: {other:?}"),
+    }
+}
+
+// A policy blocking rule is named and the allow question is not asked at all.
+#[test]
+fn allow_program_blocked_by_policy_rule_asks_nothing() {
+    let path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new();
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 4),
+    });
+    let mut policy = FakeEnvironment::other_rule("policy-block-gpo", Action::Block, "");
+    policy.direction = wfwc_rule_core::Direction::Outgoing;
+    policy.application_name = path.to_string();
+    policy.managed = true;
+    env.all_other_rules = Ok(vec![policy]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("A rule named \"policy-block-gpo\" keeps chrome.exe off the internet."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("Whoever manages this PC set it, so allowing changes nothing."),
+        "output: {output}"
+    );
+    assert!(!output.contains("Type y"), "output: {output}");
+    assert_eq!(env.change_calls, 0);
+}
+
+// One yes sends the allow answer and both blocking rule removals as one change.
+#[test]
+fn allow_program_over_two_rules_sends_one_combined_change() {
+    let path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 4),
+    });
+    let mut first = FakeEnvironment::other_rule("Block One", Action::Block, "");
+    first.direction = wfwc_rule_core::Direction::Outgoing;
+    first.application_name = path.to_string();
+    let mut second = FakeEnvironment::other_rule("Block Two", Action::Block, "");
+    second.direction = wfwc_rule_core::Direction::Outgoing;
+    second.application_name = path.to_string();
+    env.all_other_rules = Ok(vec![first, second]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert_eq!(env.change_requests.len(), 1);
+    match env.change_requests.first().expect("one change") {
+        crate::environment::ConfirmedChange::PutAnswerOverRules {
+            blocking_rules,
+            ..
+        } => {
+            assert_eq!(blocking_rules.len(), 2);
+        }
+        other => panic!("unexpected change {other:?}"),
+    }
+}
+
+// A script's --yes prints what it deletes and asks no question.
+#[test]
+fn allow_yes_script_names_deleted_rules_without_question() {
+    let path = r"C:\Games\chrome.exe";
+    let mut env = FakeEnvironment::new().with_change(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+        conflicts: Vec::new(),
+    });
+    env.terminal = false;
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 4),
+    });
+    let mut blocker = FakeEnvironment::other_rule("Block Chrome", Action::Block, "");
+    blocker.direction = wfwc_rule_core::Direction::Outgoing;
+    blocker.application_name = path.to_string();
+    env.all_other_rules = Ok(vec![blocker]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome", "--yes"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(output.contains("Block Chrome"), "output: {output}");
+    assert!(
+        output.contains("This deletes that rule."),
+        "output: {output}"
+    );
+    assert!(!output.contains("Type y"), "output: {output}");
+    assert_eq!(env.change_calls, 1);
+}
+
+// A port-limited rule stays and is named after the allow change when it still stops the program.
+#[test]
+fn allow_program_leaves_port_limited_rule_and_names_it_afterwards() {
+    let path = r"C:\Games\chrome.exe";
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 4),
+    });
+    let mut limited = FakeEnvironment::other_rule("Only port 25", Action::Block, "");
+    limited.direction = wfwc_rule_core::Direction::Outgoing;
+    limited.application_name = path.to_string();
+    limited.remote_ports = "25".to_string();
+    env.all_other_rules = Ok(vec![limited]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    assert_eq!(code, 0, "everything but port 25 gets out: {output}");
+    assert!(
+        !output.contains("This deletes that rule"),
+        "a limited rule is not deleted: {output}"
+    );
+    assert!(output.contains("Done."), "output: {output}");
+    assert!(
+        output
+            .contains("A rule named \"Only port 25\" still blocks some connections of chrome.exe."),
+        "output: {output}"
+    );
+    match env.change_requests.first().expect("one change") {
+        crate::environment::ConfirmedChange::PutAnswer {
+            ..
+        } => {}
+        other => panic!("limited rule must not travel as a deletion: {other:?}"),
+    }
+}
+
+// With both kinds of rules left the program does not get out,
+// so the one that blocks everything is named although the other stands first.
+#[test]
+fn a_rule_that_blocks_everything_is_named_before_a_limited_one() {
+    let path = r"C:\Games\chrome.exe";
+    let mut env = FakeEnvironment::new();
+    let mut limited = FakeEnvironment::other_rule("Only port 25", Action::Block, "");
+    limited.direction = wfwc_rule_core::Direction::Outgoing;
+    limited.application_name = path.to_string();
+    limited.remote_ports = "25".to_string();
+    let mut whole = FakeEnvironment::other_rule("Block Chrome", Action::Block, "");
+    whole.direction = wfwc_rule_core::Direction::Outgoing;
+    whole.application_name = path.to_string();
+    env.all_other_rules = Ok(vec![limited, whole]);
+    let allow = program_rule(path, Action::Allow);
+    let left = crate::rule_left_after_an_allow::rule_left_after_an_allow(&mut env, Some(&allow))
+        .expect("a rule is in the way");
+    assert_eq!(left.rule_name, "Block Chrome");
+    assert!(left.blocks_everything);
+    let block = program_rule(path, Action::Block);
+    assert_eq!(
+        crate::rule_left_after_an_allow::rule_left_after_an_allow(&mut env, Some(&block)),
+        None,
+        "after a block no rule is in the way"
+    );
+}
+
+// A folder counts only programs present now, not a program whose blocking rule outlived it.
+#[test]
+fn allow_folder_ignores_rule_for_program_that_is_gone() {
+    let folder = r"C:\Games";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.folder_count = Ok(5);
+    env.programs_in_folder = Some(Ok(vec![
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\one.exe"),
+            real_path: WindowsPath::new(r"C:\Games\one.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\two.exe"),
+            real_path: WindowsPath::new(r"C:\Games\two.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\three.exe"),
+            real_path: WindowsPath::new(r"C:\Games\three.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\four.exe"),
+            real_path: WindowsPath::new(r"C:\Games\four.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\five.exe"),
+            real_path: WindowsPath::new(r"C:\Games\five.exe"),
+        },
+    ]));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut present = FakeEnvironment::other_rule("Block One", Action::Block, "");
+    present.direction = wfwc_rule_core::Direction::Outgoing;
+    present.application_name = r"C:\Games\one.exe".to_string();
+    present.grouping = "Other program".to_string();
+    let mut gone = FakeEnvironment::other_rule("Block Gone", Action::Block, "");
+    gone.direction = wfwc_rule_core::Direction::Outgoing;
+    gone.application_name = r"C:\Games\gone.exe".to_string();
+    gone.grouping = "Other program".to_string();
+    env.all_other_rules = Ok(vec![present, gone]);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("1 of them stays blocked, because a rule keeps it off the internet:"),
+        "output: {output}"
+    );
+    assert!(
+        !output.contains("2 of them stay blocked"),
+        "output: {output}"
+    );
+    assert!(!output.contains("Block Gone"), "output: {output}");
+}
+
+// A folder with more than three blocking rules says how many more exist beyond the three named.
+#[test]
+fn allow_folder_says_how_many_more_rules_exist() {
+    let folder = r"C:\Games";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.folder_count = Ok(5);
+    env.programs_in_folder = Some(Ok(vec![
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p1.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p1.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p2.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p2.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p3.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p3.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p4.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p4.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\p5.exe"),
+            real_path: WindowsPath::new(r"C:\Games\p5.exe"),
+        },
+    ]));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut rules = Vec::new();
+    for index in 1..=5 {
+        let name = format!("Block {index}");
+        let mut rule = FakeEnvironment::other_rule(name.as_str(), Action::Block, "");
+        rule.direction = wfwc_rule_core::Direction::Outgoing;
+        rule.application_name = format!(r"C:\Games\p{index}.exe");
+        rule.grouping = "Other program".to_string();
+        rules.push(rule);
+    }
+    env.all_other_rules = Ok(rules);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 1);
+    assert!(output.contains("Block 3"), "output: {output}");
+    assert!(
+        output.contains("2 more rules keep programs in this folder blocked."),
+        "output: {output}"
+    );
+}
+
+// Allowing a program through a link finds the Windows rule stored under its real path.
+#[test]
+fn allow_program_through_link_matches_rule_on_real_path() {
+    let link = r"C:\Users\me\AppData\Local\mise\bin\chrome.exe";
+    let real = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.real_paths
+        .insert(link.to_string(), WindowsPath::new(real));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(link, None, None, 4),
+    });
+    let mut blocker = FakeEnvironment::other_rule("Block Chrome", Action::Block, "");
+    blocker.direction = wfwc_rule_core::Direction::Outgoing;
+    blocker.application_name = real.to_string();
+    blocker.grouping = "Other program".to_string();
+    env.all_other_rules = Ok(vec![blocker]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("A rule named \"Block Chrome\" keeps it off the internet."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("This deletes that rule."),
+        "output: {output}"
+    );
+    assert_eq!(env.change_calls, 0);
+}
+
+// A folder allow matches a rule stored under a present program's real path.
+#[test]
+fn allow_folder_matches_rule_on_program_real_path() {
+    let folder = r"C:\Links";
+    let link = r"C:\Links\chrome.exe";
+    let real = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.folder_count = Ok(1);
+    env.programs_in_folder = Some(Ok(vec![crate::environment::FolderProgram {
+        path: WindowsPath::new(link),
+        real_path: WindowsPath::new(real),
+    }]));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut blocker = FakeEnvironment::other_rule("Block Chrome", Action::Block, "");
+    blocker.direction = wfwc_rule_core::Direction::Outgoing;
+    blocker.application_name = real.to_string();
+    blocker.grouping = "Other program".to_string();
+    env.all_other_rules = Ok(vec![blocker]);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("It stays blocked, because a rule keeps it off the internet:"),
+        "output: {output}"
+    );
+    assert!(output.contains("Block Chrome"), "output: {output}");
 }

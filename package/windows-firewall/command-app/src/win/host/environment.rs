@@ -55,16 +55,16 @@ use crate::uninstall_types::{
     UninstallOutcome,
 };
 /// What:
-///     `crate::win::host_state::{ other_rule_from_firewall, save_person_state }` copy rules and save state.
+///     `crate::win::host_state::{ all_other_rules, save_person_state }` read rules and save state.
 /// Why:
-///     The host stores this person's state and copies rules into the message shape.
+///     The host stores this person's state and reads every rule with its policy flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { otherRuleFromFirewall, savePersonState } from './host_state.ts';
+/// import { allOtherRules, savePersonState } from './host_state.ts';
 /// ```
 use crate::win::host_state::{
-    other_rule_from_firewall,
+    all_other_rules,
     save_person_state,
 };
 /// What:
@@ -136,19 +136,16 @@ use wfwc_service_messages::{
     TakeoverKeptView,
 };
 /// What:
-///     `wfwc_windows_access::{ FirewallRule, boot_id, firewall_rules, now_unix_seconds }`
-///     read Windows firewall rules and the clock.
+///     `wfwc_windows_access::{ boot_id, now_unix_seconds }` read the Windows boot id and the clock.
 /// Why:
 ///     Windows access lives in its own crate with its own Linux and Windows tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FirewallRule, bootId, firewallRules, nowUnixSeconds } from 'wfwc_windows_access';
+/// import { bootId, nowUnixSeconds } from 'wfwc_windows_access';
 /// ```
 use wfwc_windows_access::{
-    FirewallRule,
     boot_id,
-    firewall_rules,
     now_unix_seconds,
 };
 
@@ -220,12 +217,20 @@ impl Environment for WindowsHost {
     ) -> ProgramDescription {
         return crate::win::host_programs::describe_program(path);
     }
-    /// Counts the `.exe` programs under one folder and shows still searching if the walk is slow.
-    fn folder_program_count(
+    /// Resolves links in one program path to the real path Windows rules name.
+    fn program_real_path(
         &mut self,
         path: &WindowsPath,
-    ) -> Result<usize, String> {
-        return crate::win::host_programs::folder_program_count(self, path);
+    ) -> WindowsPath {
+        return crate::win::host_programs::program_real_path(path);
+    }
+    /// Lists the `.exe` programs under one folder with their real paths
+    /// and shows still searching if the walk is slow.
+    fn folder_programs(
+        &mut self,
+        path: &WindowsPath,
+    ) -> Result<Vec<crate::environment::FolderProgram>, String> {
+        return crate::win::host_programs::folder_programs(self, path);
     }
     /// Finds out whether a folder is a link and whether Windows itself is in it.
     fn what_a_folder_is(
@@ -242,15 +247,10 @@ impl Environment for WindowsHost {
     ) -> ReadAnswer<wfwc_rule_core::screen::WaitingProgram> {
         return crate::win::host_programs::waiting_program(port, protocol);
     }
-    /// Reads every rule of Windows and other programs.
+    /// Reads every rule of Windows and other programs,
+    /// including policy rules with their flag.
     fn all_other_rules(&mut self) -> Result<Vec<OtherRule>, String> {
-        let rules: Vec<FirewallRule> =
-            firewall_rules().map_err(|error| return error.to_string())?;
-        let mut converted: Vec<OtherRule> = Vec::new();
-        for rule in &rules {
-            converted.push(other_rule_from_firewall(rule));
-        }
-        return Ok(converted);
+        return all_other_rules();
     }
     /// Makes a fresh answer id for one new stored answer.
     fn new_rule_id(&mut self) -> String {

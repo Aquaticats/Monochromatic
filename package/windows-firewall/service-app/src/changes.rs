@@ -184,6 +184,22 @@ impl ServiceCore {
                     current_boot_id,
                 );
             }
+            Request::PutAnswerOverRules {
+                seen,
+                answer,
+                blocking_rules,
+            } => {
+                return self.change_put_answer_over_rules(
+                    seen,
+                    answer,
+                    blocking_rules.as_slice(),
+                    observed,
+                    folder_scan,
+                    existing,
+                    now_unix_seconds,
+                    current_boot_id,
+                );
+            }
             Request::OpenPortOverRule {
                 seen,
                 answer,

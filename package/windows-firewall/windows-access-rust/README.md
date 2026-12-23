@@ -13,6 +13,7 @@ the functions that call Windows are tested on a throwaway Windows virtual machin
 ## Firewall rules
 
 `firewall_rules` reads every local firewall rule with all properties.
+`firewall_rules_with_policy` also reads policy rules from the registry and flags them.
 `add_firewall_rule` adds one rule.
 `delete_firewall_rule` removes exactly one rule whose properties match,
 even when another rule has the same display name,
@@ -87,6 +88,10 @@ marking policy rules.
 The local COM collection on the probed Windows did not list policy rules;
 `read_firewall_registry` reads local rule names and policy rule values from the registry,
 and only policy rules COM did not list are added to the match cache.
+`firewall_rules_with_policy` lists every local rule from COM with a policy flag
+and appends each policy rule COM did not list,
+so commands can name policy rules and refuse to change them.
+`same_policy_rule` matches a local rule with its policy copy on the shared fields.
 
 ## Folder rights
 

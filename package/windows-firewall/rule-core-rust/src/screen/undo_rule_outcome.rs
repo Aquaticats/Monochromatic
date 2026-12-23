@@ -219,3 +219,34 @@ pub(super) fn rule_return_sentence(
     };
     return format!("{outcome}{lasting}.");
 }
+
+/// What:
+///     `restored_rules_sentence` names every rule of Windows or another program that undo brings back,
+///     with one rule and several told apart.
+/// Why:
+///     Undoing an allow that deleted blocking rules says both that those rules return
+///     and what own decision applied before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoredRulesSentence(names: string[]): string
+/// ```
+pub(super) fn restored_rules_sentence(names: &[String]) -> String {
+    // What: `Vec::new()` starts the empty owned list of quoted safe rule names.
+    // Why: Each name is sanitized and quoted before the sentence joins them.
+    let mut quoted: Vec<String> = Vec::new();
+    for name in names {
+        let safe: String = sanitize_external(name);
+        quoted.push(format!("\"{safe}\""));
+    }
+    if quoted.len() == 1 {
+        let only: &String = &quoted[0];
+        return format!("The rule {only} comes back.");
+    }
+    // What: `head` borrows the names before the last one;
+    //       `last` borrows the final name that follows the word "and".
+    // Why: The sentence reads "A", "B" and "C" as English lists do.
+    let head: String = quoted[..quoted.len() - 1].join(", ");
+    let last: &String = &quoted[quoted.len() - 1];
+    return format!("The rules {head} and {last} come back.");
+}

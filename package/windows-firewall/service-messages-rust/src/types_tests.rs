@@ -60,6 +60,56 @@ fn request_channel_classification_keeps_confirmation_on_the_changing_pipe() {
         }
         .is_changing()
     );
+    // What: PutAnswerOverRules stores an allow answer and removes blocking rules, so it changes Windows.
+    // Why: A script's allow --yes travels on the administrator-only pipe.
+    let blocking_rule: OtherRule = OtherRule {
+        name: "Block".to_string(),
+        description: String::new(),
+        grouping: String::new(),
+        managed: false,
+        application_name: r"C:\Apps\ace.exe".to_string(),
+        service_name: String::new(),
+        protocol: 6,
+        local_ports: String::new(),
+        remote_ports: String::new(),
+        local_addresses: "*".to_string(),
+        remote_addresses: "*".to_string(),
+        icmp_types_and_codes: String::new(),
+        interface_types: "All".to_string(),
+        interfaces: Vec::new(),
+        direction: wfwc_rule_core::Direction::Outgoing,
+        action: wfwc_rule_core::Action::Block,
+        networks: wfwc_rule_core::Networks::ALL,
+        enabled: true,
+        edge_traversal: false,
+        edge_traversal_options: 0,
+        package_id: String::new(),
+        user_owner: String::new(),
+        user_authorized: String::new(),
+        remote_users_authorized: String::new(),
+        remote_machines_authorized: String::new(),
+        secure_flags: 0,
+    };
+    assert!(
+        Request::PutAnswerOverRules {
+            seen: SeenTarget::Program {
+                path: wfwc_rule_core::WindowsPath::new(r"C:\Apps\ace.exe"),
+                signer: None,
+            },
+            answer: wfwc_rule_core::Rule::new(
+                "allow-1",
+                wfwc_rule_core::Action::Allow,
+                wfwc_rule_core::Target::Program {
+                    path: wfwc_rule_core::WindowsPath::new(r"C:\Apps\ace.exe"),
+                    signer: None,
+                    limit: None,
+                },
+                wfwc_rule_core::Expiry::Forever,
+            ),
+            blocking_rules: vec![blocking_rule],
+        }
+        .is_changing()
+    );
     // What: Switching recording on is checked as changing.
     // Why: It changes whether Windows records refused connections.
     //

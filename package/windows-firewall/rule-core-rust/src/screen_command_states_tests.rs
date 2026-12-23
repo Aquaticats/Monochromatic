@@ -374,3 +374,43 @@ fn stopped_list_with_both_causes_match_the_file() {
         "The stopped list with both a rule-blocked and a not-yet-allowed program",
     );
 }
+
+/// A program a rule of Windows blocks gets the allow hint because allowing can delete that rule now.
+#[test]
+fn stopped_list_offers_allow_when_a_rule_blocks_the_first_program() {
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let mut entry: StoppedEntry = stopped_entry(denied, None);
+    entry.blocked_by_rule = Some("trial-win-block".to_string());
+    let list: StoppedList = StoppedList {
+        entries: vec![entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    let text: String = rendered(&stopped_list_screen(&list, NOW));
+    assert!(
+        text.contains("Let one use the internet:   wfwc allow 1"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("To change that rule:  wfwc rules trial-win-block"),
+        "text: {text}"
+    );
+}
+
+/// A program a policy rule blocks gets no allow hint because allowing changes nothing.
+#[test]
+fn stopped_list_does_not_offer_allow_for_a_policy_blocked_first_program() {
+    let denied: ProgramMatch = program_match(r"C:\trial-allow\win2.exe", None, None, 4, false);
+    let mut entry: StoppedEntry = stopped_entry(denied, None);
+    entry.blocked_by_rule = Some("policy-block-gpo".to_string());
+    entry.blocked_by_managed_rule = true;
+    let list: StoppedList = StoppedList {
+        entries: vec![entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    let text: String = rendered(&stopped_list_screen(&list, NOW));
+    assert!(!text.contains("Let one use the internet"), "text: {text}");
+}

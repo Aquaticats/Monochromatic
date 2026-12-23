@@ -9,6 +9,17 @@
 //! ```
 
 /// What:
+///     `super::allow_over_rules_lines` with the note about a rule that still blocks some connections.
+/// Why:
+///     The command adds it to "Done."
+///     after an allow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { withARuleThatBlocksSome } from './allow_over_rules_lines.ts';
+/// ```
+pub use super::allow_over_rules_lines::with_a_rule_that_blocks_some;
+/// What:
 ///     `super::answer_deletion::delete_own_answer_confirmation_screen` builds the screen
 ///     before forgetting one of the person's own program,
 ///     folder or port answers.
@@ -213,6 +224,17 @@ pub use super::own_block_wins::own_block_wins_screen;
 ///   takeoverUnknownEndingScreen } from './takeover_run_screens.ts';
 /// ```
 pub use super::program_command::program_invocation;
+/// What:
+///     `super::program_policy_refusal::program_blocked_by_policy_screen` names the policy rule
+///     that keeps a program off the internet and says allowing changes nothing.
+/// Why:
+///     `wfwc allow` shows this refusal through the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { programBlockedByPolicyScreen } from './program_policy_refusal.ts';
+/// ```
+pub use super::program_policy_refusal::program_blocked_by_policy_screen;
 /// What:
 ///     The question types re-exported for the command loop that reads answers.
 /// Why:

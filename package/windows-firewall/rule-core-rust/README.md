@@ -345,6 +345,8 @@ The answer and emphasis helpers are `Question::interpret`,
   grouped under the true headings for programs nothing allows yet and programs a rule blocks.
   A rule-blocked row names the blocking rule and says `wfwc rules <rule>`,
   or names whoever manages the PC when a policy rule blocks it.
+  When a blocking rule is not policy-managed,
+  the list offers `wfwc allow` for the first program.
   signers,
   last times and folders,
   or the empty-list line and notices.
@@ -377,12 +379,20 @@ The answer and emphasis helpers are `Question::interpret`,
 - `program_change_confirmation_screen(change)`:
   allowing or blocking one program,
   including the blocked-folder,
-  signer and `svchost.exe` cases.
+  signer and `svchost.exe` cases,
+  and every whole-program blocking rule an allow deletes,
+  naming each rule,
+  saying that a Windows update may bring a Windows rule back,
+  and saying yes deletes those rules and lets the program use the internet.
 - `folder_block_confirmation_screen(request)` and `folder_allow_confirmation_screen(request)`:
   blocking or allowing a whole folder,
   with its full path and an empty-folder variant;
   each says that none or all of its programs follow the folder decision,
   or how many keep what the person decided about them.
+  A folder allow also reports how many programs are kept blocked by other rules,
+  names up to three rules,
+  says that allowing the folder deletes none,
+  and shows `wfwc allow` for one blocked program.
 - `delete_own_answer_confirmation_screen(deletion)`:
   forgetting one of the person's own program,
   folder or port decisions,
@@ -404,6 +414,7 @@ The answer and emphasis helpers are `Question::interpret`,
   whether nobody has decided and what Windows does with such a program on this PC after removing an allow or a block,
   or that a rule of Windows or another program still decides about the program or its folder's programs,
   whether another rule still lets visitors in on an undone port,
+  the blocking rules an undone allow puts back with their names,
   a changed or deleted decision or rule of Windows saying what its program or visitors can do again and for how long,
   or a rule of Windows still blocking a restored allow,
   a folder saying what its programs do,
@@ -417,8 +428,9 @@ The answer and emphasis helpers are `Question::interpret`,
   where a protocol without a port offers no `change the port` choice.
 - `rule_change_confirmation_screen(change)`:
   the question before changing an existing rule.
-- `managed_rule_screen(rule_name)`:
-  the refusal for a rule set by whoever manages this PC.
+- `managed_rule_screen(rule_name)` and `program_blocked_by_policy_screen(program, rule_names)`:
+  the refusal for a rule set by whoever manages this PC,
+  and the refusal when such a rule keeps a program off the internet.
 - `takeover_offer_screen(plan, elevated)`:
   what taking an older `wfwc`'s place keeps,
   leaves alone and costs,

@@ -19,6 +19,8 @@
 //!   the trait every command uses to reach the machine.
 //! - `other_rules.rs`:
 //!   searching and blocking detection over other programs' rules.
+//! - `whole_program_blocks.rs`:
+//!   splitting blocking rules of an allow into policy names and removable rules.
 //! - `path_case.rs`:
 //!   spelling a path as Windows writes it on disk when Windows is present.
 //! - `deletion_facts.rs`:
@@ -280,6 +282,17 @@ pub mod own_window;
 ///     Every command screen calls one path-case function that is plain on Linux.
 mod path_case;
 /// What:
+///     `mod rule_left_after_an_allow` declares the file `src/rule_left_after_an_allow.rs`,
+///     which finds a rule of Windows or another program that still blocks an allowed program.
+/// Why:
+///     Whether everything or only some connections stay blocked decides what is said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./rule_left_after_an_allow`
+/// ```
+mod rule_left_after_an_allow;
+/// What:
 ///     `mod rule_shapes` declares plain rule choice and changed-rule values.
 /// Why:
 ///     Screens and service changes share these conversions.
@@ -346,6 +359,11 @@ pub mod uninstall_types;
 /// export * as waiting_program from './waiting_program.ts';
 /// ```
 pub mod waiting_program;
+/// What:
+///     `mod whole_program_blocks` declares splitting blocking rules of an allow.
+/// Why:
+///     Policy names and removable rules come from one place beside the other rule helpers.
+pub mod whole_program_blocks;
 
 /// What:
 ///     `mod allow_block_tests` declares the controls for `wfwc allow` and `wfwc block`,
