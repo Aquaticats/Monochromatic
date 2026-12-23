@@ -224,11 +224,6 @@ object NativeBridge {
     ): Long
 
     /**
-     * Returns once any 32-byte secret that unlock asked AndroidKeyStore to reseal, or null.
-     */
-    external fun nativeTakeResealSecret(handle: Long): ByteArray?
-
-    /**
      * Flushes all queued mutations and unsaved records to disk.
      */
     external fun nativeTruePeakFlush(handle: Long)

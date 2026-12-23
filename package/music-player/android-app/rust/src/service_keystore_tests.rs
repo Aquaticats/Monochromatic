@@ -16,6 +16,7 @@ use super::*;
 /// answer sink and worker answer variants.
 use crate::service_keystore::{
     KeystoreAnswerSink,
+    KeystoreCallOutcome,
     KeystoreSource,
     KeystoreWorkerAnswer,
     noop_answer_sink,
@@ -34,6 +35,7 @@ use std::path::{
 use std::sync::{
     Arc,
     Barrier,
+    Mutex,
     mpsc,
 };
 /// Import atomic counting for how many quiet calls the source ran.
@@ -219,11 +221,12 @@ fn start_initial_ask(
     match worker {
         KeystoreWorkerAnswer::Initial {
             id,
-            answer,
-        } => actor.receive_keystore_initial_answer(id, answer),
+            outcome,
+        } => actor.receive_keystore_initial_answer(id, outcome.answer),
         KeystoreWorkerAnswer::Retry {
             ..
         } => panic!("the first answer must be the initial ask"),
+        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("the first answer must be the initial ask"),
     }
 }
 
@@ -239,12 +242,13 @@ fn poll_and_answer(
         let worker = next_worker_answer(answers);
         match worker {
             KeystoreWorkerAnswer::Retry {
-                attempt,
-                answer,
-            } => actor.receive_keystore_retry_answer(attempt, answer),
+            attempt,
+            outcome,
+        } => actor.receive_keystore_retry_answer(attempt, outcome.answer),
             KeystoreWorkerAnswer::Initial {
                 ..
             } => panic!("a retry poll must produce a retry answer"),
+        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
         }
         return true;
     }
@@ -289,11 +293,12 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_old_store() {
     match worker {
         KeystoreWorkerAnswer::Retry {
             attempt,
-            answer,
-        } => actor.receive_keystore_retry_answer(attempt, answer),
+            outcome,
+        } => actor.receive_keystore_retry_answer(attempt, outcome.answer),
         KeystoreWorkerAnswer::Initial {
             ..
         } => panic!("expected a retry answer"),
+        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
     }
     assert_eq!(
         generation_count(&cache_root),
@@ -427,11 +432,12 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
     match worker {
         KeystoreWorkerAnswer::Retry {
             attempt,
-            answer,
-        } => actor.receive_keystore_retry_answer(attempt, answer),
+            outcome,
+        } => actor.receive_keystore_retry_answer(attempt, outcome.answer),
         KeystoreWorkerAnswer::Initial {
             ..
         } => panic!("expected a retry answer"),
+        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
     }
     let calls_after_lock = calls.load(Ordering::SeqCst);
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
@@ -486,11 +492,12 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
     match worker {
         KeystoreWorkerAnswer::Retry {
             attempt,
-            answer,
-        } => actor.receive_keystore_retry_answer(attempt, answer),
+            outcome,
+        } => actor.receive_keystore_retry_answer(attempt, outcome.answer),
         KeystoreWorkerAnswer::Initial {
             ..
         } => panic!("expected a retry answer"),
+        KeystoreWorkerAnswer::Late { .. } | KeystoreWorkerAnswer::Seal { .. } => panic!("expected an ask answer"),
     }
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
@@ -503,6 +510,284 @@ fn the_noop_answer_sink_accepts_a_worker_answer() {
     let sink = noop_answer_sink();
     sink(KeystoreWorkerAnswer::Initial {
         id: 1,
-        answer: KeystoreAnswer::Lost,
+        outcome: KeystoreCallOutcome::finished(KeystoreAnswer::Lost),
     });
+}
+
+/// A lock-open recovered secret is sealed at once,
+/// and the next launch opens through the keystore.
+#[test]
+fn a_lock_open_seals_its_recovered_secret_without_another_caller_event() {
+    let scratch = Scratch::new("lock-push-seal");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows = rows_for(10);
+    seed_generation(&cache_root, &rows, SEED_SECRET, false, true);
+
+    let written = Arc::new(Mutex::new(None::<[u8; 32]>));
+    let written_by_source = Arc::clone(&written);
+    let source = KeystoreSource::callback_with_seal(
+        || return KeystoreCallOutcome::finished(KeystoreAnswer::Lost),
+        move |secret| {
+            *written_by_source.lock().expect("seal slot") = Some(secret);
+            return true;
+        },
+    );
+    let clock = KeystoreRetryClock::manual();
+    let (mut actor, answers) = actor_with_source(&cache_root, source, clock);
+    start_initial_ask(&mut actor, &answers);
+    assert!(actor.register_view(payload_of(&rows)), "the time lock opened the old store");
+    assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
+
+    let worker = next_worker_answer(&answers);
+    match worker {
+        KeystoreWorkerAnswer::Seal {
+            attempt,
+            secret,
+            sealed,
+        } => {
+            assert!(sealed, "the seal worker wrote the recovered secret");
+            assert_eq!(secret, SEED_SECRET, "the seal worker carried the store secret");
+            actor.receive_keystore_seal_finished(attempt, secret, sealed);
+        }
+        _ => panic!("a lock open must spawn a seal worker without another caller event"),
+    }
+    assert!(actor.pending_reseal.is_none(), "a written seal clears the pending secret");
+    let sealed_secret = written.lock().expect("seal slot").expect("a seal was written");
+    assert_eq!(sealed_secret, SEED_SECRET);
+
+    let next_source = KeystoreSource::callback(move || return KeystoreAnswer::Opened(sealed_secret));
+    let (mut next_actor, next_answers) = actor_with_source(&cache_root, next_source, KeystoreRetryClock::manual());
+    start_initial_ask(&mut next_actor, &next_answers);
+    assert!(next_actor.unlocked, "the next launch opened the store from the sealed secret");
+    assert_eq!(next_actor.opened, Some(PrivacyCacheOpened::Keystore));
+}
+
+/// A lock that opens while the first ask is pending also pushes the reseal at once.
+#[test]
+fn a_lock_open_during_retries_seals_without_waiting_for_another_event() {
+    let scratch = Scratch::new("retry-push-seal");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows = rows_for(10);
+    seed_generation(&cache_root, &rows, SEED_SECRET, false, true);
+
+    let seal_calls = Arc::new(AtomicUsize::new(0));
+    let seal_calls_by_source = Arc::clone(&seal_calls);
+    let source = KeystoreSource::callback_with_seal(
+        || return KeystoreCallOutcome::finished(KeystoreAnswer::Unreachable),
+        move |_secret| {
+            let _ = seal_calls_by_source.fetch_add(1, Ordering::SeqCst);
+            return true;
+        },
+    );
+    let clock = KeystoreRetryClock::manual();
+    let (mut actor, answers) = actor_with_source(&cache_root, source, clock.clone());
+    start_initial_ask(&mut actor, &answers);
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    actor.poll_keystore_retry();
+    assert!(actor.register_view(payload_of(&rows)), "the time lock opened during retries");
+    // Whether the seal worker's answer arrived among the retry worker's answer.
+    let mut saw_seal: bool = false;
+    for _ in 0..2 {
+        match next_worker_answer(&answers) {
+            KeystoreWorkerAnswer::Seal {
+                attempt,
+                secret,
+                sealed,
+            } => {
+                actor.receive_keystore_seal_finished(attempt, secret, sealed);
+                saw_seal = true;
+                break;
+            }
+            KeystoreWorkerAnswer::Retry {
+                ..
+            } => {}
+            _ => panic!("the lock open must push a seal worker at once"),
+        }
+    }
+    assert!(saw_seal, "the lock open must push a seal worker at once");
+    assert_eq!(seal_calls.load(Ordering::SeqCst), 1);
+    assert!(actor.pending_reseal.is_none());
+}
+
+/// A late Lost answer after the store opened by keystore still pushes the reseal at once.
+#[test]
+fn a_late_lost_answer_after_keystore_open_requests_a_reseal() {
+    let scratch = Scratch::new("late-lost-seal");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows = rows_for(1);
+    seed_generation(&cache_root, &rows, SEED_SECRET, false, false);
+
+    let source = KeystoreSource::callback_with_seal(
+        || return KeystoreCallOutcome::finished(KeystoreAnswer::Opened(SEED_SECRET)),
+        |secret| return secret == SEED_SECRET,
+    );
+    let clock = KeystoreRetryClock::manual();
+    let (mut actor, answers) = actor_with_source(&cache_root, source, clock);
+    start_initial_ask(&mut actor, &answers);
+    assert!(actor.unlocked, "the opened answer unlocked the store");
+    assert!(actor.pending_reseal.is_none(), "opening with the stored secret needs no reseal yet");
+    actor.apply_keystore_answer(KeystoreAnswer::Lost);
+    let worker = next_worker_answer(&answers);
+    match worker {
+        KeystoreWorkerAnswer::Seal {
+            attempt,
+            secret,
+            sealed,
+        } => {
+            assert_eq!(secret, SEED_SECRET);
+            actor.receive_keystore_seal_finished(attempt, secret, sealed);
+        }
+        _ => panic!("a late Lost answer must push a reseal without another caller event"),
+    }
+    assert!(actor.pending_reseal.is_none());
+}
+
+/// A failed seal is retried after the spacing until the platform writes it.
+#[test]
+fn a_failed_seal_is_retried_until_it_is_written() {
+    let scratch = Scratch::new("seal-retry");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows = rows_for(10);
+    seed_generation(&cache_root, &rows, SEED_SECRET, false, true);
+
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let attempts_by_source = Arc::clone(&attempts);
+    let source = KeystoreSource::callback_with_seal(
+        || return KeystoreCallOutcome::finished(KeystoreAnswer::Lost),
+        move |_secret| {
+            let attempt = attempts_by_source.fetch_add(1, Ordering::SeqCst);
+            return attempt > 0;
+        },
+    );
+    let clock = KeystoreRetryClock::manual();
+    let (mut actor, answers) = actor_with_source(&cache_root, source, clock.clone());
+    start_initial_ask(&mut actor, &answers);
+    assert!(actor.register_view(payload_of(&rows)));
+    let first = next_worker_answer(&answers);
+    match first {
+        KeystoreWorkerAnswer::Seal {
+            attempt,
+            secret,
+            sealed,
+        } => {
+            assert!(!sealed, "the first seal attempt failed");
+            actor.receive_keystore_seal_finished(attempt, secret, sealed);
+        }
+        _ => panic!("the lock open spawned the first seal attempt"),
+    }
+    assert!(actor.pending_reseal.is_some(), "a failed seal keeps the recovered secret");
+    assert!(actor.reseal_retry_at.is_some(), "a failed seal schedules its retry");
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    actor.poll_keystore_retry();
+    let second = next_worker_answer(&answers);
+    match second {
+        KeystoreWorkerAnswer::Seal {
+            attempt,
+            secret,
+            sealed,
+        } => {
+            assert!(sealed, "the retried seal attempt succeeded");
+            actor.receive_keystore_seal_finished(attempt, secret, sealed);
+        }
+        _ => panic!("the failed seal was retried after the spacing"),
+    }
+    assert!(actor.pending_reseal.is_none(), "a written retry clears the pending secret");
+    assert_eq!(attempts.load(Ordering::SeqCst), 2);
+}
+
+/// A brand-new store seals its new secret at once without another caller event.
+#[test]
+fn a_new_store_seals_its_new_secret_at_once() {
+    let scratch = Scratch::new("new-store-seal");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows = rows_for(1);
+    let sealed_secret = Arc::new(Mutex::new(None::<[u8; 32]>));
+    let sealed_by_source = Arc::clone(&sealed_secret);
+    let source = KeystoreSource::callback_with_seal(
+        || return KeystoreCallOutcome::finished(KeystoreAnswer::Lost),
+        move |secret| {
+            *sealed_by_source.lock().expect("seal slot") = Some(secret);
+            return true;
+        },
+    );
+    let (mut actor, answers) = actor_with_source(&cache_root, source, KeystoreRetryClock::manual());
+    start_initial_ask(&mut actor, &answers);
+    assert!(actor.register_view(payload_of(&rows)), "the new store opened");
+    assert_eq!(actor.opened, Some(PrivacyCacheOpened::New));
+    let worker = next_worker_answer(&answers);
+    match worker {
+        KeystoreWorkerAnswer::Seal {
+            attempt,
+            secret,
+            sealed,
+        } => actor.receive_keystore_seal_finished(attempt, secret, sealed),
+        _ => panic!("a new store must seal its new secret at once"),
+    }
+    let expected = actor.library.as_ref().expect("library").cache().secret();
+    assert_eq!(*sealed_secret.lock().expect("seal slot"), expected);
+    assert!(actor.pending_reseal.is_none());
+}
+
+/// A slow platform call still running after the retry window is joined until it opens the keystore.
+#[test]
+fn a_call_still_running_past_the_window_is_joined_until_it_answers() {
+    let scratch = Scratch::new("slow-call-past-window");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows = rows_for(1);
+    seed_generation(&cache_root, &rows, SEED_SECRET, true, false);
+
+    let calls = Arc::new(AtomicUsize::new(0));
+    let calls_by_source = Arc::clone(&calls);
+    let source = KeystoreSource::callback_with_outcomes(move || {
+        let call = calls_by_source.fetch_add(1, Ordering::SeqCst);
+        if call < 2 {
+            return KeystoreCallOutcome {
+                answer: KeystoreAnswer::Unreachable,
+                still_running: true,
+            };
+        }
+        return KeystoreCallOutcome::finished(KeystoreAnswer::Opened(SEED_SECRET));
+    });
+    let clock = KeystoreRetryClock::manual();
+    let (mut actor, answers) = actor_with_source(&cache_root, source, clock.clone());
+    actor.begin_initial_keystore_ask();
+    let initial = next_worker_answer(&answers);
+    match initial {
+        KeystoreWorkerAnswer::Initial {
+            id,
+            outcome,
+        } => actor.receive_keystore_initial_outcome(id, outcome),
+        _ => panic!("first ask answers"),
+    }
+    assert!(actor.keystore_call_running, "the slow call is still running after its bound");
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    actor.poll_keystore_retry();
+    let retry = next_worker_answer(&answers);
+    match retry {
+        KeystoreWorkerAnswer::Retry {
+            attempt,
+            outcome,
+        } => actor.receive_keystore_retry_outcome(attempt, outcome),
+        _ => panic!("the retry joined the slow call"),
+    }
+    assert!(actor.keystore_call_running, "the retry still reports the call running");
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    assert_eq!(generation_count(&cache_root), 1, "no new generation while the slow call runs");
+    assert!(!actor.unlocked, "the store waits for the slow call");
+    actor.poll_keystore_retry();
+    let late = next_worker_answer(&answers);
+    match late {
+        KeystoreWorkerAnswer::Late {
+            attempt,
+            outcome,
+        } => {
+            assert!(outcome.answer == KeystoreAnswer::Opened(SEED_SECRET));
+            actor.receive_keystore_late_answer(attempt, outcome);
+        }
+        _ => panic!("a late ask after the window joined the slow call"),
+    }
+    assert!(actor.unlocked, "the slow call opened the store through the keystore");
+    assert_eq!(actor.opened, Some(PrivacyCacheOpened::Keystore));
+    assert_eq!(generation_count(&cache_root), 1);
 }

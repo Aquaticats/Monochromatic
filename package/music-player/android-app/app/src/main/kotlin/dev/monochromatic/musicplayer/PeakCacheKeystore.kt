@@ -23,6 +23,14 @@ import android.content.Context
 // const sdkInt = Build.VERSION.SDK_INT;
 // ```
 import android.os.Build
+// What:     `Log` writes every keystore failure class and numeric code for the app log.
+// Why:      The cache previously returned Lost without recording which failure caused it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Log } from "android/util";
+// ```
+import android.util.Log
 // What:     The keystore exception classes name the concrete failures reading and using a key throw.
 // Why:      Each class means either a key gone for good or a keystore temporarily unavailable.
 //
@@ -118,10 +126,10 @@ sealed interface PeakKeystoreAnswer {
 /** Manages the hardware-backed wrapping key and `peak-cache/secret.sealed`. */
 object PeakCacheKeystore {
     /** Name of the Android keystore provider that holds the wrapping key. */
-    private const val ANDROID_KEY_STORE = "AndroidKeyStore"
+    internal const val ANDROID_KEY_STORE = "AndroidKeyStore"
 
     /** Alias of the AES wrapping key inside [ANDROID_KEY_STORE]. */
-    private const val KEY_ALIAS = "monochromatic_peak_cache_wrap_v1"
+    internal const val KEY_ALIAS = "monochromatic_peak_cache_wrap_v1"
 
     /** App-private path of the wrapped library secret under the files directory. */
     private const val SEALED_RELATIVE_PATH = "peak-cache/secret.sealed"
@@ -138,28 +146,50 @@ object PeakCacheKeystore {
     /** Length of the library secret in bytes. */
     internal const val SECRET_BYTES: Int = 32
 
+    /** Log tag for every keystore answer, failure class and seal result. */
+    private const val LOG_TAG: String = "PeakKeystore"
+
     /** Unwrap the stored 32-byte library secret, returning a normalized [PeakKeystoreAnswer]. */
     fun load(context: Context): PeakKeystoreAnswer {
+        return load(context, AndroidPeakCacheKeyStore)
+    }
+
+    /** Unwrap the stored secret through [keyStore], so host tests can drive every key state. */
+    internal fun load(context: Context, keyStore: PeakCacheKeyStore): PeakKeystoreAnswer {
         /** App-private file that holds the wrapped library secret. */
         val sealedFile = File(context.applicationContext.filesDir, SEALED_RELATIVE_PATH)
         if (!sealedFile.exists()) {
+            Log.i(LOG_TAG, "keystore answer=Lost reason=sealed_file_missing")
             return PeakKeystoreAnswer.Lost
         }
         /** Bytes of the sealed secret file: nonce followed by ciphertext. */
         val payload = try {
             sealedFile.readBytes()
-        } catch (_: Exception) {
-            return PeakKeystoreAnswer.Lost
+        } catch (expectedFailure: Exception) {
+            logFailure("read sealed file", expectedFailure)
+            /** Classification of the read failure: transient I/O keeps the keystore retrying. */
+            val answer: PeakKeystoreAnswer = classifyKeystoreFailure(expectedFailure)
+            Log.i(LOG_TAG, "keystore answer=${answerName(answer)} reason=read_failed")
+            return answer
         }
         if (payload.size <= NONCE_BYTES) {
+            Log.i(LOG_TAG, "keystore answer=Lost reason=sealed_file_short")
             return PeakKeystoreAnswer.Lost
         }
         /** Existing wrapping key, or null when the keystore has none. */
-        val key = try {
-            getExistingKey()
+        val key: SecretKey? = try {
+            keyStore.existingKey()
         } catch (expectedFailure: Exception) {
-            return classifyKeystoreFailure(expectedFailure)
-        } ?: return PeakKeystoreAnswer.Lost
+            logFailure("read key", expectedFailure)
+            /** Classification of the key-read failure: a lost key is gone for good. */
+            val answer: PeakKeystoreAnswer = classifyKeystoreFailure(expectedFailure)
+            Log.i(LOG_TAG, "keystore answer=${answerName(answer)} reason=key_failed")
+            return answer
+        }
+        if (key == null) {
+            Log.i(LOG_TAG, "keystore answer=Lost reason=key_missing")
+            return PeakKeystoreAnswer.Lost
+        }
 
         return try {
             /** Nonce prefix of the sealed secret file. */
@@ -172,25 +202,55 @@ object PeakCacheKeystore {
             /** Unwrapped library secret bytes. */
             val secret = cipher.doFinal(ciphertext)
             if (secret.size == SECRET_BYTES) {
+                Log.i(LOG_TAG, "keystore answer=Opened reason=unwrapped")
                 PeakKeystoreAnswer.Opened(secret)
             } else {
+                Log.i(LOG_TAG, "keystore answer=Lost reason=secret_size")
                 PeakKeystoreAnswer.Lost
             }
         } catch (expectedFailure: Exception) {
-            classifyKeystoreFailure(expectedFailure)
+            logFailure("unwrap sealed secret", expectedFailure)
+            /** Classification of the unwrap failure under the existing wrapping key. */
+            val answer: PeakKeystoreAnswer = classifyKeystoreFailure(expectedFailure)
+            Log.i(LOG_TAG, "keystore answer=${answerName(answer)} reason=unwrap_failed")
+            answer
         }
     }
 
     /** Wrap and atomically persist a 32-byte library secret under the AndroidKeyStore key. */
     fun seal(context: Context, secret: ByteArray): Boolean {
+        return seal(context, secret, AndroidPeakCacheKeyStore)
+    }
+
+    /** Wrap and persist [secret] through [keyStore], recovering a key that is gone or corrupt. */
+    internal fun seal(context: Context, secret: ByteArray, keyStore: PeakCacheKeyStore): Boolean {
         if (secret.size != SECRET_BYTES) {
+            Log.w(LOG_TAG, "seal written=false reason=secret_size")
             return false
         }
-        /** Wrapping key from the keystore, created on first use. */
-        val key = try {
-            getOrCreateKey()
-        } catch (_: Exception) {
-            return false
+        /** Wrapping key that will encrypt the secret, or null before one was found or made. */
+        var key: SecretKey? = null
+        try {
+            key = keyStore.existingKey()
+        } catch (expectedFailure: Exception) {
+            logFailure("read key for seal", expectedFailure)
+            if (classifyKeystoreFailure(expectedFailure) == PeakKeystoreAnswer.Lost) {
+                try {
+                    keyStore.deleteKey()
+                    Log.i(LOG_TAG, "seal dropped lost_or_corrupt_wrapping_key")
+                } catch (expectedFailure: Exception) {
+                    logFailure("delete lost wrapping key", expectedFailure)
+                }
+            }
+        }
+        if (key == null) {
+            key = try {
+                keyStore.createKey()
+            } catch (expectedFailure: Exception) {
+                logFailure("create wrapping key", expectedFailure)
+                Log.w(LOG_TAG, "seal written=false reason=key_create_failed")
+                return false
+            }
         }
         return try {
             /** Cipher configured to wrap the library secret. */
@@ -199,6 +259,7 @@ object PeakCacheKeystore {
             /** Random nonce chosen by the cipher for this wrap. */
             val iv = cipher.iv
             if (iv == null || iv.size != NONCE_BYTES) {
+                Log.w(LOG_TAG, "seal written=false reason=bad_nonce")
                 return false
             }
             /** Wrapped secret bytes with the GCM authentication tag. */
@@ -217,30 +278,84 @@ object PeakCacheKeystore {
                 sealedFile.writeBytes(out)
                 tempFile.delete()
             }
+            Log.i(LOG_TAG, "seal written=true")
             true
-        } catch (_: Exception) {
+        } catch (expectedFailure: Exception) {
+            logFailure("seal secret", expectedFailure)
+            Log.w(LOG_TAG, "seal written=false reason=write_failed")
             false
         }
     }
 
-    /** Returns the existing AndroidKeyStore wrapping key, or null when none has been created yet. */
-    private fun getExistingKey(): SecretKey? {
-        /** Handle to the AndroidKeyStore provider. */
-        val store = KeyStore.getInstance(ANDROID_KEY_STORE)
-        store.load(null)
-        return store.getKey(KEY_ALIAS, null) as? SecretKey
+    /** Names one keystore answer without exposing any secret. */
+    private fun answerName(answer: PeakKeystoreAnswer): String {
+        return when (answer) {
+            is PeakKeystoreAnswer.Opened -> "Opened"
+            PeakKeystoreAnswer.Unreachable -> "Unreachable"
+            PeakKeystoreAnswer.Lost -> "Lost"
+        }
     }
 
-    /** Returns the existing wrapping key, creating the no-prompt AES-256-GCM key on first use. */
-    private fun getOrCreateKey(): SecretKey {
-        getExistingKey()?.let { existing ->
-            return existing
-        }
-        /** Generator for the AES wrapping key in [ANDROID_KEY_STORE]. */
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE)
+    /** Logs one caught failure's class names and numeric keystore code without its message or path. */
+    private fun logFailure(operation: String, expectedFailure: Exception) {
+        /** Nearest cause class name, or none. */
+        val causeClass: String = expectedFailure.cause?.javaClass?.name ?: "none"
+        Log.w(
+            LOG_TAG,
+            "keystore failure operation=$operation class=${expectedFailure.javaClass.name} " +
+                "cause=$causeClass code=${numericKeystoreCode(expectedFailure)}",
+        )
+    }
+}
+
+/**
+ * What:     `interface PeakCacheKeyStore` gives the sealed-file code one way to find, make and drop its wrapping key.
+// Why:      production uses AndroidKeyStore, while host tests supply a plain JCE key to drive a missing or corrupt key.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface PeakCacheKeyStore { existingKey(): SecretKey | null; createKey(): SecretKey; deleteKey(): void; }
+// ```
+ */
+internal interface PeakCacheKeyStore {
+    /** Returns the existing wrapping key, or null when none exists. */
+    fun existingKey(): SecretKey?
+
+    /** Creates and returns a fresh wrapping key. */
+    fun createKey(): SecretKey
+
+    /** Deletes the wrapping key so a corrupt one can be replaced. */
+    fun deleteKey()
+}
+
+/**
+ * What:     `AndroidPeakCacheKeyStore` is the production wrapper over AndroidKeyStore and its AES alias.
+// Why:      it keeps every AndroidKeyStore call in one place behind [PeakCacheKeyStore].
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const AndroidPeakCacheKeyStore = { existingKey, createKey, deleteKey };
+// ```
+ */
+private object AndroidPeakCacheKeyStore : PeakCacheKeyStore {
+    /** Returns the existing AndroidKeyStore wrapping key, or null when none has been created yet. */
+    override fun existingKey(): SecretKey? {
+        /** Handle to the AndroidKeyStore provider. */
+        val store = KeyStore.getInstance(PeakCacheKeystore.ANDROID_KEY_STORE)
+        store.load(null)
+        return store.getKey(PeakCacheKeystore.KEY_ALIAS, null) as? SecretKey
+    }
+
+    /** Creates the no-prompt AES-256-GCM wrapping key in AndroidKeyStore. */
+    override fun createKey(): SecretKey {
+        /** Generator for the AES wrapping key in [PeakCacheKeystore.ANDROID_KEY_STORE]. */
+        val generator = KeyGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_AES,
+            PeakCacheKeystore.ANDROID_KEY_STORE,
+        )
         /** Key specification for a non-authenticated AES-256-GCM wrapping key. */
         val spec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
+            PeakCacheKeystore.KEY_ALIAS,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -251,6 +366,38 @@ object PeakCacheKeystore {
         generator.init(spec)
         return generator.generateKey()
     }
+
+    /** Deletes the wrapping key alias from AndroidKeyStore. */
+    override fun deleteKey() {
+        /** Handle to the AndroidKeyStore provider. */
+        val store = KeyStore.getInstance(PeakCacheKeystore.ANDROID_KEY_STORE)
+        store.load(null)
+        store.deleteEntry(PeakCacheKeystore.KEY_ALIAS)
+    }
+}
+
+/**
+ * What:     `numericKeystoreCode(error)` finds the framework keystore numeric code in a failure's cause chain.
+// Why:      the log names the class and numeric code the phone keystore answered, on API 33 and later.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function numericKeystoreCode(error: Error): string { /* walk causes for KeyStoreException code */ }
+// ```
+ */
+internal fun numericKeystoreCode(error: Throwable): String {
+    /** Current throwable while walking the cause chain. */
+    var current: Throwable? = error
+    while (current != null) {
+        if (isAndroidKeyStoreException(current)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                return (current as AndroidKeyStoreException).getNumericErrorCode().toString()
+            }
+            return "pre33"
+        }
+        current = current.cause
+    }
+    return "none"
 }
 
 // What:     `classifyKeystoreFailure(error)` maps one thrown keystore failure to the

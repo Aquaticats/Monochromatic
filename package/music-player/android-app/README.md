@@ -838,14 +838,35 @@ Every quiet keystore call runs through
 the Rust cache actor spawns a worker for the initial ask and each retry,
 the loader bounds each call at 3 seconds on its own thread,
 and every answer reaches `KeystoreNotices.reportKeystoreAnswer`.
+A call that passes its bound answers `Unreachable` with `still_running` set and keeps running;
+the next retry joins that same call instead of starting another,
+and the actor keeps asking past the retry window while the call still runs,
+until the platform call answers or finishes.
+The loader logs every answer and its duration,
+and `PeakCacheKeystore` logs the failure class
+and numeric keystore code without a secret,
+key or file name.
 An `Unreachable` answer starts the shared five-second retry schedule in
 [`truepeak-core/src/cache_keystore_retry.rs`](../truepeak-core/src/cache_keystore_retry.rs):
 calls run one second after the previous call finishes,
 a lock that opens the store ends the retries,
 lookups answer without measures and without waiting,
-and only an answer still `Unreachable` at the end goes on as for `Lost` and starts a new generation.
+and only an answer still `Unreachable` at the end,
+with no call still running,
+goes on as for `Lost` and starts a new generation.
 The first answer is also asked from a worker thread,
 so no keystore call runs on the main thread or on the cache actor thread.
+
+The sealed-secret wrapper also loads through host-testable key lookups.
+A missing sealed file or a key that is gone answers `Lost` and logs its reason;
+an unreadable file answers by its failure class,
+so transient I/O stays `Unreachable`;
+and sealing replaces a lost or corrupt wrapping key before writing the new sealed file.
+Whenever unlock recovers a secret from a folder lock or creates a new generation's secret,
+the actor pushes a reseal to a loader worker at once,
+clears the pending secret only after the platform reports the seal written,
+and retries a failed seal after the retry spacing,
+so no later Kotlin caller event is needed to seal it.
 The other three section 8a notices do:
 
 - The measuring-again notice is a neutral feedback pill with a warning glyph,

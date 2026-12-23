@@ -34,13 +34,14 @@ use jni::sys::jlong;
 use truepeak_core::{
     Decision,
     GainsOfTracksReader,
-    KeystoreAnswer,
     PrivacyCacheListed,
     track_gain_key,
 };
 
 /// Import the Android view payload the actor stores for lock recovery.
 use crate::service_views::ViewPayload;
+/// Import the quiet keystore call outcome carried back by worker answers.
+use crate::service_keystore::KeystoreCallOutcome;
 
 /// Handle methods that queue requests for the actor.
 #[path = "service_handle.rs"]
@@ -187,29 +188,40 @@ pub(crate) enum Read {
         /// One-slot reply channel carrying whether the cache is unlocked.
         reply: SyncSender<bool>,
     },
-    /// Take the secret that unlock asked Kotlin to reseal.
-    TakeReseal {
-        /// One-slot reply channel for the pending secret.
-        reply: SyncSender<Option<[u8; 32]>>,
-    },
     /// Drain queued mutations and save all unsaved records to disk.
     Flush {
         /// One-slot reply channel signalled after the flush completes.
         reply: SyncSender<()>,
     },
-    /// A worker's quiet answer to the service's first keystore ask.
+    /// A worker's quiet outcome to the service's first keystore ask.
     KeystoreInitialAnswer {
-        /// Identifier of the first quiet ask this answer belongs to.
+        /// Identifier of the first quiet ask this outcome belongs to.
         id: u64,
-        /// Quiet keystore answer read on the worker thread.
-        answer: KeystoreAnswer,
+        /// Quiet keystore outcome read on the worker thread.
+        outcome: KeystoreCallOutcome,
     },
-    /// A worker's quiet answer to one scheduled keystore retry.
+    /// A worker's quiet outcome to one scheduled keystore retry.
     KeystoreRetryAnswer {
         /// Attempt number the retry schedule marked in flight.
         attempt: u64,
-        /// Quiet keystore answer read on the worker thread.
-        answer: KeystoreAnswer,
+        /// Quiet keystore outcome read on the worker thread.
+        outcome: KeystoreCallOutcome,
+    },
+    /// A worker's quiet outcome to one late retry after the window ended while the call still ran.
+    KeystoreLateAnswer {
+        /// Attempt number the actor marked in flight for this late call.
+        attempt: u64,
+        /// Quiet keystore outcome read on the worker thread.
+        outcome: KeystoreCallOutcome,
+    },
+    /// A worker's result from sealing one recovered secret.
+    KeystoreSealFinished {
+        /// Attempt number the actor marked in flight for this seal.
+        attempt: u64,
+        /// Secret the worker tried to seal.
+        secret: [u8; 32],
+        /// Whether the platform keystore wrote the new seal.
+        sealed: bool,
     },
     /// The player's startable tracks,
     /// sent without a reply.

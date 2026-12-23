@@ -1,17 +1,21 @@
 //! Quiet keystore asks,
-//! retries and answer handling for the Android cache actor.
+//! retries,
+//! late retries,
+//! seal workers and answer handling for the Android cache actor.
 //!
 //! What:
 //! These methods extend `ActorState` with the asynchronous initial ask,
 //! the shared `truepeak-core` retry schedule,
-//! worker spawning and answer handling.
+//! worker spawning and answer handling,
+//! and the push reseal a lock-opened secret gets.
 //! Why:
 //! design section 8a retries an unreachable keystore quietly before treating it as lost,
-//! while lookups answer without waiting and a lock that opens the store ends the retries.
+//! while lookups answer without waiting and a lock that opens the store ends the retries,
+//! and a secret recovered by a lock is sealed again without waiting for another caller event.
 
-/// Import thread spawning for the workers that make quiet keystore calls.
+/// Import thread spawning for the workers that make quiet keystore and seal calls.
 use std::thread;
-/// Import the monotone instant and elapsed-duration types a production retry or wait deadline uses.
+/// Import the monotone instant and duration types production deadlines and retry spacing use.
 use std::time::{
     Duration,
     Instant,
@@ -19,19 +23,26 @@ use std::time::{
 
 /// Import the four-way keystore answer shared with the cache crate.
 use truepeak_core::KeystoreAnswer;
-/// Import the shared pure retry schedule and its step result.
+/// Import the shared pure retry schedule,
+/// its step result and spacing.
 use truepeak_core::{
+    KEYSTORE_RETRY_SPACING,
     KeystoreRetry,
     KeystoreRetryStep,
 };
 
-/// Import the worker answer variants the actor's answer sink carries.
-use crate::service_keystore::KeystoreWorkerAnswer;
+/// Import the call outcome and worker answer variants the actor's answer sink carries.
+use crate::service_keystore::{
+    KeystoreCallOutcome,
+    KeystoreWorkerAnswer,
+};
 
 /// Import the actor state these operations extend.
 use super::ActorState;
 
-/// Quiet keystore ask and retry operations over the actor state.
+/// Quiet keystore ask,
+/// retry,
+/// reseal operations over the actor state.
 impl ActorState {
     /// What:
     ///     `begin_initial_keystore_ask` makes the service's first quiet keystore call on a worker thread.
@@ -44,7 +55,7 @@ impl ActorState {
     /// beginInitialKeystoreAsk(): void {
     ///   if (this.keystoreKnown || this.initialPending !== null) return;
     ///   const id = this.nextAsk++; this.initialPending = id;
-    ///   thread.spawn(() => this.sink({ kind: "initial", id, answer: this.source.answer() }));
+    ///   thread.spawn(() => this.sink({ kind: "initial", id, outcome: this.source.answer() }));
     /// }
     /// ```
     pub(crate) fn begin_initial_keystore_ask(&mut self) {
@@ -57,36 +68,74 @@ impl ActorState {
         let source = self.keystore_source.clone();
         let sink = std::sync::Arc::clone(&self.keystore_answer_sink);
         let _detached = thread::spawn(move || {
-            let answer: KeystoreAnswer = source.answer();
+            let outcome: KeystoreCallOutcome = source.answer();
             sink(KeystoreWorkerAnswer::Initial {
                 id: ask_id,
-                answer,
+                outcome,
             });
         });
     }
 
     /// What:
-    ///     `receive_keystore_initial_answer` accepts the first quiet answer when its id is still current.
+    ///     `receive_keystore_initial_answer` accepts a finished answer for the first quiet ask.
     /// Why:
-    ///     an answer that arrived after a lock opened the store or after the ask was replaced must not settle the answer.
+    ///     host tests feed a four-way answer without wrapping it in an outcome.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// receiveInitialAnswer(id: number, answer: KeystoreAnswer): void {
-    ///   if (this.initialPending !== id) return;
-    ///   this.initialPending = null; this.applyKeystoreAnswer(answer);
-    /// }
+    /// receiveInitialAnswer(id, answer) { this.receiveInitialOutcome(id, finished(answer)); }
     /// ```
+    #[cfg(test)]
     pub(crate) fn receive_keystore_initial_answer(
         &mut self,
         id: u64,
         answer: KeystoreAnswer,
     ) {
+        self.receive_keystore_initial_outcome(id, KeystoreCallOutcome::finished(answer));
+    }
+
+    /// What:
+    ///     `receive_keystore_initial_outcome` accepts the first quiet outcome when its id is still current.
+    /// Why:
+    ///     an outcome that arrived after a lock opened the store or after the ask was replaced must not settle the answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// receiveInitialOutcome(id, outcome): void {
+    ///   if (this.initialPending !== id) return;
+    ///   this.initialPending = null; this.noteCallRunning(outcome); this.applyKeystoreAnswer(outcome.answer);
+    /// }
+    /// ```
+    pub(crate) fn receive_keystore_initial_outcome(
+        &mut self,
+        id: u64,
+        outcome: KeystoreCallOutcome,
+    ) {
         if self.keystore_initial_pending != Some(id) {
             return;
         }
         self.keystore_initial_pending = None;
-        self.apply_keystore_answer(answer);
+        self.note_keystore_call_running(outcome);
+        self.apply_keystore_answer(outcome.answer);
+    }
+
+    /// What:
+    ///     `note_keystore_call_running` records whether the platform call behind an outcome still runs.
+    /// Why:
+    ///     the actor keeps joining a slow call past the retry window and stops once the call finished.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// noteCallRunning(outcome) { this.callRunning = outcome.stillRunning; if (!outcome.stillRunning) this.lateNextAt = null; }
+    /// ```
+    fn note_keystore_call_running(
+        &mut self,
+        outcome: KeystoreCallOutcome,
+    ) {
+        self.keystore_call_running = outcome.still_running;
+        if !outcome.still_running {
+            self.keystore_late_next_at = None;
+        }
     }
 
     /// What:
@@ -164,7 +213,9 @@ impl ActorState {
     ///     `next_keystore_deadline` gives the actor loop the earliest production wake instant
     ///     for a retry call,
     ///     a retry window end,
-    ///     or a waiting request's own window end.
+    ///     a waiting request's own window end,
+    ///     a late retry while the platform call still runs,
+    ///     or a failed seal's retry.
     /// Why:
     ///     production wakes itself at the next due time,
     ///     while a manual test clock returns no instant and drives calls directly.
@@ -172,9 +223,7 @@ impl ActorState {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// nextKeystoreDeadline(): Instant | null {
-    ///   const retryWake = this.retry?.wakeAt() ?? null;
-    ///   const waitWake = this.earliestUnlockWaitDeadline();
-    ///   const wake = retryWake === null ? waitWake : waitWake === null ? retryWake : Math.min(retryWake, waitWake);
+    ///   const wake = minOptional(retryWake, waitWake, lateWake, resealWake);
     ///   return wake == null ? null : this.clock.instantAt(wake);
     /// }
     /// ```
@@ -198,31 +247,67 @@ impl ActorState {
         // const waitWake = this.earliestUnlockWaitDeadline();
         // ```
         let wait_wake: Option<Duration> = self.earliest_unlock_wait_deadline();
-        // What:     Choose the earliest of the retry wake and request wait wake.
-        // Why:      One wake at the nearest deadline serves both without waking more often than needed.
+        // What:     Read the deadline of the next late keystore ask while its platform call still runs.
+        // Why:      A call past its bound must be joined again without an event from Kotlin.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const wake = minOptional(retryWake, waitWake);
+        // const lateWake = this.lateAttempt !== null ? null : this.lateNextAt;
         // ```
-        let wake: Duration = match (retry_wake, wait_wake) {
-            (Some(retry_at), Some(wait_at)) => retry_at.min(wait_at),
-            (Some(retry_at), None) => retry_at,
-            (None, Some(wait_at)) => wait_at,
-            (None, None) => return None,
+        let late_wake: Option<Duration> = match self.keystore_late_attempt {
+            Some(_) => None,
+            None => self.keystore_late_next_at,
         };
+        // What:     Read the deadline of a failed seal retry when a secret still needs sealing.
+        // Why:      A seal that failed once must be tried again without waiting for another caller event.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const resealWake = this.resealInFlight !== null || this.pendingReseal === null ? null : this.resealRetryAt;
+        // ```
+        let reseal_wake: Option<Duration> = match (self.reseal_in_flight, self.pending_reseal) {
+            (None, Some(_)) => self.reseal_retry_at,
+            _ => None,
+        };
+        // What:     Choose the earliest of every pending actor deadline.
+        // Why:      One wake at the nearest deadline serves all without waking more often than needed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wake = minOptional(retryWake, waitWake, lateWake, resealWake);
+        // ```
+        let mut wake: Option<Duration> = None;
+        for candidate in [retry_wake, wait_wake, late_wake, reseal_wake]
+            .into_iter()
+            .flatten()
+        {
+            // What:     Keep the earlier of the current choice and this deadline.
+            // Why:      The actor must wake for whichever pending work is due first.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // wake = wake === null ? candidate : Math.min(wake, candidate);
+            // ```
+            wake = Some(match wake {
+                Some(current) => current.min(candidate),
+                None => candidate,
+            });
+        }
+        let chosen: Duration = wake?;
         // What:     Convert the chosen elapsed deadline into the real wake instant for production.
         // Why:      Production waits on this instant; a manual clock returns `None` for test-driven ticks.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.clock.instantAt(wake);
+        // return this.clock.instantAt(chosen);
         // ```
-        return self.retry_clock.instant_at(wake);
+        return self.retry_clock.instant_at(chosen);
     }
 
     /// What:
-    ///     `poll_keystore_retry` asks the shared schedule what to do at the clock's current time
+    ///     `poll_keystore_retry` asks the shared schedule what to do at the clock's current time,
+    ///     joins a still-running slow call with late retries,
+    ///     retries a failed seal,
     ///     and answers every waiting request whose own window ended.
     /// Why:
     ///     the actor loop and host tests call it without the actor ever sleeping on a keystore call,
@@ -234,8 +319,8 @@ impl ActorState {
     ///   const now = this.clock.now();
     ///   const step = this.retry?.step(now) ?? "wait";
     ///   if (step.kind === "call") this.spawnRetryCall(step.attempt);
-    ///   else if (step === "exhausted") this.finishRetryUnreachable();
-    ///   this.expireUnlockWaits(now);
+    ///   else if (step === "exhausted") this.exhaustWithRunningCall(now);
+    ///   this.spawnDueLateAsk(now); this.spawnDueReseal(now); this.expireUnlockWaits(now);
     /// }
     /// ```
     pub(crate) fn poll_keystore_retry(&mut self) {
@@ -254,8 +339,41 @@ impl ActorState {
         };
         match step {
             KeystoreRetryStep::Wait => {}
-            KeystoreRetryStep::Exhausted => self.finish_keystore_retry_unreachable(),
+            KeystoreRetryStep::Exhausted => {
+                if self.keystore_call_running {
+                    self.finish_keystore_retry_with_running_call(now);
+                } else {
+                    self.finish_keystore_retry_unreachable();
+                }
+            }
             KeystoreRetryStep::Call(attempt) => self.spawn_keystore_retry_call(attempt),
+        }
+        // What:     Join the still-running platform call again when its late retry is due.
+        // Why:      The shared retry window may end before a slow cold-start keystore call answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.lateNextAt !== null && now >= this.lateNextAt && this.lateAttempt === null) this.spawnLateAsk();
+        // ```
+        if let Some(late_at) = self.keystore_late_next_at
+            && now >= late_at
+            && self.keystore_late_attempt.is_none()
+        {
+            self.spawn_keystore_late_ask();
+        }
+        // What:     Retry a seal that failed once when its spacing has passed.
+        // Why:      A transient keystore failure must not leave the recovered secret unsealed forever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.resealRetryAt !== null && now >= this.resealRetryAt && this.resealInFlight === null) { this.resealRetryAt = null; this.spawnReseal(); }
+        // ```
+        if let Some(reseal_at) = self.reseal_retry_at
+            && now >= reseal_at
+            && self.reseal_in_flight.is_none()
+        {
+            self.reseal_retry_at = None;
+            self.spawn_reseal();
         }
         // What:     Answer every waiting request whose own deadline has passed at `now`.
         // Why:      Even with no retry schedule or a retry call still in flight, no request waits past its window.
@@ -275,7 +393,7 @@ impl ActorState {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// spawnRetryCall(attempt: number): void {
-    ///   thread.spawn(() => this.sink({ kind: "retry", attempt, answer: this.source.answer() }));
+    ///   thread.spawn(() => this.sink({ kind: "retry", attempt, outcome: this.source.answer() }));
     /// }
     /// ```
     fn spawn_keystore_retry_call(
@@ -285,31 +403,48 @@ impl ActorState {
         let source = self.keystore_source.clone();
         let sink = std::sync::Arc::clone(&self.keystore_answer_sink);
         let _detached = thread::spawn(move || {
-            let answer: KeystoreAnswer = source.answer();
+            let outcome: KeystoreCallOutcome = source.answer();
             sink(KeystoreWorkerAnswer::Retry {
                 attempt,
-                answer,
+                outcome,
             });
         });
     }
 
     /// What:
-    ///     `receive_keystore_retry_answer` accepts a worker's answer only for the attempt in flight.
+    ///     `receive_keystore_retry_answer` accepts a finished answer only for the attempt in flight.
     /// Why:
-    ///     a late answer after a lock opened the store or after the window ended must not change the store.
+    ///     host tests feed a four-way answer without wrapping it in an outcome.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// receiveRetryAnswer(attempt: number, answer: KeystoreAnswer): void {
-    ///   if (!this.retry?.accepts(attempt)) return;
-    ///   this.retry.finishAttempt(this.clock.now());
-    ///   this.applyKeystoreAnswer(answer);
-    /// }
+    /// receiveRetryAnswer(attempt, answer) { this.receiveRetryOutcome(attempt, finished(answer)); }
     /// ```
+    #[cfg(test)]
     pub(crate) fn receive_keystore_retry_answer(
         &mut self,
         attempt: u64,
         answer: KeystoreAnswer,
+    ) {
+        self.receive_keystore_retry_outcome(attempt, KeystoreCallOutcome::finished(answer));
+    }
+
+    /// What:
+    ///     `receive_keystore_retry_outcome` accepts a worker's outcome only for the attempt in flight.
+    /// Why:
+    ///     a late outcome after a lock opened the store or after the window ended must not change the store.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// receiveRetryOutcome(attempt, outcome): void {
+    ///   if (!this.retry?.accepts(attempt)) return;
+    ///   this.retry.finishAttempt(this.clock.now()); this.noteCallRunning(outcome); this.applyKeystoreAnswer(outcome.answer);
+    /// }
+    /// ```
+    pub(crate) fn receive_keystore_retry_outcome(
+        &mut self,
+        attempt: u64,
+        outcome: KeystoreCallOutcome,
     ) {
         let now = self.retry_clock.now();
         let Some(retry) = self.keystore_retry.as_mut() else {
@@ -319,7 +454,100 @@ impl ActorState {
             return;
         }
         retry.finish_attempt(now);
-        self.apply_keystore_answer(answer);
+        self.note_keystore_call_running(outcome);
+        self.apply_keystore_answer(outcome.answer);
+    }
+
+    /// What:
+    ///     `spawn_keystore_late_ask` runs one more quiet keystore ask after the window while the call still runs.
+    /// Why:
+    ///     a cold-start call longer than the window must still be joined and its answer accepted.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// spawnLateAsk(): void {
+    ///   const id = this.nextAsk++; this.lateAttempt = id; this.lateNextAt = null;
+    ///   thread.spawn(() => this.sink({ kind: "late", attempt: id, outcome: this.source.answer() }));
+    /// }
+    /// ```
+    fn spawn_keystore_late_ask(&mut self) {
+        let attempt: u64 = self.next_keystore_ask;
+        self.next_keystore_ask += 1;
+        self.keystore_late_attempt = Some(attempt);
+        self.keystore_late_next_at = None;
+        let source = self.keystore_source.clone();
+        let sink = std::sync::Arc::clone(&self.keystore_answer_sink);
+        let _detached = thread::spawn(move || {
+            let outcome: KeystoreCallOutcome = source.answer();
+            sink(KeystoreWorkerAnswer::Late {
+                attempt,
+                outcome,
+            });
+        });
+    }
+
+    /// What:
+    ///     `receive_keystore_late_answer` accepts a late ask outcome,
+    ///     keeps joining a slow call,
+    ///     or settles it.
+    /// Why:
+    ///     the slow platform call's real answer must reach the actor after the retry window ended.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// receiveLateAnswer(attempt, outcome): void {
+    ///   if (this.lateAttempt !== attempt) return;
+    ///   this.lateAttempt = null; this.noteCallRunning(outcome);
+    ///   if (outcome.stillRunning) { this.lateNextAt = this.clock.now() + SPACING; return; }
+    ///   if (outcome.answer.kind === "unreachable") this.finishRetryUnreachable();
+    ///   else { this.exhausted = false; this.applyKeystoreAnswer(outcome.answer); }
+    /// }
+    /// ```
+    pub(crate) fn receive_keystore_late_answer(
+        &mut self,
+        attempt: u64,
+        outcome: KeystoreCallOutcome,
+    ) {
+        if self.keystore_late_attempt != Some(attempt) {
+            return;
+        }
+        self.keystore_late_attempt = None;
+        self.note_keystore_call_running(outcome);
+        if outcome.still_running {
+            self.keystore_late_next_at = Some(self.retry_clock.now() + KEYSTORE_RETRY_SPACING);
+            return;
+        }
+        self.keystore_late_next_at = None;
+        if matches!(outcome.answer, KeystoreAnswer::Unreachable) {
+            self.keystore_unreachable_exhausted = true;
+            self.finish_keystore_retry_unreachable();
+            return;
+        }
+        self.keystore_unreachable_exhausted = false;
+        self.keystore_retry = None;
+        self.apply_keystore_answer(outcome.answer);
+    }
+
+    /// What:
+    ///     `finish_keystore_retry_with_running_call` ends the retry window while the slow call still runs.
+    /// Why:
+    ///     waiting requests end at the window as designed,
+    ///     while the slow call keeps being joined until it answers.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// finishWithRunningCall(now): void {
+    ///   this.retry = null; this.exhausted = true; this.answerUnlockLockedFinal(); this.lateNextAt = now;
+    /// }
+    /// ```
+    fn finish_keystore_retry_with_running_call(
+        &mut self,
+        now: Duration,
+    ) {
+        self.keystore_retry = None;
+        self.keystore_unreachable_exhausted = true;
+        self.answer_unlock_locked_final();
+        self.keystore_late_next_at = Some(now);
     }
 
     /// What:
@@ -339,6 +567,7 @@ impl ActorState {
     fn finish_keystore_retry_unreachable(&mut self) {
         self.keystore_retry = None;
         self.keystore_unreachable_exhausted = true;
+        self.keystore_late_next_at = None;
         // What:     Try one unlock through a registered view when the cache and a view exist.
         // Why:      The exhausted window goes on as for Lost, and a view's locks may still open the store.
         //
@@ -364,6 +593,115 @@ impl ActorState {
         // ```
         if !self.unlocked {
             self.answer_unlock_locked_final();
+        }
+    }
+
+    /// What:
+    ///     `request_reseal` asks the keystore worker to write a recovered secret and keeps it until written.
+    /// Why:
+    ///     a seal requested by an actor event must not wait for a later Kotlin caller,
+    ///     and a failed seal must be retried instead of lost.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// requestReseal(secret: Uint8Array): void {
+    ///   this.pendingReseal = secret; this.resealRetryAt = null;
+    ///   if (!this.source.canSeal()) return;
+    ///   if (this.resealInFlight === null) this.spawnReseal();
+    /// }
+    /// ```
+    pub(super) fn request_reseal(
+        &mut self,
+        secret: [u8; 32],
+    ) {
+        if self.pending_reseal == Some(secret)
+            && (self.reseal_in_flight.is_some() || self.reseal_retry_at.is_some())
+        {
+            return;
+        }
+        self.pending_reseal = Some(secret);
+        self.reseal_retry_at = None;
+        if !self.keystore_source.can_seal() {
+            return;
+        }
+        if self.reseal_in_flight.is_none() {
+            self.spawn_reseal();
+        }
+    }
+
+    /// What:
+    ///     `spawn_reseal` runs one seal call on its own worker thread.
+    /// Why:
+    ///     the platform keystore seal must stay off the cache actor thread and never delay a lookup.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// spawnReseal(): void {
+    ///   const secret = this.pendingReseal; if (!secret) return;
+    ///   const attempt = this.nextResealAttempt++; this.resealInFlight = attempt;
+    ///   thread.spawn(() => this.sink({ kind: "seal", attempt, secret, sealed: this.source.seal(secret) }));
+    /// }
+    /// ```
+    fn spawn_reseal(&mut self) {
+        if self.reseal_in_flight.is_some() {
+            return;
+        }
+        let Some(secret) = self.pending_reseal else {
+            return;
+        };
+        let attempt: u64 = self.next_reseal_attempt;
+        self.next_reseal_attempt += 1;
+        self.reseal_in_flight = Some(attempt);
+        self.reseal_retry_at = None;
+        let source = self.keystore_source.clone();
+        let sink = std::sync::Arc::clone(&self.keystore_answer_sink);
+        let _detached = thread::spawn(move || {
+            let sealed: bool = source.seal(secret);
+            sink(KeystoreWorkerAnswer::Seal {
+                attempt,
+                secret,
+                sealed,
+            });
+        });
+    }
+
+    /// What:
+    ///     `receive_keystore_seal_finished` clears a written seal or schedules another attempt after a failure.
+    /// Why:
+    ///     the actor keeps the recovered secret until the platform confirmed the sealed file was written.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// receiveSealFinished(attempt, secret, sealed): void {
+    ///   if (this.resealInFlight !== attempt) return;
+    ///   this.resealInFlight = null;
+    ///   if (sealed) { if (this.pendingReseal === secret) this.pendingReseal = null; else if (this.pendingReseal) this.spawnReseal(); return; }
+    ///   if (this.pendingReseal) this.resealRetryAt = this.clock.now() + SPACING;
+    /// }
+    /// ```
+    pub(crate) fn receive_keystore_seal_finished(
+        &mut self,
+        attempt: u64,
+        secret: [u8; 32],
+        sealed: bool,
+    ) {
+        if self.reseal_in_flight != Some(attempt) {
+            return;
+        }
+        self.reseal_in_flight = None;
+        if sealed {
+            tracing::info!(sealed = true, "android peak cache secret seal written");
+            if self.pending_reseal == Some(secret) {
+                self.pending_reseal = None;
+                self.reseal_retry_at = None;
+            } else if self.pending_reseal.is_some() {
+                self.spawn_reseal();
+            }
+            return;
+        }
+        tracing::warn!(sealed = false, "android peak cache secret seal failed; retry scheduled");
+        if self.pending_reseal.is_some() {
+            self.reseal_retry_at = Some(self.retry_clock.now() + KEYSTORE_RETRY_SPACING);
         }
     }
 }

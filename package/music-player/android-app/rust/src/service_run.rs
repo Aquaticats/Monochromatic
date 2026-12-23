@@ -207,17 +207,33 @@ pub(crate) fn run(
         let read = match worker_answer {
             KeystoreWorkerAnswer::Initial {
                 id,
-                answer,
+                outcome,
             } => Read::KeystoreInitialAnswer {
                 id,
-                answer,
+                outcome,
             },
             KeystoreWorkerAnswer::Retry {
                 attempt,
-                answer,
+                outcome,
             } => Read::KeystoreRetryAnswer {
                 attempt,
-                answer,
+                outcome,
+            },
+            KeystoreWorkerAnswer::Late {
+                attempt,
+                outcome,
+            } => Read::KeystoreLateAnswer {
+                attempt,
+                outcome,
+            },
+            KeystoreWorkerAnswer::Seal {
+                attempt,
+                secret,
+                sealed,
+            } => Read::KeystoreSealFinished {
+                attempt,
+                secret,
+                sealed,
             },
         };
         sink_shared.push_read(read);
@@ -293,11 +309,6 @@ pub(crate) fn run(
                 Read::AwaitUnlocked {
                     reply,
                 } => actor.await_unlocked_request(reply),
-                Read::TakeReseal {
-                    reply,
-                } => {
-                    let _ = reply.send(actor.pending_reseal.take());
-                }
                 Read::Flush {
                     reply,
                 } => {
@@ -306,12 +317,21 @@ pub(crate) fn run(
                 }
                 Read::KeystoreInitialAnswer {
                     id,
-                    answer,
-                } => actor.receive_keystore_initial_answer(id, answer),
+                    outcome,
+                } => actor.receive_keystore_initial_outcome(id, outcome),
                 Read::KeystoreRetryAnswer {
                     attempt,
-                    answer,
-                } => actor.receive_keystore_retry_answer(attempt, answer),
+                    outcome,
+                } => actor.receive_keystore_retry_outcome(attempt, outcome),
+                Read::KeystoreLateAnswer {
+                    attempt,
+                    outcome,
+                } => actor.receive_keystore_late_answer(attempt, outcome),
+                Read::KeystoreSealFinished {
+                    attempt,
+                    secret,
+                    sealed,
+                } => actor.receive_keystore_seal_finished(attempt, secret, sealed),
                 Read::SetStartableTracks {
                     request: startable,
                 } => actor.set_startable_request(startable),
