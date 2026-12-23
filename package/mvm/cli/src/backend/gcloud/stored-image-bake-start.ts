@@ -22,7 +22,7 @@ import {
   GCLOUD_BAKE_ROOT_ENV,
   GCLOUD_BAKE_ZONE_ENV,
 } from './stored-image-bake.ts';
-import { repositoryRootFrom, } from './repository-root.ts';
+import { repositoryRootFrom, } from '../../repository-root.ts';
 
 //region Constants
 
@@ -59,7 +59,7 @@ const SUBJECT = 'the Google Cloud dev-tools image bake';
  Starts one dev-tools image bake as a transient user unit and answers at once,
  never waiting for the bake or for `systemd-run`.
 
- @param zone - zone the bake machine starts in
+ @param zone - zone of the machine the create made, whose region has passed the router and NAT gate
 
  @param rl - logger the start reports through
 

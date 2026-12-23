@@ -13,14 +13,8 @@
  @module
  */
 
-import { access, } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-  resolve,
-} from 'node:path';
-
 import { VM_PREFIX, } from '../../config.ts';
+import { repositoryRootFrom, } from '../../repository-root.ts';
 import {
   imageBakeUnitCouldNotStartLine,
   startImageBakeInItsOwnUnit,
@@ -61,52 +55,7 @@ const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
  */
 const SUBJECT = 'the Beam dev-tools template bake';
 
-/**
- File whose folder is the repository root the recipe reads.
- */
-const REPOSITORY_MARKER = 'chromapm.lock.json';
-
 //endregion Constants
-
-//region Path lookup
-
-/**
- Finds the nearest folder at or above one starting folder that holds the
- repository's lock file.
-
- @param start - folder to start the search from
-
- @returns the folder holding the lock file, or the resolved starting folder when
- none above it does
- */
-async function repositoryRootFrom(start: string,): Promise<string> {
-  /**
-   Resolved folder the search starts from.
-   */
-  const resolvedStart = resolve(start,);
-  for (
-    let current = resolvedStart;
-    ;
-    current = dirname(current,)
-  ) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one folder at a time up the tree, ending at the filesystem root
-      await access(join(
-        current,
-        REPOSITORY_MARKER,
-      ),);
-      return current;
-    }
-    catch (error: unknown) {
-      if (!(Error.isError(error,)))
-        throw error;
-    }
-    if (dirname(current,) === current)
-      return resolvedStart;
-  }
-}
-
-//endregion Path lookup
 
 //region Starting
 

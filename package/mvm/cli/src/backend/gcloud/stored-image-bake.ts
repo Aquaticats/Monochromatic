@@ -25,7 +25,7 @@ import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
 import { gcloudNetworkRoute, } from './config.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import type { GcloudLog, } from './machine-presence.ts';
-import { repositoryRootFrom, } from './repository-root.ts';
+import { repositoryRootFrom, } from '../../repository-root.ts';
 import {
   resolveGcloudProject,
   type GcloudProject,
@@ -146,7 +146,8 @@ export type GcloudStoredImageBakeOptions = {
    */
   readonly publicKey?: string;
   /**
-   Zone the bake machine starts in; the first selected zone when omitted.
+   Zone the bake machine starts in; the first selected zone whose region has a
+   router and NAT pair, or gets one, when omitted.
    */
   readonly zone?: string;
 };
@@ -214,7 +215,8 @@ type GcloudStoredImageBakeProgress = {
 
  @param publicKey - trimmed host public key line, read from the managed keypair when omitted
 
- @param zone - zone the bake machine starts in, the first selected zone when omitted
+ @param zone - zone the bake machine starts in, checked for a router and NAT pair like every other; the first
+ selected zone that has one when omitted
 
  @returns the image made, or that another bake already runs
 
@@ -358,7 +360,7 @@ export async function bakeGcloudDevToolsImage({
     route,
     rl,
   },);
-  progress.zone = selectedZone ?? await chooseBakeZone({
+  progress.zone = await chooseBakeZone({
     gate,
     project,
     zones,
