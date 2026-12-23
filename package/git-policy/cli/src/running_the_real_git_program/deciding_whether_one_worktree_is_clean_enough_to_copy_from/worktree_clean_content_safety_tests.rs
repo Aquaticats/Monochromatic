@@ -724,7 +724,7 @@ fn the_process_environment_names_an_attribute_source() {
     );
 }
 
-/// The four variables a command's environment can hold that the reader declines,
+/// The variables a command's environment can hold that the reader declines,
 /// by name.
 /// Why:
 ///  The value each is given in the child names what this fixture already has (its own store,
@@ -735,6 +735,7 @@ const THE_VARIABLES_A_COMMAND_NAMES: &[&str] = &[
     "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_REPLACE_REF_BASE",
+    "GIT_REF_STORAGE_FORMAT",
     "GIT_REFERENCE_BACKEND",
 ];
 

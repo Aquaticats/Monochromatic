@@ -155,11 +155,14 @@ pub fn alternates_of(
     return Some(());
 }
 
-/// The variable Git reads as the ref storage format of one command:
-/// it overrides `extensions.refStorage` for every start
+/// The variables Git reads as the ref storage format of one command:
+/// they override `extensions.refStorage` for every start
 /// (`git(1)`,
-/// and `setup.c` reads it before applying the format).
-const REFERENCE_BACKEND_ENVIRONMENT: &str = "GIT_REFERENCE_BACKEND";
+/// and `setup.c` reads them before applying the format).
+/// Git 2.98 reads `GIT_REF_STORAGE_FORMAT` first and keeps `GIT_REFERENCE_BACKEND` as its deprecated alias;
+/// an older Git knows only the second.
+const REFERENCE_BACKEND_ENVIRONMENTS: &[&str] =
+    &["GIT_REF_STORAGE_FORMAT", "GIT_REFERENCE_BACKEND"];
 
 /// The variables that send a read of one command to an object store or a replacement base this reader does not look
 /// at:
@@ -180,11 +183,11 @@ const MOVED_READ_ENVIRONMENTS: &[&str] = &[
 ///  another one:
 ///  `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES` name the store,
 ///  `GIT_REPLACE_REF_BASE` names where replacement refs are read,
-///  and `GIT_REFERENCE_BACKEND` names the ref store.
-///  `GIT_REFERENCE_BACKEND` overrides the repository's configuration for every Git start
+///  and `GIT_REF_STORAGE_FORMAT` and `GIT_REFERENCE_BACKEND` name the ref store.
+///  Those two override the repository's configuration for every Git start
 /// (`git(1)`,
-/// entry `GIT_REFERENCE_BACKEND`;
-/// Git 2.54 and later),
+/// the entries of both names;
+/// Git 2.98 and later for the first and 2.54 and later for the second),
 ///  and any value but exactly `files` puts the store where this reader does not look:
 ///  a files payload is another directory,
 ///  and the reftable backend keeps its replace refs in tables,
@@ -195,10 +198,12 @@ const MOVED_READ_ENVIRONMENTS: &[&str] = &[
 /// Git answers there,
 /// at the price of its starts.
 fn environment_names_another_read() -> bool {
-    if let Some(value) = std::env::var_os(REFERENCE_BACKEND_ENVIRONMENT)
-        && value.as_os_str() != OsStr::new("files")
-    {
-        return true;
+    for name in REFERENCE_BACKEND_ENVIRONMENTS {
+        if let Some(value) = std::env::var_os(name)
+            && value.as_os_str() != OsStr::new("files")
+        {
+            return true;
+        }
     }
     for name in MOVED_READ_ENVIRONMENTS {
         if std::env::var_os(name).is_some() {
