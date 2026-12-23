@@ -31,7 +31,7 @@ import {
 import {
   gitBuildLinesOf,
   gitLfsLinesOf,
-  guestAccountAndCleanupLinesOf,
+  guestAccountLinesOf,
   linksLinesOf,
   manifestLinesOf,
   opensshBuildLinesOf,
@@ -254,7 +254,7 @@ export function devToolsRecipeTemplateOf(pins: DevToolsRecipePins,): string {
     `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
-    ...guestAccountAndCleanupLinesOf(),
+    ...guestAccountLinesOf(),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} /root/mvm-dev-tools-rustup-init`,
     'apt-get --option Acquire::Retries=2 clean',
     'rm --recursive --force /var/lib/apt/lists/*',

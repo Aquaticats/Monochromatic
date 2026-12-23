@@ -25,5 +25,6 @@ export {
 } from './dev-tools-recipe-pins.ts';
 export {
   devToolsRecipeOf,
+  machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';

@@ -136,10 +136,12 @@ export function templateUserData(
   {
     devTools,
     guest,
+    machineTraces,
     name,
   }: {
     readonly devTools?: { readonly script: string; readonly scriptPath: string };
     readonly guest: GuestConfig;
+    readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
     readonly name: string;
   },
 ): string {
@@ -159,6 +161,7 @@ ${templateRuncmd({
     ...(devTools === undefined ? {} : { devTools, }),
     guestAgentIsSelinuxConfined: linux.guestAgentIsSelinuxConfined === true,
     initSystem: linux.initSystem,
+    ...(machineTraces === undefined ? {} : { machineTraces, }),
   },)}`;
 }
 
@@ -200,6 +203,7 @@ ${templateRuncmd({
 export async function createSeedIso({
   devTools,
   guest,
+  machineTraces,
   name,
   sharedMount = true,
   template = false,
@@ -207,6 +211,7 @@ export async function createSeedIso({
 }: {
   readonly devTools?: { readonly script: string; readonly scriptPath: string };
   readonly guest: GuestConfig;
+  readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
   readonly name: string;
   readonly sharedMount?: boolean;
   readonly template?: boolean;
@@ -245,6 +250,7 @@ export async function createSeedIso({
       ? templateUserData({
         ...(devTools === undefined ? {} : { devTools, }),
         guest,
+        ...(machineTraces === undefined ? {} : { machineTraces, }),
         name,
       },)
       : vmUserData({

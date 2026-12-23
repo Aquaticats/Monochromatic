@@ -1,8 +1,8 @@
 /**
  The POSIX shell lines that install the tools built from source or linked into
  the system path: Git, git-lfs, OpenSSH and their manual pages, rustup and the
- Rust toolchain, the links in `/usr/local/bin`, the guest account cleanup, and
- the marker file.
+ Rust toolchain, the links in `/usr/local/bin`, the guest account setup, the
+ machine-traces removal script run at the end of a bake, and the marker file.
 
  @module
  */
@@ -52,9 +52,10 @@ export function quotedWord(word: string,): string {
 }
 
 /**
- The folder a release unpacks into, named by release so a rebuild replaces it.
+ The folder a release archive unpacks into at `/root`, named so a rebuild
+ replaces it.
 
- @param base - folder the release belongs in
+ @param base - archive name prefix before the release
 
  @param release - release word
 
@@ -62,7 +63,7 @@ export function quotedWord(word: string,): string {
 
  @example
  ```ts
- releaseFolderOf({ base: '/root/git', release: '2.56.1' });
+ releaseFolderOf({ base: '/root/git', release: '2.56.1' }); // '/root/git-2.56.1'
  ```
  */
 export function releaseFolderOf({
@@ -72,7 +73,7 @@ export function releaseFolderOf({
   readonly base: string;
   readonly release: string;
 },): string {
-  return `${base}/${release}`;
+  return `${base}-${release}`;
 }
 
 /**
@@ -295,17 +296,17 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
 }
 
 /**
- Lines that let the image's login account run rootless Podman and remove any
- machine identity or host key a bake's first boot created.
+ Lines that let the image's login account run rootless Podman and make the
+ shared tools readable by every account.
 
  @returns shell lines
 
  @example
  ```ts
- guestAccountAndCleanupLinesOf();
+ guestAccountLinesOf();
  ```
  */
-export function guestAccountAndCleanupLinesOf(): readonly string[] {
+export function guestAccountLinesOf(): readonly string[] {
   return [
     'if id ubuntu >/dev/null 2>&1; then',
     '  for subid_file in /etc/subuid /etc/subgid; do',
@@ -316,13 +317,38 @@ export function guestAccountAndCleanupLinesOf(): readonly string[] {
     'fi',
     String.raw`printf '%s\n' 'kernel.apparmor_restrict_unprivileged_userns=0' > /etc/sysctl.d/99-mvm-dev-tools.conf`,
     'sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true',
-    'truncate --size=0 /etc/machine-id 2>/dev/null || true',
+    `chmod --recursive a+rX ${DEV_TOOLS_ROOT}`,
+  ];
+}
+
+/**
+ One POSIX shell script that removes what a bake's first boot left that belongs
+ to that machine or account: machine identity, host keys, credential files,
+ shell histories and cloud-init's instance state. Image bakers run it right
+ before shutdown; `run-commit` leaves it out because its machine keeps running.
+
+ @returns shell lines, with a shebang and `set -eu`
+
+ @example
+ ```ts
+ machineTracesRemovalLinesOf();
+ ```
+ */
+export function machineTracesRemovalLinesOf(): readonly string[] {
+  return [
+    '#!/bin/sh',
+    'set -eu',
+    ': > /etc/machine-id',
     'rm --force /var/lib/dbus/machine-id',
     'rm --force /var/lib/systemd/credential.secret /var/lib/systemd/random-seed',
-    'rm --force /etc/ssh/ssh_host_rsa_key /etc/ssh/ssh_host_rsa_key.pub /etc/ssh/ssh_host_ecdsa_key /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub',
+    'rm --force /etc/ssh/ssh_host_rsa_key /etc/ssh/ssh_host_rsa_key.pub /etc/ssh/ssh_host_ecdsa_key /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_dsa_key /etc/ssh/ssh_host_dsa_key.pub',
     'rm --force /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem',
-    'rm --force /home/ubuntu/.bash_history /root/.bash_history',
-    `chmod --recursive a+rX ${DEV_TOOLS_ROOT}`,
+    'rm --force /root/.bash_history /home/*/.bash_history',
+    'rm --recursive --force /root/.ssh /home/*/.ssh',
+    'rm --recursive --force /var/lib/cloud/instances /var/lib/cloud/data /var/lib/cloud/sem',
+    'rm --force /var/log/cloud-init.log /var/log/cloud-init-output.log',
+    'sync',
+    '',
   ];
 }
 
