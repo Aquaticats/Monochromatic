@@ -277,3 +277,26 @@ pub fn outcome_value(
         ]),
     };
 }
+
+/// The words a recorded landing call holds for this request.
+///
+/// What:
+///  the program's arguments and the settings file after them.
+/// Why:
+///  the TypeScript named the settings file as the last word,
+///  which the landing command has never taken:
+///  it reads the settings from its standard input.
+///  The recordings stay,
+///  and this puts the file where they have it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = [...request.args, request.settingsPath];
+/// ```
+pub fn recorded_landing_words(
+    request: &git_policy_cli_container_tests::remote_branch_commands::LandingCommandRequest,
+) -> Vec<String> {
+    let mut words: Vec<String> = request.args.clone();
+    words.push(request.settings_path.clone());
+    return words;
+}
