@@ -2,6 +2,8 @@
 //!  The container limits and complete podman run argument arrays a rented gate uses.
 //! Why:
 //!  The gate's own measured bounds apply on the rented machine too,
+//!  except that this machine's processor count replaces the workstation's four
+//!  and the suite's memory bound follows its test threads,
 //!  with AppArmor unconfined so namespace mounts work,
 //!  and disk weight dropped on a kernel that cannot set it.
 //!  Captured from `package/git-policy/cli/bin/native-rented-gate-images.ts`.
@@ -17,19 +19,20 @@
 /// the module keeps each helper it reads named at its boundary.
 pub use crate::container_image_gate_limits::GateLimits;
 /// What:
-/// imports GATE_CONTAINER_CPUS,
-/// GateContainerBounds,
-/// gate_container_bounds,
-/// gate_container_.
+/// imports GateContainerBounds,
+/// gate_container_bounds and gate_limits_for_cpus.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::container_image_gate_limits::{
-    GATE_CONTAINER_CPUS,
     GateContainerBounds,
     gate_container_bounds,
-    gate_container_limits,
-    gate_limits_from,
+    gate_limits_for_cpus,
 };
+/// What:
+/// imports rented_machine_processor_count from the rented gate program bounds.
+/// Why:
+/// every rented container bound follows the processor count of the machine it runs on.
+use crate::remote_verdict_program_bounds::rented_machine_processor_count;
 /// What:
 /// imports monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::LOWE.
 /// Why:
@@ -41,16 +44,10 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::
 /// the module keeps each helper it reads named at its boundary.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 /// What:
-/// imports ContainerLimits,
-/// ContainerLimitFlag,
-/// default_container_limits.
+/// imports ContainerLimits.
 /// Why:
-/// the module keeps each helper it reads named at its boundary.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
-    ContainerLimits,
-    ContainerLimitFlag,
-    default_container_limits,
-};
+/// `default_gate_limits` answers this record type.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
 
 /// What:
 ///  `GateSyscallProfile` is the seccomp arguments and printed lines a gate run derives.
@@ -70,39 +67,53 @@ pub struct GateSyscallProfile {
 }
 
 /// What:
-///  `gate_bounds_for_this_run` returns the gate's measured limits for this run.
+///  `gate_bounds_for_cpus` returns the gate's measured limits at a stated processor count.
 /// Why:
-///  The suite,
-///  Clippy and build bounds come from the gate's own limit module,
-///  never the machine's size.
+///  Tests state four or eight processors to check the exact arguments,
+///  and `gate_bounds_for_this_run` passes the rented machine's own count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function gateBoundsForThisRun() { return gateLimitsFrom({ given: gateContainerLimits, givenFlags: [] }); }
+/// function gateBoundsForCpus(cpus: number) { return gateLimitsForCpus(cpus); }
 /// ```
-pub fn gate_bounds_for_this_run() -> GateLimits {
-    let given: ContainerLimits = gate_container_limits();
-    let given_flags: [ContainerLimitFlag; 0] = [];
-    return gate_limits_from(&given, &given_flags);
+pub fn gate_bounds_for_cpus(cpus: u32) -> GateLimits {
+    return gate_limits_for_cpus(cpus);
 }
 
 /// What:
-///  `container_bounds_of` returns both container argument arrays under the gate's bounds.
+///  `gate_bounds_for_this_run` returns the gate's measured limits on the rented machine.
+/// Why:
+///  The suite,
+///  Clippy and build bounds come from the gate's own limit module at this machine's processor count,
+///  so the containers get every processor the machine has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateBoundsForThisRun() { return gateBoundsForCpus(rentedMachineProcessorCount()); }
+/// ```
+pub fn gate_bounds_for_this_run() -> GateLimits {
+    return gate_bounds_for_cpus(rented_machine_processor_count());
+}
+
+/// What:
+///  `container_bounds_for_cpus` returns both container argument arrays at a stated processor count.
 /// Why:
 ///  Shared flags,
 ///  AppArmor and the syscall profile precede each container's own limits,
+///  the suite gets the memory bound its test threads need,
 ///  and the disk-weight flag removes both weight arguments when asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function containerBoundsOf({ includeDiskWeight = true, syscallProfile }): { suite: string[]; clippy: string[] }
+/// function containerBoundsForCpus({ cpus, includeDiskWeight = true, syscallProfile }): { suite: string[]; clippy: string[] }
 /// ```
-pub fn container_bounds_of(
+pub fn container_bounds_for_cpus(
+    cpus: u32,
     include_disk_weight: bool,
     syscall_profile: &GateSyscallProfile,
     options: &mut DiskWeightOptions<'_>,
 ) -> GateContainerBounds {
-    let bounds: GateLimits = gate_bounds_for_this_run();
+    let bounds: GateLimits = gate_bounds_for_cpus(cpus);
     let mut shared: Vec<String> = vec![
         String::from("--rm"),
         String::from("--init"),
@@ -143,6 +154,28 @@ pub fn container_bounds_of(
 }
 
 /// What:
+///  `container_bounds_of` returns both container argument arrays under the rented machine's bounds.
+/// Why:
+///  Production callers pass no processor count and get the machine's own count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function containerBoundsOf({ includeDiskWeight = true, syscallProfile }): { suite: string[]; clippy: string[] }
+/// ```
+pub fn container_bounds_of(
+    include_disk_weight: bool,
+    syscall_profile: &GateSyscallProfile,
+    options: &mut DiskWeightOptions<'_>,
+) -> GateContainerBounds {
+    return container_bounds_for_cpus(
+        rented_machine_processor_count(),
+        include_disk_weight,
+        syscall_profile,
+        options,
+    );
+}
+
+/// What:
 ///  `container_bounds_for_this_process` builds both container arguments with process disk-weight defaults.
 /// Why:
 ///  Production callers need no injected DiskWeightOptions.
@@ -155,11 +188,10 @@ pub fn container_bounds_for_this_process(
 }
 
 /// What:
-///  `default_gate_limits` returns the gate suite's default limits.
+///  `default_gate_limits` returns the gate suite's limits on the rented machine.
 /// Why:
-///  Tests that need the default container limits reuse this value.
+///  Callers that need the default container limits reuse this value,
+///  which follows this machine's processor count.
 pub fn default_gate_limits() -> ContainerLimits {
-    let mut given: ContainerLimits = default_container_limits();
-    given.cpus = GATE_CONTAINER_CPUS as f64;
-    return gate_limits_from(&given, &[]).limits;
+    return gate_bounds_for_this_run().limits;
 }

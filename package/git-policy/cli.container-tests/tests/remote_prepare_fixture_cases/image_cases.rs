@@ -6,8 +6,8 @@ use super::support::string_list;
 use git_policy_cli_container_tests::container_image_gate_limits::GateContainerBounds;
 use git_policy_cli_container_tests::remote_prepare_gate_images::{
     GateSyscallProfile,
-    container_bounds_of,
-    gate_bounds_for_this_run,
+    container_bounds_for_cpus,
+    gate_bounds_for_cpus,
 };
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
@@ -34,7 +34,7 @@ fn assert_limits(
 fn gate_image_bounds_cases_match_the_committed_fixture() {
     let fixture: Value = load_fixture("gate-images.json");
     let expected_bounds: &Value = &fixture["gateBounds"];
-    let actual = gate_bounds_for_this_run();
+    let actual = gate_bounds_for_cpus(4);
     assert_limits(&actual.limits, &expected_bounds["limits"], "limits");
     assert_limits(&actual.clippy_limits, &expected_bounds["clippyLimits"], "clippyLimits");
     assert_limits(&actual.build_limits, &expected_bounds["buildLimits"], "buildLimits");
@@ -68,7 +68,7 @@ fn gate_image_bounds_cases_match_the_committed_fixture() {
             stderr: None,
         };
         let actual_bounds: GateContainerBounds =
-            container_bounds_of(include_disk_weight, &profile, &mut options);
+            container_bounds_for_cpus(4, include_disk_weight, &profile, &mut options);
         assert_eq!(
             actual_bounds.suite,
             string_list(&case["expected"]["suite"]),
@@ -80,4 +80,68 @@ fn gate_image_bounds_cases_match_the_committed_fixture() {
             "{name} clippy"
         );
     }
+}
+
+#[test]
+fn eight_processors_grow_the_rented_gate_image_bounds() {
+    let bounds = gate_bounds_for_cpus(8);
+    assert_eq!(bounds.limits.memory, "8g");
+    assert_eq!(bounds.limits.cpus, 8.0);
+    assert_eq!(bounds.limits.pids_limit, 2048);
+    assert_eq!(bounds.clippy_limits.memory, "8g");
+    assert_eq!(bounds.clippy_limits.cpus, 8.0);
+    assert_eq!(bounds.clippy_limits.pids_limit, 2048);
+    assert_eq!(bounds.build_limits.memory, "8g");
+    assert_eq!(bounds.build_limits.cpus, 8.0);
+    assert_eq!(bounds.build_limits.pids_limit, 2048);
+    let profile: GateSyscallProfile = GateSyscallProfile {
+        arguments: vec![
+            String::from("--security-opt"),
+            String::from("seccomp=/t/p.json"),
+            String::from("--env"),
+            String::from("STATMNT=1"),
+        ],
+        lines: Vec::new(),
+    };
+    let environment: BTreeMap<String, String> = BTreeMap::new();
+    let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
+        environment: Some(&environment),
+        control_group_root: Some(Path::new(
+            "/nonexistent-fixture-cgroup-root-for-machine-preparation",
+        )),
+        user_id: Some(1000),
+        rootful: None,
+        stderr: None,
+    };
+    let bounds: GateContainerBounds =
+        container_bounds_for_cpus(8, true, &profile, &mut options);
+    let shared: Vec<String> = vec![
+        String::from("--rm"),
+        String::from("--init"),
+        String::from("--network=none"),
+        String::from("--security-opt"),
+        String::from("apparmor=unconfined"),
+        String::from("--security-opt"),
+        String::from("seccomp=/t/p.json"),
+        String::from("--env"),
+        String::from("STATMNT=1"),
+    ];
+    let mut suite_expected: Vec<String> = shared.clone();
+    suite_expected.extend([
+        String::from("--memory=8g"),
+        String::from("--cpus=8"),
+        String::from("--pids-limit=2048"),
+        String::from("--blkio-weight=10"),
+        String::from("--cgroup-conf=io.weight=10"),
+    ]);
+    let mut clippy_expected: Vec<String> = shared.clone();
+    clippy_expected.extend([
+        String::from("--memory=8g"),
+        String::from("--cpus=8"),
+        String::from("--pids-limit=2048"),
+        String::from("--blkio-weight=10"),
+        String::from("--cgroup-conf=io.weight=10"),
+    ]);
+    assert_eq!(bounds.suite, suite_expected);
+    assert_eq!(bounds.clippy, clippy_expected);
 }
