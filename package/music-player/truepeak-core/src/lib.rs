@@ -184,6 +184,10 @@ pub mod cache_keystore_retry;
 #[cfg(feature = "service")]
 pub mod gains_of_tracks_held_in_memory;
 
+/// Decision-kind ranking for the shared in-memory gain table (behind `service`).
+#[cfg(feature = "service")]
+pub mod gain_ranking;
+
 /// Unit and integration tests for the encrypted peak cache (behind `service`).
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;

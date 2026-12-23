@@ -239,6 +239,12 @@ pub(crate) enum Read {
         /// Whether the platform keystore wrote the new seal.
         sealed: bool,
     },
+    /// Levels read from the music folder facts file,
+    /// recorded without a reply.
+    MusicFolderLevels {
+        /// Levels to record in the shared gain table.
+        levels: Vec<crate::service_actor_music_folder::MusicFolderLevel>,
+    },
     /// The player's startable tracks,
     /// sent without a reply.
     SetStartableTracks {

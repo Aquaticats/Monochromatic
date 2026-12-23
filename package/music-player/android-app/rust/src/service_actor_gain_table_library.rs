@@ -165,33 +165,30 @@ impl ActorState {
         // rows.forEach(([uri], i) => { const d = decisions[i]; if (d === undefined) return;
         //   if (d !== null) measurements.push([trackGainKey(uri), d.gain]); else removals.push(trackGainKey(uri)); });
         // ```
-        let mut measurements: Vec<(TrackGainKey, f32)> = Vec::new();
         let mut removals: Vec<TrackGainKey> = Vec::new();
         for (index, (uri, _listed)) in rows.iter().enumerate() {
             let key = track_gain_key(uri);
             match decisions[index] {
-                Some(Some(decision)) => measurements.push((key, decision.gain)),
-                Some(None) => removals.push(key),
+                Some(Some(decision)) => self.gain_ranking.record(
+                    &mut self.gain_table,
+                    key,
+                    decision.gain,
+                    decision.kind,
+                    false,
+                ),
+                Some(None) => {
+                    if self.gain_ranking.keeps_missing_decision(key) {
+                        if let Some((gain, _kind)) = self.gain_ranking.music_folder_level(key) {
+                            self.gain_table.record(key, gain);
+                        }
+                    } else {
+                        removals.push(key);
+                    }
+                }
                 None => {}
             }
         }
-        // What:     Write every found gain in one batch when any row had one.
-        // Why:      The batch costs one sorted merge and one snapshot publication for the slice.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (measurements.length > 0) this.gainTable.recordBatch(measurements);
-        // ```
-        if !measurements.is_empty() {
-            self.gain_table.record_batch(&measurements);
-        }
-        // What:     Drop each stale entry whose key is still present in the table.
-        // Why:      A replaced or forgotten file answers not known, and absent entries cost no snapshot write.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const key of removals) if (this.gainTableReader.gain(key) !== undefined) this.gainTable.remove(key);
-        // ```
+        // Drop each stale entry whose key is still present in the table.
         for key in removals {
             if self.gain_table_reader.gain(key).is_some() {
                 self.gain_table.remove(key);
@@ -323,6 +320,7 @@ impl ActorState {
         // ```
         self.unlocked = false;
         self.gain_table.clear();
+        self.gain_ranking.restore_after_clear(&mut self.gain_table);
         // What:     Restart the fill cursors so the walk runs again after unlock.
         // Why:      The walk runs again only after a listing change or a lock in between.
         //

@@ -67,6 +67,32 @@ object NativeBridge {
     /** Releases a music-folder cache handle returned by [nativeMusicFolderCacheCreate]. */
     external fun nativeMusicFolderCacheRelease(handle: Long)
 
+    /** Waits for the worker to open the device cache file and returns its launch list and levels. */
+    external fun nativeMusicFolderWaitOpen(handle: Long): MusicFolderOpenResult?
+
+    /** Waits for the next worker event, or returns null when [nonBlocking] and none is ready. */
+    external fun nativeMusicFolderEvent(handle: Long, nonBlocking: Boolean): MusicFolderLookResult?
+
+    /** Sends one unseen walk's observed files to the worker as a look. */
+    external fun nativeMusicFolderLook(
+        handle: Long,
+        paths: Array<String>,
+        sizes: LongArray,
+        times: LongArray,
+        ended: Boolean,
+    )
+
+    /** Sends one facts flush request to the worker. */
+    external fun nativeMusicFolderFlush(handle: Long)
+
+    /** Queues music-folder levels into the cache service's gain table. */
+    external fun nativeSetMusicFolderLevels(
+        handle: Long,
+        uris: Array<String>,
+        gains: FloatArray,
+        kinds: ByteArray,
+    )
+
     /** Creates one shared broken-keystore notice decider and returns its opaque handle. */
     external fun nativeKeystoreNoticeCreate(): Long
 

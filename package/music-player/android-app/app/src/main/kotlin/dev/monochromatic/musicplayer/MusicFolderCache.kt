@@ -252,6 +252,53 @@ class MusicFolderCache(
      */
     fun takeNewWriterNumber(): MusicFolderLongResult = appFiles.takeNewWriterNumber()
 
+    /** Native worker handle, created on first use and zero before. */
+    @Volatile
+    private var nativeHandle: Long = 0L
+
+    /** Native handle of the library worker, creating it on first use. */
+    @Synchronized
+    private fun handle(): Long {
+        if (nativeHandle == 0L) {
+            nativeHandle = NativeBridge.nativeMusicFolderCacheCreate(this)
+        }
+        return nativeHandle
+    }
+
+    /** Waits for the worker to open this device's cache file and returns its list and levels. */
+    fun openAnswer(): MusicFolderOpenResult = NativeBridge.nativeMusicFolderWaitOpen(handle()) ?: MusicFolderOpenResult().also { result ->
+        result.errorCode = MUSIC_FOLDER_ERROR_IO
+    }
+
+    /** Sends one unseen walk's observed files to the worker as a look. */
+    fun look(paths: List<String>, sizes: LongArray, times: LongArray, ended: Boolean) {
+        NativeBridge.nativeMusicFolderLook(handle(), paths.toTypedArray(), sizes, times, ended)
+    }
+
+    /** Waits for the next worker event, or answers null when none is ready. */
+    fun nextEvent(nonBlocking: Boolean): MusicFolderLookResult? =
+        NativeBridge.nativeMusicFolderEvent(handle(), nonBlocking)
+
+    /** Sends one facts flush request to the worker. */
+    fun flush() {
+        NativeBridge.nativeMusicFolderFlush(handle())
+    }
+
+    /** Releases the native worker handle without waiting for a hung provider. */
+    @Synchronized
+    fun close() {
+        if (nativeHandle != 0L) {
+            NativeBridge.nativeMusicFolderCacheRelease(nativeHandle)
+            nativeHandle = 0L
+        }
+    }
+
+    /** Builds the track URI of one path below the opened folder, as the walk gives it. */
+    fun trackUriOf(relativePath: String): String {
+        val documentId: String = DocumentsContract.getTreeDocumentId(openedTreeUri) + "/" + relativePath
+        return DocumentsContract.buildDocumentUriUsingTree(openedTreeUri, documentId).toString()
+    }
+
     /** Companion holding the remembered-folder constructor. */
     companion object {
         /**

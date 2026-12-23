@@ -158,9 +158,8 @@ impl Drop for ProviderExecutor {
         let (sender, _) = mpsc::channel::<Box<dyn FnOnce() + Send + 'static>>();
         let old: mpsc::Sender<Box<dyn FnOnce() + Send + 'static>> = std::mem::replace(&mut self.sender, sender);
         drop(old);
-        if let Some(join) = self.join.take() {
-            let _ = join.join();
-        }
+        // Detach rather than join: a provider call that hangs must not make closing the app wait.
+        self.join.take();
     }
 }
 

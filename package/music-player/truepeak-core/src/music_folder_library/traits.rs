@@ -34,7 +34,7 @@ use super::types::CacheFileEntry;
 ///   delete(name: string): void;
 /// }
 /// ```
-pub trait CacheFolder {
+pub trait CacheFolder: Send {
     /// What:
     /// `fn list(&self) -> io::Result<Vec<CacheFileEntry>>` lists the folder's names,
     /// sizes and times.
@@ -94,7 +94,7 @@ pub trait CacheFolder {
 ///   takeNewWriterNumber(): bigint;
 /// }
 /// ```
-pub trait AppFolder {
+pub trait AppFolder: Send {
     /// What:
     /// `fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>>` reads a note by key.
     /// Why:

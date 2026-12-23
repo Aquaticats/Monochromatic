@@ -52,6 +52,8 @@ use crate::music_folder_cache_jni_store::{
     ProviderExecutor,
     SyncMappedFile,
 };
+/// Import the library worker that owns the shared library on its own thread.
+use crate::music_folder_library_worker::MusicFolderLibraryWorker;
 
 /// Folder operations that run every Kotlin call on one dedicated provider thread.
 struct JniFolderOps {
@@ -174,27 +176,17 @@ impl FolderOps for JniFolderOps {
     }
 }
 
-/// Native handle holding one open Android music-folder bridge.
-#[expect(dead_code, reason = "the library-service integration in the next task reads this handle")]
+/// Native handle holding one open Android music-folder bridge and its library worker.
 pub(crate) struct AndroidMusicFolderHandle {
-    /// Provider operations shared by the cache folder and app folder.
-    ops: Arc<JniFolderOps>,
-    /// Writer number opened for this installation.
-    writer_number: u64,
+    /// Worker thread owning the shared library over the Android folder traits.
+    worker: MusicFolderLibraryWorker,
 }
 
 /// Methods of this implementation.
 impl AndroidMusicFolderHandle {
-    /// Build the two shared trait objects for a library service.
-    #[expect(dead_code, reason = "the library-service integration in the next task calls this")]
-    pub(crate) fn folders(&self) -> (Box<dyn CacheFolder>, Box<dyn AppFolder>) {
-        let ops: Arc<dyn FolderOps> = Arc::clone(&self.ops) as Arc<dyn FolderOps>;
-        let cache = AndroidCacheFolder::new(Arc::clone(&ops));
-        let app = AndroidAppFolder::new(ops, self.writer_number);
-        return (
-            Box::new(cache) as Box<dyn CacheFolder>,
-            Box::new(app) as Box<dyn AppFolder>,
-        );
+    /// Borrow the worker handle that serves library requests.
+    pub(crate) fn worker(&self) -> &MusicFolderLibraryWorker {
+        return &self.worker;
     }
 }
 
@@ -231,11 +223,31 @@ impl<'local> JniBody<'local, Option<Box<AndroidMusicFolderHandle>>> for CreateMu
                 return Ok(None);
             }
         };
+        let cache_ops: Arc<dyn FolderOps> = Arc::clone(&ops) as Arc<dyn FolderOps>;
+        let app_ops: Arc<dyn FolderOps> = Arc::clone(&ops) as Arc<dyn FolderOps>;
+        let cache = AndroidCacheFolder::new(cache_ops);
+        let app = AndroidAppFolder::new(app_ops, writer_number);
+        let identity = truepeak_core::appended_records::cache_identity_for_facts(
+            crate::service_run::DECODER_STACK_DESCRIPTION,
+        );
+        let worker = MusicFolderLibraryWorker::start(
+            Box::new(cache) as Box<dyn CacheFolder>,
+            Box::new(app) as Box<dyn AppFolder>,
+            identity,
+        );
         return Ok(Some(Box::new(AndroidMusicFolderHandle {
-            ops,
-            writer_number,
+            worker,
         })));
     }
+}
+
+/// Rebuild a reference to one live music-folder handle,
+/// or `None` for the `0` sentinel.
+pub(crate) fn folder_handle_ref<'a>(handle: jlong) -> Option<&'a AndroidMusicFolderHandle> {
+    if handle == 0 {
+        return None;
+    }
+    return Some(unsafe { &*(handle as *const AndroidMusicFolderHandle) });
 }
 
 /// Create one native music-folder handle over a Kotlin `MusicFolderCache` object.

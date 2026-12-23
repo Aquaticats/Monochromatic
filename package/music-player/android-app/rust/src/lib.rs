@@ -342,6 +342,12 @@ mod service_keystore;
 /// ```
 #[cfg(target_os = "android")]
 mod service_keystore_jni;
+/// Music-folder level recording on the cache actor.
+mod service_actor_music_folder;
+/// Worker thread owning the Android music-folder library.
+mod music_folder_library_worker;
+/// JNI entries over the Android music-folder library worker.
+mod music_folder_jni;
 /// What:
 ///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
 ///  It holds the encrypted cache library,

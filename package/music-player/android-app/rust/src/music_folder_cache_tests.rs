@@ -459,3 +459,65 @@ fn non_utf8_names_are_refused_by_every_folder_call() {
     let delete_error = cache.delete(bad).expect_err("delete refused");
     assert_eq!(delete_error.kind(), io::ErrorKind::InvalidInput);
 }
+
+#[test]
+fn worker_opens_and_integrates_a_look_through_messages() {
+    let ops = Arc::new(StandIn::new(7));
+    let writer = ops.writer_number().expect("writer");
+    let cache_ops: Arc<dyn FolderOps> = ops.clone();
+    let app_ops: Arc<dyn FolderOps> = ops.clone();
+    let cache: Box<dyn CacheFolder> = Box::new(AndroidCacheFolder::new(cache_ops));
+    let app: Box<dyn AppFolder> = Box::new(AndroidAppFolder::new(app_ops, writer));
+    let worker = crate::music_folder_library_worker::MusicFolderLibraryWorker::start(cache, app, identity());
+    let opened = worker.wait_open().expect("open answer");
+    assert!(opened.launch_list.is_empty());
+    let present = look(vec![
+        observed(b"A/1.flac", 10, 1_700_000_000_000_000_000),
+        observed(b"A/2.flac", 20, 1_700_000_001_000_000_000),
+    ]);
+    worker.send_look(present.clone(), 10).expect("send look");
+    match worker.wait_event().expect("event") {
+        crate::music_folder_library_worker::Event::Looked { written, failure_kind, .. } => {
+            assert_eq!(written, 2);
+            assert!(failure_kind.is_none());
+        }
+        _ => panic!("expected looked event"),
+    }
+    worker.send_look(present, 11).expect("send second look");
+    match worker.wait_event().expect("event") {
+        crate::music_folder_library_worker::Event::Looked { written, .. } => assert_eq!(written, 0),
+        _ => panic!("expected looked event"),
+    }
+}
+
+struct HangingOps;
+
+impl FolderOps for HangingOps {
+    fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
+        std::thread::sleep(std::time::Duration::from_secs(30));
+        return Ok(Vec::new());
+    }
+    fn open_read_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { Err(io::Error::other("hang")) }
+    fn open_append_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { Err(io::Error::other("hang")) }
+    fn create_file_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { Err(io::Error::other("hang")) }
+    fn rename(&self, _from: &str, _to: &str) -> io::Result<()> { Err(io::Error::other("hang")) }
+    fn delete(&self, _name: &str) -> io::Result<()> { Err(io::Error::other("hang")) }
+    fn read_note(&self, _key: &str) -> io::Result<Option<Vec<u8>>> { Err(io::Error::other("hang")) }
+    fn write_note(&self, _key: &str, _bytes: &[u8]) -> io::Result<()> { Err(io::Error::other("hang")) }
+    fn delete_note(&self, _key: &str) -> io::Result<()> { Err(io::Error::other("hang")) }
+    fn writer_number(&self) -> io::Result<u64> { Ok(1) }
+    fn take_new_writer_number(&self) -> io::Result<u64> { Ok(2) }
+}
+
+#[test]
+fn dropping_the_worker_handle_does_not_wait_for_a_hanging_provider() {
+    let ops: Arc<dyn FolderOps> = Arc::new(HangingOps);
+    let cache_ops = Arc::clone(&ops);
+    let app_ops = Arc::clone(&ops);
+    let cache: Box<dyn CacheFolder> = Box::new(AndroidCacheFolder::new(cache_ops));
+    let app: Box<dyn AppFolder> = Box::new(AndroidAppFolder::new(app_ops, 1));
+    let worker = crate::music_folder_library_worker::MusicFolderLibraryWorker::start(cache, app, identity());
+    let started = std::time::Instant::now();
+    drop(worker);
+    assert!(started.elapsed() < std::time::Duration::from_secs(1));
+}
