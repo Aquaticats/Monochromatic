@@ -10,13 +10,12 @@ Clone replaces snapshot needs.
 
 ## What it does
 
-The recordings type `mvm --backend beam` on an invented machine named `dev-01`.
-They answer the Beam provider with a labelled stand-in `beam` command
-and read a dated copy of Beam's published price list written in the invented home,
-which stands in for the list the command otherwise refreshes over the network;
-their answers and prices are sample data,
-and no account,
-key or real machine is used.
+The recordings use the Beam provider and an invented machine named `dev-01`.
+No account,
+key or real machine is behind them:
+a stand-in for Beam's `beam` command gives sample answers,
+and a sample price list lies where `mvm` keeps its copy of Beam's list,
+which it otherwise reads from the network.
 
 Create a Beam machine,
 list it,
