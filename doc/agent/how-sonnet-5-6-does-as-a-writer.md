@@ -493,3 +493,31 @@ A run that went badly belongs here as much as one that went well.
   the merge lacked one function in the other run's stand-in.
 - **Rounds:**
   one.
+
+### On desktop no look at the drive holds up the music, 2026-12-23
+
+- **Asked:**
+  every call to the drive off the thread that keeps the sound going,
+  for a rescan,
+  a change of files and the opening of a folder
+  (`package/music-player/desktop-app`);
+  and,
+  in the middle of the run,
+  to count file system calls by thread instead of trusting times from this machine's SSD.
+- **Time:**
+  64 minutes,
+  ended by itself a little after its hour.
+- **Done:**
+  everything that was asked,
+  with a list of every such call and what became of it.
+  With the calls slowed for its own process a rescan had held the thread for 10.8 s
+  and holds it for 0.2 ms now.
+- **Report against diff:**
+  every claim that was checked held.
+  It named what it had left open:
+  that thread still waits for the cache's own thread in three places,
+  and that one can touch the drive.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
