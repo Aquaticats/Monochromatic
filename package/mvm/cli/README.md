@@ -508,7 +508,11 @@ the create boots Beam's plain Ubuntu image,
 prints one line saying why,
 and starts a detached `systemd-run --user` unit baking a fresh template beside
 itself,
-which neither delays the create nor dies with the command.
+which does not die with the command and holds the create up for at most 300 ms,
+the time it waits to hear whether the unit started.
+When the unit was refused,
+such as in a container without a user service manager,
+the create says so instead.
 `--image ubuntu-plain` boots the plain image and starts no bake;
 a named other image and an explicit `run-commit` template keep what they ask
 for.

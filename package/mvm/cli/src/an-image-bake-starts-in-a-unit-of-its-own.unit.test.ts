@@ -26,6 +26,7 @@ import {
   startBeamDevToolsImageBake,
   startDevToolsTemplateBake,
   startGcloudDevToolsImageBake,
+  startImageBakeInItsOwnUnit,
   startPodmanDevToolsImageBake,
   startWindowsDevToolsBakeUnit,
 } from '../dist/final/node/index.mjs';
@@ -33,10 +34,12 @@ import {
   createSandbox,
   installFakeSystemdRun,
   type Sandbox,
+  writeExecutable,
 } from './fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from './fixture.fake-systemd-run.ts';
 import {
   WAIT_CASE_TIMEOUT_MS,
+  WAIT_LAST_RESORT_MS,
   waitForSystemdRunCalls,
 } from './fixture.wait-for-systemd-run-calls.ts';
 
@@ -377,6 +380,56 @@ await describe({
         ],);
 
         //endregion Google Cloud image
+      },
+      timeout: WAIT_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'says that no bake started when the service manager refuses its unit',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        using _environment = useStandInEnvironment(sandbox,);
+        /**
+         Every message the starts log, in order.
+         */
+        const debugLines: string[] = [];
+        /**
+         One start of the same unit, waiting for its answer however long the stand-in takes to come up.
+         */
+        const start = {
+          answerWaitMs: WAIT_LAST_RESORT_MS,
+          entryArgs: ['bake',],
+          environment: {},
+          rl: {
+            debug(message: string,) {
+              debugLines.push(message,);
+            },
+          },
+          subject: 'the stand-in bake',
+          unitName: 'mvm-stand-in-bake',
+        };
+        await installFakeSystemdRun({ sandbox, },);
+        expect(await startImageBakeInItsOwnUnit(start,),).toEqual({ started: true, },);
+        expect(debugLines,).toEqual([],);
+
+        // The stand-in refuses a second start of one unit in systemd's own words.
+        expect(await startImageBakeInItsOwnUnit(start,),).toEqual({
+          refusal: 'unit-already-loaded',
+          started: false,
+        },);
+        expect(debugLines.at(-1,),).toContain('mvm-stand-in-bake.service was already loaded',);
+
+        // Recorded on 2026-12-23 in a container without a user service manager.
+        const noManager = 'Failed to connect to user scope bus via local transport: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined';
+        await writeExecutable({
+          body: `process.stderr.write(${JSON.stringify(`${noManager}\n`,)}); process.exitCode = 1;`,
+          name: 'systemd-run',
+          sandbox,
+        },);
+        expect(await startImageBakeInItsOwnUnit(start,),).toEqual({
+          refusal: 'unit-not-started',
+          started: false,
+        },);
+        expect(debugLines.at(-1,),).toBe(`the stand-in bake unit start was refused: ${noManager}`,);
       },
       timeout: WAIT_CASE_TIMEOUT_MS,
     },),
