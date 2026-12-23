@@ -114,6 +114,8 @@ fn routes_map_to_the_classifier_routes() {
     assert_eq!(key_route(Route::Search), KeyRoute::Search);
     assert_eq!(key_route(Route::Settings), KeyRoute::Settings);
     assert_eq!(key_route(Route::TemplateEditor), KeyRoute::EditorPage);
+    assert_eq!(key_route(Route::Licenses), KeyRoute::Licenses);
+    assert_eq!(key_route(Route::TextSize), KeyRoute::TextSize);
 }
 
 #[test]

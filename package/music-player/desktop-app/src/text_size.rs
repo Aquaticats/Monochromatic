@@ -233,6 +233,48 @@ impl TextSizes {
     pub fn is_default(&self) -> bool {
         return *self == TextSizes::default();
     }
+
+    /// What:
+    /// `summary` gives the four sizes in row order in a compact line that fits the Settings row,
+    /// such as `20 · 20 · 14 · 14 px`.
+    /// Why:
+    /// the list row beside the page shows every value without the line being cut,
+    /// so a change to any of the four is visible there at once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const summary = (sizes: TextSizes): string =>
+    ///   `${ALL.map((element) => sizes.get(element)).join(" · ")} px`;
+    /// ```
+    #[must_use]
+    pub fn summary(&self) -> String {
+        let sizes: Vec<String> = TextElement::ALL
+            .iter()
+            .map(|element| return self.get(*element).to_string())
+            .collect();
+        return format!("{} px", sizes.join(" · "));
+    }
+
+    /// `spoken_summary` names each text and its size in pixels for assistive technology,
+    /// in row order.
+    /// Why:
+    /// the Settings row announces what each number sizes while its visible line stays short.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const spokenSummary = (sizes: TextSizes): string =>
+    ///   ALL.map((element) => `${element.label} ${sizes.get(element)} pixels`).join(", ");
+    /// ```
+    #[must_use]
+    pub fn spoken_summary(&self) -> String {
+        let parts: Vec<String> = TextElement::ALL
+            .iter()
+            .map(|element| {
+                return format!("{} {} pixels", element.label(), self.get(*element));
+            })
+            .collect();
+        return parts.join(", ");
+    }
 }
 
 /// What:

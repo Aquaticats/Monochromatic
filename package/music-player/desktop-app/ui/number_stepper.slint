@@ -1,0 +1,439 @@
+// A reusable numeric stepper: a minus button, a number that can be typed between the buttons, its unit and a plus
+// button. The component knows nothing about the setting it edits: the caller gives the name, the unit, the current
+// value and the limits, and receives each change. Every target is 48 by 48 px or wider. Keyboard focus draws the
+// page's focus ring and changes nothing else (D117). While the number is being typed the field is in the text-field
+// focus zone (7), so the player's bare-key shortcuts do not fire, as with the Search query and the template line.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusStop, FocusRing } from "focus.slint";
+
+// One minus or plus button of the stepper: a 48 by 48 px target around a 40 px circle. An available button is a filled
+// circle with a 2 px glyph; a button at an end of the range is an outlined circle with a 1 px glyph in a faded color,
+// so the end shows by fill, by glyph weight and by color, never by color alone (CXD). It draws, reports a press and
+// takes keyboard focus; the stepper owns what the press changes. The glyph is two bars, so its weight is a number.
+component NumberStepButton inherits Rectangle {
+    // True for the plus button, false for the minus button.
+    in property <bool> plus: false;
+    // False at the end of the range this button moves toward: the press does nothing and the target is disabled.
+    in property <bool> available: true;
+    // What assistive technology reads, such as "Smaller Track titles".
+    in property <string> description: "";
+    // Focus label reported to the Focus global while this button holds keyboard focus.
+    in property <string> focus-label: "";
+    // Fires when an available button is pressed, by pointer, Enter, Space or assistive technology.
+    callback clicked();
+    // Fires when the button gains keyboard focus, so the page can scroll it into view.
+    callback focused();
+
+    // Weight of the glyph: 2 px while the button works, 1 px at the end of the range.
+    property <length> weight: root.available ? 2px : 1px;
+    // Length of each bar of the glyph.
+    property <length> reach: 16px;
+    width: 48px;
+    height: 48px;
+
+    circle := Rectangle {
+        x: 4px;
+        y: 4px;
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        background: root.available ? Theme.secondary : transparent;
+        border-width: root.available ? 0px : 1px;
+        border-color: Theme.on-surface.with-alpha(0.12);
+        StateLayer {
+            tint: Theme.on-secondary;
+            radius: 20px;
+            hovered: touch.has-hover;
+            pressed: touch.pressed;
+            disabled: !root.available;
+        }
+        // Horizontal bar: the whole minus, and the crossbar of the plus.
+        glyph-bar := Rectangle {
+            x: (parent.width - root.reach) / 2;
+            y: (parent.height - root.weight) / 2;
+            width: root.reach;
+            height: root.weight;
+            background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
+        }
+        // Vertical bar: the upright of the plus only.
+        if root.plus : glyph-upright := Rectangle {
+            x: (parent.width - root.weight) / 2;
+            y: (parent.height - root.reach) / 2;
+            width: root.weight;
+            height: root.reach;
+            background: root.available ? Theme.on-secondary : Theme.on-surface.with-alpha(0.38);
+        }
+    }
+    stop := FocusStop {
+        label: root.focus-label;
+        zone: 6;
+        enabled: root.available;
+        x: 0px;
+        y: 0px;
+        width: 48px;
+        height: 48px;
+        gained(reason) => {
+            root.focused();
+        }
+        activated => {
+            if (root.available) {
+                root.clicked();
+            }
+        }
+    }
+    FocusRing {
+        x: 4px;
+        y: 4px;
+        width: 40px;
+        height: 40px;
+        round: true;
+        active: stop.ring;
+    }
+    touch := TouchArea {
+        enabled: root.available;
+        mouse-cursor: root.available ? pointer : default;
+        accessible-role: button;
+        accessible-label: root.description;
+        accessible-enabled: root.available;
+        accessible-action-default => {
+            if (root.available) {
+                root.clicked();
+            }
+        }
+        clicked => {
+            Focus.ring-visible = false;
+            root.clicked();
+        }
+    }
+}
+
+// The setting's number stepper: minus, an editable number with its unit, plus. The row's width is fixed from
+// `number-width` whatever value it holds, so the buttons never move when a size has one or two digits and the rows of
+// a setting line up. The number is selected when typing starts; Enter or leaving the field applies it, Escape puts the
+// old value back, a number outside the limits becomes the nearest allowed one and an empty field keeps the old value.
+export component NumberStepper inherits Rectangle {
+    // Name of the setting the number belongs to, such as Track titles.
+    in property <string> label: "";
+    // Unit shown beside the number, such as px.
+    in property <string> unit: "px";
+    // Unit as assistive technology speaks it, such as pixels.
+    in property <string> spoken-unit: "pixels";
+    // Current applied whole number.
+    in property <int> value: 0;
+    // Smallest and largest number the field and the buttons allow.
+    in property <int> minimum: 0;
+    in property <int> maximum: 100;
+    // Fixed width of the number and unit cell, independent of the value's digit count.
+    in property <length> number-width: 56px;
+    // Fixed width of the unit inside the number cell.
+    in property <length> unit-width: 22px;
+    // Prefix of the focus labels of the three targets, so each target has a unique name in the focus log.
+    in property <string> focus-prefix: "number";
+    // Corner radius the focus ring follows around the number cell.
+    in property <length> number-radius: 4px;
+    // Fires when the minus button is pressed.
+    callback decrease();
+    // Fires when the plus button is pressed.
+    callback increase();
+    // Fires with the new whole number after Enter, leaving the field or a paste applies a value different from `value`.
+    callback edited(int);
+    // Fires when the number, a button or the typed field takes focus, so the page can scroll it into view.
+    callback touched();
+
+    // True while the number is being typed.
+    out property <bool> editing: false;
+    // Fires when typing starts and when it ends, so the host lets Escape reach the field only while typing.
+    callback editing-changed(bool);
+
+    // Text shown when not typing.
+    property <string> applied-text: "\{root.value}";
+    // Spoken value, such as 14 pixels.
+    property <string> spoken-text: "\{root.value} \{root.spoken-unit}";
+    // Accessible name and value combined, such as Track titles, 14 pixels.
+    property <string> full-label: root.label + ", " + root.spoken-text;
+    // Last accepted draft, restored when a paste brings anything but digits.
+    property <string> last-valid: "";
+
+    width: 48px + root.number-width + 48px;
+    height: 48px;
+
+    // True when every character of `text` is an ASCII digit (an empty text has none to reject).
+    pure function only-digits(text: string) -> bool {
+        return text.replace-all("0", "").replace-all("1", "").replace-all("2", "").replace-all("3", "")
+            .replace-all("4", "").replace-all("5", "").replace-all("6", "").replace-all("7", "")
+            .replace-all("8", "").replace-all("9", "") == "";
+    }
+    // True when `text` is one ASCII digit.
+    pure function is-digit(text: string) -> bool {
+        return text == "0" || text == "1" || text == "2" || text == "3" || text == "4"
+            || text == "5" || text == "6" || text == "7" || text == "8" || text == "9";
+    }
+    // True for a key that edits the field without inserting a character, which the field must still receive.
+    pure function is-editing-key(text: string) -> bool {
+        return text == Key.Backspace || text == Key.Delete || text == Key.LeftArrow
+            || text == Key.RightArrow || text == Key.UpArrow || text == Key.DownArrow
+            || text == Key.Home || text == Key.End || text == Key.PageUp || text == Key.PageDown
+            || text == Key.Tab || text == Key.Backtab || text == Key.Escape || text == Key.Return;
+    }
+    // Starts typing `start`; `select-old` selects all of it so the first typed character replaces the old number.
+    function start-editing-with(start: string, select-old: bool) {
+        root.last-valid = start;
+        field.text = start;
+        root.editing = true;
+        root.editing-changed(true);
+        field.focus();
+        if (select-old) {
+            field.select-all();
+        } else {
+            field.set-selection-offsets(field.text.character-count, field.text.character-count);
+        }
+    }
+    // Starts typing the applied number with all of it selected.
+    function start-editing() {
+        root.start-editing-with(root.applied-text, true);
+    }
+    // Puts keyboard focus on the number target without starting to type.
+    public function focus-number() {
+        number-stop.focus();
+    }
+    // Ends typing; `raw` is the typed text, empty keeps the old value, anything else is held inside the limits and
+    // applied when it differs from `value`. `return-focus` puts the keyboard back on the number target.
+    function finish-editing(raw: string, return-focus: bool) {
+        root.editing = false;
+        root.editing-changed(false);
+        if (raw != "") {
+            let held = round(min(root.maximum, max(root.minimum, raw.to-float())));
+            if (held != root.value) {
+                root.edited(held);
+            }
+            field.text = "\{held}";
+        } else {
+            field.text = root.applied-text;
+        }
+        if (return-focus) {
+            number-stop.focus();
+        }
+    }
+    // Escape puts the old number back and leaves the field.
+    function cancel-editing() {
+        root.editing = false;
+        root.editing-changed(false);
+        field.text = root.applied-text;
+        number-stop.focus();
+    }
+
+    NumberStepButton {
+        x: 0px;
+        y: 0px;
+        plus: false;
+        available: root.value > root.minimum;
+        description: "Smaller " + root.label;
+        focus-label: root.focus-prefix + "-minus";
+        focused => { root.touched(); }
+        clicked => {
+            if (root.editing) {
+                root.finish-editing(field.text, true);
+            }
+            root.decrease();
+        }
+    }
+
+    // Number cell: shows the applied number and unit, or the typed digits and the same unit while editing.
+    Rectangle {
+        x: 48px;
+        y: 0px;
+        width: root.number-width;
+        height: 48px;
+
+        value-text := Text {
+            x: 0px;
+            y: 0px;
+            width: root.number-width - root.unit-width;
+            height: 48px;
+            text: root.applied-text;
+            font-size: Theme.body-large;
+            color: Theme.on-surface;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            visible: !root.editing;
+            accessible-role: none;
+        }
+        unit-text := Text {
+            x: root.number-width - root.unit-width;
+            y: 0px;
+            width: root.unit-width;
+            height: 48px;
+            text: root.unit;
+            font-size: Theme.body-large;
+            color: Theme.on-surface;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        number-stop := FocusStop {
+            label: root.focus-prefix + "-number";
+            zone: 6;
+            activates: false;
+            focus-on-tab-navigation: !root.editing;
+            x: 0px;
+            y: 0px;
+            width: root.number-width;
+            height: 48px;
+            accessible-role: spinbox;
+            accessible-label: root.full-label;
+            accessible-value: root.spoken-text;
+            accessible-value-minimum: root.minimum;
+            accessible-value-maximum: root.maximum;
+            accessible-value-step: 1;
+            accessible-action-default => { root.start-editing(); }
+            accessible-action-increment => {
+                if (root.value < root.maximum) {
+                    root.increase();
+                }
+            }
+            accessible-action-decrement => {
+                if (root.value > root.minimum) {
+                    root.decrease();
+                }
+            }
+            gained(reason) => {
+                root.touched();
+                // Tabbing onto the number starts typing with the old value selected.
+                if (reason == FocusReason.tab-navigation) {
+                    root.start-editing();
+                }
+            }
+            extra-key(event) => {
+                if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+                    return false;
+                }
+                if (event.text == Key.Return || event.text == " ") {
+                    root.start-editing();
+                    return true;
+                }
+                if (event.text == Key.LeftArrow) {
+                    if (root.value > root.minimum) {
+                        root.decrease();
+                    }
+                    return true;
+                }
+                if (event.text == Key.RightArrow) {
+                    if (root.value < root.maximum) {
+                        root.increase();
+                    }
+                    return true;
+                }
+                // A typed digit starts typing with that digit in place of the old selected number.
+                if (root.is-digit(event.text)) {
+                    root.start-editing-with(event.text, false);
+                    return true;
+                }
+                // Any other single printable key is swallowed: only digits get in. Editing and navigation keys pass on,
+                // so Escape leaves the page and Tab moves to the next control.
+                if (event.text.character-count == 1 && !root.is-editing-key(event.text)) {
+                    return true;
+                }
+                return false;
+            }
+        }
+        field := TextInput {
+            x: 0px;
+            y: 0px;
+            width: root.number-width - root.unit-width;
+            height: 48px;
+            visible: root.editing;
+            enabled: root.editing;
+            text: root.applied-text;
+            font-size: Theme.body-large;
+            color: Theme.on-surface;
+            single-line: true;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            selection-background-color: Theme.primary;
+            selection-foreground-color: Theme.on-primary;
+            accessible-role: none;
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.cancel-editing();
+                    return accept;
+                }
+                if (event.text == Key.Return) {
+                    root.finish-editing(self.text, true);
+                    return accept;
+                }
+                if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt
+                    && event.text.character-count == 1
+                    && !root.is-digit(event.text) && !root.is-editing-key(event.text)) {
+                    return accept;
+                }
+                return reject;
+            }
+            edited => {
+                if (root.only-digits(self.text)) {
+                    root.last-valid = self.text;
+                } else {
+                    self.text = root.last-valid;
+                    self.set-selection-offsets(self.text.character-count, self.text.character-count);
+                }
+            }
+            accepted => {
+                root.finish-editing(self.text, true);
+            }
+            changed has-focus => {
+                if (self.has-focus) {
+                    Focus.zone = 7;
+                    Focus.label = root.focus-prefix + "-field";
+                    root.touched();
+                } else {
+                    if (Focus.zone == 7 && Focus.label == root.focus-prefix + "-field") {
+                        Focus.zone = 0;
+                        Focus.label = "";
+                    }
+                    // Leaving the field applies its draft; Escape and Enter ended editing before focus moved.
+                    if (root.editing) {
+                        root.finish-editing(self.text, false);
+                    }
+                }
+            }
+        }
+        number-touch := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: root.number-width;
+            height: 48px;
+            visible: !root.editing;
+            mouse-cursor: pointer;
+            accessible-role: none;
+            clicked => {
+                Focus.ring-visible = false;
+                root.touched();
+                root.start-editing();
+            }
+        }
+        FocusRing {
+            x: 0px;
+            y: 0px;
+            width: root.number-width;
+            height: 48px;
+            radius: root.number-radius;
+            active: number-stop.ring || (field.has-focus && Focus.ring-visible);
+        }
+    }
+
+    NumberStepButton {
+        x: 48px + root.number-width;
+        y: 0px;
+        plus: true;
+        available: root.value < root.maximum;
+        description: "Larger " + root.label;
+        focus-label: root.focus-prefix + "-plus";
+        focused => { root.touched(); }
+        clicked => {
+            if (root.editing) {
+                root.finish-editing(field.text, true);
+            }
+            root.increase();
+        }
+    }
+}

@@ -978,9 +978,18 @@ and Enter or Space activates the focused row.
 Back (the header arrow) and Escape close Settings in both forms.
 Escape closes Settings only while Settings is the visible page and no template line is being edited.
 Closing Settings,
-or selecting the other row,
+or selecting another row,
 applies and saves the valid drafts.
 Widening the window on an editor page continues that editor in the right pane.
+The Text size row opens the Text size page instead of unfolding in place (D146):
+in the wide form the page fills the right pane while the list stays mounted and the row is marked selected,
+and in the narrow form the page fills the window with a Back control that returns to the list with the row focused.
+Escape leaves the page the same way as Back in a narrow window and closes Settings in a wide one,
+except while a number is being typed,
+when Escape restores the old number first.
+Changing the window width while the page is open switches between the two forms without closing the page.
+Selecting another Settings row from the wide list leaves the Text size page for that row's editor.
+The summary line under the row names all four current sizes and follows every change at once.
 
 The Playback group is one switch row in the same 72 px form:
 the `autoplay` icon circle,
@@ -1031,10 +1040,18 @@ and the same file sits at the repository root.
 
 ## Text size
 
-Expand Text size under Appearance with a click,
-Enter or Space.
-Collapse it the same way to remove the steppers and Reset from the list and keyboard order.
-Each stepper sets the pixel size of one part of the desktop window.
+Open **Text size** under Appearance with a click,
+Enter or Space (D146).
+The row no longer unfolds in place:
+in a wide window the Text size page fills the right pane beside the mounted Settings list and the row is marked selected,
+while in a narrow window the page fills the window with a Back control.
+Back and Escape leave the page as they do the Licenses page,
+except that Escape while a number is being typed restores that number first.
+Resizing the window while the page is open switches between the two forms with the same page state.
+The list row's supporting line shows the four sizes in force in row order (such as `20 · 20 · 14 · 14 px`) and updates with every change in the page,
+and its spoken description names each text and its size.
+
+The page has one row for each of the four texts:
 
 - the pane titles,
   the title of the left pane and of the right pane (default 20 px);
@@ -1045,36 +1062,53 @@ Each stepper sets the pixel size of one part of the desktop window.
 - the track titles,
   in the track list (default 14 px).
 
-The defaults are the sizes the player drew before the setting existed,
-so nothing changes until a stepper is pressed.
-Each text has one row with a minus button,
-the size with its unit,
-and a plus button.
-A press changes the size by 1 px,
-never below 10 px or above 32 px,
-shows at once in the live window,
-and saves the size to the session file.
-At an end of the range the button that would go past it is outlined instead of filled,
-draws its glyph 1 px thick instead of 2 px,
-and does nothing,
-so the end shows by fill,
-weight and color together.
-Each button is a 48 by 48 px target.
-In the keyboard model every stepper row is a stop of the Settings list:
-Left and Right on the row under the ring step its size,
-and Enter and Space on it do nothing.
-The Reset text sizes row puts all four sizes back to their defaults with one save;
+Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
+which knows nothing about text sizes and takes its label,
+unit,
+value,
+limits and fixed cell widths from its caller,
+so the memory setting (D144) can reuse it.
+It has a 48 by 48 px minus button,
+a 60 by 48 px number cell showing the value and its `px` unit,
+and a 48 by 48 px plus button,
+in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+In a page under 404 px wide the stepper sits under the name and the row grows to hold both.
+The Reset text sizes row sits under the four sizes and puts them all back to their defaults with one save;
 at the defaults it is faded,
 says so in its line,
 and does nothing.
-In a row narrower than 372 px,
-which is a window under about 404 px or the list pane of a window between 600 and about 1110 px,
-the stepper sits under the name.
-The list scrolls the row the keyboard reaches into view,
-with 8 px of margin,
-because the group makes the list longer
-than a 600 px window.
+At 10 px the minus button and at 32 px the plus button are outlined with a 1 px glyph in a faded color and do nothing,
+so the range end shows by fill,
+weight and color together.
 
+A click on the number,
+Tab onto it,
+or Enter or Space while it has focus starts typing (D145).
+The old number is selected so the first digit replaces it.
+Only digits are accepted;
+letters and a pasted text containing anything but digits are refused,
+and an empty field keeps the old number.
+Enter or leaving the field applies the typed number,
+an out-of-range number becomes the nearest allowed size (10 to 32 px),
+and Escape restores the old number.
+The buttons step the applied value by 1 px,
+and clicking one while a draft is being typed applies the draft first and then steps it.
+Both buttons and typed numbers apply through the same path:
+the size changes at once in the page,
+in the list row beside it and in the live window,
+and is saved to the session file.
+Left and Right on a focused number step it by 1 px without starting to type.
+While the number field is being typed it sits in the text-field focus zone (7),
+so the player's bare-key shortcuts do not fire and Escape reaches the field first.
+
+The keyboard opens the page with the first number focused after its layout frame,
+Tab moves through the buttons,
+numbers,
+Reset and Back,
+and focus draws the player's focus ring and changes nothing else (D117).
+A screen reader hears "Smaller Track titles" and "Larger Track titles" on the buttons,
+and on the number, whose role is a spinbox,
+a name and value such as "Track titles, 14 pixels" with the value "14 pixels" and the 10 to 32 limits.
 The four sizes are four flat keys of the session file (`text_size_pane_title_px`,
 `text_size_group_heading_px`,
 `text_size_folder_name_px` and `text_size_track_title_px`).
@@ -1090,13 +1124,17 @@ so the playback fields,
 the templates and the Auto-play on select flag stay as they were,
 and the shutdown save keeps the sizes.
 `src/text_size.rs` holds the limits,
-the defaults and the step rule.
+the defaults,
+the step rule and the summary text.
 `ui/text_size.slint` holds the `TextSize` global that the five text sites read:
 `ui/bars.slint` for the two pane titles,
 `ui/folders.slint` for the heading letter,
 the folder names and their hidden width probe,
 and `ui/tracks.slint` for the track titles.
-`src/ui_text_size.rs` writes the global from the session and handles the presses.
+`src/ui_text_size.rs` writes the global from the session and applies button and reset changes,
+and `src/ui_text_size_page.rs` opens and closes the page and applies typed numbers.
+`ui/text_size_page.slint` holds the four rows and Reset,
+and `ui/number_stepper.slint` holds the reusable stepper.
 The folder name and its width probe read the same size,
 so selecting a name,
 which draws it heavier,
@@ -1109,10 +1147,14 @@ and the group heading row grows from 38 px with the letter.
 A title wider than the pane still ends in an ellipsis.
 Android is not part of this setting:
 it follows the system font size.
-`ui_text_size_window_tests.rs` checks the steppers,
-the limits,
-the saves and the layout at 10 and at 32 px in both forms,
-and the `text-size` session of the `desktop-e2e` package presses the steppers with real keys across a restart.
+`ui_text_size_window_tests.rs` checks the page in both forms,
+the typing and stepping rules,
+the saves,
+the target sizes,
+the fixed row geometry,
+and the layout at 10 and at 32 px in both forms.
+The `text-size` session of the `desktop-e2e` package still drives the earlier in-place stepper row and was not changed with the desktop app
+in this worktree.
 
 ## Search and scale
 
