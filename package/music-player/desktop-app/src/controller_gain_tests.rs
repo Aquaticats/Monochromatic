@@ -395,3 +395,59 @@ fn pump_audio_applies_the_gain_through_late_gain_change_and_clamps() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Two file names that differ only in invalid bytes start at their own saved gains.
+/// What:
+///     `starts_at_own_gain_for_names_that_differ_only_in_invalid_bytes` seeds two such paths and starts each.
+/// Why:
+///     Keying by lossy text would let one track start at the other track's gain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // On Unix, Path names are byte strings; seed 0.3 and 0.7 then start each and check its own level.
+/// ```
+#[cfg(unix)]
+#[test]
+fn starts_at_own_gain_for_names_that_differ_only_in_invalid_bytes() {
+    // What:     Import the Unix extension that builds an OsString from raw bytes.
+    // Why:      File names can hold byte values that are not valid UTF-8.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Node Buffer paths can hold arbitrary bytes.
+    // ```
+    use std::os::unix::ffi::OsStringExt;
+    let dir = temp_cache("invalid-bytes");
+    let cache = CacheHandle::open_at(dir.join("peak-cache"));
+    // What:     Build two names with different invalid bytes but the same lossy text.
+    // Why:      The test needs two distinct tracks that `to_string_lossy` maps to one string.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = path.join("track-\xff.flac"); const second = path.join("track-\xfe.flac");
+    // ```
+    let first = dir.join(std::ffi::OsString::from_vec(b"track-\xFF.flac".to_vec()));
+    let second = dir.join(std::ffi::OsString::from_vec(b"track-\xFE.flac".to_vec()));
+    // What:     Assert the lossy texts are equal so the fixture proves the collision.
+    // Why:      Without the equality the test could pass for the wrong reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(first.toString()).toBe(second.toString());
+    // ```
+    assert_eq!(first.to_string_lossy(), second.to_string_lossy());
+    cache.seed_gain_for_test(&first, 0.31);
+    cache.seed_gain_for_test(&second, 0.73);
+    let mut controller = controller_with_cache(cache);
+    controller.prepare_peak_for_path(&first, spec(RATE, 1));
+    assert!(
+        approx_eq(controller.gain_change.current_gain(), 0.31),
+        "the first invalid-byte name started at the second name's gain"
+    );
+    controller.prepare_peak_for_path(&second, spec(RATE, 1));
+    assert!(
+        approx_eq(controller.gain_change.current_gain(), 0.73),
+        "the second invalid-byte name did not keep its own gain"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

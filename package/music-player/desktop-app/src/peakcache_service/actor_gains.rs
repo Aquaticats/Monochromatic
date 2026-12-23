@@ -28,7 +28,7 @@ use std::path::{
 use truepeak_core::{
     PreloadOutcome,
     TrackGainKey,
-    track_gain_key,
+    track_gain_key_from_bytes,
 };
 
 /// Import the actor state these gain-table operations extend.
@@ -136,21 +136,22 @@ impl GainFillState {
 /// What:
 ///     `fn key_of_path(path: &Path) -> TrackGainKey` derives a path's eight-byte table key.
 /// Why:
-///     Both the writer and reader must derive the same key from the track's path text.
+///     Both the writer and reader must derive the same key from the track's own path bytes,
+///     so two names that differ only in invalid bytes keep separate gains.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const keyOfPath = (path: string): Uint8Array => trackGainKey(path);
+/// const keyOfPath = (path: Uint8Array): Uint8Array => trackGainKeyFromBytes(path);
 /// ```
 pub(super) fn key_of_path(path: &Path) -> TrackGainKey {
-    // What:     Convert the borrowed path to its text and hash that text into the fixed key.
-    // Why:      The shared key function takes the path text on desktop.
+    // What:     Borrow the path's own encoded bytes and hash them into the fixed key.
+    // Why:      `to_string_lossy` would give two different invalid-byte names the same replacement text and key.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return trackGainKey(path.toString());
+    // return trackGainKeyFromBytes(path.asOsStr().asEncodedBytes());
     // ```
-    return track_gain_key(&path.to_string_lossy());
+    return track_gain_key_from_bytes(path.as_os_str().as_encoded_bytes());
 }
 
 /// What:

@@ -15,7 +15,7 @@ use truepeak_core::Decision;
 /// Import the lock-free gain-table reader this handle carries.
 use truepeak_core::GainsOfTracksReader;
 /// Import the key derivation the controller's thread uses for a table read.
-use truepeak_core::track_gain_key;
+use truepeak_core::track_gain_key_from_bytes;
 /// Import the quiet keystore answer type that the test constructors carry.
 #[cfg(test)]
 use truepeak_core::KeystoreAnswer;
@@ -176,20 +176,20 @@ impl CacheHandle {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// gainOfPath(path: string): number | undefined { return this.gains.gain(trackGainKey(path)); }
+    /// gainOfPath(path: Uint8Array): number | undefined { return this.gains.gain(trackGainKeyFromBytes(path)); }
     /// ```
     pub(crate) fn gain_of_path(
         &self,
         path: &Path,
     ) -> Option<f32> {
-        // What:     Derive the path's eight-byte key and read that key's entry from the lock-free reader.
-        // Why:      The reader answers the stored gain or absence immediately on any thread.
+        // What:     Derive the path's eight-byte key from its encoded bytes and read that key's entry.
+        // Why:      The reader answers the stored gain or absence immediately, and the key keeps invalid-byte names apart.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.gains.gain(trackGainKey(path.toString()));
+        // return this.gains.gain(trackGainKeyFromBytes(path.asOsStr().asEncodedBytes()));
         // ```
-        return self.gains.gain(track_gain_key(&path.to_string_lossy()));
+        return self.gains.gain(track_gain_key_from_bytes(path.as_os_str().as_encoded_bytes()));
     }
 
     /// What:

@@ -293,34 +293,32 @@ use self::parts::snapshot_held_bytes;
 const RESERVED_BYTES_PER_TRACK: usize = 13;
 
 /// What:
-///     `pub fn track_gain_key(path_or_address: &str) -> TrackGainKey` derives one track's eight-byte key
-///     from its path on desktop or address on Android.
-///     `&str` (sibling `String`) borrows the caller's text so hashing allocates only the small material buffer.
+///     `pub fn track_gain_key_from_bytes(bytes: &[u8]) -> TrackGainKey` derives one track's eight-byte key
+///     from the exact bytes of its path or address.
+///     `&[u8]` (sibling `&str`) borrows the caller's bytes without requiring valid UTF-8, so two paths whose text
+///     differs only in invalid bytes still get different keys.
 /// Why:
-///     Both apps derive the same key from the same track text,
-///     and the table stores only this digest,
-///     never the path or address itself.
+///     Desktop paths may contain arbitrary bytes on Unix,
+///     and the cache table must never hand one track another track's gain because two names had the same lossy text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function trackGainKey(pathOrAddress: string): Uint8Array {
-///   const text = new TextEncoder().encode(pathOrAddress);
-///   const material = concat(TRACK_GAIN_KEY_DOMAIN_TAG, u64le(BigInt(text.length)), text);
+/// function trackGainKeyFromBytes(bytes: Uint8Array): Uint8Array {
+///   const material = concat(TRACK_GAIN_KEY_DOMAIN_TAG, u64le(BigInt(bytes.length)), bytes);
 ///   return u64leBytes(xxh3_64(material));
 /// }
 /// ```
-pub fn track_gain_key(path_or_address: &str) -> TrackGainKey {
-    // What:     `let text = path_or_address.as_bytes();` borrows the path's UTF-8 bytes as a slice.
-    //           `.as_bytes()` is the zero-copy conversion from `&str` to `&[u8]`.
-    // Why:      The length prefix and the hashed body must come from the same bytes.
+pub fn track_gain_key_from_bytes(bytes: &[u8]) -> TrackGainKey {
+    // What:     `let text = bytes;` names the borrowed byte slice the hash input is built from.
+    // Why:      The length prefix and the hashed body must come from the same byte sequence.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const text = new TextEncoder().encode(pathOrAddress);
+    // const text = bytes;
     // ```
-    let text: &[u8] = path_or_address.as_bytes();
+    let text: &[u8] = bytes;
     // What:     `let mut material: Vec<u8> = Vec::with_capacity(...);` allocates one growable byte buffer
-    //           holding the tag, the eight-byte length, and the path bytes.
+    //           holding the tag, the eight-byte length, and the track bytes.
     //           `Vec<u8>` (sibling `&[u8]` and `[u8; N]`) is the standard growable byte buffer;
     //           `&[u8]` cannot be extended and a fixed array's length is unknown for arbitrary paths.
     // Why:      Build the unambiguous hash input in one allocation before hashing it.
@@ -340,17 +338,17 @@ pub fn track_gain_key(path_or_address: &str) -> TrackGainKey {
     // material.push(...TRACK_GAIN_KEY_DOMAIN_TAG);
     // ```
     material.extend_from_slice(TRACK_GAIN_KEY_DOMAIN_TAG);
-    // What:     `material.extend_from_slice(&(text.len() as u64).to_le_bytes());` appends the path byte length
+    // What:     `material.extend_from_slice(&(text.len() as u64).to_le_bytes());` appends the track byte length
     //           as eight little-endian bytes. The `&` lends the temporary array to the slice-extending call,
     //           and `.to_le_bytes()` converts the integer to its fixed-width byte array.
-    // Why:      The length prefix makes the path self-delimiting inside the hashed bytes.
+    // Why:      The length prefix makes the track bytes self-delimiting inside the hashed bytes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // material.push(...u64le(BigInt(text.length)));
     // ```
     material.extend_from_slice(&(text.len() as u64).to_le_bytes());
-    // What:     `material.extend_from_slice(text);` appends the borrowed path bytes.
+    // What:     `material.extend_from_slice(text);` appends the borrowed track bytes.
     // Why:      The key must differ for tracks at different paths or addresses.
     //
     // In TS you'd write (pseudocode):
@@ -376,6 +374,32 @@ pub fn track_gain_key(path_or_address: &str) -> TrackGainKey {
     // return u64le(digest);
     // ```
     return digest.to_le_bytes();
+}
+
+/// What:
+///     `pub fn track_gain_key(path_or_address: &str) -> TrackGainKey` derives one track's eight-byte key
+///     from its path on desktop or address on Android.
+///     `&str` (sibling `String`) borrows the caller's text so hashing allocates only the small material buffer.
+/// Why:
+///     Both apps derive the same key from the same track text,
+///     and the table stores only this digest,
+///     never the path or address itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trackGainKey(pathOrAddress: string): Uint8Array {
+///   return trackGainKeyFromBytes(new TextEncoder().encode(pathOrAddress));
+/// }
+/// ```
+pub fn track_gain_key(path_or_address: &str) -> TrackGainKey {
+    // What:     `path_or_address.as_bytes()` borrows the UTF-8 bytes and passes them to the byte-key function.
+    // Why:      Text callers keep the same result the byte-key function computes for the same bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return trackGainKeyFromBytes(new TextEncoder().encode(pathOrAddress));
+    // ```
+    return track_gain_key_from_bytes(path_or_address.as_bytes());
 }
 
 /// What:
