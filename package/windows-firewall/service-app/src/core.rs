@@ -141,6 +141,7 @@ use wfwc_windows_access::FirewallRule;
 ///   data: ServiceData;
 ///   open_question: UndecidedEvent | null;
 ///   noticeChecks: FolderCheck[];
+///   rulesChangedAt: number | undefined;
 /// }
 /// ```
 #[derive(Clone)]
@@ -160,6 +161,10 @@ pub struct ServiceCore {
     /// The places Windows named in recent folder notices,
     /// waiting for a look at each.
     pub notice_checks: Vec<FolderCheck>,
+    /// When a look last changed the rules,
+    /// in Unix seconds,
+    /// or `None` when none did since the service started.
+    pub rules_changed_at: Option<i64>,
     /// The rules and folders the take-over left alone,
     /// as the read channel hands their reasons to the signed-in person.
     pub takeover_kept: TakeoverKeptView,
@@ -188,6 +193,7 @@ impl ServiceCore {
             pending_permission: None,
             quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
+            rules_changed_at: None,
             takeover_kept: TakeoverKeptView::default(),
             refusal: crate::refusal_cause::RefusalCache::default(),
         };

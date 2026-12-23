@@ -17,7 +17,7 @@
 //! ```ts
 //! export type FolderCheck = { root: WindowsPath; places: Set<WindowsPath> }
 //! export type FolderFindings = { files: PresentFile[]; unreadable: WindowsPath[]; searched: boolean; took: number }
-//! export function noticeMatters(path: string, addsSomething: boolean, isFolder: () => boolean): boolean
+//! export function noticeMatters(path: string, addsSomething: boolean, isFolder: () => boolean, isLink: () => boolean): boolean
 //! // and the methods of ServiceCore for notices, turns and results
 //! ```
 
@@ -44,18 +44,22 @@ use std::collections::HashSet;
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::data::{ FULL_FOLDER_CHECK_SECONDS, REST_FOR_EACH_SECOND_OF_SEARCHING }`
-///     are the shortest gap between two full checks of a folder
+///     `crate::data::{ FULL_FOLDER_CHECK_SECONDS, REST_AFTER_NEW_RULES_SECONDS, REST_FOR_EACH_SECOND_OF_SEARCHING }`
+///     are the shortest gap between two full checks of a folder,
+///     the time in which notices are gathered
 ///     and the rest that searching has to earn.
 /// Why:
 ///     Together they say when a folder is due.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FULL_FOLDER_CHECK_SECONDS, REST_FOR_EACH_SECOND_OF_SEARCHING } from './data.ts';
+/// import {
+///   FULL_FOLDER_CHECK_SECONDS, REST_AFTER_NEW_RULES_SECONDS, REST_FOR_EACH_SECOND_OF_SEARCHING,
+/// } from './data.ts';
 /// ```
 use crate::data::{
     FULL_FOLDER_CHECK_SECONDS,
+    REST_AFTER_NEW_RULES_SECONDS,
     REST_FOR_EACH_SECOND_OF_SEARCHING,
 };
 /// What:
@@ -178,28 +182,61 @@ pub fn is_program(path: &str) -> bool {
 }
 
 /// What:
+///     `has_a_file_ending` says whether a name ends like that of a file,
+///     such as `.log`.
+///     `.0` in `22.1.0` is no such ending,
+///     because it has no letter.
+/// Why:
+///     Files change all the time,
+///     and most of them can be told from a folder by their name alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasAFileEnding(path: string): boolean { return /\.[^\\/.]*[a-z][^\\/.]*$/i.test(path); }
+/// ```
+fn has_a_file_ending(path: &str) -> bool {
+    // `rsplit` cuts from the end, so the first piece is the name.
+    let name: &str = path.rsplit(['\\', '/']).next().unwrap_or(path);
+    return name.rsplit_once('.').is_some_and(|(_, ending)| {
+        return ending
+            .chars()
+            .any(|letter| return letter.is_ascii_alphabetic());
+    });
+}
+
+/// What:
 ///     `notice_matters` says whether a change that Windows reports can add a program or take one away.
 ///     It can for a program itself,
-///     and for a folder that appears,
-///     which may have been moved here with programs in it.
+///     for a folder that appears,
+///     which may have been moved here with programs in it,
+///     and for a folder that becomes a link.
 ///     A folder that is moved away keeps its rules until the next full check,
 ///     and rules for files that are not there do nothing.
 ///     `impl FnOnce() -> bool` is a function that is called at most once.
 /// Why:
 ///     Nearly all changes are about other files.
-///     Whether the place is a folder costs a question to Windows,
+///     What a place is costs a question to Windows,
 ///     so it is asked only when it decides something.
+///     A link to a folder is made as an empty folder first,
+///     and turning it into a link is reported like any other change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function noticeMatters(path: string, addsSomething: boolean, isFolder: () => boolean): boolean
+/// function noticeMatters(path: string, addsSomething: boolean, isFolder: () => boolean, isLink: () => boolean): boolean
 /// ```
 pub fn notice_matters(
     path: &str,
     adds_something: bool,
     is_folder: impl FnOnce() -> bool,
+    is_link_to_a_folder: impl FnOnce() -> bool,
 ) -> bool {
-    return is_program(path) || (adds_something && is_folder());
+    if is_program(path) {
+        return true;
+    }
+    if adds_something {
+        return is_folder();
+    }
+    return !has_a_file_ending(path) && is_link_to_a_folder();
 }
 
 /// What:
@@ -315,7 +352,9 @@ impl ServiceCore {
         &mut self,
         now_unix_seconds: i64,
     ) -> Option<FolderCheck> {
-        if !self.notice_checks.is_empty() {
+        if !self.notice_checks.is_empty()
+            && self.notices_due_at(now_unix_seconds) <= now_unix_seconds
+        {
             return Some(self.notice_checks.remove(0));
         }
         // `?` leaves with `None` when no folder is watched.
@@ -327,6 +366,59 @@ impl ServiceCore {
                 places: HashSet::new(),
             };
         });
+    }
+
+    /// What:
+    ///     `notices_due_at` is when the places of waiting notices are looked at,
+    ///     in Unix seconds:
+    ///     now,
+    ///     or a moment later when the rules have just changed.
+    /// Why:
+    ///     Many programs that come together lead to few changes of the rules.
+    ///     When the clock was set back,
+    ///     the last change seems to lie ahead and nothing waits for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// noticesDueAt(now: number): number
+    /// ```
+    pub fn notices_due_at(
+        &self,
+        now_unix_seconds: i64,
+    ) -> i64 {
+        let Some(changed_at) = self.rules_changed_at else {
+            return now_unix_seconds;
+        };
+        let passed: i64 = now_unix_seconds.saturating_sub(changed_at);
+        if (0..REST_AFTER_NEW_RULES_SECONDS).contains(&passed) {
+            return changed_at.saturating_add(REST_AFTER_NEW_RULES_SECONDS);
+        }
+        return now_unix_seconds;
+    }
+
+    /// What:
+    ///     `next_look_at` is when the next look at a folder is due,
+    ///     in Unix seconds,
+    ///     or `None` when no folder is watched.
+    /// Why:
+    ///     The service sleeps until then.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nextLookAt(now: number): number | undefined
+    /// ```
+    pub fn next_look_at(
+        &self,
+        now_unix_seconds: i64,
+    ) -> Option<i64> {
+        let notices: Option<i64> = if self.notice_checks.is_empty() {
+            None
+        } else {
+            Some(self.notices_due_at(now_unix_seconds))
+        };
+        let full_check: Option<i64> = self.next_full_check().map(|(_, due_at)| return due_at);
+        // `chain` puts both together without the missing ones, and `min` takes the earlier.
+        return notices.into_iter().chain(full_check).min();
     }
 
     /// What:

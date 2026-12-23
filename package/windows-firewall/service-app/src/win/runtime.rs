@@ -282,6 +282,8 @@ impl Runtime {
                         Ok(()) => self.report_trouble("reconcile", None),
                         Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
                     }
+                    // Counted from the end of the change, because that is what takes the time.
+                    self.core.rules_changed_at = wfwc_windows_access::now_unix_seconds().ok();
                 }
             }
             RuntimeEvent::FolderWatchEnded {

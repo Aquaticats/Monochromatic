@@ -48,6 +48,16 @@ use notify::{
     recommended_watcher,
 };
 /// What:
+///     `std::os::windows::fs::FileTypeExt` adds the question whether something is a link to a folder.
+/// Why:
+///     Only Windows tells links to folders from links to files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node asks the link and then its target.
+/// ```
+use std::os::windows::fs::FileTypeExt;
+/// What:
 ///     `std::path::Path` is a borrowed path.
 /// Why:
 ///     The library takes folders in this form.
@@ -212,7 +222,18 @@ fn runtime_events_for(
             });
             continue;
         }
-        if notice_matters(text.as_str(), adds_something, || return path.is_dir()) {
+        let matters: bool = notice_matters(
+            text.as_str(),
+            adds_something,
+            || return path.is_dir(),
+            || {
+                // `symlink_metadata` describes the link itself, and a junction counts as one here.
+                return path
+                    .symlink_metadata()
+                    .is_ok_and(|own| return own.file_type().is_symlink_dir());
+            },
+        );
+        if matters {
             hints.push(RuntimeEvent::FolderNotice {
                 path: text,
             });

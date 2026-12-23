@@ -174,6 +174,35 @@ fn a_replaced_folder_is_watched_anew() {
     std::fs::remove_dir_all(old.as_path()).expect("the old folder is removed");
 }
 
+/// A folder that became a link is reported,
+/// and an ordinary folder in which something changed is not.
+#[test]
+fn a_folder_that_became_a_link_is_reported() {
+    let (folder, watcher, _receiver) = watched("links", true);
+    let target: PathBuf = folder.with_extension("target");
+    std::fs::create_dir_all(target.as_path()).expect("the target is made");
+    let link: PathBuf = folder.join("link");
+    let made = std::process::Command::new(r"C:\Windows\System32\cmd.exe")
+        .args(["/c", "mklink", "/J"])
+        .arg(link.as_path())
+        .arg(target.as_path())
+        .output()
+        .expect("mklink runs");
+    assert!(made.status.success(), "{made:?}");
+    let hints_for = |place: PathBuf| {
+        let changed: Event = Event::new(EventKind::Modify(ModifyKind::Any)).add_path(place);
+        return runtime_events_for(Ok(changed), watcher.folders()).len();
+    };
+    let for_the_link: usize = hints_for(link.clone());
+    let for_a_folder: usize = hints_for(folder.join("below"));
+    drop(watcher);
+    // `remove_dir` takes the link away and leaves what it leads to.
+    std::fs::remove_dir(link).expect("the link is removed");
+    std::fs::remove_dir_all(folder.as_path()).expect("the folder is removed");
+    std::fs::remove_dir_all(target).expect("the target is removed");
+    assert_eq!((for_the_link, for_a_folder), (1, 0));
+}
+
 /// An error names the folder it belongs to,
 /// or every folder when the library does not know.
 #[test]

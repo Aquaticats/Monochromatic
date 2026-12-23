@@ -424,14 +424,11 @@ impl Runtime {
         &self,
         now: i64,
     ) -> crate::schedule::WakeInput {
-        let mut next_folder: Option<i64> = None;
-        if !self.scan_in_progress {
-            if !self.core.notice_checks.is_empty() {
-                next_folder = Some(now);
-            } else {
-                next_folder = self.core.next_full_check().map(|(_, due_at)| return due_at);
-            }
-        }
+        let next_folder: Option<i64> = if self.scan_in_progress {
+            None
+        } else {
+            self.core.next_look_at(now)
+        };
         let next_reconcile: i64 = if self.last_reconcile_unix == 0 {
             now
         } else {

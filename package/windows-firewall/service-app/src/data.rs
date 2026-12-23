@@ -139,6 +139,21 @@ pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
 /// const REST_FOR_EACH_SECOND_OF_SEARCHING = 100;
 /// ```
 pub const REST_FOR_EACH_SECOND_OF_SEARCHING: u64 = 100;
+/// What:
+///     `REST_AFTER_NEW_RULES_SECONDS` is how long notices are gathered after a look that changed the rules.
+/// Why:
+///     Each change reads all rules of Windows,
+///     which took a tenth of a second on a test machine with 970 of them.
+///     An installer brings many programs one after the other,
+///     and one change for all that came in two seconds is enough.
+///     A single new program does not wait,
+///     because nothing changed before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REST_AFTER_NEW_RULES_SECONDS = 2;
+/// ```
+pub const REST_AFTER_NEW_RULES_SECONDS: i64 = 2;
 
 /// What:
 ///     `UndoEarlier` records what a stored-answer edit brings back about its program or folder.

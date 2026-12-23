@@ -59,6 +59,8 @@ A trusted folder is left alone at every later install.
   or about a folder that appeared,
   leads to a look at that place and nowhere else;
   notices about other files end at the watcher.
+  After a look that changed the rules notices are gathered for two seconds,
+  so many programs that come together lead to few changes of the rules.
   A folder watched for a single program is not searched:
   only the program's own path and the folders of its other versions are looked at.
 - Checks every watched folder in full every five minutes,

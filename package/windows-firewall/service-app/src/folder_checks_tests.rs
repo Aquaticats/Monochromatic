@@ -124,18 +124,64 @@ fn known(core: &ServiceCore) -> Vec<&str> {
 }
 
 /// A program matters in any letter case and with any change,
-/// a new folder matters too,
+/// a new folder and a folder that became a link matter too,
 /// and Windows is asked only when the answer decides something.
 #[test]
-fn only_programs_and_new_folders_matter() {
-    let must_not_ask = || -> bool { panic!("nothing depends on the kind of this place") };
-    assert!(notice_matters(r"C:\Games\Play.EXE", false, must_not_ask));
-    assert!(!notice_matters(r"C:\Games\play.log", false, must_not_ask));
-    assert!(notice_matters(r"C:\Games\New", true, || return true));
-    assert!(!notice_matters(r"C:\Games\save.dat", true, || return false));
+fn only_programs_new_folders_and_new_links_matter() {
+    let must_not_ask = || -> bool { panic!("nothing depends on what this place is") };
+    let yes = || return true;
+    let no = || return false;
+    assert!(notice_matters(
+        r"C:\Games\Play.EXE",
+        false,
+        must_not_ask,
+        must_not_ask
+    ));
+    assert!(!notice_matters(
+        r"C:\Games\play.log",
+        false,
+        must_not_ask,
+        must_not_ask
+    ));
+    assert!(notice_matters(r"C:\Games\New", true, yes, must_not_ask));
+    assert!(!notice_matters(
+        r"C:\Games\save.dat",
+        true,
+        no,
+        must_not_ask
+    ));
+    assert!(notice_matters(
+        r"C:\Games.old\latest",
+        false,
+        must_not_ask,
+        yes
+    ));
+    assert!(notice_matters(r"C:\Node\22.1.0", false, must_not_ask, yes));
+    assert!(!notice_matters(r"C:\Games\saves", false, must_not_ask, no));
     // Shorter than the ending, and with a letter of several bytes where the ending would start.
-    assert!(!notice_matters("é", false, must_not_ask));
-    assert!(!notice_matters("aéxe", false, must_not_ask));
+    assert!(!notice_matters("é", true, no, must_not_ask));
+    assert!(!notice_matters("aéxe", true, no, must_not_ask));
+}
+
+/// After a look that changed the rules the next notices are gathered for a moment.
+/// The first one after a quiet time is not kept waiting,
+/// and neither is one after the clock was set back.
+#[test]
+fn notices_are_gathered_after_the_rules_changed() {
+    let mut core: ServiceCore = service(&[r"C:\Games"], &[]);
+    core.record_folder_checked(&path(r"C:\Games"), 1000);
+    core.rules_changed_at = Some(1000);
+    core.note_folder_notice(&path(r"C:\Games\a.exe"));
+    assert_eq!(core.next_folder_to_check(1000), None);
+    core.note_folder_notice(&path(r"C:\Games\b.exe"));
+    let due_at: i64 = 1000 + REST_AFTER_NEW_RULES_SECONDS;
+    assert_eq!(core.next_look_at(1001), Some(due_at));
+    assert_eq!(
+        core.next_folder_to_check(due_at),
+        Some(check(r"C:\Games", &[r"C:\Games\a.exe", r"C:\Games\b.exe"]))
+    );
+    assert_eq!(core.notices_due_at(due_at + 60), due_at + 60);
+    assert_eq!(core.notices_due_at(500), 500);
 }
 
 /// Notices about one folder become one look at the named places,
