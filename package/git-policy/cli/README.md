@@ -8404,6 +8404,10 @@ and a configuration that does not name a policy behaves exactly as it did before
   A commit whose selection is read-only (`-p`,
   `-i`,
   `--include`) records the bytes as they are and reports the finding instead.
+  At `error` severity such a commit is refused,
+  because it can neither change the bytes nor pass over the finding:
+  correct the file and stage it again,
+  or add `--no-enforce-markdown/autofix`.
   After the commit lands,
   each corrected file's working copy changes with the committed bytes
   while it still holds the bytes the correction was made from;

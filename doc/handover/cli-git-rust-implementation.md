@@ -84,25 +84,6 @@ Still open:
   all of the closure rule in `package/music-player/desktop-app`,
   and they are repaired.
   The issue stays open until GitHub checks that rule too.
-- **A commit sets missing line breaks.**
-  An independent review (Claude Sonnet,
-  2026-12-23) found that the rule itself could change what a document says:
-  it split `::: warning` and `!!! note` markers,
-  joined short lines such as `$$` or `{% endif %}` with their neighbours,
-  and put spaces into Chinese text.
-  The rule stays off for commits until the wrapper's side is released too.
-  - The repaired and faster rule is in the released linter `0.5.2-alpha.36`.
-    Over 4,579 foreign files it changed 4,054 and none of them renders differently.
-  - `feat/git-policy-cli-the-commit-sets-missing-line-breaks` is the wrapper's side.
-    Open there:
-    the replacement of the file in the worktree must keep attributes and newer edits
-    (measured on that branch in
-    `package/git-policy/cli/doc/what-the-line-break-fix-adds-to-a-commit-2026-12-23.md`).
-  - After both:
-    the release,
-    the rule in `monochromatic-git-policy-cli.config.jsonc`,
-    and one sentence in `README.md` that a commit with `-p`,
-    `-i` or `--include` can be refused when a rule has the severity `error`.
 - **Two small leftovers of [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)** lose nothing:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
