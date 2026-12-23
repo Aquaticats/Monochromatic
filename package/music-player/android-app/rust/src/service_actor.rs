@@ -11,8 +11,8 @@
 use std::sync::mpsc::SyncSender;
 /// Import the hash map that holds the dirty read-your-writes overlay and registered views.
 use std::collections::HashMap;
-/// Import the instant type for debounced automatic save timestamps.
-use std::time::Instant;
+/// Import the instant and elapsed-duration types for save timestamps and request wait deadlines.
+use std::time::{Duration, Instant};
 
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
@@ -126,15 +126,29 @@ pub(crate) struct ActorState {
     /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
     pub(crate) pending_reseal: Option<[u8; 32]>,
     /// What:
-    ///     Selected-open requests whose reply waits for the cache to unlock or the keystore to settle.
+    ///     Selected-open requests whose reply waits for the cache to unlock or the keystore to settle,
+    ///     each paired with the retry-clock deadline after which it answers `Locked`.
     /// Why:
-    ///     A Play request that finds the cached selection locked waits off the main thread for this reply.
-    pub(crate) pending_selection_opens: Vec<(Vec<u8>, SyncSender<SelectedOpenState>)>,
+    ///     A Play request that finds the cached selection locked waits off the main thread for this reply,
+    ///     and its own deadline bounds that wait even when a keystore call never returns.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pendingSelectionOpens: Array<[Uint8Array, Reply, Duration]>;
+    /// ```
+    pub(crate) pending_selection_opens: Vec<(Vec<u8>, SyncSender<SelectedOpenState>, Duration)>,
     /// What:
-    ///     Unlock waiters whose reply waits for the cache to unlock or the keystore to settle locked.
+    ///     Unlock waiters whose reply waits for the cache to unlock or the keystore to settle locked,
+    ///     each paired with the retry-clock deadline after which it answers `false`.
     /// Why:
-    ///     A gain lookup during a file open waits for the cache to unlock without blocking the actor thread.
-    pub(crate) pending_unlock_waiters: Vec<SyncSender<bool>>,
+    ///     A gain lookup during a file open waits for the cache to unlock without blocking the actor thread,
+    ///     and its own deadline bounds that wait even when a keystore call never returns.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pendingUnlockWaiters: Array<[Reply, Duration]>;
+    /// ```
+    pub(crate) pending_unlock_waiters: Vec<(SyncSender<bool>, Duration)>,
     /// Read-your-writes overlay keyed by track path,
     /// holding the size,
     /// mtime and decision.

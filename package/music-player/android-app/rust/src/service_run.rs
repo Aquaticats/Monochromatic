@@ -98,7 +98,7 @@ enum NextWork {
 fn next_work(
     shared: &SharedQueues,
     save_deadline: Option<Instant>,
-    retry_deadline: Option<Instant>,
+    keystore_deadline: Option<Instant>,
     has_pending_gain_fill: bool,
     has_pending_read_ahead: bool,
 ) -> NextWork {
@@ -135,7 +135,7 @@ fn next_work(
         {
             return NextWork::SaveTick;
         }
-        if let Some(deadline) = retry_deadline
+        if let Some(deadline) = keystore_deadline
             && now >= deadline
         {
             return NextWork::KeystoreRetryTick;
@@ -153,7 +153,7 @@ fn next_work(
         if has_pending_read_ahead {
             return NextWork::PageReadAhead;
         }
-        let deadline: Option<(Instant, NextWork)> = match (save_deadline, retry_deadline) {
+        let deadline: Option<(Instant, NextWork)> = match (save_deadline, keystore_deadline) {
             (Some(save), Some(retry)) if retry < save => Some((retry, NextWork::KeystoreRetryTick)),
             (Some(save), _) => Some((save, NextWork::SaveTick)),
             (None, Some(retry)) => Some((retry, NextWork::KeystoreRetryTick)),
@@ -239,11 +239,11 @@ pub(crate) fn run(
     tracing::info!(degraded = actor.library.is_none(), "truepeak service actor started");
     loop {
         actor.poll_keystore_retry();
-        let retry_deadline = actor.next_retry_deadline();
+        let keystore_deadline = actor.next_keystore_deadline();
         match next_work(
             &shared,
             actor.save_deadline(),
-            retry_deadline,
+            keystore_deadline,
             actor.has_pending_gain_fill(),
             actor.has_pending_read_ahead(),
         ) {
