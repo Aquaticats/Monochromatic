@@ -459,7 +459,34 @@ all of them in 0.1.21 too:
   when the measuring was asked for in the background.
   The phone had recorded the same on 2026-12-20.
 
-The emulator showed none of them:
+The owner added two on the same day:
+"opening the app from a cold start makes me wait 1s visibly before showing anything,
+which is bad too"
+and "On a normal launch it should not even have to show the "loading your library" screen."
+
+- The first frame came after 599 to 656 ms (five cold starts,
+  a sixth took 1,307 ms),
+  and after 500 to 565 ms (eight) once the app was compiled.
+  An installation through `adb` had left it uncompiled (`run-from-apk`),
+  while the phone's other apps are compiled in full.
+- The app saves no track list.
+  With a chosen folder it walks that folder through the Storage Access Framework at every launch,
+  about 10 s for 4,414 tracks.
+  Asked whether to save an encrypted list,
+  the owner answered "Surely there is a better way and the cache already saves it?"
+  The cache holds only keyed hashes,
+  so no name can be read back from it.
+  Android's own media index holds 4,413 of the 4,414 tracks of that folder,
+  and answered in about a tenth of a second (1,144 ms for a shell query that reads nothing,
+  1,234 ms for all rows,
+  medians of three).
+  So Android lists the library from that index at launch,
+  and the walk of the folder follows unseen,
+  for what the index lacks.
+- Desktop walks 4,946 files of the same library in 18 to 373 ms on the owner's computer,
+  so it saves no list either.
+
+The emulator showed none of the three faults:
 its library had 40 files,
 none of them Opus,
 and its keystore answered.
