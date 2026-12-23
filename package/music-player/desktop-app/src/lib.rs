@@ -1224,6 +1224,14 @@ pub mod settings_layout;
 /// ```
 pub mod row_activation;
 
+/// What:
+/// `pub mod music_folder_cache;` finds the cache folder in a music library and
+/// holds this running copy's writer number (`src/music_folder_cache.rs`).
+/// Why:
+/// the cache in the music folder needs one answer for where it lives and one
+/// for which device number this running copy writes with.
+pub mod music_folder_cache;
+
 /// Registers the unit-test scratch root,
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]

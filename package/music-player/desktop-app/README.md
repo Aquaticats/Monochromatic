@@ -650,6 +650,34 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    or just `01.flac` when the whole queue is one folder.
    No I/O,
    so it is unit-tested directly.
+- `src/music_folder_cache.rs`:
+   where a library's cache folder is and which writer number a running copy holds;
+   nothing calls it yet.
+   `cache_folder_for(opened_folder, home_folder)` canonicalizes both folders,
+   asks each allowed ancestor for `.monochromatic-music-player` by name without listing any folder,
+   and returns the topmost one;
+   it stops before the home folder and at a drive's device change,
+   checks only the opened folder when that folder is home or lies above it,
+   ignores files and broken links,
+   and names the hidden folder inside the opened folder when none exists without creating it.
+   `hold_writer_number(app_folder)` keeps the installation's random number in the app folder as
+   `writer-number-<16 lowercase hex>.lock`;
+   it tries the recorded exact-form files in order and reuses a free one with `File::try_lock`,
+   or creates and locks a new random number when all are held;
+   the lock covers one small file per number because two processes appending to one numbered file
+   would mix their records,
+   compact or delete the other's file,
+   and no lock-free rule can keep one writer when a process is killed mid-append;
+   the operating system releases the lock when the process ends however it ends,
+   and `HeldWriterNumber` also unlocks on drop.
+   `writer_lock_path` names one number's lock file.
+   `own_write_state_path(app_folder, library_root, own_file_name)` gives the app-folder file
+   `own-write-<library hash>-<file hash>.bin` that keeps one library's recorded last-write length
+   and last record;
+   `load_own_write_position` and `store_own_write_position` read and atomically replace it,
+   and `own_file_verdict(recorded, file_length, last_record)` answers `StillMine` or `TakeNewNumber`
+   from the length and last record,
+   treating an absent record with an empty file as `StillMine`.
 - `src/identity.rs`:
    the single source of truth for the platform identity strings (the Wayland app id,
    the macOS `CFBundleIdentifier`,
