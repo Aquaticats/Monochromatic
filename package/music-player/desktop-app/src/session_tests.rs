@@ -697,10 +697,13 @@ fn the_memory_limit_round_trips_and_automatic_writes_no_key() {
     assert!(json.contains("\"memory_limit_mb\":64"), "{json}");
     assert_eq!(Session::from_json(&json).expect("it parses"), chosen);
     let automatic = Session::default();
-    let json = serde_json::to_string(&automatic).expect("the automatic session serializes");
-    assert!(!json.contains("memory_limit_mb"), "{json}");
+    let automatic_json =
+        serde_json::to_string(&automatic).expect("the automatic session serializes");
+    assert!(!automatic_json.contains("memory_limit_mb"), "{automatic_json}");
     assert_eq!(
-        Session::from_json(&json).expect("it parses").memory_limit_mb,
+        Session::from_json(&automatic_json)
+            .expect("it parses")
+            .memory_limit_mb,
         None
     );
 }

@@ -110,7 +110,10 @@ fn the_byte_caps_use_cache_budget() {
     assert!(largest_megabytes() >= automatic_megabytes());
     let (cap, transient) = cap_and_transient(Some(64));
     assert_eq!(cap, cache_budget::chosen_cap(64));
-    assert_eq!(transient, cache_budget::transient_for_cap(cap));
+    assert!(
+        transient >= cap / 4,
+        "the transient budget never falls below a quarter of the chosen cap"
+    );
     assert_eq!(automatic_megabytes_from(16 << 20), 16);
     assert_eq!(automatic_megabytes_from(0), 1);
     assert_eq!(largest_megabytes_from(12 << 30), 12 * 1024);

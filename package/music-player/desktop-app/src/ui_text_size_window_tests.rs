@@ -488,7 +488,7 @@ fn escape_leaves_the_narrow_page_and_closes_the_wide_settings() {
 #[test]
 fn the_page_follows_a_width_change_between_its_two_forms() {
     let app = page_at(NARROW_WIDTH);
-    assert_eq!(labelled(&app, "Back").size().width >= 48.0, true);
+    assert!(labelled(&app, "Back").size().width >= 48.0);
     app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
     settle();
     settle();
@@ -508,10 +508,10 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
     assert!(!has_type(&app, "SettingsPage"));
     let back = labelled(&app, "Back");
     assert_eq!(back.absolute_position().x, 16.0);
-    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+    let narrow_page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the page stays mounted");
-    assert_eq!(page.absolute_position().x, 0.0);
+    assert_eq!(narrow_page.absolute_position().x, 0.0);
 }
 
 /// What:
@@ -586,19 +586,19 @@ fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_appli
 /// Tab moves onto another row and Enter starts on the currently focused number.
 #[test]
 fn tab_to_the_number_starts_typing_and_enter_on_a_number_starts_typing_too() {
-    let app = page_at(WIDE_WIDTH);
-    assert_eq!(focus_label(&app), "text-size-0-number");
-    tap(&app, "Enter");
-    assert_eq!(focus_label(&app), "text-size-0-field");
-    type_text(&app, "25");
-    tap(&app, "Enter");
+    let enter_app = page_at(WIDE_WIDTH);
+    assert_eq!(focus_label(&enter_app), "text-size-0-number");
+    tap(&enter_app, "Enter");
+    assert_eq!(focus_label(&enter_app), "text-size-0-field");
+    type_text(&enter_app, "25");
+    tap(&enter_app, "Enter");
     assert_eq!(sizes().get(TextElement::PaneTitle), 25);
     assert_eq!(saves(), vec![TextSizes::default().with(TextElement::PaneTitle, 25)]);
 
-    let app = page_at(WIDE_WIDTH);
-    assert_eq!(tab_to_number(&app, 1), "text-size-1-field");
-    type_text(&app, "23");
-    tap(&app, "Enter");
+    let tab_app = page_at(WIDE_WIDTH);
+    assert_eq!(tab_to_number(&tab_app, 1), "text-size-1-field");
+    type_text(&tab_app, "23");
+    tap(&tab_app, "Enter");
     assert_eq!(
         sizes(),
         TextSizes::default().with(TextElement::GroupHeading, 23)
@@ -801,7 +801,7 @@ fn the_focused_number_announces_its_name_and_value() {
 fn reset_puts_all_four_back_and_does_nothing_at_the_defaults() {
     let app = page_at(WIDE_WIDTH);
     let reset = labelled(&app, "Reset text sizes");
-    assert_eq!(reset.absolute_position().y > labelled(&app, "Track titles, 14 pixels").absolute_position().y, true);
+    assert!(reset.absolute_position().y > labelled(&app, "Track titles, 14 pixels").absolute_position().y);
     reset.invoke_accessible_default_action();
     assert!(saves().is_empty(), "Reset at the defaults changes nothing");
     show_sizes(&app, all_at(27));
@@ -831,7 +831,7 @@ fn a_button_at_the_end_is_disabled_and_steps_nothing() {
     assert!(saves().is_empty());
     let minus_action = labelled(&app, "Smaller Pane titles");
     assert_eq!(minus_action.accessible_role(), Some(AccessibleRole::Button));
-    assert_eq!(minus_action.absolute_position().x >= 0.0, true);
+    assert!(minus_action.absolute_position().x >= 0.0);
 
     show_sizes(&app, all_at(32));
     labelled(&app, "Larger Track titles")
@@ -991,9 +991,9 @@ fn every_text_size_target_is_at_least_48_by_48_px_in_both_forms() {
         assert!(reset_width >= 48.0 && reset_height >= 48.0, "Reset is a 48 px target at width {width}");
         assert!(x >= page_box.0 && x + reset_width <= page_box.0 + page_box.2 + 0.5);
         if width < 600.0 {
-            let (x, _y, width, height) = box_of(&labelled(&app, "Back"));
-            assert!(width >= 48.0 && height >= 48.0, "Back is a 48 px target");
-            assert!(x >= 0.0 && x + width <= 600.0);
+            let (back_x, _back_y, back_width, back_height) = box_of(&labelled(&app, "Back"));
+            assert!(back_width >= 48.0 && back_height >= 48.0, "Back is a 48 px target");
+            assert!(back_x >= 0.0 && back_x + back_width <= 600.0);
         }
     }
 }
@@ -1023,10 +1023,10 @@ fn the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size() {
         let row_width = box_of(&steppers[0]).2;
         let row_x = box_of(&steppers[0]).0;
         for stepper in &steppers {
-            let (x, _y, width, height) = box_of(stepper);
-            assert_eq!((width, height), (row_width, 48.0), "each row has the same stepper cell at width {width}");
+            let (x, _y, stepper_width, height) = box_of(stepper);
+            assert_eq!((stepper_width, height), (row_width, 48.0), "each row has the same stepper cell at width {width}");
             assert_eq!(x, row_x, "the four steppers share one column at width {width}");
-            assert_eq!(width, 156.0, "two 48 px buttons and the 60 px number cell");
+            assert_eq!(stepper_width, 156.0, "two 48 px buttons and the 60 px number cell");
         }
         assert_eq!(default_boxes, snapshot(), "no move at the defaults");
         for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {

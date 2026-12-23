@@ -991,7 +991,8 @@ export component SettingsPage inherits Rectangle {
                             width: parent.width - root.title-x - 16px;
                             height: 20px;
                             text: root.memory-summary;
-                            font-size: Theme.body-medium;
+                            // The wide form keeps the full Automatic line inside the narrower list pane.
+                            font-size: root.wide ? Theme.body-small : Theme.body-medium;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
                             overflow: elide;
                         }

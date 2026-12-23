@@ -11,6 +11,9 @@
 //! the session file and the cache actor all need the same whole-MB conversions and wording,
 //! and truepeak-core's `cache_budget` owns the byte caps they map to.
 
+/// Imports `OnceLock`, which caches the device's memory sizes read once per process.
+use std::sync::OnceLock;
+
 /// Imports `cache_budget`, which owns the automatic and chosen byte caps.
 use truepeak_core::cache_budget;
 
@@ -51,6 +54,58 @@ pub const MEGABYTE_BYTES: usize = 1 << 20;
 pub const SESSION_KEY: &str = "memory_limit_mb";
 
 /// What:
+/// `DeviceMemory` holds the device's automatic and largest whole-MB sizes read once.
+/// Why:
+/// the window projects these on every update and a memory query through `sysinfo` must not run each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DeviceMemory = { automaticMegabytes: number; largestMegabytes: number };
+/// ```
+struct DeviceMemory {
+    /// Automatic limit in whole MB.
+    automatic_megabytes: usize,
+    /// Largest whole MB a person may choose.
+    largest_megabytes: usize,
+}
+
+/// What:
+/// `DEVICE_MEMORY` caches the one memory read for this process.
+/// Why:
+/// every projection and every step asks for these sizes, and the device's memory does not change while the app runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEVICE_MEMORY = lazy(() => ({ automaticMegabytes: ..., largestMegabytes: ... }));
+/// ```
+static DEVICE_MEMORY: OnceLock<DeviceMemory> = OnceLock::new();
+
+/// What:
+/// `device_memory` reads the device memory once and returns the cached sizes.
+/// Why:
+/// the projection, the session load and the stepper all need the same two whole-MB figures.
+fn device_memory() -> &'static DeviceMemory {
+    // What:     Fill the cache on the first call and return it on every later call. Tail expression.
+    // Why:      A second sysinfo query on a projection path would slow every window update.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return DEVICE_MEMORY.getOrInit(() => {
+    //   return {
+    //     automaticMegabytes: automaticMegabytesFrom(cache_budget.automatic_cap()),
+    //     largestMegabytes: largestMegabytesFrom(cache_budget.largest_chosen_cap()),
+    //   };
+    // });
+    // ```
+    return DEVICE_MEMORY.get_or_init(|| {
+        return DeviceMemory {
+            automatic_megabytes: automatic_megabytes_from(cache_budget::automatic_cap()),
+            largest_megabytes: largest_megabytes_from(cache_budget::largest_chosen_cap()),
+        };
+    });
+}
+
+/// What:
 /// `MEMORY_LABEL` names the setting in Settings,
 /// its page and its screen-reader label.
 /// Why:
@@ -85,14 +140,14 @@ pub const RESET_LABEL: &str = "Reset to Automatic";
 /// function automaticMegabytes(): number { return automaticMegabytesFrom(cacheBudget.automaticCap()); }
 /// ```
 pub fn automatic_megabytes() -> usize {
-    // What:     Convert the device's automatic byte cap to whole MB. Tail expression.
-    // Why:      The stepper shows whole MB and cannot show bytes.
+    // What:     Take the cached automatic size in whole MB. Tail expression.
+    // Why:      The stepper shows whole MB and projections must not query the machine each time.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return automaticMegabytesFrom(cache_budget.automatic_cap());
+    // return deviceMemory().automaticMegabytes;
     // ```
-    return automatic_megabytes_from(cache_budget::automatic_cap());
+    return device_memory().automatic_megabytes;
 }
 
 /// What:
@@ -127,14 +182,14 @@ pub(crate) fn automatic_megabytes_from(cap_bytes: usize) -> usize {
 /// function largestMegabytes(): number { return largestMegabytesFrom(cacheBudget.largestChosenCap()); }
 /// ```
 pub fn largest_megabytes() -> usize {
-    // What:     Convert the device's total memory to whole MB. Tail expression.
+    // What:     Take the cached largest size in whole MB. Tail expression.
     // Why:      The stepper's upper limit and the typed clamp use whole MB.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return largestMegabytesFrom(cache_budget.largest_chosen_cap());
+    // return deviceMemory().largestMegabytes;
     // ```
-    return largest_megabytes_from(cache_budget::largest_chosen_cap());
+    return device_memory().largest_megabytes;
 }
 
 /// What:
@@ -545,9 +600,7 @@ pub fn stored_or_automatic(
     // ```ts
     // if (stored === undefined) return null;
     // ```
-    let Some(value) = stored else {
-        return None;
-    };
+    let value = stored?;
     // What:     Treat an explicit null as Automatic as quietly as a missing key.
     // Why:      Null is the natural way to write "no chosen size".
     //

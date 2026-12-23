@@ -762,6 +762,11 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
   folder names and track titles independently by stepping the buttons or typing a size.
   **Reset text sizes** restores their defaults.
   Android follows the device's font size.
+- **Memory** holds **Memory for track levels** on desktop,
+  which opens a page to limit the memory that keeps saved track levels or return to Automatic.
+  Minus and plus step between whole-MB powers of two,
+  or type a whole number of MB between 1 and the device's memory.
+  **Reset to Automatic** restores the automatic size.
 - **About** holds **Licenses**,
   including the Slint attribution on desktop.
 

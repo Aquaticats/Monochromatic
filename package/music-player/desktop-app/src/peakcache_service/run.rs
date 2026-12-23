@@ -151,9 +151,9 @@ pub(super) fn run(
                     visible,
                 } => actor.set_startable_tracks(current, page_anchor, visible),
                 Read::SetMemoryCap {
-                    cap,
-                    transient,
-                } => actor.set_memory_cap(cap, transient),
+                    cap: chosen_cap,
+                    transient: chosen_transient,
+                } => actor.set_memory_cap(chosen_cap, chosen_transient),
                 Read::LookupPage {
                     paths,
                     reply,

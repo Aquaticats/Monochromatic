@@ -334,13 +334,10 @@ impl ActorState {
         // ```ts
         // const anchorSlot = pageAnchor ? rowOfPath(pageAnchor)?.[0] ?? null : null;
         // ```
-        let anchor_slot: Option<usize> = match page_anchor
+        let anchor_slot: Option<usize> = page_anchor
             .as_ref()
             .and_then(|anchor| return self.pages.row_of_path(anchor))
-        {
-            Some((slot, _row)) => Some(slot),
-            None => None,
-        };
+            .map(|(slot, _row)| return slot);
         if let Some(slot) = anchor_slot
             && !page_slots.contains(&slot)
         {
@@ -530,15 +527,15 @@ impl ActorState {
         //   try { this.library.setCap(cap, transient); } catch (error) { console.warn(error); }
         // }
         // ```
-        if let Some(library) = self.library.as_mut() {
-            if let Err(error) = library.set_cap(cap, transient) {
-                tracing::warn!(
-                    %error,
-                    cap,
-                    transient,
-                    "a peak cache memory limit change could not save its unsaved records"
-                );
-            }
+        if let Some(library) = self.library.as_mut()
+            && let Err(error) = library.set_cap(cap, transient)
+        {
+            tracing::warn!(
+                %error,
+                cap,
+                transient,
+                "a peak cache memory limit change could not save its unsaved records"
+            );
         }
         // What:     Give the gain table its share of the new cap.
         // Why:      The table's entry bound follows the same split; lowering evicts non-startable entries first.

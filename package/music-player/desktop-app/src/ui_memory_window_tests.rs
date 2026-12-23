@@ -462,12 +462,12 @@ fn the_memory_row_opens_its_page_in_both_forms() {
         !has_type(&narrow, "SettingsPage"),
         "the narrow form shows the page alone"
     );
-    let page = ElementHandle::find_by_element_type_name(&narrow, "MemoryPage")
+    let narrow_page = ElementHandle::find_by_element_type_name(&narrow, "MemoryPage")
         .next()
         .expect("the Memory page");
-    let page_box = box_of(&page);
-    assert_eq!(page_box.0, 0.0);
-    assert!(page_box.2 <= NARROW_WIDTH + 0.5);
+    let narrow_page_box = box_of(&narrow_page);
+    assert_eq!(narrow_page_box.0, 0.0);
+    assert!(narrow_page_box.2 <= NARROW_WIDTH + 0.5);
     assert_eq!(
         ElementHandle::find_by_element_id(&narrow, "MemoryPage::back-touch").count(),
         1,
@@ -492,15 +492,14 @@ fn the_keyboard_opens_and_leaves_the_memory_page() {
         Route::Settings,
         "Escape returned to the Settings list in the narrow form"
     );
-    assert_eq!(
+    assert!(
         app.get_settings_start_on_memory(),
-        true,
         "the list asks for the Memory row to hold the keyboard"
     );
     let wide = page_at(WIDE_WIDTH);
-    let used = wide.invoke_key_pressed("\u{1b}".into(), false, false, false, false, false, false);
+    let wide_used = wide.invoke_key_pressed("\u{1b}".into(), false, false, false, false, false, false);
     settle();
-    assert!(used);
+    assert!(wide_used);
     assert_eq!(
         read_state(|state| return state.route),
         Route::Player,
@@ -518,12 +517,12 @@ fn minus_and_plus_step_between_powers_of_two_and_save() {
     let minus = labelled(&app, &format!("{}", music_player::memory_limit::decrease_description(automatic)));
     click_center(&app, &minus);
     settle();
-    if let Some(down) = down {
-        assert_eq!(limit(), Some(down), "minus chose the smaller power of two");
-        assert_eq!(shown(&app) as usize, down);
-        assert_eq!(app.get_memory_summary(), format!("Up to {down} MB"));
-        assert_eq!(saves(), vec![Some(down)]);
-        assert_eq!(applied(), vec![Some(down)]);
+    if let Some(down_megabytes) = down {
+        assert_eq!(limit(), Some(down_megabytes), "minus chose the smaller power of two");
+        assert_eq!(shown(&app) as usize, down_megabytes);
+        assert_eq!(app.get_memory_summary(), format!("Up to {down_megabytes} MB"));
+        assert_eq!(saves(), vec![Some(down_megabytes)]);
+        assert_eq!(applied(), vec![Some(down_megabytes)]);
     }
     let plus = labelled(&app, &format!("{}", music_player::memory_limit::increase_description(automatic, largest_megabytes())));
     click_center(&app, &plus);
@@ -535,8 +534,8 @@ fn minus_and_plus_step_between_powers_of_two_and_save() {
     assert_eq!(applied().last(), Some(&Some(up)));
     // A click on the same button again steps to the next larger power of two.
     let next = next_power(up).expect("the test machine can step once more");
-    let plus = labelled(&app, &music_player::memory_limit::increase_description(up, largest_megabytes()));
-    click_center(&app, &plus);
+    let plus_again = labelled(&app, &music_player::memory_limit::increase_description(up, largest_megabytes()));
+    click_center(&app, &plus_again);
     settle();
     assert_eq!(limit(), Some(next));
 }
@@ -546,8 +545,8 @@ fn minus_and_plus_step_between_powers_of_two_and_save() {
 fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
     let app = page_at(NARROW_WIDTH);
     let automatic = automatic_megabytes();
-    let target = number_of(&app, automatic);
-    click_center(&app, &target);
+    let automatic_target = number_of(&app, automatic);
+    click_center(&app, &automatic_target);
     settle();
     assert_eq!(focus_label(&app), "memory-field", "a click starts typing");
     type_text(&app, "200");
@@ -557,15 +556,15 @@ fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
     assert_eq!(shown(&app), 200);
     assert_eq!(saves().last(), Some(&Some(200)));
     // Typing past the device's memory becomes the largest allowed size on leaving the field.
-    let target = number_of(&app, 200);
-    click_center(&app, &target);
+    let target_after_200 = number_of(&app, 200);
+    click_center(&app, &target_after_200);
     settle();
     type_text(&app, "999999999");
     tap(&app, "Escape");
     settle();
     assert_eq!(limit(), Some(200), "Escape restored the old number");
-    let target = number_of(&app, 200);
-    click_center(&app, &target);
+    let target_for_clamp = number_of(&app, 200);
+    click_center(&app, &target_for_clamp);
     settle();
     type_text(&app, "999999999");
     tap(&app, "Tab");
@@ -573,8 +572,8 @@ fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
     let largest = largest_megabytes();
     assert_eq!(limit(), Some(largest), "an oversized number becomes the device's memory");
     // Zero becomes the smallest allowed size.
-    let target = number_of(&app, largest);
-    click_center(&app, &target);
+    let target_at_largest = number_of(&app, largest);
+    click_center(&app, &target_at_largest);
     settle();
     type_text(&app, "0");
     tap(&app, "Enter");
@@ -582,8 +581,8 @@ fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
     assert_eq!(limit(), Some(1));
     // An empty field keeps the old value and saves nothing.
     let before = saves().len();
-    let target = number_of(&app, 1);
-    click_center(&app, &target);
+    let target_at_one = number_of(&app, 1);
+    click_center(&app, &target_at_one);
     settle();
     tap(&app, "Backspace");
     tap(&app, "Backspace");
@@ -605,9 +604,9 @@ fn the_reset_returns_to_automatic_only_when_a_size_was_chosen() {
     assert_eq!(limit(), None);
     assert_eq!(saves().len(), before, "the disabled reset saves nothing");
     show_limit(&app, Some(64));
-    let reset = labelled(&app, "Reset to Automatic");
-    assert_eq!(reset.accessible_enabled(), Some(true));
-    reset.invoke_accessible_default_action();
+    let chosen_reset = labelled(&app, "Reset to Automatic");
+    assert_eq!(chosen_reset.accessible_enabled(), Some(true));
+    chosen_reset.invoke_accessible_default_action();
     settle();
     assert_eq!(limit(), None, "the reset put the limit back to Automatic");
     assert_eq!(shown(&app) as usize, automatic_megabytes());
@@ -636,12 +635,12 @@ fn the_spoken_names_match_the_shown_size_and_the_actions() {
         Some("Automatic is already in use")
     );
     show_limit(&app, Some(64));
-    let reset = labelled(&app, "Reset to Automatic");
+    let chosen_reset = labelled(&app, "Reset to Automatic");
     let expected_reset = format!(
         "Use the automatic limit, up to {automatic} MB on this device"
     );
     assert_eq!(
-        reset.accessible_description().as_deref(),
+        chosen_reset.accessible_description().as_deref(),
         Some(expected_reset.as_str())
     );
 }
@@ -703,15 +702,15 @@ fn the_memory_controls_keep_their_targets_and_fixed_geometry() {
     assert!(reset_height >= 48.0, "the reset target is at least 48 px tall");
     let stepper_width = width;
     show_limit(&app, Some(SIX_DIGIT_MB));
-    let stepper = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
+    let stepper_six_digits = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
         .next()
         .expect("the page has one stepper");
-    assert_eq!(box_of(&stepper).2, stepper_width, "six digits do not move the stepper");
+    assert_eq!(box_of(&stepper_six_digits).2, stepper_width, "six digits do not move the stepper");
     show_limit(&app, Some(1));
-    let stepper = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
+    let stepper_one_digit = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
         .next()
         .expect("the page has one stepper");
-    assert_eq!(box_of(&stepper).2, stepper_width, "one digit does not move the stepper");
+    assert_eq!(box_of(&stepper_one_digit).2, stepper_width, "one digit does not move the stepper");
 }
 
 /// Six digits fit at the narrowest window and at both text size ends without cutting or overlapping.

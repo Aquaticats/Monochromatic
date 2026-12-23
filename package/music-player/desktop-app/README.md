@@ -951,6 +951,7 @@ Track rows and Playing track,
 under a Templates heading,
 the Auto-play on select switch row under a Playback heading,
 Invert theme and Text size under Appearance,
+Memory for track levels under Memory,
 and Licenses under About (D132).
 Invert theme starts off and flips the light or dark scheme whenever the system changes.
 It takes effect immediately and the session stores it as `invert_theme`.
@@ -1222,6 +1223,77 @@ types a number,
 clamps one and restores one with Escape,
 resets with the Reset row,
 and checks the saved sizes after a restart.
+
+## Memory for track levels
+
+The Memory group holds one row,
+**Memory for track levels**,
+which opens its own page in the wide and narrow forms (D144,
+D146).
+It works like the Text size page:
+in a wide window the page fills the right pane beside the mounted Settings list and the row is marked selected,
+and in a narrow window the page fills the window with a Back control.
+Back and Escape leave the page as they do the Text size page,
+except that Escape while a number is being typed restores that number first.
+The supporting line under the row reads `Automatic, up to N MB on this device` while Automatic holds,
+and `Up to N MB` once a size is chosen.
+In the wide form the line uses the small body size so the whole Automatic line fits the list pane.
+
+The page has one row,
+**Memory for track levels**,
+with the shared `NumberStepper` component:
+minus,
+a number with the `MB` unit in a fixed 96 px cell,
+and plus.
+It limits only the memory that keeps saved track levels,
+the peak cache's records and the table of gains.
+Search and the rest of the app are not counted.
+The number shows the automatic size while Automatic holds,
+and the chosen size after that.
+Minus and plus step between whole-MB powers of two,
+typing accepts whole MB from 1 to the device's memory,
+an out-of-range number becomes the nearest allowed size,
+and an empty field keeps the old value.
+The limits come from `cache_budget::automatic_cap`,
+`cache_budget::chosen_cap` and `cache_budget::largest_chosen_cap` in `truepeak-core`.
+`src/memory_limit.rs` holds the rules,
+the wording and the conversion between whole MB and byte caps.
+
+**Reset to Automatic** sits under the row and puts the automatic size back with one save;
+at Automatic it is faded,
+says so in its line,
+and does nothing.
+Both buttons,
+the number and the reset have spoken names and values of their own.
+The buttons say the size they lead to,
+such as `Larger, to 256 megabytes`.
+`ui/memory_page.slint` holds the page,
+`src/ui_memory.rs` projects the setting and applies its changes,
+and `src/ui_memory_page.rs` opens and closes the page and applies typed numbers.
+`ui/number_stepper_window.slint` wraps the shared stepper in a window for its layout tests,
+as `DeckGeometryWindow` does for the deck.
+
+The setting is stored in `session.json` as `memory_limit_mb`.
+A missing key or an unreadable value means Automatic;
+an old session file without the key loads unchanged with Automatic.
+A failed save leaves the chosen limit in force and logs the error.
+A change applies at once through `PrivacyCacheLibrary::set_cap` and the gain table's `set_budget`:
+a higher limit preloads at idle,
+a lower limit evicts at once and starts no preload that would exceed it,
+and the chosen limit holds from the first opening.
+The actor receives the change as a fire-and-forget message.
+`session_tests` and `memory_limit_tests` cover the stored value and the rules.
+`ui_memory_window_tests` covers the row,
+the page,
+the steps,
+the typing,
+the reset,
+the spoken names,
+the saves and a failed save,
+and the layout with six digits at the narrowest window and at both text size ends.
+The `memory` session of `desktop-e2e` drives the page in light and dark,
+wide and narrow,
+and checks typing and stepping through the state line.
 
 ## Search and scale
 
@@ -1964,7 +2036,8 @@ the queue is re-derived from the Source Root,
 so only the root and the chosen track need persisting,
 and an older session file written by a previous version (carrying a queue and index) degrades gracefully,
 its unknown fields ignored and its missing ones defaulted.
-The file also carries the four text sizes of the Text size setting (see that section).
+The file also carries the four text sizes of the Text size setting and the memory limit of the Memory for track levels
+setting as `memory_limit_mb` (see those sections).
 Because `run` executes on the host,
 this is the real `~/.config/musicplayer`,
 persisting naturally across runs.

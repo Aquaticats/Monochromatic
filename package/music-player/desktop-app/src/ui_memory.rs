@@ -201,11 +201,11 @@ fn step_memory(
     // ```ts
     // if (target === null) return;
     // ```
-    let Some(target) = target else {
+    let Some(step_target) = target else {
         tracing::debug!(step, shown, "the memory limit is at its end; nothing changes");
         return;
     };
-    let next: Option<usize> = Some(target);
+    let next: Option<usize> = Some(step_target);
     if next == chosen {
         tracing::debug!(step, shown, "the stepped memory limit is the one already in force; nothing changes");
         return;
