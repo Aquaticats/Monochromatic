@@ -27,10 +27,8 @@ import {
   podmanRun,
   podmanSizes,
 } from './lifecycle.ts';
-import {
-  bakePodmanDevToolsImage,
-  updatePodmanDevToolsImage,
-} from './default-image.ts';
+import { bakePodmanDevToolsImage, } from './default-image.ts';
+import { renewTheImagesOfAPodmanUpdate, } from './renew-the-images-of-a-podman-update.ts';
 
 /**
  Podman container route implementing the container part of the {@link Backend}
@@ -63,9 +61,7 @@ export const podmanBackend: Backend = {
   sizes: function sizes(args,) {
     return Promise.resolve(podmanSizes(args,),);
   },
-  update: async function update(): Promise<void> {
-    await updatePodmanDevToolsImage({ system: 'ubuntu', },);
-  },
+  update: renewTheImagesOfAPodmanUpdate,
 };
 
 export {
