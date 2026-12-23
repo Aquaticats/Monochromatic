@@ -1027,7 +1027,7 @@ pub fn remove_the_fixture(root: &Path) {
     restore_owner_access(root);
     let removed: std::io::Result<()> = remove_patiently(
         root,
-        &super::fixture_tree_removal_one_descriptor_at_a_time::remove_the_tree,
+        &super::fixture_tree_removal_that_follows_no_link::remove_the_tree,
         REMOVAL_TRIES,
         REMOVAL_PAUSE,
     );
@@ -1078,7 +1078,7 @@ pub fn settle_fixture(
     // ```
     let _removed: std::io::Result<()> = remove_patiently(
         root,
-        &super::fixture_tree_removal_one_descriptor_at_a_time::remove_the_tree,
+        &super::fixture_tree_removal_that_follows_no_link::remove_the_tree,
         REMOVAL_TRIES,
         REMOVAL_PAUSE,
     );
