@@ -180,9 +180,13 @@ fn same_file(
     left: &Path,
     right: &Path,
 ) -> bool {
-    return left
-        .to_string_lossy()
-        .eq_ignore_ascii_case(right.to_string_lossy().as_ref());
+    // Missing files are never the same file,
+    // even when both paths point into the install folder.
+    return left.exists()
+        && right.exists()
+        && left
+            .to_string_lossy()
+            .eq_ignore_ascii_case(right.to_string_lossy().as_ref());
 }
 
 /// What:
@@ -360,3 +364,15 @@ pub(super) fn run_service_command(action: &str) -> Result<(), String> {
 /// Why:
 ///     Callers keep using the setup module while the steps live under the line limit.
 pub use crate::win::setup_steps::perform_setup_steps;
+/// What:
+///     `mod tests` declares the sidecar tests for setup file checks.
+/// Why:
+///     The missing popup check is covered beside the setup code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `setup_tests.rs` beside `setup.rs`.
+/// ```
+#[cfg(test)]
+#[path = "setup_tests.rs"]
+mod tests;
