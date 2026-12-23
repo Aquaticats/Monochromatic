@@ -539,3 +539,76 @@ No scan was dropped on that path.
 All the comparison worktrees were removed without force.
 A blocked unmount of a reference left its snapshots in place until the retry.
 Continue looking for a cheaper check that detects a draft made at any checkpoint.
+
+## A snapshot after each phase as the cheaper proof at 2026-12-22T22:26:05-05:00
+
+Claude Code measured this.
+Nobody has accepted it,
+and nothing of it is built.
+
+### Why the wait matters
+
+In `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl` of this computer,
+adds through ZFS took a median of 154 seconds over the 156 adds of `0.6.1-alpha.135`,
+62 of them in the mount step.
+With `0.6.1-alpha.136` two adds took 177 and 127 seconds,
+63 and 85 of them in that step,
+although the root handler had attached each clone within about six seconds.
+`finish_mount` records every file of the tree in that step.
+
+### The idea
+
+`written@<snapshot>` is the space ZFS wrote to a dataset after that snapshot.
+When it is zero after a pool sync,
+nothing was written since.
+So a snapshot taken when a phase ends could replace the walk over every file:
+a later command asks ZFS for one number.
+The earlier search set this aside because the account has no right to snapshot a clone.
+The root handler mounts the clone and could take the snapshot in the same turn.
+
+### What a guest showed
+
+A Google Cloud guest with `zfs-2.2.2` programs,
+module `2.4.1` and a clone of 50,001 files,
+on a pool in a file with `atime=off`:
+
+- The snapshot took 11 milliseconds,
+  and the sync with the read took 10.
+- The value was zero when nothing was done,
+  after reading every file,
+  after a remount,
+  after an unmount and mount,
+  and after an export and import of the pool.
+- The value was above zero after each of these:
+  the same bytes rewritten in place,
+  other bytes of the same size,
+  the same with the old times put back,
+  one byte in a large file,
+  a rename,
+  a changed mode,
+  an empty file,
+  a file made and deleted,
+  a folder,
+  a link,
+  an extended attribute,
+  and a write through a memory map.
+- Setting a user property left it at zero.
+
+The same-size rewrite is what defeated the byte totals in [issue 7133][overwrite].
+
+### What is not known
+
+- Nobody measured it on this pool,
+  which is busy,
+  encrypted and far larger,
+  where a pool sync can take long.
+- The measurement did not cover a write that is still in memory when the snapshot is taken,
+  or a process that holds a file open for writing across it.
+- The wrapper writes to the clone between its phases,
+  so each phase needs a snapshot of its own,
+  or the later walk stays.
+- A clone with snapshots needs them gone before its removal.
+  The removal already destroys the hourly ones.
+- With `atime=on` reading a file writes to the dataset.
+- The root handler would get a new duty,
+  which is for the owner to decide.
