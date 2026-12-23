@@ -142,7 +142,8 @@ pub(crate) fn programs_holding_file(path: &Path) -> Vec<String> {
     let mut records: Vec<RM_PROCESS_INFO> = Vec::new();
     if needed > 0 {
         records.resize_with(needed as usize, RM_PROCESS_INFO::default);
-        let mut listed: u32 = 0;
+        // `listed` starts with the allocated record count because `RmGetList` takes the buffer size as input.
+        let mut listed: u32 = needed;
         let mut listed_reasons: u32 = 0;
         // SAFETY: the session handle is open and the record buffer holds `needed` entries.
         let second = unsafe {
