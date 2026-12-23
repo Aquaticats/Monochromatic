@@ -14,6 +14,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
+import { throwWhenExpiredImagesStayed, } from '../stored-cloud-images/expired-images-that-stayed.ts';
 import {
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_DEFAULT_IMAGE_PROJECT,
@@ -24,12 +25,16 @@ import {
   gcloudPriceListInfoOf,
 } from './price-rows.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
-import { readGcloudStoredImagesAt, } from './stored-image-store.ts';
+import {
+  readGcloudStoredImagesAt,
+  type ExpiredImageRemovalFailure,
+} from './stored-image-store.ts';
 import { isRecord, } from './record-fields.ts';
 import { parseGcloudJson, } from './records.ts';
 import {
   resolveGcloudProject,
   runGcloud,
+  type GcloudProject,
 } from './runner.ts';
 import { resolveGcloudZones, } from './zones.ts';
 
@@ -93,11 +98,68 @@ async function currentDefaultImage(): Promise<string> {
 //region Update
 
 /**
+ Removes the expired stored dev-tools images, says how many went and stayed, and
+ answers what is left undone, so the update can finish its other work first.
+
+ @param project - project the images stand in
+
+ @param rl - logger the numbers go to
+
+ @returns the images that stayed, and why the listing failed when it did
+
+ @example
+ ```ts
+ const undone = await removeExpiredStoredImages({ project, rl, },);
+ ```
+ */
+async function removeExpiredStoredImages({
+  project,
+  rl,
+}: {
+  readonly project: GcloudProject;
+  readonly rl: { readonly info: (message: string,) => void; };
+},): Promise<{
+  readonly failures: readonly ExpiredImageRemovalFailure[];
+  readonly listingFailure?: string;
+}> {
+  try {
+    /**
+     Stored images after the expired ones the listing meets were removed.
+     */
+    const stored = await readGcloudStoredImagesAt({
+      nowMs: Date.now(),
+      project,
+      rl,
+    },);
+    rl.info(
+      `stored dev-tools images: ${String(stored.fresh
+        .length,)} fresh, ${String(stored.removed
+          .length,)} expired removed, ${String(stored.failures
+            .length,)} expired could not be removed`,
+    );
+    return { failures: stored.failures, };
+  }
+  catch (error: unknown) {
+    /**
+     Masked reason the listing failed.
+     */
+    const listingFailure = caughtValueText(error,);
+    rl.info(`the stored dev-tools images could not be listed, so no expired image was removed: ${listingFailure}`,);
+    return {
+      failures: [],
+      listingFailure,
+    };
+  }
+}
+
+/**
  Confirms the `gcloud` credential and project answer by a read-only listing, and
  reports the current default image and the pinned rate table's read date.
 
  @throws Error when the `gcloud` command cannot be run, the project cannot be
  resolved, or the listing fails
+
+ @throws {@link ExpiredImagesStayedError} After everything else, when an expired stored image stands or may stand
 
  @example
  ```ts
@@ -138,30 +200,12 @@ export async function gcloudUpdate(): Promise<void> {
     `current image for ${GCLOUD_DEFAULT_IMAGE_FAMILY} in ${GCLOUD_DEFAULT_IMAGE_PROJECT}: ${imageName}`,
   );
   /**
-   Time this update ages stored dev-tools images at.
+   What removing the expired stored images left undone.
    */
-  const nowMs = Date.now();
-  try {
-    /**
-     Stored images after the expired ones the listing meets were removed.
-     */
-    const stored = await readGcloudStoredImagesAt({
-      nowMs,
-      project,
-      rl,
-    },);
-    rl.info(
-      `stored dev-tools images: ${String(stored.fresh
-        .length,)} fresh, ${String(stored.removed
-          .length,)} expired removed${(stored.failures
-            .length
-            === 0) ? '' : `, ${String(stored.failures
-              .length,)} expired could not be removed`}`,
-    );
-  }
-  catch (error: unknown) {
-    rl.info(`the stored dev-tools images could not be listed, so no expired image was removed: ${caughtValueText(error,)}`,);
-  }
+  const undone = await removeExpiredStoredImages({
+    project,
+    rl,
+  },);
   /**
    Google Cloud's own price list read at this update's choice.
    */
@@ -169,6 +213,11 @@ export async function gcloudUpdate(): Promise<void> {
   rl.info(
     `${gcloudPriceListClause(gcloudPriceListInfoOf(prices,),)}; every create line names that list's read date, its region and its hourly figure excluding tax.`,
   );
+  throwWhenExpiredImagesStayed({
+    backend: 'gcloud',
+    ...undone,
+    what: 'dev-tools images',
+  },);
 }
 
 //endregion Update
