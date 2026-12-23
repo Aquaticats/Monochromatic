@@ -820,10 +820,7 @@ impl ActorState {
         #[cfg(test)]
         let preload_result: std::io::Result<PreloadOutcome> = if self.preload_fails_for_test {
             self.preload_fails_for_test = false;
-            Err(std::io::Error::new(
-                std::io::ErrorKind::Other,
-                "test preload read failure",
-            ))
+            Err(std::io::Error::other("test preload read failure"))
         } else {
             match self.library.as_mut() {
                 Some(lib) => lib.preload(),

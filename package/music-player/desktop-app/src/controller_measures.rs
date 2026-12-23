@@ -552,7 +552,7 @@ impl Controller {
         let Some(pending) = self.pending_start_decision.as_ref() else {
             return false;
         };
-        let decision = match pending.answer.try_recv() {
+        let answer_decision = match pending.answer.try_recv() {
             Ok(decision) => decision,
             Err(TryRecvError::Empty) => return false,
             Err(TryRecvError::Disconnected) => {
@@ -586,10 +586,10 @@ impl Controller {
         // if (finished.generation === this.peakGeneration && decision) this.publishDecisionMeasure(finished.path, decision);
         // ```
         if finished.generation == self.peak_generation
-            && let Some(decision) = decision
+            && let Some(decision) = answer_decision
         {
             self.publish_decision_measure(&finished.path, &decision);
-        } else if decision.is_none() {
+        } else if answer_decision.is_none() {
             tracing::debug!(
                 path = %finished.path.display(),
                 "start decision lookup found no cached decision"
