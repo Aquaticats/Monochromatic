@@ -135,7 +135,7 @@ fn a_file_a_link_and_an_empty_folder_are_refused_with_escaped_names() {
 #[test]
 fn many_entries_are_bounded_in_what_is_read_and_printed() {
     let slot: Slot = Slot::new("slot-contents-bounded");
-    for number in 0..crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED + 2 {
+    for number in 0..crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED + 2 {
         std::fs::write(slot.slot.join(format!("entry-{number}")), b"x")
             .expect("one entry is written");
     }
@@ -150,7 +150,7 @@ fn many_entries_are_bounded_in_what_is_read_and_printed() {
     };
     assert_eq!(
         names.len(),
-        crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED,
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED,
         "only the printed bound of names is kept"
     );
     assert!(more, "the listing says more entries stand beyond the bound");
