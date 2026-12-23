@@ -331,7 +331,8 @@ const FORCED_WAIT_CHANNEL_VARIABLE: &str = "ASYNC_PROMPT_TEST_WCHAN_READING";
 /// The forced wait-channel value that stands in for an unreadable `/proc/<pid>/wchan`.
 /// `&str` is used for the same reason as `BASH_PROCESS_NAME`.
 /// Why:
-/// A read failure yields no channel, which the bash wait must treat as unavailable rather than waiting out the prompt.
+/// A read failure yields no channel,
+/// which the bash wait must treat as unavailable rather than waiting out the prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
