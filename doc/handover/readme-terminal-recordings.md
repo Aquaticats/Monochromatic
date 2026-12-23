@@ -15,7 +15,6 @@ their `README.md`,
 `package.json` and `tsconfig.json` are being edited there:
 
 - `package/mvm/cli`.
-- `package/nested-wayland-session/cli`.
 - `package/pi-plugin/spawn`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
@@ -69,7 +68,8 @@ and may change `package/terminal-recording`.
 `package/monorepo-task/core-exec`,
 `package/mutation-test/cli-cargo-mutants`,
 `package/claude-code-plugin/source`,
-`package/crate-release/cli` and `package/pi-shared/subagent-driver`.
+`package/crate-release/cli`,
+`package/pi-shared/subagent-driver` and `package/nested-wayland-session/cli`.
 
 ## When you change the output of a recorded tool
 
