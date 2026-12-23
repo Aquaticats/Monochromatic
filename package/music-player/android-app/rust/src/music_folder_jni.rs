@@ -1,13 +1,12 @@
-//! JNI entries that open,
-//! look and flush the Android music-folder library worker.
+//! JNI entries through which Kotlin asks the music-folder owner,
+//! and hands levels to the cache service.
 //!
 //! What:
-//! Kotlin polls `nativeMusicFolderWaitOpen` and `nativeMusicFolderEvent` from an IO coroutine;
-//! `nativeMusicFolderLook` sends a walk's names,
-//! sizes and times without waiting;
+//! `nativeMusicFolderEvent` is called in a loop by the one thread made for reading answers;
+//! every other entry sends and returns at once;
 //! `nativeSetMusicFolderLevels` hands levels to the encrypted cache service's gain table.
 //! Why:
-//! the worker thread owns the shared library,
+//! the owner's thread holds the shared library,
 //! so a hanging provider never blocks the main thread,
 //! the cache actor or a track start.
 
@@ -31,15 +30,13 @@ use crate::jni_call::{
     JniBody,
     run_with_env,
 };
-/// Import the handle type and its reference helper.
-use crate::music_folder_cache_jni::folder_handle_ref;
+/// Import the lookup of an owner by its number.
+use crate::music_folder_owners_by_handle::owner;
 /// Import the event result builders.
 use crate::music_folder_jni_event_result::{
     event_result_object,
     kind_from_code,
 };
-/// Import the worker's event shape.
-use crate::music_folder_library_worker::Event;
 /// Import the service reference helper.
 use crate::service::service_ref;
 /// Import the actor level shape.
@@ -86,30 +83,25 @@ fn read_floats(
     return Ok(out);
 }
 
-/// Body waiting for the next worker event and building its result object.
+/// Body waiting for the next answer and building its result object.
 struct NextEventBody {
-    /// Worker handle borrowed for the duration of the call.
+    /// Owner's number.
     handle: jlong,
-    /// Whether to return at once when no event is waiting.
-    non_blocking: bool,
 }
 
-/// Run the event wait on the current JNI thread.
+/// Run the wait on the calling thread.
 impl<'local> JniBody<'local, jobject> for NextEventBody {
-    /// Wait for or read one event and build the Kotlin result.
+    /// Wait for one answer and build the Kotlin result,
+    /// or null when none can come.
     fn run(
         self,
         env: &mut Env<'local>,
     ) -> jni::errors::Result<jobject> {
-        let Some(handle) = folder_handle_ref(self.handle) else {
+        // This share keeps the owner alive while waiting, also when it is released meanwhile.
+        let Some(held) = owner(self.handle) else {
             return Ok(std::ptr::null_mut());
         };
-        let event: Option<Event> = if self.non_blocking {
-            handle.worker().try_event()
-        } else {
-            handle.worker().wait_event()
-        };
-        let Some(next_event) = event else {
+        let Some(next_event) = held.wait_event() else {
             return Ok(std::ptr::null_mut());
         };
         let object = event_result_object(env, next_event)?;
@@ -117,7 +109,7 @@ impl<'local> JniBody<'local, jobject> for NextEventBody {
     }
 }
 
-/// Wait for the next event of one music-folder worker.
+/// Wait for the next answer of one music-folder owner.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderEvent<
     'local,
@@ -125,11 +117,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
-    non_blocking: jboolean,
 ) -> jobject {
     let body = NextEventBody {
         handle,
-        non_blocking,
     };
     return run_with_env(&mut env, "nativeMusicFolderEvent", body).unwrap_or(std::ptr::null_mut());
 }
@@ -142,7 +132,7 @@ struct SendLookBody<'a, 'local> {
     paths: &'a JObjectArray<'local, JString<'local>>,
     /// Byte sizes aligned with the paths.
     sizes: &'a jni::objects::JLongArray<'local>,
-    /// Modification times in nanoseconds aligned with the paths.
+    /// Modification times in nanoseconds (Kotlin converts the walk's milliseconds) aligned with the paths.
     times: &'a jni::objects::JLongArray<'local>,
     /// Whether the walk ended without an error.
     ended: jboolean,
@@ -155,7 +145,7 @@ impl<'local> JniBody<'local, ()> for SendLookBody<'_, 'local> {
         self,
         env: &mut Env<'local>,
     ) -> jni::errors::Result<()> {
-        let Some(handle) = folder_handle_ref(self.handle) else {
+        let Some(held) = owner(self.handle) else {
             return Ok(());
         };
         let paths = read_strings(env, self.paths)?;
@@ -178,9 +168,7 @@ impl<'local> JniBody<'local, ()> for SendLookBody<'_, 'local> {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|duration| return duration.as_secs() / 86_400)
             .unwrap_or(0)) as u32;
-        if let Err(error) = handle.worker().send_look(look, day) {
-            tracing::warn!(?error, "could not send the music-folder look to the worker");
-        }
+        held.send_look(look, day);
         return Ok(());
     }
 }
@@ -217,11 +205,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
     _class: JClass<'local>,
     handle: jlong,
 ) {
-    let Some(folder) = folder_handle_ref(handle) else {
-        return;
-    };
-    if let Err(error) = folder.worker().send_flush() {
-        tracing::warn!(?error, "could not send the music-folder flush to the worker");
+    if let Some(held) = owner(handle) {
+        held.send_flush();
     }
 }
 

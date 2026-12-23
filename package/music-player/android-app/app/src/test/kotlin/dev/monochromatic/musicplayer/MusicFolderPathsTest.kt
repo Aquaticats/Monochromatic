@@ -54,6 +54,15 @@ import org.junit.Assert.assertEquals
 // ```
 import org.junit.Assert.assertNull
 
+// What:     `import java.util.concurrent.CountDownLatch` is a gate threads wait at until another opens it.
+// Why:      both writing threads must start together, or they would hardly ever overlap.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const gate = Promise.withResolvers<void>();
+// ```
+import java.util.concurrent.CountDownLatch
+
 // What:     `import org.junit.Test` declares one test method.
 // Why:      each provider kind and edge name has its own failing test if translation regresses.
 //
@@ -101,6 +110,12 @@ private const val OPAQUE_TREE_ID: String = "tree/root:100%é"
 
 /** Relative track path used with the opaque provider. */
 private const val OPAQUE_TRACK_PATH: String = "Album 100%/Track: 1 é.flac"
+
+/** How many tracks each thread of the concurrent test remembers, enough for the maps to grow many times. */
+private const val TRACKS_PER_THREAD: Int = 20_000
+
+/** JUnit timeout of the concurrent test in milliseconds; a plain map can loop for ever instead of failing. */
+private const val CONCURRENCY_TIMEOUT_MILLIS: Long = 120_000L
 
 /**
  * Host tests of path and track-URI translation.
@@ -175,5 +190,44 @@ class MusicFolderPathsTest {
         ).toString()
         assertNull(paths.openedPathOfTrackUri(unknownUri))
         assertNull(paths.trackUriOfOpenedPath("not/walked.flac"))
+    }
+
+    /** Tracks remembered by two threads at once are all found afterwards. */
+    @Test(timeout = CONCURRENCY_TIMEOUT_MILLIS)
+    fun rememberingFromTwoThreadsLosesNoTrack() {
+        /** Translation over a provider whose tracks are only known from the walk. */
+        val paths = MusicFolderPaths(opaqueTree(OPAQUE_TREE_ID), OPAQUE_TREE_ID)
+        /** Track URIs each thread remembers, built before any thread starts so the threads only fill the maps. */
+        val tracks: List<List<String>> = List(2) { writer ->
+            List(TRACKS_PER_THREAD) { index ->
+                DocumentsContract.buildDocumentUriUsingTree(
+                    opaqueTree(OPAQUE_TREE_ID),
+                    "doc-$writer-$index",
+                ).toString()
+            }
+        }
+        /** Gate that lets both threads start filling at the same moment. */
+        val gate = CountDownLatch(1)
+        /** Threads filling the shared maps. */
+        val writers: List<Thread> = tracks.mapIndexed { writer, uris ->
+            Thread {
+                gate.await()
+                uris.forEachIndexed { index, uri -> paths.rememberWalkTrack("$writer/$index.flac", uri) }
+            }.apply { start() }
+        }
+        gate.countDown()
+        writers.forEach { thread -> thread.join() }
+        /** Tracks one of the two directions no longer finds. */
+        var lost = 0
+        tracks.forEachIndexed { writer, uris ->
+            uris.forEachIndexed { index, uri ->
+                if (paths.trackUriOfOpenedPath("$writer/$index.flac") != uri ||
+                    paths.openedPathOfTrackUri(uri) != "$writer/$index.flac"
+                ) {
+                    lost += 1
+                }
+            }
+        }
+        assertEquals(0, lost)
     }
 }

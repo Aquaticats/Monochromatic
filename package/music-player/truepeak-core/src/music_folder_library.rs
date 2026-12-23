@@ -27,6 +27,8 @@ pub mod opening;
 /// rewrites,
 /// and failures.
 pub mod writing;
+/// Counting the bytes one write adds.
+pub mod bytes_of_a_write;
 /// Choosing the next file number and deleting older files.
 pub mod rewrite_files;
 /// Read-only queries over the library facts and listening state.
@@ -450,7 +452,9 @@ impl MusicFolderLibrary {
         // ```ts
         // if (last && normalized.writtenAtNanos <= last.writtenAtNanos) normalized.writtenAtNanos = last.writtenAtNanos + 1;
         // ```
+        // A state equal to the last one is the same write tried again after a failure, and keeps its time.
         if let Some(last) = self.last_state.as_ref()
+            && *last != normalized
             && normalized.written_at_nanos <= last.written_at_nanos
         {
             normalized.written_at_nanos = last.written_at_nanos + 1;

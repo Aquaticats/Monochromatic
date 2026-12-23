@@ -352,6 +352,16 @@ mod decoder_stack_description;
 mod service_actor_music_folder;
 /// Worker thread owning the Android music-folder library.
 mod music_folder_library_worker;
+/// The answers of a music-folder owner and the queue its reader waits on.
+mod music_folder_library_events;
+/// The requests a music-folder owner serves.
+mod music_folder_library_requests;
+/// The claim that keeps one cache folder to one owner.
+mod music_folder_one_owner_per_folder;
+/// The owners Kotlin names by number.
+mod music_folder_owners_by_handle;
+/// The JNI entries for measured levels and the listening place.
+mod music_folder_write_jni;
 /// Opening and look answers filtered into the opened folder's view.
 mod music_folder_library_worker_views;
 /// JNI entries over the Android music-folder library worker.

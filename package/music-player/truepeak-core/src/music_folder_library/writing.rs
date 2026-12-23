@@ -38,6 +38,8 @@ use super::state::{
     read_last_record,
     verdict,
 };
+/// Import the count of bytes one write adds.
+use super::bytes_of_a_write::planned_bytes;
 /// Import the slot and filename helpers.
 use super::opening::{
     OwnFileSlot,
@@ -143,6 +145,7 @@ fn failure(
     return WriteFailure {
         error,
         earlier_write_worked,
+        bytes_needed: 0,
     };
 }
 
@@ -251,6 +254,29 @@ pub(crate) fn verify_owner(
 /// function performWrite(folder, app, slot, plan, earlier): WriteOutcome { ... }
 /// ```
 pub(crate) fn perform_write(
+    folder: &dyn CacheFolder,
+    app: &mut dyn AppFolder,
+    slot: &mut OwnFileSlot,
+    plan: &WritePlan<'_>,
+    earlier_write_worked: bool,
+) -> Result<WriteOutcome, WriteFailure> {
+    // What:     Run the write and, only when it failed, note how much room it needed.
+    //           The slot is read after the write, so a taken new number counts as writing anew.
+    // Why:      every failing step reports the same figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return write(...); } catch (failure) { failure.bytesNeeded = plannedBytes(plan, slot); throw failure; }
+    // ```
+    return write_one_file(folder, app, slot, plan, earlier_write_worked).map_err(|mut failed| {
+        failed.bytes_needed = planned_bytes(plan, slot);
+        return failed;
+    });
+}
+
+/// The steps of one write,
+/// without the size a failure reports.
+fn write_one_file(
     folder: &dyn CacheFolder,
     app: &mut dyn AppFolder,
     slot: &mut OwnFileSlot,

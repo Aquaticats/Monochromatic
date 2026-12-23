@@ -20,7 +20,18 @@ use jni::{
     },
 };
 /// Import the worker's event shape.
-use crate::music_folder_library_worker::Event;
+use crate::music_folder_library_events::{
+    Event,
+    OpenSummary,
+    Problem,
+};
+/// Import the level shape.
+use truepeak_core::facts_of_a_library::Level;
+/// Import the global reference an exception travels in.
+use jni::objects::{
+    Global,
+    JThrowable,
+};
 /// Import the decision kind used by levels.
 use truepeak_core::DecisionKind;
 
@@ -57,20 +68,6 @@ fn build_string_array<'local>(
     return Ok(array);
 }
 
-/// Map one error kind to the Kotlin result code shared with the folder bridge.
-fn error_code(kind: Option<std::io::ErrorKind>) -> i32 {
-    return match kind {
-        None => 0,
-        Some(std::io::ErrorKind::NotFound) => 1,
-        Some(std::io::ErrorKind::Unsupported) => 3,
-        Some(std::io::ErrorKind::PermissionDenied) => 4,
-        Some(std::io::ErrorKind::StorageFull) => 5,
-        Some(std::io::ErrorKind::AlreadyExists) => 7,
-        Some(std::io::ErrorKind::InvalidInput) => 8,
-        Some(_) => 9,
-    };
-}
-
 /// Set the paths,
 /// gains and rank bytes of one event on its Kotlin object.
 fn set_level_arrays<'local>(
@@ -105,113 +102,161 @@ fn set_level_arrays<'local>(
     return Ok(());
 }
 
-/// Build the Kotlin `MusicFolderEventResult` for one worker event.
-pub(super) fn event_result_object<'local>(
+/// Turn byte paths into the text Kotlin compares.
+fn texts<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<String> {
+    return paths.map(|path| return String::from_utf8_lossy(path).into_owned()).collect();
+}
+
+/// Set one text array field.
+fn set_strings<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    field: &'static jni::strings::JNIStr,
+    values: &[String],
+) -> jni::errors::Result<()> {
+    let array = build_string_array(env, values)?;
+    env.set_field(object, field, jni_sig!("[Ljava/lang/String;"), JValue::Object(&array))?;
+    return Ok(());
+}
+
+/// Set paths,
+/// gains and kinds;
+/// a path without a level gets NaN.
+fn set_levels<'local, 'a>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    levels: impl Iterator<Item = (&'a Vec<u8>, Option<Level>)>,
+) -> jni::errors::Result<()> {
+    let mut paths: Vec<String> = Vec::new();
+    let mut gains: Vec<f32> = Vec::new();
+    let mut kinds: Vec<u8> = Vec::new();
+    for (path, level) in levels {
+        paths.push(String::from_utf8_lossy(path).into_owned());
+        gains.push(level.map_or(f32::NAN, |found| return found.gain));
+        kinds.push(level.map_or(0, |found| return kind_code(found.kind)));
+    }
+    return set_level_arrays(env, object, &paths, &gains, &kinds);
+}
+
+/// Set why opening or writing failed.
+fn set_problem<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    problem: &Problem,
+) -> jni::errors::Result<()> {
+    env.set_field(object, jni_str!("errorCode"), jni_sig!("I"), JValue::Int(problem.code))?;
+    env.set_field(object, jni_str!("errno"), jni_sig!("I"), JValue::Int(problem.errno))?;
+    env.set_field(
+        object,
+        jni_str!("earlierWriteWorked"),
+        jni_sig!("Z"),
+        JValue::Bool(problem.earlier_write_worked),
+    )?;
+    env.set_field(
+        object,
+        jni_str!("bytesNeeded"),
+        jni_sig!("J"),
+        JValue::Long(i64::try_from(problem.bytes_needed).unwrap_or(i64::MAX)),
+    )?;
+    // What:     `downcast_ref` recovers the hidden type; `and_then` is TS's `?.`.
+    let thrown: Option<&Global<JObject<'static>>> = problem
+        .exception
+        .as_ref()
+        .and_then(|held| return held.downcast_ref::<Global<JObject<'static>>>());
+    if let Some(global) = thrown {
+        let local: JObject<'local> = env.new_local_ref(global.as_obj())?;
+        let throwable: JThrowable<'local> = JThrowable::cast_local(env, local)?;
+        env.set_field(
+            object,
+            jni_str!("failure"),
+            jni_sig!("Ljava/lang/Throwable;"),
+            JValue::Object(&throwable),
+        )?;
+    }
+    return Ok(());
+}
+
+/// Set what the opened library holds.
+fn set_opened<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    summary: &OpenSummary,
+) -> jni::errors::Result<()> {
+    set_levels(
+        env,
+        object,
+        summary.launch_list.iter().map(|entry| return (&entry.path, entry.level)),
+    )?;
+    let durations: Vec<f64> = summary
+        .launch_list
+        .iter()
+        .map(|entry| return entry.duration_secs.unwrap_or(f64::NAN))
+        .collect();
+    let duration_array = env.new_double_array(durations.len())?;
+    duration_array.set_region(env, 0, &durations)?;
+    env.set_field(object, jni_str!("durations"), jni_sig!("[D"), JValue::Object(&duration_array))?;
+    env.set_field(object, jni_str!("damagedStart"), jni_sig!("Z"), JValue::Bool(summary.damaged_start))?;
+    env.set_field(object, jni_str!("newerFormat"), jni_sig!("Z"), JValue::Bool(summary.newer_format))?;
+    if let Some(place) = &summary.last_place {
+        let path = env.new_string(String::from_utf8_lossy(&place.path))?;
+        env.set_field(object, jni_str!("lastPath"), jni_sig!("Ljava/lang/String;"), JValue::Object(&path))?;
+        env.set_field(
+            object,
+            jni_str!("lastPositionSeconds"),
+            jni_sig!("D"),
+            JValue::Double(place.position_secs),
+        )?;
+        env.set_field(
+            object,
+            jni_str!("lastWrittenAtNanos"),
+            jni_sig!("J"),
+            JValue::Long(i64::try_from(place.written_at_nanos).unwrap_or(i64::MAX)),
+        )?;
+    }
+    return Ok(());
+}
+
+/// Build the Kotlin `MusicFolderEventResult` for one answer.
+/// Kind 1 is the opening answer,
+/// kind 2 the answer to a look or a write.
+pub(crate) fn event_result_object<'local>(
     env: &mut Env<'local>,
     event: Event,
 ) -> jni::errors::Result<JObject<'local>> {
     let class = env.find_class(jni_str!("dev/monochromatic/musicplayer/MusicFolderEventResult"))?;
     let object = env.new_object(&class, jni_sig!("()V"), &[])?;
     match event {
-        Event::Opened {
-            summary,
-            error_kind,
-        } => {
+        Event::Opened(opened) => {
             env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(1))?;
-            env.set_field(
-                &object,
-                jni_str!("errorCode"),
-                jni_sig!("I"),
-                JValue::Int(error_code(error_kind)),
-            )?;
-            if let Some(opened_summary) = summary {
-                let paths: Vec<String> = opened_summary
-                    .launch_list
-                    .iter()
-                    .map(|entry| return String::from_utf8_lossy(&entry.path).into_owned())
-                    .collect();
-                let mut gains: Vec<f32> = vec![f32::NAN; paths.len()];
-                let mut kinds: Vec<u8> = vec![0_u8; paths.len()];
-                for (path, level) in &opened_summary.levels {
-                    let text = String::from_utf8_lossy(path).into_owned();
-                    if let Some(index) = paths.iter().position(|item| return item == &text) {
-                        gains[index] = level.gain;
-                        kinds[index] = kind_code(level.kind);
-                    }
-                }
-                set_level_arrays(env, &object, &paths, &gains, &kinds)?;
-                env.set_field(
-                    &object,
-                    jni_str!("damagedStart"),
-                    jni_sig!("Z"),
-                    JValue::Bool(opened_summary.damaged_start),
-                )?;
-                env.set_field(
-                    &object,
-                    jni_str!("newerFormat"),
-                    jni_sig!("Z"),
-                    JValue::Bool(opened_summary.newer_format),
-                )?;
+            match opened {
+                Ok(summary) => set_opened(env, &object, &summary)?,
+                Err(problem) => set_problem(env, &object, &problem)?,
             }
         }
-        Event::Looked {
-            levels,
-            changed,
-            written,
-            failure_kind,
-            kept,
-        } => {
+        Event::Reported(report) => {
             env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(2))?;
-            let paths: Vec<String> = levels
-                .iter()
-                .map(|(path, _level)| return String::from_utf8_lossy(path).into_owned())
-                .collect();
-            let gains: Vec<f32> = levels.iter().map(|(_, level)| return level.gain).collect();
-            let kinds: Vec<u8> = levels
-                .iter()
-                .map(|(_, level)| return kind_code(level.kind))
-                .collect();
-            set_level_arrays(env, &object, &paths, &gains, &kinds)?;
-            let changed_text: Vec<String> = changed
-                .iter()
-                .map(|path| return String::from_utf8_lossy(path).into_owned())
-                .collect();
-            let changed_array = build_string_array(env, &changed_text)?;
-            env.set_field(
+            set_levels(
+                env,
                 &object,
-                jni_str!("changedPaths"),
-                jni_sig!("[Ljava/lang/String;"),
-                JValue::Object(&changed_array),
+                report.levels.iter().map(|(path, level)| return (path, Some(*level))),
             )?;
-            let kept_text: Vec<String> = kept
-                .iter()
-                .map(|path| return String::from_utf8_lossy(path).into_owned())
-                .collect();
-            let kept_array = build_string_array(env, &kept_text)?;
-            env.set_field(
-                &object,
-                jni_str!("keptPaths"),
-                jni_sig!("[Ljava/lang/String;"),
-                JValue::Object(&kept_array),
-            )?;
+            set_strings(env, &object, jni_str!("changedPaths"), &texts(report.changed.iter()))?;
+            set_strings(env, &object, jni_str!("keptPaths"), &texts(report.kept.iter()))?;
             env.set_field(
                 &object,
                 jni_str!("written"),
                 jni_sig!("I"),
-                JValue::Int(i32::try_from(written).unwrap_or(i32::MAX)),
+                JValue::Int(i32::try_from(report.written).unwrap_or(i32::MAX)),
             )?;
             env.set_field(
                 &object,
                 jni_str!("kept"),
                 jni_sig!("I"),
-                JValue::Int(i32::try_from(kept.len()).unwrap_or(i32::MAX)),
+                JValue::Int(i32::try_from(report.kept.len()).unwrap_or(i32::MAX)),
             )?;
-            env.set_field(
-                &object,
-                jni_str!("errorCode"),
-                jni_sig!("I"),
-                JValue::Int(error_code(failure_kind)),
-            )?;
+            if let Some(problem) = &report.problem {
+                set_problem(env, &object, problem)?;
+            }
         }
     }
     return Ok(object);

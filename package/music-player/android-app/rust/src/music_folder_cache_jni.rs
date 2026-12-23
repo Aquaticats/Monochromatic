@@ -24,7 +24,6 @@ use jni::{
         Global,
         JClass,
         JObject,
-        JString,
     },
     sys::jlong,
 };
@@ -54,7 +53,16 @@ use crate::music_folder_cache_jni_store::{
     SyncMappedFile,
 };
 /// Import the library worker that owns the shared library on its own thread.
-use crate::music_folder_library_worker::MusicFolderLibraryWorker;
+use crate::music_folder_library_worker::{
+    Folders,
+    Located,
+    MusicFolderLibraryWorker,
+};
+/// Import the owners Kotlin names by number.
+use crate::music_folder_owners_by_handle::{
+    register,
+    release,
+};
 
 /// Folder operations that run every Kotlin call on one dedicated provider thread.
 struct JniFolderOps {
@@ -177,111 +185,86 @@ impl FolderOps for JniFolderOps {
     }
 }
 
-/// Native handle holding one open Android music-folder bridge and its library worker.
-pub(crate) struct AndroidMusicFolderHandle {
-    /// Worker thread owning the shared library over the Android folder traits.
-    worker: MusicFolderLibraryWorker,
-}
-
-/// Methods of this implementation.
-impl AndroidMusicFolderHandle {
-    /// Borrow the worker handle that serves library requests.
-    pub(crate) fn worker(&self) -> &MusicFolderLibraryWorker {
-        return &self.worker;
-    }
-}
-
-/// Body that builds one music-folder handle from the Kotlin store argument.
+/// Body that builds one music-folder owner from the Kotlin store argument.
 struct CreateMusicFolderBody<'a, 'local> {
     /// Kotlin `MusicFolderCache` object passed by the caller.
     store: &'a JObject<'local>,
-    /// Opened folder's path below the cache root,
-    /// computed by Kotlin without a provider call.
-    opened_prefix: &'a JString<'local>,
 }
 
-/// Body that builds one handle from the Kotlin store argument.
-impl<'local> JniBody<'local, Option<Box<AndroidMusicFolderHandle>>> for CreateMusicFolderBody<'_, 'local> {
+/// Find the folder for one owner;
+/// runs on the owner's thread because it asks the provider.
+fn locate(ops: Arc<JniFolderOps>) -> io::Result<Located> {
+    let folder_key: String = ops.on_provider(|store| return store.folder_key())?;
+    let opened_prefix: Vec<u8> = ops.on_provider(|store| return store.opened_prefix())?.into_bytes();
+    let folder_ops: Arc<JniFolderOps> = Arc::clone(&ops);
+    return Ok(Located {
+        folder_key,
+        opened_prefix,
+        folders: Box::new(move || {
+            let writer_number: u64 = folder_ops.writer_number()?;
+            let cache_ops: Arc<dyn FolderOps> = Arc::clone(&folder_ops) as Arc<dyn FolderOps>;
+            let app_ops: Arc<dyn FolderOps> = folder_ops as Arc<dyn FolderOps>;
+            let folders: Folders = (
+                Box::new(AndroidCacheFolder::new(cache_ops)) as Box<dyn CacheFolder>,
+                Box::new(AndroidAppFolder::new(app_ops, writer_number)) as Box<dyn AppFolder>,
+            );
+            return Ok(folders);
+        }),
+        opened_path_of: Box::new(move |track_uri| {
+            let own_uri: String = track_uri.to_owned();
+            let answer = ops.on_provider(move |store| return store.opened_path_of_track_uri(&own_uri));
+            // A call that failed was logged where it failed.
+            return answer.ok()?.map(String::into_bytes);
+        }),
+    });
+}
+
+/// Body that builds one owner from the Kotlin store argument.
+impl<'local> JniBody<'local, i64> for CreateMusicFolderBody<'_, 'local> {
     /// Build the bridge,
-    /// start its provider thread and let the worker fetch the writer number.
+    /// start the two threads and give the owner's number without asking any provider.
     fn run(
         self,
         env: &mut Env<'local>,
-    ) -> jni::errors::Result<Option<Box<AndroidMusicFolderHandle>>> {
+    ) -> jni::errors::Result<i64> {
         if self.store.is_null() {
-            return Ok(None);
+            return Ok(0);
         }
         let vm: JavaVM = env.get_java_vm()?;
         let global: Global<JObject<'static>> = env.new_global_ref(self.store)?;
-        let opened_prefix: Vec<u8> = self.opened_prefix.try_to_string(env)?.into_bytes();
         let ops: Arc<JniFolderOps> = match JniFolderOps::new(vm, global) {
             Ok(bridge) => Arc::new(bridge),
             Err(error) => {
                 tracing::warn!(%error, "could not start the music folder provider thread");
-                return Ok(None);
+                return Ok(0);
             }
         };
-        let worker_ops: Arc<JniFolderOps> = Arc::clone(&ops);
         let identity = crate::service_run::android_identity();
-        let worker = MusicFolderLibraryWorker::start_with(
-            identity,
-            opened_prefix,
-            move || {
-                let writer_number: u64 = worker_ops.writer_number()?;
-                let cache_ops: Arc<dyn FolderOps> = Arc::clone(&worker_ops) as Arc<dyn FolderOps>;
-                let app_ops: Arc<dyn FolderOps> = Arc::clone(&worker_ops) as Arc<dyn FolderOps>;
-                let cache = AndroidCacheFolder::new(cache_ops);
-                let app = AndroidAppFolder::new(app_ops, writer_number);
-                return Ok((
-                    Box::new(cache) as Box<dyn CacheFolder>,
-                    Box::new(app) as Box<dyn AppFolder>,
-                ));
-            },
-        );
-        return Ok(Some(Box::new(AndroidMusicFolderHandle {
-            worker,
-        })));
+        let owner = MusicFolderLibraryWorker::start_with(identity, move || return locate(ops));
+        return Ok(register(owner));
     }
 }
 
-/// Rebuild a reference to one live music-folder handle,
-/// or `None` for the `0` sentinel.
-pub(crate) fn folder_handle_ref<'a>(handle: jlong) -> Option<&'a AndroidMusicFolderHandle> {
-    if handle == 0 {
-        return None;
-    }
-    return Some(unsafe { &*(handle as *const AndroidMusicFolderHandle) });
-}
-
-/// Create one native music-folder handle over a Kotlin `MusicFolderCache` object.
+/// Create one native music-folder owner over a Kotlin `MusicFolderCache` object.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderCacheCreate<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     store: JObject<'local>,
-    opened_prefix: JString<'local>,
 ) -> jlong {
     let body = CreateMusicFolderBody {
         store: &store,
-        opened_prefix: &opened_prefix,
     };
-    let Some(Some(handle)) = run_with_env(&mut env, "nativeMusicFolderCacheCreate", body) else {
-        return 0;
-    };
-    return Box::into_raw(handle) as jlong;
+    return run_with_env(&mut env, "nativeMusicFolderCacheCreate", body).unwrap_or(0);
 }
 
-/// Release one native music-folder handle built by [Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderCacheCreate].
+/// Close one native music-folder owner;
+/// a second release does nothing.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderCacheRelease<'local>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
 ) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: The handle was returned by Box::into_raw in the create entry and is released once.
-    let boxed = unsafe { Box::from_raw(handle as *mut AndroidMusicFolderHandle) };
-    drop(boxed);
+    release(handle);
 }

@@ -22,6 +22,45 @@ import android.util.Log
 internal const val MUSIC_FOLDER_CACHE_LOG_TAG: String = "MusicFolderCache"
 
 /**
+ * Keeps the first exception a provider operation caught, per thread, until Rust takes it.
+ *
+ * What:
+ * `ThreadLocal` is one variable with a separate value for each thread.
+ * Why:
+ * the exception, not only a code, tells a read-only drive from another failure.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * let caught: Error | undefined; // TS has one thread
+ * ```
+ */
+internal class MusicFolderCaughtFailure {
+    /** The kept exception of the calling thread. */
+    private val kept = ThreadLocal<Throwable>()
+
+    /** Keeps [failure] unless an earlier one of this operation is kept: the first is the cause. */
+    fun record(failure: Throwable) {
+        if (kept.get() == null) {
+            kept.set(failure)
+        }
+    }
+
+    /** Forgets an earlier operation's exception, then runs [operation]. */
+    fun <T> during(operation: () -> T): T {
+        kept.remove()
+        return operation()
+    }
+
+    /** Returns the kept exception and forgets it. */
+    fun take(): Throwable? {
+        /** The exception to hand over, or null. */
+        val failure: Throwable? = kept.get()
+        kept.remove()
+        return failure
+    }
+}
+
+/**
  * Writes one operational failure line naming the operation and the caught exception class only.
  *
  * What:

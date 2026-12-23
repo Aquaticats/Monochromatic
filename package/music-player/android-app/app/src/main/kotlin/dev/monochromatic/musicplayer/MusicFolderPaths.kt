@@ -54,6 +54,18 @@ import dev.monochromatic.musicplayer.core.isUnderFolder
 // ```
 import dev.monochromatic.musicplayer.core.treeDocumentPathOf
 
+// What:     `import java.util.concurrent.ConcurrentHashMap` is a map several threads may read and write at once. Its
+//           siblings are `HashMap` and `LinkedHashMap` (what `mutableMapOf()` makes), which lose entries or loop for
+//           ever when two threads touch them at once.
+// Why:      the walk's thread fills the maps while the player's and the owner's threads read them.
+// Gotcha:   TS has no such type: its code runs on one thread, so a `Map` never needs it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: every Map is safe on a single thread.
+// ```
+import java.util.concurrent.ConcurrentHashMap
+
 /**
  * Computes the opened folder's path below the cache folder.
  *
@@ -115,10 +127,10 @@ internal class MusicFolderPaths(
     val openedPrefix: String = openedPrefixOf(openedDocumentId, baseDocumentId, externalAuthority)
 
     /** Track URIs the walk revealed, by opened-folder relative path, for opaque providers. */
-    private val uriByOpenedPath: MutableMap<String, String> = mutableMapOf()
+    private val uriByOpenedPath: MutableMap<String, String> = ConcurrentHashMap()
 
     /** Opened-folder relative paths the walk revealed, by document id, for opaque providers. */
-    private val openedPathByDocumentId: MutableMap<String, String> = mutableMapOf()
+    private val openedPathByDocumentId: MutableMap<String, String> = ConcurrentHashMap()
 
     /** Prefixes one opened-folder path with the opened folder's path below the cache root. */
     fun cachePathOfOpenedPath(openedPath: String): String {

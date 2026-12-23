@@ -33,8 +33,6 @@ use jni::{
 use jni::objects::JValueOwned;
 /// Import the Kotlin store whose fields these calls use.
 use crate::music_folder_cache_jni_store::JniKotlinStore;
-/// Import the error-code mapping helper.
-use crate::music_folder_cache_folders::error_from_code;
 
 /// Methods that open descriptors and exchange notes and writer numbers.
 impl JniKotlinStore {
@@ -77,7 +75,7 @@ impl JniKotlinStore {
         })?;
         if fd < 0 {
             let code: i32 = i32::try_from(-fd).unwrap_or(0);
-            return Err(error_from_code(code));
+            return Err(self.failed(code));
         }
         // SAFETY: Kotlin detached this descriptor, so Rust now owns the raw descriptor.
         let descriptor = unsafe { OwnedFd::from_raw_fd(fd as RawFd) };
@@ -99,7 +97,7 @@ impl JniKotlinStore {
         })?;
         if fd < 0 {
             let code: i32 = i32::try_from(-fd).unwrap_or(0);
-            return Err(error_from_code(code));
+            return Err(self.failed(code));
         }
         // SAFETY: Kotlin detached this descriptor, so Rust now owns the raw descriptor.
         let descriptor = unsafe { OwnedFd::from_raw_fd(fd as RawFd) };
@@ -126,7 +124,7 @@ impl JniKotlinStore {
             return value.i();
         })?;
         if code != 0 {
-            return Err(error_from_code(i32::from(code)));
+            return Err(self.failed(i32::from(code)));
         }
         return Ok(());
     }
@@ -145,7 +143,7 @@ impl JniKotlinStore {
             return value.i();
         })?;
         if code != 0 {
-            return Err(error_from_code(i32::from(code)));
+            return Err(self.failed(i32::from(code)));
         }
         return Ok(());
     }
@@ -175,7 +173,7 @@ impl JniKotlinStore {
         });
         return match outcome {
             Ok(Ok(bytes)) => Ok(bytes),
-            Ok(Err(code)) => Err(error_from_code(code)),
+            Ok(Err(code)) => Err(self.failed(code)),
             Err(error) => Err(error),
         };
     }
@@ -200,7 +198,7 @@ impl JniKotlinStore {
             return value.i();
         })?;
         if code != 0 {
-            return Err(error_from_code(i32::from(code)));
+            return Err(self.failed(i32::from(code)));
         }
         return Ok(());
     }
@@ -219,7 +217,7 @@ impl JniKotlinStore {
             return value.i();
         })?;
         if code != 0 {
-            return Err(error_from_code(i32::from(code)));
+            return Err(self.failed(i32::from(code)));
         }
         return Ok(());
     }
@@ -252,7 +250,7 @@ impl JniKotlinStore {
         });
         return match outcome {
             Ok(Ok(number)) => Ok(number),
-            Ok(Err(code)) => Err(error_from_code(code)),
+            Ok(Err(code)) => Err(self.failed(code)),
             Err(error) => Err(error),
         };
     }

@@ -75,6 +75,11 @@ pub struct WriteFailure {
     pub error: std::io::Error,
     /// Whether this installation had already written to the folder before.
     pub earlier_write_worked: bool,
+    /// How many bytes the failed write had to add to the drive:
+    /// the appended records,
+    /// or the whole new file when it was to be written anew.
+    /// An app compares it with the room left to say that a drive is full.
+    pub bytes_needed: u64,
 }
 
 /// What:

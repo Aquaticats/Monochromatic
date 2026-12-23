@@ -90,6 +90,23 @@ fn open_library(
 }
 
 #[test]
+fn a_failed_first_write_needs_room_for_the_whole_new_file_and_gives_its_time_back() {
+    let cache = InMemoryCache::new();
+    let app = InMemoryApp::new(7);
+    let file = observed(b"A/1.flac", 10, TIME_A);
+    let (mut library, _) = open_library(&cache, &app);
+    assert_eq!(library.recorded_file(b"A/1.flac"), None);
+    library.apply_look(&look(vec![file.clone()]), 10);
+    assert_eq!(library.recorded_file(b"A/1.flac"), Some(file));
+    cache.fail_with_enospc(Fault::CreateTemp);
+    let failed = library.flush_facts();
+    let failure = failed.failure.expect("create fails");
+    let record = crate::appended_records::Record::Fact(failed.kept[0].clone());
+    let frame = crate::appended_records::encode_frame(&record).expect("encodes");
+    assert_eq!(failure.bytes_needed, (crate::appended_records::HEADER_LEN + frame.len()) as u64);
+}
+
+#[test]
 fn open_without_cache_answers_empty_and_creates_nothing() {
     let cache = InMemoryCache::new();
     let app = InMemoryApp::new(7);
@@ -252,6 +269,10 @@ fn killed_after_append_before_the_current_note_is_still_recognized() {
         assert_eq!(failure.error.kind(), std::io::ErrorKind::StorageFull);
         assert!(failure.earlier_write_worked);
         assert_eq!(failed.kept.len(), 1);
+        // An append needed room for the kept record alone.
+        let record = crate::appended_records::Record::Fact(failed.kept[0].clone());
+        let frame = crate::appended_records::encode_frame(&record).expect("encodes");
+        assert_eq!(failure.bytes_needed, frame.len() as u64);
     }
     cache.clear_faults();
     let (mut library, _) = open_library(&cache, &app);
