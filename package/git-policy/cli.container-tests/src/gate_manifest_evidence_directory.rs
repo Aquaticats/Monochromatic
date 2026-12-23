@@ -3,10 +3,8 @@
 //!  the log text a poller has not read yet,
 //!  and the container ID file a client writes.
 //! Why:
-//!  A reader that watches a gate it did not start finds the evidence directory in
-//!  the gate's log,
-//!  and reads only the log bytes that are new because a gate's log reaches tens of
-//!  megabytes.
+//!  A reader that watches a gate it did not start finds the evidence directory in the gate's log,
+//!  and reads only the log bytes that are new because a gate's log reaches tens of megabytes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,8 +62,7 @@ use crate::gate_manifest_io_error::GateManifestIoError;
 /// What:
 ///  `join_posix(parts)` joins path parts with Node's POSIX rules.
 /// Why:
-///  The container ID file path joins the evidence directory and role file name the
-///  same way Node's `join` does.
+///  The container ID file path joins the evidence directory and role file name the same way Node's `join` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +153,7 @@ pub struct AppendedLogText {
 /// What:
 ///  `evidence_directory_of(log_text)` finds the evidence directory a gate printed.
 /// Why:
-///  A reader watching a gate finds the directory from the log before reading any ID
-///  file.
+///  A reader watching a gate finds the directory from the log before reading any ID file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

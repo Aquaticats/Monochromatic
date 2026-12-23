@@ -7,8 +7,7 @@
 //!  run steps and CLI dispatch.
 //! Why:
 //!  The Rust binary and integration tests import one module that re-exports the
-//!  driver's typed surface while the implementation stays in flat prefixed
-//!  sibling modules.
+//!  driver's typed surface while the implementation stays in flat prefixed sibling modules.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -65,8 +64,7 @@ pub use crate::check_guest_removal_force_arm_scripts::{
 /// What:
 ///     `RemovalForceCliEnvironment`,
 /// `RemovalForceStep`,
-///     `run_removal_force_command` and `run_removal_force_cli` are the entry
-///     points this module publishes.
+///     `run_removal_force_command` and `run_removal_force_cli` are the entry points this module publishes.
 /// Why:
 ///     The binary and caller tests run the same dispatch function.
 ///
@@ -83,8 +81,7 @@ pub use crate::check_guest_removal_force_cli::{
 
 /// Import the clap command and parser for re-export.
 /// What:
-///     `RemovalForceCommand` and `parse_removal_force_command` expose the
-///     documented command line grammar.
+///     `RemovalForceCommand` and `parse_removal_force_command` expose the documented command line grammar.
 /// Why:
 ///     The binary parses with clap and tests cover rejected grammar inputs.
 ///
@@ -102,8 +99,7 @@ pub use crate::check_guest_removal_force_command::{
 /// What:
 ///     The timeout and log constants,
 ///     defaults,
-///     path builders and resolved option records are this driver's options
-///     surface.
+///     path builders and resolved option records are this driver's options surface.
 /// Why:
 ///     The binary and tests read the same captured bounds and defaults.
 ///

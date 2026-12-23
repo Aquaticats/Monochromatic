@@ -41,8 +41,7 @@ The capture ran from a disposable copy of those TypeScript sources and their
 transitive relative imports under a temporary work tree.
 No TypeScript unit test file was copied into the capture tree.
 The copied driver's shebang was removed,
-and the hard-wired recipe runner file named by `mvm-guest-recipe-step.ts` was not
-copied into the work tree.
+and the hard-wired recipe runner file named by `mvm-guest-recipe-step.ts` was not copied into the work tree.
 The three workspace packages imported at load time were provided as plain
 JavaScript under `node_modules` inside the disposable work tree.
 The temporary process tree had a fixed `PATH` holding only a compiled inert Rust stand-in
@@ -56,10 +55,8 @@ VM,
 container,
 ZFS command,
 network request or host command.
-Every case ran twice in separate disposable case folders and the two JSON
-answers were compared byte for byte.
-The whole capture then ran again into a second output directory and the two
-directories were compared byte for byte.
+Every case ran twice in separate disposable case folders and the two JSON answers were compared byte for byte.
+The whole capture then ran again into a second output directory and the two directories were compared byte for byte.
 Both comparisons matched.
 
 To reproduce from a checkout at the captured revision,
@@ -73,10 +70,8 @@ Four varying fields are normalized:
 
 - the temporary capture work tree root is written as `<work>`;
 - the disposable case folder is written as `<case>`;
-- the six-character random suffix of a `mkdtemp` folder under `logs/zed-test-`
-  is written as `<temp>`;
-- the 64 hexadecimal digits of the stand-in executable's SHA-256 are written as
-  `<sha256>`.
+- the six-character random suffix of a `mkdtemp` folder under `logs/zed-test-` is written as `<temp>`;
+- the 64 hexadecimal digits of the stand-in executable's SHA-256 are written as `<sha256>`.
 
 The replacement applies to command arguments,
 stdout,

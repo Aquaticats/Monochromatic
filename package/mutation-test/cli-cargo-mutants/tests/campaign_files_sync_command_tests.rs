@@ -35,7 +35,8 @@ use std::time::{
     Instant,
 };
 
-/// The direct sync command passes `--data`, `--` and the path as three separate arguments.
+/// The direct sync command passes `--data`,
+/// `--` and the path as three separate arguments.
 #[test]
 fn sync_command_arguments_keep_option_like_path_after_end_of_options() {
     let path: &str = "-claims 'one' \"two\"\nnext";
@@ -76,7 +77,8 @@ fn sync_shared_supervisor_stops_a_stalled_command_at_the_deadline() {
     assert_eq!(error.name(), "CargoMutantsToolingError");
 }
 
-/// Publishing into a directory with spaces, quotes and a newline succeeds as one operand.
+/// Publishing into a directory with spaces,
+/// quotes and a newline succeeds as one operand.
 #[test]
 fn publish_new_handles_directory_with_spaces_quotes_and_newline() {
     let base: PathBuf = Path::new(env!("CARGO_TARGET_TMPDIR")).join("campaign-sync-argv");

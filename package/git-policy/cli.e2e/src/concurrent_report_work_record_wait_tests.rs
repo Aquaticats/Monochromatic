@@ -175,8 +175,7 @@ fn materialize_wait_repository(
 ///  Compare captured waitForBranchMove cases.
 /// Why:
 ///  A changed tip returns moved even when settled,
-///  and an unchanged tip
-///  returns settled before timeout.
+///  and an unchanged tip returns settled before timeout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

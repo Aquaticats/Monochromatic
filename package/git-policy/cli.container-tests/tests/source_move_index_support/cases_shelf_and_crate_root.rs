@@ -1,4 +1,5 @@
-//! Shelf index, crate-root and crate-root-text cases.
+//! Shelf index,
+//! crate-root and crate-root-text cases.
 //!
 //! What:
 //!  The captured TypeScript cases for this operation family replayed against the Rust port.

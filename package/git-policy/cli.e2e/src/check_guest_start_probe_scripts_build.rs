@@ -4,6 +4,19 @@
 //! it builds the shipped release and the raised-deadline release into
 //! separate target folders from the pushed checkout snapshot.
 
+/// What:
+///  `CRATE_DIRECTORY` is the guest folder the probe crate is built in,
+///  `/opt/git-policy-cli-start-probe`,
+///  which the build script empties and refills from the pushed checkout.
+///  Its sibling `BUILD_LOG` in the same module names the build's guest log.
+/// Why:
+///  the build script below removes and recreates that one folder before it compiles,
+///  so a stale build from an earlier round cannot stay behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CRATE_DIRECTORY } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::CRATE_DIRECTORY;
 
 /// The guest crate build script captured from `crate-build.ts`.

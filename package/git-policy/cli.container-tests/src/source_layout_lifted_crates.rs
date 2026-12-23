@@ -22,9 +22,27 @@ use crate::source_layout_error::SourceLayoutError;
 /// Import path types.
 use std::path::Path;
 
-// The member naming the lifted crates.
+/// What:
+///  `LIFTED_LIST` is the member name the libraries file uses for the crates lifted into packages of their own.
+///  Its sibling a short key like `lifted` would not match the decision file.
+/// Why:
+///  the reader finds both crate lists by these two member names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIFTED_LIST = 'lifted, in the order of the lifts';
+/// ```
 const LIFTED_LIST: &str = "lifted, in the order of the lifts";
-// The member naming the folded crates.
+/// What:
+///  `FOLDED_LIST` is the member name the libraries file uses for the crates folded into the program.
+///  Its sibling a short key like `folded` would not match the decision file.
+/// Why:
+///  the reader finds both crate lists by these two member names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOLDED_LIST = 'folded into the program';
+/// ```
 const FOLDED_LIST: &str = "folded into the program";
 
 /// What:
@@ -38,9 +56,11 @@ const FOLDED_LIST: &str = "folded into the program";
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LiftedCrates {
-    // The crates lifted into packages of their own, in lift order.
+    /// The crates lifted into packages of their own,
+    /// kept in the order the file lists them because that order is the lift order.
     pub lifted: Vec<String>,
-    // The crates that fold into the program.
+    /// The crates that fold into the program,
+    /// kept in the file's order because that is the fold order.
     pub folded: Vec<String>,
 }
 
@@ -56,12 +76,31 @@ pub struct LiftedCrates {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LiftedCratesError {
-    /// The layout reader refused the file.
-    Layout(SourceLayoutError),
+    /// The layout reader refused the file,
+    /// with its own class name and sentence.
+    Layout(
+        /// The layout refusal naming the file and the list that is missing,
+        /// kept typed so its class name reaches the caller.
+        SourceLayoutError,
+    ),
     /// The JSON parser refused the text.
-    JsonParse(String),
+    JsonParse(
+        /// The parser's own message,
+        /// reported as the raw `SyntaxError` the TypeScript parse threw.
+        String,
+    ),
 }
 
+/// What:
+///  `impl LiftedCratesError` answers the TypeScript class name and sentence of a libraries file refusal.
+/// Why:
+///  one case reports `SourceLayoutError` and the other `SyntaxError`,
+///  and captured rejections compare both the name and the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LiftedCratesError extends Error {}
+/// ```
 impl LiftedCratesError {
     /// What:
     ///  The TypeScript error class name this refusal stands for.
@@ -96,6 +135,15 @@ impl LiftedCratesError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for LiftedCratesError` prints the refusal as its sentence alone.
+/// Why:
+///  logs show the same sentence as the TypeScript error message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for LiftedCratesError {
     /// What:
     ///  Write the refusal sentence.
@@ -109,9 +157,28 @@ impl fmt::Display for LiftedCratesError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for LiftedCratesError` makes the libraries file refusal a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed enum.
+/// Why:
+///  the reader's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LiftedCratesError extends Error {}
+/// ```
 impl std::error::Error for LiftedCratesError {}
 
-// One list of crate names, read from the libraries file.
+/// What:
+///  `names_of` reads one member of the libraries file as a list of crate names.
+/// Why:
+///  a member that is absent or not a list of text is one refusal sentence naming the file and the member,
+///  so a reader knows which line of the decision file to fix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entries = value?.[list]; if (!Array.isArray(entries)) throw new SourceLayoutError(...);
+/// ```
 fn names_of(
     value: Option<&Value>,
     path: &str,

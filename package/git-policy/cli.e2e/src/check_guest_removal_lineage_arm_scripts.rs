@@ -22,7 +22,29 @@
 // import { shellQuote } from '../bin/mvm-guest-command-line.ts';
 // import { SWAP_GIBIBYTES } from '../bin/mvm-guest-bounds.ts';
 // ```
+/// Import the swap file size the guest build makes.
+/// What:
+///     `SWAP_GIBIBYTES` is the size in gibibytes of the `/swapfile` the build script makes when the guest has none.
+/// Why:
+///     Building the crate's tests inside the guest needs more memory than its image gives,
+///     so `build_script` ensures that swap file exists at this shared size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SWAP_GIBIBYTES } from '../bin/mvm-guest-bounds.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
+/// Import the shell word quoter.
+/// What:
+///     `shell_quote` wraps a text in single quotes and turns each inner single quote into `'\''`,
+///     so a shell reads the text as one word.
+/// Why:
+///     The arm script quotes each marker it greps and the hostname it exports through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from '../bin/mvm-guest-command-line.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 
 // What: The arm command lines and marker table.
@@ -32,6 +54,18 @@ use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 // ```ts
 // import { armCommandLine, expectedMarkers } from './removal-lineage-proof-guest-arms-fixture.ts';
 // ```
+/// Import the arm command-line builders and expected marker list.
+/// What:
+///     `RemovalLineageBinary` names the two nextest targets;
+///     `arm_command_line(arm, filterset)` builds one arm's nextest command line;
+///     `expected_markers()` returns every arm's claim lines as owned strings.
+/// Why:
+///     `arm_script` embeds one command line per binary and one grep per claim from these builders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { armCommandLine, expectedMarkers } from './removal-lineage-proof-guest-arms-fixture.ts';
+/// ```
 use crate::check_guest_removal_lineage_arm_table::{
     RemovalLineageBinary,
     arm_command_line,
@@ -71,27 +105,247 @@ pub const SKIP_WORD: &str = "SKIPPED";
 // const POOL = 'zfsstep14';
 // // ... one pair for each arm
 // ```
+/// What:
+///     `const GUEST_VARIABLE: &str` is `CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST`,
+///     the variable the first library arm reads to confirm it runs in the guest the driver named.
+/// Why:
+///     `arm_environment_lines` exports it with the guest's name so that arm refuses a run outside its own guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GUEST_VARIABLE = 'CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST';
+/// ```
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST";
+/// What:
+///     `const POOL: &str` is `zfsstep14`,
+///     the file-backed ZFS pool that arm builds and destroys.
+/// Why:
+///     `arm_environment_lines` exports it as the arm's pool so the arm never touches another arm's pool or the host's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const POOL = 'zfsstep14';
+/// ```
 const POOL: &str = "zfsstep14";
+/// What:
+///     `const FIXTURE_ROOT: &str` is `/var/lib/zfs-step-14-fixture`,
+///     the guest folder that arm's pool image lives under.
+/// Why:
+///     `arm_environment_lines` exports it as the arm's root so its pool and checkout stay inside that folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIXTURE_ROOT = '/var/lib/zfs-step-14-fixture';
+/// ```
 const FIXTURE_ROOT: &str = "/var/lib/zfs-step-14-fixture";
+/// What:
+///     `const RESUME_GUEST_VARIABLE: &str` is `CLI_GIT_ZFS_REMOVAL_RESUME_GUEST`,
+///     the guest guard variable of the resume arm.
+/// Why:
+///     `arm_environment_lines` exports it with the guest's name so that arm refuses a run outside its own guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESUME_GUEST_VARIABLE = 'CLI_GIT_ZFS_REMOVAL_RESUME_GUEST';
+/// ```
 const RESUME_GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_RESUME_GUEST";
+/// What:
+///     `const RESUME_POOL: &str` is `zfsstep14resume`,
+///     the pool the resume arm builds and destroys.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's own pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESUME_POOL = 'zfsstep14resume';
+/// ```
 const RESUME_POOL: &str = "zfsstep14resume";
+/// What:
+///     `const RESUME_ROOT: &str` is `/var/lib/zfs-step-14-resume-fixture`,
+///     the guest folder the resume arm's pool image lives under.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESUME_ROOT = '/var/lib/zfs-step-14-resume-fixture';
+/// ```
 const RESUME_ROOT: &str = "/var/lib/zfs-step-14-resume-fixture";
+/// What:
+///     `const DESTRUCTION_GUEST_VARIABLE: &str` is `CLI_GIT_ZFS_REMOVAL_DESTRUCTION_GUEST`,
+///     the guest guard variable of the trial-destruction arm.
+/// Why:
+///     `arm_environment_lines` exports it with the guest's name so that arm refuses a run outside its own guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESTRUCTION_GUEST_VARIABLE = 'CLI_GIT_ZFS_REMOVAL_DESTRUCTION_GUEST';
+/// ```
 const DESTRUCTION_GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_DESTRUCTION_GUEST";
+/// What:
+///     `const DESTRUCTION_POOL: &str` is `zfsstep15destruction`,
+///     the pool the trial-destruction arm builds and destroys.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's own pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESTRUCTION_POOL = 'zfsstep15destruction';
+/// ```
 const DESTRUCTION_POOL: &str = "zfsstep15destruction";
+/// What:
+///     `const DESTRUCTION_ROOT: &str` is `/var/lib/zfs-step-15-destruction-fixture`,
+///     the guest folder that arm's pool image lives under.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESTRUCTION_ROOT = '/var/lib/zfs-step-15-destruction-fixture';
+/// ```
 const DESTRUCTION_ROOT: &str = "/var/lib/zfs-step-15-destruction-fixture";
+/// What:
+///     `const COMPLETION_GUEST_VARIABLE: &str` is `CLI_GIT_ZFS_REMOVAL_COMPLETION_GUEST`,
+///     the guest guard variable of the completion arm.
+/// Why:
+///     `arm_environment_lines` exports it with the guest's name so that arm refuses a run outside its own guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMPLETION_GUEST_VARIABLE = 'CLI_GIT_ZFS_REMOVAL_COMPLETION_GUEST';
+/// ```
 const COMPLETION_GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_COMPLETION_GUEST";
+/// What:
+///     `const COMPLETION_POOL: &str` is `zfsstep16completion`,
+///     the pool the completion arm builds and destroys.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's own pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMPLETION_POOL = 'zfsstep16completion';
+/// ```
 const COMPLETION_POOL: &str = "zfsstep16completion";
+/// What:
+///     `const COMPLETION_ROOT: &str` is `/var/lib/zfs-step-16-completion-fixture`,
+///     the guest folder that arm's pool image lives under.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMPLETION_ROOT = '/var/lib/zfs-step-16-completion-fixture';
+/// ```
 const COMPLETION_ROOT: &str = "/var/lib/zfs-step-16-completion-fixture";
+/// What:
+///     `const CANCEL_GUEST_VARIABLE: &str` is `CLI_GIT_ZFS_CANCEL_GUEST`,
+///     the guest guard variable of the cancel arm.
+/// Why:
+///     `arm_environment_lines` exports it with the guest's name so that arm refuses a run outside its own guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CANCEL_GUEST_VARIABLE = 'CLI_GIT_ZFS_CANCEL_GUEST';
+/// ```
 const CANCEL_GUEST_VARIABLE: &str = "CLI_GIT_ZFS_CANCEL_GUEST";
+/// What:
+///     `const CANCEL_POOL: &str` is `zfsstep17cancel`,
+///     the pool the cancel arm builds and destroys.
+/// Why:
+///     `build_script` makes it up front and `arm_environment_lines` exports it as that arm's pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CANCEL_POOL = 'zfsstep17cancel';
+/// ```
 const CANCEL_POOL: &str = "zfsstep17cancel";
+/// What:
+///     `const CANCEL_ROOT: &str` is `/var/lib/zfs-step-17-cancel-fixture`,
+///     the guest folder the cancel arm's pool image lives under.
+/// Why:
+///     `build_script` makes it before creating the pool there and `arm_environment_lines` exports it as that arm's root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CANCEL_ROOT = '/var/lib/zfs-step-17-cancel-fixture';
+/// ```
 const CANCEL_ROOT: &str = "/var/lib/zfs-step-17-cancel-fixture";
+/// What:
+///     `const FINISH_GUEST_VARIABLE: &str` is `CLI_GIT_ZFS_REMOVAL_FINISH_GUEST`,
+///     the guest guard variable of the finish arm.
+/// Why:
+///     `arm_environment_lines` exports it with the guest's name so that arm refuses a run outside its own guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FINISH_GUEST_VARIABLE = 'CLI_GIT_ZFS_REMOVAL_FINISH_GUEST';
+/// ```
 const FINISH_GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_FINISH_GUEST";
+/// What:
+///     `const FINISH_POOL: &str` is `zfsstep16finish`,
+///     the pool the finish arm builds and destroys.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's own pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FINISH_POOL = 'zfsstep16finish';
+/// ```
 const FINISH_POOL: &str = "zfsstep16finish";
+/// What:
+///     `const FINISH_ROOT: &str` is `/var/lib/zfs-step-16-finish-fixture`,
+///     the guest folder that arm's pool image lives under.
+/// Why:
+///     `arm_environment_lines` exports it as that arm's root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FINISH_ROOT = '/var/lib/zfs-step-16-finish-fixture';
+/// ```
 const FINISH_ROOT: &str = "/var/lib/zfs-step-16-finish-fixture";
+/// What:
+///     `const REFUSAL_GUEST_VARIABLE: &str` is `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST`,
+///     the guest guard variable of the native-binary refusal arm.
+/// Why:
+///     `arm_environment_lines` exports it with the guest's name so that arm refuses a run outside its own guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSAL_GUEST_VARIABLE = 'CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST';
+/// ```
 const REFUSAL_GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST";
+/// What:
+///     `const REFUSAL_POOL: &str` is `removal-refusal`,
+///     the pool the native-binary refusal arm builds and destroys.
+/// Why:
+///     `build_script` makes it up front and `arm_environment_lines` exports it as the sweep pool that arm reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSAL_POOL = 'removal-refusal';
+/// ```
 const REFUSAL_POOL: &str = "removal-refusal";
+/// What:
+///     `const REFUSAL_ROOT: &str` is `/var/lib/removal-refusal-fixture`,
+///     the guest folder the refusal arm's pool image lives under.
+/// Why:
+///     `build_script` makes it before creating the pool there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSAL_ROOT = '/var/lib/removal-refusal-fixture';
+/// ```
 const REFUSAL_ROOT: &str = "/var/lib/removal-refusal-fixture";
+/// What:
+///     `const REFUSAL_CHECKOUT: &str` is `/root/removal-refusal-checkout`,
+///     the checkout folder the refusal arm works on.
+/// Why:
+///     `build_script` makes it and `arm_environment_lines` exports it as the sweep checkout that arm reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSAL_CHECKOUT = '/root/removal-refusal-checkout';
+/// ```
 const REFUSAL_CHECKOUT: &str = "/root/removal-refusal-checkout";
 
 /// The OpenZFS prefix installed by the guest recipe.
@@ -128,6 +382,20 @@ fn openzfs_path() -> String {
 // ```ts
 // function armEnvironmentLines({ name }): readonly string[] { ... }
 // ```
+/// What:
+///     `fn arm_environment_lines(name) -> Vec<String>` answers the export lines the arm script starts with,
+///     one guest guard variable,
+///     pool,
+///     prefix and root for each of the seven arms,
+///     plus the sweep repository's pool and checkout.
+/// Why:
+///     Every arm builds its own pools and refuses a run outside the guest the driver named,
+///     so the arm script exports each arm's isolated names in the exact captured order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function armEnvironmentLines({ name }): readonly string[] { return [ `export CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST=${name}`, ... ]; }
+/// ```
 fn arm_environment_lines(name: &str) -> Vec<String> {
     // Build each export in the exact order the arms read them.
     // Why: The guest script's variable order is part of the captured command data.

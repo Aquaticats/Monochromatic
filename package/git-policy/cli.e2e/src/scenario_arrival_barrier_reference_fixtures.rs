@@ -32,7 +32,30 @@ use serde::Deserialize;
 /// type Arrival = 'marker' | 'settled' | 'timeout'
 /// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// What:
+///  `MarkerWait` is the typed wait result of one marker file.
+///  Its sibling `ExpectationObservation` above is a named expectation and its holds flag.
+/// Why:
+///  the fixture cases below convert arrival words into waits of this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MarkerWait } from './concurrent-process-markers.ts';
+/// ```
 use crate::concurrent_process_markers::MarkerWait;
+/// What:
+///  `AttemptRecord` is the ledger's record of one finished attempt:
+///  its label,
+///  its outcome with both streams and the exit code,
+///  and whether it was killed.
+///  Its sibling `ExpectationObservation` above is one expectation's observation.
+/// Why:
+///  the fixture cases below compare finished attempt records with the captured expectations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord } from './concurrent-report-ledger-model.ts';
+/// ```
 use crate::concurrent_report_ledger_model::AttemptRecord;
 
 /// Import the live repository record types used by test helpers.

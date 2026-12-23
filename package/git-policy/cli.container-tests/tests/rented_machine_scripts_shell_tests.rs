@@ -1,8 +1,11 @@
 //! What:
 //!  Runs the rented machine shell lines through a real shell with stand-in programs.
 //! Why:
-//!  fixture equality locks the text, while these controls measure that `sh`,
-//!  `bash`, `tar`, `touch` and the scripts still read the words and files as intended.
+//!  fixture equality locks the text,
+//!  while these controls measure that `sh`,
+//!  `bash`,
+//!  `tar`,
+//!  `touch` and the scripts still read the words and files as intended.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -209,7 +212,8 @@ fn cargo_stand_ins(scratch: &TempDir) -> (PathBuf, String) {
 /// What:
 ///  Checks every action's default fail mode and each hostile filter reaches cargo whole.
 /// Why:
-///  the machine's shell must not split, drop or execute a filter word before cargo sees it.
+///  the machine's shell must not split,
+///  drop or execute a filter word before cargo sees it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,7 +300,8 @@ fn cargo_arguments_keep_fail_modes_and_hostile_filters_as_whole_words() {
 /// What:
 ///  Checks the samples read line's shell reads a fixture samples file whole.
 /// Why:
-///  `mvm exec` hands the line to a shell, which must return the file and no error.
+///  `mvm exec` hands the line to a shell,
+///  which must return the file and no error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,7 +362,8 @@ fn tail_line_reads_unprinted_lines_and_its_marker_through_sh() {
 }
 
 /// What:
-///  Creates one fixture machine root, worktree and archive path for tree-step controls.
+///  Creates one fixture machine root,
+///  worktree and archive path for tree-step controls.
 /// Why:
 ///  the script's deletion and unpack lines run against disposable paths instead of a machine.
 ///
@@ -465,7 +471,8 @@ fn changed_sources_line(output: &str) -> String {
 /// What:
 ///  Sets one file's modification time to whole seconds since the Unix epoch.
 /// Why:
-///  archive entries keep whole seconds, and the scenarios need a controlled older time.
+///  archive entries keep whole seconds,
+///  and the scenarios need a controlled older time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -523,7 +530,8 @@ fn mtime_nanos(path: &Path) -> u128 {
 /// What:
 ///  Runs each tree-steps scenario through the real shell and checks the times and lines.
 /// Why:
-///  the harness proves changed files get a usable time, unchanged files keep theirs,
+///  the harness proves changed files get a usable time,
+///  unchanged files keep theirs,
 ///  and a refused escaped name ends nonzero.
 ///
 /// In TS you'd write (pseudocode):

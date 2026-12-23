@@ -1,7 +1,9 @@
 //! What:
-//!  Captured plan application, undo log and formatter case runners.
+//!  Captured plan application,
+//!  undo log and formatter case runners.
 //! Why:
-//!  These cases compare the whole disposable tree before, after and after undo,
+//!  These cases compare the whole disposable tree before,
+//!  after and after undo,
 //!  plus the recorded Git or formatter calls.
 //!
 //! In TS you'd write (pseudocode):

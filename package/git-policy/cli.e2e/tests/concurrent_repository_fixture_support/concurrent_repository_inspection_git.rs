@@ -63,7 +63,8 @@ use git_policy_cli_e2e::concurrent_repository_model::ScenarioRepository;
 
 /// Import production real-Git execution.
 /// What:
-///     `RealGitTarget`, `git_arguments` and `real_git` issue exact Git queries.
+///     `RealGitTarget`,
+/// `git_arguments` and `real_git` issue exact Git queries.
 /// Why:
 ///     Inspection uses the same command semantics as fixture setup.
 ///

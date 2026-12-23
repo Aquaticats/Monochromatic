@@ -30,8 +30,8 @@ use std::future::Future;
 ///     `PathBuf` owns a filesystem path and is the owned sibling of `Path`;
 ///     `Pin` fixes a heap value in memory for polling.
 /// Why:
-///     Repository paths must outlive creation, and `Box<dyn Future>` is sent
-///     through the service-binding trait as one pinned value.
+///     Repository paths must outlive creation,
+/// and `Box<dyn Future>` is sent through the service-binding trait as one pinned value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,8 +74,7 @@ pub fn path_text(path: &Path) -> String {
 ///     `BTreeMap` is a sorted map keyed by strings and is a sibling of `HashMap`
 ///     and `Vec`.
 /// Why:
-///     The repository carries complete environments with stable order and
-///     exact key/value text.
+///     The repository carries complete environments with stable order and exact key/value text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +86,7 @@ use std::collections::BTreeMap;
 /// What:
 ///     `HookEvent` is the suite's closed set of four Git hook event names.
 /// Why:
-///     Options install config hooks from the same typed event words the
-///     hook program module owns.
+///     Options install config hooks from the same typed event words the hook program module owns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,6 +111,19 @@ pub enum RepositoryWorktree {
     Linked,
 }
 
+/// What:
+///  This `impl` block adds the two string spellings to `RepositoryWorktree`:
+///  `as_str` answers the captured option word,
+///  `main` or `linked`,
+///  and `from_word` reads such a word back into the variant.
+/// Why:
+///  captured options and reports print that word,
+///  and fixture rows arrive as the same word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RepositoryWorktree = 'main' | 'linked';
+/// ```
 impl RepositoryWorktree {
     /// What:
     ///  Return the TypeScript option word for this worktree variant.
@@ -165,6 +176,19 @@ pub enum RepositoryHooks {
     None,
 }
 
+/// What:
+///  This `impl` block adds the two string spellings to `RepositoryHooks`:
+///  `as_str` answers the captured option word,
+///  `config` or `none`,
+///  and `from_word` reads such a word back into the variant.
+/// Why:
+///  captured options and reports spell the value that way,
+///  and fixture rows arrive as the same word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RepositoryHooks = 'config' | 'none';
+/// ```
 impl RepositoryHooks {
     /// What:
     ///  Return the TypeScript option word for this hook source.
@@ -203,8 +227,9 @@ impl RepositoryHooks {
 /// What:
 ///  The extra hook behavior value accepted by repository options.
 /// Why:
-///  A closed enum keeps the only supported mode, `lint-staged`, explicit in the
-///  environment and config setup.
+///  A closed enum keeps the only supported mode,
+///  `lint-staged`,
+///  explicit in the environment and config setup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,6 +241,18 @@ pub enum RepositoryHookMode {
     LintStaged,
 }
 
+/// What:
+///  This `impl` block adds the one string spelling to `RepositoryHookMode`:
+///  `as_str` answers the environment value,
+///  `lint-staged`.
+/// Why:
+///  repository creation sets `E2E_HOOK_MODE` to that exact word,
+///  so the value the hook program compares with lives beside the variant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RepositoryHookMode = 'lint-staged';
+/// ```
 impl RepositoryHookMode {
     /// What:
     ///  Return the environment value spelling of this hook mode.

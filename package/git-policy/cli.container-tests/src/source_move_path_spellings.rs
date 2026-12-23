@@ -22,7 +22,16 @@ use crate::source_move_path_paths::module_path_of_folder;
 /// Import the file suffixes a move reads.
 use crate::source_move_path_types::THE_FILE_SUFFIXES_A_MOVE_READS;
 
-// Count every non-overlapping whole spelling match under the named rules.
+/// What:
+///  `count_spelling` counts every non-overlapping whole match of one spelling under the named rules.
+///  Its sibling `count_crate_chain` counts `crate::` chains instead.
+/// Why:
+///  the disagreement check compares how many spellings of a folder a file writes before and after.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// replaceMatches(text, spelling, '\0', before, after, false).split('\0').length - 1;
+/// ```
 fn count_spelling(
     text: &str,
     spelling: &str,
@@ -33,7 +42,16 @@ fn count_spelling(
     return replaced.matches('\u{0}').count();
 }
 
-// Count the `crate::<chain>::` spellings not followed by one of the child folders.
+/// What:
+///  `count_crate_chain` counts the `crate::<chain>::` spellings not followed by one of the child folders.
+///  Its sibling `count_spelling` counts bare folder spellings instead.
+/// Why:
+///  a reference through a child folder names that child rather than the carried folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [...text.matchAll(new RegExp(`crate::${chain}::`, 'g'))].filter((m) => !childFolders.some((child) => text.startsWith(`${child}::`, m.index + m[0].length))).length;
+/// ```
 fn count_crate_chain(
     text: &str,
     chain: &str,
@@ -109,7 +127,17 @@ fn quoted_path_runs_in(
     return runs;
 }
 
-// Read one quoted segment at a byte offset, with its end after the closing quote.
+/// What:
+///  `quoted_segment_at` reads one single or double quoted segment at a byte offset,
+///  with its end after the closing quote.
+///  Its sibling `quoted_run_at` reads a run of such segments.
+/// Why:
+///  a path spelling inside a string literal must end at its own quote to count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quote = text[at]; if (quote !== '\'' && quote !== '"') return undefined; const close = text.indexOf(quote, at + 1); return close < 0 ? undefined : [text.slice(at + 1, close), close + 1];
+/// ```
 fn quoted_segment_at(
     text: &str,
     at: usize,
@@ -133,7 +161,16 @@ fn quoted_segment_at(
     return None;
 }
 
-// Read one run of two or more quoted segments written beside each other.
+/// What:
+///  `quoted_run_at` reads one run of two or more quoted segments written beside each other with commas.
+///  Its sibling `quoted_segment_at` reads one segment alone.
+/// Why:
+///  a joined path written in parts names a path only as the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const segments = [first]; while (text[afterSpace] === ',') segments.push(quotedSegmentAt(...));
+/// ```
 fn quoted_run_at(
     text: &str,
     at: usize,
@@ -161,12 +198,28 @@ fn quoted_run_at(
     return Some((segments, cursor));
 }
 
-// Whether one byte slot holds a single or double quote.
+/// What:
+///  `is_quote_byte` answers whether one byte slot holds a single or double quote.
+/// Why:
+///  a run of quoted segments starts only at a quote byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// byte === 0x27 || byte === 0x22;
+/// ```
 fn is_quote_byte(byte: Option<&u8>) -> bool {
     return byte.is_some_and(|value| return *value == b'\'' || *value == b'"');
 }
 
-// Advance past JavaScript whitespace starting at one byte offset.
+/// What:
+///  `after_spaces` advances past JavaScript whitespace characters starting at one byte offset.
+/// Why:
+///  a comma written with spaces before the next segment is still part of the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let cursor = at; while (/\s/.test(text[cursor])) cursor++;
+/// ```
 fn after_spaces(
     text: &str,
     at: usize,
@@ -181,7 +234,17 @@ fn after_spaces(
     return cursor;
 }
 
-// Whether one quoted segment is a root a crate path climbs in from.
+/// What:
+///  `is_a_root_of_a_path` says whether one quoted segment is a root a crate path climbs in from,
+///  such as `src`,
+///  the source root or a dot segment.
+/// Why:
+///  a path that starts at such a root is one the move may rewrite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// segment === 'src' || segment === sourceRoot || segment === '.' || segment === '..';
+/// ```
 fn is_a_root_of_a_path(
     segment: &str,
     source_root: &str,
@@ -195,7 +258,19 @@ fn is_a_root_of_a_path(
     return segment == "." || segment == "..";
 }
 
-// Whether one quoted segment is a plain name of a path.
+/// What:
+///  `is_a_plain_path_name` says whether one quoted segment is a plain name of a path,
+///  letters,
+///  digits,
+///  dashes,
+///  underscores and dots only.
+/// Why:
+///  a segment with other characters is prose or code rather than a path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// segment === '.' || segment === '..' || /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(segment);
+/// ```
 fn is_a_plain_path_name(segment: &str) -> bool {
     if segment == "." || segment == ".." {
         return true;
@@ -219,7 +294,15 @@ fn is_a_plain_path_name(segment: &str) -> bool {
     return true;
 }
 
-// Whether one quoted segment names a file the move reads.
+/// What:
+///  `is_a_file_name` says whether one quoted segment ends in a suffix a move reads.
+/// Why:
+///  only a run that ends at a file name names a path the move changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// THE_FILE_SUFFIXES_A_MOVE_READS.some((suffix) => segment.endsWith(suffix));
+/// ```
 fn is_a_file_name(segment: &str) -> bool {
     return THE_FILE_SUFFIXES_A_MOVE_READS
         .iter()

@@ -16,8 +16,7 @@ use std::fmt;
 
 /// What:
 ///  `RemoteBranchError` owns the error class name and its message.
-///  Its siblings would be a bare `String` losing the class name or a Rust enum
-///  fixing every possible message shape.
+///  Its siblings would be a bare `String` losing the class name or a Rust enum fixing every possible message shape.
 /// Why:
 ///  Captured TypeScript rejections compare both `name` and `message`,
 ///  and injected runners may propagate a plain `Error`.

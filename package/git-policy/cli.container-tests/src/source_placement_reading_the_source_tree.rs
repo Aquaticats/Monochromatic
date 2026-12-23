@@ -29,11 +29,38 @@ use crate::source_placement_the_names_of_a_file::{
 };
 /// Import sorted maps for declarations and the test target set.
 use std::collections::BTreeMap;
+/// Import the sorted set that holds the manifest's test target root paths.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     `test_target_roots_of` answers a set the walk looks a file's path up in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const testTargets = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 /// Import filesystem entry types for the no-link walk.
 use std::fs;
 /// Import paths for injected roots and relative source paths.
 use std::path::Path;
+/// Import the owned path buffer the walk collects its files in.
+///
+/// What:
+///     `PathBuf` is an owned,
+///     growable filesystem path,
+///     and `Path` is its borrowed sibling;
+///     `Vec<PathBuf>` holds one per file the walk found.
+/// Why:
+///     the walk returns its files after its frames end,
+///     so each path must own its bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const files: string[] = [];
+/// ```
 use std::path::PathBuf;
 
 /// Every regular file below one folder,

@@ -19,38 +19,204 @@
 //! // ... context, build, inspect, removeReplacedImage ...
 //! ```
 
+/// Import the borrowed path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path,
+///     here the build context folder and the repository roots;
+///     its sibling `PathBuf` owns a path.
+/// Why:
+///     `podman_build_arguments` lends the context folder rather than copying its text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const contextPath: string;
+/// ```
 use std::path::Path;
+/// Import the duration type of the command deadlines.
+///
+/// What:
+///     `Duration` is a length of time in seconds and nanoseconds,
+///     not a moment on the clock;
+///     its sibling `Instant` marks a moment.
+/// Why:
+///     the build,
+///     inspect and removal requests each carry the caller's milliseconds as a `Duration`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = setTimeout(...);
+/// ```
 use std::time::Duration;
 
+/// Import the container limit record and its build-flag builder.
+///
+/// What:
+///     `ContainerLimits` is the parsed CPU,
+///     memory,
+///     process and disk bounds one container runs under,
+///     and `build_limit_arguments` writes the memory and CPU flags a build takes;
+///     their siblings are the started-container flags and the job count helper.
+/// Why:
+///     `podman_build_arguments` writes the build command's flags from the build limits through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildLimitArguments } from './container-limits.ts';
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
     build_limit_arguments,
 };
 
+/// Import the bounded command runner and its request record.
+///
+/// What:
+///     `CommandRequest` is one command's program,
+///     arguments,
+///     capture choice,
+///     environment and deadline,
+///     and `run_command` runs it under that bound and answers its outcome;
+///     their sibling is the image cleanup module that lists with them.
+/// Why:
+///     the live build runs `podman build` and `podman image inspect` through them under one ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runBoundedCommand({ program: 'podman', args, capture: true, deadline });
+/// ```
 use crate::base_image_command_process::{
     CommandRequest,
     run_command,
 };
+/// Import the path text renderer for printed lines.
+///
+/// What:
+///     `path_text` renders a relative path with forward slashes;
+///     its sibling `std::path::Path::display` uses the platform's separator.
+/// Why:
+///     the build progress line spells the context path the way the captured output did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.relative(root, context).split(path.sep).join('/');
+/// ```
 use crate::fuzz_options_paths::path_text;
+/// Import the build context preparation.
+///
+/// What:
+///     `GateLiveBuildContextInput` is the folders,
+///     base image ID,
+///     limits and programs one context preparation takes,
+///     and `prepare_gate_live_build_context` makes the context,
+///     copies the snapshot,
+///     vendors and writes the Containerfile;
+///     their sibling is the cleanup step that removes the replaced image.
+/// Why:
+///     the live build prepares its build context through them before it starts the build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const contextPath = await prepareGateLiveBuildContext({ ... });
+/// ```
 use crate::gate_live_build_context_preparation::{
     GateLiveBuildContextInput,
     prepare_gate_live_build_context,
 };
+/// Import the build path's refusal type.
+///
+/// What:
+///     `GateLiveBuildError` is one refusal of the gate live image build path,
+///     keeping a Podman command failure,
+///     a snapshot failure and a local file failure apart;
+///     its sibling `BaseImageCommandError` is the Podman refusal it wraps.
+/// Why:
+///     the live build answers this error so every failed step reports the same type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLiveBuildError } from './gate-live-build-error.ts';
+/// ```
 use crate::gate_live_build_error::GateLiveBuildError;
+/// Import the image cleanup step and its inputs.
+///
+/// What:
+///     `GateLiveBuildCleanup` holds everything the removal of the replaced image runs on,
+///     `local_gate_live_image_names` lists the local image store,
+///     and `remove_replaced_image_bounded` removes one replaced unnamed image under a deadline;
+///     their sibling is the listing helper the cleanup module also exports.
+/// Why:
+///     the live build lists the store before it builds and removes the replaced image after.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await removeReplacedImageBounded({ before, after, name });
+/// ```
 use crate::gate_live_build_image_cleanup::{
     GateLiveBuildCleanup,
     local_gate_live_image_names,
     remove_replaced_image_bounded,
 };
+/// Import the live build's input and outcome records.
+///
+/// What:
+///     `GateLiveBuildInput` is every caller input the live build reads,
+///     and `GateLiveBuildOutcome` is what it observes after its commands succeed;
+///     their sibling is the context preparation input.
+/// Why:
+///     the assembled build function takes one input and answers one outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GateLiveBuildInput, GateLiveBuildOutcome } from './gate-live-build-types.ts';
+/// ```
 use crate::gate_live_build_types::{
     GateLiveBuildInput,
     GateLiveBuildOutcome,
 };
+/// Import the test image repository name and its tag chooser.
+///
+/// What:
+///     `NATIVE_TEST_IMAGE_REPOSITORY` is the repository the gate test image is tagged in,
+///     and `gate_image_tag_of` reads the tag from the environment variable or answers the default tag;
+///     their siblings are the other gate image tag constants.
+/// Why:
+///     the live build tags the image with the repository and the tag both come from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const image = `${NATIVE_TEST_IMAGE_REPOSITORY}:${gateImageTagOf(env)}`;
+/// ```
 use crate::gate_manifest_image_tag::{
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
+/// Import the parsed image name type.
+///
+/// What:
+///     `ImageName` is one image's ID,
+///     repository and tag as Podman's listing prints it;
+///     its sibling a bare name string would lose the ID the listing pairs with it.
+/// Why:
+///     the live build reads the store before and after as lists of `ImageName` to choose the replaced image.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ImageName } from './gate-scope-image-retention.ts';
+/// ```
 use crate::gate_scope_image_retention::ImageName;
+/// Import the JavaScript-compatible trimming for listing fields.
+///
+/// What:
+///     `trim_javascript_whitespace` removes exactly the code points JavaScript's `String.prototype.trim` removes;
+///     its sibling Rust's `str::trim` uses a slightly different set.
+/// Why:
+///     the inspected image ID and the printed lines trim with it so they compare as Node's did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim();
+/// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// Build the exact `podman build` argument array of the gate test image.

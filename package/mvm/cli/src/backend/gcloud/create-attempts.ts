@@ -62,6 +62,11 @@ import {
   runGcloud,
   type GcloudProject,
 } from './runner.ts';
+import {
+  bootImageStateOf,
+  fallBackFromRefusedStoredImage,
+} from './stored-image-fallback.ts';
+import { watchGcloudCreateSignals, } from './create-attempt-signals.ts';
 import type { GcloudMachine, } from './types.ts';
 
 /**
@@ -118,6 +123,7 @@ const l = tagged({ tag: 'mvm', },);
 export async function runGcloudCreateAttempts({
   fullName,
   image,
+  imageProject,
   labels,
   name,
   plan,
@@ -132,6 +138,7 @@ export async function runGcloudCreateAttempts({
   readonly fullName: string;
   readonly iapNatGate?: GcloudIapNatGate;
   readonly image?: string;
+  readonly imageProject?: string;
   readonly labels: string;
   readonly name: string;
   readonly plan: GcloudCreatePlan;
@@ -151,45 +158,30 @@ export async function runGcloudCreateAttempts({
     interrupted?: NodeJS.Signals;
   } = { refusals: [], };
   /**
+   Image this create boots now, cleared to empty text when a stored image is
+   refused and the plain Ubuntu family takes over.
+   */
+  const bootImage = bootImageStateOf({
+    ...((image === undefined) ? {} : { image, }),
+    ...((imageProject === undefined) ? {} : { imageProject, }),
+  },);
+  /**
    What the quota wait has done so far.
    */
   const quotaWait: GcloudQuotaWaitState = { told: false, };
   /**
-   Signal handed to the running command so an interruption kills it.
+   Signals that interrupt this create and the abort controller that stops its
+   running command.
    */
-  const abort = new AbortController();
+  const signals = watchGcloudCreateSignals({
+    onSignal(signal: NodeJS.Signals,): void {
+      state.interrupted ??= signal;
+    },
+  },);
   /**
-   Handler for both signals an interruption arrives as.
-
-   @param signal - the signal that arrived
+   Signal that stops this create's running command when one arrives.
    */
-  function onSignal(signal: NodeJS.Signals,): void {
-    if (state.interrupted !== undefined)
-      return;
-    state.interrupted = signal;
-    abort.abort();
-  }
-  process.on(
-    'SIGINT',
-    onSignal,
-  );
-  process.on(
-    'SIGTERM',
-    onSignal,
-  );
-  /**
-   Removes the two signal handlers once this create is done with them.
-   */
-  function detachSignals(): void {
-    process.removeListener(
-      'SIGINT',
-      onSignal,
-    );
-    process.removeListener(
-      'SIGTERM',
-      onSignal,
-    );
-  }
+  const { signal: abortSignal } = signals.abort;
   for (const option of plan.options) {
     if ((state.interrupted !== undefined) || (state.made !== undefined))
       break;
@@ -233,7 +225,8 @@ export async function runGcloudCreateAttempts({
         args: gcloudCreateArgs({
           attempt,
           fullName,
-          ...((image === undefined) ? {} : { image, }),
+          ...((bootImage.image === '') ? {} : { image: bootImage.image, }),
+          ...((bootImage.imageProject === '') ? {} : { imageProject: bootImage.imageProject, }),
           labels,
           model,
           projectArgs: project.projectArgs,
@@ -241,7 +234,7 @@ export async function runGcloudCreateAttempts({
           route,
         },),
         deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-        signal: abort.signal,
+        signal: abortSignal,
       },);
       if (state.interrupted !== undefined)
         break;
@@ -265,7 +258,7 @@ export async function runGcloudCreateAttempts({
             rl,
             zones,
           },);
-          detachSignals();
+          signals.detach();
           throw new GcloudCreateFailureError({
             kind: 'outage',
             message: gcloudUnreadableCreateMessage({
@@ -313,7 +306,7 @@ export async function runGcloudCreateAttempts({
           ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
           requestVcpus: attempt.vcpus,
           rl,
-          signal: abort.signal,
+          signal: abortSignal,
           zone: attempt.zone,
           zones,
         },);
@@ -347,7 +340,19 @@ export async function runGcloudCreateAttempts({
        Whether the refusal says another machine already holds this name.
        */
       const nameTaken = (!answer.timedOut) && isNameTakenRefusal(answer,);
-      detachSignals();
+      if ((!nameTaken)
+        // oxlint-disable-next-line no-await-in-loop -- one bounded cleanup before retrying the same option on the plain image
+        && await fallBackFromRefusedStoredImage({
+          answer,
+          fullName,
+          project,
+          rl,
+          state: bootImage,
+          zones,
+        },)) {
+        continue;
+      }
+      signals.detach();
       /**
        What became of any machine this refusal left; a name conflict leaves
        another caller's machine alone.
@@ -390,7 +395,7 @@ export async function runGcloudCreateAttempts({
      The signal that interrupted this create.
      */
     const signal = state.interrupted;
-    detachSignals();
+    signals.detach();
     await reportInterruptedGcloudCreate({
       fullName,
       name,
@@ -401,7 +406,7 @@ export async function runGcloudCreateAttempts({
     },);
     return { interrupted: true, };
   }
-  detachSignals();
+  signals.detach();
   if (state.made === undefined) {
     throw gcloudNoZoneFailure({
       name,
@@ -409,6 +414,7 @@ export async function runGcloudCreateAttempts({
     },);
   }
   return {
+    ...((bootImage.fellBackFromStoredImage) ? { fellBackFromStoredImage: true, } : {}),
     interrupted: false,
     made: state.made,
   };

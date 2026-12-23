@@ -1,10 +1,8 @@
 //! What:
 //!  Node POSIX path joining and base-name lookup for host-side guest logs.
 //! Why:
-//!  The TypeScript helpers build host log paths with `node:path` `join` and
-//!  `basename`;
-//!  Rust's `Path::join` replaces the path on an absolute second
-//!  part and keeps `..`,
+//!  The TypeScript helpers build host log paths with `node:path` `join` and `basename`;
+//!  Rust's `Path::join` replaces the path on an absolute second part and keeps `..`,
 //!  so the captured host paths need the POSIX rules.
 //!
 //! In TS you'd write (pseudocode):

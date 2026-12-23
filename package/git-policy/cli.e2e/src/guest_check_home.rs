@@ -6,8 +6,7 @@
 //!  answers the child environment of a guest driver and resolves the home a guest driver
 //!  reads the host's side of a share under.
 //!  The guest drivers share this one Rust module instead of carrying separate copies.
-//!  A run that names no check home keeps every inherited variable and inherits the process
-//!  environment,
+//!  A run that names no check home keeps every inherited variable and inherits the process environment,
 //!  so behavior outside a check is unchanged.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,8 +33,7 @@ use std::collections::BTreeMap;
 
 /// Import filesystem creation and permission calls.
 /// What:
-///  `create_dir_all` makes the seven nested folders and
-///  `set_permissions` states the runtime folder's owner-only mode.
+///  `create_dir_all` makes the seven nested folders and `set_permissions` states the runtime folder's owner-only mode.
 /// Why:
 ///  A named check home makes its folders before any child starts.
 ///
@@ -366,8 +364,7 @@ fn home_from_passwd_text(
 /// Answer the account home this environment names,
 /// as Node `os.homedir()` does.
 /// What:
-///  `process_home_directory` answers `HOME` even when empty and otherwise reads
-///  this account's password entry.
+///  `process_home_directory` answers `HOME` even when empty and otherwise reads this account's password entry.
 /// Why:
 ///  A real guest driver reads the host's share under this home.
 ///

@@ -265,7 +265,8 @@ static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(FIRST_FOLDER_NUMBER);
 /// What:
 /// Creates one folder with the owner-only mode on Unix and a plain folder on Windows.
 /// Why:
-/// Unix needs `0700` from the first instant, while Windows has access lists instead of mode bits.
+/// Unix needs `0700` from the first instant,
+/// while Windows has access lists instead of mode bits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,7 +284,8 @@ fn create_private_folder(
 /// What:
 /// Creates one folder on a system without Unix permission bits.
 /// Why:
-/// The folder is still made for the worker; Windows access lists belong to a later piece.
+/// The folder is still made for the worker;
+/// Windows access lists belong to a later piece.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -320,7 +322,8 @@ fn set_private_permissions(
 /// What:
 /// Leaves a Windows folder's permissions unchanged.
 /// Why:
-/// The Windows open already succeeded, and access lists are not Unix permission bits.
+/// The Windows open already succeeded,
+/// and access lists are not Unix permission bits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

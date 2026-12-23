@@ -241,6 +241,17 @@ pub struct ProductionConcurrentImageLayers {
     scratch_base: PathBuf,
 }
 
+/// What:
+///  `impl ProductionConcurrentImageLayers` builds the production layer from one environment,
+///  working folder and scratch base;
+///  its sibling a constructor reading the process state would pin every test to the host it runs on.
+/// Why:
+///  the CLI entry and its controls state their own environment through one constructor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layers: ProductionConcurrentImageLayers = { environment, workingDirectory, scratchBase };
+/// ```
 impl ProductionConcurrentImageLayers {
     /// Build the production layer from a stated environment,
     /// working folder and scratch base.

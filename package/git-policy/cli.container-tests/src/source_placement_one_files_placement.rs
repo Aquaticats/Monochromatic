@@ -42,10 +42,49 @@ use crate::source_placement_reading_where_a_file_stands::{
     decided_row_of,
     the_folder_the_file_stands_in,
 };
+/// Import the test of whether a file is its folder's index.
+///
+/// What:
+///     `is_index` answers whether a module name is exactly `mod`,
+///     the Rust name for a folder's index file;
+///     its sibling a path ending check would also match `mod.rs` of a child folder.
+/// Why:
+///     an index file takes a rule of its own:
+///     one target row or a split per target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isIndex } from './native-source-placement-the-names-of-a-file.ts';
+/// ```
 use crate::source_placement_the_names_of_a_file::is_index;
+/// Import the reader that chooses an index file's target folder.
+///
+/// What:
+///     `index_target_of` answers whether a folder's index goes to one target
+///     (from the folder's row or from its files' rows) or splits;
+///     its sibling reading one placement row would miss the several targets an index splits into.
+/// Why:
+///     a folder's index may have to split into one index per target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { indexTargetOf } from './native-source-placement-the-target-folders-of-an-index.ts';
+/// ```
 use crate::source_placement_the_target_folders_of_an_index::index_target_of;
 /// Import sorted collections for declarations and the chain.
 use std::collections::BTreeMap;
+/// Import the sorted set that names the sidecars a chain of subjects visited.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     a sidecar's chain is looked up by name and kept in a fixed order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chain = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// The inputs of placing one file through the placement rules.

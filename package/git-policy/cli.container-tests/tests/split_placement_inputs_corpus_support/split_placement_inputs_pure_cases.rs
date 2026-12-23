@@ -1,11 +1,9 @@
 //! What:
 //!  Tests for the pure data-shape,
 //!  group-map,
-//!  constant and guard cases of the
-//!  split placement input corpus.
+//!  constant and guard cases of the split placement input corpus.
 //! Why:
-//!  Every captured pure case runs through the Rust equivalent and compares its
-//!  exact expected envelope.
+//!  Every captured pure case runs through the Rust equivalent and compares its exact expected envelope.
 //!  The fixture is read through the ordered JSON tree so object member order
 //!  reaches `groups_of_program_folders` exactly as the TypeScript capture saw.
 //!

@@ -20,6 +20,8 @@ use crate::bounded_tool_command::{
     run_bounded_command,
     run_bounded_command_awaiting,
 };
+/// Import the call options,
+/// standard-input source and output destination choices.
 use crate::bounded_tool_command_options::{
     BoundedToolOptions,
     OutputTarget,

@@ -8,9 +8,38 @@
 //! ```ts
 //! // fixture readers and scenario repository layout
 //! ```
+/// What:
+/// `HookEvent` is the enum of hook events a captured `hookEvents` word converts to;
+/// its sibling `RepositoryHookMode` picks the mode rather than one event.
+/// Why:
+/// the option parser converts each captured hook event word through it.
 use crate::commit_helper_hook_program::HookEvent;
+/// What:
+/// `CommitShapeTrace` is the parsed commit shape trace document a replay workload reads.
+/// Why:
+/// the tracked trace reader returns this typed trace.
 use crate::commit_shape_trace::CommitShapeTrace;
+/// What:
+/// `parse_commit_shape_trace` validates and parses the tracked trace text;
+/// its sibling a raw JSON read would skip the validation.
+/// Why:
+/// the fixture loader parses the committed trace into the typed document.
 use crate::commit_shape_trace_reader::parse_commit_shape_trace;
+/// What:
+/// `RepositoryHookMode`,
+/// `RepositoryHooks`,
+/// `RepositoryOptions`,
+/// `RepositoryWorktree`,
+/// `ScenarioRepository`,
+/// `ScenarioService` and `SeedFile`
+/// are the live repository option record and its hook mode,
+/// hook words,
+/// worktree words,
+/// ready repository,
+/// service runtime folder and seed files;
+/// their sibling the captured raw JSON stays untyped.
+/// Why:
+/// the fixture parser builds the live repository record and its option types from the captured options JSON.
 use crate::concurrent_repository_model::{
     RepositoryHookMode,
     RepositoryHooks,
@@ -20,27 +49,70 @@ use crate::concurrent_repository_model::{
     ScenarioService,
     SeedFile,
 };
+/// What:
+/// `AttemptMode` names how an attempt selected its content,
+/// `CapturedBytes` reads the Node Buffer wire shape,
+/// `ContentState` is the recorded state of one file and `ProcessOutcome` is the exit code,
+/// streams and duration of one command;
+/// their sibling bare strings or vectors would lose these typed shapes.
+/// Why:
+/// the fixture records and compares attempts,
+/// file states and command outcomes through these types.
 use crate::concurrent_report_ledger_model::{
     AttemptMode,
     CapturedBytes,
     ContentState,
     ProcessOutcome,
 };
+/// What:
+/// `base_environment` builds the captured base environment map,
+/// and `path_text` renders a path the way the captured records spell it.
+/// Why:
+/// the fixture fills the expected environment and normalized paths through these helpers.
 use crate::concurrent_worker_test_support::{
     base_environment,
     path_text,
 };
+/// What:
+/// `Deserialize` and `Serialize` are the derive traits that read a value from and write it to a serialized form;
+/// their sibling a hand parser would repeat every field name.
+/// Why:
+/// the captured fixture records both deserialize from the corpus and serialize for comparison.
 use serde::{
     Deserialize,
     Serialize,
 };
+/// What:
+/// `BTreeMap` is the sorted map type used here for the fixture environment and state maps;
+/// its sibling `HashMap` would not keep a fixed order.
+/// Why:
+/// the fixture records hold ordered environment maps.
 use std::collections::BTreeMap;
+/// What:
+/// `std::fs` gives plain functions to create fixture folders and read the tracked trace file;
+/// its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+/// the fixture loader creates its disposable folders and reads the committed trace text.
 use std::fs;
+/// What:
+/// `Path` is a borrowed filesystem path and `PathBuf` an owned growable one;
+/// their sibling `String` would lose platform separator handling.
+/// Why:
+/// the fixture joins and reads paths under its disposable root.
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+/// `Duration` is a span of time used here for the wait limit constant;
+/// its sibling a bare millisecond integer would lose the unit.
+/// Why:
+/// the test wait limit constant is written as a duration.
 use std::time::Duration;
+/// What:
+/// `STANDIN_HEAD` is the fixed commit id the process stand-in answers for `rev-parse HEAD`.
+/// Why:
+/// the controls expect this exact commit id without a real commit existing.
 pub(crate) const STANDIN_HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 
 /// What:

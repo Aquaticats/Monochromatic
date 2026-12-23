@@ -1,8 +1,8 @@
-//! Constant names from the rented gate script module that this group's
-//! evidence and verdict modules read, kept beside their port until the script
-//! module itself is bound.
+//! Constant names from the rented gate script module that this group's evidence and verdict modules read,
+//! kept beside their port until the script module itself is bound.
 
-/// The tasks a gate's checks run, re-exported from the script words module.
+/// The tasks a gate's checks run,
+/// re-exported from the script words module.
 pub use crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS;
 
 /// Folder a rented machine keeps logs and build files in.

@@ -10,9 +10,7 @@ ten and eleven of the crate split before the Rust port.
 
 ## Boundary and revision
 
-The capture ran at repository commit
-`d2cc40ed30093e6bcac3a66870dc0ccec9da41ae`
-with Node `v26.15.1`.
+The capture ran at repository commit `d2cc40ed30093e6bcac3a66870dc0ccec9da41ae` with Node `v26.15.1`.
 
 The assigned TypeScript files under `package/git-policy/cli/bin/` are:
 
@@ -94,8 +92,7 @@ The captured cases cover:
 The merged tree already covers the helpers this group reuses and binds to:
 
 - `split_dependency_uses_library_and_folder_readings` covers
-  `libraryManifestOf` and `namedInTree` under their Rust names
-  `library_manifest_of` and `named_in_tree`.
+  `libraryManifestOf` and `namedInTree` under their Rust names `library_manifest_of` and `named_in_tree`.
 - `split_lifted_path_claims` covers the lifted-library readings,
   expected files,
   owed paths,
@@ -107,13 +104,11 @@ The merged tree already covers the helpers this group reuses and binds to:
   standing package lists and the sentences rounds ten and eleven print.
 - `split_library_source_rounds` covers the lifted package source reader.
 - `split_file_placement`,
-  `split_placement_tree` and `split_placement_inputs`
-  cover placement data,
+  `split_placement_tree` and `split_placement_inputs` cover placement data,
   placements,
   source walks and file probes.
 
-This corpus adds the round outputs and rejection envelopes that those helper
-groups did not freeze.
+This corpus adds the round outputs and rejection envelopes that those helper groups did not freeze.
 
 ## Normalizations and limits
 
@@ -122,13 +117,11 @@ groups did not freeze.
   while the Node error code and path remain.
 - A JavaScript JSON parser detail is recorded as `<json-parse-error>`.
 - Stored sample files carry the `.fixture` suffix
-  so ignored component names and source extensions keep the corpus tracked
-  in a fresh checkout.
+  so ignored component names and source extensions keep the corpus tracked in a fresh checkout.
 - No timings,
   process identifiers,
   host names or machine addresses appear.
-- The TypeScript capture generator stays in the run scratch and is not
-  committed.
+- The TypeScript capture generator stays in the run scratch and is not committed.
 - The capture ran twice into separate output directories,
   and `diff --recursive` reported no difference.
 - The Rust tests read only committed fixtures and never Node or this checkout.

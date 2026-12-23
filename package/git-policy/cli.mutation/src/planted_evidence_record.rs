@@ -1,4 +1,5 @@
-//! The planted-controls record shape, its definition digest and the controls key.
+//! The planted-controls record shape,
+//! its definition digest and the controls key.
 //!
 //! What:
 //!  Builds the record written once every planted control was noticed,

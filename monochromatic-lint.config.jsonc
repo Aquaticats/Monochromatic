@@ -373,6 +373,24 @@
       },
     },
   },
+  // The captured reference crates are inputs to the mutation package's module scanner, not source of ours:
+  // their text is the frozen oracle recorded at the TypeScript commit, so it keeps no rustdoc of its own,
+  // and `glob-import-crate/src/consumer.rs` carries its test inline on purpose for the test-scope fixtures.
+  // Every other Rust rule still judges these crates.
+  {
+    "name": "quoted-rust-captured-scanner-fixtures",
+    "files": [
+      "package/mutation-test/cli-cargo-mutants/fixtures/rust-module-scanner/crates/**/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+      "rust/tests-in-sidecars": {
+        "severity": "off",
+      },
+    },
+  },
   // Scope of the incumbent Rust gate, not a rule judgement. `package/git-policy/cli/src/native` was
   // checked only by the manual `native:lint:rust` task, which the gate never ran (see
   // doc/handover/cli-git-native-policy-engine.md, section "The repository's Rust linter is not part of
@@ -548,6 +566,58 @@
     ],
     "rules": {
       "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  // Programs that measured something for a planning record stay as they ran, beside the figures they printed. They name
+  // source files by paths of a worktree that is gone, so nothing builds them and nobody could tell whether a changed
+  // copy still measures the same. The owner's way for text that must not change:
+  // doc/decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md.
+  {
+    "name": "recorded-measuring-programs-stay-as-they-ran",
+    "files": [
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-first-round/**/*.rs",
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-second-round/**/*.rs",
+      "doc/planning/music-player-shared-search-parts-one-character-answers-and-merging-evidence/prototype/**/*.rs",
+    ],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "off",
+      },
+      "rust/max-lines": {
+        "severity": "off",
+      },
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  // The doc comments of the same programs keep the line breaks they had.
+  {
+    "name": "recorded-measuring-programs-keep-the-line-breaks-of-their-comments",
+    "files": [
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-first-round/**/*.rs/*.md",
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-second-round/**/*.rs/*.md",
+    ],
+    "rules": {
+      "markdown/semantic-line-breaks": {
+        "severity": "off",
+      },
+    },
+  },
+  // The text of an issue for OpenSnitch keeps the headings of that project's own form, which begin at the third level
+  // and end with a colon.
+  {
+    "name": "issue-text-keeps-the-headings-of-the-target-form",
+    "files": [
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md",
+    ],
+    "rules": {
+      "markdown/heading-increment": {
+        "severity": "off",
+      },
+      "markdown/no-trailing-punctuation": {
         "severity": "off",
       },
     },

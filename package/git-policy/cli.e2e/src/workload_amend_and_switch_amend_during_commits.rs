@@ -21,6 +21,22 @@
 /// import { amendLandedSafely } from './scenario-expectation-fixture.ts';
 /// ```
 use crate::concurrent_catalog_scenario_outcome::all_succeeded;
+/// What:
+///  `Expectations` is the list of named expectations a workload answers,
+///  and `ScenarioContext` is the handles it receives:
+///  repository,
+///  ledger,
+///  seeded source,
+///  trace and Git version.
+///  Its sibling `all_succeeded` above checks the bystander exits.
+/// Why:
+///  the workload below runs through the common scenario context contract and answers
+///  the two expectations for the amend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expectations, ScenarioContext } from './scenario-model-fixture.ts';
+/// ```
 use crate::concurrent_catalog_scenario_types::{
     Expectations,
     ScenarioContext,
@@ -49,6 +65,19 @@ use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
 /// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// What:
+///  `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit
+///  and answers its process handle,
+///  so a workload's commits run through the shared supervisor or a recording stand-in.
+///  Its sibling `AttemptMode` above names how the attempt selects its content.
+/// Why:
+///  the workload below starts the amend and the three bystanders through this boundary,
+///  and the bystanders are explicit-path commits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerProcess } from './worker-process.ts';
+/// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the live repository model.
 /// What:
@@ -117,6 +146,17 @@ use crate::scenario_worker_plans_workers::{
 /// import { amendLandedSafely } from './scenario-expectation-fixture.ts';
 /// ```
 use crate::scenario_expectations::amend_landed_safely;
+/// What:
+///  `commit_amend_base` creates the commit the amend replaces by explicit path.
+///  Its sibling `amend_landed_safely` above judges where the amend landed.
+/// Why:
+///  the workload below calls it first,
+///  and the baseline amend workload calls the same one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commitAmendBase } from './scenario-setup-fixture.ts';
+/// ```
 use crate::scenario_preparation_amend_base::commit_amend_base;
 /// Import the repository option paths and bystander count.
 /// What:

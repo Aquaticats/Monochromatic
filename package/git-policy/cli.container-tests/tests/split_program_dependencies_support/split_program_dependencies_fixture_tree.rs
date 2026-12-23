@@ -2,8 +2,7 @@
 //!  Disposable fixture trees for the split program dependencies corpus.
 //! Why:
 //!  Each case copies only its committed files,
-//!  strips `.fixture` from sample names and applies its recorded removals and
-//!  modes,
+//!  strips `.fixture` from sample names and applies its recorded removals and modes,
 //!  so tests never read the host checkout or a Node runtime.
 //!
 //! In TS you'd write (pseudocode):

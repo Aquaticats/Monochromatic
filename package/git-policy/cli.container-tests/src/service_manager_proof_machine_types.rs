@@ -4,16 +4,24 @@
 //!  one kept machine,
 //!  the injected container identity and one trimmed command answer.
 //! Why:
-//!  The TypeScript types `Machine` and `RunAnswer` and the container name
-//!  derivation are read by every proof step;
-//!  keeping them free of execution
-//!  lets the machine and context modules use them without a loop.
+//!  The TypeScript types `Machine` and `RunAnswer` and the container name derivation are read by every proof step;
+//!  keeping them free of execution lets the machine and context modules use them without a loop.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Machine = { readonly container: string; readonly units: number };
 //! ```
 
+/// What:
+///  `PathBuf` is an owned growable filesystem path.
+///  Its sibling `Path` is borrowed and could not be kept in the record after the call that built it returns.
+/// Why:
+///  a kept machine remembers its machine identity file until the proof removes the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identityPath = join(scratchBase, 'machine-id');
+/// ```
 use std::path::PathBuf;
 
 /// What:
@@ -90,8 +98,7 @@ pub fn container_name_of(identity: ContainerIdentity) -> String {
 }
 
 /// What:
-///  `RunAnswer` is the trimmed standard output and numeric status of one
-///  captured command.
+///  `RunAnswer` is the trimmed standard output and numeric status of one captured command.
 /// Why:
 ///  Several proof helpers read only these two fields.
 ///

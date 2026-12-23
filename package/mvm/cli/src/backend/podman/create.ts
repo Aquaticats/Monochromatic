@@ -18,11 +18,11 @@ import {
   floorsInEffect,
 } from '../size-request.ts';
 import {
-  PODMAN_DEFAULT_IMAGE,
   PODMAN_IDLE_COMMAND,
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
+import { podmanImageNamed, } from './image-of-a-name.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -79,7 +79,7 @@ export function listedNames({
 
  @param name - machine name without mvm's prefix
 
- @param image - container image, or omitted for Alpine
+ @param image - container image, or omitted for the dev-tools image (plain Ubuntu without a lock)
 
  @param vcpus - fewest virtual CPUs the container may have, or omitted for the default floor
 
@@ -121,11 +121,10 @@ export async function podmanCreate({
    */
   const fullName = podmanContainerName(name,);
   /**
-   Image the container is made from.
+   Image the container is made from: the caller's, or the dev-tools image the
+   recipe builds when none is named.
    */
-  const chosenImage = ((image === undefined) || (image === ''))
-    ? PODMAN_DEFAULT_IMAGE
-    : image;
+  const chosenImage = await podmanImageNamed(image ?? '',);
   /**
    Existing names Podman lists, which say whether the name is free.
    */

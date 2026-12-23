@@ -68,7 +68,10 @@ pub enum MemoryKillLine {
     /// The container met no out-of-memory kill inside its bound.
     NoKill,
     /// The sentence ending in a full stop.
-    Line(String),
+    Line(
+        /// The memory-kill sentence the line prints.
+        String,
+    ),
 }
 
 /// Tells whether a container's own events count a kill for memory.

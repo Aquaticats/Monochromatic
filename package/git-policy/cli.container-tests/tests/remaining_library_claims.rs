@@ -1,6 +1,5 @@
 //! What:
-//!  Rust controls for the remaining TypeScript claims about library placement
-//!  readings from rounds ten,
+//!  Rust controls for the remaining TypeScript claims about library placement readings from rounds ten,
 //!  eleven and thirteen.
 //! Why:
 //!  Each listed TypeScript case asserts a round reading on a fixture tree that

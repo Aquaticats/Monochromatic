@@ -1,8 +1,7 @@
 //! What:
 //!  Replays the derived scenario report,
 //!  judge,
-//!  report line and violation line
-//!  cases captured from the current TypeScript against the pure Rust modules.
+//!  report line and violation line cases captured from the current TypeScript against the pure Rust modules.
 //! Why:
 //!  The remaining TypeScript controls lift real baseline commit rounds to their
 //!  bound and check the whole judge chain without starting Git or clocks.

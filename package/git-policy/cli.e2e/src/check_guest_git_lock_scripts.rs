@@ -13,8 +13,7 @@
 /// What:
 ///  The shared shell word quoter and the script bounds this module uses.
 ///  `shell_quote` returns an owned `String` because each marker line joins
-///  quoted markers into one line (sibling copying into a `&str` would borrow a
-///  temporary).
+///  quoted markers into one line (sibling copying into a `&str` would borrow a temporary).
 /// Why:
 ///  The arm script quotes every expected marker the same way the TypeScript did.
 ///
@@ -57,8 +56,7 @@ use crate::check_guest_git_lock_constants::{
 
 /// What:
 ///  The swap-file size word from the shared guest bounds.
-///  `&'static str` is baked into the executable (sibling `String` would
-///  allocate a constant copy).
+///  `&'static str` is baked into the executable (sibling `String` would allocate a constant copy).
 /// Why:
 ///  The build script's swap line reads the same bound every guest driver uses.
 ///
@@ -71,8 +69,7 @@ use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 /// What:
 ///  The shell script that makes the file-backed ZFS pool,
 ///  or reports the existing pool's name.
-///  The returned `String` owns the joined lines (sibling `&str` would borrow
-///  a dropped local).
+///  The returned `String` owns the joined lines (sibling `&str` would borrow a dropped local).
 /// Why:
 ///  The `pool` step sends it to the guest and the reference corpus pins its exact text.
 ///
@@ -144,8 +141,7 @@ pub fn pool_script() -> String {
 /// What:
 ///  The shell script that unpacks the pushed snapshot in the guest,
 ///  adds a swap file and builds the narrowed test target.
-///  The returned `String` owns the joined lines (sibling `&str` would borrow a
-///  dropped local).
+///  The returned `String` owns the joined lines (sibling `&str` would borrow a dropped local).
 /// Why:
 ///  The build step is bounded separately and keeps its build log inside the guest.
 ///
@@ -283,8 +279,7 @@ pub fn build_script() -> String {
 ///  and copies the arm log into the shared folder.
 ///  `hostname: &str` borrows the guest hostname for this formatting pass
 ///  (sibling owned `String` would force a copy),
-///  and the result owns the
-///  joined script lines.
+///  and the result owns the joined script lines.
 /// Why:
 ///  An arm that returned without running prints `SKIP` and exits zero,
 ///  so the script and the host both reject a log missing its claims.

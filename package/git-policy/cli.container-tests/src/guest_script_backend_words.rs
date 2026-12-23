@@ -2,8 +2,7 @@
 //!  The backend-supplied words and folders the guest script helpers pass to `mvm`.
 //! Why:
 //!  Backend selection and hostname rules are outside this corpus;
-//!  these helpers receive the resolved words as input and only place them in
-//!  `mvm` argument arrays and path strings.
+//!  these helpers receive the resolved words as input and only place them in `mvm` argument arrays and path strings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,7 +23,11 @@ pub enum GuestHostnameRule {
     PrefixedWithMvm,
     /// A virtual provider record names a concrete provider;
     /// libvirt answers the name itself.
-    FromProvider(String),
+    FromProvider(
+        /// The concrete provider name a virtual machine's record gave,
+        /// which decides whose hostname rule applies.
+        String,
+    ),
     /// The guest name is known when the driver runs a step.
     FromMachineRecord,
 }
@@ -61,6 +64,7 @@ pub struct GuestScriptBackendWords {
     pub hostname_rule: GuestHostnameRule,
 }
 
+/// Supplies the guest destination and shared path of one pushed file and answers the hostname the guest replies with and whether the backend mounts the host's folder.
 impl GuestScriptBackendWords {
     /// The guest path of one pushed file,
     /// from its base name.

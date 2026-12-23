@@ -31,7 +31,8 @@ use crate::measure_git_error::MeasureGitError;
 /// ```
 use crate::measure_git_json::JsonValue;
 /// What:
-///  `Serialize`, `SerializeMap` and `Serializer` write the ordered evidence map.
+///  `Serialize`,
+///  `SerializeMap` and `Serializer` write the ordered evidence map.
 ///  Their sibling `Deserialize` is not needed because evidence is only produced here.
 /// Why:
 ///  the document's `commitTiming` keys preserve scenario insertion order.
@@ -44,6 +45,18 @@ use serde::ser::{
     SerializeMap,
     Serializer,
 };
+/// What:
+///  `Serialize` is serde's trait:
+///  a type that implements it describes itself as JSON.
+///  Its sibling `Deserialize` rebuilds a value from JSON text.
+/// Why:
+///  the evidence document writes itself through `Serialize`,
+///  because its keys are inserted in a computed order the derive macro would not keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Serialize { serialize(serializer: Serializer): void }
+/// ```
 use serde::Serialize;
 /// What:
 ///  `Path` and `PathBuf` name the scratch root and each wrapped repository.
@@ -95,7 +108,8 @@ const TIMING_FILE: &str = "monochromatic-git-policy-cli-commit-timing.jsonl";
 pub struct Evidence {
     /// Timing records of each commit scenario in the repository map's order.
     pub commit_timing: Vec<(String, Vec<JsonValue>)>,
-    /// Service log lines containing `answered request=`, in file order.
+    /// Service log lines containing `answered request=`,
+    /// in file order.
     pub service_landings: Vec<String>,
 }
 
@@ -108,7 +122,12 @@ pub struct Evidence {
 /// ```ts
 /// Object.fromEntries(entries)
 /// ```
-struct CommitTimingMap<'a>(&'a [(String, Vec<JsonValue>)]);
+struct CommitTimingMap<'a>(
+    /// The scenario name and its timing records,
+    /// in the order the scenarios ran,
+    /// which becomes the member order of `commitTiming`.
+    &'a [(String, Vec<JsonValue>)],
+);
 
 /// What:
 ///  `impl Serialize for CommitTimingMap` writes a JSON object with the entries' order.

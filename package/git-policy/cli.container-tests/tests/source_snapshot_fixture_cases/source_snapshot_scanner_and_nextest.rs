@@ -1,8 +1,7 @@
 //! What:
 //!  Replays the captured Cargo vendoring and cargo-nextest snapshot cases.
 //! Why:
-//!  The offline image depends on the rewritten source mapping and on refusing
-//!  missing mappings,
+//!  The offline image depends on the rewritten source mapping and on refusing missing mappings,
 //!  failed downloads,
 //!  checksum mismatches and stale caches without extracting anything.
 //!

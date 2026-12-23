@@ -79,6 +79,17 @@ pub enum FuzzControlsExecutableError {
     },
 }
 
+/// What:
+///  `impl FuzzControlsExecutableError` builds one refusal from clap's argument diagnostic
+///  and names or explains each refusal kind.
+/// Why:
+///  the CLI prints `Name: message`,
+///  and the captured corpus compares both parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl FuzzControlsExecutableError {
     /// What:
     ///  Build the argument-collection refusal with clap's diagnostic sentence.
@@ -155,6 +166,15 @@ impl FuzzControlsExecutableError {
     }
 }
 
+/// What:
+///  `impl Display for FuzzControlsExecutableError` writes the refusal sentence without the class prefix.
+/// Why:
+///  a test or caller that compares the sentence alone prints with `{}`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for FuzzControlsExecutableError {
     /// What:
     ///  Write the refusal sentence without its class prefix.
@@ -190,8 +210,27 @@ impl fmt::Display for FuzzControlsExecutableError {
     }
 }
 
+/// What:
+///  `impl Error for FuzzControlsExecutableError` makes the refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  the planted-controls entry point answers `Result<(), FuzzControlsExecutableError>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for FuzzControlsExecutableError {}
 
+/// What:
+///  `impl From<FuzzControlsExecutableLocationError>` wraps a location read failure in the executable error.
+/// Why:
+///  the entry point resolves the executable's locations with `?`,
+///  so one error type covers the whole run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // throw error;
+/// ```
 impl From<FuzzControlsExecutableLocationError> for FuzzControlsExecutableError {
     /// What:
     ///  Wrap a location read refusal in the executable error.
@@ -216,6 +255,16 @@ impl From<FuzzControlsExecutableLocationError> for FuzzControlsExecutableError {
     }
 }
 
+/// What:
+///  `impl From<PlantedControlsError>` wraps a planted-workflow refusal in the executable error.
+/// Why:
+///  the run that plants each defect answers its own error type,
+///  and the executable entry lifts it with `?` into this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // throw error;
+/// ```
 impl From<PlantedControlsError> for FuzzControlsExecutableError {
     /// What:
     ///  Wrap a planted workflow refusal in the executable error.

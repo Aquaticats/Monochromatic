@@ -3,8 +3,7 @@
 //! Why:
 //!  The command prints one line per round and one count line,
 //!  and a reading of nothing is never printed as done.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,8 +18,7 @@ use crate::split_remaining_command_reading::ROUNDS_IN_THE_ORDER;
 /// What:
 ///  The one line one round's reading prints.
 /// Why:
-///  A reading that counted nothing is printed as not done whatever the
-///  predicate said,
+///  A reading that counted nothing is printed as not done whatever the predicate said,
 ///  because a predicate that reached no file proved nothing.
 ///
 /// In TS you'd write (pseudocode):

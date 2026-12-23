@@ -1,6 +1,5 @@
 //! What:
-//!  The host environment and provider-aware backend words used by guest script
-//!  steps,
+//!  The host environment and provider-aware backend words used by guest script steps,
 //!  the single `mvm exec` script run,
 //!  and the adapter from the shared guest runner to the machine listing reader.
 //! Why:
@@ -48,8 +47,7 @@ use git_policy_cli_container_tests::guest_options_backend::{
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_with_provider;
 /// Import the injectable program runner,
-/// its host outcome and the step request
-/// records.
+/// its host outcome and the step request records.
 /// What:
 ///     `ProgramRunner` runs one complete command array,
 ///     `GuestHostCommandOutcome` carries a host query's streams and status,
@@ -67,7 +65,32 @@ use git_policy_cli_container_tests::guest_execution_program_runner::{
     GuestHostCommandOutcome,
     ProgramRunner,
 };
+/// Import the log reader.
+/// What:
+///     `read_log` answers a log's text.
+/// Why:
+///     The guest script runner reads the named log back whether the exit status was zero or not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readLog } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::read_log;
+/// Import the two request records.
+/// What:
+///     `GuestHostCommandRequest` holds a host query's program,
+///     argument words and bound;
+///     `GuestStepCommandRequest` holds a logged step's log folder,
+///     program,
+///     argument words,
+///     log and bound.
+/// Why:
+///     The module builds one for the host query adapter and one for the guest script runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const request = { program, args, timeoutMilliseconds };
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestHostCommandRequest,
     GuestStepCommandRequest,
@@ -92,20 +115,94 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
 /// import { guestCommandLine } from './mvm-guest-command-line.ts';
 /// import { guest } from './mvm-guest-script.ts';
 /// ```
+/// Import the guest facts record.
+/// What:
+///     `GuestFacts` holds the guest's name and log folder.
+/// Why:
+///     `facts_of_chosen` builds one and the script runner takes one for its log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from './mvm-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the provider-aware backend words record.
+/// What:
+///     `GuestScriptBackendWords` holds the guest name words,
+///     hostname rule and shared folder that guest script helpers read.
+/// Why:
+///     `backend_words_for_run` answers one for the guest script runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from './mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     `facts_of_chosen` converts one to `GuestFacts` and the host runner holds one for its listing logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path words with forward slashes for a path the guest or a POSIX log path reads.
+/// Why:
+///     The guest script runner joins the log folder and log name that way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(chosen.logDir, log);
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+/// Import the typed refusal the script runner answers with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     A failed guest command or non-zero status answers one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError(`mvm exec exited ${status}; see ${log}`);
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the guest command-line builder.
+/// What:
+///     `guest_command_line(name, timeout, script, words)` wraps one guest script in the timeout and guest-name guarded
+///     command line.
+/// Why:
+///     `run_guest_script_with_provider_words` wraps the script before it runs `mvm exec`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestCommandLine } from './mvm-guest-script-text.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::guest_command_line;
+/// Import the status refusal and the `mvm exec` argument-word builder.
+/// What:
+///     `guest_exit_status(status, log)` refuses a non-zero status,
+///     and `guest_step_argument_words(words, name, line)` answers the `mvm` words that run the line inside the guest.
+/// Why:
+///     The guest script runner builds its command words with the second and refuses a non-zero status with the first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestExitStatus, guestStepArgumentWords } from './mvm-guest-single-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_single_command::{
     guest_exit_status,
     guest_step_argument_words,
 };
 /// Import the remote machine runner trait and outcome type.
 /// What:
-///     `RemoteMachineProgramRunner::run_command` answers with a
-///     `CommandOutcome` from the release smoke module;
+///     `RemoteMachineProgramRunner::run_command` answers with a `CommandOutcome` from the release smoke module;
 ///     the sibling guest host outcome has the same fields under another type.
 /// Why:
 ///     The shared machine listing reader runs over this trait.
@@ -115,11 +212,21 @@ use git_policy_cli_container_tests::guest_script_single_command::{
 /// const answer = await answerOfHostCommand({ command: 'mvm', args, timeoutMilliseconds });
 /// ```
 use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
+/// Import the remote machine runner trait.
+/// What:
+///     `RemoteMachineProgramRunner` is the trait whose `run_command` answers a `CommandOutcome` for the shared machine
+///     listing reader.
+/// Why:
+///     `CheckGuestSnapshotScheduleHostRunner` implements it over the guest runner so the listing can run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await answerOfHostCommand({ command: 'mvm', args, timeoutMilliseconds });
+/// ```
 use git_policy_cli_container_tests::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the owned path types for the environment record.
 /// What:
-///     `PathBuf` owns the home folder path and `Path` borrows a path for one
-///     read;
+///     `PathBuf` owns the home folder path and `Path` borrows a path for one read;
 ///     the sibling `String` would lose path joining.
 /// Why:
 ///     The provider record folder is built below the home folder.
@@ -132,12 +239,10 @@ use std::path::PathBuf;
 
 /// What:
 ///  The host values one driver run reads to find virtual provider records.
-///  `PathBuf` owns the home path and `Option<String>` keeps an absent override
-///  distinct from an empty one;
+///  `PathBuf` owns the home path and `Option<String>` keeps an absent override distinct from an empty one;
 ///  the sibling borrowed form would tie the run to a temporary environment.
 /// Why:
-///  Tests construct this record with a disposable home instead of process
-///  state.
+///  Tests construct this record with a disposable home instead of process state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,6 +257,18 @@ pub struct CheckGuestSnapshotScheduleEnvironment {
     pub provider_records_override: Option<String>,
 }
 
+/// What:
+///     `impl CheckGuestSnapshotScheduleEnvironment` gives the environment record its two constructors:
+///     `from_process_environment` reads `HOME` and `MVM_PROVIDER_RECORDS_DIR` from this process,
+///     and `with_values` takes both supplied values.
+/// Why:
+///     The executable reads process state,
+///     while tests build a disposable home without touching the real environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { home: process.env.HOME, providerRecordsOverride: process.env.MVM_PROVIDER_RECORDS_DIR };
+/// ```
 impl CheckGuestSnapshotScheduleEnvironment {
     /// What:
     ///  Build the environment record from this process's own variables.
@@ -226,8 +343,7 @@ impl CheckGuestSnapshotScheduleEnvironment {
 ///  `environment` supplies the record folder inputs,
 ///  and the result owns the words the script helpers use.
 /// Why:
-///  A virtual-provider guest's hostname check depends on its recorded concrete
-///  provider.
+///  A virtual-provider guest's hostname check depends on its recorded concrete provider.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -405,8 +521,7 @@ pub fn run_guest_script_with_provider_words<Runner: ProgramRunner>(
 }
 
 /// What:
-///  The adapter that presents the guest program runner as the remote machine
-///  runner the shared listing reader takes.
+///  The adapter that presents the guest program runner as the remote machine runner the shared listing reader takes.
 ///  `runner` is borrowed mutably for one listing call;
 ///  the adapter owns no process state.
 /// Why:
@@ -450,6 +565,17 @@ fn command_outcome_of(outcome: GuestHostCommandOutcome) -> CommandOutcome {
     };
 }
 
+/// What:
+///     `impl RemoteMachineProgramRunner for CheckGuestSnapshotScheduleHostRunner` runs one host command through its
+///     borrowed guest runner and maps the outcome to a `CommandOutcome`.
+/// Why:
+///     The shared machine listing reader asks its question through this method,
+///     and a refused runner answers a failed-start outcome carrying the refusal sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await answerOfHostCommand({ command: program, args, timeoutMilliseconds });
+/// ```
 impl<'runner, Runner: ProgramRunner> RemoteMachineProgramRunner
     for CheckGuestSnapshotScheduleHostRunner<'runner, Runner>
 {

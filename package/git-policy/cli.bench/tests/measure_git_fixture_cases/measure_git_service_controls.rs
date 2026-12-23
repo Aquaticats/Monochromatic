@@ -27,7 +27,9 @@ use std::os::unix::net::UnixStream;
 /// File-system paths for disposable fixtures.
 use std::path::Path;
 
-/// Replaces TS test: serves each worktree under the instance name and socket the wrapper derives, and stops them all.
+/// Replaces TS test:
+/// serves each worktree under the instance name and socket the wrapper derives,
+/// and stops them all.
 #[tokio::test]
 async fn serves_each_worktree_under_the_instance_name_and_socket_the_wrapper_derives_and_stops_them_all() {
     // What: Build two worktree Git directories, a fake service and a short sockets parent.
@@ -100,7 +102,8 @@ async fn serves_each_worktree_under_the_instance_name_and_socket_the_wrapper_der
     assert!(!service.runtime.exists());
 }
 
-/// Replaces TS test: fails naming the worktree when its service ends without listening.
+/// Replaces TS test:
+/// fails naming the worktree when its service ends without listening.
 #[tokio::test]
 async fn fails_naming_the_worktree_when_its_service_ends_without_listening() {
     // What: Start a failing service for one disposable Git directory.
@@ -134,7 +137,8 @@ async fn fails_naming_the_worktree_when_its_service_ends_without_listening() {
     service.stop().await.expect("service stops");
 }
 
-/// Replaces TS test: fails before starting a service whose socket path a socket cannot bind.
+/// Replaces TS test:
+/// fails before starting a service whose socket path a socket cannot bind.
 #[tokio::test]
 async fn fails_before_starting_a_service_whose_socket_path_a_socket_cannot_bind() {
     // What: Give the service a runtime parent deep enough for an overlong socket path.
@@ -167,7 +171,9 @@ async fn fails_before_starting_a_service_whose_socket_path_a_socket_cannot_bind(
     service.stop().await.expect("service stops");
 }
 
-/// Replaces TS test: passes when the wrapper reports that the worktree service answers, and asks with the run runtime directory.
+/// Replaces TS test:
+/// passes when the wrapper reports that the worktree service answers,
+/// and asks with the run runtime directory.
 #[tokio::test]
 async fn passes_when_the_wrapper_reports_that_the_worktree_service_answers_and_asks_with_the_run_runtime_directory() {
     // What: Install a succeeding wrapper stand-in that requires XDG_RUNTIME_DIR.
@@ -191,7 +197,8 @@ async fn passes_when_the_wrapper_reports_that_the_worktree_service_answers_and_a
         .expect("service answer check passes");
 }
 
-/// Replaces TS test: fails naming the repository and the wrapper words when the service does not answer.
+/// Replaces TS test:
+/// fails naming the repository and the wrapper words when the service does not answer.
 #[tokio::test]
 async fn fails_naming_the_repository_and_the_wrapper_words_when_the_service_does_not_answer() {
     // What: Install a failing wrapper stand-in with the captured refusal words.

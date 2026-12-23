@@ -409,7 +409,8 @@ fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcl
 /// What:
 ///  Runs a green gate call and checks it destroys its machine after the report.
 /// Why:
-///  a rented machine bills by the second, so a green call must not leave it standing.
+///  a rented machine bills by the second,
+///  so a green call must not leave it standing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -564,7 +565,8 @@ fn gate_keep_machine_keeps_it_and_says_it_is_billed() {
 /// What:
 ///  Runs a green gate call whose machine log cannot be pulled after two tries.
 /// Why:
-///  the machine holds the only copy of its logs, so a failed pull keeps it and ends failing.
+///  the machine holds the only copy of its logs,
+///  so a failed pull keeps it and ends failing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -652,7 +654,8 @@ fn gate_failed_destroy_keeps_verdict_and_ends_failing() {
 /// What:
 ///  Runs a green gate call whose machine is already gone when cleanup starts.
 /// Why:
-///  a spot machine the provider took back costs nothing, so it counts as destroyed and keeps the green status.
+///  a spot machine the provider took back costs nothing,
+///  so it counts as destroyed and keeps the green status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

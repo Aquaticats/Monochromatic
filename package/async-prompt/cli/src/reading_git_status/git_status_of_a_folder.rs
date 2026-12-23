@@ -235,7 +235,8 @@ pub struct GitStatus {
     /// How many entries Starship 1.28.0 counts as staged:
     /// index-side additions,
     /// modifications and type changes.
-    /// Deleted, renamed and copied index entries are not counted here,
+    /// Deleted,
+    /// renamed and copied index entries are not counted here,
     /// matching `RepoStatus::parse_normal_status` at `src/modules/git_status.rs:741-744`.
     /// `usize` counts entries and matches the parser's collection counts.
     /// Why:
@@ -252,7 +253,8 @@ pub struct GitStatus {
     /// How many entries Starship 1.28.0 counts as modified:
     /// working-tree modifications and additions.
     /// Working-tree deletions are counted under `deleted` and working-tree type changes
-    /// under `type_changed`, matching `src/modules/git_status.rs:741-744`.
+    /// under `type_changed`,
+    /// matching `src/modules/git_status.rs:741-744`.
     /// `usize` is used for the same reason as `staged`.
     /// Why:
     /// Starship's default `modified` symbol `!` shows for these entries only.
@@ -315,7 +317,8 @@ pub struct GitStatus {
 
     /// What:
     /// How many entries have a working-tree type change,
-    /// Starship 1.28.0's `typechanged` count, from working-tree `T` statuses only.
+    /// Starship 1.28.0's `typechanged` count,
+    /// from working-tree `T` statuses only.
     /// `usize` is used for the same reason as `staged`.
     /// Why:
     /// Starship's default `typechanged` symbol is empty,

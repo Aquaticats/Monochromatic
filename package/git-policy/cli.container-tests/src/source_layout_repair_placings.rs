@@ -33,19 +33,24 @@ use crate::source_layout_repair_error::RepairLayoutError;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Placing {
-    // The file's path under the crate's `src`.
+    /// The file's path under the crate's `src`,
+    /// which the control compares with the row's own answer.
     pub under: String,
-    // The crate the row names.
+    /// The crate the row names,
+    /// serialised under the plain key `crate` because `crate` is a keyword in Rust.
     #[serde(rename = "crate")]
     pub crate_name: String,
-    // The target folder the row names.
+    /// The target folder the row names,
+    /// which is the folder the file is sent to inside the crate.
     pub folder: String,
 }
 
 /// What:
-///  The files the names reached, their placings and the unplaced paths.
+///  The files the names reached,
+///  their placings and the unplaced paths.
 /// Why:
-///  Both lists are compared, so a name that finds nothing is visible.
+///  Both lists are compared,
+///  so a name that finds nothing is visible.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,9 +58,11 @@ pub struct Placing {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PlacingsFound {
-    // The files a row places, in name and walk order.
+    /// The files a row places,
+    /// in name and walk order.
     pub placings: Vec<Placing>,
-    // The paths the names reached and no row places.
+    /// The paths the names reached that no row places,
+    /// kept so a name that finds no row is visible rather than dropped.
     pub unplaced: Vec<String>,
 }
 

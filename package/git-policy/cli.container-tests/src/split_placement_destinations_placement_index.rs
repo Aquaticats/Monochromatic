@@ -1,6 +1,5 @@
 //! What:
-//!  The placement index and the split and one-target folder rules that
-//!  answer a file placement.
+//!  The placement index and the split and one-target folder rules that answer a file placement.
 //! Why:
 //!  The rows of the plan's data are read once into ordered maps so one file's
 //!  placement is a lookup rather than a walk of every row.
@@ -16,6 +15,21 @@ use crate::crate_loop_placement_data::{PlacementData, key_of_standing_path};
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import shared row holding and target folder key helpers.
 use crate::crate_loop_placement_rows_helpers::hold_row;
+/// Import the three readers of a target folder's name,
+/// key and whole-folder row.
+///
+/// What:
+///     `folder_name_of` names the target folder a row writes,
+///     `standing_key` spells the key the data stores a folder under,
+///     and `whole_folder_at_of` answers the row of a folder the data places whole;
+///     their sibling reading these again here would drift from the destination rules.
+/// Why:
+///     the index holds each row under the key the data reads it back by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { folderNameOf, standingKey, wholeFolderAtOf } from './split-placement-destinations-target-folder-rules.ts';
+/// ```
 use crate::split_placement_destinations_target_folder_rules::{
     folder_name_of,
     standing_key,

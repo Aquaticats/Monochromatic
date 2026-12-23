@@ -604,8 +604,7 @@ Other `adhoc_tool` targets in this file still carry an ignored `timeout`.
 `pants --no-pantsd run //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
 runs the controls and Clippy in the same bounded container,
 then fuzzes each target for 30 seconds without host mounts under the shared container bounds
-(`default_container_limits` in
-`package/git-policy/cli.container-tests/src/fuzz_options_images.rs`:
+(`default_container_limits` in `package/git-policy/cli.container-tests/src/fuzz_options_images.rs`:
 2 CPUs,
 512 PIDs),
 and a 4,096-byte input limit

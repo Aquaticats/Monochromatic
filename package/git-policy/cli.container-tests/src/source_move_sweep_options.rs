@@ -1,10 +1,9 @@
 //! What:
-//!  The words one sweep run reads, parsed with `clap` and defaulted from the
-//!  crate and repository roots a caller names.
+//!  The words one sweep run reads,
+//!  parsed with `clap` and defaulted from the crate and repository roots a caller names.
 //! Why:
 //!  The sweep command accepts long options with defaults and optional paths,
-//!  and its parser must give the same values and option refusals as the
-//!  TypeScript `parseArgs` call.
+//!  and its parser must give the same values and option refusals as the TypeScript `parseArgs` call.
 //!  Captured from `native-move-every-source-folder-the-words-a-run-reads.ts`.
 
 /// Import `Parser` for the derived `clap` grammar.
@@ -85,14 +84,16 @@ pub struct SweepWords {
     /// words['target-tree-files']
     /// ```
     pub target_tree_files: String,
-    /// The lifts file, when a run names one.
+    /// The lifts file,
+    /// when a run names one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// words.lifts
     /// ```
     pub lifts: Option<String>,
-    /// The group file, when a run names one.
+    /// The group file,
+    /// when a run names one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -113,7 +114,8 @@ pub struct SweepWords {
     /// words['dry-run']
     /// ```
     pub dry_run: bool,
-    /// The check each folder's move runs, when a run names one.
+    /// The check each folder's move runs,
+    /// when a run names one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -357,7 +359,8 @@ fn refusal_of_clap(error: &clap::Error) -> SweepOptionRefusal {
     return SweepOptionRefusal::new(rendered.trim().to_string());
 }
 
-/// Join one omitted path under a root, as Node's `join` spells it.
+/// Join one omitted path under a root,
+/// as Node's `join` spells it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

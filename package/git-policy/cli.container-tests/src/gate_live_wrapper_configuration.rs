@@ -12,10 +12,17 @@
 //! const locations = { packageDirectory: resolve(import.meta.dirname, '..'), repositoryRoot: resolve(import.meta.dirname, '../../../..') };
 //! ```
 
+/// Import the map that keeps its keys sorted:
+/// the environment variables are stored in name order so rendering them as pairs gives the same sequence on every run.
 use std::collections::BTreeMap;
+/// Import the owned filesystem path type:
+/// the working directory and the program paths outlive the call that computes them.
 use std::path::PathBuf;
 
+/// Import the record of the package directory and repository root that the shared test base commands and the evidence helpers resolve files under.
 use crate::gate_checks_test_base_layers::TestBaseLocations;
+/// Import this package's refusal type,
+/// answered when the working directory lies too high for a package directory or cannot be read.
 use crate::gate_live_wrapper_error::GateLiveWrapperError;
 
 /// The typed configuration of one live gate wrapper.
@@ -35,6 +42,7 @@ pub struct LiveWrapperConfiguration {
     pub cargo_program: PathBuf,
 }
 
+/// Builds one configuration for the process or a stated working directory and lends the paths and environment pairs the gate seams read.
 impl LiveWrapperConfiguration {
     /// Build the production configuration from the process's working directory and environment.
     ///

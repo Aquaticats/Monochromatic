@@ -1,8 +1,7 @@
 //! What:
 //!  The inert capture scenario values and broad guest output.
 //! Why:
-//!  The recording runner replays the captured environment switches without
-//!  starting Node,
+//!  The recording runner replays the captured environment switches without starting Node,
 //!  mvm or tar.
 
 use serde_json::Value;

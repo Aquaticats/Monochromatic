@@ -72,6 +72,10 @@ use std::{
     fs,
     path::PathBuf,
 };
+/// What:
+/// `OID_PREFIX` is a forty-character all-`a` object id prefix the fake Git answers name commits with.
+/// Why:
+/// tampering and seed commands answer with a fixed object id the captured expectations can compare.
 const OID_PREFIX: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 /// What:
@@ -85,6 +89,12 @@ const OID_PREFIX: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 /// ```
 const HOOK_WARNING_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n";
 
+/// What:
+///  This `impl` block gives `WorkloadFakeProcess` its command answers:
+///  it answers each real-Git query with the captured outcome and each wrapper commit with the
+///  captured refusal or exit.
+/// Why:
+///  the editor and hook scenarios run against these inert answers instead of a real repository.
 impl WorkloadFakeProcess {
     ///  Answer one real-Git command with the captured outcomes.
     /// Why:

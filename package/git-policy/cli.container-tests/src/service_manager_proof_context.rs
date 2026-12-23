@@ -6,8 +6,7 @@
 //!  kept machines,
 //!  scratch folder and injected disk-weight settings.
 //! Why:
-//!  The TypeScript module keeps a module-global `kept` list and prints through
-//!  `console`;
+//!  The TypeScript module keeps a module-global `kept` list and prints through `console`;
 //!  passing one context makes those effects explicit so tests can
 //!  replay fake command records and generated files in disposable folders.
 //!
@@ -16,12 +15,47 @@
 //! const kept = []; async function run({ args }) { ... } function inside({ machine, script }) { ... }
 //! ```
 
+/// What:
+///  `trim_javascript_whitespace` trims both ends of a text by the whitespace set JavaScript's `trim` uses.
+///  Its sibling `str::trim` follows Unicode's White_Space property and would keep or drop different characters.
+/// Why:
+///  the proof's printed answers are read with the same trimming its TypeScript form used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trimmed = text.trim();
+/// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// What:
+///  `CommandOutcome` is one finished command's exit status and captured streams,
+///  `ProofCommandRunner` starts one program,
+///  and `invoke_bounded_command` applies the allow-failure rule.
+///  Their sibling `std::process::Command::output` would neither know the seam nor bound the wait.
+/// Why:
+///  every proof step runs its podman commands through the same seam,
+///  real in production and scripted in tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = await invokeBoundedCommand({ runner, program, args, deadlineMilliseconds, allowFailure });
+/// ```
 use crate::service_manager_proof_command_runner::{
     CommandOutcome,
     ProofCommandRunner,
     invoke_bounded_command,
 };
+/// What:
+///  `COMMAND_CEILING_MILLISECONDS` bounds one bounded command,
+///  `CONTAINER_RUNTIME_DIRECTORY` and `CONTAINER_USER` name the account paths inside a proof container,
+///  and `EXEC_ATTEMPTS` and `EXEC_RETRY_PAUSE_MILLISECONDS` size the `podman exec` retry.
+///  Their sibling typing the numbers here would drift from the scripts that spell them.
+/// Why:
+///  every container command the context starts carries that bound and retries that refusal that many times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commandCeilingMilliseconds = 120_000;
+/// ```
 use crate::service_manager_proof_constants::{
     COMMAND_CEILING_MILLISECONDS,
     CONTAINER_RUNTIME_DIRECTORY,
@@ -29,18 +63,74 @@ use crate::service_manager_proof_constants::{
     EXEC_ATTEMPTS,
     EXEC_RETRY_PAUSE_MILLISECONDS,
 };
+/// What:
+///  `ServiceManagerProofError` is the refusal sentence the proof throws when a step cannot go on.
+///  Its sibling a bare `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  every context method returns it,
+///  so a failed command or missing folder reaches the caller typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `ContainerIdentity` names a container's process and clock readings,
+///  `KeptMachine` is a started container and its identity file,
+///  `Machine` names one container and `RunAnswer` is one trimmed command answer.
+///  Their sibling plain tuples would let a podman command and an answer swap places unnoticed.
+/// Why:
+///  the context starts machines as `KeptMachine`,
+///  hands `Machine` to each step and reads answers as `RunAnswer`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Machine = { readonly container: string; readonly units: number };
+/// ```
 use crate::service_manager_proof_machine_types::{
     ContainerIdentity,
     KeptMachine,
     Machine,
     RunAnswer,
 };
+/// What:
+///  `BTreeMap` is a sorted string-to-string map,
+///  used for the injected disk-weight environment.
+///  Its sibling `HashMap` would give the environment no stable order.
+/// Why:
+///  the context keeps an optional complete environment as one ordered value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment: Record<string, string> = {};
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `Path` is a borrowed filesystem path and `PathBuf` an owned growable one.
+///  Their sibling `String` would lose the platform's path rules.
+/// Why:
+///  the scratch folder is kept as an owned path while borrowed paths reach the filesystem calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scratchBase = join(mkdtempSync(join(tmpdir(), 'proof-')), 'fixture');
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Duration` is a span of time,
+///  `SystemTime` is a wall-clock instant and `UNIX_EPOCH` is its zero point.
+///  Their sibling a bare millisecond number would not say which clock is meant.
+/// Why:
+///  the context sleeps for a duration and computes the container name's epoch seconds from the wall clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Date.now();
+/// ```
 use std::time::{
     Duration,
     SystemTime,
@@ -85,6 +175,16 @@ pub trait ProofPrinter {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StandardPrinter;
 
+/// What:
+///  `impl ProofPrinter for StandardPrinter` makes the terminal printer usable behind the trait object.
+/// Why:
+///  the context takes a `Box<dyn ProofPrinter>`,
+///  terminal writer in production and recorder in tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class StandardPrinter implements ProofPrinter { ... }
+/// ```
 impl ProofPrinter for StandardPrinter {
     /// Print to standard output.
     fn line(&mut self, text: &str) {
@@ -100,8 +200,7 @@ impl ProofPrinter for StandardPrinter {
 /// What:
 ///  `ProofSleeper` waits between bounded attempts and desktop reads.
 /// Why:
-///  Tests inject a recorder so a retry or planted-reload wait runs without
-///  spending wall time or adding host load.
+///  Tests inject a recorder so a retry or planted-reload wait runs without spending wall time or adding host load.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,6 +228,16 @@ pub trait ProofSleeper {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SystemSleeper;
 
+/// What:
+///  `impl ProofSleeper for SystemSleeper` makes the host thread sleep usable behind the trait object.
+/// Why:
+///  the context takes a `Box<dyn ProofSleeper>`,
+///  host sleep in production and a recorder in tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SystemSleeper implements ProofSleeper { ... }
+/// ```
 impl ProofSleeper for SystemSleeper {
     /// Sleep the requested duration.
     fn sleep(&mut self, duration: Duration) {
@@ -140,8 +249,7 @@ impl ProofSleeper for SystemSleeper {
 ///  `ProofContextSetup` carries the effect-free settings of one proof context.
 /// Why:
 ///  Grouping the scratch folder,
-///  container identity and injected environment
-///  keeps the constructor small and the test setup readable.
+///  container identity and injected environment keeps the constructor small and the test setup readable.
 pub struct ProofContextSetup {
     /// Disposable folder holding machine identity files.
     pub scratch_base: PathBuf,
@@ -196,6 +304,18 @@ pub fn unix_epoch_seconds_now() -> u64 {
     }
 }
 
+/// What:
+///  `impl ProofContext` holds the context's setup,
+///  command running,
+///  container lifetime and scratch-file methods.
+/// Why:
+///  every proof step receives one context and asks it for these effects,
+///  so a test can replay them without a container or bus.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ProofContext { ... }
+/// ```
 impl ProofContext {
     /// What:
     ///  `new` builds a context from injected parts.
@@ -436,8 +556,7 @@ impl ProofContext {
 /// What:
 ///  `inside_arguments` builds the exact `podman exec` argument array for one script.
 /// Why:
-///  The environment flags and container user are command words the capture
-///  records preserve byte for byte.
+///  The environment flags and container user are command words the capture records preserve byte for byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -461,8 +580,7 @@ pub fn inside_arguments(container: &str, script: &str) -> Vec<String> {
 /// What:
 ///  `is_transport_failure` says whether a podman refusal says nothing about the wrapper.
 /// Why:
-///  The fixture retries only a container-runtime refusal and never repeats a
-///  script that ran and failed.
+///  The fixture retries only a container-runtime refusal and never repeats a script that ran and failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

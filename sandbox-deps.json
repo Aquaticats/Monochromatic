@@ -115,7 +115,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@playwright/test": {
         "kind": "store",
@@ -143,7 +143,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "rolldown": {
         "kind": "store",
@@ -295,7 +295,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -465,7 +465,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/advisor/evidence-size": {
@@ -557,7 +557,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -1561,7 +1561,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       }
     },
     "package/config/pnpr": {
@@ -1937,15 +1937,15 @@
     "package/dependency-catalog/cli-cube": {
       "@deck.gl/core": {
         "kind": "store",
-        "version": "9.4.2"
+        "version": "9.4.3"
       },
       "@deck.gl/layers": {
         "kind": "store",
-        "version": "9.4.2(@deck.gl/core@9.4.2)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
+        "version": "9.4.3(@deck.gl/core@9.4.3)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
       },
       "@deck.gl/mesh-layers": {
         "kind": "store",
-        "version": "9.4.2(@deck.gl/core@9.4.2)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
+        "version": "9.4.3(@deck.gl/core@9.4.3)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
       },
       "@luma.gl/engine": {
         "kind": "store",
@@ -3032,6 +3032,16 @@
         "version": "26.6.12"
       }
     },
+    "package/git-policy/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/hardware-error/watch": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -3437,7 +3447,7 @@
     "package/llm/token-count": {
       "@anthropic-ai/sdk": {
         "kind": "store",
-        "version": "1.23.0(zod@4.6.7)"
+        "version": "1.24.0(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -4149,11 +4159,11 @@
     "package/open-code-review-issue/cli": {
       "@inquirer/checkbox": {
         "kind": "store",
-        "version": "7.0.1(@types/node@26.6.12)"
+        "version": "7.0.2(@types/node@26.6.12)"
       },
       "@inquirer/input": {
         "kind": "store",
-        "version": "7.0.1(@types/node@26.6.12)"
+        "version": "7.0.2(@types/node@26.6.12)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -4259,7 +4269,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4325,7 +4335,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4397,7 +4407,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4439,7 +4449,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4503,7 +4513,7 @@
       },
       "@oxlint/plugins": {
         "kind": "store",
-        "version": "1.98.0"
+        "version": "1.99.0"
       },
       "@types/node": {
         "kind": "store",
@@ -4665,7 +4675,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/auto-mode": {
@@ -4699,7 +4709,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/bash-poke": {
@@ -4903,7 +4913,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/guardrail": {
@@ -5115,7 +5125,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       }
     },
     "package/pi-plugin/qwen-token-plan-individual": {
@@ -6019,7 +6029,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -6061,7 +6071,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -6111,7 +6121,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.10"
+        "version": "1.4.11"
       },
       "valibot": {
         "kind": "store",
@@ -6470,6 +6480,32 @@
       "node-pty": {
         "kind": "store",
         "version": "1.1.0"
+      }
+    },
+    "package/terminal-recording/windows-desktop-video": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/mvm-cli": {
+        "kind": "workspace",
+        "path": "package/mvm/cli"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/test-container/core": {

@@ -10,7 +10,8 @@
 //! ```
 
 /// What:
-///  `RunRequest`, `run_command` and the shared error run the copy and eviction commands.
+///  `RunRequest`,
+///  `run_command` and the shared error run the copy and eviction commands.
 /// Why:
 ///  every external command crosses no shell and returns its captured outcome.
 ///
@@ -25,7 +26,8 @@ use crate::measure_git_command::{
 /// What:
 ///  `MeasureGitError` is the shared failure returned by shape operations.
 /// Why:
-///  callers propagate copy, Git and eviction failures through one type.
+///  callers propagate copy,
+///  Git and eviction failures through one type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,7 +35,8 @@ use crate::measure_git_command::{
 /// ```
 use crate::measure_git_error::MeasureGitError;
 /// What:
-///  `environment`, `repository` and `setup` create and configure fixture repositories.
+///  `environment`,
+///  `repository` and `setup` create and configure fixture repositories.
 /// Why:
 ///  shaped copies and default fixtures share the same environment and setup commands.
 ///

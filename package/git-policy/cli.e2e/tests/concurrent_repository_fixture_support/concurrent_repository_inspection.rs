@@ -1,8 +1,7 @@
 //! What:
 //!  Builds the normalized repository fact document for one ready repository.
 //! Why:
-//!  Setup tests compare one whole normalized document with each captured
-//!  TypeScript case so every path,
+//!  Setup tests compare one whole normalized document with each captured TypeScript case so every path,
 //!  environment,
 //!  config row,
 //!  tree entry and Git fact stays pinned to the oracle.
@@ -41,8 +40,12 @@ use super::concurrent_repository_fixture_documents::{
 
 /// Import filesystem JSON helpers.
 /// What:
-///     `environment_value`, `file_rows_under`, `options_value`, `text_value`,
-///     `walk_entries`, `walk_row_values` and `buffer_wire` build the fact entries.
+///     `environment_value`,
+/// `file_rows_under`,
+/// `options_value`,
+/// `text_value`,
+///     `walk_entries`,
+/// `walk_row_values` and `buffer_wire` build the fact entries.
 /// Why:
 ///     The view combines those independent helpers with Git queries.
 ///
@@ -78,7 +81,8 @@ use super::concurrent_repository_inspection_git::{
 
 /// Import the repository model and path text helper.
 /// What:
-///     `RepositoryWorktree`, `ScenarioRepository` and `path_text` are the production records read here.
+///     `RepositoryWorktree`,
+/// `ScenarioRepository` and `path_text` are the production records read here.
 /// Why:
 ///     The fact document reads only fields of the returned repository handle.
 ///

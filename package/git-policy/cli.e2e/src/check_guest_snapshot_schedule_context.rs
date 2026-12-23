@@ -38,8 +38,7 @@ use std::path::Path;
 
 /// Import the environment record that provider record reads take.
 /// What:
-///     `CheckGuestSnapshotScheduleEnvironment` holds a home path and optional
-///     provider record override;
+///     `CheckGuestSnapshotScheduleEnvironment` holds a home path and optional provider record override;
 ///     the sibling process environment would leak real user state.
 /// Why:
 ///     Tests need a disposable home while production uses the process values.
@@ -52,8 +51,7 @@ use crate::check_guest_snapshot_schedule_environment::CheckGuestSnapshotSchedule
 
 /// What:
 ///  The borrowed values one run's steps read.
-///  Each field borrows for the run's lifetime because the caller owns the
-///  backend,
+///  Each field borrows for the run's lifetime because the caller owns the backend,
 ///  paths and environment.
 /// Why:
 ///  Passing one context record keeps every step signature short.

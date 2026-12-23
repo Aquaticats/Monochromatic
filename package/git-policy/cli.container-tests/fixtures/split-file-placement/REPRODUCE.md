@@ -1,13 +1,10 @@
 # Reproducing the split file placement fixtures
 
-The capture ran from the repository root at source commit
-`66113721af6f77512e14ffd87a215a8da8c31e95`.
+The capture ran from the repository root at source commit `66113721af6f77512e14ffd87a215a8da8c31e95`.
 A Node process imported the live TypeScript modules,
-created disposable fixture trees under
-`${HOME}/temp/agent/port-split-file-placement-for-git-6360-scratch`,
+created disposable fixture trees under `${HOME}/temp/agent/port-split-file-placement-for-git-6360-scratch`,
 serialized the prepared placement facts and evaluated the placement queries.
-The same capture ran twice into two separate output folders and `diff -r`
-reported no difference.
+The same capture ran twice into two separate output folders and `diff -r` reported no difference.
 
 The case files are the committed oracle.
 Run them through the package's test target:

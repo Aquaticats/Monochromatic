@@ -8,11 +8,20 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { optionIn, } from './option-in.ts';
-import { parseCommandLine, } from './parse-command-line-options.ts';
+import {
+  type OptionSpec,
+  type OptionSpecs,
+  parseCommandLine,
+} from './parse-command-line-options.ts';
 import {
   requiredSeconds,
   requiredText,
 } from './required-option-values.ts';
+import {
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  SHARED_START_OPTION_SPECS,
+  optionSpecsWithOptionsInsertedAfter,
+} from './run-settings-of-one-run.ts';
 import { runFolderOfAnOptionValue, } from './run-folder-of-an-option-value.ts';
 
 /**
@@ -21,6 +30,43 @@ import { runFolderOfAnOptionValue, } from './run-folder-of-an-option-value.ts';
 export const POOL_GATE_USAGE: string =
   'start-pi-run-when-a-pool-has-room --name=<run name> [--provider=<name>] [--model=<name>] [--wall=<seconds>] '
     + '[--session-of=<run folder>] [--runs-folder=<folder>] [--counts-only] [<worktree launcher options>]';
+
+/**
+ The old `--cpu` option the pool gate passes on to the launcher, which refuses it in its own sentence.
+ */
+const LEGACY_CPU_OPTION: OptionSpec = { type: 'string', };
+
+/**
+ The options the pool gate reads beside the shared start options and the old `--cpu` it forwards.
+ */
+const GATE_OWN_OPTION_SPECS: OptionSpecs = {
+  // The gate reads an empty --session-of itself and refuses it in its own sentence, so an empty value passes the parser.
+  'session-of': {
+    type: 'string',
+    allowEmpty: true,
+  },
+  'counts-only': { type: 'boolean', },
+};
+
+/**
+ The options the pool gate alone takes: the old `--cpu` it forwards and the two it reads itself.
+ */
+export const POOL_GATE_ONLY_OPTION_SPECS: OptionSpecs = {
+  cpu: LEGACY_CPU_OPTION,
+  ...GATE_OWN_OPTION_SPECS,
+};
+
+/**
+ The options the pool gate accepts: the shared start options, the old `--cpu` beside `--prompt`, then its own options.
+ */
+export const POOL_GATE_OPTION_SPECS: OptionSpecs = {
+  ...optionSpecsWithOptionsInsertedAfter({
+    options: SHARED_START_OPTION_SPECS,
+    after: 'prompt',
+    inserted: { cpu: LEGACY_CPU_OPTION, },
+  },),
+  ...GATE_OWN_OPTION_SPECS,
+};
 
 /**
  The option that names the run.
@@ -56,15 +102,6 @@ export const WALL_OPTION = '--wall=';
  The option that names a finished run whose session this run resumes.
  */
 export const SESSION_OF_OPTION = '--session-of=';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  The value an option has when the line does not carry it.
@@ -198,31 +235,7 @@ function givenOption(given: string,): { readonly given?: string } {
 export function parsePoolGateOptions(commandLine: readonly string[],): PoolGateOptions {
   parseCommandLine({
     commandLine,
-    options: {
-      name: { type: 'string', },
-      branch: { type: 'string', },
-      base: { type: 'string', },
-      prompt: { type: 'string', },
-      cpu: { type: 'string', },
-      'cpu-percent': { type: 'string', },
-      memory: { type: 'string', },
-      tasks: { type: 'string', },
-      wall: { type: 'string', },
-      run: { type: 'string', },
-      session: { type: 'string', },
-      provider: { type: 'string', },
-      model: { type: 'string', },
-      'turn-cap': { type: 'string', },
-      'idle-seconds': { type: 'string', },
-      'runs-folder': { type: 'string', },
-      'checkout-folder': { type: 'string', },
-      'wait-for-the-git-wrapper': { type: 'boolean', },
-      'session-of': {
-        type: 'string',
-        allowEmpty: true,
-      },
-      'counts-only': { type: 'boolean', },
-    },
+    options: POOL_GATE_OPTION_SPECS,
     usage: POOL_GATE_USAGE,
     errorOf: poolGateOptionsErrorOf,
   },);

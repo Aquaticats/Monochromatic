@@ -9,8 +9,7 @@
 /// Import the environment argument iterator.
 ///
 /// What:
-///  `std::env::args_os` keeps non-Unicode words so they can be converted like
-///  Node's argv;
+///  `std::env::args_os` keeps non-Unicode words so they can be converted like Node's argv;
 ///  the sibling `std::env::args` panics on non-Unicode input.
 /// Why:
 ///  the wrapper forwards arbitrary program arguments.

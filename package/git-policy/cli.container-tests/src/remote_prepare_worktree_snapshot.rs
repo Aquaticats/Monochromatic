@@ -3,8 +3,7 @@
 //! Why:
 //!  The function lists the same wrapper,
 //!  repository root and sidecar entries the container gate copies,
-//!  writes their relative names with owner-only mode and pushes the archive into
-//!  the machine's shared folder.
+//!  writes their relative names with owner-only mode and pushes the archive into the machine's shared folder.
 //!  Captured from `package/git-policy/cli/bin/native-rented-machine-worktree-snapshot.ts`.
 //!
 //! In TS you'd write (pseudocode):

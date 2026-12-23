@@ -3,8 +3,7 @@
 //!  prepare,
 //!  work and destroy order every guest driver's whole run performs.
 //! Why:
-//!  The TypeScript module `mvm-guest-whole-run.ts` destroys a guest even when
-//!  an arm refused,
+//!  The TypeScript module `mvm-guest-whole-run.ts` destroys a guest even when an arm refused,
 //!  keeps it for inspection when asked,
 //!  and reports the first refusal after destruction.
 //!  The steps and reporter are injected so every branch is testable.
@@ -14,28 +13,31 @@
 //! await runWholeGuestRun({ label, chosen, keepGuest, steps });
 //! ```
 
-// Import the chosen guest record, refusal type and existing step models.
-// Why: Every whole run names one guest and reports its refusal with the shared class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
-// ```
+/// Import the chosen guest record,
+/// refusal type and existing step models.
+/// Why:
+/// Every whole run names one guest and reports its refusal with the shared class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
+/// ```
 use crate::guest_script_chosen_run::GuestChosen;
 
-// Import the guest driver refusal.
-// Why: A step refusal is returned unchanged after the guest is destroyed.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// throw caught;
-// ```
+/// Import the guest driver refusal.
+/// Why:
+/// A step refusal is returned unchanged after the guest is destroyed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw caught;
+/// ```
 use crate::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
-///  The four steps one whole run performs, in its order.
-///  Each method takes the run's chosen guest and answers a typed refusal on
-///  failure.
+///  The four steps one whole run performs,
+///  in its order.
+///  Each method takes the run's chosen guest and answers a typed refusal on failure.
 /// Why:
 ///  A driver names only its own steps while this module owns the lifecycle.
 ///
@@ -44,7 +46,8 @@ use crate::guest_script_refusal::GuestScriptRefusal;
 /// type GuestRunSteps = { create; prepare; work; destroy };
 /// ```
 pub trait GuestRunStepSet {
-    /// Make the guest, the only step whose refusal leaves nothing to destroy.
+    /// Make the guest,
+    /// the only step whose refusal leaves nothing to destroy.
     fn create(
         &mut self,
         chosen: &GuestChosen,
@@ -59,7 +62,8 @@ pub trait GuestRunStepSet {
         &mut self,
         chosen: &GuestChosen,
     ) -> Result<(), GuestScriptRefusal>;
-    /// Take the guest away, which runs even when the work refused.
+    /// Take the guest away,
+    /// which runs even when the work refused.
     fn destroy(
         &mut self,
         chosen: &GuestChosen,
@@ -67,10 +71,11 @@ pub trait GuestRunStepSet {
 }
 
 /// What:
-///  Where the whole run's lines about keeping, not creating and refused
-///  destruction go.
+///  Where the whole run's lines about keeping,
+///  not creating and refused destruction go.
 /// Why:
-///  A production run prints those lines; a test records them exactly.
+///  A production run prints those lines;
+///  a test records them exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +88,8 @@ pub trait GuestRunReporter {
         label: &str,
         chosen: &GuestChosen,
     );
-    /// Report that creation refused, so no guest was destroyed.
+    /// Report that creation refused,
+    /// so no guest was destroyed.
     fn no_guest_destroyed(
         &mut self,
         label: &str,
@@ -105,6 +111,7 @@ pub trait GuestRunReporter {
 /// ```
 pub struct TerminalGuestRunReporter;
 
+/// Prints the run's keep-guest and step lines to the terminal's standard output and error.
 impl GuestRunReporter for TerminalGuestRunReporter {
     /// Print the keep-guest line on standard output.
     ///
@@ -181,7 +188,8 @@ impl GuestRunReporter for TerminalGuestRunReporter {
     }
 }
 
-/// What one stretch of the run refused, kept for after the guest is gone.
+/// What one stretch of the run refused,
+/// kept for after the guest is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,7 +197,11 @@ impl GuestRunReporter for TerminalGuestRunReporter {
 /// ```
 enum RunFailure {
     /// The stretch refused and kept what it threw.
-    Refused(GuestScriptRefusal),
+    Refused(
+        /// The refusal the stretch answered,
+        /// kept so the run can report it after the guest is gone.
+        GuestScriptRefusal,
+    ),
     /// The stretch ended without refusing.
     None,
 }
@@ -220,7 +232,9 @@ where
     };
 }
 
-/// Create, prepare, work and destroy one throwaway guest.
+/// Create,
+/// prepare,
+/// work and destroy one throwaway guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

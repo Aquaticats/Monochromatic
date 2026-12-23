@@ -5,7 +5,41 @@
 //!  These arms run nextest or the installed wrapper in the guest,
 //!  and the captured calls pin their environments and filtersets.
 
+/// Import the export lines every arm of this driver starts with.
+/// What:
+///     `arm_environment(hostname)` answers the lines that set `set -eu`,
+///     change into `CRATE_PACKAGE`,
+///     add the guest's cargo bin and OpenZFS tools to `PATH`,
+///     set `LD_LIBRARY_PATH` and export `CLI_GIT_ZFS_STEP19_GUEST` with the hostname.
+/// Why:
+///     Each script here starts with those lines so a stray run refuses and the guest's own cargo and zfs tools are found,
+///     and that shared text comes from the build-scripts module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { armEnvironment } from './build.ts';
+/// ```
 use crate::check_guest_checkout_boot_build_scripts::arm_environment;
+/// Import the guest fixture paths the arm scripts below spell.
+/// What:
+///     `CHECKOUT_DATASET` and `CHECKOUT_PATH` are the encrypted checkout dataset and where it mounts;
+///     `CONTAINER_DATASET` is the unmounted clone container;
+///     `CRATE_PACKAGE` is the package folder inside the guest's build;
+///     `INSTALLED_PROGRAM` is the root-owned handler path every unit names;
+///     `OPEN_ZFS_PATH`,
+///     `OPEN_ZFS_SBIN` and `OPEN_ZFS_LIBRARY` are the guest's OpenZFS tool and library folders;
+///     `POOL` is the guest's ZFS pool;
+///     `RELEASE_BINARY` is the built release binary inside the guest.
+/// Why:
+///     The enclosed-unit,
+///     refused-removal,
+///     built-removal and shutdown scripts all name these same guest paths,
+///     so they take the shared constants rather than typing the folders again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkoutDataset, checkoutPath, containerDataset, cratePackage, installedProgram, openZfsLibrary, openZfsPath, openZfsSbin, pool, releaseBinary } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_DATASET,
     CHECKOUT_PATH,

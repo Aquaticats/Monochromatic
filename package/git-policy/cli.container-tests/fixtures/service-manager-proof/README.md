@@ -95,21 +95,16 @@ session bus,
 systemd unit,
 commit service,
 installation or network was used.
-A disposable fake `podman` program recorded its arguments and answered the
-scripts from scripted stateful rules.
+A disposable fake `podman` program recorded its arguments and answered the scripts from scripted stateful rules.
 It never executed a captured shell script.
 
 The only normalizations applied are:
 
-- the container name derived from the process id and wall clock is written
-  `<container>`;
-- the host scratch folder holding the machine identity file is written
-  `<scratch>`;
+- the container name derived from the process id and wall clock is written `<container>`;
+- the host scratch folder holding the machine identity file is written `<scratch>`;
 - `podman` is the implied program word,
-  so recorded arguments begin at the
-  subcommand;
-- `CONTAINER_LIMIT_DISK_WEIGHT=off` is fixed for deterministic shared limit
-  arguments;
+  so recorded arguments begin at the subcommand;
+- `CONTAINER_LIMIT_DISK_WEIGHT=off` is fixed for deterministic shared limit arguments;
 - the fake `date +%s` answers `1760000000` so the journal read is stable;
 - the fake manager log uses one fixed finished reload line.
 
@@ -134,8 +129,7 @@ Limits of the corpus:
   while the fixture records only its readings and verdict.
 - Container removal in the TypeScript proof uses parallel promises;
   each captured run starts one machine,
-  so ordering among several removals is
-  not fixed by this corpus.
+  so ordering among several removals is not fixed by this corpus.
 
 The capture generator and fake `podman` are disposable and not committed.
 

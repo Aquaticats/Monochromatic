@@ -4,8 +4,7 @@ Run from the repository root on Node 26.
 
 ## Capture steps
 
-1. Make a disposable folder under `${HOME}/temp/agent` with
-   `home`,
+1. Make a disposable folder under `${HOME}/temp/agent` with `home`,
    `runtime`,
    `tmp`,
    `cache`,
@@ -113,6 +112,5 @@ console.log("machine preparation text fixtures match");
 '
 ```
 
-The snapshot and Git cases are replayed by the Rust nextest fixtures in
-`tests/remote_prepare_fixture_tests.rs`.
+The snapshot and Git cases are replayed by the Rust nextest fixtures in `tests/remote_prepare_fixture_tests.rs`.
 Those tests read the committed JSON directly and never regenerate the oracle.

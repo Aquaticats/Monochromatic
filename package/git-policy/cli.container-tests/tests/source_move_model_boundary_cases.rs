@@ -102,7 +102,8 @@ impl FolderModulePaths for FailingBoundaries {
     }
 }
 
-/// Answer the sibling seams, failing the child-folder walk.
+/// Answer the sibling seams,
+/// failing the child-folder walk.
 impl TheMovePathBoundaries for FailingBoundaries {
     /// Answer no rewrite pairs.
     fn rewrite_paths(&self, _input: &RewritePathsInput<'_>) -> Vec<PathRewrite> {

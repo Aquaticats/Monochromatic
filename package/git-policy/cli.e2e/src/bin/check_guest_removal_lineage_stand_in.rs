@@ -1,7 +1,6 @@
 //! What:
 //!  A native inert stand-in for the removal-lineage capture cases.
-//!  It records each invocation and replays one configured answer for the
-//!  `node`,
+//!  It records each invocation and replays one configured answer for the `node`,
 //!  `tar` or `mvm` program name it is invoked under.
 //! Why:
 //!  The reference corpus was captured with inert local Node stand-ins;
@@ -13,29 +12,120 @@
 //! // standin.mjs: record JSON call, look up standin.json answer, exit
 //! ```
 
+/// Import the serde derive that writes each recorded call as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the stand-in does not need for its call records.
+/// Why:
+///     each recorded call is written to the call log as one JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call);
+/// ```
 use serde::Serialize;
+/// Import the parsed JSON value the scripted answers are read into.
+///
+/// What:
+///     `Value` is a parsed JSON value of any shape;
+///     its sibling a typed struct would refuse an answers file with another shape.
+/// Why:
+///     the stand-in reads its scripted answers without one fixed schema.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(answersPath, 'utf8'));
+/// ```
 use serde_json::Value;
+/// Import the filesystem calls the stand-in makes for its state and answers.
+///
+/// What:
+///     `OpenOptions` opens the call log with create and append flags,
+///     `read_to_string` reads a whole text file,
+///     `set_permissions` sets permission bits,
+///     and `write` writes a whole new file;
+///     their sibling `fs::write` would overwrite the call log on every call.
+/// Why:
+///     the stand-in appends its call log,
+///     reads its answers and writes owner-only files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs::{
     OpenOptions,
     read_to_string,
     set_permissions,
     write,
 };
+/// Import the `Write` trait that gives a file handle its writing methods.
+///
+/// What:
+///     `Write` is the trait with a byte sink's writing methods;
+///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
+/// Why:
+///     each recorded call is written to the call log as one whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(callsPath, `${line}\n`);
+/// ```
 use std::io::Write;
+/// Import the `PermissionsExt` trait that sets a file mode from a number.
+///
+/// What:
+///     `PermissionsExt` adds `from_mode` to a file's permissions on Unix;
+///     its sibling the plain permissions type would take only the read-only flag.
+/// Why:
+///     a written state file gets its owner-only mode the captures compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmodSync(path, 0o600);
+/// ```
 use std::os::unix::fs::PermissionsExt;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `PathBuf` holds the joined state and log paths the stand-in returns.
+/// Why:
+///     the stand-in joins its folder with its file names and reads them back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the function that ends the process with a status code.
+///
+/// What:
+///     `exit` ends the whole process at once with the code it is given;
+///     its sibling returning an `ExitCode` would only end the main function.
+/// Why:
+///     the stand-in answers a finished call as a program that exits with its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(code);
+/// ```
 use std::process::exit;
 
-// What: One recorded program call in `standin-calls.jsonl`.
-// Why: Tests compare exact program names and argument arrays in order.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// { program, args };
-// ```
+/// What:
+/// One recorded program call in `standin-calls.jsonl`.
+/// Why:
+/// Tests compare exact program names and argument arrays in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { program, args };
+/// ```
 #[derive(Serialize)]
 struct CallRecord<'args> {
     /// The program name the invocation used.

@@ -159,7 +159,15 @@ pub enum Command {
     /// command('init', initArguments);
     /// ```
     #[command(about = "Print the shell hook for the shell's start file", long_about = None)]
-    Init(InitArguments),
+    Init(
+        /// What:
+        /// The options `init` reads its one shell-name argument from:
+        /// `InitArguments` is the struct of this program's own options,
+        /// where its siblings `StartArguments` and `RenderArguments` belong to the other commands.
+        /// Why:
+        /// Clap builds the `init` command from the fields of that struct.
+        InitArguments,
+    ),
     /// What:
     /// Starts one prompt's worker and prints the results folder path.
     /// Why:
@@ -170,7 +178,16 @@ pub enum Command {
     /// command('start', startArguments);
     /// ```
     #[command(about = "Start a prompt's worker and print its results folder", long_about = None)]
-    Start(StartArguments),
+    Start(
+        /// What:
+        /// The options `start` reads its descriptor,
+        /// path and painting arguments from:
+        /// `StartArguments` is the struct of this program's own options,
+        /// where its sibling `InitArguments` belongs to `init` alone.
+        /// Why:
+        /// Clap builds the `start` command from the fields of that struct.
+        StartArguments,
+    ),
     /// What:
     /// Draws the prompt rows for a repaint from the values known now,
     /// results and kept last values.
@@ -184,7 +201,17 @@ pub enum Command {
     /// command('render', renderArguments);
     /// ```
     #[command(about = "Draw a prompt's rows from known values, results and kept last values", long_about = None)]
-    Render(RenderArguments),
+    Render(
+        /// What:
+        /// The options `render` reads the shell,
+        /// width,
+        /// width values and results folder from:
+        /// `RenderArguments` is the struct of this program's own options,
+        /// where its sibling `StartArguments` belongs to `start` alone.
+        /// Why:
+        /// Clap builds the `render` command from the fields of that struct.
+        RenderArguments,
+    ),
     /// What:
     /// Runs the detached worker process that `start` leaves behind.
     /// Why:
@@ -196,7 +223,15 @@ pub enum Command {
     /// command('worker', workerArguments);
     /// ```
     #[command(hide = true, about = "Run a prompt's worker (started by start)", long_about = None)]
-    Worker(WorkerArguments),
+    Worker(
+        /// What:
+        /// The options the hidden `worker` reads the results folder and working folder from:
+        /// `WorkerArguments` is the struct of this program's own options,
+        /// where its sibling `RenderArguments` belongs to `render` alone.
+        /// Why:
+        /// Clap builds the `worker` command from the fields of that struct.
+        WorkerArguments,
+    ),
 }
 
 /// What:

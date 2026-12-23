@@ -48,12 +48,23 @@ pub fn loops_of(graph: &Graph) -> Vec<Vec<String>> {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoopMembers {
-    // Every member and its loop in loop order.
+    /// Every loop member paired with its own loop,
+    /// in loop order,
+    /// so a record built from it keeps first-seen loop order.
     pub order: Vec<(String, Vec<String>)>,
-    // Lookup by member name.
+    /// Lookup from a member name to the loop it stands in.
     pub by_node: BTreeMap<String, Vec<String>>,
 }
 
+/// What:
+///  `impl LoopMembers` answers the loop one node stands in.
+/// Why:
+///  the folder-pair code asks by file name while the order list keeps the printed sequence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// loopOfFile.get(node);
+/// ```
 impl LoopMembers {
     /// The loop one node stands in,
     /// when it is in one.

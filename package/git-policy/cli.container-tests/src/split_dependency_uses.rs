@@ -6,8 +6,7 @@
 //! Why:
 //!  Follow-up round bindings import one facade for these modules while each
 //!  implementation stays in a small sibling file.
-//!  Captured from the three assigned TypeScript modules under
-//!  `package/git-policy/cli/bin/`.
+//!  Captured from the three assigned TypeScript modules under `package/git-policy/cli/bin/`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -21,6 +21,18 @@
 // ```ts
 // import { failingTag, passingTag, statusNamesOf } from '../bin/native-release-host-control-requirements.ts';
 // ```
+/// What:
+///     The shared nextest status tags and line reader:
+///     `PASSING_TAG` and `FAILING_TAG` are the words a status line carries for a passing and a failing test,
+///     and `status_names_of(line, tag)` answers the suite and test each line names for that tag.
+/// Why:
+///     `arm_outcome_in` reads one arm's outcome from the pulled log through them,
+///     so the driver and the release gate parse the same nextest status lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { failingTag, passingTag, statusNamesOf } from '../bin/native-release-host-control-requirements.ts';
+/// ```
 use git_policy_cli_container_tests::smoke_execution_host_control_requirements::{
     FAILING_TAG,
     PASSING_TAG,
@@ -34,6 +46,18 @@ use git_policy_cli_container_tests::smoke_execution_host_control_requirements::{
 // ```ts
 // import { GuestDriverError } from '../bin/mvm-guest-error.ts';
 // ```
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     `require_the_arms_lines` refuses a log with any failed or unmarked arm in the `GuestDriverError` class,
+///     as the TypeScript driver did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('the pulled arm log does not hold what its arms print: ...; the guest ran the arm without performing it');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 // What: The arm table and its suite naming.
@@ -43,6 +67,19 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 // ```ts
 // import { REMOVAL_LINEAGE_ARMS, suiteOf, type RemovalLineageArm } from './removal-lineage-proof-guest-arms-fixture.ts';
 // ```
+/// What:
+///     `RemovalLineageArm` is the record of one arm's binary,
+///     test name and claim lines;
+///     `removal_lineage_arms` answers the seven arms in table order and `suite_of(binary)` names the nextest suite a
+///     status line uses for that binary.
+/// Why:
+///     `require_the_arms_lines` walks those arms and `arm_outcome_in` matches each status line's suite and test against
+///     them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REMOVAL_LINEAGE_ARMS, suiteOf, type RemovalLineageArm } from './removal-lineage-proof-guest-arms-fixture.ts';
+/// ```
 use crate::check_guest_removal_lineage_arm_table::{
     RemovalLineageArm,
     removal_lineage_arms,
@@ -56,6 +93,17 @@ use crate::check_guest_removal_lineage_arm_table::{
 // ```ts
 // const SKIPPED_TAG = 'SKIP';
 // ```
+/// What:
+///     `const SKIPPED_TAG: &str` is `SKIP`,
+///     the word nextest prints before the status line of a test its filterset skipped.
+/// Why:
+///     `arm_outcome_in` maps that third tag to `ArmOutcome::Skipped`,
+///     which tells a skipped arm apart from one that never printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SKIPPED_TAG = 'SKIP';
+/// ```
 const SKIPPED_TAG: &str = "SKIP";
 
 /// What nextest's own status line said one arm did.
@@ -76,6 +124,18 @@ pub enum ArmOutcome {
     Unreported,
 }
 
+/// What:
+///     `impl ArmOutcome` gives the outcome enum its one method `word`,
+///     which answers the captured fixture spelling (`passed`,
+///     `failed`,
+///     `skipped` or `unreported`) for the variant.
+/// Why:
+///     The refusal sentences and the ported fixture comparisons both use those exact words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// outcome; // 'passed' | 'failed' | 'skipped' | 'unreported'
+/// ```
 impl ArmOutcome {
     /// The fixture spelling of this outcome.
     ///
@@ -159,6 +219,18 @@ pub fn arm_outcome_in(
 // ```ts
 // function absentLinesOf({ log, arm }): readonly string[];
 // ```
+/// What:
+///     `fn absent_lines_of(log, arm) -> Vec<String>` answers the claim lines in `arm.lines` that do not appear anywhere
+///     in the pulled log,
+///     in the arm's own order.
+/// Why:
+///     `require_the_arms_lines` names those missing lines in its refusal,
+///     because a claim line counts only as a whole substring of the pulled text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function absentLinesOf({ log, arm }): readonly string[] { return arm.lines.filter((line) => !log.includes(line)); }
+/// ```
 fn absent_lines_of(
     log: &str,
     arm: &RemovalLineageArm,
@@ -186,6 +258,21 @@ fn absent_lines_of(
 // ```ts
 // function saidOf({ outcome, test }): string;
 // ```
+/// What:
+///     `fn said_of(outcome, test) -> String` answers the clause that says what nextest reported about one arm:
+///     it passed,
+///     failed,
+///     was skipped,
+///     or was never reported,
+///     naming the test.
+/// Why:
+///     `sentence_of` opens each arm's refusal sentence with this clause,
+///     and a failed arm and a cancelled arm need different diagnoses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function saidOf({ outcome, test }): string { if (outcome === 'unreported') return `nextest never reported the arm ${test}`; ... }
+/// ```
 fn said_of(
     outcome: ArmOutcome,
     test: &str,
@@ -217,6 +304,19 @@ fn said_of(
 // ```ts
 // function sentenceOf({ arm, outcome, absent }): string;
 // ```
+/// What:
+///     `fn sentence_of(arm, outcome, absent) -> String` joins what nextest said about the arm with how many of the arm's
+///     lines the log holds,
+///     the absent lines,
+///     and for an unreported arm the `--no-fail-fast` remedy.
+/// Why:
+///     One sentence per red arm builds the multi-arm refusal,
+///     and a passing arm whose output is missing is told apart from a failed or cancelled one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sentenceOf({ arm, outcome, absent }): string { return `${saidOf({ outcome, test: arm.test })}, and the log holds ${held} of its ${owed} lines: ${absent.join(', ')}${remedy}`; }
+/// ```
 fn sentence_of(
     arm: &RemovalLineageArm,
     outcome: ArmOutcome,

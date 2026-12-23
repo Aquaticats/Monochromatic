@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 /// join(import.meta.dirname,
 /// '../fixtures/guest-step-21');
-/// ```
+/// ```rust
 pub fn fixture_root() -> PathBuf {
     // Join the fixture folder below this crate's manifest folder.
     // Why: The repository path is baked at compile time.
@@ -22,7 +22,7 @@ pub fn fixture_root() -> PathBuf {
 /// JSON.parse(readFileSync(join(fixtureRoot(),
 /// name),
 /// 'utf8'));
-/// ```
+/// ```rust
 pub fn fixture(name: &str) -> Value {
     // Read the whole file bytes.
     // Why: JSON parsing from bytes avoids a second string conversion.
@@ -45,7 +45,7 @@ pub fn fixture(name: &str) -> Value {
 
 /// resolve(import.meta.dirname,
 /// '../../..');
-/// ```
+/// ```rust
 pub fn repo_root() -> PathBuf {
     // Climb from this crate's manifest folder to the repository root.
     // Why: The captured paths replace that exact absolute prefix.
@@ -62,7 +62,7 @@ pub fn repo_root() -> PathBuf {
 }
 
 /// Object.fromEntries(pairs);
-/// ```
+/// ```rust
 pub fn object_of(pairs: Vec<(&str, Value)>) -> Value {
     // Insert every pair in the supplied order.
     // Why: JSON object equality ignores key order while arrays keep it.
@@ -81,7 +81,7 @@ pub fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 /// text.replaceAll('<case>',
 /// caseDir).replaceAll('<repo>',
 /// repoRoot);
-/// ```
+/// ```rust
 pub fn materialize_text(
     text: &str,
     case_dir: &Path,
@@ -112,7 +112,7 @@ pub fn materialize_text(
 }
 
 /// text.split(caseDir).join('<case>').split(repoRoot).join('<repo>');
-/// ```
+/// ```rust
 pub fn normalize_text(
     text: &str,
     case_dir: &Path,
@@ -145,7 +145,7 @@ pub fn normalize_text(
 /// Object.entries(input.env).map(([name,
 /// value]) => [name,
 /// value]);
-/// ```
+/// ```rust
 pub fn environment_pairs(value: &Value) -> Vec<(String, String)> {
     // Collect each string field of the env object.
     // Why: Only plain string variables reach the backend lookup.

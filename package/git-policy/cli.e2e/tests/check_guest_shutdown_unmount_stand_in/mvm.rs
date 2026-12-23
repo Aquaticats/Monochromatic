@@ -3,8 +3,7 @@
 //! Why:
 //!  Listings,
 //!  pushes,
-//!  pulls and guest exec commands are answered from each case's answer file
-//!  without a guest,
+//!  pulls and guest exec commands are answered from each case's answer file without a guest,
 //!  VM,
 //!  container service,
 //!  network,
@@ -105,8 +104,7 @@ use serde_json::Value;
 
 /// Import the shared POSIX base-name and join helpers.
 /// What:
-///     `basename_posix` and `join_posix` reproduce Node's path rules for the
-///     shared paths.
+///     `basename_posix` and `join_posix` reproduce Node's path rules for the shared paths.
 /// Why:
 ///     The TypeScript stand-in spelled paths with `path.join` and `path.basename`.
 ///
@@ -201,8 +199,7 @@ fn answer_push(
 /// What:
 ///  Answer one `mvm pull` by copying a shared file into the host log folder.
 /// Why:
-///  The pull failed-or-absent distinction and pulled file modes are pinned by
-///  the captured cases.
+///  The pull failed-or-absent distinction and pulled file modes are pinned by the captured cases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

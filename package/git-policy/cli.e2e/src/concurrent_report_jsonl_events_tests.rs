@@ -36,8 +36,7 @@ fn fixture() -> Value {
 }
 
 /// What:
-///  Replace the parser-specific cause in a malformed-line issue with the
-///  fixture's documented placeholder.
+///  Replace the parser-specific cause in a malformed-line issue with the fixture's documented placeholder.
 /// Why:
 ///  The parentheses content is implementation-specific;
 ///  the prefix,
@@ -95,8 +94,7 @@ fn string_lines(value: &Value) -> Vec<String> {
 /// What:
 ///  Compare every captured extractPolicyEvents case.
 /// Why:
-///  Accepted events keep emission order and issues keep decoding then sequence
-///  gap order.
+///  Accepted events keep emission order and issues keep decoding then sequence gap order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

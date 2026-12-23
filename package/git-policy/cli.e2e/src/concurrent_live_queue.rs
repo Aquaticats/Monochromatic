@@ -1,5 +1,5 @@
-//! A queued attempt must finish preparing against the frozen commit service before
-//! another worker changes the files. A process that already exited did not prove that.
+//! A queued attempt must finish preparing against the frozen commit service before another worker changes the files.
+//! A process that already exited did not prove that.
 
 /// The catalog keeps the launch and its connection report together.
 use crate::concurrent_catalog_scenario_queue::{
@@ -42,14 +42,19 @@ impl QueuedAttemptToken for StartedAttempt {
 /// What:
 ///  Keep the client and its process ID paired for the socket probe.
 /// Why:
-///  A recorded worker can have no process at all. Never look up a placeholder PID.
+///  A recorded worker can have no process at all.
+///  Never look up a placeholder PID.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const client = { pid: worker.pid, isSettled: () => worker.isSettled() };
 /// ```
 struct WaitingClient<'a> {
+    /// The process number of the real wrapper client the socket probe looks up,
+    /// never a placeholder,
+    /// because a recorded worker may have no process at all.
     pid: u32,
+    /// The worker process handle whose settlement the socket probe asks about between looks.
     worker: &'a dyn RunningWorkerProcess,
 }
 
@@ -66,7 +71,8 @@ impl RunningProcessState for WaitingClient<'_> {
     }
 }
 
-/// Preserve each outcome. A timeout is different from an early client exit.
+/// Preserve each outcome.
+/// A timeout is different from an early client exit.
 fn observed(answer: ConnectionWait) -> QueueConnection {
     return match answer {
         ConnectionWait::Connected => QueueConnection::Connected,
@@ -95,7 +101,8 @@ async fn connection_of(worker: &dyn RunningWorkerProcess) -> Result<QueueConnect
 /// What:
 ///  The queue borrows the same worker runner as the rest of the scenario.
 /// Why:
-///  The private index, environment and service must belong to that scenario.
+///  The private index,
+///  environment and service must belong to that scenario.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,10 +115,25 @@ pub struct LiveQueue<'a> {
 
 /// Run the same launch and connection steps as the TypeScript queue.
 impl QueuedAttemptLauncher for LiveQueue<'_> {
+    /// What:
+    ///  `Context` is the caller-owned scenario context the launcher passes straight through,
+    ///  which here is the shared scenario repository handle.
+    ///  Its sibling `Started` below is the handle of one started wrapper.
+    /// Why:
+    ///  every queued attempt starts against the scenario's own repository,
+    ///  so the queue and the final observation name the same checkout.
     type Context = ScenarioRepository;
+    /// What:
+    ///  `Started` is the started-attempt value whose token the queue can name,
+    ///  here `StartedAttempt` above.
+    ///  Its sibling `WaitingClient` above is the socket-probe view of one attempt.
+    /// Why:
+    ///  the queue names the started attempt's token in its row and polls the client
+    ///  until it connects or settles.
     type Started = StartedAttempt;
 
-    /// Start one wrapper and keep its handle for completion, cancellation or recovery.
+    /// Start one wrapper and keep its handle for completion,
+    /// cancellation or recovery.
     fn start_attempt<'a>(
         &'a self,
         context: &'a Self::Context,
@@ -130,7 +152,8 @@ impl QueuedAttemptLauncher for LiveQueue<'_> {
         });
     }
 
-    /// The worker handle ties the PID to the live attempt, including a quick exit.
+    /// The worker handle ties the PID to the live attempt,
+    /// including a quick exit.
     fn wait_for_connection<'a>(
         &'a self,
         started: &'a Self::Started,

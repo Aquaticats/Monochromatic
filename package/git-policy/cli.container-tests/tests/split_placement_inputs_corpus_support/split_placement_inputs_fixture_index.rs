@@ -3,8 +3,7 @@
 //! Why:
 //!  The committed corpus is the durable oracle,
 //!  so every recorded digest,
-//!  byte count and case count must match the files
-//!  on disk,
+//!  byte count and case count must match the files on disk,
 //!  and no living Markdown may be hashed into the index.
 //!
 //! In TS you'd write (pseudocode):

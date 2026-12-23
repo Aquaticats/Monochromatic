@@ -21,6 +21,8 @@ use crate::bounded_tool_command::{
     run_bounded_command,
     run_bounded_command_awaiting,
 };
+/// Import the runner options for streams,
+/// input and output targets.
 use crate::bounded_tool_command_options::{
     BoundedToolOptions,
     OutputTarget,

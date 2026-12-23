@@ -149,6 +149,16 @@ pub enum RentedGateStep {
     Destroy,
 }
 
+/// What:
+///  `impl RentedGateStep` gives a parsed step word its printed text back.
+/// Why:
+///  the parser removes a step word from the line and later prints the step it decided on,
+///  so both use the same word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RentedGateStep { asString() { ... } }
+/// ```
 impl RentedGateStep {
     /// What:
     ///  `as_str` returns the step word as printed.

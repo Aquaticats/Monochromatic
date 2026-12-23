@@ -18,40 +18,219 @@
 //! await destroy(chosen);
 //! ```
 
+/// Import the host facts record and the backend-word lookup.
+/// What:
+///     `CheckGuestSlotMoveEnvironment` holds the home,
+///     backend word,
+///     provider record override and package root;
+///     `backend_words_for` applies the virtual provider's hostname rule to the backend's words.
+/// Why:
+///     The run step reads the provider record folder and builds the words its guest script runs with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { backendWordsFor, type CheckGuestSlotMoveEnvironment } from './check-guest-slot-move-backend.ts';
+/// ```
 use crate::check_guest_slot_move_backend::{
     CheckGuestSlotMoveEnvironment,
     backend_words_for,
 };
+/// Import the detached crate-build start.
+/// What:
+///     `build_detached` pushes the crate-build script and waits for its status line and log.
+/// Why:
+///     The run step builds the arm target inside the guest through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildDetached } from './check-guest-slot-move-build.ts';
+/// ```
 use crate::check_guest_slot_move_build::build_detached;
+/// Import the driver's typed error record.
+/// What:
+///     `CheckGuestSlotMoveError` holds a shared-helper refusal or a snapshot verification error,
+/// keeping the original class name beside the sentence.
+/// Why:
+///     Every step function here answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSlotMoveError } from './check-guest-slot-move-error.ts';
+/// ```
 use crate::check_guest_slot_move_error::CheckGuestSlotMoveError;
+/// Import the guest command runner.
+/// What:
+///     `run_guest_script_with_words` runs one script through `mvm exec` with the chosen backend words and reads its log.
+/// Why:
+///     The run step runs its arm script through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGuestScriptWithWords } from './check-guest-slot-move-guest.ts';
+/// ```
 use crate::check_guest_slot_move_guest::run_guest_script_with_words;
+/// Import the arm script builder,
+/// its pulled log name,
+/// the guest arm bound and the marker check.
+/// What:
+///     `ARM_LOG_NAME` is the pulled arm log;
+///     `ARM_TIMEOUT_MS` the guest arm bound;
+///     `arm_script(name, words)` builds the arm script and `require_pulled_markers(pulled)` refuses a log missing a marker.
+/// Why:
+///     The run step writes that script,
+///     pulls that log,
+///     runs it under that bound and checks every marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARM_LOG_NAME, ARM_TIMEOUT_MS, armScript, requirePulledMarkers } from './check-guest-slot-move-markers.ts';
+/// ```
 use crate::check_guest_slot_move_markers::{
     ARM_LOG_NAME,
     ARM_TIMEOUT_MS,
     arm_script,
     require_pulled_markers,
 };
+/// Import the output seam and its three lines.
+/// What:
+///     `CheckGuestSlotMoveOutput` is the trait a run prints through;
+///     `kept_guest_line` the keep line,
+///     `no_guest_destroyed_line` the error when creation made no guest to destroy and `destroy_also_failed_line` the
+///     second error when destruction refused.
+/// Why:
+///     The `all` step prints those lines through that seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyAlsoFailedLine, keptGuestLine, noGuestDestroyedLine, type CheckGuestSlotMoveOutput } from './check-guest-slot-move-output.ts';
+/// ```
 use crate::check_guest_slot_move_output::{
     CheckGuestSlotMoveOutput,
     destroy_also_failed_line,
     kept_guest_line,
     no_guest_destroyed_line,
 };
+/// Import the wrapper snapshot folder builder.
+/// What:
+///     `prepare_wrapper_snapshot(packageRoot, logDir)` replaces the snapshot folder with copies of the wrapper
+///     entries and answers its path.
+/// Why:
+///     The run step pushes that folder into the guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { prepareWrapperSnapshot } from './check-guest-slot-move-snapshot.ts';
+/// ```
 use crate::check_guest_slot_move_snapshot::prepare_wrapper_snapshot;
+/// Import the shared shared-folder preparation.
+/// What:
+///     `ensure_guest_shared_folder` makes the guest's shared folder once and records the guest in `PreparedGuests`.
+/// Why:
+///     The run step readies the shared folder before the tar and push host commands run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await ensureTheGuestSharedFolder({ chosen, backend });
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
+/// Import the host tar and recipe helpers.
+/// What:
+///     `host` runs one host command with a log and bound;
+///     `recipe` runs one named `mvm` guest recipe step.
+/// Why:
+///     The run step packs and pushes with `host` and the create,
+///     prepare and destroy steps run through `recipe`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { host, recipe } from './mvm-guest-host-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::{
     host,
     recipe,
 };
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     Every step function here is generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the resolved guest backend record.
+/// What:
+///     `GuestBackend` names the backend,
+///     its `mvm` argument words and its hostname rule.
+/// Why:
+///     Every step takes the resolved backend to run its recipe step or build script words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the host command bound.
+/// What:
+///     `HOST_COMMAND_TIMEOUT_MS` is the bound every logged host command gets,
+///     in milliseconds.
+/// Why:
+///     The tar and push host commands run under that bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOST_COMMAND_TIMEOUT_MS = 600_000;
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the guest facts and log folder records.
+/// What:
+///     `GuestFacts` holds the guest's name and log folder;
+///     `GuestLogFolder` holds just the log folder its host commands write into.
+/// Why:
+///     The steps convert the chosen guest into one of them for `host` and `recipe`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts, GuestLogFolder } from './mvm-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::{
     GuestFacts,
     GuestLogFolder,
 };
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     Every step function takes one to name its guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path words with forward slashes for a path the guest or a POSIX log path reads.
+/// Why:
+///     The snapshot and push commands name guest paths joined that way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { joinPosix } from './mvm-guest-host-paths.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     Each step hands its caller's preparation state to the shared folder helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 /// What:
@@ -315,7 +494,11 @@ enum GuestWorkEnding {
     /// The stretch ran to its end.
     Ended,
     /// The stretch refused and kept the failure to report after destruction.
-    Failed(CheckGuestSlotMoveError),
+    Failed(
+        /// The first failure,
+        /// reported after destruction finishes.
+        CheckGuestSlotMoveError,
+    ),
 }
 
 /// What:

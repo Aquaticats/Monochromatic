@@ -39,6 +39,11 @@ use crate::concurrent_repository_model::{
     RepositoryOptions,
     SeedFile,
 };
+/// What:
+/// `repository_options` builds a scenario's repository options,
+/// `RepositoryOverrides` carries its overrides and `seed_texts` derives its seeded file texts.
+/// Why:
+/// this file reads the editor and hook options through those same shared helpers.
 use crate::scenario_worker_plans_repository_options::{
     RepositoryOverrides,
     repository_options,

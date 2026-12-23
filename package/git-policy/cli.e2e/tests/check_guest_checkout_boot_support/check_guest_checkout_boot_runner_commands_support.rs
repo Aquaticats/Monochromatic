@@ -1,8 +1,7 @@
 //! What:
 //!  The inert command bodies of the recording runner.
 //! Why:
-//!  The trait implementation only delegates so each file stays under the
-//!  repository line bound.
+//!  The trait implementation only delegates so each file stays under the repository line bound.
 
 use super::check_guest_checkout_boot_runner_support::RecordingRunner;
 use super::check_guest_checkout_boot_scenario_support::BROAD_GUEST_OUTPUT;

@@ -1,7 +1,6 @@
 //! What:
 //!  Preparing the gate image build context and building,
-//!  inspecting and cleaning up
-//!  the test image over the live base layer.
+//!  inspecting and cleaning up the test image over the live base layer.
 //! Why:
 //!  This is the image segment of `test-native-container.ts` in its recorded order,
 //!  with the context guard held until the run ends.
@@ -18,30 +17,47 @@
 //! await removeReplacedImage({ before: namesBeforeBuild, name: testImage });
 //! ```
 
+/// Import the container resource limits record that the build context preparation and the podman build arguments both read.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
 
+/// Import the request record and the checked runner the live base layer uses to run podman build and inspect and to fail on a nonzero exit.
 use crate::gate_checks_test_base_layers::{
     TestBaseCommandRequest,
     run_command_checked,
 };
+/// Import the live base layer that executes the podman commands against the real host.
 use crate::gate_live_base::LiveBase;
+/// Import the build-context input record and its preparer,
+/// which copies the source snapshot and writes the dependency stand-ins and Containerfile.
 use crate::gate_live_build_context_preparation::{
     GateLiveBuildContextInput,
     prepare_gate_live_build_context,
 };
+/// Import the cleanup record and bounded remover that delete the image name the fresh build replaced.
 use crate::gate_live_build_image_cleanup::{
     GateLiveBuildCleanup,
     remove_replaced_image_bounded,
 };
+/// Import the two argument builders:
+/// one spells the podman build command,
+/// the other the image ID inspection.
 use crate::gate_live_build_test_image::{
     podman_build_arguments,
     podman_inspect_arguments,
 };
+/// Import the gate run's configuration record that supplies the programs,
+/// environment and working directory this segment runs with.
 use crate::gate_live_wrapper_configuration::LiveWrapperConfiguration;
+/// Import the gate's refusal type,
+/// answered when the context preparation or the image commands fail.
 use crate::gate_live_wrapper_error::GateLiveWrapperError;
+/// Import the recorded image name type used for the names that existed before the build and must be kept.
 use crate::gate_scope_image_retention::ImageName;
+/// Import the disposable native build context handle whose guard the caller holds until the run ends.
 use crate::image_retention_scratch::NativeContext;
+/// Import the shared deadline of one rented gate step so the build and inspect commands are bounded like the other steps.
 use crate::remote_prepare_gate_step::RENTED_GATE_STEP_DEADLINE_MILLISECONDS;
+/// Import the JavaScript-compatible trimmer so the inspected image ID loses the whitespace `podman image inspect` prints.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// Prepare the disposable build context and its repository snapshot for the test image.

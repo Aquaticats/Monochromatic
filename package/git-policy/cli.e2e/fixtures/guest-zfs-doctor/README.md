@@ -92,14 +92,12 @@ The shared modules inspected for their command inputs and environment rules are:
 
 ## Terms covered by the TypeScript tests
 
-`e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`
-covers the doctor driver's `create` step:
+`e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts` covers the doctor driver's `create` step:
 
 - an unreadable listing refuses with the listing command,
   what the provider said and that the same call may run again,
   and creates no guest,
-  covered by `create-listing-unreadable-provider-500` and
-  `create-listing-unreadable-empty`;
+  covered by `create-listing-unreadable-provider-500` and `create-listing-unreadable-empty`;
 - a listing naming the guest refuses the name and creates nothing,
   covered by `create-listing-listed`;
 - a listing read and naming another guest asks the recipe for the guest,
@@ -107,20 +105,17 @@ covers the doctor driver's `create` step:
 - the doctor driver throws plain `Error` for its own refusals,
   covered by every refusal's `Error: ` prefix.
 
-`e2e/a-check-gives-its-children-a-home.unit.test.ts`
-covers the doctor driver started with `CHECK_HOME`:
+`e2e/a-check-gives-its-children-a-home.unit.test.ts` covers the doctor driver started with `CHECK_HOME`:
 the first child receives the check home's variables,
 the recipe create writes beneath the check home,
 and the driver's account home holds nothing the child wrote,
 covered by `create-check-home`.
 
-`e2e/guest-driver-commands-name-env-local-json.unit.test.ts`
-covers the driver's printed usage command as source text.
+`e2e/guest-driver-commands-name-env-local-json.unit.test.ts` covers the driver's printed usage command as source text.
 The Rust port has no printed usage command,
 so this source-text term is not captured here.
 
-`bin/mvm-guest-whole-run.unit.test.ts`
-covers the shared `all` lifecycle through the doctor driver:
+`bin/mvm-guest-whole-run.unit.test.ts` covers the shared `all` lifecycle through the doctor driver:
 create,
 prepare,
 work and destroy order,
@@ -130,8 +125,7 @@ destruction after a prepare or work refusal,
 and a destruction that also refused beside the first refusal,
 covered by the `all-*` cases.
 
-`bin/mvm-guest-options.unit.test.ts`
-covers the shared word scan through the driver:
+`bin/mvm-guest-options.unit.test.ts` covers the shared word scan through the driver:
 default guest name and default log folder,
 first-occurrence flag values,
 empty flag values,
@@ -140,15 +134,13 @@ unknown flags,
 and flags before the step,
 covered by the `destroy-keep-guest-*` and `unknown-step-*` cases.
 
-`bin/mvm-guest-arm-log.unit.test.ts`
-covers the arm log checks through the driver:
+`bin/mvm-guest-arm-log.unit.test.ts` covers the arm log checks through the driver:
 a line beginning with `SKIP`,
 missing markers in their listed order,
 and markers inside longer lines,
 covered by `arm-missing-markers` and `arm-skip-line`.
 
-`bin/mvm-guest-listing.unit.test.ts`
-covers the listing name matching behind `create-listing-listed` and
+`bin/mvm-guest-listing.unit.test.ts` covers the listing name matching behind `create-listing-listed` and
 `create-listing-other`.
 
 The capture also fixes these doctor-specific terms:
@@ -184,10 +176,8 @@ Only these normalizations are applied:
 - the temporary repository copy root appears as `<repo>`;
 - the default log folder appears as `<default-log-dir>`;
 - the temporary copy's hard-wired recipe driver expression is replaced
-  before execution by the inert literal
-  `/step-doctor-capture-inert/run-fixture.ts`;
-- an uncaught driver error is recorded by a wrapper as
-  `Name: message` with exit status one,
+  before execution by the inert literal `/step-doctor-capture-inert/run-fixture.ts`;
+- an uncaught driver error is recorded by a wrapper as `Name: message` with exit status one,
   without Node stack frames;
 - file modes are recorded as four octal digits;
 - the `snapshot/` subtree children are excluded from file records,
@@ -211,8 +201,7 @@ Limitations:
   network request,
   credential,
   installer or host service.
-- The temporary capture tree had a fixed `PATH` holding only inert local
-  Node stand-ins named `mvm`,
+- The temporary capture tree had a fixed `PATH` holding only inert local Node stand-ins named `mvm`,
   `node` and `tar`,
   each recording its call and answering from the case's scripted answers.
 - The recipe path in the temporary copy was inert and no real recipe ran.

@@ -1,6 +1,5 @@
 //! What:
-//!  Disposable fixture-tree materialization for the split dependency uses
-//!  corpus.
+//!  Disposable fixture-tree materialization for the split dependency uses corpus.
 //! Why:
 //!  Every tree case copies its committed base into a folder of its own,
 //!  strips the `.fixture` suffix from sample Rust and manifest files,
@@ -182,8 +181,7 @@ pub fn restore_unreadable(
 /// What:
 ///  copies the case request's base tree and applies its unreadable paths.
 /// Why:
-///  Tests run the Rust port against the same tree shape the TypeScript
-///  capture used,
+///  Tests run the Rust port against the same tree shape the TypeScript capture used,
 ///  never the host checkout.
 ///
 /// In TS you'd write (pseudocode):

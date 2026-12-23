@@ -42,7 +42,16 @@ use crate::concurrent_repository_model::{
 /// import { mkdir, readdir, readFile } from 'node:fs/promises';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+/// `fs` is the standard filesystem module,
+/// holding the directory listing and file read calls the helpers use.
+/// Why:
+/// the worktree and work-record readers list and read the fixture files through it.
 use std::fs;
+/// What:
+/// `Path` is a borrowed filesystem path slice and `PathBuf` is an owned growable path.
+/// Why:
+/// the helpers take the disposable root as a borrowed path and build each found file's path as an owned one.
 use std::path::{
     Path,
     PathBuf,
@@ -185,6 +194,12 @@ pub(super) fn repository_for(
 /// readdir(join(root, 'repo'), { withFileTypes: true })
 /// ```
 pub(super) fn worktree_files(root: &Path) -> Vec<(String, Vec<u8>)> {
+    /// What:
+    /// `walk` reads one directory and recurses into its subdirectories,
+    /// collecting each file's relative path and bytes.
+    /// Why:
+    /// the reader must return every rewrite and tamper beneath the worktree,
+    /// in one bounded pass.
     fn walk(
         root: &Path,
         current: &Path,
@@ -237,6 +252,11 @@ pub(super) fn worktree_files(root: &Path) -> Vec<(String, Vec<u8>)> {
 /// readdir(join(root, 'repo', '.git', 'monochromatic-git-policy-cli', 'work'), { recursive: true })
 /// ```
 pub(super) fn work_records(root: &Path) -> Vec<(String, String)> {
+    /// What:
+    /// `walk` reads one directory and recurses into its subdirectories,
+    /// collecting each file's relative path and text.
+    /// Why:
+    /// the retained claim and push record identities are read from every file under the work folder.
     fn walk(
         base: &Path,
         current: &Path,

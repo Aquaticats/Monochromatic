@@ -5,6 +5,23 @@
 //!  Both source builds run detached under one swap file,
 //!  and every arm is one library test started with this shared environment.
 
+/// Import the guest paths the build and arm scripts spell.
+/// What:
+///     `CRATE_DIRECTORY` is `/opt/git-policy-cli-step19`,
+///     where the pushed source snapshot is unpacked in the guest;
+///     `CRATE_PACKAGE` is the `package/git-policy/cli` folder inside it,
+///     where cargo runs;
+///     `GUEST_VARIABLE` is `CLI_GIT_ZFS_STEP19_GUEST`,
+///     the variable every arm reads so a stray run refuses;
+///     `OPEN_ZFS_PATH` and `OPEN_ZFS_LIBRARY` are the program and library folders of the guest's OpenZFS 2.4.4 build.
+/// Why:
+///     The scripts here spell every cargo and arm command with those exact guest paths,
+///     so they read the same constants the guest tests assert rather than typing the folders again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { crateDirectory, cratePackage, guestVariable, openZfsLibrary, openZfsPath } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CRATE_DIRECTORY,
     CRATE_PACKAGE,
@@ -12,6 +29,18 @@ use crate::check_guest_checkout_boot_constants::{
     OPEN_ZFS_LIBRARY,
     OPEN_ZFS_PATH,
 };
+/// Import the swap file size the guest's builds use.
+/// What:
+///     `SWAP_GIBIBYTES` is the size in gibibytes of the `/swapfile` the script makes when the guest has none,
+///     which the shared guest-bounds module also holds.
+/// Why:
+///     Building the crate's three targets inside the guest needs more memory than the guest's image gives,
+///     so each build script ensures that swap file exists with this shared size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { swapGibibytes } from '../../bin/mvm-guest-bounds.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 
 /// The log the guest's build writes inside the shared folder.

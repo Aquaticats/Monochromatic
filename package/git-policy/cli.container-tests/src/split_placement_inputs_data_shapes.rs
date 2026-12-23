@@ -1,11 +1,9 @@
 //! What:
-//!  The shared guards and row reader for the plan's placement data and the
-//!  decided row files.
+//!  The shared guards and row reader for the plan's placement data and the decided row files.
 //! Why:
 //!  A planning row is an array of three strings and a decided row is an object
 //!  whose fourth member says why;
-//!  one reading of either shape serves every
-//!  round,
+//!  one reading of either shape serves every round,
 //!  so no module carries a copy.
 //!  `PlacementRow` is re-exported from the existing source-placement module
 //!  and `is_an_object` from the existing group-record module because both are
@@ -18,8 +16,7 @@
 
 /// Import the document-ordered JSON tree the readers walk.
 /// It is the sibling of `serde_json::Value` here:
-/// the tree keeps object member
-/// order,
+/// the tree keeps object member order,
 /// which `Value`'s default map sorts instead.
 use crate::crate_loop_json_order::OrderedJson;
 /// Re-export the existing object guard over the ordered JSON tree.
@@ -37,18 +34,14 @@ pub use crate::source_groups_group_record::is_a_record_ordered as is_an_object;
 /// target folder and file name.
 /// Why:
 ///  The source-placement port already defines and serializes this exact shape;
-///  re-exporting it gives the shared reader one row type instead of a fourth
-///  copy.
+///  re-exporting it gives the shared reader one row type instead of a fourth copy.
 pub use crate::source_placement::PlacementRow;
 
 /// What:
-///  One member of a JSON object or array when the holder has that member and
-///  its value is an object or array itself.
+///  One member of a JSON object or array when the holder has that member and its value is an object or array itself.
 /// Why:
-///  TypeScript readers ask `memberOf({ holder, name }).member` before reading
-///  a nested map;
-///  returning `None` for a primitive or missing member keeps the
-///  same absence distinction.
+///  TypeScript readers ask `memberOf({ holder, name }).member` before reading a nested map;
+///  returning `None` for a primitive or missing member keeps the same absence distinction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,8 +91,7 @@ pub fn member_of<'holder>(
 
 /// What:
 ///  The text of one named object member,
-///  empty when the member is missing or
-///  is not a string.
+///  empty when the member is missing or is not a string.
 /// Why:
 ///  A decided row's `folder` and `file` fall back to empty strings while a
 ///  missing or non-string `crate` makes `row_of` refuse the row.
@@ -137,10 +129,8 @@ fn text_of(
 ///  folder and file one row of the data names,
 ///  or `None` when the value is not a valid row.
 /// Why:
-///  Planning rows are arrays of three strings and decided rows are objects
-///  with a non-empty crate string;
-///  malformed values are skipped by the readers
-///  instead of stopping the whole file.
+///  Planning rows are arrays of three strings and decided rows are objects with a non-empty crate string;
+///  malformed values are skipped by the readers instead of stopping the whole file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

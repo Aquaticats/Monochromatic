@@ -1,6 +1,5 @@
 //! What:
-//!  Case dispatch and comparison for the split file and library readings
-//!  corpus.
+//!  Case dispatch and comparison for the split file and library readings corpus.
 //! Why:
 //!  Every captured case runs against a fresh disposable tree and compares one
 //!  normalized outcome with its committed oracle.

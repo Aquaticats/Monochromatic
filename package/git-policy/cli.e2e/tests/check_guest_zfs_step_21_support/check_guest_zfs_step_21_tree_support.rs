@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 /// call.program,
 /// args:
 /// call.args.map(materialize) }));
-/// ```
+/// ```rust
 pub fn calls_value(
     calls: &[CallRecord],
     case_dir: &Path,
@@ -52,7 +52,7 @@ pub fn calls_value(
 
 /// function captureTree(root,
 /// caseDir) { ... }
-/// ```
+/// ```rust
 pub fn capture_tree(
     root: &Path,
     case_dir: &Path,

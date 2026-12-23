@@ -92,8 +92,7 @@ fn json_text(value: &Value) -> String {
 const GROUP_FILE: &str =
     "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
 
-/// Build one disposable tree from a captured tree JSON and an optional group
-/// file value.
+/// Build one disposable tree from a captured tree JSON and an optional group file value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

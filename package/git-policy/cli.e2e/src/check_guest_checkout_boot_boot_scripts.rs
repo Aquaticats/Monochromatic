@@ -6,6 +6,34 @@
 //!  the boot answer lines are pure strings,
 //!  and each failing boot breaks and restores one provider.
 
+/// Import the fixture names the boot arm's export lines and failing-provider scripts spell.
+/// What:
+///     The step 19 fixture constants name the guest's ZFS pool (`POOL`),
+///     the mounted checkout and its container (`CHECKOUT_DATASET`,
+///     `CHECKOUT_PATH`,
+///     `CONTAINER_DATASET`),
+///     the two nested datasets with their mountpoints and unit slugs (`NESTED_DATASET`,
+///     `NESTED_MOUNTPOINT`,
+///     `NESTED_SLUG`,
+///     `DIRECT_CHILD_DATASET`,
+///     `DIRECT_CHILD_MOUNTPOINT`,
+///     `DIRECT_CHILD_SLUG`),
+///     the key provider unit name `KEY_UNIT`,
+///     the fixture root `FIXTURE_ROOT`,
+///     the protected entry folder `UNDERLAY_ENTRY_FOLDER`,
+///     the slot word `SLOT`,
+///     the pool cache file `POOL_CACHE_FILE`,
+///     and the guest's OpenZFS program folders `OPEN_ZFS_PATH`,
+///     `OPEN_ZFS_SBIN` and `OPEN_ZFS_LIBRARY`.
+/// Why:
+///     The export lines,
+///     the clone-and-module question and the failing-provider scripts all spell these same guest paths,
+///     and taking them from the one constants module keeps the script text and the guest tests that read it on the same names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkoutDataset, checkoutPath, containerDataset, directChildDataset, directChildMountpoint, directChildSlug, fixtureRoot, keyUnit, nestedDataset, nestedMountpoint, nestedSlug, openZfsLibrary, openZfsPath, openZfsSbin, pool, poolCacheFile, slot, underlayEntryFolder } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_DATASET,
     CHECKOUT_PATH,

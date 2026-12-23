@@ -188,6 +188,7 @@ pub struct CountsByBeginning {
     pub super_count: usize,
 }
 
+/// The inherent method that answers the count of one path beginning.
 impl CountsByBeginning {
     /// The count held for one path beginning.
     ///
@@ -356,6 +357,7 @@ pub struct CountedPath {
     pub in_brace_list: bool,
 }
 
+/// Maps a path-token beginning to the library path beginning it stands for.
 impl From<PathBeginning> for LibraryPathBeginning {
     /// Turn one path-token beginning into the library path beginning it maps to.
     ///

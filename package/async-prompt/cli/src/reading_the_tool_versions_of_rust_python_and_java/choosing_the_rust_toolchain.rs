@@ -7,8 +7,10 @@
 //! `default_toolchain` in `settings.toml`,
 //! and `rustup default`.
 //! Why:
-//! Starship reads the toolchain before asking rustc, so a prompt never installs one
-//! (Starship 1.28.0 `src/modules/rust.rs:60-95`, `:255-324` and `:753-788`).
+//! Starship reads the toolchain before asking rustc,
+//! so a prompt never installs one
+//! (Starship 1.28.0 `src/modules/rust.rs:60-95`,
+//! `:255-324` and `:753-788`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,7 +46,8 @@ use std::os::unix::fs::MetadataExt;
 /// Import the path types and the path component enum.
 /// What:
 /// `Path` is a borrowed path and `PathBuf` an owned one;
-/// `Component` names one piece of a path, such as a normal name or `..`.
+/// `Component` names one piece of a path,
+/// such as a normal name or `..`.
 /// Why:
 /// A valid rustup toolchain name must be exactly one normal path component.
 ///
@@ -162,7 +165,8 @@ struct OverrideFile {
 /// ```
 #[derive(Deserialize)]
 struct ToolchainSection {
-    /// The channel name, when the file names one.
+    /// The channel name,
+    /// when the file names one.
     channel: Option<String>,
 }
 
@@ -306,7 +310,8 @@ fn read_channel(
 /// Reads the device number of one folder for the ancestor scan's boundary.
 /// Why:
 /// Starship's `ScanAncestors` stops at a different device number on Unix
-/// (`src/context/mod.rs:793-856`, `src/utils/mod.rs:908-934`).
+/// (`src/context/mod.rs:793-856`,
+/// `src/utils/mod.rs:908-934`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -352,10 +357,12 @@ fn device_id_of(path: &Path) -> Option<u64> {
 
 /// What:
 /// Finds the first folder from the working folder upward that holds a rustup
-/// toolchain file, without crossing a file-system boundary.
+/// toolchain file,
+/// without crossing a file-system boundary.
 /// Why:
 /// Starship scans ancestors for `rust-toolchain` and `rust-toolchain.toml`
-/// with `begin_ancestor_scan` (`src/modules/rust.rs:273-324`, `src/context/mod.rs:793-856`).
+/// with `begin_ancestor_scan` (`src/modules/rust.rs:273-324`,
+/// `src/context/mod.rs:793-856`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -509,9 +516,13 @@ pub(crate) fn find_rust_toolchain_file(working_folder: &Path) -> Option<String> 
 }
 
 /// What:
-/// Says whether a name is one plain path component, which rustup accepts as a toolchain name.
+/// Says whether a name is one plain path component,
+/// which rustup accepts as a toolchain name.
 /// Why:
-/// Starship rejects `.`, `..`, absolute paths, trailing separators and drive prefixes
+/// Starship rejects `.`,
+/// `..`,
+/// absolute paths,
+/// trailing separators and drive prefixes
 /// (`src/modules/rust.rs:568-577`).
 ///
 /// In TS you'd write (pseudocode):
@@ -564,7 +575,8 @@ pub(crate) fn is_valid_toolchain_name(name: &str) -> bool {
 /// What:
 /// Resolves a toolchain name to its installed folder under the rustup toolchains folder.
 /// Why:
-/// Starship checks the exact name, then the name completed with the host triple,
+/// Starship checks the exact name,
+/// then the name completed with the host triple,
 /// and leaves an unresolved name to `rustup run`
 /// (`src/modules/rust.rs:589-619`).
 ///

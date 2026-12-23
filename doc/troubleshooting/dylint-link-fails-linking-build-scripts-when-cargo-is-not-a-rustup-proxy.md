@@ -210,8 +210,9 @@ On `main`,
 the same three passed after the wrapper below was added.
 
 What it changes:
-the root `BUILD` file's `cargo-with-lock-toolchain` system binary is
-`package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts`,
+the program every Cargo target of the crate starts through `node` is
+`package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts`
+(until 2026-12-23 the root `BUILD` named it as the system binary `cargo-with-lock-toolchain`),
 and the Cargo targets of `package/linter/monochromatic-lint-closure` and the `test` target of
 `package/linter/monochromatic-lint` run it.
 The wrapper takes the channel from the nearest `rust-toolchain.toml` or,

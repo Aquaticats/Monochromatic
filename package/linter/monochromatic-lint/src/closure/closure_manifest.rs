@@ -12,7 +12,7 @@
 //! ```ts
 //! type Prerequisite = { kind: 'pkg-config'; modules: string[] } | { kind: 'executables'; names: string[] }
 //!   | { kind: 'qmake' } | { kind: 'ide-runtime-artifacts' } | { kind: 'libghostty-offline-inputs' }
-//!   | { kind: 'android-ndk' };
+//!   | { kind: 'android-ndk' } | { kind: 'rust-target'; target: string };
 //! function readPrerequisites(directory: Path): Prerequisite[]; // throws string
 //! ```
 
@@ -20,8 +20,11 @@
 use crate::config_data::{
     key_text,
     strings,
+    text,
     validate_data,
 };
+/// Import the lockfile name whose Rust toolchain row names the targets this repository installs.
+use crate::config_pin::LOCK_NAME;
 /// Import the exact JSONC parser and value model.
 use monochromatic_jsonc_edit::{
     JsoncKind,
@@ -29,7 +32,10 @@ use monochromatic_jsonc_edit::{
     parse_jsonc,
 };
 /// Import the path types that locate the manifest beside a package's `Cargo.toml`.
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The file name of the manifest,
@@ -51,7 +57,7 @@ pub const PREREQUISITES_FILE: &str = "monochromatic-lint.prerequisites.jsonc";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const KINDS = ['pkg-config', 'executables', 'qmake', 'ide-runtime-artifacts', 'libghostty-offline-inputs', 'android-ndk'] as const;
+/// const KINDS = ['pkg-config', 'executables', 'qmake', 'ide-runtime-artifacts', 'libghostty-offline-inputs', 'android-ndk', 'rust-target'] as const;
 /// ```
 pub const KINDS: &[&str] = &[
     "pkg-config",
@@ -60,6 +66,7 @@ pub const KINDS: &[&str] = &[
     "ide-runtime-artifacts",
     "libghostty-offline-inputs",
     "android-ndk",
+    "rust-target",
 ];
 
 /// What:
@@ -96,6 +103,12 @@ pub enum Prerequisite {
     LibghosttyOfflineInputs,
     /// The Android NDK is installed and the cross-compilation variables are set.
     AndroidNdk,
+    /// The named Rust target's standard library and C compiler are installed,
+    ///  and the check compiles for that target.
+    RustTarget(
+        /// One target triple that the nearest `chromapm.lock.json` lists in `rustTargets`.
+        String,
+    ),
 }
 
 /// What:
@@ -156,6 +169,54 @@ fn names(
         }
     }
     return Ok(list);
+}
+
+/// What:
+///  Read one plain target name for a kind that takes a single string.
+/// Why:
+///  A target triple reaches the argument vector of `rustc` and `cargo`,
+///  so a list,
+///  a number or a name with a separator is refused instead of escaped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function singleName(kind: string, value: JsoncValue): string; // throws string
+/// ```
+fn single_name(
+    kind: &str,
+    value: &JsoncValue,
+) -> Result<String, String> {
+    // What: decode the JSON string, or return the type error prefixed with the kind.
+    // Why: a target kind takes exactly one name and cannot coerce another JSON kind into text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = text(value, kind);
+    // ```
+    let name: String = match text(value, kind) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("{kind}: {error}")),
+    };
+    // What: refuse a name that is not a plain name.
+    // Why: the value reaches rustc's and cargo's argument vector, and existing kinds apply the same rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!validName(name)) throw new Error('...');
+    // ```
+    if !valid_name(name.as_str()) {
+        return Err(format!(
+            "{kind} entry {name:?} is not a plain name (letters, digits, dot, underscore, plus and dash; no separator or leading dash)."
+        ));
+    }
+    // What: the validated target name as owned text.
+    // Why: the caller stores it in the parsed prerequisite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return name;
+    // ```
+    return Ok(name);
 }
 
 /// What:
@@ -228,6 +289,7 @@ pub fn parse_prerequisites(source: &str) -> Result<Vec<Prerequisite>, String> {
                 only_true(&key, &entry.value)?;
                 found.push(Prerequisite::AndroidNdk);
             }
+            "rust-target" => found.push(Prerequisite::RustTarget(single_name(&key, &entry.value)?)),
             _ => {
                 return Err(format!(
                     "{key:?} is not a prerequisite this linter implements; the kinds are {}.",
@@ -237,6 +299,199 @@ pub fn parse_prerequisites(source: &str) -> Result<Vec<Prerequisite>, String> {
         }
     }
     return Ok(found);
+}
+
+/// What:
+///  Read the Rust target triples the nearest lockfile installs.
+/// Why:
+///  A package may only name a target that the repository toolchain installation provides,
+///  so a typo or a target the lock does not ask for is refused while reading the manifest
+///  instead of silently skipping every package that names it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allowedRustTargets(directory: Path): [Path, string[]]; // throws string
+/// ```
+fn allowed_rust_targets(directory: &Path) -> Result<(PathBuf, Vec<String>), String> {
+    // What: walk the package directory and its ancestors for the first chromapm lockfile.
+    // Why: the nearest lockfile governs the repository the package belongs to,
+    // and a lockfile that omits the row stops the search instead of borrowing a farther one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const ancestor of directory.ancestors()) { ... }
+    // ```
+    for ancestor in directory.ancestors() {
+        let path: PathBuf = ancestor.join(LOCK_NAME);
+        // What: read the lockfile as text, or continue when no lockfile sits at this ancestor.
+        // Why: an absent lockfile is normal for every ancestor until the repository root.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let source: string;
+        // try { source = readFileSync(path, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
+        // ```
+        let source: String = match std::fs::read_to_string(&path) {
+            Ok(found) => found,
+            Err(error) => {
+                if error.kind() == std::io::ErrorKind::NotFound {
+                    continue;
+                }
+                return Err(format!("{} cannot be read: {error}.", path.display()));
+            }
+        };
+        // What: parse the lockfile's JSON text.
+        // Why: the target list is one row of the lock's tool table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lock = JSON.parse(source);
+        // ```
+        let lock: serde_json::Value = match serde_json::from_str(source.as_str()) {
+            Ok(value) => value,
+            Err(error) => return Err(format!("{} is not valid JSON: {error}.", path.display())),
+        };
+        // What: read the array under the rust row's rustTargets option.
+        // Why: the repository installer and this check must name the same targets.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const targets = lock.tools?.rust?.options?.rustTargets;
+        // ```
+        let Some(elements) = lock
+            .pointer("/tools/rust/options/rustTargets")
+            .and_then(serde_json::Value::as_array)
+        else {
+            return Err(format!(
+                "{} has no tools.rust.options.rustTargets list.",
+                path.display()
+            ));
+        };
+        // What: decode each target name, refusing any non-string entry.
+        // Why: the list is data only and every entry is compared against the manifest's text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const targets: string[] =;
+        // ```
+        let mut targets: Vec<String> = Vec::<String>::new();
+        for element in elements {
+            let Some(name) = element.as_str() else {
+                return Err(format!(
+                    "{} has a non-string entry under tools.rust.options.rustTargets.",
+                    path.display()
+                ));
+            };
+            targets.push(String::from(name));
+        }
+        // What: the first lockfile's path and its target list.
+        // Why: the caller reports both the allowed list and where it was read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [path, targets];
+        // ```
+        return Ok((path, targets));
+    }
+    // What: no lockfile was found above the package directory.
+    // Why: without the repository lockfile there is no installed Rust target to compare against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // throw new Error(`no ${LOCK_NAME} was found at or above ${directory}`);
+    // ```
+    return Err(format!(
+        "no {LOCK_NAME} was found at or above {} to name the Rust targets this repository installs.",
+        directory.display()
+    ));
+}
+
+/// What:
+///  Refuse a manifest whose Rust target the nearest lockfile does not list.
+/// Why:
+///  The target must be one the repository toolchain installation provides,
+///  and checking that while reading the manifest names the file and the allowed list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function validateRustTargets(prerequisites: Prerequisite[], directory: Path): void; // throws string
+/// ```
+fn validate_rust_targets(
+    prerequisites: &[Prerequisite],
+    directory: &Path,
+) -> Result<(), String> {
+    // What: the lockfile answer, read only when a manifest names a Rust target.
+    // Why: manifests with other kinds must keep working outside a repository with a lockfile.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let allowed: [Path, string[]] | undefined;
+    // ```
+    let mut allowed: Option<(PathBuf, Vec<String>)> = None;
+    for prerequisite in prerequisites {
+        // What: select only the Rust target entries of the manifest.
+        // Why: other kinds are validated by their own parsers and probe.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (prerequisite.kind !== 'rust-target') continue;
+        // ```
+        let Prerequisite::RustTarget(target) = prerequisite else {
+            continue;
+        };
+        // What: read the lockfile answer once for the first target entry.
+        // Why: a manifest normally names one target and the ancestor search need not repeat.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (allowed === undefined) allowed = allowedRustTargets(directory);
+        // ```
+        if allowed.is_none() {
+            allowed = Some(allowed_rust_targets(directory)?);
+        }
+        // What: look for the named target in the lockfile's list without a closure.
+        // Why: the linter's own closure lint forbids an avoidable closure in this package.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [lock, targets] = allowed;
+        // let found = false;
+        // for (const name of targets) if (name === target) found = true;
+        // ```
+        let Some((lock, targets)) = &allowed else {
+            return Err(String::from(
+                "the Rust target list of the lockfile could not be read.",
+            ));
+        };
+        let mut found: bool = false;
+        for name in targets {
+            if name == target {
+                found = true;
+            }
+        }
+        // What: refuse a target the lockfile does not list.
+        // Why: a misspelled or unrequested target would otherwise look like a missing machine prerequisite.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!found) throw new Error(`rust-target entry ${target} is not listed by ${lock}: ...`);
+        // ```
+        if !found {
+            return Err(format!(
+                "rust-target entry {target:?} is not one of the Rust targets {} lists under tools.rust.options.rustTargets ({}).",
+                lock.display(),
+                targets.join(", ")
+            ));
+        }
+    }
+    // What: every Rust target entry is one the lockfile installs.
+    // Why: the caller may proceed to the machine probe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return;
+    // ```
+    return Ok(());
 }
 
 /// What:
@@ -261,10 +516,21 @@ pub fn read_prerequisites(directory: &Path) -> Result<Vec<Prerequisite>, String>
             return Err(format!("{PREREQUISITES_FILE} cannot be read: {error}."));
         }
     };
-    return match parse_prerequisites(source.as_str()) {
-        Ok(found) => Ok(found),
-        Err(reason) => Err(format!("{PREREQUISITES_FILE}: {reason}")),
+    let found: Vec<Prerequisite> = match parse_prerequisites(source.as_str()) {
+        Ok(found) => found,
+        Err(reason) => return Err(format!("{PREREQUISITES_FILE}: {reason}")),
     };
+    // What: enforce that every named Rust target is one the repository lock installs.
+    // Why: the manifest's target reaches the compiler command, and a wrong name is a manifest error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // validateRustTargets(found, directory);
+    // ```
+    match validate_rust_targets(found.as_slice(), directory) {
+        Ok(()) => Ok(found),
+        Err(reason) => Err(format!("{PREREQUISITES_FILE}: {reason}")),
+    }
 }
 
 /// Manifest grammar controls stay outside release artifacts.

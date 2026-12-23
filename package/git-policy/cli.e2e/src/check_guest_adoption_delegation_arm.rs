@@ -3,11 +3,55 @@
 //!  the checkout's leaf name a row in the host's mount table.
 //! Why:
 //!  This is the delegation arm of the adoption guest driver,
-//!  in its fixed
-//!  attempt order and judged by the delegation markers.
+//!  in its fixed attempt order and judged by the delegation markers.
 
+/// Import the resolved adoption guest target.
+///
+/// What:
+///     `AdoptionGuestTarget` pairs the backend record with the script words resolved for it;
+///     its sibling a bare `GuestBackend` lacks the words the delegation script reads.
+/// Why:
+///     the delegation arm runs its script through the target's backend and words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AdoptionGuestTarget } from './check-guest-adoption-backend.ts';
+/// ```
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// Import the one-shot guest script runner this arm uses.
+///
+/// What:
+///     `guest_script` runs a guest script through `mvm exec` and answers its host log;
+///     its sibling `detached_step` would start a script that outlives the command and needs a shared folder.
+/// Why:
+///     the delegation attempts finish inside one bounded command and need no shared folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestScript } from './check-guest-adoption-detached.ts';
+/// ```
 use crate::check_guest_adoption_detached::guest_script;
+/// Import the delegation arm's fixture constants and markers.
+///
+/// What:
+///     `ARM_TIMEOUT_MILLISECONDS` bounds the arm,
+///     `DELEGATION_ACCOUNT` is the account the design delegates to,
+///     `DELEGATION_CHECKOUT` the checkout the arm mounts,
+///     `DELEGATION_IMAGE` and `DELEGATION_POOL` its pool and image,
+///     `OPEN_ZFS_PATH`,
+///     `OPEN_ZFS_LIBRARY` and `OPEN_ZFS_SBIN` the OpenZFS userspace paths,
+///     and `expected_delegation_markers` the lines the arm log must hold;
+///     their sibling literals here would drift from the adoption fixture.
+/// Why:
+///     the delegation script reads those paths and is judged by those markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   ARM_TIMEOUT_MILLISECONDS, DELEGATION_ACCOUNT, DELEGATION_CHECKOUT, DELEGATION_IMAGE,
+///   DELEGATION_POOL, OPEN_ZFS_LIBRARY, OPEN_ZFS_PATH, OPEN_ZFS_SBIN, expectedDelegationMarkers,
+/// } from './check-guest-adoption-fixture.ts';
+/// ```
 use crate::check_guest_adoption_fixture::{
     ARM_TIMEOUT_MILLISECONDS,
     DELEGATION_ACCOUNT,
@@ -19,9 +63,57 @@ use crate::check_guest_adoption_fixture::{
     OPEN_ZFS_SBIN,
     expected_delegation_markers,
 };
+/// Import the injectable process boundary the guest commands run through.
+///
+/// What:
+///     `ProgramRunner` is the trait whose real implementation starts host processes and whose fake records them;
+///     its sibling calling the operating system directly would make the arm untestable without a guest.
+/// Why:
+///     the arm's guest script runs through the passed runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the check that refuses a log lacking an expected line.
+///
+/// What:
+///     `require_markers` refuses a log that misses an expected line;
+///     its sibling a substring search anywhere in the log would accept a marker in the wrong place.
+/// Why:
+///     the pulled delegation log must prove every attempt ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { requireMarkers } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::require_markers;
+/// Import the record of the guest name and log folder this run chose.
+///
+/// What:
+///     `GuestChosen` holds the guest's name and the folder its host logs go in;
+///     its sibling passing the two strings separately would let them drift apart.
+/// Why:
+///     the arm's guest script reads the guest name and log folder from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the refusal type this arm answers on a failed step or a bad log.
+///
+/// What:
+///     `GuestScriptRefusal` carries the refusal's class name and its sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the arm's errors leave this function in that shared type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// The log the delegation arm writes inside the run's log folder.

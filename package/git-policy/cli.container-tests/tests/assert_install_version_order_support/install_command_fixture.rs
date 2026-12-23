@@ -1,10 +1,8 @@
 //! What:
 //!  One disposable install checkout,
-//!  fake registry stand-in tool path and isolated environment for the version
-//!  order cases.
+//!  fake registry stand-in tool path and isolated environment for the version order cases.
 //! Why:
-//!  Equal and newer machine-global lock rows run through the Rust install
-//!  command with no host install,
+//!  Equal and newer machine-global lock rows run through the Rust install command with no host install,
 //!  no host lock and no real package registry.
 //!
 //! In TS you'd write (pseudocode):
@@ -72,8 +70,7 @@ use crate::install_execution_fixture_programs::{
 /// What:
 ///  `INITIAL_LOCK_VERSION` is the release the fixture checkout starts locked to.
 /// Why:
-///  The captured fixture's first commit records the release before the one
-///  installed.
+///  The captured fixture's first commit records the release before the one installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,8 +80,7 @@ const INITIAL_LOCK_VERSION: &str = "0.6.1-alpha.9";
 /// What:
 ///  `INSTALLER_BOUND` is the bound for one fixture installer run.
 /// Why:
-///  The captured fixture finishes in about half a second and its bound stops a
-///  hang without bounding the host.
+///  The captured fixture finishes in about half a second and its bound stops a hang without bounding the host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,11 +108,9 @@ pub struct InstallRun {
 }
 
 /// What:
-///  `InstallCommandFixture` owns one disposable checkout and its stand-in
-///  environment.
+///  `InstallCommandFixture` owns one disposable checkout and its stand-in environment.
 /// Why:
-///  Every version order case runs the install binary against this fixture and
-///  reads its resulting state.
+///  Every version order case runs the install binary against this fixture and reads its resulting state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,8 +166,7 @@ fn lock_record_text(version: &str) -> String {
 }
 
 /// What:
-///  `impl InstallCommandFixture` creates the fixture and reads its state after
-///  a run.
+///  `impl InstallCommandFixture` creates the fixture and reads its state after a run.
 /// Why:
 ///  Every version order case uses the same fixture layout and checks.
 ///
@@ -342,8 +335,7 @@ impl InstallCommandFixture {
     /// What:
     ///  `run_installer` runs the Rust install binary in this fixture.
     /// Why:
-    ///  Every captured version order case is replayed through the real
-    ///  executable with fake tool paths.
+    ///  Every captured version order case is replayed through the real executable with fake tool paths.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -439,8 +431,7 @@ impl InstallCommandFixture {
     /// What:
     ///  `global_lock_text` reads the fixture machine-global lock text when present.
     /// Why:
-    ///  Captured cases check whether the repair left the lock untouched or moved
-    ///  its wrapper row.
+    ///  Captured cases check whether the repair left the lock untouched or moved its wrapper row.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

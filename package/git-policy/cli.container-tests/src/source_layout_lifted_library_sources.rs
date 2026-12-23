@@ -1,6 +1,6 @@
 //! What:
-//!  The sources of the libraries the split lifts, read from their own
-//!  `package/<job>/core-rust/src` folders.
+//!  The sources of the libraries the split lifts,
+//!  read from their own `package/<job>/core-rust/src` folders.
 //! Why:
 //!  A lifted library's test files live in its own package after the lift,
 //!  and its package is read only when its manifest declares a package.
@@ -25,11 +25,38 @@ use crate::source_layout_source_tree::source_tree_files;
 /// Import the repair layout failure.
 use crate::source_layout_repair_error::RepairLayoutError;
 
-// The relative path of the lifts decision file.
+/// What:
+///  `LIFTED_LIBRARIES_FILE` is the path of the repository's decision file that lists the crates the split lifts.
+///  Its sibling typing the path at each call would let two readers disagree about the file.
+/// Why:
+///  the reader finds the lifted crate names by joining this path onto the repository root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIFTED_LIBRARIES_FILE = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
+/// ```
 const LIFTED_LIBRARIES_FILE: &str = "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json";
-// The lifts file's member naming lifted crates.
+/// What:
+///  `LIFTED_LIST` is the member name that decision file uses for its lifted crate names.
+///  Its sibling the folded list names the crates folded into the program instead.
+/// Why:
+///  the reader looks up that one member of the parsed decision file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIFTED_LIST = 'lifted, in the order of the lifts';
+/// ```
 const LIFTED_LIST: &str = "lifted, in the order of the lifts";
-// The folder inside a crate holding only use links.
+/// What:
+///  `USES_FOLDER` is the `uses` folder name a crate keeps its use links in.
+///  Its sibling `src` would name the sources themselves rather than the links.
+/// Why:
+///  a file directly under that folder is a use link and not one of the sources the repair reader keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const USES_FOLDER = 'uses';
+/// ```
 const USES_FOLDER: &str = "uses";
 
 /// What:
@@ -43,17 +70,23 @@ const USES_FOLDER: &str = "uses";
 /// ```
 #[derive(Debug, Clone, Default)]
 pub struct LiftedLibrarySources {
-    // The library's job name.
+    /// The library's job name,
+    /// which the repair reader matches against the library a finding names.
     pub library: String,
-    // The folder its crate stands in.
+    /// The folder the library's package stands in,
+    /// relative to the repository root.
     pub package_folder: String,
-    // The folder its sources stand in.
+    /// The folder the library's crate sources stand in,
+    /// its `core-rust/src` folder.
     pub source_folder: String,
-    // Every file the package holds, links not followed.
+    /// Every file the package holds,
+    /// in code-unit order and with links not followed.
     pub files: Vec<String>,
-    // Every Rust source among those files.
+    /// Every Rust source among `files`,
+    /// the files a repair reads for moved names.
     pub sources: Vec<String>,
-    // Each source's text, keyed by absolute path.
+    /// Each source's whole text,
+    /// keyed by the file's absolute path so one lookup gives the text beside it.
     pub texts: BTreeMap<String, String>,
 }
 
@@ -68,15 +101,26 @@ pub struct LiftedLibrarySources {
 /// ```
 #[derive(Debug, Clone)]
 pub struct LiftedLibraryFile {
-    // The library the file belongs to.
+    /// The library the file belongs to,
+    /// as its job name spells it.
     pub library: String,
-    // The file's absolute path.
+    /// The file's absolute path,
+    /// which the repair reader names in its finding.
     pub file: String,
-    // The file's whole text.
+    /// The file's whole text,
+    /// read once and carried beside the path.
     pub text: String,
 }
 
-// Whether a file stands under the crate's direct `uses/` folder.
+/// What:
+///  `stands_in_links_folder` says whether one file path lies directly or below the crate's `uses/` folder.
+/// Why:
+///  use links are rewritten as links and must not be read as the crate's own sources.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// file.startsWith(`${sourceFolder}/uses/`);
+/// ```
 fn stands_in_links_folder(
     source_folder: &Path,
     file: &str,
@@ -88,7 +132,16 @@ fn stands_in_links_folder(
     return file.starts_with(prefix.as_str());
 }
 
-// The lifted crate names from the decision file, or none when it cannot be read.
+/// What:
+///  `lifted_names` reads the lifted crate names from the decision file under the repository root.
+/// Why:
+///  a decision file that is missing or unreadable answers no names,
+///  so the reader simply finds no lifted libraries instead of failing the whole repair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed = JSON.parse(readFileSync(join(root, LIFTED_LIBRARIES_FILE), 'utf8')); return parsed[LIFTED_LIST] ?? [];
+/// ```
 fn lifted_names(root: &Path) -> Vec<String> {
     let path: PathBuf = root.join(LIFTED_LIBRARIES_FILE);
     let text: String = match std::fs::read_to_string(&path) {

@@ -68,8 +68,7 @@ use git_policy_cli_container_tests::install_execution_install::system_time_milli
 /// What:
 ///  `INITIAL_LOCK_VERSION` is the release the fixture checkout starts locked to.
 /// Why:
-///  The captured fixture's first commit records the release before the one
-///  installed.
+///  The captured fixture's first commit records the release before the one installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

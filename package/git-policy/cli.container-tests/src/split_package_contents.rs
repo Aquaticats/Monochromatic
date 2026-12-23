@@ -5,10 +5,8 @@
 //!  lifted package facts,
 //!  package source count and fall-short sentences,
 //!  instead of reaching into each sibling file.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`
-//!  and
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-what-the-program-may-take.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`
+//!  and `package/git-policy/cli/bin/the-crate-split-rounds-left-what-the-program-may-take.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -55,7 +55,9 @@ use crate::latency_judging::{
     FORWARDED_BOUND_MILLISECONDS,
 };
 /// What:
-///  `SampleSummary`, `PairedDeltaSummary`, `PairedRound` and `ScenarioReport` are the nested report records.
+///  `SampleSummary`,
+///  `PairedDeltaSummary`,
+///  `PairedRound` and `ScenarioReport` are the nested report records.
 /// Why:
 ///  their field order and number spelling define the output artifact.
 ///
@@ -83,7 +85,8 @@ use crate::latency_statistics::{
     SampleSummary,
 };
 /// What:
-///  `Serialize`, `Serializer` and `SerializeStruct` write each record in field order.
+///  `Serialize`,
+///  `Serializer` and `SerializeStruct` write each record in field order.
 ///  Their sibling `SerializeMap` is not used because structs keep declared order.
 /// Why:
 ///  the document bytes match the reference JSON order.
@@ -97,6 +100,18 @@ use serde::ser::{
     SerializeStruct,
     Serializer,
 };
+/// What:
+///  `Serialize` is serde's trait:
+///  a type that implements it describes itself as JSON.
+///  Its sibling `Deserialize` rebuilds a value from JSON text.
+/// Why:
+///  the wrapper structs below implement `Serialize`,
+///  so the report bytes come from one writer that keeps declared field order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Serialize { serialize(serializer: Serializer): void }
+/// ```
 use serde::Serialize;
 /// What:
 ///  `Path` names the measured binary path printed in the document.
@@ -118,7 +133,11 @@ use std::path::Path;
 /// ```ts
 /// JSON.stringify(samples)
 /// ```
-struct JsFloatList<'a>(&'a [f64]);
+struct JsFloatList<'a>(
+    /// The raw millisecond samples in measurement order,
+    /// each written as a JavaScript number.
+    &'a [f64],
+);
 
 /// What:
 ///  `impl Serialize for JsFloatList` writes each number through `JsFloat`.
@@ -167,7 +186,8 @@ impl Serialize for JsFloatList<'_> {
 }
 
 /// What:
-///  `JsSampleSummary` writes one side's median, p95 and deviation in reference order.
+///  `JsSampleSummary` writes one side's median,
+///  p95 and deviation in reference order.
 /// Why:
 ///  the report JSON object order is compared byte for byte.
 ///
@@ -175,7 +195,12 @@ impl Serialize for JsFloatList<'_> {
 /// ```ts
 /// JSON.stringify({ median, p95, medianAbsoluteDeviation })
 /// ```
-struct JsSampleSummary<'a>(&'a SampleSummary);
+struct JsSampleSummary<'a>(
+    /// The median,
+    /// p95 and deviation of one report side,
+    /// written under those three keys.
+    &'a SampleSummary,
+);
 
 /// What:
 ///  `impl Serialize for JsSampleSummary` writes the three summary fields.
@@ -223,7 +248,8 @@ impl Serialize for JsSampleSummary<'_> {
 }
 
 /// What:
-///  `JsPairedDeltaSummary` writes the paired delta median, p95 and maximum.
+///  `JsPairedDeltaSummary` writes the paired delta median,
+///  p95 and maximum.
 /// Why:
 ///  commit report lines and documents use that summary object.
 ///
@@ -231,7 +257,12 @@ impl Serialize for JsSampleSummary<'_> {
 /// ```ts
 /// JSON.stringify({ median, p95, maximum })
 /// ```
-struct JsPairedDeltaSummary<'a>(&'a PairedDeltaSummary);
+struct JsPairedDeltaSummary<'a>(
+    /// The paired delta summary whose median,
+    /// p95 and maximum are written,
+    /// with the third key spelled `maximum`.
+    &'a PairedDeltaSummary,
+);
 
 /// What:
 ///  `impl Serialize for JsPairedDeltaSummary` writes the three paired-delta fields.
@@ -244,7 +275,8 @@ struct JsPairedDeltaSummary<'a>(&'a PairedDeltaSummary);
 /// ```
 impl Serialize for JsPairedDeltaSummary<'_> {
     /// What:
-    ///  Serialize median, p95 and maximum in order.
+    ///  Serialize median,
+    ///  p95 and maximum in order.
     /// Why:
     ///  the judge and document fixtures read those exact keys.
     ///
@@ -279,7 +311,8 @@ impl Serialize for JsPairedDeltaSummary<'_> {
 }
 
 /// What:
-///  `JsPairedRound` writes one paired round's number, direct and wrapped times.
+///  `JsPairedRound` writes one paired round's number,
+///  direct and wrapped times.
 /// Why:
 ///  the commit judge reads those round objects.
 ///
@@ -287,7 +320,11 @@ impl Serialize for JsPairedDeltaSummary<'_> {
 /// ```ts
 /// JSON.stringify({ round, direct, wrapped })
 /// ```
-struct JsPairedRound<'a>(&'a PairedRound);
+struct JsPairedRound<'a>(
+    /// One measured round:
+    /// its round number and the direct and wrapped millisecond times.
+    &'a PairedRound,
+);
 
 /// What:
 ///  `impl Serialize for JsPairedRound` writes the three round fields.
@@ -343,7 +380,11 @@ impl Serialize for JsPairedRound<'_> {
 /// ```ts
 /// JSON.stringify(pairedRounds)
 /// ```
-struct JsPairedRoundList<'a>(&'a [PairedRound]);
+struct JsPairedRoundList<'a>(
+    /// Every paired round in measurement order,
+    /// written as a JSON array.
+    &'a [PairedRound],
+);
 
 /// What:
 ///  `impl Serialize for JsPairedRoundList` writes each round in order.
@@ -400,7 +441,11 @@ impl Serialize for JsPairedRoundList<'_> {
 /// ```ts
 /// JSON.stringify(report)
 /// ```
-struct JsScenarioReport<'a>(&'a ScenarioReport);
+struct JsScenarioReport<'a>(
+    /// The scenario report whose identity,
+    /// statistics and raw sample arrays are written as one object.
+    &'a ScenarioReport,
+);
 
 /// What:
 ///  `impl Serialize for JsScenarioReport` writes all report fields in order.
@@ -464,7 +509,11 @@ impl Serialize for JsScenarioReport<'_> {
 /// ```ts
 /// JSON.stringify(report)
 /// ```
-struct JsScenarioReportList<'a>(&'a [ScenarioReport]);
+struct JsScenarioReportList<'a>(
+    /// Every scenario report in scenario order,
+    /// written as the document's `report` array.
+    &'a [ScenarioReport],
+);
 
 /// What:
 ///  `impl Serialize for JsScenarioReportList` serializes each report through `JsScenarioReport`.
@@ -523,7 +572,8 @@ impl Serialize for JsScenarioReportList<'_> {
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReportDocument {
-    /// Document schema version, equal to three.
+    /// Document schema version,
+    /// equal to three.
     pub schema_version: u32,
     /// UTC timestamp with milliseconds.
     pub date: String,

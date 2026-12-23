@@ -1,6 +1,5 @@
 //! What:
-//!  The public surface of the program dependency lines and round thirteen
-//!  group.
+//!  The public surface of the program dependency lines and round thirteen group.
 //! Why:
 //!  Follow-up bindings import one module for the crate path helpers,
 //!  the file and line records,

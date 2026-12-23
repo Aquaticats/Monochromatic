@@ -1,12 +1,10 @@
 //! What:
 //!  The fixed words,
 //!  time bounds,
-//!  marker lines and guest scripts of the
-//!  Sanoid snapshot schedule guest driver.
+//!  marker lines and guest scripts of the Sanoid snapshot schedule guest driver.
 //! Why:
 //!  The TypeScript driver prints and sends these exact texts,
-//!  so the Rust port keeps each one in one place instead of joining strings at
-//!  every call site.
+//!  so the Rust port keeps each one in one place instead of joining strings at every call site.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -82,8 +80,7 @@ pub const SANOID_URL: &str =
 ///  copied from `e2e/sanoid-coverage-guest.ts` as the measured release's data.
 ///  `&'static str` keeps the digest in the install script without allocation.
 /// Why:
-///  A regenerated GitHub archive must fail the digest check rather than measure
-///  other bytes.
+///  A regenerated GitHub archive must fail the digest check rather than measure other bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,8 +90,7 @@ pub const SANOID_SHA256: &str =
     "1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620";
 
 /// What:
-///  The release word of the Ubuntu package kept beside the measured release as
-///  a control.
+///  The release word of the Ubuntu package kept beside the measured release as a control.
 ///  `&'static str` avoids allocating one short word.
 /// Why:
 ///  The install script refuses a package whose version is not this control.
@@ -155,8 +151,7 @@ pub const ARM_TIMEOUT_MS: i64 = 1_200_000;
 pub const DEFAULT_GUEST_NAME: &str = "git-policy-sanoid-coverage";
 
 /// What:
-///  The log folder name below the wrapper package's `target` folder when the
-///  command line gives no `--log-dir`.
+///  The log folder name below the wrapper package's `target` folder when the command line gives no `--log-dir`.
 ///  `&'static str` names one fixed folder.
 /// Why:
 ///  The default matches the TypeScript driver's own log location.
@@ -168,8 +163,7 @@ pub const DEFAULT_GUEST_NAME: &str = "git-policy-sanoid-coverage";
 pub const DEFAULT_LOG_DIRECTORY_NAME: &str = "sanoid-coverage-guest-logs";
 
 /// What:
-///  The word a test binary prints at the start of a line when its arm did not
-///  run.
+///  The word a test binary prints at the start of a line when its arm did not run.
 ///  `&'static str` is the exact word the driver searches for at line starts.
 /// Why:
 ///  A green exit status with `SKIP` is a failed run rather than a measured one.
@@ -181,8 +175,7 @@ pub const DEFAULT_LOG_DIRECTORY_NAME: &str = "sanoid-coverage-guest-logs";
 pub const SKIP_WORD: &str = "SKIP";
 
 /// What:
-///  The label the whole-run lifecycle uses in its keep-guest and no-destroy
-///  lines.
+///  The label the whole-run lifecycle uses in its keep-guest and no-destroy lines.
 ///  `&'static str` holds the fixed driver label.
 /// Why:
 ///  Those lines name this driver so a person knows which guest was kept.
@@ -258,10 +251,8 @@ pub const GREEN_MARKERS: [&str; 13] = [
 ];
 
 /// What:
-///  Build the guest script that installs the Ubuntu control package and the
-///  measured Sanoid archive.
-///  `String` owns the joined script text because the runner borrows one
-///  constructed string;
+///  Build the guest script that installs the Ubuntu control package and the measured Sanoid archive.
+///  `String` owns the joined script text because the runner borrows one constructed string;
 ///  the sibling `&'static str` would need one very long literal.
 /// Why:
 ///  The prepare step sends this exact script through `mvm exec`.
@@ -375,8 +366,7 @@ pub fn arm_script(guest_hostname: &str) -> String {
 
 /// What:
 ///  Copy the green markers into owned strings for the shared marker checker.
-///  `Vec<String>` owns the copies because `require_markers` takes a slice of
-///  owned strings;
+///  `Vec<String>` owns the copies because `require_markers` takes a slice of owned strings;
 ///  the sibling `&[&str]` would need another checker signature.
 /// Why:
 ///  The shared arm log module compares whole marker strings in order.

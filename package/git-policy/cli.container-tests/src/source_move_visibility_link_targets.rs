@@ -14,18 +14,68 @@
 
 /// Import sorted maps and sets for link plans.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of link paths already aimed at a target.
+///  Its sibling `HashSet` would give those paths no stable order.
+/// Why:
+///  the check keeps each already-aimed much link path once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aimed = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Import path types for link resolution.
 use std::path::Path;
+/// What:
+///  `PathBuf` is an owned growable filesystem path.
+///  Its sibling `Path` is borrowed and could not be stored in the record that holds each link.
+/// Why:
+///  the link names and their resolved targets are kept as owned paths for the whole check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const target = resolve(crateRoot, path);
+/// ```
 use std::path::PathBuf;
 
 /// Import path normalization and link-target arithmetic.
 use crate::source_move_visibility_source_paths::link_target_after_the_move;
+/// What:
+///  `normalize_path` is one absolute path with its `.` and `..` segments resolved lexically.
+///  Its sibling `resolve_path` resolves a path against a base folder first.
+/// Why:
+///  two link paths are compared only after both are normalized.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// normalizePath({ path });
+/// ```
 use crate::source_move_visibility_source_paths::normalize_path;
+/// What:
+///  `resolve_path` resolves one path against a base folder and normalizes it lexically.
+///  Its sibling `normalize_path` normalizes an absolute path without a base.
+/// Why:
+///  each link's new name and target are resolved from the crate root before they are compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// resolvePath({ base, path });
+/// ```
 use crate::source_move_visibility_source_paths::resolve_path;
 /// Import the moved-path and refusal records.
 use crate::source_move_visibility_types::MovedPath;
+/// What:
+///  `SourceMoveVisibilityError` is a refusal carrying the TypeScript error class name and sentence.
+///  Its sibling a plain `String` would lose the class name the fixtures compare.
+/// Why:
+///  a link name another file already holds is refused with that error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new SourceFolderMoveRefusalError(message);
+/// ```
 use crate::source_move_visibility_types::SourceMoveVisibilityError;
 
 /// Whether one path is a symbolic link,

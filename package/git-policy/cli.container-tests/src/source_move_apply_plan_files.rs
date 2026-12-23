@@ -1,5 +1,8 @@
 //! What:
-//!  The text, list, removal, emptied-folder and `uses` link steps of applying a plan.
+//!  The text,
+//!  list,
+//!  removal,
+//!  emptied-folder and `uses` link steps of applying a plan.
 //! Why:
 //!  Each step reads the before text or link target before changing disk,
 //!  records the change in the undo log first,
@@ -91,7 +94,8 @@ pub fn apply_text_writes(
 }
 
 /// What:
-///  `write_one_list` reads a list's before text, records it and writes its new text.
+///  `write_one_list` reads a list's before text,
+///  records it and writes its new text.
 ///  Its sibling writing a missing list without its parent would fail differently.
 /// Why:
 ///  Both owned lists are written the same way as planned text files.
@@ -262,7 +266,8 @@ fn when_parent_missing_create(path: &Path) -> Result<(), SourceMoveApplyError> {
 }
 
 /// What:
-///  `apply_removed_links` reads each removed link's target, records it and unlinks the link.
+///  `apply_removed_links` reads each removed link's target,
+///  records it and unlinks the link.
 ///  Its sibling ignoring a missing link would differ from the TypeScript readlink failure.
 /// Why:
 ///  A stop writes the link back with the exact target spelling it held.

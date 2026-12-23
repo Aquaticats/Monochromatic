@@ -9,8 +9,7 @@ the Rust port and its tests.
 ## Boundary
 
 These fixtures freeze the pure options,
-values and argument building of these
-files at commit `a7c5042df5536aaa9debc6f8c26679c8d3376b61`:
+values and argument building of these files at commit `a7c5042df5536aaa9debc6f8c26679c8d3376b61`:
 
 - `package/git-policy/cli/bin/mvm-guest-bounds.ts`
 - `package/git-policy/cli/bin/mvm-guest-options.ts`
@@ -101,14 +100,12 @@ Only these normalizations were applied:
 - In `recipe-step.json`,
   each argument word starting with the repository root is written with
   the prefix `<repo>` instead of the absolute repository path.
-- Fixed synthetic paths such as `/repo/logs` and `/logs` are inputs or
-  outputs stated by the probe,
+- Fixed synthetic paths such as `/repo/logs` and `/logs` are inputs or outputs stated by the probe,
   not host paths.
 - `recordedProviderOf` and `machineProviderNameOf` fixture records are
   written to disposable directories under the run's scratch folder;
   only file names and contents appear in the fixture.
-- A malformed provider record's diagnostic line to standard error is not
-  captured,
+- A malformed provider record's diagnostic line to standard error is not captured,
   because it names the disposable record path.
   Its returned provider word is captured.
 - The recipe driver is resolved from the repository and its existing file
@@ -119,8 +116,7 @@ random source or host process identifier is part of any captured output.
 
 ## Reproduction
 
-Run the shell block inside
-`package/git-policy/cli.container-tests/fixtures/mvm-guest-options/REPRODUCE.md`
+Run the shell block inside `package/git-policy/cli.container-tests/fixtures/mvm-guest-options/REPRODUCE.md`
 from the repository root.
 It feeds the inline TypeScript program to Node with type stripping,
 reads only repository and fixture files,
@@ -130,8 +126,7 @@ and removes its own folder when it finishes.
 
 The disposable capture probe is not committed.
 It imported the TypeScript files directly with Node's type stripping,
-materialized provider records and the inert recipe stand-in in a disposable
-scratch folder,
+materialized provider records and the inert recipe stand-in in a disposable scratch folder,
 and wrote the eight JSON files twice for byte comparison.
 
 ## Limitations and gaps
@@ -139,15 +134,12 @@ and wrote the eight JSON files twice for byte comparison.
 - `namesOfThePrefixInAListing` has no TypeScript unit test;
   its cases are captured behavior from the exported function.
 - `mvm-guest-bounds.ts`,
-  `mvm-guest-guest-facts.ts` and `mvm-guest-error.ts` have no TypeScript
-  unit tests;
+  `mvm-guest-guest-facts.ts` and `mvm-guest-error.ts` have no TypeScript unit tests;
   their exported constants and values are captured where they appear.
 - The `sh` shell cases depend on a POSIX `sh` and Node on `PATH`.
 - The TypeScript tests that spawn guest drivers or read the old package's
-  `BUILD` and `e2e/` files are outside this pure boundary and are not
-  captured.
+  `BUILD` and `e2e/` files are outside this pure boundary and are not captured.
 - `guestBackend()` reads process state in TypeScript;
   the Rust port takes its command line and environment explicitly.
 - `refusalOf` preserves the original JavaScript error object;
-  the Rust port models an existing error and a non-error caught text
-  through typed values.
+  the Rust port models an existing error and a non-error caught text through typed values.

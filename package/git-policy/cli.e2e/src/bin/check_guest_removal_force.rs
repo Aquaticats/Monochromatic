@@ -4,8 +4,7 @@
 //!  It is the Rust entry equivalent of `e2e/removal-force-guest.ts`:
 //!  it parses the documented flags with `clap`,
 //!  reads the backend environment and provider record folder,
-//!  and drives the reusable removal-force module through the shared program
-//!  supervisor.
+//!  and drives the reusable removal-force module through the shared program supervisor.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,8 +31,7 @@ use clap::Parser;
 /// `RemovalForceCliEnvironment`,
 ///     `run_removal_force_command`,
 /// `DEFAULT_GUEST_NAME`,
-///     `default_log_directory` and `package_root_above_crate` are the
-///     driver surface this executable binds.
+///     `default_log_directory` and `package_root_above_crate` are the driver surface this executable binds.
 /// Why:
 ///     The binary stays thin and starts no guest logic of its own.
 ///
@@ -49,6 +47,19 @@ use git_policy_cli_e2e::check_guest_removal_force::{
     package_root_above_crate,
     run_removal_force_command,
 };
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
+///     check's complete child environment and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the binary binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 /// Import the production program supervisor runner.
@@ -71,8 +82,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 /// Import the terminal whole-run reporter.
 /// What:
 ///     `TerminalGuestRunReporter` prints kept-guest lines on standard output
-///     and keep/destroy failures on standard error (sibling test reporters
-///     record those lines).
+///     and keep/destroy failures on standard error (sibling test reporters record those lines).
 /// Why:
 ///     The whole run's user-facing lines match the TypeScript console calls.
 ///
@@ -84,8 +94,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 
 /// Import the process exit code type.
 /// What:
-///     `ExitCode` returns a status after standard streams flush (sibling
-///     `std::process::exit` skips destructors).
+///     `ExitCode` returns a status after standard streams flush (sibling `std::process::exit` skips destructors).
 /// Why:
 ///     The binary reports success or a guest driver refusal cleanly.
 ///
@@ -97,8 +106,7 @@ use std::process::ExitCode;
 
 /// What:
 ///  Parse the command line,
-///  run the removal-force driver through the production supervisor and
-///  report one refusal as `ErrorName: message`.
+///  run the removal-force driver through the production supervisor and report one refusal as `ErrorName: message`.
 /// Why:
 ///  The entry keeps the CLI grammar,
 ///  defaults and error text visible while the reusable module owns behavior.

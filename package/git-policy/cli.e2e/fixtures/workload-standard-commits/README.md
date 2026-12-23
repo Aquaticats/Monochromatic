@@ -3,15 +3,13 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records TypeScript behavior before the Rust port of
-`package/git-policy/cli/e2e/scenario-baseline-commit-fixture.ts`
+It records TypeScript behavior before the Rust port of `package/git-policy/cli/e2e/scenario-baseline-commit-fixture.ts`
 and `package/git-policy/cli/e2e/scenario-concurrent-paths-fixture.ts`.
 This record cites no owner acceptance of the Rust port or these fixtures.
 
 ## Boundary and revision
 
-This corpus is the durable oracle for the repository options and workloads of
-these five scenarios:
+This corpus is the durable oracle for the repository options and workloads of these five scenarios:
 
 - `baseline-explicit-commit`
 - `baseline-index-commit`
@@ -19,8 +17,7 @@ these five scenarios:
 - `concurrent-disjoint-paths`
 - `concurrent-trace-replay`
 
-The capture ran at checked-out revision
-`63a2f3e1edf08e978d3cb8f015de90bc5863381d`.
+The capture ran at checked-out revision `63a2f3e1edf08e978d3cb8f015de90bc5863381d`.
 The last commits that changed the two scenario files were `8fc0d7f35fc` for both files.
 The capture ran with Node `v26.15.1`,
 Git `2.56.1` and the committed `commit-shape-trace.json`.
@@ -121,12 +118,10 @@ Only the following values are normalized:
 - ledger worktree entries and file entries are sorted by path,
   staged paths are sorted,
   and attempts and auxiliaries are sorted by label;
-- wrapper invocations are sorted by normalized JSON text for
-  `baseline-index-commit`,
+- wrapper invocations are sorted by normalized JSON text for `baseline-index-commit`,
   `concurrent-disjoint-paths` and `concurrent-trace-replay`,
   whose TypeScript capture code starts several writes or path captures through `Promise.all`;
-- the rejected `concurrent-disjoint-paths` directory write names one
-  `w-<index>.txt` path,
+- the rejected `concurrent-disjoint-paths` directory write names one `w-<index>.txt` path,
   replaced by `w-<index>.txt` because the first rejected path varies.
 
 No commit object name,

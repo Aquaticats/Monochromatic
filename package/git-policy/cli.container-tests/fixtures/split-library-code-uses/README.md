@@ -35,8 +35,7 @@ The corpus captures every public export of the three primary modules:
   `writtenNameOf`,
   `crateOfPackage`,
   `isTheProgram`,
-  `isAbove` and
-  `moduleNamedByAPath`.
+  `isAbove` and `moduleNamedByAPath`.
 - crate-name path reading:
   `cratePathsIn`.
 - counted path shapes and categories:
@@ -46,15 +45,13 @@ The corpus captures every public export of the three primary modules:
   `countedBy`,
   `totalOf`,
   `countedPathsOfACrateFile`,
-  `countedPathsOfALiftedFile` and
-  `LIBRARY_PATH_BEGINNINGS`.
+  `countedPathsOfALiftedFile` and `LIBRARY_PATH_BEGINNINGS`.
 
 ## Fixture groups
 
 - `cases/<case>.json`:
   one request and its expected TypeScript answer.
-  A case derived from a named TypeScript `it` carries the source test path and name in
-  `sourceTest`.
+  A case derived from a named TypeScript `it` carries the source test path and name in `sourceTest`.
 - `index.json`:
   the capture revision,
   the captured TypeScript source digests and the case file digests.
@@ -99,8 +96,7 @@ Each named TypeScript case below that reaches the three modules has a captured c
   - `reports the same library file one level up, by the row keyed with the level`:
     `typescript-version-bump-reports-library-file-one-level-up`.
   - `reports no path of a library file that names no program module, in either shape`:
-    `typescript-version-bump-names-no-program-under-level` and
-    `typescript-version-bump-names-no-program-one-level-up`.
+    `typescript-version-bump-names-no-program-under-level` and `typescript-version-bump-names-no-program-one-level-up`.
   - `reports a lifted library file that names a program module by the program crate's name`:
     `typescript-version-bump-lifted-file-names-program`.
   - `reads no library file in a tree that holds none, which the first case refuses`:
@@ -111,8 +107,7 @@ Each named TypeScript case below that reaches the three modules has a captured c
   - `reports the same library test file one level up, by the row keyed with the level`:
     `typescript-repair-reports-library-test-file-one-level-up`.
   - `reports no path of a library test file that names no program module, in either shape`:
-    `typescript-repair-names-no-program-under-level` and
-    `typescript-repair-names-no-program-one-level-up`.
+    `typescript-repair-names-no-program-under-level` and `typescript-repair-names-no-program-one-level-up`.
   - `reads no library test file in a tree that holds none, which the first case refuses`:
     `typescript-repair-no-library-test-file-counts-nothing`.
   - `reads the library's test file in its own package, and reports the program crate's name it writes`:
@@ -149,8 +144,7 @@ The version-bump `places the three differential fixtures...`,
   The corpus and `index.json` are the durable oracle.
 - The captured functions throw no errors on any recorded input.
   Rejection cases in this boundary are semantic:
-  a path that names no placed module is
-  `unplaced`,
+  a path that names no placed module is `unplaced`,
   a crate absent from the order is read `below`,
   a tree-held module name rejects the fallback,
   a name-touching crate-word occurrence is not a path,
