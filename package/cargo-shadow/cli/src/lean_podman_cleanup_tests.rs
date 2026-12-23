@@ -24,16 +24,19 @@ use crate::lean_container_references::{
 };
 use crate::lean_identity::Deadline;
 use crate::lean_podman_cleanup::{
+    Container,
     Image,
     PodmanApi,
     PodmanOutcome,
     Volume,
+    builds_running,
     clean_podman,
     judge_images,
     judge_volumes,
 };
 use crate::lean_podman_real::{
     CONTAINER_LIST_ARGUMENTS,
+    parse_containers,
     parse_images,
     parse_volumes,
 };
@@ -64,8 +67,11 @@ fn spare_time() -> Deadline {
 struct Fake {
     /// The image rows.
     images: Vec<Image>,
-    /// The containers' image ids.
-    containers: Vec<String>,
+    /// The container rows.
+    containers: Vec<Container>,
+    /// Whether a build of this account is running now,
+    /// or why that cannot be told.
+    builds: Result<bool, String>,
     /// The dangling volumes.
     volumes: Vec<Volume>,
     /// The refusal Podman gives for a removal whose first reference is this key.
@@ -81,6 +87,10 @@ struct Fake {
     inspect_calls: RefCell<Vec<String>>,
     /// Volume names asked for.
     removed_volumes: RefCell<Vec<String>>,
+    /// Container ids asked for.
+    removed_containers: RefCell<Vec<String>>,
+    /// Refusals Podman gives when removing a container of this id.
+    container_refusals: HashMap<String, String>,
 }
 
 impl Fake {
@@ -89,12 +99,15 @@ impl Fake {
         return Fake {
             images,
             containers: Vec::new(),
+            builds: Ok(false),
             volumes: Vec::new(),
             refusals: HashMap::new(),
             moved: HashMap::new(),
             removal_calls: RefCell::new(Vec::new()),
             inspect_calls: RefCell::new(Vec::new()),
             removed_volumes: RefCell::new(Vec::new()),
+            removed_containers: RefCell::new(Vec::new()),
+            container_refusals: HashMap::new(),
         };
     }
 }
@@ -103,8 +116,14 @@ impl PodmanApi for Fake {
     fn images(&self) -> Result<Vec<Image>, String> {
         return Ok(self.images.clone());
     }
-    fn container_image_ids(&self) -> Result<Vec<String>, String> {
+    fn containers(&self) -> Result<Vec<Container>, String> {
         return Ok(self.containers.clone());
+    }
+    fn builds_running(
+        &self,
+        _deadline: &Deadline,
+    ) -> Result<bool, String> {
+        return self.builds.clone();
     }
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return Ok(self.volumes.clone());
@@ -155,6 +174,16 @@ impl PodmanApi for Fake {
     ) -> Result<(), String> {
         self.removed_volumes.borrow_mut().push(name.to_string());
         return Ok(());
+    }
+    fn remove_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        self.removed_containers.borrow_mut().push(id.to_string());
+        return match self.container_refusals.get(id) {
+            Some(refusal) => Err(refusal.clone()),
+            None => Ok(()),
+        };
     }
 }
 
@@ -770,8 +799,14 @@ impl PodmanApi for Slow {
     fn images(&self) -> Result<Vec<Image>, String> {
         return self.inner.images();
     }
-    fn container_image_ids(&self) -> Result<Vec<String>, String> {
-        return self.inner.container_image_ids();
+    fn containers(&self) -> Result<Vec<Container>, String> {
+        return self.inner.containers();
+    }
+    fn builds_running(
+        &self,
+        deadline: &Deadline,
+    ) -> Result<bool, String> {
+        return self.inner.builds_running(deadline);
     }
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return self.inner.dangling_volumes();
@@ -794,6 +829,12 @@ impl PodmanApi for Slow {
         name: &str,
     ) -> Result<(), String> {
         return self.inner.remove_volume(name);
+    }
+    fn remove_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        return self.inner.remove_container(id);
     }
 }
 
