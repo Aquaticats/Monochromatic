@@ -291,7 +291,7 @@ fn doctor_windows_rules_fine_trouble_and_unknown() {
     assert_eq!(code, 1);
     assert!(has(&output, "trouble", "Windows rules", ""));
     assert!(
-        output.contains("puts its rules back by itself"),
+        output.contains("puts its rules back by itself") && output.contains("within five"),
         "output: {output}"
     );
 
@@ -463,8 +463,8 @@ fn doctor_says_once_when_checks_need_the_service() {
     let (code, output) = run_words(&mut env, &["doctor"]);
     assert_eq!(code, 1);
     assert!(
-        output
-            .contains("4 checks could not be done because the background service is not running."),
+        output.contains("4 checks could not be done because the background service is not")
+            && output.contains("running."),
         "output: {output}"
     );
     assert!(has(

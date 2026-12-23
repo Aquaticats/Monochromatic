@@ -87,8 +87,7 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 
   What you decided:
 
-    1  blocked   C:\Program Files\Adobe
-                 267 programs, 1 new today
+    1  blocked   C:\Program Files\Adobe  267 programs, 1 new today
     2  allowed   cargo.exe
                  C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
     3  allowed   junie.exe

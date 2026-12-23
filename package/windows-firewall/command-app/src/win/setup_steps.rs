@@ -139,6 +139,9 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                 .map_err(|error| return format!("cannot switch on Windows Firewall: {error}")),
             ScreenSetupStep::PutPrograms {
                 ..
+            }
+            | ScreenSetupStep::ReplacePrograms {
+                ..
             } => (|| -> Result<(), String> {
                 if service_was_running {
                     setup_system::stop_service_and_wait()?;

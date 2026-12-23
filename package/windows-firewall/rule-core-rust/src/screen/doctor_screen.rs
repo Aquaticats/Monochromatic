@@ -68,17 +68,24 @@ pub fn doctor_screen(report: &crate::screen::command_values::DoctorReport) -> Sc
             Span::styled(&format!("{word}{padding}"), emphasis),
             Span::plain(&format!("  {name}: {reason}")),
         ]);
-        lines.push(Line::new(spans));
+        lines.push(Line::new(spans).with_continuation(2 + RESULT_WIDTH + 2));
+        let indent: String = " ".repeat(2 + RESULT_WIDTH + 2);
         for detail in &check.details {
             let safe: String = sanitize_external(detail);
-            lines.push(Line::plain(&format!("    {safe}")));
+            lines.push(
+                Line::plain(&format!("{indent}{safe}")).with_continuation(2 + RESULT_WIDTH + 2),
+            );
         }
         if let Some(command) = &check.mend_command {
             let safe: String = sanitize_external(command);
-            lines.push(Line::new(Vec::from([
-                Span::plain("    Type: "),
-                Span::styled(&safe, Emphasis::Command),
-            ])));
+            lines.push(
+                Line::new(Vec::from([
+                    Span::plain(&indent),
+                    Span::plain("Type: "),
+                    Span::styled(&safe, Emphasis::Command),
+                ]))
+                .with_continuation(2 + RESULT_WIDTH + 2),
+            );
         }
     }
     lines.push(Line::empty());

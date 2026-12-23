@@ -872,3 +872,65 @@ fn failed_setup_lists_what_is_done_and_next_but_never_says_nothing_changed() {
     assert!(!output.contains("Windows said"), "output: {output}");
     assert!(!output.contains("nothing was changed"), "output: {output}");
 }
+
+#[test]
+fn newer_wfwc_plan_replaces_programs_and_keeps_answers() {
+    let folder = WindowsPath::new(r"C:\Program Files\wfwc");
+    let state = crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: false,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+    };
+    let plan = crate::setup_plan::plan_setup(&state, &folder);
+    assert_eq!(
+        plan.steps.first(),
+        Some(&SetupStep::ReplacePrograms {
+            folder: folder.clone()
+        })
+    );
+    let text = wfwc_rule_core::screen::render_screen(
+        &wfwc_rule_core::screen::setup_plan_screen(&plan),
+        wfwc_rule_core::screen::RenderOptions::plain(80),
+    );
+    assert!(text.contains("replace the programs in C:\\Program Files\\wfwc"));
+    assert!(text.contains("Everything you decided"));
+}
+
+#[test]
+fn rules_words_find_own_answers_by_path_and_keep_number() {
+    let mut env = FakeEnvironment::new().with_inputs(&["1", "d", "y"]);
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![
+        AnswerView {
+            rule: adobe_folder_rule(),
+            remaining: Remaining::Forever,
+            folder_program_count: Some(267),
+        },
+        AnswerView {
+            rule: cargo_rule(),
+            remaining: Remaining::Forever,
+            folder_program_count: None,
+        },
+    ]));
+    env.change_answers.push_back(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+    });
+    let (code, output) = run_words(&mut env, &["rules", "program", "files", "adobe"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(output.contains("What you decided:"), "output: {output}");
+    assert!(
+        output.contains("C:\\Program Files\\Adobe"),
+        "output: {output}"
+    );
+    assert!(!output.contains("cargo.exe"), "output: {output}");
+    assert_eq!(
+        env.rules_list
+            .as_ref()
+            .map(|list| return list.own_rules.len()),
+        Some(1)
+    );
+}

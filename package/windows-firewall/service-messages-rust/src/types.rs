@@ -584,3 +584,27 @@ pub enum Reply {
         reason: String,
     },
 }
+
+/// What:
+///     `RECONCILE_INTERVAL_SECONDS` is how often the service compares its wanted rules with Windows.
+/// Why:
+///     Doctor and the service name the same wait in one place,
+///     so the service should read this constant instead of its own copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RECONCILE_INTERVAL_SECONDS = 300;
+/// ```
+pub const RECONCILE_INTERVAL_SECONDS: i64 = 300;
+
+/// What:
+///     `LAST_START_FAILURE_VALUE` is the registry value under the service's Parameters key
+///     that holds the reason its last start failed.
+/// Why:
+///     The service writes the reason and setup reads it through this one shared name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LAST_START_FAILURE_VALUE = 'LastStartFailure';
+/// ```
+pub const LAST_START_FAILURE_VALUE: &str = "LastStartFailure";

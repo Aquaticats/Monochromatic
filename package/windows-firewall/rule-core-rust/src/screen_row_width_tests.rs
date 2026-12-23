@@ -105,8 +105,9 @@ fn first_stopped_and_rules_rows_match_as_whole_text_at_60_70_and_90() {
         "                 267 programs, 1 new today",
     ]
     .join("\n");
-    let rules_70: String = rules_60.clone();
-    let rules_90: String = rules_60.clone();
+    let rules_70: String =
+        [r"    1  blocked   C:\Program Files\Adobe  267 programs, 1 new today"].join("\n");
+    let rules_90: String = rules_70.clone();
     assert_eq!(first_row_block(&rules_screen, 60), rules_60);
     assert_eq!(first_row_block(&rules_screen, 70), rules_70);
     assert_eq!(first_row_block(&rules_screen, 90), rules_90);

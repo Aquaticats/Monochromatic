@@ -277,6 +277,9 @@ pub fn validate_elevated_action(
                     SetupStep::PutPrograms {
                         folder,
                     }
+                    | SetupStep::ReplacePrograms {
+                        folder,
+                    }
                     | SetupStep::PutOnPath {
                         folder,
                     } => {

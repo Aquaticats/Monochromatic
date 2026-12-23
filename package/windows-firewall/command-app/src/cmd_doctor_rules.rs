@@ -11,6 +11,7 @@
 use crate::cmd_doctor::{
     answers_or_unknown,
     fine,
+    reconcile_phrase,
     trouble,
     unknown,
 };
@@ -77,13 +78,14 @@ pub(super) fn check_rules(env: &mut dyn Environment) -> DoctorCheck {
         }
     }
     if !missing.is_empty() {
-        let verb: &str = if missing.len() == 1 { "has" } else { "have" };
         return trouble(
             "Windows rules",
-            &format!("{} of your answers {verb} no Windows rule", missing.len()),
-            Vec::from([
-                "The background service puts its rules back by itself within a minute.".to_string(),
-            ]),
+            &format!(
+                "{} of your answers {} no Windows rule",
+                missing.len(),
+                if missing.len() == 1 { "has" } else { "have" }
+            ),
+            Vec::from([reconcile_phrase()]),
         );
     }
     return fine("Windows rules", "the rules your answers need are there");
@@ -139,11 +141,11 @@ pub(super) fn check_folders(env: &mut dyn Environment) -> DoctorCheck {
         return check;
     }
     if !unplugged.is_empty() {
-        let first: &String = &unplugged[0];
         return fine(
             "Folders you decided on",
             &format!(
-                "{first} is on a drive that is not plugged in; its rules are kept, which is harmless"
+                "{} is on a drive that is not plugged in; its rules are kept, which is harmless",
+                unplugged[0]
             ),
         );
     }

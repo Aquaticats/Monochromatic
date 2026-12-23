@@ -132,7 +132,7 @@ use wfwc_service_messages::{
 /// ```ts
 /// function entryFromAnswer(env: Environment, view: AnswerView): RuleEntry
 /// ```
-fn entry_from_answer(
+pub(crate) fn entry_from_answer(
     env: &mut dyn Environment,
     view: &AnswerView,
 ) -> RuleEntry {
@@ -227,6 +227,62 @@ fn own_rules_in_order(answers: &AnswersView) -> Vec<Rule> {
         rules.push(view.rule.clone());
     }
     return rules;
+}
+
+/// What:
+///     `show_own_rules` shows the given own answers,
+///     saves their order and acts on the chosen line.
+/// Why:
+///     Both `wfwc rules` and a search that finds own answers ask the same number question.
+pub(crate) fn show_own_rules(
+    env: &mut dyn Environment,
+    views: &[AnswerView],
+    recording: bool,
+    yes: bool,
+) -> i32 {
+    let mut entries: Vec<RuleEntry> = Vec::new();
+    let mut rules: Vec<Rule> = Vec::new();
+    for view in views {
+        entries.push(entry_from_answer(env, view));
+        rules.push(view.rule.clone());
+    }
+    let notices: wfwc_rule_core::screen::StatusNotices = wfwc_rule_core::screen::StatusNotices {
+        service_running: true,
+        refusals_recorded: recording,
+    };
+    let list: RulesList = RulesList {
+        entries: entries.clone(),
+        notices,
+    };
+    let saved: SavedRulesList = SavedRulesList {
+        kind: RulesListKind::Own,
+        own_rules: rules.clone(),
+        other_rules: Vec::new(),
+    };
+    env.save_rules_list(&saved);
+    let screen: Screen = rules_list_screen(&list, env.now_unix_seconds());
+    let meaning: AnswerMeaning = ask_question(env, &screen);
+    let AnswerMeaning::Choose {
+        index,
+    } = meaning
+    else {
+        let left: Screen = rules_search_hint_screen();
+        show_screen(env, &left);
+        return 0;
+    };
+    // `answers_view` is rebuilt for the own-rule flow with the shown order.
+    let shown_views: &[AnswerView] = views;
+    let Some(chosen) = shown_views.get(index - 1) else {
+        let left: Screen = nothing_changed_screen();
+        show_screen(env, &left);
+        return 1;
+    };
+    let answers: AnswersView = AnswersView {
+        now_unix_seconds: 1_000_000,
+        current_boot_id: 0,
+        answers: shown_views.to_vec(),
+    };
+    return run_own_rule(env, &chosen.rule, &answers, yes);
 }
 
 /// What:

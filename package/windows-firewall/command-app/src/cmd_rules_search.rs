@@ -20,6 +20,11 @@
 /// ```
 use crate::cmd_other_change::run_other_rule;
 /// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use crate::cmd_rules_list::show_own_rules;
+/// What:
 ///     `crate::environment::Environment` is the service and machine access.
 /// Why:
 ///     Searching reads the rules through the environment trait.
@@ -76,6 +81,11 @@ use crate::saved::{
     SavedRulesList,
 };
 /// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+use wfwc_rule_core::Target;
+/// What:
 ///     `wfwc_rule_core::RuleChoice` describes one found rule for the screen.
 /// Why:
 ///     Each choice carries the rule's action,
@@ -116,7 +126,10 @@ use wfwc_rule_core::screen::{
 /// ```ts
 /// import { OtherRule } from 'wfwc_service_messages';
 /// ```
-use wfwc_service_messages::OtherRule;
+use wfwc_service_messages::{
+    AnswerView,
+    OtherRule,
+};
 
 /// What:
 ///     `same_name_group` returns every matching rule whose display name equals the first one ignoring case.
@@ -153,11 +166,59 @@ fn same_name_group(matches: &[OtherRule]) -> Vec<OtherRule> {
 /// ```ts
 /// function runRulesSearch(env: Environment, words: string, yes: boolean): number
 /// ```
+fn own_answer_matches(
+    view: &AnswerView,
+    lowered_words: &[String],
+) -> bool {
+    let text: String = match &view.rule.target {
+        Target::Program {
+            path,
+            ..
+        }
+        | Target::Folder {
+            path,
+        } => path.as_str().to_lowercase(),
+        Target::Port {
+            port,
+            ..
+        } => format!("port {port}"),
+    };
+    return lowered_words
+        .iter()
+        .all(|word| return text.contains(word.as_str()));
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
 pub fn run_rules_search(
     env: &mut dyn Environment,
     words: &str,
     yes: bool,
 ) -> i32 {
+    let lowered_words: Vec<String> = words
+        .split_whitespace()
+        .map(|word| return word.to_lowercase())
+        .collect();
+    if !lowered_words.is_empty() {
+        let answers_answer = env.service_answers();
+        if let crate::environment::ReadAnswer::Value(answers) = answers_answer {
+            let matched: Vec<AnswerView> = answers
+                .answers
+                .iter()
+                .filter(|view| return own_answer_matches(view, lowered_words.as_slice()))
+                .cloned()
+                .collect();
+            if !matched.is_empty() {
+                let recording: bool = match env.service_state() {
+                    crate::environment::ReadAnswer::Value(state) => state.recording,
+                    _ => true,
+                };
+                return show_own_rules(env, matched.as_slice(), recording, yes);
+            }
+        }
+    }
     let rules_result: Result<Vec<OtherRule>, String> = env.all_other_rules();
     let rules: Vec<OtherRule> = match rules_result {
         Ok(list) => list,

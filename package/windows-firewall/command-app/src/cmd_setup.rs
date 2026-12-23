@@ -240,6 +240,8 @@ fn perform_and_report(
     let holds_screen: Screen = setup_holds_screen(&holds);
     show_screen(env, &holds_screen);
     if all_hold(&holds) {
+        let blank: Screen = wfwc_rule_core::screen::blank_line_screen();
+        show_screen(env, &blank);
         return SetupOffer::Continue;
     }
     return SetupOffer::Exit {

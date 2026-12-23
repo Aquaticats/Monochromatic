@@ -238,7 +238,7 @@ pub fn read_start_failure_reason() -> Option<String> {
     if opened != ERROR_SUCCESS {
         return None;
     }
-    let value_name: HSTRING = HSTRING::from("LastFailureReason");
+    let value_name: HSTRING = HSTRING::from(wfwc_service_messages::LAST_START_FAILURE_VALUE);
     let mut kind: REG_VALUE_TYPE = REG_VALUE_TYPE::default();
     let mut size: u32 = 0;
     // SAFETY: first query asks only for type and size.

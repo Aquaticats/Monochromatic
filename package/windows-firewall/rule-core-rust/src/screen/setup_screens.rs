@@ -113,6 +113,14 @@ pub fn setup_step_label(step: &SetupStep) -> String {
         } => {
             return format!("put the programs in {}", folder.as_str());
         }
+        SetupStep::ReplacePrograms {
+            folder,
+        } => {
+            return format!(
+                "replace the programs in {}. Everything you decided stays.",
+                folder.as_str()
+            );
+        }
         SetupStep::InstallService => return "install the background service".to_string(),
         SetupStep::StartService => return "start the background service".to_string(),
         SetupStep::SwitchOnRecording => {
@@ -278,6 +286,14 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
 /// ```ts
 /// function setupOfferScreen(reason: string, plan: SetupPlan): Screen
 /// ```
+pub fn blank_line_screen() -> Screen {
+    return Screen::new(Vec::from([Line::empty()]), None);
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
 pub fn setup_offer_screen(
     reason: &str,
     plan: &SetupPlan,

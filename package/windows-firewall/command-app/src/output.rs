@@ -50,7 +50,7 @@ use wfwc_rule_core::screen::{
 /// ```
 fn render_options(env: &dyn Environment) -> RenderOptions {
     let color: bool = env.color() && env.is_terminal();
-    return RenderOptions::new(env.width(), color);
+    return RenderOptions::new(env.width(), color).with_path_breaks(env.is_terminal());
 }
 
 /// What:

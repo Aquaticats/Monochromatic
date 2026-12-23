@@ -224,6 +224,39 @@ fn check_path(
 ///     This item carries the names and behaviour this file uses.
 /// Why:
 ///     This file keeps its documentation beside the code.
+/// What:
+///     `reconcile_phrase` writes the wait before the service repairs missing rules.
+/// Why:
+///     The number comes from the shared constant,
+///     so the words and the service wait cannot drift apart.
+pub(super) fn reconcile_phrase() -> String {
+    let minutes: i64 = wfwc_service_messages::RECONCILE_INTERVAL_SECONDS / 60;
+    let word: &str = match minutes {
+        1 => "one",
+        2 => "two",
+        3 => "three",
+        4 => "four",
+        5 => "five",
+        6 => "six",
+        7 => "seven",
+        8 => "eight",
+        9 => "nine",
+        10 => "ten",
+        11 => "eleven",
+        12 => "twelve",
+        _ => {
+            return format!(
+                "The background service puts its rules back by itself within {minutes} minutes."
+            );
+        }
+    };
+    return format!("The background service puts its rules back by itself within {word} minutes.");
+}
+
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
 pub(super) fn answers_or_unknown(
     env: &mut dyn Environment
 ) -> Result<(AnswersView, Vec<OtherRule>), String> {

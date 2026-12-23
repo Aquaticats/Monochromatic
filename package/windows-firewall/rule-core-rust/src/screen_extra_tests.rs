@@ -193,9 +193,101 @@ fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
             lines[name_index + 1]
         );
         assert!(
-            lines[name_index + 2].trim() == "Long Product Name",
+            lines[name_index + 2].trim() == "Long Product Name, signed by Example Company",
             "rule product follows the path at {width}: {}",
             lines[name_index + 2]
         );
     }
+}
+
+#[test]
+fn long_paths_break_at_backslash_only_with_terminal_options() {
+    let path_text: &str =
+        r"C:\Users\someone\a-very-long-folder-name\another-long-folder-name\program.exe";
+    let stopped: StoppedList = StoppedList {
+        entries: vec![stopped_entry(
+            program_match(path_text, None, None, 1, false),
+            None,
+        )],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    let screen: Screen = stopped_list_screen(&stopped, NOW);
+    let plain: String = screen.render(RenderOptions::plain(80));
+    assert!(plain.contains(path_text), "pipe keeps path whole: {plain}");
+    let broken: String = screen.render(RenderOptions::plain(80).with_path_breaks(true));
+    let lines: Vec<&str> = broken.lines().collect();
+    let first: usize = lines
+        .iter()
+        .position(|line| line.trim_start().starts_with("C:\\Users\\someone"))
+        .expect("path line");
+    assert!(
+        lines[first].ends_with('\\'),
+        "break after backslash: {}",
+        lines[first]
+    );
+    assert!(
+        lines[first + 1].starts_with("       "),
+        "continuation under path start: {:?}",
+        lines[first + 1]
+    );
+    let mut joined: String = String::new();
+    let mut index: usize = first;
+    while index < lines.len() && !lines[index].trim().is_empty() {
+        joined.push_str(lines[index].trim());
+        index += 1;
+    }
+    assert_eq!(joined, path_text);
+    assert!(broken.contains("program.exe"));
+}
+
+#[test]
+fn long_rules_list_starts_with_heading_and_ends_with_question() {
+    let mut entries: Vec<RuleEntry> = Vec::new();
+    for index in 0..49usize {
+        entries.push(rule_entry(
+            folder_rule(
+                format!(r"C:\Games\folder{index}").as_str(),
+                Action::Block,
+                Expiry::Forever,
+            ),
+            None,
+            Some(FolderSummary {
+                program_count: 267,
+                new_today: 0,
+            }),
+            None,
+            None,
+            false,
+        ));
+    }
+    for index in 0..10usize {
+        entries.push(rule_entry(
+            program_rule(
+                format!(r"C:\Games\program{index}.exe").as_str(),
+                Action::Allow,
+                None,
+                None,
+                Expiry::Forever,
+            ),
+            None,
+            None,
+            None,
+            None,
+            false,
+        ));
+    }
+    let list: RulesList = RulesList {
+        entries,
+        notices: StatusNotices::all_good(),
+    };
+    let text: String = plain_text(&rules_list_screen(&list, NOW), 80);
+    assert!(text.starts_with("  What you decided:\n\n"));
+    assert!(
+        text.trim_end()
+            .ends_with("Type a number to change or delete one, or press Enter to leave:")
+    );
+    assert!(text.contains("folder48"));
+    assert!(text.contains("program9.exe"));
 }

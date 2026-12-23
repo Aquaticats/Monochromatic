@@ -351,6 +351,7 @@ pub use rules::{
 /// export { setupHoldsScreen, setupOlderVersionScreen, setupPlanScreen } from './setup_screens.ts';
 /// ```
 pub use setup_screens::{
+    blank_line_screen,
     firewall_kept_off_screen,
     setup_declined_again_screen,
     setup_failed_screen,

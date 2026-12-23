@@ -114,9 +114,15 @@ pub fn plan_setup(
         steps.push(SetupStep::SwitchOnFirewall);
     }
     if !state.programs_present {
-        steps.push(SetupStep::PutPrograms {
-            folder: folder.clone(),
-        });
+        if state.service_installed {
+            steps.push(SetupStep::ReplacePrograms {
+                folder: folder.clone(),
+            });
+        } else {
+            steps.push(SetupStep::PutPrograms {
+                folder: folder.clone(),
+            });
+        }
     }
     if !state.service_installed {
         steps.push(SetupStep::InstallService);

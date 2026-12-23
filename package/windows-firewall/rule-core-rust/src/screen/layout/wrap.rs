@@ -194,6 +194,9 @@ pub(crate) fn wrap_line(
     if let Some(columns) = hang {
         return wrap_hanging_line(line, width, columns);
     }
+    if let Some(column) = line.continuation {
+        return wrap_line_with_continuation(line, width, Some(column));
+    }
     return wrap_line_with_continuation(line, width, None);
 }
 

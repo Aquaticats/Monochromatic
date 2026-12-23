@@ -60,6 +60,7 @@ use serde::{
 /// ```ts
 /// type SetupStep =
 ///   | { kind: 'put_programs'; folder: WindowsPath }
+///   | { kind: 'replace_programs'; folder: WindowsPath }
 ///   | { kind: 'install_service' }
 ///   | { kind: 'start_service' }
 ///   | { kind: 'switch_on_recording' }
@@ -72,6 +73,12 @@ pub enum SetupStep {
     /// Copy the programs into the folder ordinary users cannot write to.
     PutPrograms {
         /// The install folder the programs go into.
+        folder: WindowsPath,
+    },
+    /// Replace the programs in the folder ordinary users cannot write to,
+    /// keeping every decision.
+    ReplacePrograms {
+        /// The install folder holding the older programs.
         folder: WindowsPath,
     },
     /// Install or repair the background service.

@@ -30,6 +30,11 @@ mod wrap;
 /// ```ts
 /// import { sanitizeExternal } from './text.ts';
 /// ```
+use crate::screen::text::display_width;
+/// What:
+///     `crate::screen::text` supplies text helpers.
+/// Why:
+///     Layout measures display columns with the shared width function.
 use crate::screen::text::sanitize_external;
 
 /// What:
@@ -245,6 +250,9 @@ pub struct Line {
     /// Where this row's detail column starts,
     /// when this line is a row with a detail column.
     pub(crate) hang: Option<RowHang>,
+    /// Column continuation lines start at,
+    /// when this line wraps prose under its own text.
+    pub(crate) continuation: Option<usize>,
 }
 
 /// Building and inspecting logical lines.
@@ -262,6 +270,7 @@ impl Line {
         return Self {
             spans,
             hang: None,
+            continuation: None,
         };
     }
 
@@ -290,6 +299,18 @@ impl Line {
     }
 
     /// What:
+    ///     `Line::with_continuation` makes wrapped continuation lines start at one column.
+    /// Why:
+    ///     Doctor check lines and list rows wrap under the text they belong to.
+    pub fn with_continuation(
+        mut self,
+        column: usize,
+    ) -> Self {
+        self.continuation = Some(column);
+        return self;
+    }
+
+    /// What:
     ///     `Line::plain` makes a logical line of one plain span.
     /// Why:
     ///     Prose lines with no emphasis still go through the same sanitizing and wrapping path.
@@ -303,6 +324,7 @@ impl Line {
         return Self {
             spans,
             hang: None,
+            continuation: None,
         };
     }
 
@@ -320,6 +342,7 @@ impl Line {
         return Self {
             spans: Vec::new(),
             hang: None,
+            continuation: None,
         };
     }
 
@@ -381,6 +404,8 @@ pub struct RenderOptions {
     pub width: usize,
     /// Whether the final text adds ANSI colour and weight.
     pub color: bool,
+    /// Whether long paths may break at a backslash on a terminal.
+    pub break_paths: bool,
 }
 
 /// Building terminal options within the supported width range.
@@ -405,6 +430,7 @@ impl RenderOptions {
         return Self {
             width: clamped,
             color,
+            break_paths: false,
         };
     }
 
@@ -432,6 +458,19 @@ impl RenderOptions {
     /// ```
     pub fn colored(width: usize) -> Self {
         return Self::new(width, true);
+    }
+
+    /// What:
+    ///     `with_path_breaks` sets whether long paths break at backslashes.
+    /// Why:
+    ///     Only a terminal wraps paths at backslashes;
+    ///     pipes keep them whole.
+    pub fn with_path_breaks(
+        mut self,
+        break_paths: bool,
+    ) -> Self {
+        self.break_paths = break_paths;
+        return self;
     }
 }
 
@@ -504,10 +543,94 @@ pub(crate) fn render_line(
     options: RenderOptions,
 ) -> Vec<String> {
     let width: usize = options.width.clamp(MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH);
-    let wrapped: Vec<Line> = wrap::wrap_line(line, width);
     let mut rendered: Vec<String> = Vec::new();
+    // A long path on a terminal breaks at a backslash with its continuation under its start.
+    if options.break_paths
+        && let Some(parts) = break_long_path_line(line, width)
+    {
+        for part in &parts {
+            rendered.push(format_spans(&part.spans, options.color));
+        }
+        return rendered;
+    }
+    let wrapped: Vec<Line> = wrap::wrap_line(line, width);
     for wrapped_line in &wrapped {
         rendered.push(format_spans(&wrapped_line.spans, options.color));
     }
     return rendered;
+}
+
+/// What:
+///     `break_long_path_line` breaks a line whose last span is a long path at backslashes.
+/// Why:
+///     A console would break a long path in the middle of a name;
+///     breaking at backslashes keeps each folder name whole and indents the rest under the start.
+fn break_long_path_line(
+    line: &Line,
+    width: usize,
+) -> Option<Vec<Line>> {
+    if display_width(&line.plain_text()) <= width {
+        return None;
+    }
+    let last: &Span = line.spans.last()?;
+    if last.kind != SpanKind::Unbreakable || !last.text.contains('\\') {
+        return None;
+    }
+    let prefix_width: usize = line.spans[..line.spans.len() - 1]
+        .iter()
+        .map(|span| return display_width(&span.text))
+        .sum();
+    if prefix_width >= width {
+        return None;
+    }
+    let max_text: usize = width - prefix_width;
+    let mut chunks: Vec<String> = Vec::new();
+    let mut current: String = String::new();
+    let mut current_width: usize = 0;
+    let path: &str = last.text.as_str();
+    let mut start: usize = 0;
+    for (index, character) in path.char_indices() {
+        if character != '\\' {
+            continue;
+        }
+        let end: usize = index + 1;
+        let piece: &str = &path[start..end];
+        let piece_width: usize = display_width(piece);
+        if current_width > 0 && current_width + piece_width > max_text {
+            chunks.push(current);
+            current.clear();
+            current_width = 0;
+        }
+        current.push_str(piece);
+        current_width += piece_width;
+        start = end;
+    }
+    if start < path.len() {
+        let piece: &str = &path[start..];
+        let piece_width: usize = display_width(piece);
+        if current_width > 0 && current_width + piece_width > max_text {
+            chunks.push(current);
+            current.clear();
+        }
+        current.push_str(piece);
+    }
+    if !current.is_empty() {
+        chunks.push(current);
+    }
+    if chunks.len() <= 1 {
+        return None;
+    }
+    let indent: String = " ".repeat(prefix_width);
+    let mut lines: Vec<Line> = Vec::new();
+    for (position, chunk) in chunks.iter().enumerate() {
+        let mut spans: Vec<Span> = Vec::new();
+        if position == 0 {
+            spans.extend(line.spans[..line.spans.len() - 1].iter().cloned());
+        } else {
+            spans.push(Span::plain(&indent));
+        }
+        spans.push(Span::unbreakable(chunk.as_str()));
+        lines.push(Line::new(spans));
+    }
+    return Some(lines);
 }
