@@ -3,12 +3,17 @@
 use super::support::field;
 use super::support::load_fixture;
 use super::support::string_list;
-use git_policy_cli_container_tests::container_image_gate_limits::GateContainerBounds;
-use git_policy_cli_container_tests::remote_prepare_gate_images::{
+use git_policy_cli_container_tests::container_image_gate_limits::{
+    GateContainerBounds,
+    PROCESSES_PER_TEST_THREAD,
+};
+use git_policy_cli_container_tests::remote_prepare_gate_images_bounds::{
     GateSyscallProfile,
     container_bounds_for_cpus,
     gate_bounds_for_cpus,
+    gate_bounds_for_this_run,
 };
+use git_policy_cli_container_tests::remote_verdict_program_bounds::rented_machine_processor_count;
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
 use serde_json::Value;
@@ -83,17 +88,27 @@ fn gate_image_bounds_cases_match_the_committed_fixture() {
 }
 
 #[test]
+fn the_rented_gate_image_bounds_read_this_machines_processor_count() {
+    let count: u32 = rented_machine_processor_count();
+    assert_eq!(gate_bounds_for_this_run().limits.cpus, f64::from(count));
+    assert_eq!(
+        gate_bounds_for_this_run().limits.pids_limit,
+        u64::from(count) * PROCESSES_PER_TEST_THREAD
+    );
+}
+
+#[test]
 fn eight_processors_grow_the_rented_gate_image_bounds() {
-    let bounds = gate_bounds_for_cpus(8);
-    assert_eq!(bounds.limits.memory, "8g");
-    assert_eq!(bounds.limits.cpus, 8.0);
-    assert_eq!(bounds.limits.pids_limit, 2048);
-    assert_eq!(bounds.clippy_limits.memory, "8g");
-    assert_eq!(bounds.clippy_limits.cpus, 8.0);
-    assert_eq!(bounds.clippy_limits.pids_limit, 2048);
-    assert_eq!(bounds.build_limits.memory, "8g");
-    assert_eq!(bounds.build_limits.cpus, 8.0);
-    assert_eq!(bounds.build_limits.pids_limit, 2048);
+    let limits = gate_bounds_for_cpus(8);
+    assert_eq!(limits.limits.memory, "8g");
+    assert_eq!(limits.limits.cpus, 8.0);
+    assert_eq!(limits.limits.pids_limit, 2048);
+    assert_eq!(limits.clippy_limits.memory, "8g");
+    assert_eq!(limits.clippy_limits.cpus, 8.0);
+    assert_eq!(limits.clippy_limits.pids_limit, 2048);
+    assert_eq!(limits.build_limits.memory, "8g");
+    assert_eq!(limits.build_limits.cpus, 8.0);
+    assert_eq!(limits.build_limits.pids_limit, 2048);
     let profile: GateSyscallProfile = GateSyscallProfile {
         arguments: vec![
             String::from("--security-opt"),
@@ -113,8 +128,7 @@ fn eight_processors_grow_the_rented_gate_image_bounds() {
         rootful: None,
         stderr: None,
     };
-    let bounds: GateContainerBounds =
-        container_bounds_for_cpus(8, true, &profile, &mut options);
+    let bounds: GateContainerBounds = container_bounds_for_cpus(8, true, &profile, &mut options);
     let shared: Vec<String> = vec![
         String::from("--rm"),
         String::from("--init"),

@@ -9,9 +9,11 @@ use git_policy_cli_container_tests::remote_prepare_machine_constants::RENTED_BTR
 use git_policy_cli_container_tests::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
     container_bounds_for_cpus,
+    container_bounds_of,
     fixture_root_arguments,
     gate_container_arguments_of,
     gate_image_tag_of,
+    rented_machine_processor_count,
 };
 use git_policy_cli_container_tests::remote_verdict_program_operations::{
     ProgramContainerBounds,
@@ -131,6 +133,28 @@ fn eight_processors_grow_the_rented_gate_containers_and_suite_memory() {
         container_bounds_for_cpus(8, true, &profile, &mut options);
     assert_eq!(complete.suite, suite_expected);
     assert_eq!(complete.clippy, clippy_expected);
+}
+
+#[test]
+fn the_gate_program_bounds_read_this_machines_processor_count() {
+    let scratch = scratch_dir("program-bounds-this-machine");
+    let missing_root: PathBuf = scratch.path().join("missing-cgroup-root");
+    let profile = SyscallProfile {
+        arguments: Vec::new(),
+        lines: Vec::new(),
+    };
+    let mut options = DiskWeightOptions {
+        environment: None,
+        control_group_root: Some(missing_root.as_path()),
+        user_id: None,
+        rootful: None,
+        stderr: None,
+    };
+    let count: u32 = rented_machine_processor_count();
+    let actual: ProgramContainerBounds = container_bounds_of(true, &profile, &mut options);
+    let injected: ProgramContainerBounds =
+        container_bounds_for_cpus(count, true, &profile, &mut options);
+    assert_eq!(actual, injected);
 }
 
 #[test]

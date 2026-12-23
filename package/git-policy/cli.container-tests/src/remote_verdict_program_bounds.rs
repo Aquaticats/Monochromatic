@@ -158,8 +158,7 @@ pub fn rented_machine_processor_count() -> u32 {
     // ```ts
     // const count = os.availableParallelism() || 1;
     // ```
-    let count: usize = std::thread::available_parallelism()
-        .map_or(1, std::num::NonZeroUsize::get);
+    let count: usize = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
     // What: `u32::try_from(count).unwrap_or(u32::MAX)` keeps a count wider than four billion
     //     from wrapping into a smaller number.
     // Why: the gate limits take a `u32`, and a machine cannot hold more processors than that.
@@ -196,8 +195,12 @@ pub fn container_bounds_for_cpus(
         String::from("apparmor=unconfined"),
     ];
     shared.extend(syscall_profile.arguments.iter().cloned());
-    let complete: GateContainerBounds =
-        gate_container_bounds(shared.as_slice(), &limits.limits, &limits.clippy_limits, options);
+    let complete: GateContainerBounds = gate_container_bounds(
+        shared.as_slice(),
+        &limits.limits,
+        &limits.clippy_limits,
+        options,
+    );
     if include_disk_weight {
         return ProgramContainerBounds {
             suite: complete.suite,
@@ -206,12 +209,21 @@ pub fn container_bounds_for_cpus(
     }
     let weight_word: String = format!("--blkio-weight={LOWEST_DISK_WEIGHT}");
     let conf_word: String = format!("--cgroup-conf=io.weight={LOWEST_DISK_WEIGHT}");
-    let keep = |argument: &String| -> bool {
-        return argument != &weight_word && argument != &conf_word;
-    };
+    let mut suite: Vec<String> = Vec::new();
+    for argument in complete.suite {
+        if argument != weight_word && argument != conf_word {
+            suite.push(argument);
+        }
+    }
+    let mut clippy: Vec<String> = Vec::new();
+    for argument in complete.clippy {
+        if argument != weight_word && argument != conf_word {
+            clippy.push(argument);
+        }
+    }
     return ProgramContainerBounds {
-        suite: complete.suite.into_iter().filter(keep).collect(),
-        clippy: complete.clippy.into_iter().filter(keep).collect(),
+        suite,
+        clippy,
     };
 }
 

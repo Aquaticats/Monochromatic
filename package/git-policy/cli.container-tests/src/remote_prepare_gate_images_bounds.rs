@@ -20,13 +20,15 @@
 pub use crate::container_image_gate_limits::GateLimits;
 /// What:
 /// imports GateContainerBounds,
-/// gate_container_bounds and gate_limits_for_cpus.
+/// gate_container_bounds,
+/// gate_limits_for_cpus and gate_limits_from.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::container_image_gate_limits::{
     GateContainerBounds,
     gate_container_bounds,
     gate_limits_for_cpus,
+    gate_limits_from,
 };
 /// What:
 /// imports rented_machine_processor_count from the rented gate program bounds.
@@ -44,10 +46,13 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::
 /// the module keeps each helper it reads named at its boundary.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 /// What:
-/// imports ContainerLimits.
+/// imports ContainerLimits and ContainerLimitFlag.
 /// Why:
-/// `default_gate_limits` answers this record type.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
+/// `gate_bounds_for_cpus` and `default_gate_limits` reuse these container limit types.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
+    ContainerLimits,
+    ContainerLimitFlag,
+};
 
 /// What:
 ///  `GateSyscallProfile` is the seccomp arguments and printed lines a gate run derives.
@@ -77,7 +82,9 @@ pub struct GateSyscallProfile {
 /// function gateBoundsForCpus(cpus: number) { return gateLimitsForCpus(cpus); }
 /// ```
 pub fn gate_bounds_for_cpus(cpus: u32) -> GateLimits {
-    return gate_limits_for_cpus(cpus);
+    let given: ContainerLimits = gate_limits_for_cpus(cpus).limits;
+    let given_flags: [ContainerLimitFlag; 0] = [];
+    return gate_limits_from(&given, &given_flags);
 }
 
 /// What:

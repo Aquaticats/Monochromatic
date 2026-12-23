@@ -46,18 +46,14 @@ pub use crate::remote_prepare_gate_images_pull::{
 /// What:
 /// imports GateSyscallProfile,
 /// container_bounds_for_this_process,
-/// container_bounds_for_cpus,
 /// container_bounds_of,
-/// gate_bounds_for_cpus,
-/// gate_bounds_for_this_run.
+/// gate.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 pub use crate::remote_prepare_gate_images_bounds::{
     GateSyscallProfile,
     container_bounds_for_this_process,
-    container_bounds_for_cpus,
     container_bounds_of,
-    gate_bounds_for_cpus,
     gate_bounds_for_this_run,
 };
 /// What:
