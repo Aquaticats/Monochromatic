@@ -44,12 +44,17 @@ The recording held one arm more,
 `changeover`:
 it rehearsed the change of the installed root copy from release 0.6.1-alpha.106 to 0.6.1-alpha.110,
 which this machine made in December 2026.
-A run of 2026-12-22 stopped in it,
-because 0.6.1-alpha.110 does not start its clones when ZFS gives the checkout another device number after a reboot.
-The build of that day passes the same reboot in the boot arm.
-Tests here cover current releases only,
+That change is finished and tests here cover current releases only,
 so the arm,
-its cases and its calls in the two whole runs were taken out by hand on that day.
+its cases and its calls in the two whole runs were taken out by hand on 2026-12-22.
+
+A run of that day had stopped in the arm,
+which says nothing about either release:
+the shutdown arm before it had left a parent folder record without the checkout's dataset ID,
+and the build of that day refused the same record after a reboot that changed the checkout's device number.
+With the dataset ID added to that record,
+that build started and attached every clone.
+The shutdown arm writes the record as the release does since then.
 
 ## Captured revision
 
