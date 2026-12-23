@@ -11,7 +11,7 @@ import {
   NoAlpineVariantError,
   resolveBaseImage,
   type ResolveBaseImageOptions,
-} from './cachyos-image.ts';
+} from '@monochromatic-dev/cachyos-image-core/ts';
 
 /**
  Usage text shown for malformed invocations.

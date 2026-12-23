@@ -42,18 +42,20 @@ use crate::data::StoppedState;
 /// ```
 use crate::refusal_cause::classify_connection;
 /// What:
-///     `crate::refusals_questions::{ entry_is_explained, question_allowed }` decide hiding and questions.
+///     `crate::refusals_questions::{ question_allowed, question_is_quiet, stays_off_the_list, what_blocks }`
+///     decide what is listed and what is asked.
 /// Why:
 ///     The refusal recorder uses these pure rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { entryIsExplained, questionAllowed } from './refusals_questions';
+/// import { questionAllowed, questionIsQuiet, staysOffTheList, whatBlocks } from './refusals_questions';
 /// ```
 use crate::refusals_questions::{
-    entry_is_explained,
     question_allowed,
     question_is_quiet,
+    stays_off_the_list,
+    what_blocks,
 };
 /// What:
 ///     `wfwc_rule_core::{ Expiry, Rule, Target, answers_for_file, remove_ended }` decide active answers and expiry.
@@ -205,6 +207,7 @@ pub fn stopped_entry_from_connection(connection: &RefusedConnection) -> StoppedE
         last_time: connection.time.clone(),
         remote_address: connection.remote_address.clone(),
         blocked_by_rule: None,
+        nobody_answered: false,
     };
 }
 
@@ -324,7 +327,7 @@ impl ServiceCore {
     ) -> RefusalOutcome {
         self.reset_day_if_needed(day);
         let mut entry: StoppedEntry = stopped_entry_from_connection(connection);
-        if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
+        if stays_off_the_list(self, &entry, now_unix_seconds, current_boot_id)
             || self.is_refusal_from_before_an_allow(
                 &entry,
                 now_unix_seconds,
@@ -335,12 +338,20 @@ impl ServiceCore {
             return RefusalOutcome::Explained;
         }
         // `classify_connection` names a Windows, other-program or policy rule that stopped this refusal.
-        let cause: BlockCause = classify_connection(
-            connection,
-            &self.refusal.context,
-            self.refusal.rules.as_slice(),
-            self.refusal.names.as_slice(),
-        );
+        // After a question without an answer it was the rule of `wfwc` itself,
+        // which the list says in its own words.
+        let nobody_answered: bool =
+            what_blocks(self, &entry, now_unix_seconds, current_boot_id).is_some();
+        let cause: BlockCause = if nobody_answered {
+            BlockCause::NothingAllows
+        } else {
+            classify_connection(
+                connection,
+                &self.refusal.context,
+                self.refusal.rules.as_slice(),
+                self.refusal.names.as_slice(),
+            )
+        };
         // `match` stores the blocking rule name and policy flag on the stopped row.
         match &cause {
             BlockCause::Rule {
@@ -492,7 +503,7 @@ impl ServiceCore {
     ) {
         let mut kept_entries: Vec<StoppedEntry> = Vec::new();
         for entry in &self.data.stopped.entries {
-            if !entry_is_explained(self, entry, now_unix_seconds, current_boot_id) {
+            if !stays_off_the_list(self, entry, now_unix_seconds, current_boot_id) {
                 kept_entries.push(entry.clone());
             }
         }
@@ -510,8 +521,10 @@ impl ServiceCore {
                     last_time: event.time.clone(),
                     remote_address: event.remote_address.clone(),
                     blocked_by_rule: None,
+                    nobody_answered: false,
                 };
-                entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
+                // A block that nobody decided ends the question as well.
+                what_blocks(self, &entry, now_unix_seconds, current_boot_id).is_some()
             }
             None => false,
         };

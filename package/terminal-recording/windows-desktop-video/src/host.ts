@@ -39,7 +39,6 @@ export const LIMITS = {
   typeIntervalMs: 40,
   enterPauseMs: 180,
   settlePauseMs: 1_500,
-  terminalReadyPauseMs: 5_000,
   pollPauseMs: 250,
   setupTimeoutMs: 60_000,
   screenWidth: 1_024,

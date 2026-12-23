@@ -18,7 +18,9 @@ ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
 FROM ${CACHYOS_IMAGE}
 ```
 
-The resolver lives in `package/test-harness/core-matrix`
+The resolver lives in `package/cachyos-image/core` since 2026-12-23
+(before that in `package/test-harness/core-matrix`,
+which keeps its command)
 (it already owns the mapping from distro name to container image);
 image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
 Without the `CACHYOS_IMAGE` argument the plain image builds,

@@ -2,7 +2,6 @@ import { join, } from 'node:path';
 
 import {
   CACHYOS_PLAIN_IMAGES,
-  CACHYOS_PLAIN_IMAGE_NAME,
   cachyosPlainImageForHost,
 } from './cachyos-server-edition.ts';
 import {
@@ -10,6 +9,7 @@ import {
   WINDOWS_DESKTOP_DISK_SIZE,
 } from './config.ts';
 import { pathExists, } from './path-exists.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 
 //region OS family and guest config types
 
@@ -691,7 +691,7 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
   /**
    Plain CachyOS Server Edition image for this computer's processor level.
    */
-  if (identifier === CACHYOS_PLAIN_IMAGE_NAME) {
+  if (identifier === PLAIN_CACHYOS_IMAGE_NAME) {
     /**
      Level and image this host's glibc loader report picks.
      */
@@ -756,7 +756,7 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
   const available = [
     ...Object.keys(IMAGES,),
     ...Object.keys(WINDOWS_PLAIN_IMAGES,),
-    CACHYOS_PLAIN_IMAGE_NAME,
+    PLAIN_CACHYOS_IMAGE_NAME,
   ].join(', ',);
   throw new Error(
     `unknown image "${identifier}". Built-in images: ${available}. `

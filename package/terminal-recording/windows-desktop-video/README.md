@@ -66,3 +66,26 @@ Where it ends with "Permission denied",
 an AppArmor profile keeps `ffmpeg` out of the repository;
 [one local rule](../../../doc/troubleshooting/apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md) allows it.
 SIGINT stops the run and cleans up the guest.
+
+## Put a video into a README
+
+GitHub plays a video in a README only when the file was uploaded to GitHub itself.
+[Issue #7260](https://github.com/Aquaticats/Monochromatic/issues/7260) holds the uploaded copies.
+
+1.  Build the tool the video shows,
+    and record it as "Use" says.
+2.  Look at the video from start to end.
+    It becomes public with the upload.
+3.  Upload it as a comment:
+
+    ```sh
+    # any folder gh may read; copy the video there first
+    gh issue comment 7260 --repo Aquaticats/Monochromatic --body "demo.mp4 of package/example/cli" --attach ./demo.mp4
+    ```
+
+4.  Put the address of the comment's video in angle brackets on a line of its own in the README,
+    in place of the old one.
+5.  Commit the video together with the README.
+
+When the weekly check calls a video outdated,
+correct its `sentences` and do the same again.

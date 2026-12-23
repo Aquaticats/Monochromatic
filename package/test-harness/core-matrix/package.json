@@ -37,6 +37,7 @@
     "LICENSES"
   ],
   "dependencies": {
+    "@monochromatic-dev/cachyos-image-core": "workspace:*",
     "@monochromatic-dev/container-limit-core": "workspace:*",
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",

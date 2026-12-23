@@ -59,9 +59,12 @@ match its shape unless the topic genuinely lacks a section.
 
 AAW:
 For an AppArmor denial,
-widen the profile's `local/` file and reload the profile.
+widen its `local/` file,
+or set a flag in `/etc/apparmor/flags.d/`;
+updates overwrite the profile itself.
+Reload.
 Never move the work.
-Log the rule in the [AppArmor tuning record](../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
+Log it in the [AppArmor tuning record](../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
 
 AAQ:
 Before saying AppArmor denied nothing on this machine,

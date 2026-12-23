@@ -2,9 +2,9 @@
  The plain CachyOS Server Edition image `cachyos-plain` boots: the release's
  `.qcow2` for the x86-64 level this computer's processor runs.
 
- The level comes from the glibc loader's report, the method the repository's
- container base image resolver uses (`package/test-harness/core-matrix/src/cachyos-image.ts`).
- The image facts come from CachyOS/Server-Edition's own build files:
+ The level comes from the repository's CachyOS base image choice
+ (`package/cachyos-image/core/src/cachyos-image.ts`), the same one container
+ builds use. The image facts come from CachyOS/Server-Edition's own build files:
  `mkosi.extra/etc/cloud/cloud.cfg.d/99-cachyos.cfg` creates user `cachyos`
  with shell `/bin/bash` on cloud-init's arch distro, `mkosi.profiles/cloud/mkosi.conf`
  installs `cloud-init` and `qemu-guest-agent`, and
@@ -15,11 +15,12 @@
  */
 
 import {
+  type BaseImageKind,
   type CachyosLevel,
-  detectCachyosLevel,
   LoaderUnavailableError,
-  readLoaderOutput,
-} from '@monochromatic-dev/container-limit-core/ts/cachyos-level.ts';
+  resolveBaseImage,
+} from '@monochromatic-dev/cachyos-image-core/ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 import type { LinuxImageSpec, } from './registry.ts';
 
 /**
@@ -28,14 +29,9 @@ import type { LinuxImageSpec, } from './registry.ts';
 
  @internal
  */
-export { LoaderUnavailableError, } from '@monochromatic-dev/container-limit-core/ts/cachyos-level.ts';
+export { LoaderUnavailableError, } from '@monochromatic-dev/cachyos-image-core/ts';
 
 //region Constants
-
-/**
- Registry name of the plain CachyOS Server Edition image.
- */
-export const CACHYOS_PLAIN_IMAGE_NAME = 'cachyos-plain';
 
 /**
  Base address of the release assets every CachyOS Server Edition image and its
@@ -172,43 +168,25 @@ export type CachyosPlainImageChoice = {
 //region Choosing this computer's image
 
 /**
- Runs the loader reader and turns its one expected failure into data.
+ Turns the shared CachyOS base image kind into the x86-64 level this image
+ registry keys on.
 
- @param readLoader - Loader report reader
+ @param kind - Base image kind chosen by the shared resolver
 
- @returns the report text, or the reason no report exists in `missing`
-
- @throws Error any failure other than {@link LoaderUnavailableError}
+ @returns the x86-64 level whose release image that kind names
  */
-async function readLoaderReport({
-  readLoader,
-}: {
-  readonly readLoader: () => Promise<string>;
-},): Promise<{
-  readonly missing: string;
-  readonly output: string;
-}> {
-  try {
-    return {
-      missing: '',
-      output: await readLoader(),
-    };
-  }
-  catch (error) {
-    if (!(error instanceof LoaderUnavailableError))
-      throw error;
-    return {
-      missing: error.message,
-      output: '',
-    };
-  }
+function cachyosLevelOfKind(kind: BaseImageKind,): CachyosLevel {
+  if (kind === 'cachyos-v4') return 'v4';
+  if (kind === 'cachyos-v3') return 'v3';
+  if (kind === 'cachyos') return 'plain';
+  throw new Error(`"${PLAIN_CACHYOS_IMAGE_NAME}" has no CachyOS Server Edition image for base image kind "${kind}"`,);
 }
 
 /**
  Picks the plain CachyOS Server Edition image for this computer's processor.
 
- The level is the highest one the glibc loader reports as `(supported, searched)`,
- falling back to the baseline image when no loader ran or reported no level.
+ The level is the one the repository's CachyOS base image resolver chooses, falling
+ back to the baseline image when no loader ran or reported no level.
 
  @param arch - Host architecture in `process.arch` spelling; defaults to this process's
 
@@ -226,39 +204,29 @@ async function readLoaderReport({
  */
 export async function cachyosPlainImageForHost({
   arch = process.arch,
-  readLoader = readLoaderOutput,
+  readLoader,
 }: {
   readonly arch?: string;
   readonly readLoader?: () => Promise<string>;
 } = {},): Promise<CachyosPlainImageChoice> {
   if (arch !== 'x64')
     throw new CachyosServerEditionUnsupportedHostError({ arch, },);
-
   /**
-   Loader report and the reason it is missing, absent when no loader ran.
+   Base image choice the repository's CachyOS resolver makes for this host.
    */
-  const {
-    missing,
-    output,
-  } = await readLoaderReport({ readLoader, },);
-  if (missing !== '') {
-    return {
-      level: 'plain',
-      reason: `no glibc loader ran, so the CPU level is unknown (${missing})`,
-      spec: CACHYOS_PLAIN_IMAGES.plain,
-    };
-  }
-
+  const resolution = await resolveBaseImage({
+    alpineVariant: false,
+    arch,
+    imageName: PLAIN_CACHYOS_IMAGE_NAME,
+    readLoader,
+  },);
   /**
-   Highest supported level and why the loader report chose it.
+   x86-64 level named by the resolved CachyOS base image.
    */
-  const {
-    level,
-    reason,
-  } = detectCachyosLevel(output,);
+  const level = cachyosLevelOfKind(resolution.kind,);
   return {
     level,
-    reason,
+    reason: resolution.reason,
     spec: CACHYOS_PLAIN_IMAGES[level],
   };
 }

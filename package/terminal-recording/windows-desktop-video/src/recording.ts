@@ -40,7 +40,10 @@ import {
 import type {
   Scenario,
 } from './scenario.ts';
-import { WRITE_TERMINAL_SETTINGS, } from './terminal-settings.ts';
+import {
+  TERMINAL_IS_READY,
+  WRITE_TERMINAL_SETTINGS,
+} from './terminal-settings.ts';
 
 /**
  Picks the picture a viewer sees at one moment of the recording.
@@ -195,7 +198,11 @@ export async function recordScenarioToVideo(options: {
    @param command - PowerShell command
    */
   async function waitFor(command: string,): Promise<void> {
-    for (let waited = 0; waited < LIMITS.setupTimeoutMs; waited += LIMITS.pollPauseMs) {
+    /**
+     Moment after which the guest counts as not answering.
+     */
+    const deadline = Date.now() + LIMITS.setupTimeoutMs;
+    while (Date.now() < deadline) {
       // oxlint-disable-next-line no-await-in-loop -- polling waits for the command answer.
       if ((await environment.exec(command,)).exitCode === 0) {
         return;
@@ -242,8 +249,8 @@ export async function recordScenarioToVideo(options: {
   await environment.sendKey('w',);
   await environment.sendKey('t',);
   await environment.sendKey('ret',);
-  await waitFor('if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',);
-  await pause(LIMITS.terminalReadyPauseMs,);
+  await waitFor(TERMINAL_IS_READY,);
+  await pause(LIMITS.settlePauseMs,);
   /**
    Takes repeated screenshots until stopped.
    */

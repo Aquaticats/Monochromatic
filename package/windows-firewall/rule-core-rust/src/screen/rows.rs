@@ -465,6 +465,11 @@ pub(crate) fn stopped_rows(
             }
             lines.push(Line::plain(&text));
         }
+        if entry.nobody_answered {
+            lines.push(Line::plain(&format!(
+                "{indent}blocked for now, because nobody answered the question"
+            )));
+        }
         if let Some(rule_name) = &entry.blocked_by_rule {
             let clean_rule: String = sanitize_external(rule_name);
             if clean_rule.trim().is_empty() {

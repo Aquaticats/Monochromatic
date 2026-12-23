@@ -47,11 +47,11 @@ assertMvmFoldersInsideHome({
 },);
 const {
   CACHYOS_PLAIN_IMAGES,
-  CACHYOS_PLAIN_IMAGE_NAME,
   cachyosPlainImageForHost,
   CachyosServerEditionUnsupportedHostError,
   IMAGE_FILE_NAMES_MVM_MADE,
   LoaderUnavailableError,
+  PLAIN_CACHYOS_IMAGE_NAME,
   resolveRegistryImage,
   TEMPLATE_FILE_NAMES_MVM_BAKES,
 } = mvm;
@@ -63,7 +63,7 @@ const {
 /**
  Loader report lines of a processor supporting v4, v3 and v2, as this host's
  `/lib64/ld-linux-x86-64.so.2 --help` prints them (the full capture is in
- `package/test-harness/core-matrix/src/cachyos-image.unit.test.ts`).
+ `package/cachyos-image/core/src/cachyos-image.unit.test.ts`).
  */
 const LOADER_V4 = `Subdirectories of glibc-hwcaps directories, in priority order:
   x86-64-v4 (supported, searched)
@@ -236,7 +236,7 @@ await describe({
               caught = error;
             }
             expect(caught,).toBeInstanceOf(Error,);
-            expect((caught as Error).message,).toContain(CACHYOS_PLAIN_IMAGE_NAME,);
+            expect((caught as Error).message,).toContain(PLAIN_CACHYOS_IMAGE_NAME,);
           },
         },),
         it({
@@ -250,7 +250,7 @@ await describe({
               caught = error;
             }
             expect(caught,).toBeInstanceOf(Error,);
-            expect((caught as Error).message,).toContain(CACHYOS_PLAIN_IMAGE_NAME,);
+            expect((caught as Error).message,).toContain(PLAIN_CACHYOS_IMAGE_NAME,);
           },
         },),
       ],

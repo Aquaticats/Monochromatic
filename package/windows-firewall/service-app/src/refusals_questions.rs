@@ -45,87 +45,113 @@ use wfwc_rule_core::{
     Target,
 };
 /// What:
-///     `wfwc_service_messages::{ RefusalProtocol, StoppedEntry }` are the refusal values.
+///     `wfwc_service_messages::{ DecidedBy, RefusalProtocol, StoppedEntry }` are the refusal values
+///     and who made an answer.
 /// Why:
-///     The rules compare stopped entries and protocols.
+///     The rules compare stopped entries and protocols,
+///     and a block that nobody decided is told apart from a person's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RefusalProtocol, StoppedEntry } from 'wfwc_service-messages';
+/// import { DecidedBy, RefusalProtocol, StoppedEntry } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
+    DecidedBy,
     RefusalProtocol,
     StoppedEntry,
 };
 
 /// What:
-///     `entry_is_explained` says whether an active stored answer already covers one stopped row.
+///     `stays_off_the_list` says whether plain `wfwc` leaves this stopped row out.
+///     It does for what a person has blocked,
+///     and for visitors that knock without a port.
 /// Why:
-///     Refusals that an answer already explains are not listed and not asked about.
+///     Somebody who blocked a program knows why it is stopped.
+///     A block that came because nobody answered explains nothing to them,
+///     so that program stays listed with a number to allow it.
+///     A ping has no port,
+///     so nothing in `wfwc` could let it in,
+///     and a VPN sends one every few seconds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function entryIsExplained(core: ServiceCore, entry: StoppedEntry, now: number, boot: number): boolean
+/// function staysOffTheList(core: ServiceCore, entry: StoppedEntry, now: number, boot: number): boolean
 /// ```
-pub(crate) fn entry_is_explained(
+pub(crate) fn stays_off_the_list(
     core: &ServiceCore,
     entry: &StoppedEntry,
     now_unix_seconds: i64,
     current_boot_id: u32,
 ) -> bool {
-    match entry.direction {
-        wfwc_rule_core::Direction::Outgoing => {
-            let answers = decisions_about_running_program(
-                core,
-                core.data.rules.as_slice(),
-                &entry.program,
-                now_unix_seconds,
-                current_boot_id,
-            );
-            for rule in answers {
-                if rule.action != Action::Block {
-                    continue;
-                }
-                if !outgoing_limit_covers(rule, entry) {
-                    continue;
-                }
-                return true;
-            }
-            return false;
-        }
-        wfwc_rule_core::Direction::Incoming => {
-            for rule in &core.data.rules {
-                if !rule.is_active(now_unix_seconds, current_boot_id) {
-                    continue;
-                }
-                if rule.action != Action::Block {
-                    continue;
-                }
-                if let Target::Port {
+    let has_a_port: bool = matches!(entry.protocol, RefusalProtocol::Tcp | RefusalProtocol::Udp);
+    if entry.direction == wfwc_rule_core::Direction::Incoming && !has_a_port {
+        return true;
+    }
+    return what_blocks(core, entry, now_unix_seconds, current_boot_id) == Some(DecidedBy::Person);
+}
+
+/// What:
+///     `what_blocks` says who blocked what this stopped row is about:
+///     a person,
+///     the end of a question nobody answered,
+///     or `None` when no answer blocks it.
+///     With both kinds the person's counts.
+/// Why:
+///     The list,
+///     the question that is open and the note under a program each need another part of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatBlocks(core: ServiceCore, entry: StoppedEntry, now: number, boot: number): DecidedBy | undefined
+/// ```
+pub(crate) fn what_blocks(
+    core: &ServiceCore,
+    entry: &StoppedEntry,
+    now_unix_seconds: i64,
+    current_boot_id: u32,
+) -> Option<DecidedBy> {
+    let incoming: bool = entry.direction == wfwc_rule_core::Direction::Incoming;
+    if incoming {
+        for rule in &core.data.rules {
+            // Only a person decides about a port; nobody is ever asked about one.
+            if rule.action == Action::Block
+                && rule.is_active(now_unix_seconds, current_boot_id)
+                && let Target::Port {
                     port,
                     protocol,
                 } = &rule.target
-                    && *port == entry.port
-                    && port_protocol_matches(*protocol, entry.protocol)
-                {
-                    return true;
-                }
+                && *port == entry.port
+                && port_protocol_matches(*protocol, entry.protocol)
+            {
+                return Some(DecidedBy::Person);
             }
-            let answers = decisions_about_running_program(
-                core,
-                core.data.rules.as_slice(),
-                &entry.program,
-                now_unix_seconds,
-                current_boot_id,
-            );
-            for rule in answers {
-                if rule.action == Action::Block && incoming_program_block_covers(rule) {
-                    return true;
-                }
-            }
-            return false;
         }
     }
+    let answers = decisions_about_running_program(
+        core,
+        core.data.rules.as_slice(),
+        &entry.program,
+        now_unix_seconds,
+        current_boot_id,
+    );
+    let mut nobody_answered: bool = false;
+    for rule in answers {
+        let covers: bool = if incoming {
+            incoming_program_block_covers(rule)
+        } else {
+            outgoing_limit_covers(rule, entry)
+        };
+        if rule.action != Action::Block || !covers {
+            continue;
+        }
+        if core.data.countdown_rule_ids.contains(&rule.id) {
+            nobody_answered = true;
+        } else {
+            return Some(DecidedBy::Person);
+        }
+    }
+    // `then_some` gives the value for `true` and `None` for `false`.
+    return nobody_answered.then_some(DecidedBy::Countdown);
 }
 /// What:
 ///     `incoming_program_block_covers` says whether a block answer also stops visitors to its program.
