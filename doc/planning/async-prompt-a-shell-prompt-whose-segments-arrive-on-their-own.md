@@ -79,8 +79,11 @@ except the shell segment reads `ba`,
 the clock shows the time alone
 and a duration shows the number alone
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-sections "How the segments look, and how an old value is marked" and
-"What the prompt says for each shell, the clock and durations, and how the masked account reads");
+sections "How the segments look,
+and how an old value is marked" and
+"What the prompt says for each shell,
+the clock and durations,
+and how the masked account reads");
 an old value is dimmed.
 
 ## The parts
@@ -182,7 +185,8 @@ none ran all of it for many prompts in a row.
   or nothing when it has none,
   and the command goes when the worker ends
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-  section "Where async-prompt keeps its files on Windows, and what a slow segment shows").
+  section "Where async-prompt keeps its files on Windows,
+  and what a slow segment shows").
 
 ### How results reach the shell
 
@@ -778,7 +782,9 @@ with a worker that ends when a command starts:
 - In bash and PowerShell on Linux,
   when a late result inserts rows above the prompt row,
   the shell does not know its prompt moved,
-  so until the next prompt its own redraws (a wrapped typed line, a completion listing, clear screen) can land that many rows off.
+  so until the next prompt its own redraws (a wrapped typed line,
+  a completion listing,
+  clear screen) can land that many rows off.
 - In bash,
   after clear screen and after a completion listing,
   the rows painted late are missing or off the prompt until another result arrives;
@@ -885,7 +891,8 @@ and merges when its own tests and the package's lint pass.
 The tests of piece 5 read the screen with `alacritty_terminal`,
 and on Windows the worker makes and holds its own job object with `windows`
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section "How the owner tries async-prompt, and the two libraries it builds on").
+section "How the owner tries async-prompt,
+and the two libraries it builds on").
 Linux process groups use `rustix`,
 already in this repository's Rust catalog.
 
