@@ -44,7 +44,8 @@ const STOP_OBSERVATION_MILLISECONDS: u64 = 1_000;
 const LEAKED_DESCENDANT_CLEANUP_MILLISECONDS: u64 = 8_000;
 /// How long the test waits between two looks at the descendant process.
 const PROCESS_LOOK_INTERVAL_MILLISECONDS: u64 = 20;
-/// Largest captured output the test needs; the helper prints nothing on this path.
+/// Largest captured output the test needs;
+/// the helper prints nothing on this path.
 const TEST_CAPTURE_LIMIT_BYTES: usize = 1_024;
 
 /// Whether the kernel still shows an executable for one process number.

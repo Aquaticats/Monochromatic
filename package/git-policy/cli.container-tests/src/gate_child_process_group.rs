@@ -13,7 +13,8 @@
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 /// Import the adopted child that owns the unreaped process.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::OwnedChild;
-/// Import rustix's negative-pid group signal call, its no-signal group check and its signal names.
+/// Import rustix's negative-pid group signal call,
+/// its no-signal group check and its signal names.
 use rustix::process::{
     Pid,
     Signal,
