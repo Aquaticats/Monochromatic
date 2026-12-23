@@ -1377,6 +1377,37 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Measure-vs-ask: why DSK judges disk work by its calls
+
+On 2026-12-23 a session reported that the music player's desktop app shows a library of 5,000 tracks
+in 55 ms with its new file and in 89 ms without,
+and briefed writers to keep things "as fast as today on a fast disk".
+The owner's warning:
+"Be very careful about perf masking on desktop:
+This computer has an enterprise SSD,
+and our cloud VMs use enterprise SSDs too."
+
+Such a drive answers a forced write from its protected memory and a small read in well under a millisecond,
+so code that waits for the disk in the wrong place looks fine in every measurement made here.
+The same day's reading of the player found one:
+the thread that fills one second of sound wrote its session file with an `fsync` at each change of track
+while the music folder could not be written.
+A busy hard disk can take longer than that second.
+The owner's answer to it:
+"That fsync is unnecessary."
+So the first question about a costly call is whether it is needed at all,
+before moving it to another thread.
+
+What carries over to another disk is the number of calls,
+the thread that makes them and what waits for them.
+`strace` counts them,
+and its `--inject` option delays them for the traced process alone,
+which is no load on the machine.
+
+`TVC` asks for a ratio to a control in the same round.
+On this drive both arms are fast,
+so the ratio hides the same thing.
+
 #### Before editing code: why concurrency locks are kept as few as possible (NLK)
 
 The rule said "lock-free first" and bounded a lock that could not be avoided;
