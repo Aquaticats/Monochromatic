@@ -363,6 +363,13 @@ by reading what a person types.
   The Windows guests of `mvm` run commands through a guest agent and have no SSH service set up,
   so that service,
   a route to it and elevation inside the session must be built and proven first.
+  The owner pointed to a shorter way on 2026-12-22:
+  "mvm has screenshoting capabities and a recording is a series of screenshots."
+  `mvm screenshot` saves the screen of a Windows guest,
+  also of a window that no text recording can show,
+  such as the permission window of `wfwc`.
+  How fast and how large such a series is,
+  is being measured before the SSH way is built.
 - `asciinema`,
   `node-pty`,
   `asg` and `asciinema-player` are new here.
