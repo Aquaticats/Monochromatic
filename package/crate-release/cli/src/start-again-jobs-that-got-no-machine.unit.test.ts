@@ -34,7 +34,7 @@ const bound = describeDuration(options.followAttempts * options.pollIntervalSeco
  Run and job of the recording.
  */
 const runId = '51442259610';
-const jobId = 158963612852;
+const jobId = 158_963_612_852;
 const jobName = 'chromapm-build-binary (aarch64-apple-darwin, macos-latest)';
 
 /**
@@ -141,6 +141,11 @@ const passed = view({
 const canceledByPerson = json([{ message: 'The run was canceled by @someone.' }]);
 
 /**
+ The recorded annotations of the job, as an answer.
+ */
+const recordedAnnotations = json(recordedJobWithoutMachineAnnotations);
+
+/**
  Follow the fixture run against scripted answers.
 
  @param views - answers of `gh run view`, in order; the last one repeats
@@ -220,10 +225,23 @@ async function follow({
  @returns the conclusion, or an empty text for a miss
  */
 function conclusionOf(result: Awaited<ReturnType<typeof follow>>): string {
-  return result.outcome
-    .found ? result.outcome
-    .value
-    .conclusion : '';
+  const { outcome } = result;
+  if (!outcome.found)
+    return '';
+  const { conclusion } = outcome.value;
+  return conclusion;
+}
+
+/**
+ Reason of a wait that left a run unfinished.
+
+ @param result - what the follow returned
+
+ @returns the reason, or an empty text for a run that ended
+ */
+function reasonOf(result: Awaited<ReturnType<typeof follow>>): string {
+  const { outcome } = result;
+  return outcome.found ? '' : outcome.reason;
 }
 
 await describe({
@@ -293,9 +311,7 @@ await describe({
                 running
               ]
             });
-            const reason = result.outcome
-              .found ? '' : result.outcome
-              .reason;
+            const reason = reasonOf(result);
             expect(reason).toContain('The run was still going');
             expect(reason).toContain('started the failed jobs again 1 time.');
           },
@@ -309,9 +325,7 @@ await describe({
                 refused('HTTP 502')
               ]
             });
-            const reason = result.outcome
-              .found ? '' : result.outcome
-              .reason;
+            const reason = reasonOf(result);
             expect(reason).toContain('could not be read');
             expect(reason).toContain('started the failed jobs again 1 time.');
           },
@@ -394,13 +408,13 @@ await describe({
       name: 'annotations that cannot be read',
       children: [
         ...[
-          ['gh fails', refused('HTTP 502'), 'HTTP 502'],
-          ['gh fails silently', refused(''), 'gh exited with status 1'],
-          ['the answer is not JSON', { status: 0, stdout: '<html>', stderr: '' }, 'JSON'],
-          ['the answer is no list', json({}), 'not a list'],
-        ].map(function unreadable([label, answer, said]) {
+          { label: 'gh fails', answer: refused('HTTP 502'), said: 'HTTP 502' },
+          { label: 'gh fails silently', answer: refused(''), said: 'gh exited with status 1' },
+          { label: 'the answer is not JSON', answer: { status: 0, stdout: '<html>', stderr: '' }, said: 'JSON' },
+          { label: 'the answer is no list', answer: json({}), said: 'not a list' },
+        ].map(function unreadable({ label, answer, said }) {
           return it({
-            name: `asks again on the next look when ${String(label)}`,
+            name: `asks again on the next look when ${label}`,
             fn: async () => {
               const result = await follow({
                 views: [
@@ -409,12 +423,12 @@ await describe({
                   passed
                 ],
                 annotations: [
-                  answer as ProgramResult,
+                  answer,
                   json(recordedJobWithoutMachineAnnotations)
                 ]
               });
               expect(result.printed[0]).toContain('could not read whether its cancelled jobs got a machine');
-              expect(result.printed[0]).toContain(String(said));
+              expect(result.printed[0]).toContain(said);
               expect(result.reruns).toHaveLength(1);
               expect(conclusionOf(result)).toBe('success');
             },
@@ -440,19 +454,23 @@ await describe({
       name: 'a run that is not started again',
       children: [
         ...[
-          ['a person canceled the run', view({ conclusion: 'cancelled' }), json(recordedJobWithoutMachineAnnotations)],
-          ['the job reports a step, so it had a machine', viewOfJob({ steps: [{ name: 'Set up job', status: 'completed', conclusion: 'success' }] }), json(recordedJobWithoutMachineAnnotations)],
-          ['the job failed instead of being cancelled', viewOfJob({ conclusion: 'failure' }), json(recordedJobWithoutMachineAnnotations)],
-          ['the job has no identifier to ask about', viewOfJob({ databaseId: 'none' }), json(recordedJobWithoutMachineAnnotations)],
-          ['the job says a person canceled it', view(), canceledByPerson],
-          ['the job has no annotation', view(), json([])],
-        ].map(function stands([label, answer, annotations]) {
+          { label: 'a person canceled the run', answer: view({ conclusion: 'cancelled' }), annotations: recordedAnnotations },
+          {
+            label: 'the job reports a step, so it had a machine',
+            answer: viewOfJob({ steps: [{ name: 'Set up job', status: 'completed', conclusion: 'success' }] }),
+            annotations: recordedAnnotations
+          },
+          { label: 'the job failed instead of being cancelled', answer: viewOfJob({ conclusion: 'failure' }), annotations: recordedAnnotations },
+          { label: 'the job has no identifier to ask about', answer: viewOfJob({ databaseId: 'none' }), annotations: recordedAnnotations },
+          { label: 'the job says a person canceled it', answer: view(), annotations: canceledByPerson },
+          { label: 'the job has no annotation', answer: view(), annotations: json([]) },
+        ].map(function stands({ label, answer, annotations }) {
           return it({
-            name: `because ${String(label)}`,
+            name: `because ${label}`,
             fn: async () => {
               const result = await follow({
-                views: [answer as ProgramResult],
-                annotations: [annotations as ProgramResult]
+                views: [answer],
+                annotations: [annotations]
               });
               expect(result.outcome
                 .found).toBe(true);
@@ -463,16 +481,29 @@ await describe({
           });
         }),
         ...[
-          ['ran and failed', { ...recordedJob, databaseId: 1, conclusion: 'failure', steps: [{ name: 'Build', status: 'completed', conclusion: 'failure' }] }, [json(recordedJobWithoutMachineAnnotations)]],
-          ['a person canceled', { ...recordedJob, databaseId: 1 }, [json(recordedJobWithoutMachineAnnotations), canceledByPerson]],
-          ['a person canceled, while another cannot be read', { ...recordedJob, databaseId: 1 }, [refused('HTTP 502'), canceledByPerson]],
-        ].map(function oneOfTwo([label, other, annotations]) {
+          {
+            label: 'ran and failed',
+            other: {
+              ...recordedJob,
+              databaseId: 1,
+              conclusion: 'failure',
+              steps: [{ name: 'Build', status: 'completed', conclusion: 'failure' }]
+            },
+            annotations: [recordedAnnotations]
+          },
+          { label: 'a person canceled', other: { ...recordedJob, databaseId: 1 }, annotations: [recordedAnnotations, canceledByPerson] },
+          {
+            label: 'a person canceled, while another cannot be read',
+            other: { ...recordedJob, databaseId: 1 },
+            annotations: [refused('HTTP 502'), canceledByPerson]
+          },
+        ].map(function oneOfTwo({ label, other, annotations }) {
           return it({
-            name: `because besides the job without a machine there is one that ${String(label)}`,
+            name: `because besides the job without a machine there is one that ${label}`,
             fn: async () => {
               const result = await follow({
                 views: [view({ jobs: [recordedJob, other] })],
-                annotations: annotations as ProgramResult[]
+                annotations
               });
               expect(result.reruns).toHaveLength(0);
               expect(result.printed).toEqual([]);

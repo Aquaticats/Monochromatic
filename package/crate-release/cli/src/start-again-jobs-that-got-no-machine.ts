@@ -14,7 +14,10 @@ import {
   ghProgram,
   noMachineAnnotation,
 } from './constants.ts';
-import { isRecord, parseJson } from './json-value.ts';
+import {
+  isRecord,
+  parseJson,
+} from './json-value.ts';
 import {
   foundValue,
   type Lookup,
@@ -80,7 +83,11 @@ function ghFailure(result: ProgramResult): string {
 /**
  Read whether GitHub's annotations say no machine took one job.
 
- @param input - settings, program runner and the job
+ @param options - repository root and repository
+
+ @param run - runs a program call and reports its status and output
+
+ @param jobId - numeric identifier of the job
 
  @returns true when an annotation says so, false when none does, or a miss that says why they could not be read
 

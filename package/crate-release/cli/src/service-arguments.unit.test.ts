@@ -249,29 +249,25 @@ await describe({
     }),
     describe({
       name: buildJobAnnotationsArguments.name,
-      children: [
-        ...['', 'abc', '1/2', '-1'].map(function badJob(jobId) {
-          return it({
-            name: `rejects the job id ${JSON.stringify(jobId)}`,
-            fn: async () => {
-              expect(thrownBy(() => buildJobAnnotationsArguments({ jobId }))).toBeInstanceOf(CrateReleaseError);
-            },
-          });
-        }),
-      ],
+      children: ['', 'abc', '1/2', '-1'].map(function badJob(jobId) {
+        return it({
+          name: `rejects the job id ${JSON.stringify(jobId)}`,
+          fn: async () => {
+            expect(thrownBy(() => buildJobAnnotationsArguments({ jobId }))).toBeInstanceOf(CrateReleaseError);
+          },
+        });
+      }),
     }),
     describe({
       name: buildRerunFailedArguments.name,
-      children: [
-        ...['', 'abc', '1;2', '--job'].map(function badRun(runId) {
-          return it({
-            name: `rejects the run id ${JSON.stringify(runId)}`,
-            fn: async () => {
-              expect(thrownBy(() => buildRerunFailedArguments({ runId }))).toBeInstanceOf(CrateReleaseError);
-            },
-          });
-        }),
-      ],
+      children: ['', 'abc', '1;2', '--job'].map(function badRun(runId) {
+        return it({
+          name: `rejects the run id ${JSON.stringify(runId)}`,
+          fn: async () => {
+            expect(thrownBy(() => buildRerunFailedArguments({ runId }))).toBeInstanceOf(CrateReleaseError);
+          },
+        });
+      }),
     }),
     describe({
       name: buildDispatchedRunListArguments.name,

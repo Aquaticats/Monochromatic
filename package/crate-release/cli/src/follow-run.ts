@@ -251,8 +251,11 @@ async function followLook({
   /**
    Attempt the answer describes; an answer that names none is taken for the first.
    */
-  const attempt = lookup.found ? (lookup.value
-    .attempt ?? 1) : 1;
+  const attempt = lookup.found
+    ? (lookup.value
+      .attempt
+      ?? 1)
+    : 1;
   /**
    Attempt after which the failed jobs were last started again, when they were.
    */
@@ -260,8 +263,12 @@ async function followLook({
   /**
    True while GitHub still answers with the attempt that was already started again, whose conclusion is old news.
    */
-  const oldAttempt = lookup.found && (lastStarted !== undefined) && (attempt <= lastStarted);
-  if (lookup.found && (!oldAttempt) && isRunCompleted(lookup.value)) {
+  const oldAttempt = lookup.found
+    && (lastStarted !== undefined)
+    && (attempt <= lastStarted);
+  if (lookup.found
+    && (!oldAttempt)
+    && isRunCompleted(lookup.value)) {
     if (!startAgain)
       return lookup;
     /**
