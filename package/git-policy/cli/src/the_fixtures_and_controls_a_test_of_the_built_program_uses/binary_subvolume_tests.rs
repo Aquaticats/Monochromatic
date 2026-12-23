@@ -297,9 +297,10 @@ fn from_filesystem_section(text: &str) -> String {
     return without_the_zfs_route_section(&text[start..]);
 }
 
-/// The doctor ends its standard error with the filesystem section for the checkout's own filesystem,
+/// The doctor reports the filesystem section for the checkout's own filesystem after its fsmonitor line,
 /// keeps its exit status,
-/// and the section names the command that applies.
+/// and the section names the command that applies;
+/// the live ZFS route section that follows is left out of the comparison because another command changes its machine facts.
 #[test]
 fn the_doctor_ends_with_the_filesystem_section_and_keeps_its_status() {
     let fixture: Fixture = fixture("subvolume-doctor");
