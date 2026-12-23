@@ -136,6 +136,12 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
     }
 
     /**
+     * The same ledger without what it swept: for a folder that holds its own levels, whose file says what is
+     * measured, only the files that could not be decoded are remembered here.
+     */
+    fun failuresOnly(): SweepLedger = SweepLedger(LongArray(0), failed)
+
+    /**
      * Returns the ledger after a sweep.
      *
      * @param done tracks that were measured or already cached, as URI and signature pairs

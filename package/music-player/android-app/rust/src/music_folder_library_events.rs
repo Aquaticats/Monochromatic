@@ -146,6 +146,13 @@ pub(crate) struct Report {
     pub(crate) problem: Option<Problem>,
     /// Paths of the records still waiting to be written.
     pub(crate) kept: Vec<Vec<u8>>,
+    /// Whether this answers a look,
+    /// which is what measuring waits for.
+    pub(crate) looked: bool,
+    /// Every length the library holds now,
+    /// so no music file is opened to learn one.
+    /// TS would write `lengths: [path: Uint8Array, seconds: number][]`.
+    pub(crate) lengths: Vec<(Vec<u8>, f64)>,
 }
 
 /// One answer of the owner.

@@ -32,6 +32,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
+import kotlin.math.log10
 import androidx.core.net.toUri
 
 // What:     Pure helpers from the core package for the batch choice, the peak reply, and the duration cache file.
@@ -91,6 +92,9 @@ internal const val MEASURE_TAG: String = "TrackMeasures"
 // ```
 /** Milliseconds in one second, to turn a stored duration into seconds. */
 private const val MEASURE_MS_PER_SEC: Double = 1000.0
+
+/** Decibels for each factor of ten of a linear amplitude. */
+private const val DECIBELS_PER_AMPLITUDE_DECADE: Double = 20.0
 
 // What:     `object TrackMeasures { ... }` is the process-wide provider of the track measures.
 // Why:      One owner holds the duration cache in memory and writes it to one file, so two readers never race on it.
@@ -194,6 +198,8 @@ object TrackMeasures {
         screenCount: Int = -1,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
         Log.i(MEASURE_TAG, "track measures read count=${tracks.size} screenStart=$screenStart screenCount=$screenCount")
+        // A folder that holds its own levels answers for its rows without the private cache.
+        readFolderMeasures(context, tracks)?.let { fromFolder -> return@withContext fromFolder }
         /** Cached peaks of the page rows that have a decision, keyed by URI. */
         val peaks: Map<String, MeasurePeakReading> = peekPage(context, tracks, screenStart, screenCount).peaks
         /** Measure of each track keyed by its URI, filled in visible-first order. */
@@ -230,6 +236,49 @@ object TrackMeasures {
     // }
     // ```
     /** Returns the cached peaks of one page's rows that have a decision, keyed by URI, in one native call. */
+    /** The chosen folder these rows belong to while its own file serves them, or null. */
+    private fun folderServing(context: Context, tracks: List<Track>): String? {
+        /** Folder of the first row; a page comes from one source. */
+        val folder: String = tracks.firstOrNull()
+            ?.let { track -> MusicFolderMeasuring.folderOf(context, track.uri) } ?: return null
+        /** What the process knows about folders. */
+        val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
+        return folder.takeIf { known.placeOf(it) != MusicFolderPlace.PRIVATE }
+    }
+
+    /**
+     * Measures of rows of a folder that holds its own levels, or null when the private cache's way applies.
+     *
+     * A length the file holds is taken from there. Before the file was read no music file is opened, and the rows
+     * are read again once it answers.
+     */
+    private fun readFolderMeasures(context: Context, tracks: List<Track>): Map<String, TrackMeasure>? {
+        /** Folder serving the page. */
+        val folder: String = folderServing(context, tracks) ?: return null
+        MusicFolderProcessOwner.followRememberedFolder(context)
+        /** What the process knows about folders. */
+        val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
+        /** Whether the folder's file was read. */
+        val read: Boolean = known.wasRead(folder)
+        if (!read) {
+            known.readAgain(folder, tracks.map { track -> track.uri })
+        }
+        return tracks.associate { track ->
+            /** What the file holds about the row. */
+            val held: KnownTrack? = known.trackOf(track.uri)
+            /** Length in seconds, from the file or, for a track it has none of, from the music file. */
+            val seconds: Double? = held?.seconds
+                ?: if (read) durationMsOf(context, track.uri.toUri())?.let { ms -> ms / MEASURE_MS_PER_SEC } else null
+            track.uri to TrackMeasure(
+                durationSec = seconds,
+                peakDbtp = held?.peak?.takeIf { peak -> peak > 0f }
+                    ?.let { peak -> DECIBELS_PER_AMPLITUDE_DECADE * log10(peak.toDouble()) },
+                peakExact = held != null && held.gain != null && held.kind != ESTIMATE_KIND,
+            )
+        }
+    }
+
+    /** The cached peaks of one page's rows, keyed by URI. */
     suspend fun readPagePeaks(context: Context, tracks: List<Track>): Map<String, MeasurePeakReading> =
         withContext(Dispatchers.IO) { peekPage(context, tracks, -1, -1).peaks }
 
@@ -255,6 +304,10 @@ object TrackMeasures {
         screenStart: Int,
         screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
+        // A folder that holds its own levels has nothing to warm in the private cache.
+        if (folderServing(context, tracks) != null) {
+            return@withContext emptyMap()
+        }
         /** Native page reply holding the peaks around the screen and whether the page fit one read. */
         val page: PagePeakReply = peekPage(context, tracks, screenStart, screenCount, ahead = true)
         if (page.wholePage || page.peaks.isEmpty()) {

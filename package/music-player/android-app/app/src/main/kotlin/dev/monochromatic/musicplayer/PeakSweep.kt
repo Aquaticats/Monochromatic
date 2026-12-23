@@ -177,6 +177,9 @@ enum class SweepOutcome {
      * selected.
      */
     FAILED,
+
+    /** Another folder was chosen while the track waited, so it is neither done nor failed. */
+    SKIPPED,
 }
 
 // What:     `suspend fun exactPeaksByPage(context, library, wanted)` asks the cache once per page which wanted tracks
@@ -272,6 +275,8 @@ suspend fun measureAndCache(
     uri: Uri,
     dispatcher: CoroutineDispatcher = sweepDecodeDispatcher,
 ): SweepOutcome {
+    // A folder that holds its own levels is measured into its file instead.
+    MusicFolderMeasuring.sweepOne(context, uri, dispatcher)?.let { outcome -> return outcome }
     // What:     `val key: String = TrackFingerprint.of(context, uri) ?: return SweepOutcome.UNFINGERPRINTABLE`
     //           does four things on one line:
     //           - `TrackFingerprint.of(context, uri)` calls the fingerprint

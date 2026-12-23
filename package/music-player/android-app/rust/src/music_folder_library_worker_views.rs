@@ -90,3 +90,20 @@ pub(crate) fn opened_fact_paths(
     }
     return out;
 }
+
+/// The lengths the library holds,
+/// named below the opened folder.
+pub(crate) fn opened_lengths(
+    opened_prefix: &[u8],
+    library: &MusicFolderLibrary,
+) -> Vec<(Vec<u8>, f64)> {
+    // What:     `Vec::new()` is an empty growable list, TS's `[]`.
+    let mut out: Vec<(Vec<u8>, f64)> = Vec::new();
+    for entry in opened_entries(opened_prefix, &library.launch_list()) {
+        // What:     `if let Some(..)` runs only for an entry that has a length.
+        if let Some(seconds) = entry.duration_secs {
+            out.push((entry.path, seconds));
+        }
+    }
+    return out;
+}

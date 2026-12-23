@@ -114,6 +114,10 @@ internal class MusicFolderOwner(
     private val writes: MusicFolderWrites,
     /** Single thread that switches folders and hands walks over, so no caller waits for either. */
     private val control: Executor,
+    /** What is known about the followed folder's file, and who waits for it. */
+    internal val known: MusicFolderKnownLevels = MusicFolderKnownLevels(),
+    /** Told the tracks of the folder whose level could not be written. */
+    private val notWritten: (List<String>) -> Unit = {},
     /** Told when a folder's library threw, which must not end the process. */
     private val reportFailure: (Exception) -> Unit = { failure ->
         Log.w(OWNER_LOG_TAG, "the music folder's library stopped with an error", failure)
@@ -147,6 +151,7 @@ internal class MusicFolderOwner(
             /** The open folder, when it is the walked one. */
             val current: OpenFolder? = synchronized(lock) { open }
             if (current != null && current.folder == folder) {
+                known.lookSent(folder)
                 current.facade.look(walk)
             }
         }
@@ -178,6 +183,20 @@ internal class MusicFolderOwner(
         control.execute { action() }
     }
 
+    /** Holds one level measured for a track of [folder]; dropped when another folder is followed by now. */
+    fun recordMeasured(folder: String, level: MusicFolderMeasuredLevel) {
+        /** The open library, when it is still [folder]'s. */
+        val current: OpenFolder = synchronized(lock) { open }?.takeIf { it.folder == folder } ?: return
+        // Into the table of gains at once, so the next start of the track has it before the write.
+        gains.set(listOf(level.trackUri to MusicFolderLevel(path = "", gain = level.gain, kind = level.kind)))
+        current.facade.recordMeasured(level)
+    }
+
+    /** Asks for what is held to be written. */
+    fun flush() {
+        synchronized(lock) { open }?.facade?.flush()
+    }
+
     /** Switches to [folder] on the control thread. */
     private fun use(folder: String?) {
         /** Folder open before this switch. */
@@ -192,6 +211,7 @@ internal class MusicFolderOwner(
             next = if (folder == null) null else OpenFolder(folder, facadeFor(folder))
             open = next
             writes.switched()
+            known.switched(folder)
         }
         previous?.facade?.close()
         previous?.list?.complete(emptyList())
@@ -213,6 +233,8 @@ internal class MusicFolderOwner(
             // The player goes on without the folder's library.
             reportFailure(expectedFailure)
         } finally {
+            // No answer will come any more, so whoever waits for one goes on without the folder.
+            known.ended(current.folder)
             current.list.complete(emptyList())
         }
     }
@@ -226,6 +248,7 @@ internal class MusicFolderOwner(
             when (answer) {
                 is MusicFolderAnswer.Opened -> {
                     setLevels(current, answer.levels)
+                    known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed)
                     current.list.complete(
                         answer.paths.mapNotNull { path ->
                             current.facade.trackUriOf(path)?.let { uri -> uri to path }
@@ -241,14 +264,48 @@ internal class MusicFolderOwner(
                     setLevels(current, answer.levels)
                     /** The failed write, when one failed. */
                     val failure: MusicFolderWriteFailureReport? = answer.failure
+                    known.answered(
+                        answered = current.folder,
+                        tracks = tracksOf(current, answer.levels, answer.seconds),
+                        gone = gone,
+                        looked = answer.looked,
+                        failed = failure != null,
+                        worked = answer.recordsWritten > 0,
+                    )
                     if (failure != null) {
                         writes.failed(current.folder, failure)
+                        notWritten(answer.kept.mapNotNull(current.facade::trackUriOf))
                     } else if (answer.recordsWritten > 0) {
                         writes.worked(current.folder)
                     }
                 }
             }
         }
+    }
+
+    /** The facts of a report by track address, leaving out paths the provider cannot name. */
+    private fun tracksOf(
+        current: OpenFolder,
+        levels: List<MusicFolderLevel>,
+        seconds: Map<String, Double>,
+    ): Map<String, KnownTrack> {
+        /** Levels by path, to join them with the lengths. */
+        val byPath: Map<String, MusicFolderLevel> = levels.associateBy { level -> level.path }
+        /** The answer being filled. */
+        val tracks: MutableMap<String, KnownTrack> = HashMap()
+        for (path in byPath.keys + seconds.keys) {
+            /** Address of the track, when the provider can name it. */
+            val uri: String = current.facade.trackUriOf(path) ?: continue
+            /** Level of the path, when it has one. */
+            val level: MusicFolderLevel? = byPath[path]
+            tracks[uri] = KnownTrack(
+                gain = level?.gain,
+                kind = level?.kind ?: ESTIMATE_KIND,
+                peak = level?.peak,
+                seconds = seconds[path],
+            )
+        }
+        return tracks
     }
 
     /** Puts the levels of the named files into the table of gains. */

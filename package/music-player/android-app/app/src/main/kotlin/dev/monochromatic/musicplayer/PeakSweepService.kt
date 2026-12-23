@@ -225,6 +225,17 @@ class PeakSweepService : Service() {
         }
         /** Result of the production folder walk or device-library listing, with whether every folder was listed. */
         val loaded = LibrarySource.load(applicationContext)
+        // Nothing is measured until the folder's file answered the look the walk made, so another device's
+        // levels are taken over instead of measured again.
+        /** Where the chosen folder's levels belong, or null without a chosen folder. */
+        val place: MusicFolderPlace? = chosenKey?.let { folder ->
+            MusicFolderMeasuring.answerFor(applicationContext, folder)
+        }
+        if (place == MusicFolderPlace.GONE) {
+            return false
+        }
+        /** Whether the folder's file is the place for levels. */
+        val inFile: Boolean = place == MusicFolderPlace.FILE
         /** The production track enumeration, the exact list the background worker also walks. */
         val library = loaded.tracks
         if (loaded.complete) {
@@ -243,13 +254,19 @@ class PeakSweepService : Service() {
         // const ledger = ledgerRead.ledgerOrNull(); if (ledger === null) { log("...locked..."); return false; }
         // ```
         /** Tracks the analysis ran for earlier, or failed on. */
-        val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run {
+        val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: if (inFile) {
+            // The folder's file needs no key, so a locked cache stops nothing there.
+            SweepLedger.EMPTY
+        } else {
             Log.i(TAG, "PeakSweepService keeps the stored ledger because the cache stayed locked")
             return false
         }
         /** What to analyze: new and changed files, and the earlier failures when this start retries them. */
-        val plan: SweepPlan = ledger.plan(
-            uris = library.map { track -> track.uri },
+        val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).plan(
+            // In a folder's file what stands there is known; the ledger only remembers failures.
+            uris = library.map { track -> track.uri }.filterNot { uri ->
+                inFile && MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri)
+            },
             signatureOf = TrackSignatures::of,
             retryFailed = retryFailed.also { retryFailed = false },
             exactSignatureOf = TrackSignatures::exactOf,
@@ -280,11 +297,15 @@ class PeakSweepService : Service() {
                 "of ${library.size}",
         )
         /** URIs the cache already holds an exact peak for, asked once per page before any decode. */
-        val exactUris: Set<String> = exactPeaksByPage(
-            context = applicationContext,
-            library = library,
-            wanted = tracks.map { track -> track.uri }.toSet(),
-        )
+        val exactUris: Set<String> = if (inFile) {
+            emptySet()
+        } else {
+            exactPeaksByPage(
+                context = applicationContext,
+                library = library,
+                wanted = tracks.map { track -> track.uri }.toSet(),
+            )
+        }
         /** Tracks that were measured or cached, with their signatures; filled from the decode workers. */
         val done = ConcurrentLinkedQueue<Pair<String, Long>>()
         /** Tracks that could not be decoded, with their signatures; filled from the decode workers. */
@@ -312,12 +333,12 @@ class PeakSweepService : Service() {
                     val entry: Pair<String, Long> = track.uri to (signatures[track.uri] ?: 0L)
                     if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
                         failures.add(entry)
-                    } else {
+                    } else if (outcome != SweepOutcome.SKIPPED) {
                         done.add(entry)
                     }
                     outcome
                 },
-                onFlush = { },
+                onFlush = { MusicFolderProcessOwner.of(applicationContext).flush() },
                 onProgress = { done, total ->
                     SweepProgress.report(done = done, total = total)
                     newPublisher.report(done = done, total = total)
@@ -335,8 +356,15 @@ class PeakSweepService : Service() {
         Log.i(TAG, "PeakSweepService indexed ${tally.processed} of ${tally.total} tracks")
         MeasureInvalidation.report(done.map { (uri, _) -> uri })
         /** The ledger with this sweep's results and the files that failed for the first time. */
-        val record: SweepRecord = ledger.record(done = done.toList(), failures = failures.toList())
-        writeSweepLedger(applicationContext, record.ledger)
+        // A level in the folder's file is not noted as swept: if the folder stops taking writes, the private
+        // cache still has to measure it.
+        val record: SweepRecord = ledger.record(
+            done = if (inFile) emptyList() else done.toList(),
+            failures = failures.toList(),
+        )
+        if (ledgerRead.ledgerOrNull() != null) {
+            writeSweepLedger(applicationContext, record.ledger)
+        }
         if (chosenKey != null && chosenMark != null) {
             writeSweepLook(
                 applicationContext,
@@ -560,6 +588,18 @@ class PeakSweepService : Service() {
         fun startIfNeeded(context: Context, uris: List<String>) {
             /** Whether the library can be listed: music access or a held folder grant. */
             val sourceReadable: Boolean = hasAudioPermission(context) || LibraryRoot.heldRoot(context) != null
+            /** Chosen folder the tracks belong to, or null. */
+            val folder: String? = uris.firstOrNull()?.let { uri -> MusicFolderMeasuring.folderOf(context, uri) }
+            /** Where that folder's levels belong. */
+            val place: MusicFolderPlace? = folder?.let { MusicFolderProcessOwner.of(context).known.placeOf(it) }
+            if (folder != null && place == MusicFolderPlace.ASKING) {
+                // What stands in the folder is not known yet, so whether there is work is asked again then.
+                MusicFolderProcessOwner.followRememberedFolder(context)
+                MusicFolderProcessOwner.of(context).known.atFirstAnswer(folder) { startIfNeeded(context, uris) }
+                return
+            }
+            /** Whether the folder's file is the place for levels. */
+            val inFile: Boolean = place == MusicFolderPlace.FILE
             /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
             val ledgerRead: SweepLedgerRead = readSweepLedger(context)
             // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return }`
@@ -573,15 +613,19 @@ class PeakSweepService : Service() {
             // const ledger = ledgerRead.ledgerOrNull(); if (ledger === null) { log("not started; locked"); return; }
             // ```
             /** Ledger to plan against, read only when the cache was not locked. */
-            val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run {
+            val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: if (inFile) {
+                SweepLedger.EMPTY
+            } else {
                 Log.i(TAG, "PeakSweepService not started; the cache stayed locked")
                 return
             }
             /** Whether the deferred retry still has to try earlier failures again. */
             val deferredFailureRetry: Boolean = synchronized(deferredRetryLock) { deferredRetryFailed }
             /** What a sweep would analyze now. */
-            val plan: SweepPlan = ledger.plan(
-                uris = uris,
+            val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).plan(
+                uris = uris.filterNot { uri ->
+                    inFile && MusicFolderProcessOwner.of(context).known.measuredWhole(uri)
+                },
                 signatureOf = TrackSignatures::of,
                 retryFailed = processStart.getAndSet(false) || deferredFailureRetry,
                 exactSignatureOf = TrackSignatures::exactOf,

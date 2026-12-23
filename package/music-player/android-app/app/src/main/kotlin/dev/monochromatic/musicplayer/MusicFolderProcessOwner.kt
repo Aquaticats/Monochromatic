@@ -136,6 +136,17 @@ object MusicFolderProcessOwner {
     /** The teller of how writing goes, once made. */
     private var notices: MusicFolderNotices? = null
 
+    /** One thread for keeping refused levels privately. */
+    private val keeping = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "music-folder-keep").also { thread -> thread.isDaemon = true }
+    }
+
+    /** Puts a test's owner in the place of the process's one; null brings the real one back. */
+    @Synchronized
+    internal fun replaceForTests(stand: MusicFolderOwner?) {
+        owner = stand
+    }
+
     /** The one owner; making it asks nothing. */
     @Synchronized
     internal fun of(context: Context): MusicFolderOwner {
@@ -145,17 +156,36 @@ object MusicFolderProcessOwner {
         /** Teller of writes for this owner. */
         val teller = MusicFolderNotices(app)
         notices = teller
+        /** What the process knows about the folder's file. */
+        val known = MusicFolderKnownLevels()
+        // The rows on screen read their length and peak again.
+        known.changed = { uris -> MeasureInvalidation.report(uris) }
+        // The private cache serves this folder now, so it learns the tracks the screen showed.
+        known.becamePrivate = { MusicFolderPrivateViews.register(app) }
         /** The owner being made. */
         val made = MusicFolderOwner(
             facadeFor = { folder -> MusicFolderCacheFacade(app, folder.toUri()) },
             gains = NativeMusicFolderGains(app),
             writes = teller,
+            known = known,
+            notWritten = { uris ->
+                // Reading the files again must not hold up the thread that reads the folder's answers.
+                keeping.execute { MusicFolderMeasuring.keepNotWritten(app, uris) }
+            },
             control = Executors.newSingleThreadExecutor { task ->
                 Thread(task, "music-folder-owner").also { thread -> thread.isDaemon = true }
             },
         )
         owner = made
         return made
+    }
+
+    /** Suspends until what was asked of the owner's thread before this call is done. */
+    suspend fun afterQueued(context: Context) {
+        /** Completed on the owner's thread. */
+        val reached: CompletableDeferred<Unit> = CompletableDeferred()
+        of(context).afterFollowing { reached.complete(Unit) }
+        reached.await()
     }
 
     /** Opens the remembered folder, or closes the open one when none is remembered. Returns at once. */
