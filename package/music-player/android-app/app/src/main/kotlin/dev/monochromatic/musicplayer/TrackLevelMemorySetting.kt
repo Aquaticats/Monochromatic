@@ -95,7 +95,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 
 // What:     `import androidx.compose.foundation.layout.PaddingValues` sets the reset button's inner padding.
-// Why:      The reset button stays at least 48 dp tall without its text touching the edge.
+// Why:      Zero horizontal padding puts the reset's text at the title's text, while vertical padding
+//           keeps it 48 dp tall.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -156,6 +157,42 @@ import androidx.compose.foundation.layout.height
 // import { padding } from "compose/foundation/layout";
 // ```
 import androidx.compose.foundation.layout.padding
+
+// What:     `import androidx.compose.foundation.layout.WindowInsets` names the system insets the control reads.
+// Why:      The stepper reacts to the software keyboard inset while the number is being typed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { WindowInsets } from "compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.WindowInsets
+
+// What:     `import androidx.compose.foundation.layout.ime` names the software keyboard inset.
+// Why:      Its height changes when the keyboard opens, and the stepper scrolls its whole control above it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ime } from "compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.ime
+
+// What:     `import androidx.compose.foundation.relocation.BringIntoViewRequester` requests a scroll to the control.
+// Why:      The stepper asks its scrolling page to keep the whole control clear of the keyboard while editing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BringIntoViewRequester } from "compose/foundation/relocation";
+// ```
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+
+// What:     `import androidx.compose.foundation.relocation.bringIntoViewRequester` attaches that requester to a target.
+// Why:      The stepper column itself is what the page brings above the keyboard.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { bringIntoViewRequester } from "compose/foundation/relocation";
+// ```
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 
 // What:     `import androidx.compose.foundation.layout.size` fixes the 48 dp step button and the 24 dp glyph.
 // Why:      Every button has an explicit 48 by 48 dp target and its glyph a fixed size at every font scale.
@@ -834,15 +871,15 @@ private val TRACK_LEVEL_MEMORY_NUMBER_PADDING: Dp = 8.dp
 /** Extra width in dp added to the measured widest value and unit when sizing the number cell. */
 private val TRACK_LEVEL_MEMORY_NUMBER_EXTRA_WIDTH: Dp = 20.dp
 
-// What:     `private val TRACK_LEVEL_MEMORY_CONTROL_GAP: Dp = 8.dp` is the gap between the control's parts.
-// Why:      Arrows, number and buttons stay apart with no touching hit areas.
+// What:     `private val TRACK_LEVEL_MEMORY_CONTROL_GAP: Dp = 4.dp` is the gap between the control's parts.
+// Why:      A small gap keeps the targets apart, and four dp lets the one-line control fit the narrow list pane.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const TRACK_LEVEL_MEMORY_CONTROL_GAP = 8;
+// const TRACK_LEVEL_MEMORY_CONTROL_GAP = 4;
 // ```
 /** Gap in dp between the minus button, the number cell and the plus button. */
-private val TRACK_LEVEL_MEMORY_CONTROL_GAP: Dp = 8.dp
+private val TRACK_LEVEL_MEMORY_CONTROL_GAP: Dp = 4.dp
 
 // What:     `private val TRACK_LEVEL_MEMORY_NUMBER_RADIUS: Dp = 4.dp` is the corner radius of the number cell.
 // Why:      The outline and the focus ring around the number share a small rounded corner.
@@ -917,20 +954,19 @@ internal fun trackLevelMemoryRow(
     ) {
         settingsIconCircle(icon = icon)
         Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
-        Column(
-            modifier = Modifier.weight(1f).then(textBounds),
-            verticalArrangement = Arrangement.spacedBy(TRACK_LEVEL_MEMORY_STACK_GAP),
-        ) {
+        Column(modifier = Modifier.weight(1f).then(textBounds)) {
             Text(
                 text = TRACK_LEVEL_MEMORY_SETTING_TITLE,
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyLarge,
             )
+            Spacer(modifier = Modifier.height(TRACK_LEVEL_MEMORY_STACK_GAP))
             Text(
                 text = supportingText,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
+            Spacer(modifier = Modifier.height(SETTINGS_ROW_TEXT_FOLLOWING_GAP))
             trackLevelMemoryStepper(
                 limit = limit,
                 deviceMemoryMb = deviceMemoryMb,
@@ -1350,7 +1386,60 @@ private fun trackLevelMemoryStepper(
             widestNumberPx.toDp() + TRACK_LEVEL_MEMORY_NUMBER_EXTRA_WIDTH,
         )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(TRACK_LEVEL_MEMORY_STACK_GAP)) {
+    // What:     `wordSpacePx` is the measured width of an ordinary space in the number's text style.
+    // Why:      The number and its unit are separated by one word space, matching the desktop stepper's pair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wordSpacePx = textMeasurer.measure(" ", numberStyle).size.width;
+    // ```
+    /** `wordSpacePx` is the measured width of an ordinary space in the number's text style. */
+    val wordSpacePx: Int = remember(numberStyle, density) {
+        textMeasurer.measure(text = AnnotatedString(" "), style = numberStyle).size.width
+    }
+    // What:     `wordSpaceWidth` is that measured space width in dp.
+    // Why:      The cell's spacer takes the text style's own space width, not a fixed guess.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wordSpaceWidth = pxToDp(wordSpacePx);
+    // ```
+    /** `wordSpaceWidth` is the measured width of an ordinary word space in dp. */
+    val wordSpaceWidth: Dp = with(density) { wordSpacePx.toDp() }
+    // What:     `imeBottomPx` is the height of the software keyboard inset in pixels, or zero when it is closed.
+    // Why:      Its change re-runs the scroll request after the keyboard opens or closes while typing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const imeBottomPx = WindowInsets.ime.getBottom(density);
+    // ```
+    /** `imeBottomPx` is the height of the software keyboard inset in pixels. */
+    val imeBottomPx: Int = WindowInsets.ime.getBottom(density)
+    // What:     `controlBringIntoView` asks the scrolling page to keep this stepper in view.
+    // Why:      The whole control, border included, must stay above the keyboard while the number is edited.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const controlBringIntoView = useRef(new BringIntoViewRequester());
+    // ```
+    /** `controlBringIntoView` asks the scrolling page to keep this stepper in view. */
+    val controlBringIntoView: BringIntoViewRequester = remember { BringIntoViewRequester() }
+    // What:     `LaunchedEffect(editing, imeBottomPx)` scrolls the stepper into view while editing.
+    // Why:      Focusing the field or the keyboard opening must leave the whole control above the keyboard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { if (editing) controlBringIntoView.bringIntoView(); }, [editing, imeBottomPx]);
+    // ```
+    LaunchedEffect(editing, imeBottomPx) {
+        if (editing) {
+            controlBringIntoView.bringIntoView()
+        }
+    }
+    Column(
+        modifier = Modifier.bringIntoViewRequester(controlBringIntoView),
+        verticalArrangement = Arrangement.spacedBy(TRACK_LEVEL_MEMORY_STACK_GAP),
+    ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         // What:     `cellWidth` is the cell width bounded by this control's available width.
         // Why:      Even in the narrowest list pane the cell never asks for more width than the row has.
@@ -1384,6 +1473,7 @@ private fun trackLevelMemoryStepper(
                     draft = draft,
                     shownText = shownText,
                     cellWidth = cellWidth,
+                    wordSpaceWidth = wordSpaceWidth,
                     numberFocusRequester = numberFocusRequester,
                     fieldFocusRequester = fieldFocusRequester,
                     onBeginEditing = { selectOld -> beginEditing(text = shownText, selectOld = selectOld) },
@@ -1461,15 +1551,6 @@ private fun trackLevelMemoryStepper(
                     )
                 }
             } else {
-                // What:     `buttonsWidth` is the width of the two buttons side by side with one gap.
-                // Why:      The pair sits centered under the number cell in the stacked arrangement.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const buttonsWidth = minus.width + gap + plus.width;
-                // ```
-                /** `buttonsWidth` is the width of the two buttons side by side with one gap. */
-                val buttonsWidth: Int = minusPlaceable.width + gapPx + plusPlaceable.width
                 // What:     `totalHeight` is the number cell above the button row with one gap between.
                 // Why:      The stacked layout reserves the height both rows need.
                 //
@@ -1482,14 +1563,10 @@ private fun trackLevelMemoryStepper(
                     numberPlaceable.height + gapPx + maxOf(minusPlaceable.height, plusPlaceable.height)
                 layout(width = constraints.maxWidth, height = totalHeight) {
                     /** `totalHeight` is the number cell above the button row with one gap between. */
-                    val numberX: Int = (constraints.maxWidth - numberPlaceable.width) / 2
-                    /** `totalHeight` is the number cell above the button row with one gap between. */
-                    val buttonsX: Int = (constraints.maxWidth - buttonsWidth) / 2
-                    /** `totalHeight` is the number cell above the button row with one gap between. */
                     val buttonsY: Int = numberPlaceable.height + gapPx
-                    numberPlaceable.placeRelative(x = numberX, y = 0)
-                    minusPlaceable.placeRelative(x = buttonsX, y = buttonsY)
-                    plusPlaceable.placeRelative(x = buttonsX + minusPlaceable.width + gapPx, y = buttonsY)
+                    numberPlaceable.placeRelative(x = 0, y = 0)
+                    minusPlaceable.placeRelative(x = 0, y = buttonsY)
+                    plusPlaceable.placeRelative(x = minusPlaceable.width + gapPx, y = buttonsY)
                 }
             }
         }
@@ -1603,6 +1680,7 @@ private fun memoryStepButton(
  * @param draft the editing field's text and selection.
  * @param shownText the applied number as digits, shown at rest and restored on Escape.
  * @param cellWidth width of the cell, sized to the widest allowed value at the current font scale.
+ * @param wordSpaceWidth width of one ordinary word space in the number's text style.
  * @param numberFocusRequester focuses the number target at rest.
  * @param fieldFocusRequester focuses the editing field.
  * @param onBeginEditing starts typing, selecting the old number when the flag is true.
@@ -1619,6 +1697,7 @@ private fun memoryNumberCell(
     draft: TextFieldValue,
     shownText: String,
     cellWidth: Dp,
+    wordSpaceWidth: Dp,
     numberFocusRequester: FocusRequester,
     fieldFocusRequester: FocusRequester,
     onBeginEditing: (Boolean) -> Unit,
@@ -1679,6 +1758,56 @@ private fun memoryNumberCell(
     /** `numberLabel` is the number target's spoken name, value and unit. */
     val numberLabel: String =
         "$TRACK_LEVEL_MEMORY_SETTING_TITLE, $spokenValue $TRACK_LEVEL_MEMORY_UNIT"
+    // What:     `cellDensity` converts the draft's measured width to pixels and dp for the editing field.
+    // Why:      The field takes only its own text width, so the number and unit sit centred together as a pair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cellDensity = useDensity();
+    // ```
+    /** `cellDensity` converts the draft's measured width for the editing field. */
+    val cellDensity = LocalDensity.current
+    // What:     `cellTextMeasurer` measures the draft digits in the number's text style.
+    // Why:      The field's width follows the current draft so one digit and the widest number both centre with MB.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cellTextMeasurer = useTextMeasurer();
+    // ```
+    /** `cellTextMeasurer` measures the draft digits in the number's text style. */
+    val cellTextMeasurer = rememberTextMeasurer()
+    // What:     `cellNumberStyle` is the body-large style the editing field draws with.
+    // Why:      Measuring the draft with the same style gives the field's exact rendered text width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cellNumberStyle = MaterialTheme.typography.bodyLarge;
+    // ```
+    /** `cellNumberStyle` is the body-large style the editing field draws with. */
+    val cellNumberStyle = MaterialTheme.typography.bodyLarge
+    // What:     `draftWidthPx` is the measured width of the draft text in pixels, or a space when it is empty.
+    // Why:      An empty draft still needs a caret-sized field, and a typed digit gives the field its own width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const draftWidthPx = cellTextMeasurer.measure(draft.text || " ", cellNumberStyle).size.width;
+    // ```
+    /** `draftWidthPx` is the measured width of the draft text in pixels. */
+    val draftWidthPx: Int = remember(draft.text, cellNumberStyle, cellDensity) {
+        cellTextMeasurer.measure(
+            text = AnnotatedString(if (draft.text.isEmpty()) " " else draft.text),
+            style = cellNumberStyle,
+        ).size.width
+    }
+    // What:     `draftWidth` is the editing field's width in dp.
+    // Why:      Narrowing the field to the digits lets the Row centre the number and unit as one pair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const draftWidth = pxToDp(draftWidthPx);
+    // ```
+    /** `draftWidth` is the editing field's width in dp. */
+    val draftWidth: Dp = with(cellDensity) { draftWidthPx.toDp() }
     // What:     `cellModifier` carries the shared width, height, ring and outline of all cell states.
     // Why:      The cell keeps the same 48 dp target and outline at rest and while editing.
     //
@@ -1749,6 +1878,7 @@ private fun memoryNumberCell(
             .border(width = outlineWidth, color = outlineColor, shape = shape)
             .then(restModifier)
             .padding(horizontal = TRACK_LEVEL_MEMORY_NUMBER_PADDING),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (editing) {
@@ -1762,7 +1892,7 @@ private fun memoryNumberCell(
                     }
                 },
                 modifier = Modifier
-                    .weight(1f)
+                    .width(draftWidth)
                     .focusRequester(fieldFocusRequester)
                     .onFocusChanged { focusState ->
                         if (focusState.isFocused) {
@@ -1803,13 +1933,11 @@ private fun memoryNumberCell(
         } else {
             Text(
                 text = shownText,
-                modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
             )
         }
-        Spacer(modifier = Modifier.width(TRACK_LEVEL_MEMORY_STACK_GAP))
+        Spacer(modifier = Modifier.width(wordSpaceWidth))
         Text(
             text = TRACK_LEVEL_MEMORY_UNIT,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1852,7 +1980,7 @@ private fun trackLevelMemoryReset(
             .testTag(TRACK_LEVEL_MEMORY_RESET_TAG)
             .defaultMinSize(minHeight = TRACK_LEVEL_MEMORY_TOUCH_TARGET)
             .focusRing(CircleShape),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
     ) {
         Text(
             text = TRACK_LEVEL_MEMORY_RESET_LABEL,

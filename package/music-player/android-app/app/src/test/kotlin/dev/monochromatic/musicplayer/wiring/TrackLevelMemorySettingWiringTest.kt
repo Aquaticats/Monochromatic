@@ -5,11 +5,13 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +25,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -51,15 +54,23 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
@@ -75,11 +86,14 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.TrackLevelMemoryLimitProcess
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.SETTINGS_ROW_TEXT_FOLLOWING_GAP
 import dev.monochromatic.musicplayer.SETTINGS_TRACK_LEVEL_MEMORY_ICON
 import dev.monochromatic.musicplayer.settingsPageContent
 import dev.monochromatic.musicplayer.trackLevelMemoryRow
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_SETTING_TITLE
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_UNIT
+import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import org.junit.After
@@ -94,6 +108,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLog
+import kotlin.math.abs
 
 /** Qualifiers of the folded cover in light at three physical pixels per dp. */
 private const val COVER_LIGHT = "w411dp-h891dp-xxhdpi"
@@ -103,6 +118,9 @@ private const val COVER_DARK = "w411dp-h891dp-night-xxhdpi"
 
 /** Qualifiers of the unfolded inner panel, where Settings shows two panes. */
 private const val INNER_PANEL = "w851dp-h700dp-xxhdpi"
+
+/** Qualifiers of the unfolded inner panel in the system dark theme. */
+private const val INNER_PANEL_DARK = "w851dp-h700dp-night-xxhdpi"
 
 /** Qualifiers of a cover at one pixel per dp, so offset assertions are exact. */
 private const val COVER_MDPI = "w411dp-h891dp-mdpi"
@@ -130,6 +148,16 @@ private const val NO_SWEEP_DONE: Int = 0
 
 /** Spoken label of the top bar's Settings button. */
 private const val SETTINGS_BUTTON_LABEL: String = "Settings"
+
+// What:     `private const val KEYBOARD_HEIGHT_DP: Int = 300` is the invented keyboard height of the keyboard case.
+// Why:      It covers the lower part of the memory row on the outer screen, as the emulator's numeric keyboard did.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const KEYBOARD_HEIGHT_DP = 300;
+// ```
+/** Height in dp of the invented software keyboard the keyboard cases open over the outer screen. */
+private const val KEYBOARD_HEIGHT_DP: Int = 300
 
 /** Email-style spoken text of one memory value. */
 private fun spokenNumber(valueMb: Int): String =
@@ -169,6 +197,12 @@ class TrackLevelMemorySettingWiringTest {
     /** Physical pixels per dp of the current test qualifiers. */
     private var pixelsPerDp: Float = PIXELS_PER_DP
 
+    /** Root view of the composition, which receives the invented window insets. */
+    private lateinit var composeView: View
+
+    /** Width in dp of one ordinary word space in the number's body-large style, measured by the composition. */
+    private var wordSpaceDp: Dp = 0.dp
+
     /** Limits the applier function was handed during the case, through its own test handoff. */
     private val applied: MutableList<TrackLevelMemoryLimit> = mutableListOf()
 
@@ -203,10 +237,12 @@ class TrackLevelMemorySettingWiringTest {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
             focusManager = LocalFocusManager.current
+            composeView = LocalView.current
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 playerTheme {
                     scheme = MaterialTheme.colorScheme
                     pixelsPerDp = LocalDensity.current.density
+                    wordSpaceDp = measuredWordSpaceDp()
                     playerHost(
                         controller = controller,
                         feedback = FeedbackHostState(),
@@ -227,12 +263,23 @@ class TrackLevelMemorySettingWiringTest {
         composeTestRule.waitForIdle()
     }
 
+    /** Measures one ordinary word space in the number's body-large style, in dp, inside the composition. */
+    @Composable
+    private fun measuredWordSpaceDp(): Dp {
+        /** Text measurer of the composition, using the same body-large style the number draws with. */
+        val measurer = rememberTextMeasurer()
+        return with(LocalDensity.current) {
+            measurer.measure(text = AnnotatedString(" "), style = MaterialTheme.typography.bodyLarge).size.width.toDp()
+        }
+    }
+
     /** Shows the real one-pane Settings page over a caller-owned limit state and fixed device memory. */
     @Composable
     private fun settingsPageWithState(
         initial: TrackLevelMemoryLimit,
         fontScale: Float = ORDINARY_FONT_SCALE,
         onLimit: (TrackLevelMemoryLimit) -> Unit = { },
+        tabletopBandState: MutableState<TabletopBand?>? = null,
     ) {
         /** Limit the page currently shows, written by each choice the control makes. */
         var limit: TrackLevelMemoryLimit by remember { mutableStateOf(initial) }
@@ -242,25 +289,29 @@ class TrackLevelMemorySettingWiringTest {
             playerTheme {
                 scheme = MaterialTheme.colorScheme
                 pixelsPerDp = LocalDensity.current.density
+                composeView = LocalView.current
+                wordSpaceDp = measuredWordSpaceDp()
                 inputModes = LocalInputModeManager.current
                 focusManager = LocalFocusManager.current
-                Box(modifier = Modifier.fillMaxSize()) {
-                    settingsPageContent(
-                        templateLines = lines,
-                        autoPlayOnSelect = true,
-                        onToggleAutoPlay = { },
-                        onBack = { },
-                        onOpenTemplate = { },
-                        onOpenLicenses = { },
-                        trackLevelMemoryLimit = limit,
-                        deviceMemoryMb = TEST_DEVICE_MEMORY_MB,
-                        onChooseTrackLevelMemoryLimit = { next ->
-                            limit = next
-                            onLimit(next)
-                        },
-                        onTrackLevelMemoryEdit = { },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                CompositionLocalProvider(LocalTabletopBand provides tabletopBandState?.value) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        settingsPageContent(
+                            templateLines = lines,
+                            autoPlayOnSelect = true,
+                            onToggleAutoPlay = { },
+                            onBack = { },
+                            onOpenTemplate = { },
+                            onOpenLicenses = { },
+                            trackLevelMemoryLimit = limit,
+                            deviceMemoryMb = TEST_DEVICE_MEMORY_MB,
+                            onChooseTrackLevelMemoryLimit = { next ->
+                                limit = next
+                                onLimit(next)
+                            },
+                            onTrackLevelMemoryEdit = { },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
@@ -271,8 +322,16 @@ class TrackLevelMemorySettingWiringTest {
         initial: TrackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
         fontScale: Float = ORDINARY_FONT_SCALE,
         onLimit: (TrackLevelMemoryLimit) -> Unit = { },
+        tabletopBandState: MutableState<TabletopBand?>? = null,
     ) {
-        composeTestRule.setContent { settingsPageWithState(initial = initial, fontScale = fontScale, onLimit = onLimit) }
+        composeTestRule.setContent {
+            settingsPageWithState(
+                initial = initial,
+                fontScale = fontScale,
+                onLimit = onLimit,
+                tabletopBandState = tabletopBandState,
+            )
+        }
         composeTestRule.waitForIdle()
     }
 
@@ -348,6 +407,162 @@ class TrackLevelMemorySettingWiringTest {
     private fun replaceDraft(text: String) {
         fieldNode().performTextInput(text)
         composeTestRule.waitForIdle()
+    }
+
+    /** Replaces the whole draft with [text], as selecting and pasting does, and waits for the frame. */
+    private fun replaceWholeDraft(text: String) {
+        fieldNode().performTextReplacement(text)
+        composeTestRule.waitForIdle()
+    }
+
+    /** Dispatches invented window insets (a status bar and a keyboard) to the composition and waits for the frames. */
+    private fun dispatchInsets(statusBarPx: Int, keyboardPx: Int) {
+        composeTestRule.runOnUiThread {
+            ViewCompat.dispatchApplyWindowInsets(
+                composeView,
+                WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBarPx, 0, 0))
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboardPx))
+                    .setVisible(WindowInsetsCompat.Type.ime(), keyboardPx > 0)
+                    .build(),
+            )
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Asserts [expected] and [actual] are within [tolerance] dp of each other. */
+    private fun assertDpClose(
+        message: String,
+        expected: Dp,
+        actual: Dp,
+        tolerance: Dp = 0.5.dp,
+    ) {
+        assertTrue("$message: expected $expected but was $actual", abs(expected.value - actual.value) <= tolerance.value)
+    }
+
+    /** Vertical centre of [bounds] in dp. */
+    private fun centreY(bounds: DpRect): Float = (bounds.top.value + bounds.bottom.value) / 2f
+
+    /** Bounds of the first text node whose exact text is [text]. */
+    private fun textBounds(text: String): DpRect =
+        composeTestRule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    /** Bounds of the row's title text. */
+    private fun titleBounds(): DpRect = textBounds(TRACK_LEVEL_MEMORY_SETTING_TITLE)
+
+    /** Asserts the value and its MB unit are centred together with one ordinary word space inside the number cell. */
+    private fun assertNumberUnitPairCentred(editing: Boolean, valueText: String) {
+        /** Bounds of the number cell, border included. */
+        val cell: DpRect = numberNode().getUnclippedBoundsInRoot()
+        /** Bounds of the number text at rest or of the editing field while typing. */
+        val value: DpRect = if (editing) {
+            fieldNode().getUnclippedBoundsInRoot()
+        } else {
+            textBounds(valueText)
+        }
+        /** Bounds of the MB unit text. */
+        val unit: DpRect = textBounds(TRACK_LEVEL_MEMORY_UNIT)
+        assertTrue("value stays inside the cell: $value vs $cell", value.left >= cell.left - 0.5.dp)
+        assertTrue("unit stays inside the cell: $unit vs $cell", unit.right <= cell.right + 0.5.dp)
+        assertTrue("value ends before the unit: $value vs $unit", value.right <= unit.left + 0.5.dp)
+        /** Measured gap in dp between the value's right edge and the unit's left edge. */
+        val gap: Dp = unit.left - value.right
+        assertDpClose("ordinary word space between value and unit", wordSpaceDp, gap, tolerance = 0.2.dp)
+        /** Horizontal centre of the pair, in dp. */
+        val pairCentre: Float = (value.left.value + unit.right.value) / 2f
+        /** Horizontal centre of the number cell, in dp. */
+        val cellCentre: Float = (cell.left.value + cell.right.value) / 2f
+        assertTrue(
+            "number and unit are centred together in the cell: pair centre $pairCentre vs cell centre $cellCentre",
+            abs(pairCentre - cellCentre) <= 1f,
+        )
+        /** Space between the value's left edge and the cell's left inner edge, in dp. */
+        val leftInset: Float = value.left.value - cell.left.value
+        /** Space between the unit's right edge and the cell's right inner edge, in dp. */
+        val rightInset: Float = cell.right.value - unit.right.value
+        assertTrue(
+            "number and unit have even space on both sides: left $leftInset vs right $rightInset",
+            abs(leftInset - rightInset) <= 1f,
+        )
+    }
+
+    /** Asserts minus, number and plus stand in one line and the control starts at the title's text. */
+    private fun assertOneLineAtTitleStart() {
+        /** Bounds of the row's title text. */
+        val title: DpRect = titleBounds()
+        /** Bounds of the minus step button. */
+        val minus: DpRect = minusNode().getUnclippedBoundsInRoot()
+        /** Bounds of the number cell. */
+        val number: DpRect = numberNode().getUnclippedBoundsInRoot()
+        /** Bounds of the plus step button. */
+        val plus: DpRect = plusNode().getUnclippedBoundsInRoot()
+        assertDpClose("minus begins where the title's text begins", title.left, minus.left)
+        assertTrue("minus stands left of the number: $minus vs $number", minus.right <= number.left + 0.5.dp)
+        assertTrue("number stands left of the plus: $number vs $plus", number.right <= plus.left + 0.5.dp)
+        assertFalse("minus and number do not overlap", overlaps(minus, number))
+        assertFalse("plus and number do not overlap", overlaps(plus, number))
+        assertTrue(
+            "minus and number share one line: centres ${centreY(minus)} and ${centreY(number)}",
+            abs(centreY(minus) - centreY(number)) <= 1f,
+        )
+        assertTrue(
+            "plus and number share one line: centres ${centreY(plus)} and ${centreY(number)}",
+            abs(centreY(plus) - centreY(number)) <= 1f,
+        )
+    }
+
+    /** Asserts the two-line control begins at the title's text, with the buttons under the number. */
+    private fun assertStackedAtTitleStart() {
+        /** Bounds of the row's title text. */
+        val title: DpRect = titleBounds()
+        /** Bounds of the minus step button. */
+        val minus: DpRect = minusNode().getUnclippedBoundsInRoot()
+        /** Bounds of the number cell. */
+        val number: DpRect = numberNode().getUnclippedBoundsInRoot()
+        /** Bounds of the plus step button. */
+        val plus: DpRect = plusNode().getUnclippedBoundsInRoot()
+        assertDpClose("the number begins where the title's text begins", title.left, number.left)
+        assertDpClose("the minus button begins where the title's text begins", title.left, minus.left)
+        assertTrue("minus sits under the number: $minus vs $number", minus.top >= number.bottom - 0.5.dp)
+        assertTrue("plus sits under the number: $plus vs $number", plus.top >= number.bottom - 0.5.dp)
+        assertFalse("minus and number do not overlap", overlaps(minus, number))
+        assertFalse("plus and number do not overlap", overlaps(plus, number))
+        assertFalse("the two buttons do not overlap", overlaps(minus, plus))
+        assertTrue(
+            "minus and plus share the button row: centres ${centreY(minus)} and ${centreY(plus)}",
+            abs(centreY(minus) - centreY(plus)) <= 1f,
+        )
+    }
+
+    /** Asserts the reset label starts at the title's text and the reset target stays at least 48 dp high. */
+    private fun assertResetAtTitleStartAndTallEnough() {
+        /** Bounds of the row's title text. */
+        val title: DpRect = titleBounds()
+        /** Bounds of the reset button's visible label. */
+        val label: DpRect = textBounds(TRACK_LEVEL_MEMORY_RESET_LABEL)
+        /** Bounds of the reset button's target. */
+        val target: DpRect = resetNode().getUnclippedBoundsInRoot()
+        assertDpClose("reset text begins where the title's text begins", title.left, label.left)
+        assertTrue("reset target is at least 48 dp high: $target", target.bottom.value - target.top.value >= 48f)
+        assertTrue("reset target is at least 48 dp wide: $target", target.right.value - target.left.value >= 48f)
+    }
+
+    /** Asserts the supporting line and the control have the page's row-text-to-following distance between them. */
+    private fun assertSupportingLineToControlGap(supportingText: String) {
+        /** Bounds of the supporting line. */
+        val supporting: DpRect = textBounds(supportingText)
+        /** Top edge in dp of the whole minus-number-plus control. */
+        val controlTop: Float = minOf(
+            minusNode().getUnclippedBoundsInRoot().top.value,
+            numberNode().getUnclippedBoundsInRoot().top.value,
+            plusNode().getUnclippedBoundsInRoot().top.value,
+        )
+        /** Measured gap in dp between the supporting line and the control. */
+        val gap: Float = controlTop - supporting.bottom.value
+        assertTrue(
+            "supporting line to control gap is ${SETTINGS_ROW_TEXT_FOLLOWING_GAP}: was $gap dp",
+            abs(gap - SETTINGS_ROW_TEXT_FOLLOWING_GAP.value) <= 1f,
+        )
     }
 
     /** Whether [inner] lies inside [outer] with no edge outside it. */
@@ -866,6 +1081,10 @@ class TrackLevelMemorySettingWiringTest {
         assertTextNotCut(TRACK_LEVEL_MEMORY_SETTING_TITLE)
         assertTextNotCut("Up to $TEST_DEVICE_MEMORY_MB MB")
         assertTextNotCut(TRACK_LEVEL_MEMORY_RESET_LABEL)
+        assertOneLineAtTitleStart()
+        assertNumberUnitPairCentred(editing = false, valueText = TEST_DEVICE_MEMORY_MB.toString())
+        assertResetAtTitleStartAndTallEnough()
+        assertSupportingLineToControlGap("Up to $TEST_DEVICE_MEMORY_MB MB")
         // The cell shows value and unit as two texts that must not overflow the cell's width.
         val unitNode = composeTestRule.onNodeWithText(TRACK_LEVEL_MEMORY_UNIT, useUnmergedTree = true)
         val unitBounds = unitNode.getUnclippedBoundsInRoot()
@@ -913,5 +1132,206 @@ class TrackLevelMemorySettingWiringTest {
         )
         assertTextNotCut(TRACK_LEVEL_MEMORY_SETTING_TITLE)
         assertTextNotCut("Automatic, up to $TEST_AUTOMATIC_MB MB on this device")
+    }
+
+    //region The four layout faults
+
+    /** The number and MB are centred together with an ordinary word space at rest, from one digit to the widest. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNumberAndUnitAreCentredTogetherWithAnOrdinaryWordSpaceAtRest() {
+        showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = 1))
+        assertNumberUnitPairCentred(editing = false, valueText = "1")
+        startTypingByTap()
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        assertNumberUnitPairCentred(editing = false, valueText = "1")
+        startTypingByTap()
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        assertNumberUnitPairCentred(editing = false, valueText = TEST_DEVICE_MEMORY_MB.toString())
+    }
+
+    /** The number and MB are centred together with an ordinary word space while typing. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNumberAndUnitAreCentredTogetherWithAnOrdinaryWordSpaceWhileTyping() {
+        showSettingsPage()
+        startTypingByTap()
+        replaceWholeDraft("1")
+        assertNumberUnitPairCentred(editing = true, valueText = "1")
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        assertNumberUnitPairCentred(editing = true, valueText = TEST_DEVICE_MEMORY_MB.toString())
+    }
+
+    /** The pair stays centred with a word space at the largest font in the dark scheme. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = COVER_DARK)
+    fun theNumberAndUnitStayCentredAtTheLargestFontInDark() {
+        showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = TEST_DEVICE_MEMORY_MB), fontScale = LARGEST_FONT_SCALE)
+        assertNumberUnitPairCentred(editing = false, valueText = TEST_DEVICE_MEMORY_MB.toString())
+        rowNode().performScrollTo()
+        composeTestRule.waitForIdle()
+        startTypingByTap()
+        replaceWholeDraft("1")
+        assertNumberUnitPairCentred(editing = true, valueText = "1")
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        assertNumberUnitPairCentred(editing = true, valueText = TEST_DEVICE_MEMORY_MB.toString())
+    }
+
+    /** In the two-pane list pane the control is one line starting at the title's text when it fits. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theTwoPaneListPaneKeepsTheControlInOneLineAtTheTitleStart() {
+        showHost(fontScale = ORDINARY_FONT_SCALE)
+        openSettings()
+        startTypingByTap()
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        assertOneLineAtTitleStart()
+        assertNumberUnitPairCentred(editing = false, valueText = TEST_DEVICE_MEMORY_MB.toString())
+        assertSupportingLineToControlGap("Up to $TEST_DEVICE_MEMORY_MB MB")
+        assertTextNotCut(TEST_DEVICE_MEMORY_MB.toString())
+    }
+
+    /** In the two-pane list pane in the dark scheme the one-line control starts at the title's text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL_DARK)
+    fun theTwoPaneListPaneKeepsTheControlInOneLineAtTheTitleStartInDark() {
+        showHost(fontScale = ORDINARY_FONT_SCALE)
+        openSettings()
+        startTypingByTap()
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        assertOneLineAtTitleStart()
+        assertNumberUnitPairCentred(editing = false, valueText = TEST_DEVICE_MEMORY_MB.toString())
+        assertSupportingLineToControlGap("Up to $TEST_DEVICE_MEMORY_MB MB")
+    }
+
+    /** In the narrow list pane at the largest font the two-line control starts at the title's text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theTwoPaneListPaneStacksTheControlAtTheTitleStart() {
+        showHost(fontScale = LARGEST_FONT_SCALE)
+        openSettings()
+        startTypingByTap()
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        assertStackedAtTitleStart()
+        assertNumberUnitPairCentred(editing = false, valueText = TEST_DEVICE_MEMORY_MB.toString())
+        assertTextNotCut(TEST_DEVICE_MEMORY_MB.toString())
+    }
+
+    /** On the outer screen the reset label starts at the title's text and keeps its 48 dp target. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theResetLabelStartsAtTheTitleAndKeepsItsTarget() {
+        showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = 64))
+        assertResetAtTitleStartAndTallEnough()
+        assertSupportingLineToControlGap("Up to 64 MB")
+        assertOneLineAtTitleStart()
+    }
+
+    /** At the largest font the reset label starts at the title's text and keeps its 48 dp target. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = COVER_DARK)
+    fun theResetLabelStartsAtTheTitleAtTheLargestFontInDark() {
+        showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = 64), fontScale = LARGEST_FONT_SCALE)
+        assertResetAtTitleStartAndTallEnough()
+        assertSupportingLineToControlGap("Up to 64 MB")
+    }
+
+    /** In the two-pane list pane the reset label starts at the title's text and keeps its 48 dp target. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theResetLabelStartsAtTheTitleInTheListPane() {
+        showHost()
+        openSettings()
+        plusNode().performClick()
+        composeTestRule.waitForIdle()
+        plusNode().performClick()
+        composeTestRule.waitForIdle()
+        assertResetAtTitleStartAndTallEnough()
+        assertSupportingLineToControlGap("Up to 64 MB")
+    }
+
+    /** While typing on the outer screen the whole control stays above the keyboard. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theWholeControlStaysAboveTheKeyboardWhileTyping() {
+        showSettingsPage()
+        startTypingByTap()
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        dispatchInsets(statusBarPx = 0, keyboardPx = (KEYBOARD_HEIGHT_DP * pixelsPerDp).toInt())
+        composeTestRule.waitForIdle()
+        /** Bounds of the whole screen, in dp. */
+        val root: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        /** Bounds of the number cell, border included. */
+        val number: DpRect = numberNode().getUnclippedBoundsInRoot()
+        /** Bounds of the minus button. */
+        val minus: DpRect = minusNode().getUnclippedBoundsInRoot()
+        /** Bounds of the plus button. */
+        val plus: DpRect = plusNode().getUnclippedBoundsInRoot()
+        /** Top edge in dp of the keyboard. */
+        val top: Float = root.bottom.value - KEYBOARD_HEIGHT_DP
+        assertTrue("number cell bottom ${number.bottom} stays above keyboard top $top", number.bottom.value <= top + 0.5f)
+        assertTrue("minus bottom ${minus.bottom} stays above keyboard top $top", minus.bottom.value <= top + 0.5f)
+        assertTrue("plus bottom ${plus.bottom} stays above keyboard top $top", plus.bottom.value <= top + 0.5f)
+        assertTrue("number cell stays inside the screen", sitsInside(number, root))
+    }
+
+    /** While typing at the largest font in dark the whole control stays above the keyboard. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = COVER_DARK)
+    fun theWholeControlStaysAboveTheKeyboardAtTheLargestFontInDark() {
+        showSettingsPage(fontScale = LARGEST_FONT_SCALE)
+        rowNode().performScrollTo()
+        composeTestRule.waitForIdle()
+        startTypingByTap()
+        replaceWholeDraft(TEST_DEVICE_MEMORY_MB.toString())
+        dispatchInsets(statusBarPx = 0, keyboardPx = (KEYBOARD_HEIGHT_DP * pixelsPerDp).toInt())
+        composeTestRule.waitForIdle()
+        /** Bounds of the number cell, border included. */
+        val number: DpRect = numberNode().getUnclippedBoundsInRoot()
+        /** Bounds of the whole control, taken from the taller of the number cell and the two buttons. */
+        val controlBottom: Float = maxOf(
+            number.bottom.value,
+            minusNode().getUnclippedBoundsInRoot().bottom.value,
+            plusNode().getUnclippedBoundsInRoot().bottom.value,
+        )
+        /** Bounds of the whole screen, in dp. */
+        val root: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        /** Top edge in dp of the keyboard. */
+        val top: Float = root.bottom.value - KEYBOARD_HEIGHT_DP
+        assertTrue("whole control bottom $controlBottom stays above keyboard top $top", controlBottom <= top + 0.5f)
+    }
+
+    /** In tabletop posture the control keeps its one-line layout at the title's text and its pair centred. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTabletopFormKeepsTheControlInLineAtTheTitleAndThePairCentred() {
+        /** Band the case hands the page after measuring the title. */
+        val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        showSettingsPage(initial = TrackLevelMemoryLimit.Chosen(megabytes = TEST_DEVICE_MEMORY_MB), tabletopBandState = band)
+        /** Middle in pixels of the title's own box. */
+        val title: DpRect = titleBounds()
+        val root: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        /** Band over the title, widened to the crease floor as the player screen widens it. */
+        val centrePx: Int = ((title.top.value + title.bottom.value) / 2f * pixelsPerDp).toInt()
+        val halfPx: Int = (CREASE_FLOOR_WIDTH_PX / 2f).toInt()
+        /** Bottom edge in pixels of the tabletop band the case hands over. */
+        val bandBottomPx: Int = centrePx + halfPx
+        composeTestRule.runOnIdle {
+            band.value = TabletopBand(topPx = centrePx - halfPx, bottomPx = bandBottomPx)
+        }
+        composeTestRule.waitForIdle()
+        assertOneLineAtTitleStart()
+        assertNumberUnitPairCentred(editing = false, valueText = TEST_DEVICE_MEMORY_MB.toString())
+        assertResetAtTitleStartAndTallEnough()
+        assertSupportingLineToControlGap("Up to $TEST_DEVICE_MEMORY_MB MB")
+        assertTrue(
+            "title moves below the tabletop band",
+            titleBounds().top.value >= bandBottomPx / pixelsPerDp - 0.5f,
+        )
+        assertTrue("the root stays on screen", root.bottom.value > 0f)
     }
 }

@@ -67,6 +67,14 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+// What:     `import androidx.compose.foundation.layout.imePadding` lifts the scrolling list above the keyboard.
+// Why:      A focused field in Settings must stay clear of the software keyboard while it is being edited.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { imePadding } from "compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -300,16 +308,17 @@ private const val SETTINGS_SWITCH_TITLE_LINES: Int = 2
 /** Row width below which the switch is placed under the text instead of after it. */
 private val SETTINGS_SWITCH_STACK_BELOW: Dp = 300.dp
 
-// What:     `private val SETTINGS_SWITCH_STACKED_GAP: Dp = 8.dp` is the space between the supporting text and a stacked
-//           switch.
-// Why:      A stacked switch needs the same breathing room as the heading has below its label.
+// What:     `internal val SETTINGS_ROW_TEXT_FOLLOWING_GAP: Dp = 8.dp` is the space between a row's text and what
+//           follows it under the text.
+// Why:      A stacked switch needs the same breathing room as the heading has below its label, and the memory
+//           row's control keeps that same distance from its supporting line.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const SETTINGS_SWITCH_STACKED_GAP = 8;
+// const SETTINGS_ROW_TEXT_FOLLOWING_GAP = 8;
 // ```
-/** Space between the supporting text and the switch when the switch sits under the text. */
-private val SETTINGS_SWITCH_STACKED_GAP: Dp = 8.dp
+/** Space between a row's text and a control that sits under it. */
+internal val SETTINGS_ROW_TEXT_FOLLOWING_GAP: Dp = 8.dp
 
 // What:     `internal fun settingsPageContent(...)` draws the single-column Settings page.
 // Why:      On a window narrower than the player's two-pane width, the page lists each template with the line it
@@ -545,7 +554,7 @@ private fun settingsListPane(
         // <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 'env(safe-area-inset-bottom)' }}>{rows}</div>
         // ```
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.weight(1f).fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
             // What:     The scrolling form keeps every row's text off the hinge band of tabletop posture (E3).
@@ -999,7 +1008,7 @@ private fun settingsSwitchRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (stacked) {
-                    Spacer(modifier = Modifier.height(SETTINGS_SWITCH_STACKED_GAP))
+                    Spacer(modifier = Modifier.height(SETTINGS_ROW_TEXT_FOLLOWING_GAP))
                     settingsSwitchControl(checked = checked, switchTag = switchTag)
                 }
             }
