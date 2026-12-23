@@ -5064,6 +5064,16 @@ open to a veto.
 - The number,
   both buttons and the reset have names of their own for a screen reader,
   and the buttons say the new size.
+- On desktop the row opens a page beside the list,
+  or one of its own in a narrow window,
+  as D146 has Text size do;
+  on Android the controls are in the row itself.
+- Its icon is the Material Symbol `memory` in `#5629A4` on `#D9BAFD`,
+  the same on both platforms.
+  The other groups' pairs are tones 30 and 80 of the palette's orange,
+  pink,
+  blue and light blue,
+  and this is its purple.
 
 ### D145. A Text size can be typed as a number on desktop (2026-12-22)
 
