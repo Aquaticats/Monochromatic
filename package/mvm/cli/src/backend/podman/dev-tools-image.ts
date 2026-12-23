@@ -15,9 +15,13 @@ import {
 import { join, } from 'node:path';
 
 import { CACHE_DIR, } from '../../config.ts';
-import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from '../../dev-tools-recipe-paths.ts';
+import {
+  DEV_TOOLS_GUEST_SCRIPT_PATH,
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+} from '../../dev-tools-recipe-paths.ts';
 import {
   devToolsRecipeOf,
+  machineTracesRemovalScript,
   type DevToolsRecipe,
 } from '../../dev-tools-recipe.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
@@ -88,7 +92,8 @@ export function containerfileOf(recipe: DevToolsRecipe,): string {
     `LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,
     'ENV DEBIAN_FRONTEND=noninteractive',
     `COPY mvm-dev-tools-recipe.sh ${DEV_TOOLS_GUEST_SCRIPT_PATH}`,
-    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} && (dd if=/dev/zero of=/zero.fill bs=1M status=none || true) && rm --force /zero.fill && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
+    `COPY mvm-machine-traces-removal.sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH}`,
+    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && (dd if=/dev/zero of=/zero.fill bs=1M status=none || true) && rm --force /zero.fill && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
     '',
   ].join('\n',);
 }
@@ -183,6 +188,13 @@ export async function ensurePodmanDevToolsImage({
       'mvm-dev-tools-recipe.sh',
     ),
     recipe.script,
+  );
+  await writeFile(
+    join(
+      buildDir,
+      'mvm-machine-traces-removal.sh',
+    ),
+    machineTracesRemovalScript(),
   );
   /**
    What `podman build` answered.

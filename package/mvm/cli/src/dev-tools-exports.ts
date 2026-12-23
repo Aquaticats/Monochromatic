@@ -28,3 +28,7 @@ export {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+export {
+  privateMaterialFindingsIn,
+  type PrivateMaterialFinding,
+} from './image-private-material-scan.ts';
