@@ -28,6 +28,7 @@ use wfwc_service_messages::{
     OtherRule,
     ServiceStateView,
     StoppedView,
+    TakeoverKeptView,
 };
 
 use crate::environment::{
@@ -89,6 +90,7 @@ pub struct FakeEnvironment {
     pub install_folder_protected: Result<bool, String>,
     pub service_answers_answer: ReadAnswer<AnswersView>,
     pub service_resolve_answer: ReadAnswer<ResolvedWord>,
+    pub service_takeover_kept_answer: ReadAnswer<TakeoverKeptView>,
     pub setup_state: Result<SetupState, String>,
     /// What the fake returns for the takeover plan report.
     pub takeover_plan: Result<TakeoverPlan, String>,
@@ -176,6 +178,7 @@ impl FakeEnvironment {
             service_answers_answer: ReadAnswer::Value(answers),
             service_resolve_answer: ReadAnswer::Value(ResolvedWord::NoMatch),
             takeover_plan: Ok(TakeoverPlan::default()),
+            service_takeover_kept_answer: ReadAnswer::Value(TakeoverKeptView::default()),
             setup_state: Ok(SetupState {
                 older_version: false,
                 programs_present: true,
@@ -501,6 +504,9 @@ impl Environment for FakeEnvironment {
     ) -> ReadAnswer<ResolvedWord> {
         self.resolved_last_shown = last_shown;
         return self.service_resolve_answer.clone();
+    }
+    fn service_takeover_kept(&mut self) -> ReadAnswer<TakeoverKeptView> {
+        return self.service_takeover_kept_answer.clone();
     }
     fn finish_setup(&mut self) {
         self.setup_session_open = false;

@@ -177,6 +177,7 @@ fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
             false,
         )],
         notices: StatusNotices::all_good(),
+        left_alone_count: 0,
     };
     for width in [80usize, 100, 120] {
         let text: String = plain_text(&rules_list_screen(&rules, NOW), width);
@@ -281,6 +282,7 @@ fn long_rules_list_starts_with_heading_and_ends_with_question() {
     let list: RulesList = RulesList {
         entries,
         notices: StatusNotices::all_good(),
+        left_alone_count: 0,
     };
     let text: String = plain_text(&rules_list_screen(&list, NOW), 80);
     assert!(text.starts_with("  What you decided:\n\n"));

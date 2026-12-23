@@ -138,6 +138,7 @@ use wfwc_service_messages::{
     SeenTarget,
     ServiceStateView,
     StoppedView,
+    TakeoverKeptView,
 };
 
 /// What:
@@ -525,6 +526,8 @@ pub trait Environment {
         word: &str,
         last_shown: Vec<RefusedProgram>,
     ) -> ReadAnswer<ResolvedWord>;
+    /// Reads the older rules and folders the take-over left alone from the service.
+    fn service_takeover_kept(&mut self) -> ReadAnswer<TakeoverKeptView>;
     /// Counts stored decisions and sees whether anything of wfwc is on this PC.
     fn uninstall_inventory(&mut self) -> Result<UninstallInventory, String>;
     /// Removes wfwc and its service through the raised part and reports what stayed and went.

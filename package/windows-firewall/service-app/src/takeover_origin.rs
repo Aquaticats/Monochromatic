@@ -38,6 +38,18 @@ use wfwc_windows_access::{
 };
 
 /// What:
+///     `RULE_UNREADABLE_NAME_REASON` says an older rule's name carries no twelve-hex id.
+/// Why:
+///     Coverage and the later reason translation name this same report reason.
+pub const RULE_UNREADABLE_NAME_REASON: &str = "its display name does not carry an older wfwc id";
+/// What:
+///     `RULE_UNREADABLE_DESCRIPTION_REASON` says an older rule's description is not older metadata.
+/// Why:
+///     Coverage and the later reason translation name this same report reason.
+pub const RULE_UNREADABLE_DESCRIPTION_REASON: &str =
+    "its description is not readable older wfwc metadata";
+
+/// What:
 ///     `RuleOrigin` says where one Windows rule came from in the older version.
 /// Why:
 ///     Folder rules and single-program rules take different takeover paths and unreadable rules stay.
@@ -88,13 +100,13 @@ pub fn classify_old_origin(rule: &FirewallRule) -> RuleOrigin {
     // `parse_old_rule_id` returns `Option`; `let Some` extracts the id or keeps an unreadable rule.
     let Some(id) = parse_old_rule_id(rule.name.as_str()) else {
         return RuleOrigin::Unreadable {
-            reason: "its display name does not carry an older wfwc id".to_string(),
+            reason: RULE_UNREADABLE_NAME_REASON.to_string(),
         };
     };
     // `parse_old_meta` extracts the JSON description or reports the rule as unreadable.
     let Some(meta) = parse_old_meta(rule.description.as_str()) else {
         return RuleOrigin::Unreadable {
-            reason: "its description is not readable older wfwc metadata".to_string(),
+            reason: RULE_UNREADABLE_DESCRIPTION_REASON.to_string(),
         };
     };
     if meta.k == "watch" {

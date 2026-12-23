@@ -22,7 +22,9 @@ The read channel answers:
   whether the service runs,
   whether refusals are recorded,
   the last change with its time and whether undo can still take it,
-  and the count of older `wfwc` rules left alone for piece 7.
+  and the count of rules and folders this `wfwc` left as they were for piece 7.
+- `ReadTakeoverKept` reads the kept rules and folders with their reason kinds over the read channel,
+  as plain message values.
 - `ReadStopped`:
   today's refused programs counted per program,
   direction,

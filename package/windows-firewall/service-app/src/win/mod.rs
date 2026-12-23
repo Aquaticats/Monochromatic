@@ -448,6 +448,11 @@ mod takeover_observe;
 ///     rights and links pass.
 mod takeover_record;
 /// What:
+///     `mod takeover_report_reader` declares the trusted takeover report reader for the read channel.
+/// Why:
+///     The service hands the signed-in person the reasons only after the report passes trust.
+mod takeover_report_reader;
+/// What:
 ///     `mod takeover_rollback` declares the rollback steps.
 /// Why:
 ///     A failure or command restores the older version from the journal.

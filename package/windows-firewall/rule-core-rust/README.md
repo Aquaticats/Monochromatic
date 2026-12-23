@@ -232,6 +232,11 @@ and each row shows its full path on one line.
 The newest `MAX_UNANSWERED_SHOWN` of them are listed,
 the newest on top;
 a line names how many older ones exist and `wfwc rules <words>` finds them.
+Rules this wfwc left as it was are grouped by reason,
+each reason once as a heading with its count,
+shown as compact numbered rule rows,
+with a line naming hidden rules and `wfwc rules <words from its path>` to find them;
+folders left as they were show `wfwc allow` and `wfwc block` with the folder path.
 
 Counts and times read like speech:
 `once`,

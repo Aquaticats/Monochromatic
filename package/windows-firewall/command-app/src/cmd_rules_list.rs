@@ -39,6 +39,19 @@ use crate::environment::{
     ReadAnswer,
 };
 /// What:
+///     `crate::kept_reasons::{ left_alone_count, read_takeover_kept }` count and read kept reasons.
+/// Why:
+///     The sentence at the end of `wfwc rules` says how many the take-over left alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { leftAloneCount, readTakeoverKept } from './kept_reasons.ts';
+/// ```
+use crate::kept_reasons::{
+    left_alone_count,
+    read_takeover_kept,
+};
+/// What:
 ///     `crate::output::{ ask_question, show_screen }` print and ask through the environment.
 /// Why:
 ///     The list asks for a number and prints its hint after Enter.
@@ -82,7 +95,6 @@ use wfwc_rule_core::screen::{
     Screen,
     change_failed_screen,
     nothing_changed_screen,
-    rules_empty_screen,
     rules_list_screen,
     rules_search_hint_screen,
     service_not_answering_screen,
@@ -233,6 +245,7 @@ fn build_rules_list(
     env: &mut dyn Environment,
     views: &[AnswerView],
     recording: bool,
+    left_alone: usize,
 ) -> RulesList {
     // `Vec::new()` starts the rule row list empty.
     let mut entries: Vec<RuleEntry> = Vec::new();
@@ -247,6 +260,7 @@ fn build_rules_list(
     return RulesList {
         entries,
         notices,
+        left_alone_count: left_alone,
     };
 }
 
@@ -281,7 +295,7 @@ pub(crate) fn show_own_rules(
 ) -> i32 {
     let displayed: Vec<AnswerView> = ordered_shown_views(views);
     // The screen groups and caps the full reply itself, so it can report how many stayed hidden.
-    let list: RulesList = build_rules_list(env, views, recording);
+    let list: RulesList = build_rules_list(env, views, recording, 0);
     let rules: Vec<Rule> = rules_in_shown_order(displayed.as_slice());
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Own,
@@ -355,6 +369,13 @@ pub fn run_rules_list(
     } else {
         env.now_unix_seconds()
     };
+    let kept = read_takeover_kept(env);
+    let current = if kept.rules.is_empty() {
+        Vec::new()
+    } else {
+        env.all_other_rules().unwrap_or_default()
+    };
+    let left_alone: usize = left_alone_count(current.as_slice(), &kept);
     if answers.answers.is_empty() {
         let saved: SavedRulesList = SavedRulesList {
             kind: RulesListKind::Own,
@@ -362,7 +383,12 @@ pub fn run_rules_list(
             other_rules: Vec::new(),
         };
         env.save_rules_list(&saved);
-        let screen: Screen = rules_empty_screen();
+        let empty_list: RulesList = RulesList {
+            entries: Vec::new(),
+            notices: wfwc_rule_core::screen::StatusNotices::all_good(),
+            left_alone_count: left_alone,
+        };
+        let screen: Screen = rules_list_screen(&empty_list, now);
         show_screen(env, &screen);
         return 0;
     }
@@ -375,7 +401,8 @@ pub fn run_rules_list(
     };
     env.save_rules_list(&saved);
     // The screen gets every reply in stored order so its group can say how many it hid.
-    let list: RulesList = build_rules_list(env, answers.answers.as_slice(), state.recording);
+    let list: RulesList =
+        build_rules_list(env, answers.answers.as_slice(), state.recording, left_alone);
     let screen: Screen = rules_list_screen(&list, now);
     let meaning: AnswerMeaning = ask_question(env, &screen);
     let AnswerMeaning::Choose {
