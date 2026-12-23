@@ -113,11 +113,11 @@ const {
 } = mvm;
 
 /**
- Reason every case is skipped on a computer CachyOS publishes no image for.
+ Skips a case, with its reason, on a computer CachyOS publishes no image for.
  */
-const SKIP: false | string = (process.arch === 'x64')
-  ? false
-  : 'CachyOS publishes Server Edition images for x86-64 only';
+const X64_ONLY: { readonly skip?: string; } = (process.arch === 'x64')
+  ? {}
+  : { skip: 'CachyOS publishes Server Edition images for x86-64 only', };
 
 /**
  This computer's level, or the baseline where the cases are skipped.
@@ -298,6 +298,21 @@ async function seedTemplate({ digest, }: { readonly digest?: string; } = {},): P
 }
 
 /**
+ The address a `fetch` argument names.
+
+ @param input - first argument of `fetch`
+
+ @returns the address as text
+ */
+function urlOf(input: Parameters<typeof fetch>[0],): string {
+  if ((typeof input) === 'string')
+    return input;
+  if (input instanceof URL)
+    return input.href;
+  return input.url;
+}
+
+/**
  Answers CachyOS's two addresses with one release, and refuses every other.
 
  @param ctx - restores `fetch` when the case ends
@@ -316,7 +331,7 @@ function publish(ctx: TestContext, bytes?: string,): readonly string[] {
       /**
        Address of this request.
        */
-      const url = String(input,);
+      const url = urlOf(input,);
       urls.push(url,);
       if ((bytes !== undefined) && (url === SUMS_URL))
         return new Response(`${sha256Of(bytes,)}  ${PLAIN.fileName}\n`,);
@@ -367,7 +382,7 @@ await describe({
   children: [
     it({
       name: 'asks CachyOS nothing and makes nothing when nothing of CachyOS is here',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         /**
@@ -382,7 +397,7 @@ await describe({
     },),
     it({
       name: 'renews a base image standing alone only when CachyOS publishes other bytes, and bakes nothing',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         await seedBaseImage();
@@ -401,7 +416,7 @@ await describe({
     },),
     it({
       name: 'keeps an unchanged plain template in the daily command, then replaces it and bakes no dev tools',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         // Every image, as the daily update runs it: the others' publishers are not
         // answered, so each of them stays as it is.
@@ -445,7 +460,7 @@ await describe({
     },),
     it({
       name: 'replaces a dev-tools template standing alone when its base changed, and makes no plain template',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         await seedBaseImage();
@@ -467,7 +482,7 @@ await describe({
     },),
     it({
       name: 'bakes a dev-tools template again when only the recipe changed, and then keeps it',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         await seedBaseImage();
@@ -491,7 +506,7 @@ await describe({
     },),
     it({
       name: 'keeps the old template a guest\'s disk is built on',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         await seedBaseImage();
@@ -513,7 +528,7 @@ await describe({
     },),
     it({
       name: 'leaves a dev-tools template as it is where no lock is found, and bakes no plain one in its place',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld({ lockRoot: home, },);
         await seedBaseImage();
@@ -531,7 +546,7 @@ await describe({
     },),
     it({
       name: 'without the flag downloads the image again and bakes both standing templates',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         await seedBaseImage();
@@ -556,7 +571,7 @@ await describe({
     },),
     it({
       name: 'without the flag bakes no dev tools for whoever has only the plain template',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         await seedBaseImage();
@@ -569,7 +584,7 @@ await describe({
     },),
     it({
       name: 'renews only the CachyOS image the test hook names',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld({ only: 'cachyos-plain', },);
         await seedBaseImage();
@@ -599,7 +614,7 @@ await describe({
     },),
     it({
       name: 'bakes the dev tools and renews another image when the plain bake failed, and fails',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld({
           failingConversion: 'plain',
@@ -608,7 +623,7 @@ await describe({
         /**
          Alpine, whose base image is here and whose template is not.
          */
-        const alpine = IMAGES.alpine;
+        const { alpine, } = IMAGES;
         if ((alpine === undefined) || (alpine.osFamily !== 'linux'))
           throw new Error('the registry holds no Linux alpine entry any more',);
         ctx.sinon.stub(alpine, 'integrity',)
@@ -630,7 +645,7 @@ await describe({
     },),
     it({
       name: 'renews the plain template when the dev-tools bake failed, and fails',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld({ failingConversion: 'dev-tools', },);
         await seedBaseImage();
@@ -651,7 +666,7 @@ await describe({
     },),
     it({
       name: 'names both templates when both bakes failed',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld({ failingConversion: 'both', },);
         await seedBaseImage();
@@ -668,7 +683,7 @@ await describe({
     },),
     it({
       name: 'without the flag renews another image when CachyOS cannot be reached, fails, and bakes over no old base',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async ctx => {
         await resetWorld();
         await seedBaseImage();
@@ -688,7 +703,7 @@ await describe({
     },),
     it({
       name: 'ends the mvm command with a failing status when a CachyOS bake failed',
-      skip: SKIP,
+      ...X64_ONLY,
       fn: async () => {
         await resetWorld({ failingConversion: 'plain', },);
         await seedBaseImage();

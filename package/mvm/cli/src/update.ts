@@ -348,10 +348,13 @@ function entriesToRenew(entries: readonly FixedImageEntry[],): readonly FixedIma
    Names of CachyOS, which has no fixed entry and its own renewal.
    */
   const cachyosNames: readonly string[] = cachyosImagesToRenew();
-  return only.filter(function isFixedName(name,) {
+  /**
+   Names the hook asks for that a fixed entry has to answer.
+   */
+  const fixedOnly = only.filter(function isFixedName(name,) {
     return !cachyosNames.includes(name,);
-  },)
-    .map(function entryFor(name,): FixedImageEntry {
+  },);
+  return fixedOnly.map(function entryFor(name,): FixedImageEntry {
     /**
      The matching fixed-image entry, absent when the hook names no fixed image.
      */

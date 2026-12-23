@@ -244,7 +244,13 @@ export async function renewTheCachyosImagesOfAnUpdate({
       plainSpec.fileName,
     ),),
   ],);
-  if ((!hasBaseImage) && (plainTemplates.length === 0) && (bakedTemplates.length === 0)) {
+  /**
+   Whether neither a base image nor a template of CachyOS is here.
+   */
+  const nothingStands = (!hasBaseImage)
+    && (plainTemplates.length === 0)
+    && (bakedTemplates.length === 0);
+  if (nothingStands) {
     rl.info('no CachyOS template or base image is on this machine, so none is made',);
     return;
   }
