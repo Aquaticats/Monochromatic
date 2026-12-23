@@ -30,6 +30,8 @@ one per worktree.
   Pants,
   Rust,
   `cargo-nextest` and the repository linter.
+- The next run of the same check needed 565 seconds from its start to its first check,
+  of 2,185 seconds in all.
 - The ZFS guest recipe spent 4 minutes 34 seconds in its `prepare` step on 2026-12-23.
   Part of that is the kernel module,
   which no shared image can hold.
