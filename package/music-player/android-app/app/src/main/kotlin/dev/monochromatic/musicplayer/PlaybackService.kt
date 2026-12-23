@@ -1687,6 +1687,25 @@ class PlaybackService : MediaSessionService() {
         SessionStore.save(this, controller.currentSession(), keepLockedSelection = selectionStayedLocked)
     }
 
+    // What:     `override fun onTaskRemoved(rootIntent: Intent?) { ... }` overrides the service hook Android calls when
+    //           the user removes the task, before the service may end.
+    // Why:      The last playing position and selection must be handed to the session store before the task removal
+    //           can kill the process; the store captures now and writes off the main thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // override onTaskRemoved(rootIntent: Intent | null): void { this.saveSession(); super.onTaskRemoved(rootIntent); }
+    // ```
+    /**
+     * Saves the session before forwarding the task-removal callback to the base service.
+     *
+     * @param rootIntent intent that launched the task being removed
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        saveSession()
+        super.onTaskRemoved(rootIntent)
+    }
+
     // What:     `override fun onDestroy() { ... }` overrides the lifecycle hook Android
     //           calls when the service is being destroyed.
     // Why:      Release the session and its player, clear state, and cancel the load
