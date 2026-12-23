@@ -7,7 +7,7 @@
 //! Improvements over the bundle's `reference/src/flow.rs`:
 //! - `try_folder_locks` verifies recovered keys against `check` via `self.accepts(&key)`.
 //! - `fall_back` reuses `self.lock_stores` instead of reopening stores inside the loop.
-//! - `set_secret` keeps up to two identity directories (matching `cache.rs`'s downgrade safety).
+//! - `set_secret` removes every identity directory except the current one (no downgrade cache).
 //! - `preload` reduces `ids`'s cache budget so `ids` + `measure` + `locks` + `sort_floor` + `unsaved`
 //!   stays strictly inside `cap`.
 //! - `lookup` checks `mv < u16::MAX` before rewriting `Stat` records so versions never saturate.
@@ -111,9 +111,6 @@ const ARRAY_STAT: usize = 1;
 
 /// Default single-read page prefetch size (512 KiB).
 pub const DEFAULT_READ_SIZE: usize = 512 << 10;
-
-/// Maximum identity directories retained under `measure/` (current + 1 for downgrade safety).
-const MAX_IDENTITY_DIRS: usize = 2;
 
 /// Generate a random `u64` via OS randomness.
 pub(crate) fn rand_u64() -> io::Result<u64> {

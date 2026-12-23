@@ -20,6 +20,18 @@
 use symphonia::core::errors::Error;
 
 /// What:
+///      `use truepeak_core::pcm_conversion::opus_audible_samples;` imports the shared pre-skip
+///      and interleaved slice step both apps call after libopus decodes a packet.
+/// Why:
+///       Keeping this conversion in hashed shared code makes both apps measure alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { opusAudibleSamples } from "truepeak-core";
+/// ```
+use truepeak_core::pcm_conversion::opus_audible_samples;
+
+/// What:
 ///      `use symphonia::core::formats::{FormatReader, Track};`.
 ///  `FormatReader` = the demuxer trait;
 ///  `Track` = one track's id,
@@ -694,61 +706,24 @@ impl Source for OpusSource {
                 .decoder
                 .decode_float(&packet.data, &mut self.scratch, false)?;
 
-            // What:     `let total = frames * self.channels;`. Plain multiplication of two
-            //           `usize` values; `self.channels` reads the field through `&mut self`.
-            //           Result is the total INTERLEAVED sample count (frames-per-channel
-            //           times channels).
-            // Why:      That many leading entries of `scratch` are valid this call.
+            // What:     `let samples = opus_audible_samples(&self.scratch, frames, self.channels,
+            //           &mut self.pre_skip);`. Call the shared step that computes the interleaved
+            //           range, drops remaining pre-skip frames, updates the counter, and returns
+            //           the audible slice; `&self.scratch` lends the buffer read-only and
+            //           `&mut self.pre_skip` lends the counter mutably. Tail binding -> samples.
+            // Why:      Pre-skip and slice arithmetic affect the measured peak, so they live in
+            //           hashed truepeak-core code shared by both apps.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const total = frames * this.channels;
+            // const samples = opusAudibleSamples(scratch, frames, channels, preSkip);
             // ```
-            let total = frames * self.channels;
-
-            // What:     `let drop_frames = self.pre_skip.min(frames);`. `.min(frames)` returns
-            //           the smaller of the remaining pre-skip and this packet's frame count
-            //           (both `usize`), so we never drop more than this packet contains.
-            // Why:      Discard priming frames spread across the first packet(s).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const dropFrames = Math.min(this.preSkip, frames);
-            // ```
-            let drop_frames = self.pre_skip.min(frames);
-
-            // What:     `self.pre_skip -= drop_frames;`. Subtract-assign on the field through
-            //           the mutable `self` borrow, reducing the remaining pre-skip counter.
-            // Why:      Track how much priming is left for later packets.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.preSkip -= dropFrames;
-            // ```
-            self.pre_skip -= drop_frames;
-
-            // What:     `let start = drop_frames * self.channels;`. Plain `usize`
-            //           multiplication giving the interleaved offset where audible samples
-            //           begin (after the dropped priming frames).
-            // Why:      Slice past the priming samples.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const start = dropFrames * this.channels;
-            // ```
-            let start = drop_frames * self.channels;
-
-            // What:     `let samples = &self.scratch[start..total];`. `start..total` is a
-            //           half-open range (`start` included, `total` excluded). Indexing a
-            //           `Vec` with a range yields a `[f32]` slice; the leading `&` BORROWS it
-            //           as `&[f32]` (a read-only view that owns nothing, not a copy).
-            // Why:      The portion we actually return.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const samples = scratch.subarray(start, total);
-            // ```
-            let samples = &self.scratch[start..total];
+            let samples = opus_audible_samples(
+                &self.scratch,
+                frames,
+                self.channels,
+                &mut self.pre_skip,
+            );
 
             // What:     `if samples.is_empty() { continue; }`. `.is_empty()` returns `true`
             //           when the slice has length 0; `continue` then jumps to the next loop

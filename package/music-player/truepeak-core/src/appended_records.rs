@@ -62,7 +62,6 @@ pub use self::encoding::{
     MARK,
     MAX_FRAME_BYTES,
     MAX_RECORD_PAYLOAD_BYTES,
-    cache_identity_for_facts,
     encode_frame,
 };
 /// Re-exports the positioned-file trait the format reads and writes through.

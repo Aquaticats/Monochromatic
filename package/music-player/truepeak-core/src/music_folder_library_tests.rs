@@ -19,13 +19,12 @@ use crate::facts_of_a_library::{
     FolderLook,
     ObservedFile,
 };
-use crate::appended_records::cache_identity_for_facts;
 
 const TIME_A: i128 = 1_700_000_000_123_456_789;
 const TIME_B: i128 = 1_700_000_100_987_654_321;
 
 fn identity() -> CacheIdentity {
-    return cache_identity_for_facts("desktop:symphonia-0.6+opus-rev-5598766+f32le");
+    return crate::policy::default_policy().cache_identity(101);
 }
 
 fn observed(

@@ -1321,16 +1321,6 @@ impl SymphoniaSource {
                 // if (e.kind === "DecodeError") continue;
                 // ```
                 Err(Error::DecodeError(_)) => continue,
-                // What:     `Err(Error::IoError(_)) => continue`. A packet that failed to decode
-                //           due to an I/O error is skipped (per the 0.6 decode-loop guidance);
-                //           true EOF now arrives as `Ok(None)`.
-                // Why:      Robustness against partial packets.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (e.kind === "IoError") continue;
-                // ```
-                Err(Error::IoError(_)) => continue,
                 // What:     `Err(e) => return Err(e.into())`. Fatal: convert+propagate.
                 // Why:      Surface genuine decoder failures.
                 //

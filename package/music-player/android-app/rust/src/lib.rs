@@ -345,8 +345,6 @@ mod service_keystore;
 /// ```
 #[cfg(target_os = "android")]
 mod service_keystore_jni;
-/// The stable decode-stack description shared by the private cache and music-folder facts.
-mod decoder_stack_description;
 /// Music-folder level recording on the cache actor.
 #[cfg(any(target_os = "android", test))]
 mod service_actor_music_folder;
@@ -459,10 +457,10 @@ mod service_page_jni;
 mod service_gain_table_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
-///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus
-///           the re-exported `true_peak_interleaved` helper.
+///  the shared-source adapter,
+///      the probe-input foreground resolver and `resolve_full` plus the re-exported `true_peak_interleaved` helper.
 /// Why:
-///       `service.rs` drives `truepeak::resolve_current`/`resolve_full`,
+///       `service.rs` drives `truepeak::resolve_current_with_probe_inputs`/`resolve_full`,
 ///  and the synthetic JNI entry below calls `truepeak::true_peak_interleaved(...)`.
 ///
 /// In TS you'd write (pseudocode):

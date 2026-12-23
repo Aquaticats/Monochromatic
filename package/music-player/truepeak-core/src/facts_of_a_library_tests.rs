@@ -6,24 +6,26 @@ use super::{
     LibraryFacts,
     ObservedFile,
 };
-use crate::appended_records::cache_identity_for_facts;
 use crate::appended_records::TrackFact;
 use crate::decision::{
     Decision,
     DecisionKind,
 };
-use crate::policy::CacheIdentity;
+use crate::policy::{
+    CacheIdentity,
+    default_policy,
+};
 
 const NON_WHOLE_TIME: i128 = 1_700_000_000_123_456_789;
 const OTHER_NON_WHOLE_TIME: i128 = 1_700_000_099_987_654_321;
 const TINY_NON_WHOLE_TIME: i128 = 123;
 
 fn build_identity() -> CacheIdentity {
-    return cache_identity_for_facts("desktop:symphonia-0.6+opus-rev-5598766+f32le");
+    return default_policy().cache_identity(101);
 }
 
 fn old_identity() -> CacheIdentity {
-    return cache_identity_for_facts("desktop:symphonia-0.5+opus-rev-1+f32le");
+    return default_policy().cache_identity(202);
 }
 
 fn whole(seconds: i64) -> i128 {

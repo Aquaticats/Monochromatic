@@ -28,8 +28,11 @@ because the Android package is a Gradle build that no parent cargo workspace own
   one opaque handle held by Kotlin (`src/service.rs`,
   `src/truepeak.rs`,
   `src/peak_cache.rs`),
-  which drives the shared policy resolver of `truepeak-core`;
+  which drives the shared policy resolver of `truepeak-core` with the same provenance and bones inputs desktop reads;
   the entries Kotlin calls are in `src/service_jni.rs`.
+  `build.rs` writes the decoder part of the cache identity from this crate's `Cargo.lock`
+  through `truepeak-core`'s shared lock hash,
+  so equal decoder versions give the same identity as desktop.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
   It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.
@@ -41,7 +44,8 @@ because the Android package is a Gradle build that no parent cargo workspace own
 
 The desktop app's library search and this crate both use the shared [`search-core`](../../search-core) crate.
 This crate depends on its `uniffi` feature,
-and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface.
+and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface
+and the decoder-stack identity constant from `Cargo.lock`.
 
 ## Build
 

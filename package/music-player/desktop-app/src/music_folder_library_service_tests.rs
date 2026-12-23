@@ -8,7 +8,6 @@ use truepeak_core::appended_records::{
     FileKind,
     Record,
     TrackFact,
-    cache_identity_for_facts,
     parse_file_name,
     read_records,
 };
@@ -42,7 +41,7 @@ const TIME_A: i128 = 1_700_000_000_123_456_789;
 const TIME_B: i128 = 1_700_000_100_987_654_321;
 
 fn identity() -> CacheIdentity {
-    return cache_identity_for_facts("desktop:symphonia-0.6+opus-rev-5598766+f32le");
+    return crate::peakcache::cache_identity();
 }
 
 fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {

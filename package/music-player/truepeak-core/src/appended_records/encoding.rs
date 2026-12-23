@@ -27,23 +27,6 @@ use crate::cache_derive::identity_bytes;
 /// import type { DecisionKind } from "../decision";
 /// ```
 use crate::decision::DecisionKind;
-/// Import the cache identity type and its constructors.
-/// What:
-///     `CacheIdentity` is the four-part identity tuple,
-///     `default_policy` builds the shipped policy,
-///     and `stack_id` hashes one decoder-stack description.
-/// Why:
-///     `cache_identity_for_facts` makes the shared identity from a platform decoder description.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CacheIdentity, defaultPolicy, stackId } from "../policy";
-/// ```
-use crate::policy::{
-    CacheIdentity,
-    default_policy,
-    stack_id,
-};
 /// Import the standard I/O result and error types.
 /// What:
 ///     `io::Result` and `io::Error` carry encoding failures,
@@ -187,43 +170,6 @@ pub(super) enum StartStatus {
     /// has another magic,
     /// or names an older or unknown version.
     Unrecognized,
-}
-
-/// What:
-///     `pub fn cache_identity_for_facts(...) -> CacheIdentity` makes the identity stored in facts.
-/// Why:
-///     The facts use the decoder stack description without the `desktop:` or `android:` word
-///     so both apps produce one identity for the same decoders.
-///     A description with neither known word is hashed unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cacheIdentityForFacts(decoderStackDescription: string): CacheIdentity {
-///   const withoutPlatform = stripDesktopOrAndroidPrefix(decoderStackDescription);
-///   return defaultPolicy().cacheIdentity(stackId(withoutPlatform));
-/// }
-/// ```
-pub fn cache_identity_for_facts(decoder_stack_description: &str) -> CacheIdentity {
-    // What:     `let normalized = ...`. Strip one known platform word when present,
-    //           otherwise keep the description as the caller supplied it.
-    // Why:      Desktop and Android differ only by that leading word.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const normalized = decoderStackDescription.replace(/^(desktop|android):/, "");
-    // ```
-    let normalized = decoder_stack_description
-        .strip_prefix("desktop:")
-        .or_else(|| return decoder_stack_description.strip_prefix("android:"))
-        .unwrap_or(decoder_stack_description);
-    // What:     `default_policy().cache_identity(stack_id(normalized))`. Tail -> return.
-    // Why:      Build the full shared identity from the platform-free decoder description.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return defaultPolicy().cacheIdentity(stackId(normalized));
-    // ```
-    return default_policy().cache_identity(stack_id(normalized));
 }
 
 /// What:

@@ -5,7 +5,6 @@ use super::{
     Cache,
     FAMILY_IDS,
     FAMILY_MEASURE,
-    MAX_IDENTITY_DIRS,
 };
 /// Import key derivation helpers.
 use crate::cache_derive::{
@@ -25,10 +24,7 @@ use std::fs;
 /// Import the standard I/O result type.
 use std::io;
 /// Import the path type.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// Import the atomic write helper.
 use super::atomic_write;
@@ -169,7 +165,9 @@ impl Cache {
     }
 
     /// Install the unlocked secret and open `ids/` and `measure/<identity>/`.
-    /// Retains up to `MAX_IDENTITY_DIRS` identity folders so a temporary downgrade preserves newer rows.
+    /// Deletes every other identity folder:
+    /// a changed identity measures again,
+    /// with no downgrade cache.
     pub(super) fn set_secret(
         &mut self,
         key: Key,
@@ -193,21 +191,16 @@ impl Cache {
         let measure_root = self.root.join("measure");
         let mine = cache_derive::identity_dir(&key, self.identity);
         if let Ok(entries) = fs::read_dir(&measure_root) {
-            let mut others: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
             for entry in entries.flatten() {
                 if entry.file_name().to_string_lossy() == mine {
                     continue;
                 }
-                let modified = entry
-                    .metadata()
-                    .and_then(|meta| return meta.modified())
-                    .unwrap_or(std::time::UNIX_EPOCH);
-                others.push((modified, entry.path()));
-            }
-            others.sort_by(|left, right| return right.0.cmp(&left.0));
-            let keep_others = MAX_IDENTITY_DIRS.saturating_sub(1);
-            for (_, path) in others.into_iter().skip(keep_others) {
-                fs::remove_dir_all(path)?;
+                let path = entry.path();
+                if path.is_dir() {
+                    fs::remove_dir_all(path)?;
+                } else {
+                    fs::remove_file(path)?;
+                }
             }
         }
         let measure_store = Store::open(

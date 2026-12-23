@@ -45,7 +45,10 @@ use truepeak_core::{
     DecisionKind,
     PrivacyCacheListed,
     ReadAt,
+    TrackProvenance,
     content_id,
+    default_policy,
+    probe_inputs_from_bytes,
 };
 
 /// Build a `PrivacyCacheListed` entry from JNI metadata arguments.
@@ -185,6 +188,59 @@ pub(crate) fn content_id_from_fd(
     return Some(pair.0);
 }
 
+/// Read the opened file through a duplicated descriptor and derive the shared probe inputs.
+/// What:
+///     Duplicates `fd`,
+/// reads its bytes in bounded chunks,
+///     and calls `probe_inputs_from_bytes` with the shipped policy.
+/// Why:
+///     Android must feed the same provenance and bones inputs desktop reads from a path,
+///     and any read failure degrades to the safe unknown provenance with no bones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function probeInputsFromFd(fd: number, size: bigint) {
+///   try {
+///     const reader = FdReadAt.fromBorrowedFd(fd, size);
+///     const bytes = reader.readAll();
+///     return probeInputsFromBytes(bytes, defaultPolicy());
+///   } catch (e) { log.warn(e); return [TrackProvenance.unknown(), null]; }
+/// }
+/// ```
+fn probe_inputs_from_fd(
+    fd: RawFd,
+    size: u64,
+) -> (TrackProvenance, Option<Vec<usize>>) {
+    // Duplicate the borrowed descriptor so reading cannot disturb the JVM's cursor.
+    let reader = match FdReadAt::from_borrowed_fd(fd, size) {
+        Ok(reader) => reader,
+        Err(error) => {
+            tracing::warn!(cause = %error, "could not duplicate fd for probe inputs; using bare bucket");
+            return (TrackProvenance::unknown(), None);
+        }
+    };
+    // The whole file is read as desktop's `probe_inputs_from_file` reads a path.
+    let length = match usize::try_from(reader.size()) {
+        Ok(length) => length,
+        Err(_) => {
+            tracing::warn!("file too large for probe inputs; using bare bucket");
+            return (TrackProvenance::unknown(), None);
+        }
+    };
+    let mut bytes: Vec<u8> = vec![0_u8; length];
+    let mut offset: usize = 0;
+    while offset < length {
+        let chunk = (length - offset).min(64 * 1024);
+        if let Err(error) = reader.read_at(offset as u64, &mut bytes[offset..offset + chunk]) {
+            tracing::warn!(cause = %error, "could not read fd for probe inputs; using bare bucket");
+            return (TrackProvenance::unknown(), None);
+        }
+        offset += chunk;
+    }
+    // Sniff provenance and bones through the one shared parser.
+    return probe_inputs_from_bytes(&bytes, &default_policy());
+}
+
 /// Resolve foreground or warming gain using the encrypted cache.
 pub(crate) fn resolve_and_cache(
     service: &TruePeakService,
@@ -229,7 +285,8 @@ pub(crate) fn resolve_and_cache(
     let resolved = if full {
         truepeak::resolve_full(source)
     } else {
-        truepeak::resolve_current(source)
+        let (provenance, bones) = probe_inputs_from_fd(fd as RawFd, listed.size);
+        truepeak::resolve_current_with_probe_inputs(source, provenance, bones.as_deref())
     };
     let decision = match resolved {
         Ok(decision) => decision,

@@ -182,3 +182,16 @@ fn upsert_persists_across_handles() {
     assert!(!cache_dir.join("decisions.db").exists());
     let _ = fs::remove_dir_all(&dir);
 }
+
+// The desktop app's build-time decoder identity equals the shared lock hash of its own Cargo.lock.
+#[test]
+fn built_decoder_identity_equals_own_lock_hash() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let lock = fs::read_to_string(root.join("Cargo.lock")).expect("read desktop Cargo.lock");
+    let expected = truepeak_core::decoder_lock_hash::decoder_stack_id_from_lock(&lock);
+    assert_eq!(
+        cache_identity().decoder_stack_id,
+        expected,
+        "desktop cache identity carries the decoder hash of its Cargo.lock"
+    );
+}
