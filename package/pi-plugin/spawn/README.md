@@ -7,8 +7,8 @@ a visible child Pi session launcher with result forwarding back into the parent 
 
 Run `spawn-pi` from a Pi session with this extension loaded,
 passing the child prompt.
-The sample shell starts in an invented project folder.
-It has an invented parent Pi session mapping the extension writes:
+The sample shell starts in an invented project folder,
+with a sample of the record that the extension writes for the parent Pi session:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child.cast">
 <picture>
@@ -37,7 +37,6 @@ Lines from the stand-ins start with `terminal-exec (stand-in):`,
 `pi (stand-in):` or `parent pi (stand-in):`.
 The `until grep` command waits for the `pi` stand-in to write `~/stand-in.log`,
 and the `parent-pi` stand-in prints the message the parent Pi session receives.
-The parent and child session files both live under `~/.pi/agent/sessions/`.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
