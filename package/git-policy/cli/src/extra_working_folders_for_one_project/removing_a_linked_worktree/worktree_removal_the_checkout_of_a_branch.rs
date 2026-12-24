@@ -161,3 +161,8 @@ pub(crate) fn checkout_of_branch(
     // Why:  the caller keeps the worktree and says so.
     return Ok(None);
 }
+
+/// Controls of the answer stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_removal_the_checkout_of_a_branch_tests.rs"]
+mod tests;
