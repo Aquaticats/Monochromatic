@@ -49,9 +49,10 @@ pub(super) enum NextWork {
     ),
     /// Process one bounded slice of the pending lock rebuild.
     RelockSlice,
-    #[cfg(all(test, target_os = "linux"))]
-    /// Answer one test once every earlier queued write finished.
+    /// Answer once every earlier queued write finished.
     WriteBarrier {
+        /// Whether to save before answering.
+        save: bool,
         /// One-shot channel signalling that the earlier writes finished.
         reply: std::sync::mpsc::SyncSender<()>,
     },
@@ -175,13 +176,12 @@ pub(super) fn next_work(
                 Write::RelockUnit { paths } => {
                     return NextWork::RelockUnit(paths);
                 }
-                #[cfg(all(test, target_os = "linux"))]
-                Write::Barrier { reply } => {
+                Write::Barrier { save, reply } => {
                     if wants_relock {
-                        guard.writes.push_front(Write::Barrier { reply });
+                        guard.writes.push_front(Write::Barrier { save, reply });
                         return NextWork::RelockSlice;
                     }
-                    return NextWork::WriteBarrier { reply };
+                    return NextWork::WriteBarrier { save, reply };
                 }
                 Write::PutPath(upsert) => {
                     let mut batch: Vec<Upsert> = vec![upsert];

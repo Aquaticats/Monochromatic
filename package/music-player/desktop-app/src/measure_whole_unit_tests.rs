@@ -68,6 +68,10 @@ fn folder(root: &Path) -> Vec<PathBuf> {
 /// Open the app:
 /// a cache and the walk that lists the folder,
 /// then the sweep over every track.
+/// Whoever ends this run uses `close`,
+/// not `drop`,
+/// before the folder is opened again:
+/// the cache saves on its own thread after the last handle is gone.
 fn start(
     library_dir: &Path,
     cache_dir: &Path,
@@ -111,12 +115,13 @@ fn single_changes_seen_while_open_leave_locks_that_open() {
     let library_dir = root.join("library");
     let cache_dir = root.join("cache");
     let paths = folder(&library_dir);
-    drop(start(&library_dir, &cache_dir, &paths));
+    start(&library_dir, &cache_dir, &paths).close();
     for round in 0..CHANGES {
         let cache = start(&library_dir, &cache_dir, &paths);
         set_time(&paths[round], 1_800_000_000 + round as u64);
         cache.refresh_listings(std::slice::from_ref(&paths[round]));
         run_sweep_and_wait(&cache, vec![paths[round].clone()]);
+        cache.close();
     }
     assert!(
         opens_by_time_locks(&cache_dir, &paths),
@@ -133,10 +138,10 @@ fn single_changes_between_starts_leave_locks_that_open() {
     let library_dir = root.join("library");
     let cache_dir = root.join("cache");
     let paths = folder(&library_dir);
-    drop(start(&library_dir, &cache_dir, &paths));
+    start(&library_dir, &cache_dir, &paths).close();
     for round in 0..CHANGES {
         set_time(&paths[round], 1_800_000_000 + round as u64);
-        drop(start(&library_dir, &cache_dir, &paths));
+        start(&library_dir, &cache_dir, &paths).close();
     }
     assert!(
         opens_by_time_locks(&cache_dir, &paths),
@@ -173,7 +178,7 @@ fn a_sweep_of_part_of_the_folder_leaves_locks_that_open() {
     let part: Vec<PathBuf> = vec![paths[smallest].clone(), paths[other].clone()];
     cache.refresh_listings(&part);
     run_sweep_and_wait(&cache, part);
-    drop(cache);
+    cache.close();
     assert!(
         opens_by_time_locks(&cache_dir, &paths),
         "no lock opens the folder after a sweep of two of its files"
@@ -216,9 +221,71 @@ fn without_a_keystore_the_locks_open_from_eight_files_up() {
         for gone in paths.split_off(count) {
             std::fs::remove_file(gone).expect("the extra fixture track is removed");
         }
-        drop(run_without_keystore(&library_dir, &cache_dir, &paths));
+        run_without_keystore(&library_dir, &cache_dir, &paths).close();
         assert_eq!(opens_by_time_locks(&cache_dir, &paths), count >= fewest, "{count} files");
     }
+}
+
+/// A quit that comes while the locks are not built yet,
+/// and with the levels not saved yet,
+/// leaves both on the disk:
+/// the process ends right after it,
+/// and nothing else waits for the cache's thread.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written() {
+    crate::session::disposable_session_path();
+    let root = relock_unique_root("quit");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths = folder(&library_dir);
+    let cache = CacheHandle::open_at_with_answer(
+        cache_dir.clone(),
+        truepeak_core::KeystoreAnswer::Lost,
+        crate::peakcache_events::noop_keystore_notice_sink(),
+    );
+    scan_relock_root(&library_dir, &cache);
+    let engine = crate::engine::Engine::spawn_with_cache_and_audio(
+        |_update| {},
+        cache.clone(),
+        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+    );
+    let decision = truepeak_core::Decision {
+        gain: 0.5,
+        kind: truepeak_core::DecisionKind::FullScanExact,
+        measured_peak: 1.2,
+        duration_secs: 200.0,
+    };
+    // The order a sweep leaves them in, held so that none of it has run when the quit comes.
+    let release = cache.hold_actor_for_test();
+    for path in &paths {
+        cache.upsert_path(path, decision.clone());
+    }
+    cache.relock_unit(&paths);
+    let held = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(100));
+        drop(release);
+    });
+    engine.quit();
+    // Nothing of the first cache is closed here: this is the disk as the process would leave it.
+    assert!(opens_by_time_locks(&cache_dir, &paths), "the quit left no lock that opens the folder");
+    let mut library = truepeak_core::PrivacyCacheLibrary::open(
+        &cache_dir,
+        crate::peakcache::cache_identity(),
+        64 << 20,
+        16 << 20,
+    )
+    .expect("the cache opens");
+    let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
+        .iter()
+        .map(|path| return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
+        .collect();
+    library
+        .unlock(&listed, truepeak_core::KeystoreAnswer::Lost, &mut |_| return None)
+        .expect("the cache answers");
+    let (found, _clusters) = library.lookup_page(&listed).expect("the levels are looked up");
+    held.join().expect("the hold ends");
+    assert!(found.iter().all(Option::is_some), "the quit left levels unsaved: {found:?}");
 }
 
 /// The variable that tells the child run its folder.

@@ -10,6 +10,11 @@
 //! the engine evaluates templates over these structs only,
 //! and the editor's offsets come from Slint in bytes.
 
+/// Imports the pages of the queue,
+/// which know its first folders.
+use music_player::page_index::PageIndex;
+/// Imports how many tracks the editor previews.
+use music_player::template_editor::TEMPLATE_PREVIEW_ROW_COUNT;
 /// Imports the template evaluation.
 use music_player::template_eval::evaluate_template;
 /// Imports the playing track fields and the template field builders.
@@ -25,8 +30,10 @@ use music_player::track_measure::{
     TrackMeasure,
     fields_with_measure,
 };
-/// Imports the map type that holds measures by name.
+/// Imports the map type that holds measures by path.
 use std::collections::HashMap;
+/// Imports the path type that names a track.
+use std::path::PathBuf;
 
 /// What:
 /// `track_fields` builds the template fields of one track from its display path.
@@ -79,19 +86,35 @@ pub fn playing_track(
 }
 
 /// What:
-/// `editor_library` lists every queue name as a preview track for the template editor.
+/// `editor_library` gives the few tracks the template editor previews with:
+/// the first ones that sit in a folder,
+/// or the first of the queue when too few do (D138),
+/// each with its place,
+/// the total of the whole queue and its measure when known.
 /// Why:
-/// the editor's preview reads the library in queue order,
-/// with the place and total of the whole queue,
-/// and each track's known measure.
+/// the editor is built on the window's thread whenever Settings opens,
+/// changes its row or closes,
+/// so nothing is built for any other track.
 pub fn editor_library(
     names: &[String],
-    measures: &HashMap<String, TrackMeasure>,
+    paths: &[PathBuf],
+    pages: &PageIndex,
+    measures: &HashMap<PathBuf, TrackMeasure>,
 ) -> Vec<PlayingTrackFields> {
     let total = names.len();
-    let mut library: Vec<PlayingTrackFields> = Vec::with_capacity(total);
-    for (position, name) in names.iter().enumerate() {
-        library.push(playing_track(name, position + 1, total, measures.get(name)));
+    let mut positions: Vec<usize> = pages.first_indices_in_folders(TEMPLATE_PREVIEW_ROW_COUNT);
+    if positions.len() < TEMPLATE_PREVIEW_ROW_COUNT {
+        positions = (0..total.min(TEMPLATE_PREVIEW_ROW_COUNT)).collect();
+    }
+    let mut library: Vec<PlayingTrackFields> = Vec::with_capacity(positions.len());
+    for position in positions {
+        if let Some(name) = names.get(position) {
+            let measure = match paths.get(position) {
+                Some(path) => measures.get(path),
+                None => None,
+            };
+            library.push(playing_track(name, position + 1, total, measure));
+        }
     }
     return library;
 }

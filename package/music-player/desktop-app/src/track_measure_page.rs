@@ -48,8 +48,8 @@ pub fn apply_measures(
 ///  Keys the known measures of the given queue positions by display name.
 /// Why:
 ///       The window shows one page,
-/// so only that page's measures are needed;
-/// `lookup_by_name` walks the whole queue.
+/// so only that page's measures are needed
+/// and no walk over the whole queue is made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

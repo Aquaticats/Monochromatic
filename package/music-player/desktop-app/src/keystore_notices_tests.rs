@@ -93,10 +93,10 @@ fn waiting_at_zero() -> AppKeystoreNotices {
 /// the row-classification tests vary only whether the store is open and whether a measure exists.
 fn one_screen_row() -> ScreenState {
     let mut state = ScreenState {
-        paths: vec![std::path::PathBuf::from("/music/album/one.flac")],
+        paths: vec![std::path::PathBuf::from("/music/album/one.flac")].into(),
         ..ScreenState::default()
     };
-    state.set_names(&["album/one.flac".to_string()]);
+    state.set_names(vec!["album/one.flac".to_string()]);
     return state;
 }
 
