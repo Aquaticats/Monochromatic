@@ -206,6 +206,10 @@ impl<File> Counted<File> {
     }
 
     /// Count `file` for as long as it stays open.
+    /// It stands for a file a test makes up:
+    /// a real file goes through `open`,
+    /// which counts it before it is opened.
+    #[cfg(test)]
     pub(crate) fn new(file: File) -> Counted<File> {
         return Counted {
             file,
