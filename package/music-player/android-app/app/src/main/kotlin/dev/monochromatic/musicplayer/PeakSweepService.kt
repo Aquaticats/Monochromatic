@@ -24,8 +24,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.core.app.ServiceCompat
@@ -36,6 +34,22 @@ import dev.monochromatic.musicplayer.core.AnalysisNotificationPublisher
 import dev.monochromatic.musicplayer.core.AnalysisUpdatePacer
 import dev.monochromatic.musicplayer.core.KeystoreScreenRows
 import dev.monochromatic.musicplayer.core.MediaStoreMark
+// What:     `AtPlaces` reads the entries of a list at some places.
+// Why:      The planned songs are read out of the library where they stand.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { AtPlaces } from "./core/SongsAtPlaces";
+// ```
+import dev.monochromatic.musicplayer.core.AtPlaces
+// What:     `TrackSignatures` answers the signature of an address.
+// Why:      A list without rows is asked by address.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TrackSignatures } from "./core/TrackSignatures";
+// ```
+import dev.monochromatic.musicplayer.core.TrackSignatures
 import dev.monochromatic.musicplayer.core.analysisNotificationContent
 import dev.monochromatic.musicplayer.core.SweepLedger
 import dev.monochromatic.musicplayer.core.SweepPlan
@@ -301,14 +315,17 @@ class PeakSweepService : Service() {
             unreached = UnreachedTracks::has,
             measured = { uri -> MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri) },
         )
-        /** Signature of each planned song. */
-        val signatures: Map<String, Long> = plan.todo.toHashSet().let { todo ->
-            signedSongs(listed, rows) { uri -> uri in todo }.toMap()
-        }
-        /** Library tracks by URI. */
-        val byUri: Map<String, Track> = tracksByAddress(library, plan.todo)
+        // What:     `AtPlaces(library, ...)` reads the planned songs out of the list by their places.
+        // Why:      A first measuring plans every song; a list, a map or a set of them is an object for each.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tracks = atPlaces(library, plan.todo.places);
+        // ```
         /** The planned tracks in plan order. */
-        val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
+        val tracks: List<Track> = AtPlaces(library, (plan.todo as AtPlaces<String>).places)
+        /** Finds the place of a planned address. */
+        val places = PlaceOfAddress(listed, rows)
         if (tracks.isEmpty()) {
             // Nothing is known as failed any more, so a notice that says so has become wrong.
             if (ledgerRead.ledgerOrNull() != null && ledger.failedCount != stored.failedCount) {
@@ -342,20 +359,23 @@ class PeakSweepService : Service() {
             exactPeaksByPage(
                 context = applicationContext,
                 library = library,
-                wanted = tracks.map { track -> track.uri }.toSet(),
+                wanted = AddressesAt(listed, bitsAt(tracks), places),
             )
         }
-        /** Tracks that were measured or cached, with their signatures; filled from the decode workers. */
-        val done = ConcurrentLinkedQueue<Pair<String, Long>>()
-        /** Tracks that could not be decoded, with their signatures; filled from the decode workers. */
-        val failures = ConcurrentLinkedQueue<Pair<String, Long>>()
+        // What:     `SweepMarks` notes how each song's measuring ended in one number at the song's place.
+        // Why:      A queue of what was done would grow by an object for every song measured.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const marks = new SweepMarks(listed);
+        // ```
+        /** How the measuring of each planned song ended; the workers write it without a lock. */
+        val marks = SweepMarks(listed) { at -> rows?.signatureAt(at) ?: TrackSignatures.of(listed[at]) }
         SweepProgress.report(done = 0, total = tracks.size)
         newPublisher.report(done = 0, total = tracks.size)
         AnalysisControl.setActiveTotal(tracks.size)
         /** Tracks the app passed over: not reached, or on a card that left. */
         val passedOver = AtomicInteger(0)
-        /** Tracks no key could be made for, so nothing of them was read and no notice names them. */
-        val unread: MutableSet<String> = ConcurrentHashMap.newKeySet()
         /** Outcome tally from the shared parallel coordinator over the foreground decode pool. */
         val tally = try {
             sweepTracksInParallel(
@@ -371,18 +391,10 @@ class PeakSweepService : Service() {
                     } else {
                         measureAndCache(applicationContext, track.uri.toUri(), foregroundSweepDispatcher)
                     }
-                    /** The track with the signature of the file the scan read. */
-                    val entry: Pair<String, Long> = track.uri to (signatures[track.uri] ?: 0L)
-                    if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
-                        failures.add(entry)
-                    } else if (outcome != SweepOutcome.SKIPPED) {
-                        done.add(entry)
-                    } else {
+                    if (outcome == SweepOutcome.SKIPPED) {
                         passedOver.incrementAndGet()
                     }
-                    if (outcome == SweepOutcome.UNFINGERPRINTABLE) {
-                        unread.add(track.uri)
-                    }
+                    marks.note(places.of(track.uri), outcome)
                     outcome
                 },
                 onFlush = { MusicFolderProcessOwner.of(applicationContext).flush() },
@@ -401,15 +413,17 @@ class PeakSweepService : Service() {
         newPublisher.complete()
         if (loaded.complete) TruePeakGain.viewLookupsDone(library)
         Log.i(TAG, "PeakSweepService indexed ${tally.processed} of ${tally.total} tracks")
-        MeasureInvalidation.report(done.map { (uri, _) -> uri })
+        /** The songs measured or cached, each made when read. */
+        val done: List<Pair<String, Long>> = marks.done()
+        MeasureInvalidation.report(done.namedBy { (uri, _) -> uri })
         // A level in the folder's file is not noted as swept: if the folder stops taking writes, the private
         // cache still has to measure it.
         /** Whether the folder may no longer be read, which the screen says; nothing is held against a file then. */
         val accessTaken: Boolean = LibraryRoot.folderAccessTaken(applicationContext) != null
         /** The ledger with this sweep's results, and the failures that are new. */
         val record: SweepRecord = ledger.record(
-            done = done.toList(),
-            failures = if (accessTaken) emptyList() else failures.toList(),
+            done = done,
+            failures = if (accessTaken) emptyList() else marks.failures(),
             noteSwept = !inFile,
         )
         if (ledgerRead.ledgerOrNull() != null) {
@@ -426,12 +440,13 @@ class PeakSweepService : Service() {
             )
         }
         /** Files that were read and could not be decoded, for the first time. */
-        val undecodable: List<String> = record.newFailures.filterNot { uri -> uri in unread }
+        val undecodable: List<String> = undecodableOf(record.newFailures, marks, places)
         if (undecodable.isNotEmpty()) {
             Log.w(TAG, "PeakSweepService could not decode ${undecodable.size} files")
             AnalysisFailures.report(
                 context = applicationContext,
-                fileNames = undecodable.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
+                fileNames = AtPlaces(library, IntArray(undecodable.size) { at -> places.of(undecodable[at]) })
+                    .namedBy { track -> trackFileNameOf(track.displayPath) },
             )
         } else if (ledgerRead.ledgerOrNull() != null && record.ledger.failedCount == 0) {
             AnalysisFailures.withdraw(applicationContext)

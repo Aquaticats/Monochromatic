@@ -5,13 +5,11 @@
  @module
  */
 
-import {
-  readdir,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { isRecord, } from './read-pi-fields.ts';
+import { direntsOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 /**
  The code the operating system gave a missing path.
@@ -166,10 +164,7 @@ export async function finishedPiRunsIn({
   /**
    Everything the runs folder holds.
    */
-  const entries = await readdir(
-    runsFolder,
-    { withFileTypes: true, },
-  );
+  const entries = await direntsOrNothingIn(runsFolder,);
   /**
    What each run folder says, with the folders that hold no usable summary left out.
    */

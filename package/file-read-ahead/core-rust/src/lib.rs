@@ -181,7 +181,7 @@ impl WeakHeldFile {
 impl HeldFile {
     /// Starts to read what `opener` opens,
     /// keeping at most `room_bytes` of it.
-    /// `raise_sign` is called when the reading begins or goes on,
+    /// `raise_sign` is called before the file is opened and each time the reading goes on,
     /// and what it gave is dropped when there is nothing to read.
     /// Returns at once:
     /// the file is opened on the reading thread.

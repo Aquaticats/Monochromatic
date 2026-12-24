@@ -12,6 +12,10 @@
 export * from './music-player-release-platforms.ts';
 export * from './music-player-release-selection.ts';
 export {
+  quotedValueAfter,
+  tableNameOf,
+} from './ci-push-checks-cargo-tables.ts';
+export {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 export {

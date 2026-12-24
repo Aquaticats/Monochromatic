@@ -179,6 +179,14 @@ use symphonia::core::io::MediaSource;
 /// ```
 use monochromatic_file_read_ahead::Readiness;
 
+/// How far ahead one chunk can reach.
+#[path = "decode_packet_size.rs"]
+mod packet_size;
+
+/// A source that is not asked to look for tags at its end.
+#[path = "decode_recognise.rs"]
+mod recognise;
+
 /// The opening of the heard track over its held file.
 #[path = "decode_heard.rs"]
 mod heard;
@@ -379,6 +387,12 @@ pub trait Source: Send {
         return Readiness::Ready;
     }
 
+    /// The most bytes of the file one chunk takes,
+    /// or 0 when the file does not say.
+    fn largest_packet_bytes(&self) -> u64 {
+        return 0;
+    }
+
     /// Whether this decoder reads the file on the drive itself,
     /// whatever of it is held in memory.
     fn reads_the_file_itself(&self) -> bool {
@@ -521,7 +535,8 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // const held = join(path); if (held) return openFrom(path, new HeldMedia(held.reader()));
     // ```
     if let Some(held) = crate::read_ahead::join(path) {
-        return open_from(path, Box::new(crate::read_ahead::HeldMedia(held.reader())));
+        // Without a look at the end of the file, which would ask the drive for a piece far from the music.
+        return open_from(path, recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(held.reader()))));
     }
     // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
     //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
@@ -697,6 +712,10 @@ fn open_from(
 /// class SymphoniaSource implements Source { format; decoder; trackId; spec; pending; nFrames; }
 /// ```
 struct SymphoniaSource {
+    /// The most bytes of the file one packet takes,
+    /// 0 when the file does not say
+    /// (`decode_packet_size.rs`).
+    largest_packet: u64,
     /// What:
     ///      `format: Option<Box<dyn FormatReader>>`.
     ///  `Option` (a value or nothing) because reopening takes the reader out before a new one is put in.
@@ -974,6 +993,7 @@ impl SymphoniaSource {
             place: None,
             ended: false,
             last: LastSound::default(),
+            largest_packet: packet_size::largest_packet_bytes(audio_params),
         };
 
         // What:     `let first = source.decode_next_raw()?;`. Decode the first audible chunk
@@ -1365,6 +1385,11 @@ impl SymphoniaSource {
 /// // SymphoniaSource implements Source: spec(), next_chunk(), seek()
 /// ```
 impl Source for SymphoniaSource {
+    /// As the file's header said when it was opened.
+    fn largest_packet_bytes(&self) -> u64 {
+        return self.largest_packet;
+    }
+
     /// What:
     ///      `fn spec(&self) -> AudioSpec { self.spec }`.
     ///  Read-only borrow;

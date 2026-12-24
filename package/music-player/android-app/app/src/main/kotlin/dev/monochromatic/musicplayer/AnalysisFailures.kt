@@ -9,6 +9,14 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `MEASURES_HELD` is the most measures the window holds.
+// Why:      A longer report cannot be about more than these.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MEASURES_HELD } from './core/MeasureBounds';
+// ```
+import dev.monochromatic.musicplayer.core.MEASURES_HELD
 import android.content.Context
 
 // What: Android's service that shows and removes notifications.
@@ -64,6 +72,12 @@ object AnalysisFailures {
 // export const MeasureInvalidation = { pending: observable(new Map<string, number>()), report(uris) {},
 //   settle(asked, read) {}, take() {} };
 // ```
+/**
+ * The most entries of [MeasureInvalidation.pending]: twice the window, so that reporting the whole window anew
+ * leaves as much room again.
+ */
+internal const val PENDING_MEASURES_HELD: Int = 2 * MEASURES_HELD
+
 /** URIs of tracks the analysis measured again and whose shown measures are therefore stale. */
 object MeasureInvalidation {
     // What:     `private val lock: Any = Any()` is the monitor every read and write of `pending` takes.
@@ -92,6 +106,10 @@ object MeasureInvalidation {
     var pending: Map<String, Long> by mutableStateOf(emptyMap())
         private set
 
+    /** How many reports named more songs than [MEASURES_HELD]; the window then reports what it holds. */
+    var everything: Long by mutableStateOf(0L)
+        private set
+
     /**
      * Marks tracks whose measures were just recomputed.
      *
@@ -101,7 +119,21 @@ object MeasureInvalidation {
         if (uris.isEmpty()) {
             return
         }
+        // More songs than the window holds measures for: keeping their addresses would keep an object for each, and
+        // only the held ones can be shown stale. So only the fact is kept, and the window names what it holds.
+        if (uris.size > MEASURES_HELD) {
+            synchronized(lock) {
+                everything += 1
+            }
+            return
+        }
         synchronized(lock) {
+            // With no window looking, nothing forgets an entry: past the bound the whole window is reported anew.
+            if (pending.size + uris.size > PENDING_MEASURES_HELD) {
+                everything += 1
+                pending = emptyMap()
+                return
+            }
             reports += 1
             pending = pending + uris.associateWith { reports }
         }
@@ -124,6 +156,18 @@ object MeasureInvalidation {
             // pending = new Map([...pending].filter(([uri, number]) => !(read.has(uri) && asked.get(uri) === number)));
             // ```
             pending = pending.filterNot { (uri, number) -> uri in read && asked[uri] == number }
+        }
+    }
+
+    /**
+     * Forgets the tracks the window shows no measure of: they are read when they are first asked about, so only a
+     * shown measure is stale.
+     *
+     * @param held URIs of the tracks the window holds a measure of
+     */
+    fun forgetUnheld(held: Set<String>) {
+        synchronized(lock) {
+            pending = pending.filterKeys { uri -> uri in held }
         }
     }
 

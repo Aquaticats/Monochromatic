@@ -55,3 +55,27 @@ and how to send it.
 It writes no text of the report,
 no subject line and no commit message for the patch,
 and sends nothing.
+
+## A tool of its own cleans up after Podman
+
+Recorded 2026-12-24T16:42-05:00.
+While the rule for stopped containers was being built into `cargo-shadow`,
+the owner wrote,
+unasked:
+
+> Also,
+> cargo-shadow shouldn't be responsible for cleaning up podman state beyond its own builds.
+> Make a different tool or something that does that.
+
+So what `cargo-shadow lean run` does for Podman's images,
+volumes,
+containers and helper processes moves to another tool,
+and `cargo-shadow` keeps only what its own builds leave.
+The bars decided before stay as they are:
+a day for an image without a name and for the working container of an ended build,
+seven days for images with a name,
+for volumes and,
+since that day,
+for stopped containers.
+
+The owner left open what the tool is called and how it is started.

@@ -66,6 +66,26 @@ use std::thread::Thread;
 /// ```
 pub const PIECE_BYTES: usize = 128 * 1024;
 
+/// What:
+///     `const` is a fixed value;
+///     `u64` (not `usize` or `u32`) is the type the pieces of a file are counted in.
+///     It is how many pieces,
+///     from the leading reader's place on,
+///     are held before another reader's piece is read:
+///     8 pieces are 1 MiB,
+///     about six seconds of uncompressed CD sound.
+/// Why:
+///     A measurement looks at places all over the file,
+///     and each jump makes a cloud mount start a new request.
+///     With only two pieces held,
+///     the sound ran out while such jumps were answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const PIECES_BEFORE_OTHERS = 8;
+/// ```
+pub(super) const PIECES_BEFORE_OTHERS: u64 = 8;
+
 /// The fewest pieces a small room keeps:
 /// the one behind the leading place,
 /// the leading reader's one and the next.
@@ -411,6 +431,20 @@ impl State {
         if self.ahead {
             for index in [leading, leading + 1] {
                 if self.missing(index) {
+                    return Some(index);
+                }
+            }
+            // The reserve comes before any other reader; a small room has a smaller one.
+            // What:     `a..b` is the numbers from `a` up to but not `b`; `min` takes the smaller of two.
+            // Why:      A piece known to fail is passed over, so it does not keep every other reader waiting.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (let index = leading + 2; index < reserveEnd; index++) if (missing(index)) return index;
+            // ```
+            let reserve_end = leading + PIECES_BEFORE_OTHERS.min(self.room_pieces() - 1);
+            for index in leading + 2..reserve_end {
+                if self.missing(index) && self.known_to_fail(index).is_none() {
                     return Some(index);
                 }
             }
