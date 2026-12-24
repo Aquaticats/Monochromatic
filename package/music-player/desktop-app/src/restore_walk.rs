@@ -130,7 +130,7 @@ fn run_restore_walk(
     // ```ts
     // let rootIsDir: boolean | Error; try { rootIsDir = isFolder(root); } catch (error) { rootIsDir = error; }
     // ```
-    let root_kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
+    let root_kind: std::io::Result<bool> = monochromatic_drive_answer::is_folder(&root);
     let root_listing: Option<FolderListing> = if matches!(root_kind, Ok(true)) {
         Some(read_folder(&root, &root))
     } else {
@@ -212,7 +212,13 @@ fn run_restore_walk(
     // ```
     let mut tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
     if let Some(saved) = selected.as_ref() {
-        crate::drive_answer::keep_what_gave_no_answer(&root, std::slice::from_ref(saved), &mut tracks, &sink.unanswered);
+        monochromatic_drive_answer::keep_what_gave_no_answer(
+            &root,
+            std::slice::from_ref(saved),
+            &mut tracks,
+            &sink.unanswered,
+            crate::walk_order::sort_in_walk_order,
+        );
     }
     let event = RestoreEvent::WalkDone {
         id,

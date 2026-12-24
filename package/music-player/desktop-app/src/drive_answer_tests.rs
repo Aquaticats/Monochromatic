@@ -1,10 +1,15 @@
-//! Tests of the decision what a failure means:
-//! the decision itself,
+//! Tests of what the player makes of a drive's answer:
 //! the walk's one-folder read on real folders,
 //! and the planner against the in-memory drive for the failures a real folder cannot make.
+//! The tests of the answers themselves are in `package/drive-answer/core-rust`.
 
-/// Imports the decision under test.
-use super::*;
+/// Imports the failure the walk is handed.
+use std::io::Error;
+/// Imports the path the planner is asked about.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the named paths the planner is asked about.
 use monochromatic_debounced_folder_watch::DirtyPaths;
 /// Imports the in-memory drive and the temporary folder.
@@ -33,66 +38,13 @@ pub(crate) fn rights_cannot_be_taken_away() -> bool {
     return reads;
 }
 
-/// The numbers Unix gives an input or output error (EIO),
-/// a lost connection (ENOTCONN),
-/// a time that ran out (ETIMEDOUT) and a stale handle (ESTALE).
+/// The number Unix gives an input or output error (EIO).
 #[cfg(unix)]
-const SILENT_NUMBERS: [i32; 4] = [libc::EIO, libc::ENOTCONN, libc::ETIMEDOUT, libc::ESTALE];
-/// The numbers Windows gives the same failures:
-/// `ERROR_IO_DEVICE`,
-/// `ERROR_DEVICE_NOT_CONNECTED`,
-/// `ERROR_SEM_TIMEOUT` and `ERROR_UNEXP_NET_ERR`.
+const SILENT_NUMBER: i32 = libc::EIO;
+/// The number Windows gives the same failure,
+/// `ERROR_IO_DEVICE`.
 #[cfg(windows)]
-const SILENT_NUMBERS: [i32; 4] = [1117, 1167, 121, 59];
-/// The numbers Unix gives a refusal:
-/// EPERM,
-/// what macOS privacy protection gives,
-/// and EACCES,
-/// what ordinary rights give.
-#[cfg(unix)]
-const DENIAL_NUMBERS: &[i32] = &[libc::EPERM, libc::EACCES];
-/// The number Windows gives a refusal,
-/// `ERROR_ACCESS_DENIED`.
-#[cfg(windows)]
-const DENIAL_NUMBERS: &[i32] = &[5];
-
-// The failures that say nothing: an input or output error, a lost connection, a time that ran out, a stale handle.
-#[test]
-fn a_drive_that_fails_gives_no_answer() {
-    let tree = TempTree::new("answer-errors");
-    tree.write("a.flac", "x");
-    for number in SILENT_NUMBERS {
-        let error = Error::from_raw_os_error(number);
-        assert!(!failure_means_nothing_there(&error, &tree.path("sub"), &tree.root), "{error}");
-    }
-}
-
-#[test]
-fn not_found_is_an_answer_only_below_an_opened_folder_that_answers() {
-    let tree = TempTree::new("answer-kinds");
-    tree.write("a.flac", "x");
-    let below = tree.path("sub");
-    for kind in [ErrorKind::NotFound, ErrorKind::NotADirectory] {
-        let error = Error::from(kind);
-        assert_eq!(what_a_failure_says(&error, &below, &tree.root), Failure::Gone, "{kind:?}");
-        assert_eq!(what_a_failure_says(&error, &tree.root, &tree.root), Failure::Silent, "opened folder: {kind:?}");
-        // The root vanished between the question below it and this one.
-        let gone = tree.path("never-made");
-        assert_eq!(what_a_failure_says(&error, &gone.join("sub"), &gone), Failure::Silent, "gone root: {kind:?}");
-    }
-}
-
-#[test]
-fn a_refusal_by_rights_or_by_privacy_protection_is_a_denial_wherever_it_happens() {
-    let tree = TempTree::new("answer-denial");
-    tree.write("a.flac", "x");
-    for &number in DENIAL_NUMBERS {
-        let error = Error::from_raw_os_error(number);
-        for path in [tree.path("sub"), tree.root.clone()] {
-            assert_eq!(what_a_failure_says(&error, &path, &tree.root), Failure::Denied, "{error} at {path:?}");
-        }
-    }
-}
+const SILENT_NUMBER: i32 = 1117;
 
 #[test]
 fn a_denied_folder_is_named_as_denied_and_a_silent_entry_as_silent() {
@@ -209,28 +161,15 @@ fn a_root_that_vanishes_between_two_questions_takes_nothing_off() {
     assert_eq!(taken_off(&disk, &tracks, &[("a/1.flac", false), ("a/2.flac", false), ("b", true)]), Vec::<PathBuf>::new());
 }
 
+// The order of a walk is the player's, handed to the kept paths' merge: without it a rescan reads as a new list.
 #[test]
-fn a_silent_place_covers_itself_and_what_lies_below_and_nothing_beside_it() {
-    let unanswered = [PathBuf::from("/pretend/a"), PathBuf::from("/pretend/b/1.flac")];
-    let silent = SilentPlaces::among(&unanswered);
-    for covered in ["/pretend/a", "/pretend/a/x/1.flac", "/pretend/b/1.flac"] {
-        assert!(silent.cover(Path::new(covered)), "{covered}");
-    }
-    for known in ["/pretend", "/pretend/ab/1.flac", "/pretend/b/2.flac", "/pretend/b"] {
-        assert!(!silent.cover(Path::new(known)), "{known}");
-    }
-    assert!(!SilentPlaces::among(&[]).cover(Path::new("/pretend/a")));
-}
-
-#[test]
-fn a_walk_keeps_what_it_could_not_ask_about_in_walk_order() {
+fn a_rescan_that_could_not_ask_about_a_folder_keeps_the_list_in_its_own_order() {
     let root = Path::new("/pretend");
-    let listed = vec![root.join("a/1.flac"), root.join("b/2.flac"), root.join("c.flac")];
-    let mut found = vec![root.join("c.flac")];
-    keep_what_gave_no_answer(root, &listed, &mut found, &[root.join("a")]);
-    let mut expected = vec![root.join("c.flac"), root.join("a/1.flac")];
-    crate::walk_order::sort_in_walk_order(root, &mut expected);
-    assert_eq!(found, expected);
+    let mut listed = vec![root.join("a/1.flac"), root.join("b/2.flac"), root.join("c.flac")];
+    crate::walk_order::sort_in_walk_order(root, &mut listed);
+    let found = vec![root.join("b/2.flac"), root.join("c.flac")];
+    let relisted = crate::folder_question::relist(std::sync::Arc::new(listed), root, found, &[root.join("a")]);
+    assert!(relisted.list.is_none(), "the same list in the same order");
 }
 
 // No real folder breaks off on demand, so the entries are handed over by hand: the real ones, then a failure.
@@ -240,7 +179,7 @@ fn a_walks_listing_that_breaks_off_is_not_a_whole_folder() {
     tree.write("a.flac", "x");
     let entries = std::fs::read_dir(&tree.root)
         .expect("listed")
-        .chain(std::iter::once(Err(Error::from_raw_os_error(SILENT_NUMBERS[0]))));
+        .chain(std::iter::once(Err(Error::from_raw_os_error(SILENT_NUMBER))));
     let read = crate::folder_listing::read_entries(entries, &tree.root, &tree.root);
     assert_eq!(read.folder.expect("what was read").paths, vec![tree.path("a.flac")]);
     assert_eq!(read.unanswered, vec![tree.root.clone()]);

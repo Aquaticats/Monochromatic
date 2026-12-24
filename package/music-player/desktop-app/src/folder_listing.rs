@@ -65,16 +65,16 @@ use crate::playback::is_audio_file;
 
 /// Imports the one decision of what a failure from a drive means.
 /// What:
-///     `what_a_failure_says` is this crate's own function and `Failure` its answer (`src/drive_answer.rs`).
+///     `what_a_failure_says` and its answer `Failure` come from the crate `monochromatic-drive-answer`.
 /// Why:
 ///     A folder that is gone empties;
 /// silence and a denial keep what the list holds below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { whatAFailureSays, type Failure } from './drive_answer';
+/// import { whatAFailureSays, type Failure } from 'monochromatic-drive-answer';
 /// ```
-use crate::drive_answer::{
+use monochromatic_drive_answer::{
     Failure,
     what_a_failure_says,
 };

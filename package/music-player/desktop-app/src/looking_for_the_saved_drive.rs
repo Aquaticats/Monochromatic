@@ -219,7 +219,7 @@ impl Search {
                 return AtPath::Nothing;
             }
         }
-        if crate::drive_answer::system_denies_listing(saved) {
+        if monochromatic_drive_answer::system_denies_listing(saved) {
             return AtPath::Denied;
         }
         // `if let Some(mark) = ...` runs the block when a mark is remembered.

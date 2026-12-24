@@ -173,7 +173,7 @@ pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet
     }
     // A drive that went silent finds every file "not found"; that forgets nothing.
     // `&&` asks the opened folder only when something seemed gone.
-    if !vanished.is_empty() && !crate::drive_answer::opened_folder_answers(root) {
+    if !vanished.is_empty() && !monochromatic_drive_answer::opened_folder_answers(root) {
         vanished.clear();
     }
     let mut left = crate::mutex_poison_recovery::lock_recovering_from_poison(reported);
@@ -219,7 +219,13 @@ pub(crate) fn relist(
     unanswered: &[PathBuf],
 ) -> Relisted {
     // `&base` lends the old list and `&mut fresh` lets the call add to the new one.
-    crate::drive_answer::keep_what_gave_no_answer(root, &base, &mut fresh, unanswered);
+    monochromatic_drive_answer::keep_what_gave_no_answer(
+        root,
+        &base,
+        &mut fresh,
+        unanswered,
+        crate::walk_order::sort_in_walk_order,
+    );
     // `crate::walked::note` counts this pass for the tests.
     crate::walked::note(base.len());
     // `fresh == *base` compares the two arrays element by element; `*base` reads through the shared pointer.
@@ -529,7 +535,7 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
         Question::PlainOpen { settled } => {
             let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
             // `Ok` carries whether it is a folder, `Err` why that cannot be told. `&` lends the path.
-            let kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
+            let kind: std::io::Result<bool> = monochromatic_drive_answer::is_folder(&root);
             // A named audio file that is missing is still handed to the player, which says why it cannot play it.
             // Any other silent path is read as a folder that gave no answer, so no track is made of the folder's name.
             let was_folder: bool = match kind {
