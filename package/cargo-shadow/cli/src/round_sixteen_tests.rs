@@ -12,17 +12,6 @@
 //! // describe('round sixteen', () => { it('a launcher born at the launch boundary is in the wrapper group', ...) })
 //! ```
 
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::path::{
-    Path,
-    PathBuf,
-};
-use std::process::{
-    Child,
-    Command,
-    Stdio,
-};
 /// A box that can be changed through a shared reference.
 /// What:
 ///     `RefCell` is a standard library wrapper that lets code holding only a shared reference replace what is inside,
@@ -36,6 +25,17 @@ use std::process::{
 /// // Built in, so there is nothing to import: const seen = { current: undefined }
 /// ```
 use std::cell::RefCell;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
 use std::rc::Rc;
 use std::sync::{
     Arc,
