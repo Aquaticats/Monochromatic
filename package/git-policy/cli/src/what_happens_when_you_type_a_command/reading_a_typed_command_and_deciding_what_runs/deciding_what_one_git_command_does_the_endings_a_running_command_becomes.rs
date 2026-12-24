@@ -18,6 +18,20 @@
 
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
+/// Import the record written before a typed removal and the ending after it.
+/// What:
+///     `before_a_typed_removal` and `after_a_typed_removal` stand around one run of real Git.
+/// Why:
+///     A removal no copy run carries is run here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beforeATypedRemoval, afterATypedRemoval } from './aTypedRemoval';
+/// ```
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::a_typed_removal_and_what_git_leaves_of_it::{
+    after_a_typed_removal,
+    before_a_typed_removal,
+};
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::recheck_before_the_command;
 /// The command a step hands the top level to run next.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
@@ -394,6 +408,38 @@ pub(crate) fn run_the_action(
                 overlay.as_slice(),
                 announcement.as_str(),
             ))
+        }
+        // A removal is run as a child, never in place of this process, so that what Git leaves can be deleted after it.
+        Action::ForwardRemoval {
+            real_git,
+            arguments,
+            overlay,
+            common_dir,
+            target,
+            stderr,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            let keeping_alive: bool = how == HowItRuns::KeepingTheWrapperAlive;
+            let effective = if keeping_alive {
+                overlay_with_the_marker(overlay)
+            } else {
+                overlay
+            };
+            // The record of the folder is written before Git starts, and what Git left is deleted after it.
+            let removal =
+                before_a_typed_removal(Some(common_dir.as_path()), Some(target.as_path()));
+            let ran: ForwardedRun = run_forwarded_git(
+                real_git.as_path(),
+                arguments.as_slice(),
+                effective.as_slice(),
+                None,
+                forced_arm,
+            );
+            let run: ForwardedRun = after_a_typed_removal(removal, ran);
+            if keeping_alive {
+                return Ending::Done(status_of_forwarded(run));
+            }
+            Ending::Done(finish_forwarded(run))
         }
         Action::ForwardSettled {
             real_git,

@@ -239,6 +239,17 @@ object LibrarySource {
         //   return scanRoot(context, root);
         // }
         // ```
+        // What:     `if (...) { return ... }` answers "nothing was read" for a chosen folder without its grant.
+        // Why:      Nothing was listed, so nothing may be concluded: `complete = false` keeps every track, and
+        //           the device's own library does not take the folder's place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (remembered !== null && root === null) return { tracks: [], files: [], complete: false };
+        // ```
+        if (root == null && LibraryRoot.rememberedRoot(context) != null) {
+            return FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = false)
+        }
         return when {
             root != null -> {
             // What:     `return scanRoot(context, root, onBatch)` calls the sibling function

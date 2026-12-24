@@ -20,12 +20,31 @@ export const addNextest = 'cargo nextest run --release --locked --features test-
 /**
  The add that hands the checkout to the delegated account runs alone.
  */
-const asAccount = 'grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy';
+export const asAccount = 'grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy';
+
+/**
+ The arms split across a reboot or a power cut. The suite's own run cannot hold either half, so each prints its `UNRUN`
+ line and returns, and nextest still writes a PASS row for it. Their halves run in the recipe's own steps.
+ */
+export const splitArms = [
+  {
+    name: 'the_boot_arm_reads_a_record_written_before_the_guest_rebooted',
+    unrun: 'UNRUN the boot arm',
+  },
+  {
+    name: 'a_flushed_write_is_read_back_after_the_guest_loses_power',
+    unrun: 'UNRUN the power-loss arm',
+  },
+  {
+    name: 'a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut',
+    unrun: 'UNRUN the log-only draft power arm',
+  },
+] as const;
 
 /**
  The tests that exercise the live checkout while the guest's administrator owns it.
  */
-const asRoot = [
+export const asRoot = [
   'the_add_makes_a_verified_clone_and_a_second_add_refuses',
   'an_add_goes_through_while_another_command_holds_the_index_lock',
   'a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes',
@@ -35,6 +54,7 @@ const asRoot = [
   'an_add_ended_at_mount_is_settled_by_the_next_wrapper_command',
   'an_add_ended_at_proof_is_settled_by_the_next_wrapper_command',
   'the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one',
+  'doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes',
   'settle_death::the_next_pass_settles_a_clone_a_dead_service_left_at_its_private_slot',
   'settle_death::a_write_into_the_clone_a_dead_service_left_mounted_is_kept',
   'settle_death::a_mount_that_never_came_leaves_no_request_behind',
@@ -64,7 +84,6 @@ const asRoot = [
   'a_second_status_after_a_kept_tree_makes_no_second_clone',
   'a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tree',
   'what_happens_to_a_persons_files_written_before_the_restore',
-  'a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut',
   'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',
   'untouched_clone::a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it',
   'untouched_clone::a_file_written_into_the_first_clone_keeps_it',
@@ -82,6 +101,15 @@ const asRoot = [
   'untouched_clone::the_fallback_clears_a_left_comparison_clone',
   'untouched_clone::the_gone_clone_settle_clears_a_left_comparison_clone',
   'untouched_clone::the_service_destroys_an_untouched_gone_clone_without_mounting_it',
+  'only_the_named_idle_sweep_can_wait_for_the_next_request',
+  'only_a_fresh_guest_checkout_accepts_reallocated_directory_numbers',
+  'a_draft_in_the_working_folder_survives_a_repeated_add',
+  'a_draft_in_the_copied_git_folder_survives_another_fill_step',
+  'an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest',
+  'a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry',
+  'an_unproved_mount_only_blocks_commands_that_need_that_worktree',
+  'a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed',
+  'an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
@@ -102,6 +130,39 @@ const asRoot = [
  */
 function passed(name: string,): string {
   return `grep --quiet --extended-regexp '^[[:space:]]*PASS[[:space:]].*::native_binary zfs_add_guest::${name}$' "$log"`;
+}
+
+/**
+ Refuse a log that holds a test no list names, or an `UNRUN` line under a test that was expected to run. The first is a
+ test nobody would miss if it stopped running; the second is a PASS row for a test that returned at once.
+
+ @returns one shell command reading the selected log
+
+ @example
+ ```ts
+ everyTestIsNamedAndRan();
+ ```
+ */
+function everyTestIsNamedAndRan(): string {
+  /**
+   Every test this recipe names, padded so that a whole name is matched and never a part of one.
+   */
+  const named = ` ${[...asRoot, ...splitArms.map(({ name, },) => name), asAccount,].join(' ',)} `;
+  /**
+   The only tests whose `UNRUN` line is expected in the checkout's run.
+   */
+  const mayNotRun = ` ${[...splitArms.map(({ name, },) => name), asAccount,].join(' ',)} `;
+  return [
+    `awk -v named='${named}' -v may_not_run='${mayNotRun}' '`,
+    '/^[[:space:]]*(START|PASS)[[:space:]].*::native_binary zfs_add_guest::/ {',
+    '  name = $NF; sub(/^zfs_add_guest::/, "", name)',
+    '  if (index(named, " " name " ") == 0) { print "a test no list names: " name; bad = 1 }',
+    '  current = ($1 == "START") ? name : ""',
+    '}',
+    '/^UNRUN / { if (index(may_not_run, " " current " ") == 0) { print "returned without running: " current; bad = 1 } }',
+    'END { exit bad }',
+    '\' "$log"',
+  ].join('\n',);
 }
 
 /**
@@ -127,9 +188,9 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
       ]
       : [
         ...asRoot.map(passed,),
-        'grep --quiet "^UNRUN the boot arm" "$log"',
-        'grep --quiet "^UNRUN the power-loss arm" "$log"',
+        ...splitArms.map(({ unrun, },) => `grep --quiet "^${unrun}" "$log"`),
         'grep --quiet "^UNRUN the delegated account arm" "$log"',
+        everyTestIsNamedAndRan(),
       ]),
   ];
 }

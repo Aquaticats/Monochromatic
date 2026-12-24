@@ -1,12 +1,13 @@
 /**
- Prepares the daily update's offline Rust checks after its commits.
- Resolving a version can leave its archive absent from Cargo's cache (issues #6938 and #6939).
+ Fetches the crates of the Cargo locks the daily update committed.
+ Resolving a version can leave its archive absent from Cargo's cache (issues #6938 and #6939),
+ so the update's offline Rust checks, and any later offline build on this computer, would not find it.
+ The fetch depends on the commits alone: not on whether package checks could be prepared, or which were selected.
  The repository fetch task reads locked manifests and downloads only missing archives.
 
  @module
  */
 
-import type { PackageCheck, } from './daily-update-package-check-types.ts';
 import {
   INSTALL_TIMEOUT_MS,
   launcherExec,
@@ -22,11 +23,37 @@ import type {
 export const FETCH_RUST_DEPENDENCIES_PROGRAM = 'package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts';
 
 /**
- Fetches once for the Rust checks whose lock the update committed.
- An empty argument list would fetch the whole repository.
- The check phase records a failed download and still tries the checks from the cache.
+ File name of a Cargo lock.
+ */
+const CARGO_LOCK = 'Cargo.lock';
 
- @param checks - packages discovered for both passes, with kinds determined by their actual commands
+/**
+ What a failed download means for the owner, and what mends it.
+ */
+const MAY_BE_MISSING = 'Crates those locks name may be missing from the Cargo cache, so an offline check or build that needs '
+  + 'one fails until this command has run through.';
+
+/**
+ Names the package folder of a committed path that is a Cargo lock.
+
+ @param path - repository-relative path
+
+ @returns the lock's folder, `.` for a lock at the repository root, or nothing for any other file
+
+ */
+function lockFolderOf(path: string,): readonly string[] {
+  if (path === CARGO_LOCK)
+    return ['.',];
+  return path.endsWith(`/${CARGO_LOCK}`,) ? [path.slice(
+    0,
+    -`/${CARGO_LOCK}`.length,
+  ),] : [];
+}
+
+/**
+ Fetches once for every Cargo lock the update committed.
+ An empty argument list would fetch the whole repository, so no changed lock means no command.
+ A failed download is told to the owner and stops nothing: checks still try the cache.
 
  @param reports - committed paths from this update alone
 
@@ -36,34 +63,25 @@ export const FETCH_RUST_DEPENDENCIES_PROGRAM = 'package/monorepo-task/core-exec/
 
  @example
  ```ts
- await fetchChangedCargoLocks({ checks, reports, effects, problems, },);
+ await fetchChangedCargoLocks({ reports, effects, problems, },);
  ```
  */
 export async function fetchChangedCargoLocks({
-  checks,
   reports,
   effects,
   problems,
 }: {
-  readonly checks: readonly PackageCheck[];
   readonly reports: readonly GroupReport[];
   readonly effects: DailyUpdateEffects;
   readonly problems: string[];
 },): Promise<void> {
   /**
-   Only the files this run actually committed. Failed or skipped groups commit nothing.
+   Folders of the locks this run committed, each once. Failed or skipped groups commit nothing.
    */
-  const committed = new Set(reports.flatMap(function pathsOf(report,) {
+  const directories = new Set(reports.flatMap(function committedPaths(report,) {
     return report.committed;
-  },),);
-  /**
-   Packages with changed locks, once even when they have more than one check.
-   */
-  const directories = new Set<string>();
-  for (const check of checks) {
-    if ((check.kind === 'rust') && committed.has(`${check.package}/Cargo.lock`,))
-      directories.add(check.package,);
-  }
+  },)
+    .flatMap(lockFolderOf,),);
   if (directories.size === 0)
     return;
   /**
@@ -82,23 +100,24 @@ export async function fetchChangedCargoLocks({
    Name the command and all affected packages in both the journal and any notification.
    */
   const {label,} = task;
-  effects.log(`preparing offline Rust checks with ${label}`,);
+  effects.log(`fetching the crates of the changed Cargo locks with ${label}`,);
   try {
     /**
      The downloader's result leaves the verdict to the actual offline checks.
      */
     const outcome = await effects.runCommand(task,);
     if ((outcome.exitCode === 0) && (!outcome.timedOut)) {
-      effects.log('the changed Cargo locks are available for the offline checks',);
+      effects.log('the crates of the changed Cargo locks are in the Cargo cache',);
       return;
     }
     /**
      A stopped job has its own diagnosis even when the process also returned a status.
      */
     const reason = outcome.timedOut ? 'timed out' : `exited ${outcome.exitCode}`;
-    problems.push(`${label} ${reason}. Trying the offline checks with the available crates.\n${outcome.outputTail}`,);
+    problems.push(`${label} ${reason}. ${MAY_BE_MISSING}\n${outcome.outputTail}`,);
   }
   catch (error) {
-    problems.push(`${label} failed (${String(error,)}). Trying the offline checks with the available crates.`,);
+    effects.log(`${label} failed: ${String(error,)}`,);
+    problems.push(`${label} failed (${String(error,)}). ${MAY_BE_MISSING}`,);
   }
 }

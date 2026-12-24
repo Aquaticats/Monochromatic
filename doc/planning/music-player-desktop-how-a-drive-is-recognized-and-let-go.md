@@ -34,26 +34,56 @@ and a **random mark** in the hidden `.monochromatic-music-player` folder that ev
 The absolute path is a hint,
 never the identity.
 
-The player opens a saved folder only when its proof matches what it stored,
-and never falls back to a path alone while a saved drive is known:
+At the saved path only a contradiction refuses the folder;
+anywhere else a match has to be shown:
 
-- A lasting identity that matches,
-  and the stored mark where one was stored,
-  opens the drive wherever it is mounted now.
-- A directory that answers at the saved path with another identity,
-  another mark,
-  or no mark where one was stored,
-  is another drive or a leftover mount point:
+- The saved mark at the saved path opens it at once,
+  and no drive is asked anything.
+- Another lasting identity at the saved path is another drive:
   it is refused,
+  nothing is written there,
   and the folder-not-there screen of D150 stands.
+- Another mark at the saved path refuses it too,
+  unless the drive has the saved lasting identity.
+  Two computers that synchronize one folder can each write a mark,
+  and one of the two stays.
+- A mark that is missing and an identity that cannot be had say nothing:
+  the folder opens as it did before anything was remembered.
+  Otherwise a read-only share would have to be chosen again at every start.
+- An empty folder with nothing to show that it is the saved one counts as a leftover mount point.
+- Under another path the folder opens when the lasting identity matches,
+  and the stored mark where one was stored.
 - Two mounted volumes that both match the stored identity and mark are ambiguous:
   neither is opened.
 - An identity that `fs-id` calls unstable is never compared across starts.
   Only the mark in the hidden folder can recognize such a folder across a remount.
 
-The rule is deliberately the simplest that never opens the wrong drive;
-the rest of this document says what each piece must answer for it to hold on Linux,
+The rest of this document says what each piece must answer for the rule to hold on Linux,
 macOS and Windows.
+
+## Built differently from the design
+
+Built on 2026-12-24;
+[the player's README](../../package/music-player/desktop-app/README.md) says how it works now.
+Where this list and a later section differ,
+this list holds:
+
+- The first form of the rule refused a folder at the saved path whenever its proof was missing.
+  That is gone,
+  and with it the state "not recognized" and its words (Q1 is left only for two drives that both fit).
+- What is remembered lies in a file of its own,
+  `drive-of-the-music-folder.json` in the player's configuration folder,
+  and not in the session record,
+  so no writer of the session can drop it.
+  Nothing is migrated.
+- The own-write state is kept under the mark.
+- The mark is not forced to the disk:
+  a lost or torn one is written anew.
+- While the player waits for a drive it compares what is mounted,
+  a list that asks no volume,
+  and asks the volumes only when that changed.
+- An eject while a track plays that is whole in memory does not stop the music (Q3):
+  the drive is free then.
 
 ## What the player has today, and the loss that follows from it
 

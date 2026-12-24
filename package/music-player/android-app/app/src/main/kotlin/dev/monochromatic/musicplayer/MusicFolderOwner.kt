@@ -169,9 +169,15 @@ internal class MusicFolderOwner(
     /** The list held for one folder as last read or written; touched only on [heldWork]. */
     private var heldNow: Pair<String, List<Pair<String, String>>>? = null
 
-    /** Opens the folder [chosen] answers, closing another; null closes. Returns at once. */
-    fun follow(chosen: () -> String?) {
-        control.execute { use(chosen()) }
+    /**
+     * Opens the folder [chosen] answers, closing another; null closes. Returns at once.
+     *
+     * @param kept folder the app still remembers, whose held list stays while none is open, as when its access was
+     * taken away
+     * @param chosen folder to open, asked on the control thread
+     */
+    fun follow(kept: () -> String? = { null }, chosen: () -> String?) {
+        control.execute { use(chosen(), kept = kept()) }
     }
 
     /**
@@ -293,7 +299,7 @@ internal class MusicFolderOwner(
     }
 
     /** Switches to [folder] on the control thread. */
-    private fun use(folder: String?, reopenEnded: Boolean = false) {
+    private fun use(folder: String?, reopenEnded: Boolean = false, kept: String? = null) {
         /** Folder open before this switch. */
         val previous: OpenFolder?
         /** Folder to read answers for, or null when none is chosen. */
@@ -302,8 +308,8 @@ internal class MusicFolderOwner(
             previous = open
             if (previous?.folder == folder && !(reopenEnded && previous?.ended == true)) {
                 if (folder == null) {
-                    // Also at a start whose remembered folder is gone, its held list goes.
-                    heldWork.execute { heldLists.keepOnly(null) }
+                    // Also at a start with no remembered folder, a list left over goes.
+                    heldWork.execute { heldLists.keepOnly(kept) }
                 }
                 return
             }
@@ -316,8 +322,8 @@ internal class MusicFolderOwner(
         previous?.list?.complete(emptyList())
         previous?.place?.complete(null)
         previous?.held?.complete(emptyList())
-        // A folder that was given up or replaced takes its held list with it.
-        heldWork.execute { heldLists.keepOnly(folder) }
+        // A folder that was given up or replaced takes its held list with it; one only out of reach keeps it.
+        heldWork.execute { heldLists.keepOnly(folder ?: kept) }
         if (next != null) {
             heldWork.execute { readHeld(next) }
             startAnswerThread { readAnswers(next) }

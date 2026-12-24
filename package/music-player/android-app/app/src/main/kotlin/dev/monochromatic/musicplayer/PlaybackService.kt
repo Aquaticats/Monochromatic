@@ -1477,6 +1477,8 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            // A chosen folder without its grant is not read, and nothing about it is restored or saved.
+            if (heldTree == null && closedUnreadableFolder()) return@launchLoad
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1980,6 +1982,37 @@ class PlaybackService : MediaSessionService() {
     // }
     // ```
     /**
+     * Closes the library when the chosen folder's access was taken away, and answers whether it was.
+     *
+     * The session is saved first and not again until a load has restored it, so the place stays. Nothing about the
+     * folder's files is concluded. Called on the main thread from a library load, which then ends.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async closedUnreadableFolder(): Promise<boolean>
+     * ```
+     */
+    private suspend fun closedUnreadableFolder(): Boolean {
+        // What:     `?: return false` leaves when the folder's access was not taken away.
+        // Why:      The load goes on then.
+        withContext(Dispatchers.IO) { LibraryRoot.folderAccessTaken(this@PlaybackService) } ?: return false
+        Log.w(LOG_TAG, "the chosen folder may not be read any more; its library closes")
+        saveSession(leavingFront = true)
+        // What:     Both flags fall back to their values from before the first load.
+        // Why:      No empty session is saved over the stored one, and the folder's return loads afresh.
+        sessionRestored = false
+        libraryLoaded = false
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
+        backgroundWalkJob?.cancel()
+        walkFinishedForSelection = false
+        controller.closeLibrary()
+        watchGrantedTree()
+        MusicFolderProcessOwner.followRememberedFolder(this)
+        return true
+    }
+
+    /**
      * Defines rescan behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
@@ -2029,6 +2062,8 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            // Access taken away in Android's settings shows here, when the app comes back to the front.
+            if (heldTree == null && closedUnreadableFolder()) return@launchLoad
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null

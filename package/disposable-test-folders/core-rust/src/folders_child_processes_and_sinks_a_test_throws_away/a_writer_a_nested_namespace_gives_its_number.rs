@@ -165,20 +165,62 @@ use std::io::Read as _;
 const THE_PROCESS_TABLE: &str = "/proc";
 
 /// What:
-///  The number the writer holds in its own namespace,
-///  and the number the lock's pid file names.
+///  The variable that tells the inner half which number to ask the kernel for.
 /// Why:
-///  This host's process table counts up from one and holds a few thousand entries,
-///  so three million is a number no process of it has,
-///  and the writer's own namespace gives the writer exactly this one.
-///  It is a number asked for rather than a free one waited for,
-///  so no host's load decides it.
+///  The outer half chooses the number by its own process table,
+///  which the inner half cannot see from its namespace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NUMBER_THE_WRITER_IS_GIVEN = 3_000_000;
+/// const THE_NUMBER_VARIABLE = 'DISPOSABLE_TEST_FOLDERS_WRITER_NUMBER';
 /// ```
-pub const THE_NUMBER_THE_WRITER_IS_GIVEN: i32 = 3_000_000;
+const THE_NUMBER_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_WRITER_NUMBER";
+
+/// What:
+///  Where the kernel says the highest process number it gives out.
+/// Why:
+///  A number above it is refused when the writer asks for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_HIGHEST_NUMBER_FILE = '/proc/sys/kernel/pid_max';
+/// ```
+const THE_HIGHEST_NUMBER_FILE: &str = "/proc/sys/kernel/pid_max";
+
+/// What:
+///  A process number nobody holds here and nobody gets while a control runs,
+///  for the writer to hold in its own namespace and for the lock's pid file to name.
+/// Why:
+///  The kernel counts process numbers up and starts again at the highest one,
+///  so the number half the range away from this process is the last to come around.
+///  A fixed number is not free for ever:
+///  three million was a live process of a busy computer on 2026-12-24,
+///  and the control that named it failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function numberNobodyGetsSoon(): number { let n = (process.pid + highest / 2) % highest; while (existsSync(`/proc/${n}`)) n -= 1; return n; }
+/// ```
+pub fn a_number_nobody_gets_soon() -> i32 {
+    let text: String =
+        std::fs::read_to_string(THE_HIGHEST_NUMBER_FILE).expect("the highest process number");
+    let highest: i32 = text.trim().parse().expect("the highest process number is a number");
+    let own: i32 = i32::try_from(std::process::id()).expect("a process number fits");
+    let half: i32 = highest / 2;
+    // Never below a quarter of the range: the first numbers belong to programs that run as long as the computer.
+    let mut number: i32 = if own < half {
+        own + half
+    } else {
+        (own - half).max(half / 2)
+    };
+    while std::path::Path::new(THE_PROCESS_TABLE)
+        .join(number.to_string())
+        .exists()
+    {
+        number -= 1;
+    }
+    return number;
+}
 
 /// What:
 ///  The switches `unshare` takes to make this file's namespace:
@@ -316,6 +358,7 @@ impl AWriterInANamespaceOfItsOwn {
         if !this_host_makes_user_namespaces(control, THE_SWITCHES_FOR_A_PID_NAMESPACE) {
             return None;
         }
+        let asked_for: std::ffi::OsString = std::ffi::OsString::from(number.to_string());
         let mut child: Child = started(ChildTest {
             exact_test: inner_half,
             ignored: true,
@@ -328,6 +371,7 @@ impl AWriterInANamespaceOfItsOwn {
             standard_input: Stdio::piped(),
             // The stream nobody reads is the null device, so the inner half holds none of this run's output there.
             standard_error: Stdio::null(),
+            environment: &[(THE_NUMBER_VARIABLE, asked_for.as_os_str())],
             ..ChildTest::default()
         });
         let mut report: ChildStdout = child.stdout.take().expect("the inner half's report pipe");
@@ -564,7 +608,7 @@ mod tests;
 /// ```ts
 /// function theInnerHalfOfAWriterInThisNamespace(): void {
 ///     mountProcOfThisPidNamespace();
-///     const writer = ATaskOfANumber.start(THE_NUMBER_THE_WRITER_IS_GIVEN);
+///     const writer = ATaskOfANumber.start(Number(process.env.DISPOSABLE_TEST_FOLDERS_WRITER_NUMBER));
 ///     const record = readFileSync(`/proc/${writer.number}/status`, 'utf8');
 ///     if (!record.includes('NSpid:')) throw new Error(record);
 ///     console.log(`${THE_INNER_HALF_S_REPORT} its namespace gave it: number=${writer.number}`);
@@ -581,7 +625,10 @@ pub fn the_inner_half_of_a_writer_in_this_namespace() {
     // mountProcOfThisPidNamespace();
     // ```
     mount_the_proc_of_this_pid_namespace();
-    let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
+    let number: i32 = std::env::var(THE_NUMBER_VARIABLE)
+        .expect("the outer half names the number")
+        .parse()
+        .expect("the outer half names a number");
     let writer: ATaskOfANumber = ATaskOfANumber::start(number);
     let record: String = std::fs::read_to_string(format!("/proc/{number}/status"))
         .expect("the writer's record in this namespace's own table");

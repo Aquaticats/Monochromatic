@@ -1,0 +1,14 @@
+{
+  "native/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/settling_clone_checks.rs": {
+    "crate": "cli",
+    "folder": "the_doctor_report_of_the_zfs_route",
+    "file": "settling_clone_checks",
+    "why": "It words the report line for a clone that has been settling too long."
+  },
+  "native/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/settling_clone_gathering.rs": {
+    "crate": "cli",
+    "folder": "the_doctor_report_of_the_zfs_route",
+    "file": "settling_clone_gathering",
+    "why": "It gathers the facts that line reads."
+  }
+}

@@ -122,6 +122,13 @@
 //!   the flushed replacing write,
 //!   the write-once inventories and the reading that refuses a foreign file.
 //!
+//! - `settling_clone_notices.rs`:
+//!   the notice the commit service leaves for a clone it could not settle,
+//!   and the marker that keeps it said once.
+//!
+//! - `whether_the_recorded_worktree_is_gone.rs`:
+//!   whether the slot folder and registration a record names are both gone.
+//!
 //! - `recorded_lock_facts.rs`:
 //!   the facts a lock's proof needs,
 //!   read from a record whatever its phase or refusal.
@@ -214,6 +221,12 @@ pub mod lock_words;
 pub mod plan_folder_read;
 
 pub mod record_publication;
+
+/// The notice the commit service leaves for a clone it could not settle.
+pub mod settling_clone_notices;
+
+/// Whether the slot folder and registration a record names are both gone.
+pub mod whether_the_recorded_worktree_is_gone;
 
 pub mod record_refusal;
 

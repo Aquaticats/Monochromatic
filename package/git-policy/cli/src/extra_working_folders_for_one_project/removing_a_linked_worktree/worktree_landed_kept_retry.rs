@@ -183,6 +183,18 @@ use std::path::{
     PathBuf,
 };
 
+/// Import the judgment of which branch was made from which.
+/// What:
+///     `Lineage` answers whether a merge between two branches landed the merged-in one.
+/// Why:
+///     A queued removal asks it again before the worktree goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Lineage } from './worktree_branch_which_was_made_from_which';
+/// ```
+use super::worktree_branch_which_was_made_from_which::Lineage;
+
 /// Keep the branch and the saved evidence together for all removal paths.
 use super::worktree_branch_tips_merged_into_a_destination::{
     RememberedKept,
@@ -480,6 +492,15 @@ pub(crate) fn check_queued_landing(
         return Err(format!(
             "the branch {} no longer has the same tip merged into {}, so the worktree stays",
             record.branch, record.destination
+        ));
+    }
+    // A removal queued by an earlier release can stand on a merge that only brought this branch
+    // into one made from it (issue 7271).
+    let destination: String = format!("refs/heads/{}", record.destination);
+    if !Lineage::read(context, common_dir).landed(record.branch.as_str(), destination.as_str()) {
+        return Err(format!(
+            "nothing shows that the work of {} landed on {}: it was not made from {}, and {} is not the main checkout's branch, so the worktree stays",
+            record.branch, record.destination, record.destination, record.destination
         ));
     }
     return Ok(());

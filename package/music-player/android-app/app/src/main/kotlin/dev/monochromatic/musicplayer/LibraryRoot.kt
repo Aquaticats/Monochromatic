@@ -345,50 +345,17 @@ object LibraryRoot {
         val held: Boolean = context.contentResolver.persistedUriPermissions.any { permission ->
             permission.uri == uri && permission.isReadPermission
         }
-        // What:     `if (!held) { ... }` runs the block only when no live read grant was found.
-        //           `!held` is plain logical NOT on a `Boolean`. Nothing exotic here; this is an
-        //           ordinary `if` with a braced body.
-        // Why:      A remembered URI with no backing grant is a dead pointer; we must not return it.
-        //           This branch handles the "stale root" case.
+        // What:     `if (!held) { ... }` returns `null` when no live read grant was found, and changes nothing.
+        // Why:      Access can be taken away in Android's settings. The folder stays remembered, so the player
+        //           can say that it may no longer read it, also after a new start, and opening it again brings
+        //           the list, the levels and the place back.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!held) { ... }
+        // if (!held) return null;
         // ```
         if (!held) {
-            // What:     `Log.w(ROOT_TAG, "remembered root $uri has no live read grant; forgetting
-            //           it")` writes a WARNING line to logcat. `Log.w` is the warning-level sibling
-            //           of `Log.i`. `$uri` is a string-template interpolation of the `Uri` (its
-            //           `.toString()` is called automatically).
-            // Why:      Record WHY we are about to forget a remembered root, so the on-device trace
-            //           explains the fallback to the device-wide source.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // Log.w(ROOT_TAG, `remembered root ${uri} has no live read grant; forgetting it`);
-            // ```
-            Log.w(ROOT_TAG, "remembered root $uri has no live read grant; forgetting it")
-            // What:     `clear(context)` calls the sibling function below to delete the stale entry
-            //           from the settings file. Plain function call, no special syntax.
-            // Why:      Forget the dead pointer so future reads short-circuit at the very first step
-            //           (the `?: return null` above) instead of re-failing this grant check every
-            //           time.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // clear(context);
-            // ```
-            clear(context)
-            // What:     `return null` exits `heldRoot` with `null`, signalling "no usable remembered
-            //           root". `null` is the explicit empty value; it satisfies the function's
-            //           nullable `Uri?` return type.
-            // Why:      Tell the caller there is nothing live to scan, so it can fall back to the
-            //           device-wide MediaStore source.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return null;
-            // ```
+            Log.w(ROOT_TAG, "remembered root $uri has no live read grant")
             return null
         }
         // What:     `return uri` is the success path: we reached here only when `held` was true, so
@@ -403,6 +370,24 @@ object LibraryRoot {
         // return uri;
         // ```
         return uri
+    }
+
+    /**
+     * Returns the remembered folder that Android no longer lets the app read; null when no folder is remembered or
+     * its grant is held. A binder call: keep it off the main thread where that is cheap to do.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function folderAccessTaken(app: App): URL | null
+     * ```
+     */
+    fun folderAccessTaken(context: Context): Uri? {
+        // What:     `?: return null` leaves when nothing is remembered; `takeIf` keeps the value only when
+        //           the test holds.
+        // Why:      Only a chosen folder without its grant counts.
+        /** The chosen folder, held or not. */
+        val remembered: Uri = rememberedRoot(context) ?: return null
+        return remembered.takeIf { heldRoot(context) == null }
     }
 
     /**

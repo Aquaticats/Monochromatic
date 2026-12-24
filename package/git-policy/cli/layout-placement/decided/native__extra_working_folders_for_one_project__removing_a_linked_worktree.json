@@ -4,5 +4,11 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_remove_hand_over_queue_and_wake_hand_over",
     "why": "It writes and queues one worktree removal's record and wakes the service that reads it, beside the queue and wake it calls."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_reflog.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_branch_reflog",
+    "why": "The question of which branch was made from which reads it, and a queued removal asks that question, so it stands below the folder that makes worktrees, which already uses this one."
   }
 }
