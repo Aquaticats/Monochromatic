@@ -124,6 +124,17 @@ class FolderWalkPackedListTest {
         holder[0] = walk()
     }
 
+    /**
+     * Prints what making every row costs the callers that keep the list. In its own frame: a list left in a slot of
+     * the measuring frame is still counted when the whole suite runs, and reads as twice the answer's heap.
+     */
+    private fun timeMakingEveryRow(walk: FolderWalkResult) {
+        /** When making every row began. */
+        val began: Long = System.nanoTime()
+        assertEquals(SONGS, walk.tracks.toList().size)
+        println("making every row of 100,000 took ${(System.nanoTime() - began) / 1_000_000L} ms")
+    }
+
     /** A walk of 100,000 songs keeps them once, packed, with no list of rows or of walked files beside it. */
     @Test
     fun aWalkOfAHundredThousandSongsKeepsThemOnce() {
@@ -133,10 +144,7 @@ class FolderWalkPackedListTest {
         walkInto(holder)
         assertEquals(SONGS, holder[0]!!.tracks.size)
         assertEquals(SONGS, holder[0]!!.files.size)
-        /** When making every row began. */
-        val began: Long = System.nanoTime()
-        assertEquals(SONGS, holder[0]!!.tracks.toList().size)
-        println("making every row of 100,000 took ${(System.nanoTime() - began) / 1_000_000L} ms")
+        timeMakingEveryRow(holder[0]!!)
         /** Heap with the answer held. */
         val with: Long = heapInUse()
         holder[0] = null
