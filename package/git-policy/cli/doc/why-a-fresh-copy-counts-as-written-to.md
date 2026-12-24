@@ -629,3 +629,26 @@ threads=8 entries=2004915 seconds=25.5
 threads=1 entries=2004915 seconds=40.6
 threads=8 entries=2004915 seconds=23.2
 ```
+
+The wrapper's own walk,
+which also puts the watches,
+over the same checkout with a build in it,
+in a test build,
+at a load of 31 to 35 on 30 processors,
+with the thread counts taking turns:
+
+```text
+# host output, package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md
+walkers=16 seconds=35.8
+walkers=8  seconds=22.6
+walkers=16 seconds=17.8
+walkers=8  seconds=16.5
+walkers=16 seconds=13.2
+walkers=8  seconds=60.3
+```
+
+The watch pass it replaces took 126 to 144 s in the three adds,
+and the comparison after it 180 to 269 s.
+An add that starts again therefore still takes the walk on top of an ordinary add's 30 to 48 s:
+tens of seconds,
+not a few.

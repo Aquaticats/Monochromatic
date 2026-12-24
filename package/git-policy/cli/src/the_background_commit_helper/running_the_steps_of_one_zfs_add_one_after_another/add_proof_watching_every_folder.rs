@@ -189,6 +189,21 @@ use std::os::unix::ffi::OsStrExt as _;
 /// // Built in: stats.ctimeNs
 /// ```
 use std::os::unix::fs::MetadataExt as _;
+/// Import the number the threads take folders by.
+/// What:
+///  `AtomicUsize` is a whole number several threads may raise at once,
+///  and `Ordering::Relaxed` asks nothing of the memory around it.
+/// Why:
+///  Each folder goes to one thread without a lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared index into a queue.
+/// ```
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 /// Import the borrowed and the owned path.
 /// What:
 ///  `Path` is a borrowed view and `PathBuf` owns its bytes.
@@ -207,9 +222,11 @@ use std::path::{
 
 /// The most threads the walk takes.
 /// Why:
-///  On this project's workstation a walk of a checkout of 2,004,915 entries took 40.6 s on one thread
-///  and 23.2 to 25.5 s on eight,
-///  in a Python mirror whose interpreter lock bounds what eight threads gain,
+///  On this project's workstation at a load of 31 to 35 on 30 processors,
+///  this walk of a checkout of about two million entries took 16.5 to 60.3 s with eight threads
+///  and 13.2 to 35.8 s with sixteen,
+///  turns taken in one run,
+///  so sixteen showed no gain beyond the spread,
 ///  measured 2026-12-24.
 const WALK_MAX_WORKERS: usize = 8;
 
@@ -229,16 +246,20 @@ struct FoldersRead {
     changed: Option<Vec<u8>>,
 }
 
-/// One thread's share of one depth.
+/// What one thread reads of one depth.
 #[derive(Clone, Copy)]
 struct Share<'a> {
     /// The clone root.
     root: &'a Path,
     /// The inotify descriptor's number.
     watch_descriptor: libc::c_int,
-    /// The folders of this thread,
+    /// The folders of the depth,
     /// below the root.
     folders: &'a [PathBuf],
+    /// The number of the next folder no thread has taken.
+    /// Each thread takes one folder at a time,
+    /// so no thread waits idle beside another that drew the large folders.
+    next: &'a AtomicUsize,
     /// The time from which a change counts.
     since: ChangeTime,
 }
@@ -345,7 +366,8 @@ fn read_one_folder(
 }
 
 /// One thread's job:
-/// read every folder of its share through a chain of its own.
+/// read the depth's folders nobody else has taken,
+/// through a chain of its own.
 fn read_a_share(share: Share<'_>) -> Result<FoldersRead, String> {
     let shown = share.root.display();
     let root_file: std::fs::File = match open_root(share.root) {
@@ -369,7 +391,10 @@ fn read_a_share(share: Share<'_>) -> Result<FoldersRead, String> {
         folders: Vec::new(),
         changed: None,
     };
-    for relative in share.folders {
+    while let Some(relative) = share
+        .folders
+        .get(share.next.fetch_add(1, Ordering::Relaxed))
+    {
         read_one_folder(share, &mut chain, relative.as_path(), &mut found)?;
     }
     return Ok(found);
@@ -436,15 +461,17 @@ impl WritesAfterTheComparison {
         let mut depth: Vec<PathBuf> = vec![PathBuf::new()];
         while !depth.is_empty() {
             let workers: usize = sliced_workers(depth.len(), WALK_MAX_WORKERS, &host).max(1);
-            let mut shares: Vec<Share<'_>> = Vec::new();
-            for folders in depth.chunks(depth.len().div_ceil(workers)) {
-                shares.push(Share {
+            let taken: AtomicUsize = AtomicUsize::new(0);
+            let shares: Vec<Share<'_>> = vec![
+                Share {
                     root,
                     watch_descriptor: descriptor.as_raw_fd(),
-                    folders,
+                    folders: depth.as_slice(),
+                    next: &taken,
                     since,
-                });
-            }
+                };
+                workers
+            ];
             let mut next: Vec<PathBuf> = Vec::new();
             for answer in run_all_side_by_side(shares, read_a_share) {
                 let Ok(read) = answer else {
