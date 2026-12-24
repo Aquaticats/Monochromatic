@@ -25,7 +25,14 @@ use std::process::Stdio;
 use std::time::Duration;
 use std::time::Instant;
 
-/// Start one helper that waits with the given argument array and program link name.
+/// Start one helper that waits with the given argument array and program link name,
+/// and answer once the kernel shows the helper's own command line.
+///
+/// Right after a start the kernel can still show the command line of the process that started it,
+/// which here is the name of the running test,
+/// and then for a moment an empty one.
+/// A line that is merely not empty is therefore no proof that the helper runs:
+/// the wait ends at a line that closes with the arguments given here.
 fn start_waiting_child(
     bin_dir: &Path,
     program_name: &str,
@@ -45,16 +52,24 @@ fn start_waiting_child(
         .spawn()
         .expect("native helper starts");
     let pid: u32 = child.id();
+    // The kernel closes every argument with a zero byte.
+    let own_words: String = format!("{program_name}\0{}\0", args.join("\0"));
+    let mut seen: Vec<u8> = Vec::new();
     let deadline: Instant = Instant::now() + Duration::from_secs(5);
     while Instant::now() < deadline {
-        if let Ok(bytes) = fs::read(format!("/proc/{pid}/cmdline"))
-            && !bytes.is_empty()
-        {
-            return child;
+        if let Ok(bytes) = fs::read(format!("/proc/{pid}/cmdline")) {
+            if bytes.ends_with(own_words.as_bytes()) {
+                return child;
+            }
+            seen = bytes;
         }
         std::thread::sleep(Duration::from_millis(5));
     }
-    return child;
+    stop_child(child);
+    panic!(
+        "the helper {program_name} never showed its own command line; the last one read was {:?}",
+        String::from_utf8_lossy(seen.as_slice())
+    );
 }
 
 /// Stop and reap one helper child.
