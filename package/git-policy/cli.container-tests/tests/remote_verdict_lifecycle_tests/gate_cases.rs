@@ -1187,3 +1187,91 @@ fn gate_call_report_names_each_step_of_its_machine_with_its_seconds() {
         );
     }
 }
+
+/// The file a failed test image build keeps on the machine.
+const FAILED_BUILD_FILE: &str = "rented-gate-test-image-build.log";
+
+/// A gate log whose failed build names the file that holds all it printed.
+fn gate_log_naming_a_kept_build() -> String {
+    return format!(
+        "{}{}",
+        stamped(
+            1_796_091_003,
+            format!("The whole output is in /home/ubuntu/git-policy-cli-rented/{FAILED_BUILD_FILE}")
+                .as_str(),
+        ),
+        gate_log_of(1),
+    );
+}
+
+/// The files in the host log folder that end with the kept build's name.
+fn kept_build_files(log_dir: &std::path::Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    for entry in std::fs::read_dir(log_dir).expect("log folder") {
+        let path: PathBuf = entry.expect("entry").path();
+        if path.to_string_lossy().ends_with(FAILED_BUILD_FILE) {
+            found.push(path);
+        }
+    }
+    return found;
+}
+
+#[test]
+fn gate_call_keeps_a_failed_builds_whole_output_beside_its_logs() {
+    let scratch = scratch_dir("gate-kept-build");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let gate_log: String = gate_log_naming_a_kept_build();
+    let checks_log: String = checks_log_of([0, 0]);
+    let mut machine = machine_with_files(gate_log.as_str(), checks_log.as_str());
+    machine.pull_write_copy = true;
+    machine
+        .pull_files
+        .insert(String::from(FAILED_BUILD_FILE), String::from("all the build printed\n"));
+    machine.run_statuses.borrow_mut().extend([0, 1]);
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir.clone(),
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 1);
+    let kept: Vec<PathBuf> = kept_build_files(log_dir.as_path());
+    assert_eq!(kept.len(), 1, "{:?}", console.stderr);
+    assert_eq!(
+        std::fs::read_to_string(kept[0].as_path()).expect("kept file"),
+        "all the build printed\n"
+    );
+    let line: String = format!(
+        "git-policy rented gate: the whole output of the failed build is on this computer in {}",
+        kept[0].display()
+    );
+    assert!(console.stderr.contains(&line), "{:?}", console.stderr);
+    assert_eq!(machine.calls.borrow().gate_machine_destroys.len(), 1);
+}
+
+#[test]
+fn gate_call_keeps_the_machine_when_a_failed_builds_output_cannot_be_copied() {
+    let scratch = scratch_dir("gate-unpulled-build");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let gate_log: String = gate_log_naming_a_kept_build();
+    let checks_log: String = checks_log_of([0, 0]);
+    let mut machine = machine_with_files(gate_log.as_str(), checks_log.as_str());
+    machine.pull_write_copy = true;
+    machine.run_statuses.borrow_mut().extend([0, 1]);
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 1);
+    assert!(console.stderr.iter().any(|line| {
+        return line.starts_with("git-policy rented gate: fetch ")
+            && line.contains(FAILED_BUILD_FILE);
+    }), "{:?}", console.stderr);
+    assert!(machine.calls.borrow().gate_machine_destroys.is_empty());
+}

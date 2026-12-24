@@ -146,6 +146,17 @@ use crate::remote_prepare_gate_images_pull::{
 /// import { ensureTheBase } from './native-rented-gate-images.ts';
 /// ```
 use crate::remote_prepare_gate_images_derived::ensure_the_base_with;
+/// What:
+///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
+/// Why:
+///     A failed image build keeps everything it printed in this folder,
+///     from which the call that rented the machine copies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
+/// ```
+use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 
 /// What:
 ///  `build_the_test_image_with` writes the context and builds the test image.
@@ -285,6 +296,8 @@ pub struct ProgramLayerParts {
     pub repository_root: PathBuf,
     /// Crate folder inside the unpacked tree for the PID controls.
     pub crate_directory: String,
+    /// Folder where a failed image build keeps everything it printed.
+    pub build_log_folder: PathBuf,
     /// Whether the current process runs as root.
     pub run_as_root: bool,
     /// Optional complete environment handed to `rustup which`.
@@ -326,6 +339,9 @@ pub struct RemoteVerificationProgramLayers {
     /// The test package's folder inside the unpacked tree on the machine,
     /// where the PID-namespace controls are started.
     crate_directory: String,
+    /// Where a failed image build keeps everything it printed,
+    /// the gate's log folder in production and a disposable folder in a test.
+    build_log_folder: PathBuf,
     /// Whether this process runs as root,
     /// which decides whether the PID controls are handed to the machine's account.
     run_as_root: bool,
@@ -367,6 +383,7 @@ impl RemoteVerificationProgramLayers {
             security_environment: None,
             repository_root: repository_root(),
             crate_directory: String::from(default_crate_directory()),
+            build_log_folder: PathBuf::from(RENTED_MACHINE_ROOT),
             run_as_root: running_as_root(),
             rustup_environment: None,
             command_environment: None,
@@ -385,6 +402,7 @@ impl RemoteVerificationProgramLayers {
             security_environment: parts.security_environment,
             repository_root: parts.repository_root,
             crate_directory: parts.crate_directory,
+            build_log_folder: parts.build_log_folder,
             run_as_root: parts.run_as_root,
             rustup_environment: parts.rustup_environment,
             command_environment: parts.command_environment,
@@ -502,11 +520,14 @@ impl RemoteVerificationProgramLayers {
         };
         let root: PathBuf = self.repository_root.clone();
         let mut runner = self.commands.borrow_mut();
-        let base: String =
-            ensure_the_base_with(runner.as_mut(), &source, root.as_path(), |line: &str| {
-                self.print_line(line)
-            })
-            .map_err(|error| return RemoteVerdictError::verification(error.message()))?;
+        let base: String = ensure_the_base_with(
+            runner.as_mut(),
+            &source,
+            root.as_path(),
+            self.build_log_folder.as_path(),
+            |line: &str| self.print_line(line),
+        )
+        .map_err(|error| return RemoteVerdictError::verification(error.message()))?;
         return Ok(base);
     }
 
@@ -525,6 +546,7 @@ impl RemoteVerificationProgramLayers {
             base,
             context,
             test_image,
+            self.build_log_folder.as_path(),
             |line: &str| self.print_line(line),
         )
         .map_err(|error| return RemoteVerdictError::verification(error.message()))?;
@@ -534,7 +556,11 @@ impl RemoteVerificationProgramLayers {
             } => BuiltImage::Built {
                 image,
             },
-            LayerBuiltImage::Failed => BuiltImage::Failed,
+            LayerBuiltImage::Failed {
+                message,
+            } => BuiltImage::Failed {
+                message,
+            },
         });
     }
 

@@ -102,7 +102,7 @@ fn replay_build_image(
                     ("kind", Value::String(String::from("built"))),
                     ("image", Value::String(image)),
                 ]),
-                BuiltImage::Failed => {
+                BuiltImage::Failed { .. } => {
                     object_value(vec![("kind", Value::String(String::from("failed")))])
                 }
             };
