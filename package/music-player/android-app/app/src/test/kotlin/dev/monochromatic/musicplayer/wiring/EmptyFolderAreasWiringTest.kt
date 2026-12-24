@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 
 // What:     `import androidx.compose.material3.MaterialTheme` provides the theme roles the host draws with.
 // Why:      The host reads its colours from the theme, so the case renders it inside one as the activity does.
@@ -78,7 +79,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Renders [playerHost] unfolded and asserts that the folder column is a stop only while it lists folders. */
+/** Renders [playerHost] unfolded and asserts that an area is a stop only while it holds something. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w852dp-h883dp-xhdpi")
 class EmptyFolderAreasWiringTest {
@@ -120,6 +121,21 @@ class EmptyFolderAreasWiringTest {
         SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
     )
 
+    // What:     `SemanticsMatcher(description) { node -> ... }` makes a matcher from a test of one node.
+    //           `getOrNull` reads a piece of accessibility data or nothing, and `?.all` asks every text of it.
+    // Why:      No ready matcher says that a node's text holds nothing. TalkBack stops on such a heading, and not on a
+    //           plain empty text such as the deck's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const emptyHeading = (n) => n.heading && n.text?.every((t) => t === "") === true;
+    // ```
+    /** Matches a heading whose text is there and holds no letter. */
+    private val emptyHeading = SemanticsMatcher("is a heading of no letters") { node ->
+        node.config.contains(SemanticsProperties.Heading) &&
+            node.config.getOrNull(SemanticsProperties.Text)?.all { text -> text.text.isEmpty() } == true
+    }
+
     /**
      * Confirms an empty library leaves nothing to stop on in the folder picker, the folders that arrive are there as
      * before, and an emptied library leaves nothing again.
@@ -136,6 +152,8 @@ class EmptyFolderAreasWiringTest {
         for (mark in stopMarks) {
             inPicker(mark).assertCountEquals(0)
         }
+        // A heading of no letters is still an element a screen reader stops on, with nothing to say.
+        composeTestRule.onAllNodes(emptyHeading, useUnmergedTree = true).assertCountEquals(0)
         composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
         composeTestRule.waitForIdle()
