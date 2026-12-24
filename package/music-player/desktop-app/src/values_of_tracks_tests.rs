@@ -281,6 +281,35 @@ fn paths_that_are_equal_find_one_value() {
     assert_eq!(measures.get(Path::new("music/a/b.flac")), None);
 }
 
+/// Spellings of one path that only Windows reads as one:
+/// the drive letter in either case,
+/// either slash,
+/// and a long-path prefix with its drive letter in either case.
+#[cfg(windows)]
+#[test]
+fn spellings_that_windows_reads_as_one_path_find_one_value() {
+    let pairs: [(&str, &str); 5] = [
+        ("C:\\music\\a\\b.flac", "c:\\music\\a\\b.flac"),
+        ("C:\\music\\a\\b.flac", "C:/music/a/b.flac"),
+        ("\\\\server\\share\\a\\b.flac", "//server/share/a/b.flac"),
+        ("\\\\?\\C:\\music\\b.flac", "\\\\?\\c:\\music\\b.flac"),
+        ("\\\\?\\UNC\\server\\share\\b.flac", "\\\\?\\UNC\\server\\share\\.\\b.flac"),
+    ];
+    for (kept, asked) in pairs {
+        let mut measures: crate::track_measure::Measures = Default::default();
+        measures.insert(Path::new(kept), measure(1));
+        // `PathBuf`, which the map stands in for, says whether the two are one path.
+        let one: bool = Path::new(kept) == Path::new(asked);
+        assert_eq!(measures.get(Path::new(asked)).is_some(), one, "{kept:?} and {asked:?}");
+    }
+    // Paths that differ stay apart: another drive, the long-path form, and a path from the drive's current folder.
+    let mut measures: crate::track_measure::Measures = Default::default();
+    measures.insert(Path::new("C:\\music\\b.flac"), measure(1));
+    for other in ["D:\\music\\b.flac", "\\\\?\\C:\\music\\b.flac", "C:music\\b.flac", "\\music\\b.flac"] {
+        assert_eq!(measures.get(Path::new(other)), None, "{other:?}");
+    }
+}
+
 /// What the measurement needs of a map,
 /// so that both kinds are timed by one piece of code.
 trait TimedMap<V>: Default {
