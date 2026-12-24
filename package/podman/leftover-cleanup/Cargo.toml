@@ -1,0 +1,51 @@
+[package]
+name = "monochromatic-podman-leftover-cleanup"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["command-line-utilities", "development-tools"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/podman/leftover-cleanup"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["podman", "cleanup", "disk", "containers"]
+license = "LGPL-3.0-or-later"
+# No new crate name goes to the registry until the owner registers it, so no release can publish it before then.
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Removes what Podman leaves behind after its age: images, stopped and working containers, volumes and pause processes nobody needs."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "podman_leftover_cleanup"
+path = "src/lib.rs"
+
+[[bin]]
+name = "podman-leftover-cleanup"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+panic = "abort"
+strip = true
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

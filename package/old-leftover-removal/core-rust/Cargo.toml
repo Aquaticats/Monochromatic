@@ -1,0 +1,44 @@
+[package]
+name = "monochromatic-old-leftover-removal"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools", "filesystem"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/old-leftover-removal/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["cleanup", "disk", "clock", "process"]
+license = "LGPL-3.0-or-later"
+# No new crate name goes to the registry until the owner registers it, so no release can publish it before then.
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "What a program that removes old leftovers needs: a deadline, the free room of a drive, the process table, time stamps, and the rule for a wall clock set forward."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_old_leftover_removal"
+path = "src/lib.rs"
+
+# The switch a test of a program turns on to make a deadline pass when the test says so; no release turns it on.
+[features]
+test-only-switches = []
+
+[dependencies]
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]
