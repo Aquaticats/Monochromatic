@@ -276,7 +276,10 @@ fn what_waits(item: &WorkItem) -> String {
         return format!("the look at the leftover folder {}", item.parent);
     }
     if item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE {
-        return format!("the deletion of what is left of the removed worktree {}", item.parent);
+        return format!(
+            "the deletion of what is left of the removed worktree {}",
+            item.parent
+        );
     }
     return format!("the removal of the worktree {}", item.parent);
 }

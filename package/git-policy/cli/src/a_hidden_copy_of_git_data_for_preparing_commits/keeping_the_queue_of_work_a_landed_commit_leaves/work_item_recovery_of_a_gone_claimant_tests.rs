@@ -108,7 +108,8 @@ fn the_claimant_of_a_push_is_written_down_and_a_running_one_keeps_it() {
     );
     assert_eq!(moved_at_once(&push), 0);
     assert!(
-        next_claim_expiry(push.work.as_path(), &push.taken, LEASE).is_some_and(|left| return left > Duration::ZERO)
+        next_claim_expiry(push.work.as_path(), &push.taken, LEASE)
+            .is_some_and(|left| return left > Duration::ZERO)
     );
 }
 
@@ -164,7 +165,10 @@ fn a_claimant_of_another_namespace_keeps_the_lease() {
     name_the_claimant(&push, &owner);
     assert_eq!(moved_at_once(&push), 0);
     let after: ClaimTime = push.taken.advanced(LEASE * 2);
-    assert_eq!(requeue_expired(push.work.as_path(), &after, LEASE, TRIES), 1);
+    assert_eq!(
+        requeue_expired(push.work.as_path(), &after, LEASE, TRIES),
+        1
+    );
 }
 
 #[test]

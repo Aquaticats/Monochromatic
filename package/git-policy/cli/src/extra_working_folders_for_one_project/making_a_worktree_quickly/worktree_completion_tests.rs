@@ -1950,13 +1950,16 @@ fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
     let attribute_path: PathBuf = repo.join("attribute.txt");
     let access_path: PathBuf = repo.join("access.txt");
     let group_path: PathBuf = repo.join("group.txt");
-    for path in [attribute_path.as_path(), access_path.as_path(), group_path.as_path()] {
+    for path in [
+        attribute_path.as_path(),
+        access_path.as_path(),
+        group_path.as_path(),
+    ] {
         std::fs::write(path, b"old").expect("original copy");
     }
     let draft: &[u8] = b"user.draft";
     let draft_value: &[u8] = b"only-copy-of-draft";
-    let attribute_planted: bool =
-        set_attribute(attribute_path.as_path(), draft, draft_value);
+    let attribute_planted: bool = set_attribute(attribute_path.as_path(), draft, draft_value);
     if !attribute_planted {
         eprintln!(
             "XATTR CONTROL NOT RUN: this filesystem refuses user extended attributes ({})",
@@ -2046,27 +2049,9 @@ fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
         "the fixture file starts with every permission bit"
     );
     let records: Vec<AddedPath> = vec![
-        record(
-            repo.as_path(),
-            "attribute.txt",
-            b"old",
-            b"new\n",
-            "100644",
-        ),
-        record(
-            repo.as_path(),
-            "access.txt",
-            b"old",
-            b"new\n",
-            "100644",
-        ),
-        record(
-            repo.as_path(),
-            "group.txt",
-            b"old",
-            b"new\n",
-            "100755",
-        ),
+        record(repo.as_path(), "attribute.txt", b"old", b"new\n", "100644"),
+        record(repo.as_path(), "access.txt", b"old", b"new\n", "100644"),
+        record(repo.as_path(), "group.txt", b"old", b"new\n", "100755"),
     ];
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
@@ -2079,7 +2064,11 @@ fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
         installed.conflicted.is_empty(),
         "no copy conflicts: {installed:?}"
     );
-    for path in [attribute_path.as_path(), access_path.as_path(), group_path.as_path()] {
+    for path in [
+        attribute_path.as_path(),
+        access_path.as_path(),
+        group_path.as_path(),
+    ] {
         assert_eq!(
             std::fs::read(path).expect("rewritten copy"),
             b"new\n",
@@ -2141,36 +2130,27 @@ fn an_edit_saved_at_the_seam_between_the_last_look_and_the_exchange_survives() {
     std::fs::write(repo.join("in-place.txt"), b"old").expect("original in-place copy");
     std::fs::write(repo.join("renamed.txt"), b"old").expect("original renamed copy");
     let records: Vec<AddedPath> = vec![
-        record(
-            repo.as_path(),
-            "in-place.txt",
-            b"old",
-            b"new\n",
-            "100644",
-        ),
-        record(
-            repo.as_path(),
-            "renamed.txt",
-            b"old",
-            b"new\n",
-            "100644",
-        ),
+        record(repo.as_path(), "in-place.txt", b"old", b"new\n", "100644"),
+        record(repo.as_path(), "renamed.txt", b"old", b"new\n", "100644"),
     ];
     let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
-    super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| {
-        *hook.borrow_mut() = Some(Box::new(move |destination: &Path| {
-            if destination.ends_with("in-place.txt") {
-                std::fs::write(destination, b"an edit at the seam").expect("edit in place");
-            } else if destination.ends_with("renamed.txt") {
-                let beside: PathBuf = destination.with_file_name("rename-editor.tmp");
-                std::fs::write(&beside, b"an edit by rename at the seam").expect("editor temp");
-                std::fs::rename(&beside, destination).expect("editor rename");
-            }
-        }));
-    });
+    super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(
+        |hook| {
+            *hook.borrow_mut() = Some(Box::new(move |destination: &Path| {
+                if destination.ends_with("in-place.txt") {
+                    std::fs::write(destination, b"an edit at the seam").expect("edit in place");
+                } else if destination.ends_with("renamed.txt") {
+                    let beside: PathBuf = destination.with_file_name("rename-editor.tmp");
+                    std::fs::write(&beside, b"an edit by rename at the seam").expect("editor temp");
+                    std::fs::rename(&beside, destination).expect("editor rename");
+                }
+            }));
+        },
+    );
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
-    super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| *hook.borrow_mut() = None);
+    super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE
+        .with(|hook| *hook.borrow_mut() = None);
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
@@ -2228,10 +2208,12 @@ fn a_filesystem_without_exchange_keeps_the_copy_and_says_it_was_kept() {
         "100644",
     )];
     let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
-    super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(true));
+    super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE
+        .with(|flag| flag.set(true));
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
-    super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(false));
+    super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE
+        .with(|flag| flag.set(false));
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
@@ -2252,7 +2234,10 @@ fn a_filesystem_without_exchange_keeps_the_copy_and_says_it_was_kept() {
         written.contains("your edit was kept"),
         "the wrapper says the copy was kept: {written}"
     );
-    assert!(written.contains("kept.txt"), "the words name the copy: {written}");
+    assert!(
+        written.contains("kept.txt"),
+        "the words name the copy: {written}"
+    );
     for entry in std::fs::read_dir(repo.as_path()).expect("list") {
         let name: String = entry
             .expect("entry")
@@ -2289,10 +2274,12 @@ fn an_attribute_this_account_may_not_set_keeps_the_copy_and_says_it_was_kept() {
         "100644",
     )];
     let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
-    super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(true));
+    super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE
+        .with(|flag| flag.set(true));
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
-    super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(false));
+    super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE
+        .with(|flag| flag.set(false));
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
@@ -2313,7 +2300,10 @@ fn an_attribute_this_account_may_not_set_keeps_the_copy_and_says_it_was_kept() {
         written.contains("your edit was kept"),
         "the wrapper says the copy was kept: {written}"
     );
-    assert!(written.contains("kept.txt"), "the words name the copy: {written}");
+    assert!(
+        written.contains("kept.txt"),
+        "the words name the copy: {written}"
+    );
     for entry in std::fs::read_dir(repo.as_path()).expect("list") {
         let name: String = entry
             .expect("entry")

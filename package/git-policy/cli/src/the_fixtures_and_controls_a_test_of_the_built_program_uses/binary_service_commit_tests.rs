@@ -841,7 +841,10 @@ fn git_with_lfs(
         .env("PATH", format!("/usr/bin:/bin:{}", lfs.display()))
         .env("HOME", fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
@@ -1683,7 +1686,11 @@ fn a_merge_commit_keeps_its_parents_where_a_variable_moves_the_objects() {
     );
     for (branch, file_name) in [("main", "a.txt"), ("side", "b.txt"), ("main", "c.txt")] {
         if branch == "side" {
-            git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "side"]);
+            git(
+                &fixture,
+                repo.as_path(),
+                &["switch", "--quiet", "--create", "side"],
+            );
         }
         std::fs::write(repo.join(file_name), "one\n").expect("a file");
         git(&fixture, repo.as_path(), &["add", "--", file_name]);
@@ -1724,8 +1731,8 @@ fn a_merge_commit_keeps_its_parents_where_a_variable_moves_the_objects() {
     );
     command.env("XDG_RUNTIME_DIR", &service.runtime);
     command.env(moved.0, moved.1);
-    let served: Output = output_of_within_bound(&mut command, commit_ceiling())
-        .expect("the wrapped commit runs");
+    let served: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert!(served.status.success(), "the merge lands: {said}");
     let parents: String = text_of(git_holding(

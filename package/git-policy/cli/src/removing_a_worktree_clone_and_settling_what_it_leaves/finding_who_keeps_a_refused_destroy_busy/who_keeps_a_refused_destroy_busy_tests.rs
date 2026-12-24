@@ -98,7 +98,13 @@ const OVERLAY_ROW: &str = "610 24 0:61 / /var/tmp/a\\040merge rw,relatime - over
 fn an_overlay_of_another_namespace_is_named_once_with_the_command_that_ends_it() {
     let proc_root: PathBuf = a_proc_root("overlay");
     for pid in [200, 201] {
-        a_process(&proc_root, pid, "/home", ("mnt:[2]", "user:[2]"), OVERLAY_ROW);
+        a_process(
+            &proc_root,
+            pid,
+            "/home",
+            ("mnt:[2]", "user:[2]"),
+            OVERLAY_ROW,
+        );
     }
     let found: WhoKeepsItBusy = search(&proc_root, PLACE, SEARCH_BOUND);
     assert_eq!(found.keepers.len(), 1, "{found:?}");
@@ -144,7 +150,10 @@ fn a_process_standing_in_the_worktree_and_a_mount_of_the_dataset_are_named() {
     let found: WhoKeepsItBusy = search(&proc_root, PLACE, SEARCH_BOUND);
     let text: String = the_lines_about(&found).join("\n");
     assert!(text.contains("process 40 (program40)"), "{text}");
-    assert!(text.contains("holds the worktree in its working directory"), "{text}");
+    assert!(
+        text.contains("holds the worktree in its working directory"),
+        "{text}"
+    );
     assert!(text.contains("a mount of it at /srv/copy"), "{text}");
     assert!(
         text.contains("`nsenter --target 50 --mount -- umount -- /srv/copy`"),
@@ -164,7 +173,13 @@ fn a_search_that_names_nobody_says_what_it_could_not_read_and_never_that_nobody_
         std::fs::Permissions::from_mode(0o000),
     )
     .expect("the table is hidden");
-    a_process(&proc_root, 70, "/home", ("mnt:[7]", OURS.1), "610 24 0:61 / /m rw - overl");
+    a_process(
+        &proc_root,
+        70,
+        "/home",
+        ("mnt:[7]", OURS.1),
+        "610 24 0:61 / /m rw - overl",
+    );
     let found: WhoKeepsItBusy = search(&proc_root, PLACE, SEARCH_BOUND);
     std::fs::set_permissions(hidden.join("fd"), std::fs::Permissions::from_mode(0o700))
         .expect("the fixture can be removed");
@@ -175,7 +190,10 @@ fn a_search_that_names_nobody_says_what_it_could_not_read_and_never_that_nobody_
         "{found:?}"
     );
     let text: String = the_lines_about(&found).join("\n");
-    assert!(text.contains("open files of 1 process(es), and the mount table of 1"), "{text}");
+    assert!(
+        text.contains("open files of 1 process(es), and the mount table of 1"),
+        "{text}"
+    );
     assert!(text.contains("2 row(s)"), "{text}");
     assert!(!text.contains("nobody"), "{text}");
     assert!(!text.contains("no holder"), "{text}");

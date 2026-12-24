@@ -586,8 +586,7 @@ fn a_kept_commit_older_than_the_age_goes_and_the_log_says_so() {
             lines[0]
         );
     }
-    let parsed: serde_json::Value =
-        serde_json::from_str(lines[0].as_str()).expect("one JSON line");
+    let parsed: serde_json::Value = serde_json::from_str(lines[0].as_str()).expect("one JSON line");
     let age: u64 = parsed["age_seconds"]
         .as_u64()
         .expect("the age in whole seconds");

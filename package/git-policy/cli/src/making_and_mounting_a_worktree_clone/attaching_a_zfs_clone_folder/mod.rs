@@ -277,17 +277,17 @@ pub use clone_folder_identity::{
 };
 /// The bound one ACL read accepts.
 pub use clone_folder_identity_acl::MAXIMUM_ACL_BYTES;
-/// The slot's Git pointer and the registration it must name.
-pub use clone_slot_git_pointer::{
-    GitPointerRefusal,
-    read_the_slot_git_pointer,
-    the_registration_of,
-};
 /// What a slot folder may hold before an attach.
 pub(crate) use clone_slot_folder_contents::{
     SlotFolderRefusal,
     check_the_slot_folder,
     listed_slot_entries_text,
+};
+/// The slot's Git pointer and the registration it must name.
+pub use clone_slot_git_pointer::{
+    GitPointerRefusal,
+    read_the_slot_git_pointer,
+    the_registration_of,
 };
 /// The shapes one walk takes and hands back.
 pub use clone_slot_walk::{

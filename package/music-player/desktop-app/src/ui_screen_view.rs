@@ -28,10 +28,6 @@ pub use self::projection::view;
 use music_player::command::PlaybackMode;
 /// Imports the page index that the state caches.
 use music_player::page_index::PageIndex;
-/// Imports the track measure type.
-use music_player::track_measure::TrackMeasure;
-/// Imports the map type that holds measures by path.
-use std::collections::HashMap;
 /// Imports the shared ownership type of the name list that the state shares.
 use std::sync::Arc;
 
@@ -215,7 +211,7 @@ pub struct ScreenState {
     pub editor: Option<TemplateEditorState>,
     /// Length and peak of each library path,
     /// as the engine has reported them.
-    pub measures: HashMap<std::path::PathBuf, TrackMeasure>,
+    pub measures: music_player::track_measure::Measures,
     /// What:
     /// A shared reference to the path of the inspected file,
     /// separate from playback and selection.

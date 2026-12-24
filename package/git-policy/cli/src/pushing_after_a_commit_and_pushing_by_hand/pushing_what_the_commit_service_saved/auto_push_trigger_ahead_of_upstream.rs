@@ -102,7 +102,8 @@ fn last_listed(
     let mut found: String = String::new();
     for item in listed {
         if item.entry.key == key {
-            found = String::from_utf8_lossy(item.entry.value.as_deref().unwrap_or_default()).into_owned();
+            found = String::from_utf8_lossy(item.entry.value.as_deref().unwrap_or_default())
+                .into_owned();
         }
     }
     return found;
@@ -166,7 +167,10 @@ fn upstream_tip(
         // ```
         let push_remote: String = push_remote_of(
             [
-                last_listed(listed.as_slice(), format!("branch.{name}.pushremote").as_str()),
+                last_listed(
+                    listed.as_slice(),
+                    format!("branch.{name}.pushremote").as_str(),
+                ),
                 last_listed(listed.as_slice(), "remote.pushdefault"),
                 last_listed(listed.as_slice(), format!("branch.{name}.remote").as_str()),
             ],

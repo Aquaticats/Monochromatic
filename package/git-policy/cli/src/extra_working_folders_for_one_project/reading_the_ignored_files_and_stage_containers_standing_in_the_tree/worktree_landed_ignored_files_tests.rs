@@ -237,7 +237,8 @@ fn with_no_folder_to_compare_every_ignored_file_is_named() {
 ///  so it answers the reason that keeps the worktree.
 #[test]
 fn ignored_files_that_cannot_be_listed_are_no_empty_list() {
-    let ignored: Ignored = a_repository_with_an_ignored_worktree("ignored-alone-unlisted", ".env\n");
+    let ignored: Ignored =
+        a_repository_with_an_ignored_worktree("ignored-alone-unlisted", ".env\n");
     std::fs::write(ignored.admin.join("index").as_path(), b"not an index").expect("a broken index");
     let listed: Result<AloneHere, String> = ignored_entries_alone_here(
         &git_context(),

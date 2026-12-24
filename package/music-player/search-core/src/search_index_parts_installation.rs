@@ -55,6 +55,36 @@ impl SearchIndexParts {
         // Publish only if the pointer still names the snapshot read.
         return self.publish_snapshot(&read, next);
     }
+
+    /// What:
+    /// `replace_library_from_parts_over` publishes `built`'s tracks under `generation`,
+    /// only while this index is still the library numbered `expected_generation`.
+    /// Why:
+    /// the Android app numbers its libraries in the order they were asked for,
+    /// and checks that order against the number it read.
+    /// Without this check a library that was published in between would be overwritten by an older one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const installed = live.replaceLibraryFromPartsOver(expected, newGeneration, built);
+    /// ```
+    pub fn replace_library_from_parts_over(
+        &self,
+        expected_generation: u64,
+        generation: u64,
+        built: &SearchIndexParts,
+    ) -> bool {
+        // Read the one snapshot that both the check and the publication compare with.
+        let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
+        // Another library took this one's place since the caller read its number.
+        if read.generation != expected_generation {
+            return false;
+        }
+        // Share the built parts and their answers under the new number.
+        let next: IndexSnapshot = built.snapshot.load().with_generation_keeping_answers(generation);
+        // Publish only if the pointer still names the snapshot read.
+        return self.publish_snapshot(&read, next);
+    }
 }
 
 /// Tests for installing a side-built library in `search_index_parts_installation_tests.rs`,

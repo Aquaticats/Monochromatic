@@ -20636,6 +20636,24 @@ The step:
   size above zero;
   the path and `.gitattributes` are not consulted,
   and a pointer with extension lines is a decline.
+  A changed blob is read only as far as that length
+  (`reading_no_further_than_a_short_object.rs`):
+  a loose object's header,
+  a pack entry's header,
+  or the result length a delta begins with answers for a longer one,
+  from a loose file,
+  a whole pack entry or a delta alike,
+  so a large file that is no pointer is an answer and not a decline,
+  and the bytes read for it do not grow with it.
+  A blob that is missing,
+  or damaged where it is read,
+  is a decline,
+  and so is a file's entry that names a longer object of another kind.
+  Damage inside the content of a longer blob is not seen by the scan,
+  as `git-lfs`,
+  which filters by the size `git cat-file --batch-check` states,
+  does not see it either;
+  Git reads that content when it packs the push.
   No pointer found:
   no `git-lfs` process starts and no request reaches the LFS server.
   Pointers found,
@@ -20675,9 +20693,23 @@ The step:
   The scan form keeps `--all`
   (everything reachable from exactly those refs,
   a superset and idempotent as objects are content addressed)
-  whenever the destination does not confirm every one of those refs,
-  because its own skip list matches a cached ref by branch name alone,
-  and for every case the configuration already states (it is not a configured remote:
+  whenever the destination names a tracked branch at another commit than the one held here,
+  or names no tracked branch at all,
+  because its own skip list matches a cached ref by branch name alone
+  (`lfs/gitscanner_remotes.go` `calcSkippedRefs`,
+  git-lfs 3.8.1):
+  it stops at every tracking ref whose branch the destination names,
+  whatever commit stands there,
+  leaves out one whose branch the destination no longer names,
+  and,
+  when it names none,
+  stops at every tracking ref (`git/rev_list_scanner.go`,
+  `--not --remotes=<remote>`).
+  So a branch deleted on the destination leaves the scan bounded,
+  and one rewritten there does not;
+  one a teammate moved forward keeps `--all` as well,
+  because the wrapper does not ask whether the commit held here is behind the reported one.
+  It also keeps `--all` for every case the configuration already states (it is not a configured remote:
   a URL,
   a path,
   a name nobody configured;
@@ -28521,9 +28553,27 @@ a `pushed` line for every push the service ran
 `oid`,
 `items`,
 `outcome` `done`,
-`failed` or `skipped`,
-`push_ms`;
+`retrying`,
+`failed`,
+`skipped` or `no-remote-at-the-address`,
+`push_ms`,
+then one field per step of the push,
+`plan_ms`,
+`verified_ms`,
+`lfs_query_ms`,
+`pointer_scan_ms`,
+`lfs_upload_ms`,
+`git_push_ms` and `after_push_ms`,
+which add up to `push_ms` but for each being cut to whole milliseconds,
+a step that did not run being `0`,
+and `git_lfs`,
+one word of a closed list saying whether `git-lfs` was started and why the wrapper's own scan declined
+(`README.md` names the words);
+the clock reads only the monotonic time and starts no program and opens no file;
 a failure is a `warning` and carries Git's words),
+the same fields on the line of each try the retry plan makes,
+which says which try it was and what comes next,
+whether it landed or not,
 a line when automatic maintenance ran or a review finished,
 a `warning` for each batch a restart settled that an earlier service left open,
 a line for a retire request,

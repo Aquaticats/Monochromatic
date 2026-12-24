@@ -100,7 +100,10 @@ pub(crate) fn finish_a_stopped_merge(
         if !private.is_dir() {
             return Ok(());
         }
-        return Err(format!("{} does not say which process made it", record.display()));
+        return Err(format!(
+            "{} does not say which process made it",
+            record.display()
+        ));
     };
     let Ok(liveness) = classify_transaction_owner_record(&owner, record.as_path()) else {
         return Err(format!(
@@ -164,7 +167,9 @@ pub(crate) fn finish_a_stopped_merge(
         );
         return Ok(());
     }
-    if !is_our_lock(lock.as_path(), private.as_path()) && std::fs::symlink_metadata(lock.as_path()).is_ok() {
+    if !is_our_lock(lock.as_path(), private.as_path())
+        && std::fs::symlink_metadata(lock.as_path()).is_ok()
+    {
         // Another program holds the index; a later command finishes the merge.
         return Ok(());
     }
@@ -189,5 +194,4 @@ pub(crate) fn finish_a_stopped_merge(
         "monochromatic-git-policy-cli: git merge {reference}: {sentence}."
     );
     return Ok(());
-
 }

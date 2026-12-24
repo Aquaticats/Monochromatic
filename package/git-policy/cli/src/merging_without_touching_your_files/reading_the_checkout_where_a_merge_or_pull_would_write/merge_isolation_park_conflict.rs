@@ -276,7 +276,10 @@ pub(crate) fn park_a_conflict(
         let why: WhyNotStopped = WhyNotStopped::Other(String::from(
             "the main checkout keeps a conflicting merge aside, which needs a branch or commit that can be named again",
         ));
-        return Err(refused(2, conflict_finding(reference, paths.as_slice(), &why)));
+        return Err(refused(
+            2,
+            conflict_finding(reference, paths.as_slice(), &why),
+        ));
     };
     let typed: String = short_name(typed_ref.as_str());
     let target_ref: Option<String> = match session.text(&["symbolic-ref", "--quiet", "HEAD"]) {

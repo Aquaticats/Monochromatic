@@ -142,16 +142,17 @@ fn settling_record_of(
     }
     // What:     `match` on the answer of the look at the record's file.
     // Why:      A look that failed leaves the age unknown, which is said rather than guessed.
-    let settled_for: Duration = match how_long_ago_written(home.join(binding_name(slot)).as_path(), now) {
-        Ok(Some(age)) => age,
-        // Gone between the read and this look: settled, like a record gone before the read.
-        Ok(None) => return Ok(None),
-        Err(error) => {
-            return Err(format!(
-                "when the record of the slot `{slot}` was written cannot be read ({error})"
-            ));
-        }
-    };
+    let settled_for: Duration =
+        match how_long_ago_written(home.join(binding_name(slot)).as_path(), now) {
+            Ok(Some(age)) => age,
+            // Gone between the read and this look: settled, like a record gone before the read.
+            Ok(None) => return Ok(None),
+            Err(error) => {
+                return Err(format!(
+                    "when the record of the slot `{slot}` was written cannot be read ({error})"
+                ));
+            }
+        };
     // `Some(...)` is "a value is here"; `String::from` copies the borrowed slot into owned text.
     return Ok(Some(SettlingRecord {
         slot: String::from(slot),

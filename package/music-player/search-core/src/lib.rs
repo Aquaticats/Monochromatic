@@ -180,6 +180,19 @@ pub(crate) mod search_index_parts_replacement;
 pub(crate) mod search_index_parts_installation;
 
 /// What:
+/// `pub(crate) mod search_index_parts_path_prefix;` puts leading folders back onto a parts index's paths.
+/// What:
+/// `mod` pulls in `search_index_parts_path_prefix.rs`;
+/// `pub(crate)` keeps the module inside this crate.
+/// Why:
+/// the Android surface calls it when a scan's shared folder prefix shrinks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./search_index_parts_path_prefix";
+/// ```
+pub(crate) mod search_index_parts_path_prefix;
+
 /// `pub(crate) mod search_index_parts_snapshot_reads;` reads one snapshot's generation and matching display paths.
 /// Why:
 /// a writer names the generation and track count it expects from one snapshot

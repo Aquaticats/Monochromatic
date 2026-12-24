@@ -315,12 +315,16 @@ fn required(variable: &str) -> String {
 /// An idle history event can be held after another test has used the sweep allowance.
 /// The handler admits an unanswered request in the same window.
 /// Leave the actual budget in place and keep serving the add until the existing deadline.
-fn idle_sweep_waits_for_work(code: Option<i32>, report: &str) -> bool {
+fn idle_sweep_waits_for_work(
+    code: Option<i32>,
+    report: &str,
+) -> bool {
     use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch::EXIT_REFUSED;
-    return code == Some(EXIT_REFUSED) && report.lines().any(|line| {
-        return line.starts_with("held: the pass budget is spent for this window (")
-            && line.ends_with("asks the next trigger to sweep.");
-    });
+    return code == Some(EXIT_REFUSED)
+        && report.lines().any(|line| {
+            return line.starts_with("held: the pass budget is spent for this window (")
+                && line.ends_with("asks the next trigger to sweep.");
+        });
 }
 
 /// A refused pass is an error unless it names the idle event allowance.
@@ -330,8 +334,14 @@ fn only_the_named_idle_sweep_can_wait_for_the_next_request() {
     let line = "held: the pass budget is spent for this window (1000 ms spent, 1000 ms allowed in 60 s from 2026-12-22T05:37:51.003Z). The mark /run/git-worktree-clone-mount-sweeps/another-pass-is-due asks the next trigger to sweep.";
     assert!(idle_sweep_waits_for_work(Some(EXIT_REFUSED), line));
     assert!(!idle_sweep_waits_for_work(None, line));
-    assert!(!idle_sweep_waits_for_work(Some(EXIT_REFUSED), "the clone cannot be mounted"));
-    assert!(!idle_sweep_waits_for_work(Some(EXIT_REFUSED), "held: the pass budget is spent for this window ("));
+    assert!(!idle_sweep_waits_for_work(
+        Some(EXIT_REFUSED),
+        "the clone cannot be mounted"
+    ));
+    assert!(!idle_sweep_waits_for_work(
+        Some(EXIT_REFUSED),
+        "held: the pass budget is spent for this window ("
+    ));
 }
 
 /// Put the shared source file,
@@ -355,7 +365,10 @@ fn quiet_fixture_git(
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", fixture.home_folder())
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
@@ -468,17 +481,26 @@ struct Fixture {
 /// The guest owner,
 /// permissions,
 /// dataset evidence and both ACLs remain mandatory.
-fn freshly_allocated_parent(empty: bool, changes: &[CloneFolderField]) -> bool {
-    return empty && !changes.is_empty() && changes.iter().all(|field| {
-        return matches!(field, CloneFolderField::Device | CloneFolderField::Inode);
-    });
+fn freshly_allocated_parent(
+    empty: bool,
+    changes: &[CloneFolderField],
+) -> bool {
+    return empty
+        && !changes.is_empty()
+        && changes.iter().all(|field| {
+            return matches!(field, CloneFolderField::Device | CloneFolderField::Inode);
+        });
 }
 
 /// The disposable guest retained its device and allocated a new inode on a real pool replacement.
 /// Never adopt a change in a nonempty checkout or one that also changes ownership.
 #[test]
 fn only_a_fresh_guest_checkout_accepts_reallocated_directory_numbers() {
-    use CloneFolderField::{Device, Inode, Owner};
+    use CloneFolderField::{
+        Device,
+        Inode,
+        Owner,
+    };
     assert!(freshly_allocated_parent(true, &[Device]));
     assert!(freshly_allocated_parent(true, &[Inode]));
     assert!(freshly_allocated_parent(true, &[Device, Inode]));
@@ -684,7 +706,8 @@ impl Fixture {
         &self,
         named: Option<String>,
     ) {
-        let binary: PathBuf = super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
+        let binary: PathBuf =
+            super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
         let mut command: Command = Command::new(binary);
         command
             .env(
@@ -705,11 +728,20 @@ impl Fixture {
         }
         let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the root handler's sweep runs within the arm's ceiling");
-        if idle_sweep_waits_for_work(output.status.code(), &String::from_utf8_lossy(&output.stderr)) {
-            println!("HELD {}", String::from_utf8_lossy(&output.stderr).trim_end());
+        if idle_sweep_waits_for_work(
+            output.status.code(),
+            &String::from_utf8_lossy(&output.stderr),
+        ) {
+            println!(
+                "HELD {}",
+                String::from_utf8_lossy(&output.stderr).trim_end()
+            );
         }
         if !output.status.success()
-            && !idle_sweep_waits_for_work(output.status.code(), &String::from_utf8_lossy(&output.stderr))
+            && !idle_sweep_waits_for_work(
+                output.status.code(),
+                &String::from_utf8_lossy(&output.stderr),
+            )
         {
             panic!(
                 "the root handler sweep failed ({:?}): stdout `{}`, stderr `{}`",
@@ -795,7 +827,10 @@ impl Fixture {
             .env("HOME", self.home_folder())
             .env("XDG_RUNTIME_DIR", self.runtime_folder())
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+            )
             .env("GIT_AUTHOR_NAME", "Fixture")
             .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
             .env("GIT_COMMITTER_NAME", "Fixture")
@@ -950,10 +985,17 @@ impl Fixture {
             return;
         };
         let path = PathBuf::from(program);
-        assert!(path.is_absolute() && path.is_file(), "expected a guest executable at {}", path.display());
+        assert!(
+            path.is_absolute() && path.is_file(),
+            "expected a guest executable at {}",
+            path.display()
+        );
         self.wrapper = path;
         self.make_the_wrapper_link();
-        eprintln!("using {} for both recovery and the mount handler", self.wrapper.display());
+        eprintln!(
+            "using {} for both recovery and the mount handler",
+            self.wrapper.display()
+        );
     }
 
     /// The link the arm starts as `git`.
@@ -963,11 +1005,7 @@ impl Fixture {
         std::fs::create_dir_all(self.home_folder().as_path()).expect("the home folder");
         let link: PathBuf = bin.join("git");
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(
-            &self.wrapper,
-            link.as_path(),
-        )
-        .expect("the wrapper's git link");
+        std::os::unix::fs::symlink(&self.wrapper, link.as_path()).expect("the wrapper's git link");
     }
 
     /// Run one `zfs` command and answer its output.
@@ -1122,7 +1160,10 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", self.home_folder())
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+            )
             .env("GIT_AUTHOR_NAME", "Fixture")
             .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
             .env("GIT_COMMITTER_NAME", "Fixture")
@@ -1167,7 +1208,10 @@ impl Fixture {
             .env("HOME", self.home_folder())
             .env("XDG_RUNTIME_DIR", self.runtime_folder())
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+            )
             .env("GIT_AUTHOR_NAME", "Fixture")
             .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
             .env("GIT_COMMITTER_NAME", "Fixture")
@@ -1397,7 +1441,10 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", self.home_folder())
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+            )
             .args([
                 "worktree",
                 "remove",
@@ -1457,7 +1504,10 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", self.home_folder())
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+            )
             .args([
                 "worktree",
                 "remove",
@@ -2012,8 +2062,11 @@ fn a_proof_refused_gone_clone_of_an_add_stopped_at(
     let clone: String = fixture.clone(name);
     let slot: PathBuf = fixture.slot(name);
     if changed {
-        std::fs::write(slot.join("plain.txt").as_path(), b"changed inside the clone\n")
-            .expect("the person's changed file writes");
+        std::fs::write(
+            slot.join("plain.txt").as_path(),
+            b"changed inside the clone\n",
+        )
+        .expect("the person's changed file writes");
     }
     if fixture.mounted_at(slot.as_path()) {
         let mut unmount: Command = Command::new("/usr/bin/umount");
@@ -2029,13 +2082,11 @@ fn a_proof_refused_gone_clone_of_an_add_stopped_at(
     }
     std::fs::remove_dir_all(slot.as_path()).expect("the worktree folder is gone");
     let registration: PathBuf = fixture.common().join("worktrees").join(name);
-    std::fs::remove_dir_all(registration.as_path())
-        .expect("the Git registration folder is gone");
+    std::fs::remove_dir_all(registration.as_path()).expect("the Git registration folder is gone");
     record.phase = Phase::Settling;
     record.settle_reason = Some(SettleReason::Proof);
     let binding_path: PathBuf = fixture.home().join(format!("{name}.binding"));
-    std::fs::write(binding_path.as_path(), record.encode())
-        .expect("the changed binding writes");
+    std::fs::write(binding_path.as_path(), record.encode()).expect("the changed binding writes");
     let snapshots: [String; 2] = [
         format!("{clone}@autosnap_2026-12-23_14:00:02_hourly"),
         format!("{clone}@autosnap_2026-12-23_15:00:01_hourly"),
@@ -2053,7 +2104,16 @@ fn a_proof_refused_gone_clone_of_an_add_stopped_at(
 /// Every dataset and snapshot of the guest pool,
 /// sorted for comparison.
 fn the_guest_pools_objects(fixture: &Fixture) -> Vec<String> {
-    let output: Output = fixture.zfs(&["list", "-H", "-o", "name", "-t", "all", "-r", fixture.pool.as_str()]);
+    let output: Output = fixture.zfs(&[
+        "list",
+        "-H",
+        "-o",
+        "name",
+        "-t",
+        "all",
+        "-r",
+        fixture.pool.as_str(),
+    ]);
     assert!(
         output.status.success(),
         "zfs list -t all -r {} failed: {}",
@@ -2116,7 +2176,10 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         gone.record.origin_snapshot.clone(),
     ];
     for name in &removed {
-        assert!(before.contains(name), "{name} stands before the pass: {before:?}");
+        assert!(
+            before.contains(name),
+            "{name} stands before the pass: {before:?}"
+        );
     }
     let lines: Vec<String> = run_one_service_pass(&fixture);
     println!("service pass lines: {lines:?}");
@@ -2139,11 +2202,11 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         .cloned()
         .collect();
     expected.sort();
-    assert_eq!(after, expected, "only the clone, its snapshots and its origin snapshot go");
-    assert!(
-        fixture.binding(first).is_none(),
-        "the binding is removed"
+    assert_eq!(
+        after, expected,
+        "only the clone, its snapshots and its origin snapshot go"
     );
+    assert!(fixture.binding(first).is_none(), "the binding is removed");
     assert!(
         git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
         "a settled clone writes no notice"
@@ -2171,7 +2234,10 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         "zfs list -t all after the changed clone pass:\n{}",
         String::from_utf8_lossy(kept_after_text.stdout.as_slice())
     );
-    assert_eq!(kept_after, kept_before, "a failed proof leaves every object standing");
+    assert_eq!(
+        kept_after, kept_before,
+        "a failed proof leaves every object standing"
+    );
     assert!(fixture.binding(second).is_some(), "the binding stands");
     let notices = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path());
     assert_eq!(notices.len(), 1, "one notice stands");
@@ -2241,12 +2307,17 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     let kept: ProofRefusedGoneClone = prepare_a_proof_refused_gone_clone(&fixture, name, true);
     let lines: Vec<String> = run_one_service_pass(&fixture);
     assert!(
-        lines.iter().any(|line| return line.contains("left the proof-refused clone")),
+        lines
+            .iter()
+            .any(|line| return line.contains("left the proof-refused clone")),
         "the changed clone stays in settling: {lines:?}"
     );
     let just_begun: String = the_settling_clones_line(&fixture.doctor_report());
     println!("doctor, just after the pass: {just_begun}");
-    assert!(just_begun.starts_with("zfs: settling-clones: pass: "), "{just_begun}");
+    assert!(
+        just_begun.starts_with("zfs: settling-clones: pass: "),
+        "{just_begun}"
+    );
     // The record's last write is moved two days back: the age is what doctor reads, and no control waits it out.
     let binding_path: PathBuf = fixture.home().join(format!("{name}.binding"));
     let two_days: Duration = Duration::from_secs(2 * 24 * 60 * 60);
@@ -2261,14 +2332,26 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     let origin_used: String = the_used_bytes_of(&fixture, kept.record.origin_snapshot.as_str());
     let line: String = the_settling_clones_line(&fixture.doctor_report());
     println!("doctor, two days later: {line}");
-    assert!(line.starts_with("zfs: settling-clones: finding: overdue: "), "{line}");
-    assert!(line.contains(format!("the clone `{}` of the slot `{name}`", kept.clone).as_str()), "{line}");
+    assert!(
+        line.starts_with("zfs: settling-clones: finding: overdue: "),
+        "{line}"
+    );
+    assert!(
+        line.contains(format!("the clone `{}` of the slot `{name}`", kept.clone).as_str()),
+        "{line}"
+    );
     assert!(line.contains("has been settling for 2 d 0 h"), "{line}");
     assert!(line.contains("could not prove that the clone"), "{line}");
     assert!(line.contains("Ways forward"), "{line}");
     assert!(line.contains("then commit in this repository"), "{line}");
     assert!(
-        line.contains(format!("the origin snapshot `{}` holds ", kept.record.origin_snapshot).as_str()),
+        line.contains(
+            format!(
+                "the origin snapshot `{}` holds ",
+                kept.record.origin_snapshot
+            )
+            .as_str()
+        ),
         "{line}"
     );
     assert!(
@@ -2276,7 +2359,11 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
         "{origin_used}: {line}"
     );
     assert!(line.contains("so settling it frees about "), "{line}");
-    assert_eq!(the_guest_pools_objects(&fixture), objects_before, "doctor destroys nothing");
+    assert_eq!(
+        the_guest_pools_objects(&fixture),
+        objects_before,
+        "doctor destroys nothing"
+    );
     assert_eq!(
         std::fs::read(binding_path.as_path()).expect("the binding reads"),
         binding_before,
@@ -2288,7 +2375,10 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     }
     let after_shown: String = the_settling_clones_line(&fixture.doctor_report());
     println!("doctor, after the notice was said: {after_shown}");
-    assert!(after_shown.contains("could not prove that the clone"), "{after_shown}");
+    assert!(
+        after_shown.contains("could not prove that the clone"),
+        "{after_shown}"
+    );
     // The line names the destroy, and the service's next pass does the rest.
     assert!(!after_shown.contains("add again"), "{after_shown}");
     let destroy: String = format!("`zfs destroy -r -- {}`", kept.clone);
@@ -2296,7 +2386,10 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     fixture.zfs_ok(&["destroy", "-r", "--", kept.clone.as_str()]);
     let next_pass: Vec<String> = run_one_service_pass(&fixture);
     println!("the pass after the destroy: {next_pass:?}");
-    assert!(fixture.binding(name).is_none(), "the records are gone: {next_pass:?}");
+    assert!(
+        fixture.binding(name).is_none(),
+        "the records are gone: {next_pass:?}"
+    );
     assert!(
         !the_guest_pools_objects(&fixture).contains(&kept.record.origin_snapshot),
         "the origin snapshot is destroyed: {next_pass:?}"
@@ -2514,7 +2607,10 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     let refused: Output =
         fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
-    assert!(refused.status.success(), "the edit only stops recovery: {said}");
+    assert!(
+        refused.status.success(),
+        "the edit only stops recovery: {said}"
+    );
     assert!(said.contains("cannot prove that the worktree"), "{said}");
     assert!(said.contains("tree differs"), "{said}");
     assert!(said.contains("are kept"), "{said}");
@@ -2583,7 +2679,10 @@ fn a_draft_between_fill_steps(
         let stopped = output_of_the_started_child(child);
         let message = String::from_utf8_lossy(&stopped.stderr);
         assert_eq!(
-            fixture.binding(name).expect("the mount record survives").phase,
+            fixture
+                .binding(name)
+                .expect("the mount record survives")
+                .phase,
             Phase::Mounted,
             "the retry lost the mounted phase during {step}"
         );
@@ -2602,7 +2701,10 @@ fn a_draft_between_fill_steps(
                 message.contains("tree differs"),
                 "the retry must refuse before reaching restore: {message}"
             );
-            assert_eq!(std::fs::read(&draft).expect("the retry kept the draft"), contents);
+            assert_eq!(
+                std::fs::read(&draft).expect("the retry kept the draft"),
+                contents
+            );
         }
     }
     let refused = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
@@ -2614,7 +2716,8 @@ fn a_draft_between_fill_steps(
     // The retry has recorded which path kept the tree,
     // so this command looks at that path alone and names it.
     assert!(
-        said.contains(relative) && said.contains("still differs from the tree the add started from"),
+        said.contains(relative)
+            && said.contains("still differs from the tree the add started from"),
         "the kept draft must be named: {said}"
     );
     assert!(fixture.mounted_at(&slot));
@@ -2664,7 +2767,10 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     // A stopped retry can leave this shared fixture at a different commit.
     // Change the bytes read from that commit without changing the file length.
     let replacement: Vec<u8> = original.iter().map(|byte| return !*byte).collect();
-    assert_ne!(original, replacement, "a nonempty file must actually change");
+    assert_ne!(
+        original, replacement,
+        "a nonempty file must actually change"
+    );
     assert_eq!(
         replacement.len(),
         original.len(),
@@ -3485,10 +3591,15 @@ impl Fixture {
     /// A failed run can leave both its branch and a committed working file behind.
     /// Start the next add from its own fixture commit,
     /// even on a reused guest.
-    fn prepare_repeated_capture(&self, name: &str) {
+    fn prepare_repeated_capture(
+        &self,
+        name: &str,
+    ) {
         self.clear_the_slot(name);
         self.delete_branch_when_it_stands(name);
-        if std::fs::read(self.root.join(PROOF_RETRY_FILE)).expect("the fixture file") != PROOF_RETRY_BASE {
+        if std::fs::read(self.root.join(PROOF_RETRY_FILE)).expect("the fixture file")
+            != PROOF_RETRY_BASE
+        {
             self.restore_the_proof_retry_file();
         }
     }
@@ -3871,7 +3982,10 @@ fn an_add_goes_through_while_another_command_holds_the_index_lock() {
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", fixture.home_folder())
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
@@ -4638,7 +4752,8 @@ fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
                     );
                 }
                 let draft: PathBuf = slot.join("draft.txt");
-                let mut file: std::fs::File = std::fs::File::create(draft.as_path()).expect("the draft opens");
+                let mut file: std::fs::File =
+                    std::fs::File::create(draft.as_path()).expect("the draft opens");
                 file.write_all(draft_bytes).expect("the draft is written");
                 file.sync_all().expect("the draft is flushed");
                 drop(file);
@@ -4652,12 +4767,13 @@ fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
                     String::from_utf8_lossy(unmounted.stderr.as_slice())
                 );
             }
-            let next: Output = fixture.run_wrapper_at_with_handler(
-                fixture.root.as_path(),
-                &["status", "--porcelain"],
-            );
+            let next: Output = fixture
+                .run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
             let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
-            assert!(next.status.success(), "the next command succeeds at {stop}: {said}");
+            assert!(
+                next.status.success(),
+                "the next command succeeds at {stop}: {said}"
+            );
             if with_draft {
                 assert!(
                     said.contains("cannot prove") && said.contains("are kept"),
@@ -4931,20 +5047,32 @@ fn log_draft_power_before(fixture: &Fixture) {
         String::from_utf8_lossy(killed.stderr.as_slice())
     );
     let slot: PathBuf = fixture.slot(LOG_DRAFT_SLOT);
-    assert!(fixture.mounted_at(slot.as_path()), "the clone is mounted after the restore kill");
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone is mounted after the restore kill"
+    );
     let draft: PathBuf = slot.join(LOG_DRAFT_NAME);
     let mut file: std::fs::File = std::fs::File::create(draft.as_path()).expect("the draft opens");
-    file.write_all(LOG_DRAFT_BYTES).expect("the draft is written");
-    file.sync_all().expect("fsync flushes the draft into the log");
+    file.write_all(LOG_DRAFT_BYTES)
+        .expect("the draft is written");
+    file.sync_all()
+        .expect("fsync flushes the draft into the log");
     drop(file);
-    assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted until the cut");
-    let intent_log: Output = fixture.openzfs("zdb", &["-i", fixture.clone(LOG_DRAFT_SLOT).as_str()]);
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone stays mounted until the cut"
+    );
+    let intent_log: Output =
+        fixture.openzfs("zdb", &["-i", fixture.clone(LOG_DRAFT_SLOT).as_str()]);
     fixture.keep("log-draft.bytes", LOG_DRAFT_BYTES);
     fixture.keep("log-draft.boot-id", this_boot().as_bytes());
     println!(
         "MEASUREMENT log-draft slot={LOG_DRAFT_SLOT} fsync=1 syncs_after=0 mounted=1 zdb_i_status={:?} zdb_i={:?} boot-id={}",
         intent_log.status.code(),
-        String::from_utf8_lossy(intent_log.stdout.as_slice()).lines().take(12).collect::<Vec<&str>>(),
+        String::from_utf8_lossy(intent_log.stdout.as_slice())
+            .lines()
+            .take(12)
+            .collect::<Vec<&str>>(),
         this_boot()
     );
     if std::env::var(CUT_VARIABLE).is_ok() {
@@ -4967,13 +5095,17 @@ fn log_draft_power_after(fixture: &Fixture) {
     );
     let expected: Vec<u8> = fixture.kept("log-draft.bytes");
     let slot: PathBuf = fixture.slot(LOG_DRAFT_SLOT);
-    assert!(!fixture.mounted_at(slot.as_path()), "the reboot left the clone unmounted");
-    let next: Output = fixture.run_wrapper_at_with_handler(
-        fixture.root.as_path(),
-        &["status", "--porcelain"],
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the reboot left the clone unmounted"
     );
+    let next: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
-    assert!(next.status.success(), "the next command succeeds after the cut: {said}");
+    assert!(
+        next.status.success(),
+        "the next command succeeds after the cut: {said}"
+    );
     assert!(
         said.contains("cannot prove") && said.contains("are kept"),
         "the flushed draft keeps the tree after replay: {said}"
@@ -5174,7 +5306,9 @@ fn a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut() {
     }
     fixture.adopt_the_guest();
     let cache = fixture.cache_dataset();
-    if fixture.dataset_stands(cache.as_str()) && fixture.zfs_value("mounted", cache.as_str()) != "yes" {
+    if fixture.dataset_stands(cache.as_str())
+        && fixture.zfs_value("mounted", cache.as_str()) != "yes"
+    {
         fixture.zfs_ok(&["mount", cache.as_str()]);
     }
     fixture.prepare_the_real_handler();
@@ -5257,7 +5391,10 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
         &fixture.root,
         &["worktree", "add", slot.to_str().expect("a text slot")],
     );
-    assert!(!retry.status.success(), "a second add accepted the edited clone: {retry:?}");
+    assert!(
+        !retry.status.success(),
+        "a second add accepted the edited clone: {retry:?}"
+    );
     let working = std::fs::read(&working_draft).ok();
     let admin = std::fs::read(&admin_draft).ok();
     let still_mounted = fixture.mounted_at(&slot);
@@ -5265,13 +5402,30 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
     fixture.write_the_cache_pin();
-    assert!(message.contains("the frozen proof refused attempt"), "{message}");
-    assert_eq!(working.as_deref(), Some(draft.as_slice()), "working draft: {message}");
-    assert_eq!(admin.as_deref(), Some(draft.as_slice()), "copied draft: {message}");
-    assert!(!output.status.success(), "a modified clone was accepted: {message}");
+    assert!(
+        message.contains("the frozen proof refused attempt"),
+        "{message}"
+    );
+    assert_eq!(
+        working.as_deref(),
+        Some(draft.as_slice()),
+        "working draft: {message}"
+    );
+    assert_eq!(
+        admin.as_deref(),
+        Some(draft.as_slice()),
+        "copied draft: {message}"
+    );
+    assert!(
+        !output.status.success(),
+        "a modified clone was accepted: {message}"
+    );
     assert!(message.contains("are kept"), "{message}");
     assert!(still_mounted);
-    assert_eq!(kept.expect("the binding remains for recovery").phase, Phase::Settling);
+    assert_eq!(
+        kept.expect("the binding remains for recovery").phase,
+        Phase::Settling
+    );
 }
 
 /// Make the state of the failed add independent of the other commands in the same repository.
@@ -5302,11 +5456,21 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     std::fs::remove_file(fixture.home().join(file)).expect("model a missing tree record");
 
     fixture.select_recovery_program();
-    let main = fixture.run_wrapper_at_with_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
+    let main =
+        fixture.run_wrapper_at_with_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
     let said = String::from_utf8_lossy(&main.stderr);
-    assert!(main.status.success(), "a different worktree remains usable: {said}");
-    assert_eq!(String::from_utf8_lossy(&main.stdout).trim(), fixture.root.to_str().expect("fixture path"));
-    assert!(said.contains(name) && said.contains("cannot prove") && said.contains("are kept"), "{said}");
+    assert!(
+        main.status.success(),
+        "a different worktree remains usable: {said}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&main.stdout).trim(),
+        fixture.root.to_str().expect("fixture path")
+    );
+    assert!(
+        said.contains(name) && said.contains("cannot prove") && said.contains("are kept"),
+        "{said}"
+    );
     assert!(!said.contains("this command did not run"), "{said}");
 
     let path = slot.to_str().expect("fixture worktree");
@@ -5320,23 +5484,33 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     ] {
         let blocked = fixture.run_wrapper_at_without_handler(&fixture.root, &args);
         let diagnostic = String::from_utf8_lossy(&blocked.stderr);
-        assert!(!blocked.status.success(), "the copied slot must stay unavailable: {args:?}");
+        assert!(
+            !blocked.status.success(),
+            "the copied slot must stay unavailable: {args:?}"
+        );
         assert!(diagnostic.contains(name), "{args:?}: {diagnostic}");
         assert!(blocked.stdout.is_empty(), "the query reached Git: {args:?}");
     }
     let registration = fixture.common().join("worktrees").join(name);
     let registered = registration.to_str().expect("worktree registration");
     let against_registration = fixture.run_wrapper_at_without_handler(
-        &fixture.root, &["--git-dir", registered, "rev-parse", "--absolute-git-dir"],
+        &fixture.root,
+        &["--git-dir", registered, "rev-parse", "--absolute-git-dir"],
     );
     assert!(
         !against_registration.status.success() && against_registration.stdout.is_empty(),
         "a query reached a registration that recovery can remove: {registered}"
     );
-    for (variable, value) in [("GIT_DIR", own), ("GIT_WORK_TREE", path), ("GIT_DIR", registered)] {
-        let mut selected = fixture.wrapper_command_at(&fixture.root, &["rev-parse", "--absolute-git-dir"]);
+    for (variable, value) in [
+        ("GIT_DIR", own),
+        ("GIT_WORK_TREE", path),
+        ("GIT_DIR", registered),
+    ] {
+        let mut selected =
+            fixture.wrapper_command_at(&fixture.root, &["rev-parse", "--absolute-git-dir"]);
         selected.env(variable, value);
-        let answer = output_of_within_bound(&mut selected, COMMAND_CEILING).expect("explicit target");
+        let answer =
+            output_of_within_bound(&mut selected, COMMAND_CEILING).expect("explicit target");
         assert!(
             !answer.status.success() && answer.stdout.is_empty(),
             "an environment target reached Git: {variable}={value}"
@@ -5363,14 +5537,21 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     let mut command = fixture.add_command(name, Some("mount"));
     let child = spawn_owned(&mut command).expect("the add starts");
     fixture.serve_the_real_handler_until_end(&child);
-    assert_eq!(output_of_the_started_child(child).status.signal(), Some(libc::SIGKILL));
+    assert_eq!(
+        output_of_the_started_child(child).status.signal(),
+        Some(libc::SIGKILL)
+    );
     fixture.select_recovery_program();
     let slot = fixture.slot(name);
     assert!(fixture.mounted_at(&slot));
     assert!(slot.join(".git").is_dir());
-    let record = fixture.binding(name).expect("a mounted clone before its phase is written");
+    let record = fixture
+        .binding(name)
+        .expect("a mounted clone before its phase is written");
     assert_eq!(record.phase, Phase::Cloned);
-    let registration = record.registration_path().expect("the add registered a worktree");
+    let registration = record
+        .registration_path()
+        .expect("the add registered a worktree");
     assert!(registration.join("locked").is_file());
     let file = git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name(name);
     std::fs::remove_file(fixture.home().join(file)).expect("model a missing mount digest");
@@ -5378,15 +5559,37 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     let original = b"save before removal\n";
     std::fs::write(&draft, original).expect("save a draft");
     let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["status", "--porcelain"]);
-    assert!(main.status.success(), "{}", String::from_utf8_lossy(&main.stderr));
-    assert_eq!(std::fs::read(&draft).expect("the draft is protected"), original);
+    assert!(
+        main.status.success(),
+        "{}",
+        String::from_utf8_lossy(&main.stderr)
+    );
+    assert_eq!(
+        std::fs::read(&draft).expect("the draft is protected"),
+        original
+    );
     let refused = fixture.run_wrapper_at_with_handler(
         &fixture.root,
-        &["worktree", "remove", "--", slot.to_str().expect("the slot path")],
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("the slot path"),
+        ],
     );
-    let diagnostic = format!("{}{}", String::from_utf8_lossy(&refused.stdout), String::from_utf8_lossy(&refused.stderr));
-    assert!(!refused.status.success(), "an unforced removal lost the draft: {diagnostic}");
-    assert_eq!(std::fs::read(&draft).expect("the removal also protects the draft"), original);
+    let diagnostic = format!(
+        "{}{}",
+        String::from_utf8_lossy(&refused.stdout),
+        String::from_utf8_lossy(&refused.stderr)
+    );
+    assert!(
+        !refused.status.success(),
+        "an unforced removal lost the draft: {diagnostic}"
+    );
+    assert_eq!(
+        std::fs::read(&draft).expect("the removal also protects the draft"),
+        original
+    );
     let saved = fixture.home_folder().join("saved-late-mount.txt");
     std::fs::copy(&draft, &saved).expect("keep the draft on a separate filesystem");
     assert_eq!(std::fs::read(saved).expect("the saved draft"), original);
@@ -5397,9 +5600,15 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     let removed = output_of_the_started_child(remove);
     let out = String::from_utf8_lossy(&removed.stdout);
     let err = String::from_utf8_lossy(&removed.stderr);
-    assert!(removed.status.success(), "the wrapper owns this removal: {out}{err}");
+    assert!(
+        removed.status.success(),
+        "the wrapper owns this removal: {out}{err}"
+    );
     assert!(!fixture.mounted_at(&slot), "{out}{err}");
-    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{out}{err}");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "{out}{err}"
+    );
     assert!(!registration.exists(), "{out}{err}");
     assert!(fixture.binding(name).is_none(), "{out}{err}");
     fixture.clear_the_slot(name);
@@ -5438,28 +5647,55 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     // the unmount so its slot identity, staging evidence and receipt follow the real protocol.
     let snapshot = format!("{dataset}@sanoid-hourly");
     let saved = fixture.zfs(&["snapshot", &snapshot]);
-    assert!(saved.status.success(), "{}", String::from_utf8_lossy(&saved.stderr));
+    assert!(
+        saved.status.success(),
+        "{}",
+        String::from_utf8_lossy(&saved.stderr)
+    );
     // This clone was refused before anything was written into it, so the add destroys its snapshots with it.
     // A hold is what keeps one, and with it the clone.
     fixture.zfs_ok(&["hold", "keep", snapshot.as_str()]);
     let resumed = fixture.run_add_with_the_real_handler(name);
     let report = String::from_utf8_lossy(&resumed.stderr);
-    assert!(!resumed.status.success(), "the snapshot must interrupt the destroy: {report}");
+    assert!(
+        !resumed.status.success(),
+        "the snapshot must interrupt the destroy: {report}"
+    );
     assert!(report.contains("was not destroyed"), "{report}");
     assert!(!fixture.mounted_at(&slot), "{report}");
-    assert_eq!(fixture.binding(name).expect("the interrupted add").phase, Phase::Settling);
+    assert_eq!(
+        fixture.binding(name).expect("the interrupted add").phase,
+        Phase::Settling
+    );
     assert!(fixture.intent_value(&dataset).ends_with(":unmount"));
     let pointer = std::fs::read(slot.join(".git")).expect("the original pointer");
     let registered = std::fs::read(registration.join("gitdir")).expect("back pointer");
     let refused = fixture.run_wrapper_at_with_handler(
         &fixture.root,
-        &["worktree", "remove", "--", slot.to_str().expect("the slot path")],
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("the slot path"),
+        ],
     );
     let diagnostic = String::from_utf8_lossy(&refused.stderr);
-    assert!(!refused.status.success(), "an ordinary removal lost the registration: {diagnostic}");
-    assert!(diagnostic.contains("is unmounted from its slot"), "{diagnostic}");
-    assert_eq!(std::fs::read(slot.join(".git")).expect("the slot pointer"), pointer);
-    assert_eq!(std::fs::read(registration.join("gitdir")).expect("the registration"), registered);
+    assert!(
+        !refused.status.success(),
+        "an ordinary removal lost the registration: {diagnostic}"
+    );
+    assert!(
+        diagnostic.contains("is unmounted from its slot"),
+        "{diagnostic}"
+    );
+    assert_eq!(
+        std::fs::read(slot.join(".git")).expect("the slot pointer"),
+        pointer
+    );
+    assert_eq!(
+        std::fs::read(registration.join("gitdir")).expect("the registration"),
+        registered
+    );
     assert!(fixture.dataset_stands(&dataset));
     fixture.zfs_ok(&["release", "keep", snapshot.as_str()]);
     let mut removal = fixture.remove_command(name);
@@ -5509,7 +5745,10 @@ fn draft_kind_name(kind: DraftKind) -> &'static str {
 fn the_first_trash_entry(slot: &Path) -> PathBuf {
     let parent: PathBuf = slot.join(".claude").join("cli-git-trash");
     let entries = std::fs::read_dir(parent.as_path()).unwrap_or_else(|error| {
-        panic!("the clone's trash parent {} cannot be listed: {error}", parent.display())
+        panic!(
+            "the clone's trash parent {} cannot be listed: {error}",
+            parent.display()
+        )
     });
     for entry in entries.flatten() {
         let path: PathBuf = entry.path();
@@ -5562,7 +5801,8 @@ fn write_the_draft(
                 .write(true)
                 .open(path.as_path())
                 .expect("the rewritten file opens");
-            file.set_modified(old_time).expect("the old time is put back");
+            file.set_modified(old_time)
+                .expect("the old time is put back");
             (path, changed)
         }
         DraftKind::TrashFile => {
@@ -5581,13 +5821,19 @@ fn write_the_dirty_source(fixture: &Fixture) -> (Vec<u8>, Option<Vec<u8>>) {
     let plain: PathBuf = fixture.root.join("plain.txt");
     let original_plain: Vec<u8> = std::fs::read(plain.as_path()).expect("the source tracked file");
     std::fs::write(plain.as_path(), b"edited in the source\n").expect("the source edit");
-    std::fs::write(fixture.root.join("notes-from-source.txt"), b"from the source\n")
-        .expect("the source untracked file");
+    std::fs::write(
+        fixture.root.join("notes-from-source.txt"),
+        b"from the source\n",
+    )
+    .expect("the source untracked file");
     let sub: PathBuf = fixture.root.join("sub");
     std::fs::create_dir_all(sub.join(".cache").as_path()).expect("the source ignored folder");
     std::fs::write(sub.join("note.txt"), b"a note\n").expect("the untracked file beside the cache");
-    std::fs::write(sub.join(".cache").join("state.txt"), b"ignored cache state\n")
-        .expect("the source ignored state");
+    std::fs::write(
+        sub.join(".cache").join("state.txt"),
+        b"ignored cache state\n",
+    )
+    .expect("the source ignored state");
     let exclude: PathBuf = fixture.common().join("info").join("exclude");
     let original_exclude: Option<Vec<u8>> = std::fs::read(exclude.as_path()).ok();
     std::fs::create_dir_all(exclude.parent().expect("exclude parent")).expect("git info folder");
@@ -5696,10 +5942,8 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
         );
         fixture.select_recovery_program();
         let slot: PathBuf = fixture.slot(name.as_str());
-        let next: Output = fixture.run_wrapper_at_with_handler(
-            fixture.root.as_path(),
-            &["status", "--porcelain"],
-        );
+        let next: Output =
+            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(
             next.status.success(),
@@ -5707,10 +5951,15 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
         );
         if ends_whole {
             assert!(
-                said.contains(&format!("finished the exchange for the unfinished ZFS add at `{name}`")),
+                said.contains(&format!(
+                    "finished the exchange for the unfinished ZFS add at `{name}`"
+                )),
                 "the next command finishes the exchange at {phase}: {said}"
             );
-            assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted at {phase}");
+            assert!(
+                fixture.mounted_at(slot.as_path()),
+                "the clone stays mounted at {phase}"
+            );
         } else {
             assert!(
                 said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
@@ -5719,7 +5968,11 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
             assert!(!fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
             assert!(!fixture.mounted_at(slot.as_path()));
             assert!(
-                !fixture.common().join("worktrees").join(name.as_str()).exists(),
+                !fixture
+                    .common()
+                    .join("worktrees")
+                    .join(name.as_str())
+                    .exists(),
                 "the registration is gone at {phase}"
             );
         }
@@ -5754,10 +6007,8 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
         fixture.select_recovery_program();
         let slot: PathBuf = fixture.slot(name.as_str());
         let (draft_path, draft_bytes) = write_the_draft(slot.as_path(), kind);
-        let next: Output = fixture.run_wrapper_at_with_handler(
-            fixture.root.as_path(),
-            &["status", "--porcelain"],
-        );
+        let next: Output =
+            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(
             next.status.success(),
@@ -5766,10 +6017,15 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
         );
         if ends_whole {
             assert!(
-                said.contains(&format!("finished the exchange for the unfinished ZFS add at `{name}`")),
+                said.contains(&format!(
+                    "finished the exchange for the unfinished ZFS add at `{name}`"
+                )),
                 "the next command finishes the exchange at {phase}: {said}"
             );
-            assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted at {phase}");
+            assert!(
+                fixture.mounted_at(slot.as_path()),
+                "the clone stays mounted at {phase}"
+            );
         } else {
             assert!(
                 said.contains("cannot prove that the worktree") && said.contains("are kept"),
@@ -5787,7 +6043,11 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
         );
         fixture.clear_the_slot(name.as_str());
     }
-    restore_the_dirty_source(&fixture, original_plain.as_slice(), original_exclude.as_deref());
+    restore_the_dirty_source(
+        &fixture,
+        original_plain.as_slice(),
+        original_exclude.as_deref(),
+    );
     _restore.forget();
 }
 
@@ -5808,7 +6068,11 @@ fn a_draft_in_an_unmounted_clone_survives_the_next_command() {
     let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     for with_draft in [false, true] {
-        let name: &str = if with_draft { "unmounted-draft" } else { "unmounted-clean" };
+        let name: &str = if with_draft {
+            "unmounted-draft"
+        } else {
+            "unmounted-clean"
+        };
         fixture.clear_the_slot(name);
         let mut command: Command = fixture.add_command(name, Some("restore"));
         let child: Child = spawn_owned(&mut command).expect("the add starts");
@@ -5836,11 +6100,12 @@ fn a_draft_in_an_unmounted_clone_survives_the_next_command() {
             "the fixture unmounts the slot: {}",
             String::from_utf8_lossy(unmounted.stderr.as_slice())
         );
-        assert!(!fixture.mounted_at(slot.as_path()), "the clone is unmounted before the next command");
-        let next: Output = fixture.run_wrapper_at_with_handler(
-            fixture.root.as_path(),
-            &["status", "--porcelain"],
+        assert!(
+            !fixture.mounted_at(slot.as_path()),
+            "the clone is unmounted before the next command"
         );
+        let next: Output =
+            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(next.status.success(), "the next command succeeds: {said}");
         if with_draft {
@@ -5848,7 +6113,10 @@ fn a_draft_in_an_unmounted_clone_survives_the_next_command() {
                 said.contains("cannot prove that the worktree") && said.contains("are kept"),
                 "the unmounted draft keeps the tree: {said}"
             );
-            assert!(fixture.mounted_at(slot.as_path()), "the clone is mounted to prove it");
+            assert!(
+                fixture.mounted_at(slot.as_path()),
+                "the clone is mounted to prove it"
+            );
             assert_eq!(
                 std::fs::read(draft.as_path()).expect("the draft stays"),
                 draft_bytes
@@ -5893,13 +6161,12 @@ fn two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record() {
             String::from_utf8_lossy(killed.stderr.as_slice())
         );
         fixture.select_recovery_program();
-        let next: Output = fixture.run_wrapper_at_with_handler(
-            fixture.root.as_path(),
-            &["status", "--porcelain"],
-        );
+        let next: Output =
+            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(
-            next.status.success() && said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+            next.status.success()
+                && said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
             "round {round} rolled the add back: {said}"
         );
         assert_no_recovery_slot_or_handler_record(&fixture);
@@ -5937,10 +6204,8 @@ fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
     let draft: PathBuf = slot.join("draft.txt");
     let draft_bytes: &[u8] = b"a draft that keeps the tree\n";
     std::fs::write(draft.as_path(), draft_bytes).expect("the draft is written");
-    let first: Output = fixture.run_wrapper_at_with_handler(
-        fixture.root.as_path(),
-        &["status", "--porcelain"],
-    );
+    let first: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let first_said: String = String::from_utf8_lossy(first.stderr.as_slice()).into_owned();
     assert!(
         first.status.success()
@@ -5956,10 +6221,8 @@ fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
     let temp_slot: String = format!("cli-git-recovery-{hex}");
     let blocking_clone: String = format!("{}/{temp_slot}", fixture.container());
     fixture.zfs_ok(&["create", blocking_clone.as_str()]);
-    let second: Output = fixture.run_wrapper_at_with_handler(
-        fixture.root.as_path(),
-        &["status", "--porcelain"],
-    );
+    let second: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let second_said: String = String::from_utf8_lossy(second.stderr.as_slice()).into_owned();
     assert!(
         second.status.success()
@@ -6015,19 +6278,14 @@ fn a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tr
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    let mut recovery: Command = fixture.wrapper_command_at(
-        fixture.root.as_path(),
-        &["status", "--porcelain"],
-    );
+    let mut recovery: Command =
+        fixture.wrapper_command_at(fixture.root.as_path(), &["status", "--porcelain"]);
     recovery
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "recovery-comparison")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let recovery_child: Child = spawn_owned(&mut recovery).expect("the recovery starts");
-    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(
-        &recovery_child,
-        release.as_path(),
-        "",
-    );
+    let _held: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&recovery_child, release.as_path(), "");
     let saved: PathBuf = slot.join("saved-after-comparison.txt");
     let saved_bytes: &[u8] = b"saved after the comparison began\n";
     std::fs::write(saved.as_path(), saved_bytes).expect("the person saves the file");
@@ -6040,7 +6298,10 @@ fn a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tr
         said.contains("cannot prove that the worktree"),
         "the late save keeps the tree: {said}"
     );
-    assert!(said.contains("are kept"), "the kept sentence is printed: {said}");
+    assert!(
+        said.contains("are kept"),
+        "the kept sentence is printed: {said}"
+    );
     assert!(
         said.contains("saved-after-comparison.txt"),
         "the changed path is named: {said}"
@@ -6092,7 +6353,8 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let child: Child = spawn_owned(&mut command).expect("the add starts");
     // The proof hold stands after the mount, so the handler must serve the mount request while the arm waits.
-    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    let _held: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
     let slot: PathBuf = fixture.slot(name);
     let new_file: PathBuf = slot.join("observation-new.txt");
     let tracked: PathBuf = slot.join("plain.txt");
@@ -6109,8 +6371,12 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
         "RESTORE_OBSERVATION add_success={} new_file_exists={} new_file_bytes={:?} tracked_file_bytes={:?} stderr_tail={:?}",
         output.status.success(),
         new_file.exists(),
-        new_after.as_ref().map(|bytes| return String::from_utf8_lossy(bytes).into_owned()),
-        tracked_after.as_ref().map(|bytes| return String::from_utf8_lossy(bytes).into_owned()),
+        new_after
+            .as_ref()
+            .map(|bytes| return String::from_utf8_lossy(bytes).into_owned()),
+        tracked_after
+            .as_ref()
+            .map(|bytes| return String::from_utf8_lossy(bytes).into_owned()),
         String::from_utf8_lossy(output.stderr.as_slice())
             .lines()
             .rev()

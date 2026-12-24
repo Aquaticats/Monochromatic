@@ -1996,7 +1996,10 @@ fn a_comparison_clone_that_cannot_be_cleared_stops_the_removal_with_its_records_
     let words: String = stop.message();
     assert!(words.contains("fix-flaky-test"), "{words}");
     assert!(words.contains(refusing.reason), "{words}");
-    assert!(words.contains("git worktree remove -- fix-flaky-test"), "{words}");
+    assert!(
+        words.contains("git worktree remove -- fix-flaky-test"),
+        "{words}"
+    );
     assert!(
         device.sent.borrow().is_empty(),
         "the removal sent no snapshot destroy"

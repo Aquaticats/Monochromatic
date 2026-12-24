@@ -67,18 +67,26 @@ checks and measurements live in the round's report.
   reaches the whole index's threshold,
   sharing the candidate work among the threads by splitting a large part and grouping small parts.
 - `ffi::SharedSearchIndex` (feature `uniffi`) holds one `SearchIndexParts` with no concurrency lock.
-  Android's `replaceLibrary` also refuses a generation at or below the live one.
-  This keeps the index aligned with the newest table of track URIs even if writers reach JNI out of order.
+  Android's service numbers its libraries in the order they are asked for,
+  fills a second `SharedSearchIndex` batch by batch
+  and swaps it in with `adopt_library(expected_generation, generation, built)`,
+  only over the number it read and only under a higher number,
+  so the index stays aligned with the list the app feeds it from.
+  `prefix_paths(expected_generation, folders)` puts folders back before every display path,
+  for a scan whose shared folder prefix shrank.
   `new(generation)`,
   `append(expected_generation, paths)`,
   `replace_paths(expected_generation, paths)`,
   `replace_library(generation, paths)`,
+  `adopt_library`,
+  `prefix_paths`,
   `clear(generation)`,
   `search(query)`,
   `generation()`,
   `track_count()` and `heap_bytes()` delegate to the parts methods;
   `append` retries a changed track count while the generation is current and returns false only for a stale generation,
   and `replace_library` and `clear` return false when another writer published first.
+  `replace_library` also refuses a generation at or below the live one.
   `SearchAnswer`,
   `SearchRow` and `Utf16Range` carry the five page states,
   rows and UTF-16 highlight offsets,

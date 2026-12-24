@@ -178,7 +178,10 @@ fn zfs_momentary_holder_guest_an_open_folder_behind_a_following_copy_is_named() 
     let descriptor: String = format!("/proc/{number}/fd/3");
     let deadline: Instant = Instant::now() + THE_NOTICES_DEADLINE;
     while std::fs::read_link(descriptor.as_str()).ok().as_deref() != Some(slot.as_path()) {
-        assert!(Instant::now() < deadline, "the holder never opened the folder");
+        assert!(
+            Instant::now() < deadline,
+            "the holder never opened the folder"
+        );
         std::thread::sleep(Duration::from_millis(50));
     }
     let removed: std::process::Output = remove_with_handler(&arm);
@@ -198,7 +201,8 @@ fn zfs_momentary_holder_guest_an_open_folder_behind_a_following_copy_is_named() 
 /// where the process the scan reads the namespace through is idle and another one uses the clone,
 /// and beside it a user behind a copy that follows the host.
 #[test]
-fn zfs_momentary_holder_guest_a_refusal_before_the_mount_call_names_the_processes_that_use_the_clone() {
+fn zfs_momentary_holder_guest_a_refusal_before_the_mount_call_names_the_processes_that_use_the_clone()
+ {
     if !in_the_guest() {
         return;
     }
@@ -225,7 +229,9 @@ fn zfs_momentary_holder_guest_a_refusal_before_the_mount_call_names_the_processe
             .ok()
             .and_then(|text| return text.trim().parse().ok());
         let opened = |number: u32| {
-            return std::fs::read_link(format!("/proc/{number}/fd/3")).ok().as_deref()
+            return std::fs::read_link(format!("/proc/{number}/fd/3"))
+                .ok()
+                .as_deref()
                 == Some(slot.as_path());
         };
         if let Some(number) = read
@@ -234,7 +240,10 @@ fn zfs_momentary_holder_guest_a_refusal_before_the_mount_call_names_the_processe
         {
             break number;
         }
-        assert!(Instant::now() < deadline, "the holders never opened the folder");
+        assert!(
+            Instant::now() < deadline,
+            "the holders never opened the folder"
+        );
         std::thread::sleep(Duration::from_millis(50));
     };
     let removed: std::process::Output = remove_with_handler(&arm);
@@ -254,7 +263,10 @@ fn zfs_momentary_holder_guest_a_refusal_before_the_mount_call_names_the_processe
     assert_eq!(removed.status.code(), Some(1), "{said}");
     assert!(said.contains(WAITING_WORDS), "{said}");
     for user in [private_user, following_user] {
-        assert!(said.contains(&format!("process {user} (")), "{user}: {said}");
+        assert!(
+            said.contains(&format!("process {user} (")),
+            "{user}: {said}"
+        );
     }
     assert!(!said.contains("ended before the scan"), "{said}");
     assert!(mount_row(slot.as_path()).is_some(), "{said}");

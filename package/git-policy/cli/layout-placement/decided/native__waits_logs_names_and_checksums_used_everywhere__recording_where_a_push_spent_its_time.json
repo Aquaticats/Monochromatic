@@ -1,0 +1,14 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/recording_where_a_push_spent_its_time/push_step_clock.rs": {
+    "crate": "cli",
+    "folder": "recording_where_a_push_spent_its_time",
+    "file": "push_step_clock",
+    "why": "It is the clock of one push that the commit service and the large file upload mark."
+  },
+  "native/waits_logs_names_and_checksums_used_everywhere/recording_where_a_push_spent_its_time/push_step_clock_tests.rs": {
+    "crate": "cli",
+    "folder": "recording_where_a_push_spent_its_time",
+    "file": "push_step_clock_tests",
+    "why": "It holds the controls of the clock and the reading of a push line, so it stands beside it."
+  }
+}

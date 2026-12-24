@@ -33,6 +33,7 @@
 #![cfg(unix)]
 
 use crate::uploading_large_files::reading_what_a_push_would_upload::is_a_blob_a_large_file_pointer::{
+    BLOB_SIZE_CUTOFF,
     Verdict,
     decode_pointer,
 };
@@ -40,6 +41,7 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_pointer_
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::ObjectKind;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_no_further_than_a_short_object::ShortObject;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::CommitFields;
 use std::collections::{
     BTreeSet,
@@ -225,7 +227,13 @@ pub fn new_pointer_objects(
         if scan.past_its_deadline() {
             return None;
         }
-        let blob = database.read(candidate.as_slice())?;
+        // A blob is read only as far as a pointer can be long; a longer one is no pointer, whatever it holds.
+        let blob = match database.read_no_longer_than(candidate.as_slice(), BLOB_SIZE_CUTOFF - 1)? {
+            ShortObject::Whole(read) => read,
+            ShortObject::Longer(ObjectKind::Blob) => continue,
+            // A file's entry that names a long commit, tree or tag is damage.
+            ShortObject::Longer(_) => return None,
+        };
         if blob.kind != ObjectKind::Blob {
             return None;
         }
@@ -244,3 +252,8 @@ pub fn new_pointer_objects(
 #[cfg(test)]
 #[path = "large_files_found_in_the_commits_to_push_tests.rs"]
 mod tests;
+
+/// The controls of the scan beside large files and at the length a pointer ends.
+#[cfg(test)]
+#[path = "large_files_found_beside_large_ordinary_files_tests.rs"]
+pub(crate) mod tests_beside_large_ordinary_files;

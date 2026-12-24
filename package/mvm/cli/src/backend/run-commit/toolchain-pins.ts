@@ -181,6 +181,8 @@ export type ReadToolchainPins = {
 
  @param root - worktree holding `chromapm.lock.json`
 
+ @param lockText - lock text to read instead of the worktree's own file
+
  @returns the pins and their digests
 
  @throws Error when the lock cannot be read or lacks a field the preparation needs
@@ -190,11 +192,17 @@ export type ReadToolchainPins = {
  const { digest, pins } = await readToolchainPins({ root: process.cwd() });
  ```
  */
-export async function readToolchainPins({ root, }: { readonly root: string; },): Promise<ReadToolchainPins> {
+export async function readToolchainPins({
+  root,
+  lockText: givenLockText,
+}: {
+  readonly root: string;
+  readonly lockText?: string;
+},): Promise<ReadToolchainPins> {
   /**
    The lock's own text.
    */
-  const lockText = await readFile(
+  const lockText = givenLockText ?? await readFile(
     join(
       root,
       TOOLCHAIN_LOCK_FILE_NAME,

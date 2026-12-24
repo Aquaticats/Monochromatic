@@ -220,8 +220,8 @@ fn a_saved_merge_with_a_closing_word_is_made_again_and_warns() {
         typed_ref: Some(String::from(THE_TYPED_REF)),
         conflict_paths: None,
     };
-    let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent)
-        .expect("the record of a saved merge");
+    let record: PathBuf =
+        write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
@@ -232,7 +232,10 @@ fn a_saved_merge_with_a_closing_word_is_made_again_and_warns() {
         text.contains("monochromatic-git-policy-cli: warning: The closing word \"Fixes\""),
         "the warning reaches the command's output: {text}"
     );
-    assert!(text.contains("#8"), "the warning names the reference: {text}");
+    assert!(
+        text.contains("#8"),
+        "the warning names the reference: {text}"
+    );
     let landed: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
     let parents: Vec<String> = git_text(
         world.repo.as_path(),

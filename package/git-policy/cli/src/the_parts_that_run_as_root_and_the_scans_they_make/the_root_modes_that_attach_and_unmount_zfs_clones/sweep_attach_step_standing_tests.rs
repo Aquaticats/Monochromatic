@@ -459,7 +459,10 @@ fn a_slot_holding_the_expected_pointer_is_walked_and_reaches_the_mount_call() {
     else {
         panic!("the pointer slot is walked and attached rather than refused: {outcome:?}");
     };
-    assert_eq!(refused_at, "move-mount", "the mount call's own step refused");
+    assert_eq!(
+        refused_at, "move-mount",
+        "the mount call's own step refused"
+    );
     assert_eq!(errno.as_deref(), Some("EBUSY"), "{outcome:?}");
 }
 
