@@ -70,7 +70,9 @@ internal class TransportWish(
     // ```
     /** Pauses for a short interruption, noting whether playing was wanted. */
     fun pauseForAWhile() {
+        /** Load still opening, if any. */
         val load: PendingLoad? = opening()
+        /** Whether sound is wanted, by the load or by the track that goes on behind it. */
         val wished: Boolean = when {
             load == null -> engineWishesToPlay()
             load.keepsCurrent -> load.play || engineWishesToPlay()

@@ -45,6 +45,7 @@ internal fun shownPlayWhenReady(pending: PendingLoad?, engine: () -> Boolean): B
  * @param engine moves the loaded track
  */
 internal fun seekShown(pending: PendingLoad?, positionSec: Double, engine: (Double) -> Unit) {
+    /** Load that stands in for the engine, or null when the loaded track is the one to move. */
     val opening: PendingLoad? = standingIn(pending)
     if (opening == null) {
         engine(positionSec)

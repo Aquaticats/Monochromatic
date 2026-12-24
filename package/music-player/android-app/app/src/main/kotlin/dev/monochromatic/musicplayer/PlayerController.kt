@@ -1,6 +1,6 @@
-// ============================================================================
+// === (x76 repeated characters)
 // File summary (folds in the old KDoc that sat on `class PlayerController`)
-// ============================================================================
+// === (x76 repeated characters)
 //
 // This file is the BRAIN. `PlayerController` orchestrates the queue,
 // pagination, shuffle/scope, and transport on top of an `AudioEngine`,
@@ -15,7 +15,7 @@
 // Compose state (the `by mutableStateOf(...)` line). Reading it gives the
 // current snapshot; assigning a new snapshot makes the UI recompose. Treat it
 // as a reactive signal/ref whose get/set are transparent.
-// ============================================================================
+// === (x76 repeated characters)
 
 // What:     `package dev.monochromatic.musicplayer` names the namespace this brain
 //           lives in, reachable elsewhere as
@@ -566,6 +566,7 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Puts the queue's cursor back on the track that goes on, which a track that never opened had left. */
     private fun returnToLoadedTrack() {
+        /** Where the list holds the track that goes on, or -1 when it does not. */
         val index: Int = loadedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (index >= 0) {
             queue.playIndex(index)
@@ -713,6 +714,7 @@ class PlayerController(private val engine: AudioEngine) {
                 openingUri = null
                 endedWhileOpening = false
                 // A new list may have moved the cursor back to the track that went on meanwhile.
+                /** Where the list holds the track that has taken over, or -1 when it does not. */
                 val index: Int = uris.indexOf(uri)
                 if (index >= 0 && queue.currentIndex() != index) {
                     queue.playIndex(index)
@@ -1280,6 +1282,7 @@ class PlayerController(private val engine: AudioEngine) {
         // const newerChoiceExists = this.loadedUri !== null || this.currentUri() !== null;
         // ```
         // The swap moved the cursor to the loaded track; the one asked for since stays asked for.
+        /** Where the new list holds the track still opening, or -1 when none is or it is gone. */
         val wantedIndex: Int = wantedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (wantedIndex >= 0) {
             queue.playIndex(wantedIndex)
@@ -3359,3 +3362,4 @@ data class LoadFailureNotice(
     /** Count of failures so far, so two failures of one track differ. */
     val serial: Int,
 )
+bash-output-filter: output passed the filter's 120000-byte bound, forwarding 46904 bytes after it unfiltered

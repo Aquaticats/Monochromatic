@@ -299,9 +299,9 @@ import kotlinx.coroutines.cancel
 // ```
 import kotlinx.coroutines.launch
 
-// =============================================================================
+// === (x77 repeated characters)
 // File summary (folds in the old KDoc's domain content; corrects a stale claim)
-// =============================================================================
+// === (x77 repeated characters)
 //
 // `RustEngine` is the production `AudioEngine`: a thin Kotlin FACADE over the native engine
 // (`engine.rs`), which decodes with symphonia/libopus and outputs through AAudio, ALL
@@ -915,13 +915,16 @@ class RustEngine(context: Context) : AudioEngine {
         startOpening(uri = uri, play = play, savedSessionGain = savedSessionGain, keepsCurrent = false)
     }
 
+    /** A track is kept only while one is loaded and no earlier open stands in for it. */
     override fun keepsCurrentWhileOpening(): Boolean =
         !unloaded && engineUri != null && pendingLoad?.keepsCurrent != false
 
+    /** Opens the file while the loaded track goes on. */
     override fun loadBehindCurrent(uri: String, play: Boolean, savedSessionGain: Float?) {
         startOpening(uri = uri, play = play, savedSessionGain = savedSessionGain, keepsCurrent = true)
     }
 
+    /** Drops the open under way; its late descriptor is closed by [finishLoad]. */
     override fun cancelOpening() {
         if (pendingLoad == null) {
             return
@@ -932,7 +935,9 @@ class RustEngine(context: Context) : AudioEngine {
         queuedLoads.withdrawn()
     }
 
+    /** Keeps the second for the track still opening, leaving the loaded one where it is. */
     override fun seekOpening(positionSec: Double) {
+        /** Load still opening, or null when none is. */
         val load: PendingLoad? = pendingLoad
         if (load == null) {
             seekTo(positionSec)
@@ -941,6 +946,7 @@ class RustEngine(context: Context) : AudioEngine {
         }
     }
 
+    /** Registers the handler told when the worker has taken the newly opened track. */
     override fun setOnOpened(callback: (uri: String) -> Unit) {
         onOpened = callback
     }
@@ -1289,6 +1295,7 @@ class RustEngine(context: Context) : AudioEngine {
      * the same time limit as the open.
      */
     private fun openStartableDescriptor(uri: String): ParcelFileDescriptor? {
+        /** Descriptor of the file as opened, before it is looked into. */
         val descriptor: ParcelFileDescriptor = openDescriptor(uri) ?: return null
         if (NativeBridge.nativeCanStart(descriptor.fd)) {
             return descriptor
