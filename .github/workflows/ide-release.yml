@@ -266,7 +266,11 @@ jobs:
 
     - name: Check the single executable
       working-directory: package/ide/app
-      run: pants --no-pantsd run //:node -- bin/inspect-bundle.ts dist/monochromatic-ide target/release/runtime inventory,license-texts,crate-licenses
+      env:
+        # The script reads the checks to run from this variable and ignores arguments; its executable and runtime
+        # directory default to dist/monochromatic-ide and target/release/runtime.
+        usage_only: inventory,license-texts,crate-licenses
+      run: pants --no-pantsd run //:node -- bin/inspect-bundle.ts
 
     # The notices file is what the verified executable prints. An empty environment is how the bundle check runs it.
     - name: Write the license notices
