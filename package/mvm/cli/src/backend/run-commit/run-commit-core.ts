@@ -371,6 +371,7 @@ async function runOnChosenPort({
         await port.removeTemplate({ templateName, },);
       await port.createTemplate({
         machineName,
+        signal: abort.signal,
         templateName,
         templatePresent: chosen.templatePresent,
       },);

@@ -145,6 +145,8 @@ const NO_REQUEST: unique symbol = Symbol('waitForShutdown waits on a guest that 
 
  @param askAgain - sends the request once more, or {@link NO_REQUEST}
 
+ @param signal - ends the wait once aborted
+
  @throws {@link GuestDidNotShutDownError} when the machine crashed, the guest
  stopped working or the deadline passed
  */
@@ -153,11 +155,13 @@ async function lookUntilOff({
   deadlineMs,
   limits,
   name,
+  signal,
 }: {
   readonly askAgain: (() => Promise<void>) | typeof NO_REQUEST;
   readonly deadlineMs: number;
   readonly limits: ShutdownWaitLimits;
   readonly name: string;
+  readonly signal?: AbortSignal;
 },): Promise<void> {
   /**
    Logger of this wait.
@@ -206,6 +210,8 @@ async function lookUntilOff({
       'domstate',
       domain,
     ], },);
+    // Asked after the state: a caller that aborts and then switches the machine off must not see it off.
+    signal?.throwIfAborted();
     if (state === 'shut off') {
       rl.info(`VM ${name} has shut down`,);
       return;
@@ -330,7 +336,11 @@ export async function waitForShutdown({
 
  @param name - VM name without the mvm- prefix
 
+ @param signal - ends the wait once aborted, for a caller that then switches the machine off itself
+
  @throws {@link GuestDidNotShutDownError} when the machine crashed or the guest stopped working
+
+ @throws the signal's reason once it is aborted, also when the machine is off by then
 
  @example
  ```ts
@@ -340,9 +350,11 @@ export async function waitForShutdown({
 export async function shutDownVm({
   limits = DEFAULT_SHUTDOWN_WAIT_LIMITS,
   name,
+  signal,
 }: {
   readonly limits?: ShutdownWaitLimits;
   readonly name: string;
+  readonly signal?: AbortSignal;
 },): Promise<void> {
   await shutdownVm({ name, },);
   await lookUntilOff({
@@ -352,5 +364,6 @@ export async function shutDownVm({
     deadlineMs: Number.POSITIVE_INFINITY,
     limits,
     name,
+    ...((signal === undefined) ? {} : { signal, }),
   },);
 }
