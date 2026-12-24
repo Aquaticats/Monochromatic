@@ -63,6 +63,7 @@ class KeystoreNoticeWiringTest {
                     onBack = { },
                     onOpenTemplate = { },
                     onOpenLicenses = { },
+                    onOpenPermissions = { },
                     trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                     deviceMemoryMb = 2048,
                     onChooseTrackLevelMemoryLimit = { },

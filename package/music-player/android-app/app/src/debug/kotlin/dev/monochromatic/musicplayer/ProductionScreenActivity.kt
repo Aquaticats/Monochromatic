@@ -670,6 +670,7 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                 onBack = {},
                 onOpenTemplate = {},
                 onOpenLicenses = {},
+                onOpenPermissions = { },
                 trackLevelMemoryLimit = dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = SAMPLE_DEVICE_MEMORY_MB,
                 onChooseTrackLevelMemoryLimit = {},

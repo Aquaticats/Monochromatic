@@ -314,6 +314,9 @@ sealed interface PlayerRoute {
     // ```
     /** The Licenses page, reached from the Licenses row of Settings. */
     data object Licenses : PlayerRoute
+
+    /** The Permissions page, reached from the Permissions row of Settings. */
+    data object Permissions : PlayerRoute
 }
 
 // What:     `internal object PlayerRouteRules` holds the pure route rules: Back and the saved text of each route.
@@ -376,6 +379,9 @@ internal object PlayerRouteRules {
     /** Saved token of the Licenses route. */
     private const val TOKEN_LICENSES: String = "licenses"
 
+    /** Saved token of the Permissions route. */
+    private const val TOKEN_PERMISSIONS: String = "permissions"
+
     // What:     `fun backFrom(route: PlayerRoute): PlayerRoute` names the route Back leads to.
     // Why:      Search and Settings return to the player, and an editor returns to Settings.
     //
@@ -389,7 +395,7 @@ internal object PlayerRouteRules {
         PlayerRoute.Search -> PlayerRoute.Player
         PlayerRoute.Settings -> PlayerRoute.Player
         is PlayerRoute.TemplateEditor -> PlayerRoute.Settings
-        PlayerRoute.Licenses -> PlayerRoute.Settings
+        PlayerRoute.Licenses, PlayerRoute.Permissions -> PlayerRoute.Settings
     }
 
     // What:     `fun backFromHost(route: PlayerRoute, settingsIsWide: Boolean): PlayerRoute` names where the Back
@@ -422,6 +428,7 @@ internal object PlayerRouteRules {
         PlayerRoute.Settings -> TOKEN_SETTINGS
         is PlayerRoute.TemplateEditor -> TOKEN_TEMPLATE_PREFIX + route.kind.name
         PlayerRoute.Licenses -> TOKEN_LICENSES
+        PlayerRoute.Permissions -> TOKEN_PERMISSIONS
     }
 
     // What:     `fun decode(token: String): PlayerRoute` reads one route from its saved token.
@@ -437,6 +444,7 @@ internal object PlayerRouteRules {
         token == TOKEN_SEARCH -> PlayerRoute.Search
         token == TOKEN_SETTINGS -> PlayerRoute.Settings
         token == TOKEN_LICENSES -> PlayerRoute.Licenses
+        token == TOKEN_PERMISSIONS -> PlayerRoute.Permissions
         token.startsWith(TOKEN_TEMPLATE_PREFIX) -> templateRouteFor(token)
         else -> PlayerRoute.Player
     }
@@ -489,13 +497,27 @@ private val TRACK_MENU_INNER_INSET: Dp = 12.dp
 // ```ts
 // const hostKeyRouteOf = (route: PlayerRoute): HostKeyRoute => (route.kind === "template" ? "editor" : route.kind);
 // ```
+// What:     `SettingsLink?` is one of the linked pages or null; `when` yields the value for each route.
+// Why:      The wide page marks the row and fills the right pane by this value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const linkOf = (route) => route === "licenses" ? "LICENSES" : route === "permissions" ? "PERMISSIONS" : undefined;
+// ```
+/** Returns the linked page that [route] shows, or null for any other route. */
+private fun linkOf(route: PlayerRoute): SettingsLink? = when (route) {
+    PlayerRoute.Licenses -> SettingsLink.LICENSES
+    PlayerRoute.Permissions -> SettingsLink.PERMISSIONS
+    else -> null
+}
+
 /** Maps a host route to the route kind that the keyboard rules use. */
 private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Player -> HostKeyRoute.PLAYER
     PlayerRoute.Search -> HostKeyRoute.SEARCH
     PlayerRoute.Settings -> HostKeyRoute.SETTINGS
     is PlayerRoute.TemplateEditor -> HostKeyRoute.EDITOR
-    PlayerRoute.Licenses -> HostKeyRoute.SETTINGS
+    PlayerRoute.Licenses, PlayerRoute.Permissions -> HostKeyRoute.SETTINGS
 }
 
 // What:     `@Composable fun playerHost(...)` draws the destination of the current route over the controller state.
@@ -2175,7 +2197,11 @@ fun playerHost(
                         )
                     }
                 }
-                PlayerRoute.Settings, is PlayerRoute.TemplateEditor, PlayerRoute.Licenses -> {
+                PlayerRoute.Settings,
+                is PlayerRoute.TemplateEditor,
+                PlayerRoute.Licenses,
+                PlayerRoute.Permissions,
+                -> {
                     /** Template kind a restored editor route names, or null when the route is Settings itself. */
                     val routeKind: TemplateKind? = (route as? PlayerRoute.TemplateEditor)?.kind
                     /** Template whose editor is shown: the route's own, else the wide page's selection. */
@@ -2209,7 +2235,8 @@ fun playerHost(
                             readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
                             onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
                             templateLines = editor.settingsLines,
-                            selected = if (route == PlayerRoute.Licenses) null else shownKind,
+                            selected = if (linkOf(route) != null) null else shownKind,
+                            selectedLink = linkOf(route),
                             onSelect = { kind ->
                                 if (route != PlayerRoute.Settings) {
                                     go(PlayerRoute.Settings)
@@ -2220,6 +2247,7 @@ fun playerHost(
                             autoPlayOnSelect = autoPlayOnSelect,
                             onToggleAutoPlay = { toggleAutoPlayOnSelect() },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
+                            onOpenPermissions = { go(PlayerRoute.Permissions) },
                             onBack = { go(PlayerRoute.Player) },
                             creaseWidthPx = creaseWidthPx,
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
@@ -2227,8 +2255,10 @@ fun playerHost(
                             onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
                             onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
-                            editor = { kind, startInset ->
-                                if (kind == null) {
+                            editor = { kind, link, startInset ->
+                                if (link == SettingsLink.PERMISSIONS) {
+                                    permissionsRoute(onBack = null, modifier = Modifier.padding(start = startInset))
+                                } else if (kind == null) {
                                     licensesPage(
                                         readNotices = { readLicenseNotices(context) },
                                         onBack = null,
@@ -2246,6 +2276,8 @@ fun playerHost(
                                 }
                             },
                         )
+                    } else if (route == PlayerRoute.Permissions) {
+                        permissionsRoute(onBack = { go(PlayerRoute.Settings) })
                     } else if (route == PlayerRoute.Licenses) {
                         licensesPage(
                             readNotices = { readLicenseNotices(context) },
@@ -2266,6 +2298,7 @@ fun playerHost(
                             onBack = { go(PlayerRoute.Player) },
                             onOpenTemplate = { kind -> openTemplate(kind) },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
+                            onOpenPermissions = { go(PlayerRoute.Permissions) },
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
                             deviceMemoryMb = boundedDeviceMemoryMb,
                             onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
