@@ -22290,7 +22290,10 @@ after asking why the service was capped "to the magic number of 1GB of memory w/
 A service that finds the worktree it serves gone stops its own socket and serves nothing,
 and it asks when it starts and once a minute while it serves:
 the administrative directory is missing and the repository that held it is proven gone
-(the nearest directory above it that exists is the root of a mounted filesystem or holds other entries;
+(a linked worktree's common Git directory is there,
+or a main checkout's folder is there and holds something,
+or the nearest directory above the Git directory that exists is the root of a mounted filesystem or holds other entries
+and is not one that drives are mounted in;
 a repository on a drive that is not mounted,
 whose mount point holds nothing,
 proves nothing),
@@ -22783,6 +22786,124 @@ The only lock a commit meets is Git's `index.lock`,
 and the only wait is the service's bounded wait for a foreign holder
 and a forwarded index writer's event-driven wait for the service's own hold on the index.
 A forwarded index writer that finds a foreign `index.lock` ends as native Git ends it.
+
+### What the state folder keeps, and when it goes
+
+The commit service's state is under `<state>/monochromatic-git-policy-cli/service/`
+(`<state>` is `XDG_STATE_HOME`,
+else `~/.local/state`),
+one journal folder for each worktree or repository a service served,
+named by the instance.
+
+#### Entries of a journal folder
+
+`<batch>` is a batch number.
+
+- `<batch>.claim` and `<batch>.tmp`:
+  written by a landing that takes a number or writes an intent;
+  read by the next claim of a number.
+  Needed while that landing runs;
+  one a kill left is removed by a service's start once it is older than its grace.
+- `<batch>.intent`,
+  `<batch>.start`,
+  `<batch>.indexed` and `<batch>.scratch`:
+  written by a landing before and while it moves a branch;
+  read by the recovery of a batch an earlier service left open and by the answer to a withdrawal.
+  Owed until the batch is settled.
+- `<batch>.done`:
+  written when a batch landed;
+  read by a service's start (the memory of landed requests),
+  by the answer to a withdrawal,
+  by a client looking for the commit of a lost answer,
+  by the settling of a held commit,
+  and by the mapping of a folder to its worktree.
+  Needed for `A_FINISHED_RECORD_IS_READ`,
+  and beyond that while it is among the newest `DONE_RETAINED` of its journal
+  (a client stalled past every age is still answered as already landed).
+- `<batch>.cleanup/`:
+  written by a landing that concludes a merge,
+  a cherry-pick or a revert;
+  read by that landing's later steps and by the landing that finishes a cleanup which failed.
+  Needed until the conclusion state is gone from the worktree,
+  and by nobody once the worktree is gone.
+- `busy/`:
+  written and read by the threads of one running service (landing and withdrawal decisions);
+  emptied by the next service's start.
+- `claim-watch/`:
+  notes of the repositories a service looks at for work,
+  written by a service's start and its landings;
+  read by the service's loop and by the mapping of a folder to its worktree.
+  Needed while the repository still has its work directory.
+- `push-retries/`:
+  the pushes a service will try again;
+  written and read by the service.
+  Owed until the push is made or its repository is gone.
+- `rules-repository` and its staging copy `rules-repository.new`:
+  written after a landing,
+  read by the next start to warm the compiled rules.
+  It holds no work.
+- `kept-logged`:
+  the sentence the cleaning already wrote to the log about a folder it kept.
+
+#### The cleaning
+
+A serving service removes what gone worktrees left,
+in a slow job of its blocking pool at idle disk priority,
+so no command waits for it
+(`service_state_cleaning_task.rs`,
+`service_state_cleaning_pass.rs`).
+Every minute it asks whether a pass is due;
+the answer is one read of `service-cleaning`,
+beside the `service` folder,
+which holds the name of the last folder judged and when the last pass and the last walk over every folder happened.
+A pass judges at most 500 folders in the order of their names,
+whichever service runs it,
+at least a minute after the one before,
+and a new walk starts a day after the last one ended.
+Measured 2026-12-24 with a debug build in a control group of four processors,
+on a copy of 19,311 folders of one account:
+the first walk took 39 passes,
+2.8 seconds in the median and 4.2 seconds at most (114 seconds in all),
+removed 14,276 folders
+and wrote 3,804 log lines about folders it kept;
+the next walk took 11 passes and 12 seconds in all and wrote none.
+The figures move with the disk's load:
+an earlier run of the same walk had a slowest pass of 12.8 seconds.
+
+A folder is left alone while a service of its instance runs or is arriving.
+The folder of a standing worktree stays,
+and loses only the finished records `prune_done` would remove at a service's start
+(older than `A_FINISHED_RECORD_IS_READ` and beyond the newest `DONE_RETAINED`).
+The folder of a gone worktree goes when it owes nothing:
+the retry plans whose repository is gone are ended first,
+and then it goes when it holds only records no client may still read,
+conclusion copies,
+the remembered repository,
+empty folders and claim watch notes of repositories without a work directory.
+Anything else keeps it,
+and the log says once which entry and why.
+A folder that maps to no worktree goes only when it holds nothing but empty directories and has not changed for a day.
+
+A worktree whose Git directory is missing and not proven gone keeps its folder,
+and the log says so once.
+It is not proven gone when the nearest directory above it that exists is empty,
+which is how a mount point looks while its drive is not mounted,
+or is `/`,
+`/mnt`,
+`/run`,
+`/media`,
+`/run/media` or one account's folder in the last two
+while no filesystem is mounted there,
+because a mount point under them is removed with its drive.
+
+No lock is taken.
+The entries are listed before they are judged,
+only listed entries are removed,
+oldest batch first,
+and every directory is removed with a call that refuses one that is not empty,
+so a record a new service writes keeps its folder.
+The folder is made again when a service or its worktree is there right after the removal,
+and a landing that finds its journal folder missing makes it again.
 
 ### Locks and waits of the service, by item
 
@@ -27316,7 +27437,10 @@ and what answers the withdrawal of a request the client stopped waiting for (`sr
 A service removes such a record only when both hold:
 it is older than `A_FINISHED_RECORD_IS_READ`,
 and it is beyond the newest `DONE_RETAINED` records of the journal.
-The removal runs when a service starts (`prune_done`) and never on the path a commit waits on.
+The removal runs when a service starts (`prune_done`) and in the cleaning of the state folder
+(see "What the state folder keeps,
+and when it goes"),
+and never on the path a commit waits on.
 The age is the whole life of a client of the record (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`):
 the wait for the answer,
 inside which every resend of the request happens (`ANSWER_CEILING`),
