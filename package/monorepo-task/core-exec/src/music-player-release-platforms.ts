@@ -31,6 +31,41 @@ export const MACOS_PLATFORM_ID = 'macos-arm64';
 export const ANDROID_PLATFORM_ID = 'android';
 
 /**
+ The ABIs the Android app is released for, one APK each: `arm64-v8a` for devices and `x86_64` for emulators. The job
+ that verifies and packages the APKs reads the same list, so an ABI is added or dropped here.
+ */
+export const ANDROID_ABIS = [
+  'arm64-v8a',
+  'x86_64',
+] as const;
+
+/**
+ One ABI of {@link ANDROID_ABIS}.
+ */
+export type AndroidAbi = typeof ANDROID_ABIS[number];
+
+/**
+ The release file of one ABI's APK, without the `music-player-<version>-` prefix.
+
+ @param abi - ABI whose APK is named
+
+ @returns The file name
+
+ @example
+ ```ts
+ androidApkReleaseFile('x86_64',); // 'android-x86_64.apk'
+ ```
+ */
+export function androidApkReleaseFile(abi: AndroidAbi,): string {
+  return `android-${abi}.apk`;
+}
+
+/**
+ The release file of the APKs' license notices, without the `music-player-<version>-` prefix.
+ */
+export const ANDROID_NOTICES_RELEASE_FILE = 'android-third-party-licenses.txt';
+
+/**
  The family a platform belongs to: the glibc desktop matrix, the Alpine (musl) desktop matrix, or the Android job.
  */
 export type PlatformFamily = 'android' | 'desktop' | 'musl';
@@ -340,9 +375,8 @@ export const PLATFORMS: readonly Platform[] = [
     family: 'android',
     artifact: 'asset-android',
     releaseFiles: [
-      'android-arm64-v8a.apk',
-      'android-x86_64.apk',
-      'android-third-party-licenses.txt',
+      ...ANDROID_ABIS.map(androidApkReleaseFile,),
+      ANDROID_NOTICES_RELEASE_FILE,
     ],
   },
 ];
