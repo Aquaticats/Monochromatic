@@ -24,6 +24,9 @@ use super::types::CacheFileEntry;
 /// appends records,
 /// reads records and deletes old files without ever holding a path.
 ///
+/// `Send + Sync` means a folder may be handed to and asked from two threads at once,
+/// which opening does to read its two own files side by side.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// interface CacheFolder {
@@ -34,7 +37,7 @@ use super::types::CacheFileEntry;
 ///   delete(name: string): void;
 /// }
 /// ```
-pub trait CacheFolder: Send {
+pub trait CacheFolder: Send + Sync {
     /// What:
     /// `fn list(&self) -> io::Result<Vec<CacheFileEntry>>` lists the folder's names,
     /// sizes and times.

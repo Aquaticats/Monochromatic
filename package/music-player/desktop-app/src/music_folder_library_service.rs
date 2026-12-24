@@ -57,7 +57,7 @@ pub use self::service_types::{
 pub(crate) use self::service_types::DesktopTestHooks;
 /// Import the desktop cache folder finder and writer-number lock.
 use crate::music_folder_cache::{
-    cache_folder_for,
+    find_cache_folder,
     hold_writer_number,
 };
 /// What:
@@ -219,8 +219,8 @@ impl MusicFolderLibrary {
             // Test seam: tell a test that the drive is about to be asked where the cache folder is.
             #[cfg(test)]
             question_of_the_drive(&hooks, "find_cache_folder");
-            let cache_folder = match cache_folder_for(&request.opened_folder, &request.home_folder) {
-                Ok(folder) => folder,
+            let found = match find_cache_folder(&request.opened_folder, &request.home_folder) {
+                Ok(looked_up) => looked_up,
                 Err(error) => {
                     let _ = events_tx.send(MusicFolderEvent::Opened(Err(error)));
                     wake.unpark();
@@ -235,18 +235,67 @@ impl MusicFolderLibrary {
                     return;
                 }
             };
-            let opened_canonical: PathBuf = match std::fs::canonicalize(&request.opened_folder) {
-                Ok(path) => path,
-                Err(_) => request.opened_folder.clone(),
-            };
+            // What:     `found.cache_folder` and `found.opened_canonical` move the two paths out of the record.
+            // Why:      The lookup resolved the opened folder already, so the drive is not asked for it again.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const { cacheFolder, openedCanonical, mayExist } = found;
+            // ```
+            let cache_folder: PathBuf = found.cache_folder;
+            let opened_canonical: PathBuf = found.opened_canonical;
             // Both sides are resolved here, on the worker, because resolving asks the drive.
+            // A saved folder spelled as the opened one is the same folder, and nobody is asked.
             let saved_folder_is_opened: bool = match request.saved_folder.as_ref() {
-                Some(saved) => match std::fs::canonicalize(saved) {
-                    Ok(resolved) => resolved == opened_canonical,
-                    Err(_) => *saved == opened_canonical,
-                },
+                Some(saved) => {
+                    *saved == request.opened_folder
+                        || *saved == opened_canonical
+                        || matches!(std::fs::canonicalize(saved), Ok(resolved) if resolved == opened_canonical)
+                }
                 None => false,
             };
+            // What:     Without a cache folder an answer with no list is sent now, and the opening goes on.
+            //           `PreparedLibrary::default()` is the empty library; `None` is no listening state.
+            // Why:      There is nothing to read, so the walk of the folder must not wait while the mark is written
+            //           and the cache is looked through. What the walk and the player report meanwhile waits in the
+            //           request channel and is written when the opening ends.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!mayExist) events.send({ kind: "noCacheFolder", answer: emptyAnswer });
+            // ```
+            if !found.may_exist {
+                tracing::debug!(folder = %request.opened_folder.display(), "no cache folder yet; the walk goes ahead of making it");
+                let _ = events_tx.send(MusicFolderEvent::NoCacheFolder(OpenAnswer {
+                    saved_folder_is_opened,
+                    cache_folder: cache_folder.clone(),
+                    library: PreparedLibrary::default(),
+                    last_listening_state: None,
+                    writer_number: held.number(),
+                    damaged_start: false,
+                    newer_format: false,
+                }));
+                wake.unpark();
+            }
+            let mut folder = desktop_cache_folder::DesktopCacheFolder {
+                cache_folder: cache_folder.clone(),
+                opened_folder: request.opened_folder.clone(),
+                listing_ahead: Mutex::new(None),
+                #[cfg(test)]
+                hooks: hooks.clone(),
+            };
+            // What:     `list_ahead` starts listing the cache folder on a thread of its own.
+            //           It takes `&mut folder`, a loan that may change the value.
+            // Why:      The listing and the library's mark do not depend on each other, so a kept list
+            //           does not wait for one and then the other. A folder that is not there needs no listing ahead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (mayExist) folder.listingAhead = listFolder(cacheFolder);
+            // ```
+            if found.may_exist {
+                folder.list_ahead();
+            }
             let cache_root: PathBuf = match cache_folder.parent() {
                 Some(parent) => PathBuf::from(parent),
                 None => opened_canonical.clone(),
@@ -287,12 +336,6 @@ impl MusicFolderLibrary {
             let library_key: PathBuf = match mark {
                 Some(text) => PathBuf::from(format!("library-mark-{text}")),
                 None => cache_folder.clone(),
-            };
-            let folder = desktop_cache_folder::DesktopCacheFolder {
-                cache_folder: cache_folder.clone(),
-                opened_folder: request.opened_folder.clone(),
-                #[cfg(test)]
-                hooks: hooks.clone(),
             };
             let app = desktop_app_folder::DesktopAppFolder {
                 app_folder: request.app_folder.clone(),

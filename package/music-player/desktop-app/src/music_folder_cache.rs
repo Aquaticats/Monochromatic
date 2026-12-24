@@ -335,6 +335,56 @@ pub fn cache_folder_for(
     opened_folder: &Path,
     home_folder: &Path,
 ) -> io::Result<PathBuf> {
+    // What:     `find_cache_folder(..)?` does the lookup, `?` passes its error on, and `Ok(..)` wraps the path as success.
+    // Why:      A caller that needs the path alone does not read the rest of the answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return findCacheFolder(openedFolder, homeFolder).cacheFolder;
+    // ```
+    return Ok(find_cache_folder(opened_folder, home_folder)?.cache_folder);
+}
+
+/// What:
+///     `struct FoundCacheFolder` is a record of one lookup.
+///     `PathBuf` is an owned path (sibling `&Path`,
+///     a borrowed one) and `bool` is true or false.
+/// Why:
+///     The opening needs the resolved folder and whether anything is there,
+///     without asking the drive again.
+///     Owned paths,
+///     because the answer outlives the borrowed inputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FoundCacheFolder = { cacheFolder: string; openedCanonical: string; mayExist: boolean };
+/// ```
+pub struct FoundCacheFolder {
+    /// The cache folder found,
+    /// or the one the opened folder would get.
+    pub cache_folder: PathBuf,
+    /// The opened folder with `.`,
+    /// `..` and links resolved.
+    pub opened_canonical: PathBuf,
+    /// False only when the drive said of every candidate that there is no cache folder.
+    /// A candidate the drive would not answer for counts as one that may be there.
+    pub may_exist: bool,
+}
+
+/// What:
+///     `pub fn find_cache_folder(opened_folder: &Path, home_folder: &Path) -> io::Result<FoundCacheFolder>`
+///     is `cache_folder_for` with what it learnt on the way.
+/// Why:
+///     A folder with no cache yet is walked before the cache is made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findCacheFolder(openedFolder: string, homeFolder: string): FoundCacheFolder;
+/// ```
+pub fn find_cache_folder(
+    opened_folder: &Path,
+    home_folder: &Path,
+) -> io::Result<FoundCacheFolder> {
     // What:     `fs::canonicalize(opened_folder)?` resolves `.`, `..`, a trailing separator and symbolic links to one real absolute path;
     //           `?` returns the error from this function instead of continuing with a path that has no answer.
     // Why:      a relative path, a trailing slash and a symlink must all find the same library folder and the same home boundary.
@@ -385,6 +435,8 @@ pub fn cache_folder_for(
     // ```ts
     // for (const folder of candidates) { ... }
     // ```
+    // `let mut` declares a flag the loop may raise.
+    let mut may_exist: bool = false;
     for folder in candidates {
         // What:     `let cache = folder.join(CACHE_FOLDER_NAME);` asks for the hidden folder by its exact name under this candidate.
         // Why:      no directory listing is ever read, so an unreadable folder with search permission still answers.
@@ -404,9 +456,25 @@ pub fn cache_folder_for(
         // if (metadataIsDirectory(cache)) return cache;
         // ```
         match fs::metadata(&cache) {
-            Ok(metadata) if metadata.is_dir() => return Ok(cache),
+            Ok(metadata) if metadata.is_dir() => {
+                // What:     `return Ok(FoundCacheFolder { .. })` ends with a success record; `opened` moves into it.
+                // Why:      The topmost cache wins.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return { cacheFolder: cache, openedCanonical: opened, mayExist: true };
+                // ```
+                return Ok(FoundCacheFolder { cache_folder: cache, opened_canonical: opened, may_exist: true });
+            }
             Ok(_) => continue,
-            Err(_) => continue,
+            // What:     `match` on the error's kind: `NotFound` is the drive saying the name is not there.
+            // Why:      Any other refusal leaves open that a cache is there, so the walk does not go ahead of it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error.code !== "ENOENT") mayExist = true;
+            // ```
+            Err(error) => may_exist = may_exist || error.kind() != io::ErrorKind::NotFound,
         }
     }
     // What:     `return Ok(opened.join(CACHE_FOLDER_NAME));` names the cache inside the opened folder with a success result and no creation.
@@ -417,7 +485,9 @@ pub fn cache_folder_for(
     // ```ts
     // return pathJoin(opened, CACHE_FOLDER_NAME);
     // ```
-    return Ok(opened.join(CACHE_FOLDER_NAME));
+    // `join` copies the path with the name added, so `opened` can move into the record after it.
+    let cache_folder: PathBuf = opened.join(CACHE_FOLDER_NAME);
+    return Ok(FoundCacheFolder { cache_folder, opened_canonical: opened, may_exist });
 }
 
 /// What:

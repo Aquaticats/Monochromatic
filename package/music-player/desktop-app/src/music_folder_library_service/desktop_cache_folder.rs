@@ -14,6 +14,30 @@ use truepeak_core::music_folder_library::{
 };
 /// The folder force the segment store uses too.
 use truepeak_core::cache_store::sync_dir;
+/// Import the lock that guards the handle of the listing made ahead.
+/// What:
+///     `std::sync::Mutex` holds a value only one thread at a time may reach.
+/// Why:
+///     A cache folder is shared between threads,
+/// and its listing ahead is taken once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one thread runs the code, so there is nothing to import.
+/// ```
+use std::sync::Mutex;
+/// Import the handle of a started thread.
+/// What:
+///     `JoinHandle<T>` is what `spawn` returns;
+/// joining it gives the thread's `T`.
+/// Why:
+///     The listing made ahead is waited for through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a `Promise<T>`.
+/// ```
+use std::thread::JoinHandle;
 /// Import path and I/O types.
 use std::ffi::{
     OsStr,
@@ -53,6 +77,16 @@ pub(crate) struct DesktopCacheFolder {
     pub(crate) opened_folder: PathBuf,
     /// Test-only callbacks for open counting,
     /// injected failures and process stops.
+    /// What:
+    ///     `Mutex<Option<JoinHandle<..>>>` is a slot,
+    /// empty or holding a running thread's handle,
+    /// behind a lock.
+    ///     `Mutex` is chosen over `RefCell`,
+    /// which threads may not share.
+    /// Why:
+    ///     `list` takes the handle through `&self`,
+    /// and a cache folder must be shareable between threads.
+    pub(crate) listing_ahead: Mutex<Option<JoinHandle<io::Result<Vec<CacheFileEntry>>>>>,
     #[cfg(test)]
     pub(crate) hooks: Option<std::sync::Arc<super::DesktopTestHooks>>,
 }
@@ -111,9 +145,100 @@ impl DesktopCacheFolder {
                 "the opened music folder is gone",
             ));
         }
+        // What:     `is_dir` asks whether the cache folder is there; `read_dir(..)?.next()` asks for the first entry
+        //           of the opened folder, and `is_none` says there is none. `?` passes a failed listing on.
+        // Why:      A drive pulled out leaves its mount point, an empty folder. A cache is not made on it:
+        //           it would lie on this computer's disk and be hidden when the drive returns.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!existsDir(folder) && readdirSync(openedFolder).length === 0) throw new Error("gone");
+        // ```
+        if !folder.is_dir() && std::fs::read_dir(&self.opened_folder)?.next().is_none() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "the opened music folder is empty, so no cache is made in it",
+            ));
+        }
         std::fs::create_dir_all(folder)?;
         return Ok(());
     }
+
+    /// What:
+    ///     `fn list_ahead(&mut self)` starts the first listing on a thread of its own and keeps its handle.
+    ///     `&mut self` is a loan that may change the value.
+    /// Why:
+    ///     The library's mark is read meanwhile,
+    ///     so a kept list waits for the slower of the two,
+    ///     not for both.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listAhead() { this.listingAhead = listCacheFolder(this.cacheFolder); }
+    /// ```
+    pub(crate) fn list_ahead(&mut self) {
+        // `clone` copies the path, so the thread owns what it lists.
+        let cache_folder: PathBuf = self.cache_folder.clone();
+        #[cfg(test)]
+        let hooks = self.hooks.clone();
+        // What:     `thread::spawn(move || ...)` starts a thread; `move` hands it the values the closure names.
+        // Why:      This thread goes on to the mark.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const listing = listCacheFolder(cacheFolder);
+        // ```
+        let listing = std::thread::spawn(move || {
+            #[cfg(test)]
+            if let Some(present) = &hooks
+                && let Some(callback) = &present.on_cache_operation
+            {
+                callback("list");
+            }
+            return list_cache_folder(&cache_folder);
+        });
+        // `Mutex::new(Some(..))` is a fresh slot holding the handle.
+        self.listing_ahead = Mutex::new(Some(listing));
+    }
+}
+
+/// What:
+///     `fn list_cache_folder(cache_folder: &Path) -> io::Result<Vec<CacheFileEntry>>` asks the drive for the
+///     folder's files with their sizes and times.
+///     `Vec` is a growable list (sibling `[T; N]`,
+///     a fixed one).
+/// Why:
+///     The listing ahead and every later listing are one piece of code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listCacheFolder(cacheFolder: string): CacheFileEntry[];
+/// ```
+fn list_cache_folder(cache_folder: &Path) -> io::Result<Vec<CacheFileEntry>> {
+    let metadata = match std::fs::metadata(cache_folder) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
+    if !metadata.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut out: Vec<CacheFileEntry> = Vec::new();
+    for raw_entry in std::fs::read_dir(cache_folder)? {
+        let directory_entry = raw_entry?;
+        let file_type = directory_entry.file_type()?;
+        if !file_type.is_file() {
+            continue;
+        }
+        let file_metadata = directory_entry.metadata()?;
+        let modified = file_metadata.modified()?;
+        out.push(CacheFileEntry {
+            name: OsString::from(directory_entry.file_name()),
+            size: file_metadata.len(),
+            modified_nanos: system_time_ns(modified),
+        });
+    }
+    return Ok(out);
 }
 
 /// What:
@@ -121,32 +246,32 @@ impl DesktopCacheFolder {
 impl CacheFolder for DesktopCacheFolder {
     /// List the cache folder's files,
     /// answering empty when the folder is absent or is a file.
+    /// The first listing takes what `list_ahead` asked for.
     fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
+        // What:     `lock_recovering_from_poison(..)` waits for the lock, and `take()` moves the thread's handle
+        //           out of the slot, leaving `None`.
+        // Why:      The listing made ahead answers once; a later listing asks the drive again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ahead = this.listingAhead; this.listingAhead = undefined;
+        // ```
+        let ahead = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.listing_ahead).take();
+        if let Some(listing) = ahead {
+            // What:     `join()` waits for the thread; `Err` carries its panic, which `resume_unwind` continues.
+            // Why:      The answer is the thread's answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return await ahead;
+            // ```
+            return match listing.join() {
+                Ok(answer) => answer,
+                Err(panic) => std::panic::resume_unwind(panic),
+            };
+        }
         self.test_operation("list");
-        let metadata = match std::fs::metadata(&self.cache_folder) {
-            Ok(metadata) => metadata,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(error) => return Err(error),
-        };
-        if !metadata.is_dir() {
-            return Ok(Vec::new());
-        }
-        let mut out: Vec<CacheFileEntry> = Vec::new();
-        for raw_entry in std::fs::read_dir(&self.cache_folder)? {
-            let directory_entry = raw_entry?;
-            let file_type = directory_entry.file_type()?;
-            if !file_type.is_file() {
-                continue;
-            }
-            let file_metadata = directory_entry.metadata()?;
-            let modified = file_metadata.modified()?;
-            out.push(CacheFileEntry {
-                name: OsString::from(directory_entry.file_name()),
-                size: file_metadata.len(),
-                modified_nanos: system_time_ns(modified),
-            });
-        }
-        return Ok(out);
+        return list_cache_folder(&self.cache_folder);
     }
 
     /// Open one cache file read-only and tell the test hook which path was opened.

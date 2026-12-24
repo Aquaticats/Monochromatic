@@ -14,6 +14,8 @@ use std::time::{Duration, Instant};
 const PROMPT: Duration = Duration::from_secs(20);
 /// How long the drive of the timed tests takes for each question.
 const EACH_QUESTION: Duration = Duration::from_millis(500);
+/// A level no measurement of the fixture gives.
+const LEVEL: f32 = 0.25;
 /// The songs of the music folder.
 const SONGS: [&str; 3] = ["a.flac", "b.flac", "c.flac"];
 
@@ -237,9 +239,22 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
     rig.open(rig.root());
     rig.rows_show();
     rig.play_and_keep(1);
-    rig.poll_until("the songs were not measured", |seen| {
-        return SONGS.iter().all(|name| return seen.controller.known_gain(&seen.root().join(name)).is_some());
-    });
+    // The sweep of the whole list waits to hear that the folder takes writes, so the level of one song is put where
+    // the sweep and the player put theirs.
+    let measured: PathBuf = rig.root().join(SONGS[1]);
+    let about = std::fs::metadata(&measured).expect("the song");
+    let stamp = crate::sweep_report::FileStamp {
+        size: about.len(),
+        time_nanos: crate::peakcache::system_time_ns(about.modified().expect("its time")),
+    };
+    let level = truepeak_core::Decision {
+        gain: LEVEL,
+        kind: truepeak_core::DecisionKind::FullScanExact,
+        measured_peak: 0.8,
+        duration_secs: 1.0,
+    };
+    rig.controller.music_folder_start.measured.lock().expect("measured").push((measured, stamp, level));
+    turn(&mut rig.controller);
     assert!(!rig.hidden().exists(), "the cache is not there yet");
     gate.release();
     let hidden: PathBuf = rig.hidden();
@@ -255,7 +270,8 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
         assert!(Instant::now() < deadline, "the kept place did not come back");
         turn(&mut again);
     }
-    assert!(rows(&updates) == SONGS.len() && again.known_gain(&played).is_some(), "the levels came back");
+    assert_eq!(rows(&updates), SONGS.len());
+    assert_eq!(again.known_gain(&played), Some(LEVEL), "the level came back");
 }
 
 #[test]
