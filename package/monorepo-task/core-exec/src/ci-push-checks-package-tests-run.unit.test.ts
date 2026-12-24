@@ -1,0 +1,343 @@
+/**
+ Cases for how one shard of the package tests check builds and tests its packages, with stand-ins for Pants and for the
+ builds.
+
+ @module
+ */
+
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import {
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  buildLayoutOf,
+  failingLinesOf,
+  redReasonOf,
+  summaryLinesOf,
+  testPackages,
+  type PackageNeeds,
+  type PackageNeedsReader,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
+
+/**
+ Needs that build nothing.
+ */
+const NOTHING: PackageNeeds = {
+  ownOutput: false,
+  generatedSource: false,
+  dependencyFolders: [],
+};
+
+/**
+ A stand-in reader of what each package imports.
+
+ @param needs - the needs of the packages that need anything
+
+ @returns the reader
+
+ @example
+ ```ts
+ needsFrom({ 'package/a/core': { ownOutput: true, generatedSource: false, dependencyFolders: [] } });
+ ```
+ */
+function needsFrom(needs: Readonly<Record<string, PackageNeeds>>,): PackageNeedsReader {
+  return async function needsOf({ folder, }: { readonly folder: string; readonly cwd: string; },): Promise<PackageNeeds> {
+    return needs[folder] ?? NOTHING;
+  };
+}
+
+/**
+ Needs in which `package/app/core` imports the built output of `package/lib/core`, which imports that of
+ `package/base/core`, which imports the app's again.
+ */
+const CHAIN: Readonly<Record<string, PackageNeeds>> = {
+  'package/app/core': {
+    ownOutput: true,
+    generatedSource: false,
+    dependencyFolders: ['package/lib/core',],
+  },
+  'package/lib/core': {
+    ownOutput: false,
+    generatedSource: false,
+    dependencyFolders: ['package/base/core',],
+  },
+  'package/base/core': {
+    ownOutput: false,
+    generatedSource: false,
+    dependencyFolders: ['package/app/core',],
+  },
+};
+
+/**
+ The step program as the workflow runs it, from source.
+ */
+const STEP_PROGRAM = fileURLToPath(new URL('ci-push-checks-package-tests-changed.ts', import.meta.url,),);
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'the step',
+      children: [
+        it({
+          name: 'ends red and writes no record when its package list names nothing, so a lost list cannot clear the red packages',
+          fn: async () => {
+            /**
+             A folder for the step's output file.
+             */
+            const folder = await mkdtemp(join(
+              scratchRoot(),
+              'package-tests-step-',
+            ),);
+            /**
+             The file the step appends its record state to.
+             */
+            const output = join(
+              folder,
+              'output',
+            );
+            await writeFile(
+              output,
+              '',
+            );
+            /**
+             The step with a list that names no package.
+             */
+            const child = spawn(
+              process.execPath,
+              [STEP_PROGRAM,],
+              {
+                env: {
+                  ...process.env,
+                  PACKAGES: ' ',
+                  SHARD: '1/1',
+                  GITHUB_OUTPUT: output,
+                },
+                stdio: 'ignore',
+              },
+            );
+            /**
+             How it ended.
+             */
+            const ended: readonly unknown[] = await once(
+              child,
+              'close',
+            );
+            /**
+             The exit status.
+             */
+            const [status,] = ended;
+            expect(status,).toBe(1,);
+            expect(await readFile(
+              output,
+              'utf8',
+            ),).toBe('',);
+            await rm(
+              folder,
+              { recursive: true, },
+            );
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: buildLayoutOf.name,
+      children: [
+        it({
+          name: 'builds each imported package before the one that imports it, ends on packages that import each other, and leaves out a package nothing imports the output of',
+          fn: async () => {
+            expect(await buildLayoutOf({
+              folder: 'package/app/core',
+              cwd: '/nowhere',
+              needsOf: needsFrom(CHAIN,),
+            },),).toStrictEqual([
+              'package/base/core',
+              'package/lib/core',
+              'package/app/core',
+            ],);
+            expect(await buildLayoutOf({
+              folder: 'package/leaf/core',
+              cwd: '/nowhere',
+              needsOf: needsFrom({},),
+            },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: testPackages.name,
+      children: [
+        it({
+          name: 'builds a shared dependency once, keeps a package whose build failed out of its tests, and runs the tests of the others',
+          fn: async () => {
+            /**
+             The folders built, in order.
+             */
+            const built: string[] = [];
+            /**
+             The folders tested, in order.
+             */
+            const tested: string[] = [];
+            /**
+             What became of each package.
+             */
+            const outcomes = await testPackages({
+              folders: [
+                'package/one/core',
+                'package/two/core',
+                'package/broken/core',
+              ],
+              cwd: '/nowhere',
+              needsOf: needsFrom({
+                'package/one/core': {
+                  ownOutput: false,
+                  generatedSource: false,
+                  dependencyFolders: ['package/shared/core',],
+                },
+                'package/two/core': {
+                  ownOutput: false,
+                  generatedSource: false,
+                  dependencyFolders: ['package/shared/core',],
+                },
+                'package/broken/core': {
+                  ownOutput: true,
+                  generatedSource: false,
+                  dependencyFolders: [],
+                },
+              },),
+              runBuild: async function build({ folder, },) {
+                built.push(folder,);
+                return {
+                  status: folder === 'package/broken/core' ? 1 : 0,
+                  stdout: folder === 'package/broken/core' ? 'Error: no such export\n' : '',
+                };
+              },
+              runTest: async function test({ folder, },) {
+                tested.push(folder,);
+                return {
+                  status: folder === 'package/two/core' ? 1 : 0,
+                  output: folder === 'package/two/core' ? ' AssertionError: expected 1 to equal 2\n' : '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(built,).toStrictEqual([
+              'package/shared/core',
+              'package/broken/core',
+            ],);
+            expect(tested,).toStrictEqual([
+              'package/one/core',
+              'package/two/core',
+            ],);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toStrictEqual([
+              'passed',
+              'failed',
+              'failed',
+            ],);
+            expect(summaryLinesOf({ outcomes, },),).toContain('red package/broken/core: it failed its build with exit status 1',);
+            expect(outcomes[1]?.failingLines,).toStrictEqual([' AssertionError: expected 1 to equal 2',],);
+          },
+        },),
+        it({
+          name: 'starts no package after its time ran out and names each one it did not look at as red',
+          fn: async () => {
+            /**
+             The moment the stand-in clock reads, which each test run moves on.
+             */
+            const clock = { at: 0, };
+            /**
+             What became of each package.
+             */
+            const outcomes = await testPackages({
+              folders: [
+                'package/slow/core',
+                'package/next/core',
+              ],
+              cwd: '/nowhere',
+              deadline: 10,
+              now: function now() {
+                return clock.at;
+              },
+              needsOf: needsFrom({},),
+              runTest: async function test() {
+                clock.at = 20;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toStrictEqual([
+              'passed',
+              'not-looked-at',
+            ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: redReasonOf.name,
+      children: [
+        it({
+          name: 'reads a run in which Pants ran no target as red although it ended with status 0',
+          fn: async () => {
+            expect(redReasonOf({
+              run: {
+                status: 0,
+                output: 'No codegen files/targets matched.\n',
+              },
+            },),).toBe('its test task ran no target',);
+            expect(redReasonOf({
+              run: {
+                status: 0,
+                output: '',
+              },
+            },),).toBe('',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: failingLinesOf.name,
+      children: [
+        it({
+          name: 'names the failed file and the assertion before the error lines a passing test printed on purpose',
+          fn: async () => {
+            expect(failingLinesOf({
+              output: [
+                '[error] an expected error path',
+                'unit test file failed: src/a.unit.test.ts',
+                'AssertionError: expected 1 to equal 2',
+              ].join('\n',),
+            },),).toStrictEqual([
+              'unit test file failed: src/a.unit.test.ts',
+              'AssertionError: expected 1 to equal 2',
+              '[error] an expected error path',
+            ],);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

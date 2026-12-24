@@ -1,0 +1,573 @@
+/**
+ Cases for which packages the package tests check tests: from the repository's own `BUILD` files and manifests, what a
+ changed file selects, what stays red, and what the check's catalogue entry and its data name.
+
+ @module
+ */
+
+import {
+  readdirSync,
+  readFileSync,
+} from 'node:fs';
+import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  decidePackageTestsCheck,
+  PACKAGE_TEST_EXEMPTIONS,
+  PACKAGE_TESTS_CHECK_ID,
+  PACKAGE_TESTS_MARKER,
+  packageTestsShardCountOf,
+  packageTestsShardFoldersOf,
+  packageUnitTestTaskOf,
+  selectTestedPackages,
+  testedPackagesOf,
+  testToolsOf,
+  type CommitTextReader,
+  type PackageSelection,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import {
+  CHECK_CATALOGUE,
+  manifestGraphOf,
+  planOf,
+  type ChangedPaths,
+  type CheckDecision,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+
+/**
+ The repository root, which a test file does not run from.
+ */
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ One tracked file's text, or an empty string when the checkout holds no such file.
+
+ @param path - repository-relative path
+
+ @returns the text
+
+ @example
+ ```ts
+ textOf('BUILD');
+ ```
+ */
+function textOf(path: string,): string {
+  try {
+    return readFileSync(
+      join(
+        REPOSITORY_ROOT,
+        path,
+      ),
+      'utf8',
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+/**
+ Every package folder of the checkout.
+ */
+const PACKAGE_FOLDERS: readonly string[] = readdirSync(join(
+  REPOSITORY_ROOT,
+  'package',
+),).flatMap(function foldersOfCategory(category: string,): readonly string[] {
+  return readdirSync(
+    join(
+      REPOSITORY_ROOT,
+      'package',
+      category,
+    ),
+    { withFileTypes: true, },
+  )
+    .filter(function isFolder(entry,): boolean {
+      return entry.isDirectory();
+    },)
+    .map(function folderOfEntry(entry,): string {
+      return `package/${category}/${entry.name}`;
+    },);
+},);
+
+/**
+ Each package's `BUILD` text, as the plan reads it.
+ */
+const BUILD_FILES: ReadonlyMap<string, string> = new Map(PACKAGE_FOLDERS
+  .map(function entryOf(folder: string,) {
+    return [
+      folder,
+      textOf(`${folder}/BUILD`,),
+    ] as const;
+  },)
+  .filter(function holdsOne(entry,): boolean {
+    return entry[1] !== '';
+  },),);
+
+/**
+ The tasks the catalogue's checks run.
+ */
+const CATALOGUE_TASKS: readonly string[] = CHECK_CATALOGUE.flatMap(function tasksOf(check,): readonly string[] {
+  return check.task === undefined ? [] : [check.task,];
+},);
+
+/**
+ What can be tested in this checkout.
+ */
+const TESTABLE = testedPackagesOf({
+  buildFiles: BUILD_FILES,
+  rootBuildText: textOf('BUILD',),
+  otherChecksTasks: CATALOGUE_TASKS,
+  exemptions: PACKAGE_TEST_EXEMPTIONS,
+},);
+
+/**
+ The dependency graph of this checkout.
+ */
+const GRAPH = manifestGraphOf(PACKAGE_FOLDERS.flatMap(function manifestsOfFolder(folder: string,) {
+  return [
+    'package.json',
+    'Cargo.toml',
+  ].map(function manifest(name: string,) {
+    return {
+      path: `${folder}/${name}`,
+      text: textOf(`${folder}/${name}`,),
+    };
+  },)
+    .filter(function holdsText(file,): boolean {
+      return file.text !== '';
+    },);
+},),);
+
+/**
+ A commit the stand-in ranges start at.
+ */
+const BASE = 'a'.repeat(40,);
+/**
+ A commit the stand-in ranges end at.
+ */
+const HEAD = 'b'.repeat(40,);
+
+/**
+ A tool lock naming one Node version and one other tool's version.
+
+ @param node - the Node version
+
+ @param other - the other tool's version
+
+ @returns the lock's text
+
+ @example
+ ```ts
+ toolLock({ node: '26.0.0', other: '1' });
+ ```
+ */
+function toolLock({
+  node,
+  other,
+}: {
+  readonly node: string;
+  readonly other: string;
+},): string {
+  return JSON.stringify({
+    tools: {
+      node: { version: node, },
+      hyperfine: { version: other, },
+    },
+  },);
+}
+
+/**
+ The packages one set of changed paths selects.
+
+ @param paths - the changed paths
+
+ @param redPackages - the red packages of the record
+
+ @param textAt - reads a file at a commit
+
+ @returns the selection
+
+ @example
+ ```ts
+ await selectionOf({ paths: ['README.md'] });
+ ```
+ */
+async function selectionOf({
+  paths,
+  redPackages = [],
+  textAt = async function nothing() {
+    return '';
+  },
+}: {
+  readonly paths: readonly string[];
+  readonly redPackages?: readonly string[];
+  readonly textAt?: CommitTextReader;
+},): Promise<PackageSelection> {
+  return await selectTestedPackages({
+    changed: {
+      start: BASE,
+      paths: new Set(paths,),
+    },
+    redPackages,
+    graph: GRAPH,
+    testable: TESTABLE,
+    headCommit: HEAD,
+    textAt,
+  },);
+}
+
+/**
+ A package of this checkout that holds a manifest and declares no unit test target.
+ */
+const UNTESTED = [...GRAPH.folderOfName
+  .values(),].find(function isUntested(folder: string,): boolean {
+    return !(TESTABLE.tested
+      .has(folder,) || TESTABLE.leftOut
+        .has(folder,));
+  },) ?? '';
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: selectTestedPackages.name,
+      children: [
+        it({
+          name: 'starts the suites that declare they read a workflow, core-exec among them, on a change to the workflow alone',
+          fn: async () => {
+            /**
+             What a change of this repository's one push workflow selects.
+             */
+            const selection = await selectionOf({ paths: ['.github/workflows/push-checks.yml',], },);
+            expect(selection.all,).toBe(false,);
+            expect(selection.packages,).toContain('package/monorepo-task/core-exec',);
+            expect(selection.packages,).not.toContain('package/or-throw/core',);
+            expect(selection.packages
+              .length,).toBeLessThan(TESTABLE.tested
+                .size / 10,);
+          },
+        },),
+        it({
+          name: 'starts the tests of a package on a change to a file its declared inputs name in another package',
+          fn: async () => {
+            // `external_inputs_package_pi-shared_subagent-driver` in the root BUILD names this file of another package.
+            expect((await selectionOf({ paths: ['package/git-policy/cli/README.md',], },)).packages,)
+              .toContain('package/pi-shared/subagent-driver',);
+            // Nothing depends on the README of a package no test reads.
+            expect((await selectionOf({ paths: ['README.md',], },)).packages,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'selects the changed package and the packages that depend on it, not the rest',
+          fn: async () => {
+            /**
+             What a change of one widely used package selects.
+             */
+            const selection = await selectionOf({ paths: ['package/or-throw/core/src/index.ts',], },);
+            expect(selection.packages,).toContain('package/or-throw/core',);
+            expect(selection.packages,).toContain('package/monorepo-task/core-exec',);
+            expect(selection.packages
+              .length,).toBeLessThan(TESTABLE.tested
+                .size,);
+          },
+        },),
+        it({
+          name: 'selects every package on a change to a shared input, a root file the root BUILD gives every test included',
+          fn: async () => {
+            for (const path of [
+              'pants.toml',
+              'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+              'unit_test_exempt_packages.json',
+              '.browserslistrc',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
+              expect((await selectionOf({ paths: [path,], },)).all,).toBe(true,);
+            }
+          },
+        },),
+        it({
+          name: 'reads what a change of the tool lock reaches: every package when a tool that runs tests moved, none when another did',
+          fn: async () => {
+            /**
+             A reader in which only one tool moved between the two commits.
+
+             @param moved - whether the Node version moved as well
+
+             @returns the reader
+
+             @example
+             ```ts
+             readerOf(true);
+             ```
+             */
+            function readerOf(moved: boolean,): CommitTextReader {
+              return async function textAt({ commit, },): Promise<string> {
+                return toolLock({
+                  node: (moved && (commit === HEAD)) ? '27.0.0' : '26.0.0',
+                  other: commit === HEAD ? '2' : '1',
+                },);
+              };
+            }
+            expect((await selectionOf({
+              paths: ['chromapm.lock.json',],
+              textAt: readerOf(false,),
+            },)).all,).toBe(false,);
+            expect((await selectionOf({
+              paths: ['chromapm.lock.json',],
+              textAt: readerOf(true,),
+            },)).all,).toBe(true,);
+            expect(testToolsOf('not a lock',),).toBe('',);
+          },
+        },),
+        it({
+          name: 'keeps a red package that no longer declares a test target, and lets go one that left the tree or another check runs',
+          fn: async () => {
+            expect(UNTESTED,).not.toBe('',);
+            /**
+             What a push that changed nothing keeps.
+             */
+            const selection = await selectionOf({
+              paths: [],
+              redPackages: [
+                UNTESTED,
+                'package/gone/core',
+                'package/logger/core',
+              ],
+            },);
+            expect(selection.packages,).toStrictEqual([UNTESTED,],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: decidePackageTestsCheck.name,
+      children: [
+        it({
+          name: 'fails without running anything when the record store cannot be read, as a heavy check does',
+          fn: async () => {
+            /**
+             The decision of a push whose record read failed.
+             */
+            const decision = await decidePackageTestsCheck({
+              record: {
+                kind: 'unreadable',
+                message: 'the API answered 502',
+              },
+              kind: 'push-main',
+              requestChanged: {
+                start: 'whole-tree',
+                paths: new Set(),
+              },
+              changedPathsFrom: async function none(): Promise<ChangedPaths> {
+                return {
+                  start: BASE,
+                  paths: new Set(),
+                };
+              },
+              graph: GRAPH,
+              testable: TESTABLE,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(decision.run,).toBe(false,);
+            expect(decision.fail,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'keeps a red package in the list even when a shared input selects every package',
+          fn: async () => {
+            /**
+             The decision of a push that changed a shared input.
+             */
+            const decision = await decidePackageTestsCheck({
+              record: {
+                kind: 'found',
+                commit: BASE,
+                state: `state=1:${UNTESTED}`,
+              },
+              kind: 'push-main',
+              requestChanged: {
+                start: 'whole-tree',
+                paths: new Set(),
+              },
+              changedPathsFrom: async function shared(): Promise<ChangedPaths> {
+                return {
+                  start: BASE,
+                  paths: new Set(['pants.toml',],),
+                };
+              },
+              graph: GRAPH,
+              testable: TESTABLE,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(decision.packages
+              .split(' ',),).toContain(UNTESTED,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the plan of a manual run',
+      children: [
+        it({
+          name: 'starts only the checks it names, gives a sharded check it leaves out one placeholder shard, and refuses an unknown name',
+          fn: async () => {
+            /**
+             The plan of a run that names the package tests alone.
+             */
+            const decisions = await planOf({
+              kind: 'dispatch',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: CHECK_CATALOGUE,
+              graph: GRAPH,
+              cargoFolders: new Set<string>(),
+              recordOf: function none() {
+                return { kind: 'absent', } as const;
+              },
+              changedPathsFrom: async function none(): Promise<ChangedPaths> {
+                return {
+                  start: BASE,
+                  paths: new Set(),
+                };
+              },
+              testablePackages: TESTABLE,
+              namedChecks: [PACKAGE_TESTS_CHECK_ID,],
+            },);
+            expect(decisions.filter(function runs(decision: CheckDecision,): boolean {
+              return decision.run;
+            },)
+              .map(function idOf(decision: CheckDecision,): string {
+                return decision.id;
+              },),).toStrictEqual([PACKAGE_TESTS_CHECK_ID,],);
+            expect(decisions.find(function isLint(decision: CheckDecision,): boolean {
+              return decision.id === 'oxlint-packages';
+            },)
+              ?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+            /**
+             Why a run naming an unknown check was refused.
+             */
+            let refusal = '';
+            try {
+              await planOf({
+                kind: 'dispatch',
+                headCommit: HEAD,
+                baseCommit: '',
+                dayStart: '',
+                checks: CHECK_CATALOGUE,
+                graph: GRAPH,
+                cargoFolders: new Set<string>(),
+                recordOf: function none() {
+                  return { kind: 'absent', } as const;
+                },
+                changedPathsFrom: async function none(): Promise<ChangedPaths> {
+                  return {
+                    start: BASE,
+                    paths: new Set(),
+                  };
+                },
+                namedChecks: ['package-test',],
+              },);
+            }
+            catch (error) {
+              refusal = String(error,);
+            }
+            expect(refusal,).toContain('package-test',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'what the check names',
+      children: [
+        it({
+          name: 'is in the catalogue under the id and marker its record steps carry, and runs no task another check runs',
+          fn: async () => {
+            expect(CHECK_CATALOGUE.find(function isIt(check,): boolean {
+              return check.id === PACKAGE_TESTS_CHECK_ID;
+            },)
+              ?.marker,).toBe(PACKAGE_TESTS_MARKER,);
+            expect(TESTABLE.tested
+              .has('package/logger/core',),).toBe(false,);
+            expect(TESTABLE.tested
+              .has('package/monorepo-task/core-exec',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'exempts only tasks that exist and that no other check runs, each with its reason',
+          fn: async () => {
+            for (const exemption of PACKAGE_TEST_EXEMPTIONS) {
+              /**
+               The package folder the task names.
+               */
+              const folder = exemption.task
+                .slice(
+                '//'.length,
+                exemption.task
+                  .indexOf(':',),
+                );
+              expect(exemption.task,).toBe(packageUnitTestTaskOf({ folder, },),);
+              expect(BUILD_FILES.get(folder,) ?? '',).toContain('name="test.unit",',);
+              expect(CATALOGUE_TASKS,).not.toContain(exemption.task,);
+              expect(exemption.reason,).not.toBe('',);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: packageTestsShardCountOf.name,
+      children: [
+        it({
+          name: 'starts no more shards than packages, and gives every package to exactly one shard',
+          fn: async () => {
+            expect(packageTestsShardCountOf({ packages: 'package/a/core', },),).toBe(1,);
+            /**
+             Every testable package of this checkout.
+             */
+            const all = [...TESTABLE.tested
+              .keys(),].join(' ',);
+            /**
+             How many shards they need.
+             */
+            const total = packageTestsShardCountOf({ packages: all, },);
+            expect(total,).toBeGreaterThan(1,);
+            /**
+             The packages of every shard together.
+             */
+            const dealt = Array.from(
+              { length: total, },
+              function shardAt(
+                _value: unknown,
+                at: number,
+              ) {
+                return packageTestsShardFoldersOf({
+                  packages: all,
+                  shard: {
+                    index: at + 1,
+                    total,
+                  },
+                },);
+              },
+            ).flat();
+            expect(dealt.toSorted(),).toStrictEqual(all.split(' ',)
+              .toSorted(),);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

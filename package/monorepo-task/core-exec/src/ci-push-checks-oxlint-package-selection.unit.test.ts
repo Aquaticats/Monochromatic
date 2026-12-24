@@ -254,6 +254,30 @@ await describe({
           },
         },),
         it({
+          name: 'selects every package on a change to any input the plan shares between all checks, a workflow or an action alone included',
+          fn: async () => {
+            for (const path of [
+              '.github/workflows/push-checks.yml',
+              '.github/actions/pants-setup/action.yml',
+              'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+              'package.json',
+              'chromapm.lock.json',
+            ]) {
+              expect(selectOxlintPackages({
+                changed: {
+                  start: 'a'.repeat(40,),
+                  paths: new Set([path,],),
+                },
+                graph: {
+                  folderOfName: new Map(),
+                  declares: new Map(),
+                },
+                redPackages: [],
+              },).all,).toBe(true,);
+            }
+          },
+        },),
+        it({
           name: 'selects every package when the configuration, rules or a shared lint input changes, or the range is the whole tree',
           fn: async () => {
             for (const path of ['oxlint.config.ts', 'package/config/oxlint/src/index.ts', 'package/oxlint-plugin/tsdoc/src/index.ts', 'pnpm-lock.yaml', 'package/monorepo-task/core-exec/src/oxlint-wrapper.ts', 'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',]) {
