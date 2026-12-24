@@ -1,5 +1,7 @@
 //! A private D-Bus session bus and a recording `org.freedesktop.Notifications` service,
-//! for tests only.
+//! for tests only:
+//! this crate's own,
+//! and an app's through the feature `recording-server`.
 //!
 //! `PrivateBus::start` runs its own `dbus-daemon` on a socket in a scratch folder,
 //! so no test ever reaches the user's session bus or notification service.
@@ -42,7 +44,7 @@ use zbus::{
 /// One recorded `Notify` call,
 /// reduced to what the tests assert.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Call {
+pub struct Call {
     /// Application name that the caller gave.
     pub app_name: String,
     /// Identifier of the notification that the call replaces,
@@ -74,11 +76,11 @@ pub(crate) struct Call {
 
 /// The calls a recorder has seen,
 /// shared with the test.
-pub(crate) type Calls = Arc<Mutex<Vec<Call>>>;
+pub type Calls = Arc<Mutex<Vec<Call>>>;
 
 /// The ids a recorder was asked to close,
 /// shared with the test.
-pub(crate) type Closed = Arc<Mutex<Vec<u32>>>;
+pub type Closed = Arc<Mutex<Vec<u32>>>;
 
 /// What the `Notify` call carries on the wire,
 /// in the order the specification gives.
@@ -122,7 +124,7 @@ fn record(body: NotifyBody) -> Call {
 /// a delay before every reply (a wedged service when long),
 /// and a number of calls at the start that it refuses with an error reply and does not record.
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Behavior {
+pub struct Behavior {
     /// How long the service waits before it answers each call.
     pub delay: Duration,
     /// How many of the first calls the service refuses with an error reply.
@@ -232,7 +234,7 @@ async fn answer_notify_calls_async(
 
 /// A `dbus-daemon` on a private socket,
 /// killed and cleaned up on drop.
-pub(crate) struct PrivateBus {
+pub struct PrivateBus {
     /// The daemon process,
     /// killed on drop.
     child: Child,
@@ -251,7 +253,7 @@ impl PrivateBus {
     /// # Panics
     /// When `dbus-daemon` is not installed or does not print an address;
     /// the tests need it and say so.
-    pub(crate) fn start(label: &str) -> PrivateBus {
+    pub fn start(label: &str) -> PrivateBus {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .expect("clock after 1970")
@@ -298,7 +300,7 @@ impl PrivateBus {
     }
 
     /// Connects a client to this bus with a bounded reply wait.
-    pub(crate) fn connect(
+    pub fn connect(
         &self,
         timeout: Duration,
     ) -> zbus::Result<Connection> {
@@ -309,7 +311,7 @@ impl PrivateBus {
     }
 
     /// Starts a recording notification service on this bus and returns its connection and calls.
-    pub(crate) fn serve_notifications(
+    pub fn serve_notifications(
         &self,
         delay: Duration,
     ) -> (Connection, Calls) {
@@ -320,7 +322,7 @@ impl PrivateBus {
     }
 
     /// Starts a recording notification service that misbehaves as `behavior` says.
-    pub(crate) fn serve_notifications_with(
+    pub fn serve_notifications_with(
         &self,
         behavior: Behavior,
     ) -> (Connection, Calls) {
@@ -328,7 +330,7 @@ impl PrivateBus {
     }
 
     /// Starts a recording notification service that also answers `GetCapabilities` with the given entries.
-    pub(crate) fn serve_notifications_with_capabilities(
+    pub fn serve_notifications_with_capabilities(
         &self,
         behavior: Behavior,
         capabilities: &[&str],
@@ -339,7 +341,7 @@ impl PrivateBus {
 
     /// The same service,
     /// which also gives the ids it was asked to close.
-    pub(crate) fn serve_recording_closes(
+    pub fn serve_recording_closes(
         &self,
         behavior: Behavior,
         capabilities: &[&str],

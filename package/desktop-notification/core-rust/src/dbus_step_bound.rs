@@ -38,8 +38,12 @@ use zbus::connection::Builder;
 /// Imports the shared runtime on which the synchronous threads drive the async calls.
 use zruntime::SharedRuntime;
 
-/// Imports the method timeout that every bounded call uses.
-use crate::analysis_notification::METHOD_TIMEOUT;
+/// What:
+/// `METHOD_TIMEOUT` bounds every call that waits for a reply.
+/// Why:
+/// a service that accepts a call and never answers must not hold a notifier thread (and a shutdown that joins
+/// it) for the bus default of twenty-five seconds.
+pub const METHOD_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// What:
 /// `DBUS_STEP_BOUND` is the longest one D-Bus step may take:
@@ -57,7 +61,7 @@ use crate::analysis_notification::METHOD_TIMEOUT;
 /// the sibling crate `nested-wayland-session` measured a
 /// connect at 1.2 to 1.4 ms and a call at 0.19 to 0.26 ms over six runs.
 /// Three seconds ends a stalled peer and leaves a loaded host room.
-pub(crate) const DBUS_STEP_BOUND: Duration = METHOD_TIMEOUT;
+pub const DBUS_STEP_BOUND: Duration = METHOD_TIMEOUT;
 
 /// What:
 /// `within` awaits `work` and ends it with a `TimedOut` error after `bound`.
@@ -70,7 +74,7 @@ pub(crate) const DBUS_STEP_BOUND: Duration = METHOD_TIMEOUT;
 /// # Errors
 /// The step's own error,
 /// or `zbus::Error::InputOutput` of kind `TimedOut` after `bound`.
-pub(crate) async fn within<T>(
+pub async fn within<T>(
     bound: Duration,
     work: impl Future<Output = zbus::Result<T>>,
 ) -> zbus::Result<T> {
@@ -94,7 +98,7 @@ pub(crate) async fn within<T>(
 ///
 /// # Errors
 /// As `within`.
-pub(crate) fn step<T>(work: impl Future<Output = zbus::Result<T>>) -> zbus::Result<T> {
+pub fn step<T>(work: impl Future<Output = zbus::Result<T>>) -> zbus::Result<T> {
     return zbus::block_on(within(DBUS_STEP_BOUND, work));
 }
 
@@ -108,11 +112,23 @@ pub(crate) fn step<T>(work: impl Future<Output = zbus::Result<T>>) -> zbus::Resu
 ///
 /// # Errors
 /// As `within`.
-pub(crate) fn connect(
+pub fn connect(
     builder: Builder<'_>,
     timeout: Duration,
 ) -> zbus::Result<Connection> {
     return zbus::block_on(within(timeout, builder.method_timeout(timeout).build()));
+}
+
+/// What:
+/// `connect_session` opens a connection to the session bus with a bounded connect and a bounded reply wait.
+/// Why:
+/// the default wait is long;
+/// a bounded one keeps a stalled service from stalling a notifier thread.
+///
+/// # Errors
+/// As `within`.
+pub fn connect_session() -> zbus::Result<Connection> {
+    return connect(Builder::session(), METHOD_TIMEOUT);
 }
 
 /// Unit tests of `dbus_step_bound`,

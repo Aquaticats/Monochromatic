@@ -1,0 +1,272 @@
+//! Tests of `poster.rs` against a private bus and a recording notification service.
+
+use std::sync::mpsc;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+use super::*;
+use crate::dbus_step_bound::METHOD_TIMEOUT;
+use crate::notice::Button;
+use crate::recording_server::{
+    Behavior,
+    Call,
+    PrivateBus,
+};
+
+/// A short bound for a server that never answers in time.
+const SHORT_BOUND: Duration = Duration::from_millis(300);
+
+fn identity() -> AppIdentity {
+    return AppIdentity {
+        desktop_entry: "org.example.app".to_string(),
+        app_name: "Example".to_string(),
+        app_icon: "example-icon".to_string(),
+    };
+}
+
+fn poster(
+    bus: &PrivateBus,
+    bound: Duration,
+) -> Poster {
+    let address = bus.address.clone();
+    return Poster::new(
+        identity(),
+        Box::new(move || {
+            return crate::dbus_step_bound::connect(
+                zbus::connection::Builder::address(address.as_str()),
+                bound,
+            );
+        }),
+    );
+}
+
+fn plain() -> Notice {
+    return Notice {
+        title: "A title".to_string(),
+        body: "A text.".to_string(),
+        urgency: Urgency::Normal,
+        sound: Sound::Allowed,
+        lifetime: Lifetime::GoesByItself,
+        buttons: Vec::new(),
+        after_press: AfterPress::Goes,
+    };
+}
+
+fn with_button(after_press: AfterPress) -> Notice {
+    return Notice {
+        buttons: vec![Button {
+            key: "open".to_string(),
+            label: "Open".to_string(),
+        }],
+        after_press,
+        ..plain()
+    };
+}
+
+/// A callback and the channel on which its calls arrive.
+fn recorder() -> (OnPress, mpsc::Receiver<String>) {
+    let (sender, receiver) = mpsc::channel::<String>();
+    let on_press: OnPress = Arc::new(move |key: &str| {
+        let _ = sender.send(key.to_string());
+    });
+    return (on_press, receiver);
+}
+
+fn press(
+    service: &Connection,
+    id: u32,
+    key: &str,
+) {
+    crate::dbus_step_bound::step(service.emit_signal(
+        None::<&str>,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+        "ActionInvoked",
+        &(id, key),
+    ))
+    .expect("the press is sent");
+}
+
+fn close(
+    service: &Connection,
+    id: u32,
+) {
+    crate::dbus_step_bound::step(service.emit_signal(
+        None::<&str>,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+        "NotificationClosed",
+        &(id, 2_u32),
+    ))
+    .expect("the close signal is sent");
+}
+
+/// Wait,
+/// a bounded time,
+/// for the listener of `shown` to end.
+fn ended(shown: &Shown) -> bool {
+    let deadline = Instant::now() + METHOD_TIMEOUT;
+    while shown.listener_finished() == Some(false) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    return shown.listener_finished() == Some(true);
+}
+
+#[test]
+fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_first() {
+    let bus = PrivateBus::start("post_plain");
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let shown = poster(&bus, METHOD_TIMEOUT).post(&plain(), None).expect("posted");
+    assert_eq!(shown.id(), 1);
+    assert_eq!(shown.listener_finished(), None);
+    assert_eq!(
+        *calls.lock().expect("not poisoned"),
+        vec![Call {
+            app_name: "Example".to_string(),
+            replaces_id: 0,
+            app_icon: "example-icon".to_string(),
+            summary: "A title".to_string(),
+            body: "A text.".to_string(),
+            actions: Vec::new(),
+            hint_names: vec!["desktop-entry".to_string(), "urgency".to_string()],
+            urgency: Some(1),
+            desktop_entry: Some("org.example.app".to_string()),
+            expire_timeout: EXPIRY_SERVER_DEFAULT,
+        }]
+    );
+}
+
+#[test]
+fn a_lasting_silent_notification_is_low_resident_and_is_replaced_and_withdrawn() {
+    let bus = PrivateBus::start("post_lasting");
+    let (_service, calls, closed) = bus.serve_recording_closes(Behavior::default(), &["actions"]);
+    let mut line = poster(&bus, METHOD_TIMEOUT);
+    let notice = Notice {
+        urgency: Urgency::Low,
+        sound: Sound::Silent,
+        lifetime: Lifetime::UntilWithdrawn,
+        after_press: AfterPress::Stays,
+        ..plain()
+    };
+    let mut shown = line.post(&notice, None).expect("posted");
+    let first = shown.id();
+    line.replace(&mut shown, &notice).expect("replaced");
+    line.withdraw(&shown).expect("withdrawn");
+    let seen = calls.lock().expect("not poisoned").clone();
+    assert_eq!(seen[1].replaces_id, first);
+    assert_eq!(seen[0].urgency, Some(0));
+    assert_eq!(seen[0].expire_timeout, EXPIRY_NEVER);
+    assert_eq!(
+        seen[0].hint_names,
+        vec!["desktop-entry", "resident", "suppress-sound", "urgency"]
+    );
+    assert_eq!(*closed.lock().expect("not poisoned"), vec![shown.id()]);
+}
+
+#[test]
+fn a_button_that_goes_calls_back_once_for_our_notification_only() {
+    let bus = PrivateBus::start("post_goes");
+    let (service, calls) = bus.serve_notifications(Duration::ZERO);
+    let (on_press, pressed) = recorder();
+    let shown = poster(&bus, METHOD_TIMEOUT)
+        .post(&with_button(AfterPress::Goes), Some(on_press))
+        .expect("posted");
+    assert_eq!(calls.lock().expect("not poisoned")[0].actions, vec!["open", "Open"]);
+    press(&service, shown.id() + 1, "open");
+    press(&service, shown.id(), "other");
+    press(&service, shown.id(), "open");
+    assert!(ended(&shown), "the listener ends after the press");
+    assert_eq!(pressed.try_iter().collect::<Vec<_>>(), vec!["open"]);
+}
+
+#[test]
+fn a_button_that_stays_is_heard_again_until_the_notification_closes() {
+    let bus = PrivateBus::start("post_stays");
+    let (service, _calls) = bus.serve_notifications(Duration::ZERO);
+    let (on_press, pressed) = recorder();
+    let shown = poster(&bus, METHOD_TIMEOUT)
+        .post(&with_button(AfterPress::Stays), Some(on_press))
+        .expect("posted");
+    press(&service, shown.id(), "open");
+    press(&service, shown.id(), "open");
+    close(&service, shown.id());
+    assert!(ended(&shown), "the listener ends with its notification");
+    assert_eq!(pressed.try_iter().count(), 2);
+}
+
+#[test]
+fn a_replacement_keeps_its_button_and_one_listener() {
+    let bus = PrivateBus::start("post_replaced_button");
+    let (service, calls) = bus.serve_notifications(Duration::ZERO);
+    let (on_press, pressed) = recorder();
+    let mut line = poster(&bus, METHOD_TIMEOUT);
+    let notice = with_button(AfterPress::Stays);
+    let mut shown = line.post(&notice, Some(on_press)).expect("posted");
+    let first = shown.id();
+    line.replace(&mut shown, &notice).expect("replaced");
+    assert_eq!(calls.lock().expect("not poisoned")[1].actions, vec!["open", "Open"]);
+    // The recording service answers a replacement with a new id, as a server may.
+    assert_ne!(shown.id(), first);
+    press(&service, shown.id(), "open");
+    close(&service, shown.id());
+    assert!(ended(&shown));
+    assert_eq!(pressed.try_iter().count(), 1);
+}
+
+#[test]
+fn a_server_without_buttons_gets_the_text_alone() {
+    let bus = PrivateBus::start("post_no_actions");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(Behavior::default(), &["body"]);
+    let (on_press, _pressed) = recorder();
+    let shown = poster(&bus, METHOD_TIMEOUT)
+        .post(&with_button(AfterPress::Stays), Some(on_press))
+        .expect("posted");
+    assert_eq!(shown.listener_finished(), None);
+    let seen = calls.lock().expect("not poisoned").clone();
+    assert!(seen[0].actions.is_empty());
+    assert_eq!(seen[0].hint_names, vec!["desktop-entry", "urgency"]);
+}
+
+#[test]
+fn the_capabilities_are_the_servers_own_list() {
+    let bus = PrivateBus::start("post_caps");
+    let (_service, _calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions", "body"]);
+    let client = bus.connect(METHOD_TIMEOUT).expect("connects");
+    assert_eq!(capabilities(&client).expect("answers"), vec!["actions", "body"]);
+}
+
+#[test]
+fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
+    let missing = PrivateBus::start("post_missing");
+    let refusing = PrivateBus::start("post_refusing");
+    let (_refuser, _refused_calls) = refusing.serve_notifications_with(Behavior {
+        delay: Duration::ZERO,
+        refuse_first: 1,
+    });
+    let silent = PrivateBus::start("post_silent");
+    let (_slow, _slow_calls) = silent.serve_notifications(SHORT_BOUND * 10);
+    for bus in [&missing, &refusing, &silent] {
+        let mut line = poster(bus, SHORT_BOUND);
+        let started = Instant::now();
+        assert!(line.post(&plain(), None).is_err());
+        assert!(started.elapsed() < SHORT_BOUND * 10, "took {:?}", started.elapsed());
+        assert!(!line.connected(), "the next post connects anew");
+    }
+}
+
+#[test]
+fn the_first_failure_sets_the_one_warning() {
+    let mut line = Poster::new(
+        identity(),
+        Box::new(|| return Err(zbus::Error::Failure("no bus in this test".to_string()))),
+    );
+    assert!(!line.warned());
+    let Err(error) = line.post(&plain(), None) else {
+        panic!("there is no bus");
+    };
+    line.failed("could not be posted", &error);
+    assert!(line.warned());
+}

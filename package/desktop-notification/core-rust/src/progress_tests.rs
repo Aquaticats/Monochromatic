@@ -1,17 +1,56 @@
-//! Tests for the message builders in `analysis_notification_wire.rs`,
-//! pulled in by `#[cfg(test)] #[path = "analysis_notification_wire_tests.rs"] mod tests;` at the bottom of that file.
+//! Tests of the progress messages,
+//! calls and the indicator that holds them.
 //! The calls themselves are covered by the end-to-end run against a mock bus;
 //! these pin the payloads.
 
+use std::sync::Arc;
+
+use zbus::Variant;
+
+use crate::freedesktop::{
+    Backend,
+    BusSignal,
+    CLOSED_BY_USER,
+    NOTIFICATIONS_INTERFACE,
+    NOTIFICATIONS_PATH,
+};
+use crate::notice::AppIdentity;
+use crate::progress_messages::*;
+use crate::progress_view::{
+    PauseWords,
+    ProgressAction,
+    ProgressEnd,
+    ProgressLook,
+    ProgressView,
+};
+use crate::signal_listener::spawn_listener;
 use super::*;
+
+/// An invented title.
+const TITLE: &str = "Copying files";
+
+fn words() -> PauseWords {
+    return PauseWords {
+        pause: "Pause".to_string(),
+        resume: "Resume".to_string(),
+    };
+}
+
+fn look() -> ProgressLook {
+    return ProgressLook {
+        identity: identity(),
+        title: TITLE.to_string(),
+        pause: Some(words()),
+    };
+}
 
 /// What:
 /// `identity` is the app identity every test uses.
 /// Why:
 /// the values match the shipped desktop file,
 /// so a failing assertion reads like the real payload.
-fn identity() -> Identity {
-    return Identity {
+fn identity() -> AppIdentity {
+    return AppIdentity {
         desktop_entry: "monochromatic.music-player".to_string(),
         app_name: "Music Player".to_string(),
         app_icon: "multimedia-player".to_string(),
@@ -26,8 +65,8 @@ fn view(
     percent: u32,
     text: &str,
     paused: bool,
-) -> IndicatorView {
-    return IndicatorView {
+) -> ProgressView {
+    return ProgressView {
         percent,
         text: text.to_string(),
         paused,
@@ -58,9 +97,9 @@ fn job_request_hints_name_the_app_and_make_the_job_transient() {
 #[test]
 fn only_the_first_job_update_carries_the_title() {
     let shown = view(33, "412 of 1,218", false);
-    let first = job_update_properties(&shown, true);
+    let first = job_update_properties(&shown, Some(TITLE));
     assert_eq!(first.get("title"), Some(&Variant::from(TITLE)));
-    let later = job_update_properties(&shown, false);
+    let later = job_update_properties(&shown, None);
     assert!(!later.contains_key("title"));
 }
 
@@ -69,7 +108,7 @@ fn only_the_first_job_update_carries_the_title() {
 #[test]
 fn job_updates_carry_count_percent_and_suspended() {
     let shown = view(33, "412 of 1,218", true);
-    let paused = job_update_properties(&shown, false);
+    let paused = job_update_properties(&shown, None);
     assert_eq!(
         paused.get("infoMessage"),
         Some(&Variant::from("412 of 1,218"))
@@ -87,20 +126,20 @@ fn the_job_capability_is_suspendable_and_never_killable() {
     assert_eq!(CAPABILITY_SUSPENDABLE & 1, 0);
 }
 
-// What: each outcome maps to its terminate code and message.
+// What: each end maps to its terminate code and message.
 // Why: 0 removes a transient job quietly, 1 is a stop, and 2 shows the message.
 #[test]
-fn outcomes_map_to_terminate_codes() {
+fn ends_map_to_terminate_codes() {
     assert_eq!(
-        terminate_arguments(&Outcome::Finished),
+        terminate_arguments(&ProgressEnd::Finished),
         (JOB_ERROR_NONE, String::new())
     );
     assert_eq!(
-        terminate_arguments(&Outcome::Stopped),
+        terminate_arguments(&ProgressEnd::Stopped),
         (JOB_ERROR_KILLED, String::new())
     );
     assert_eq!(
-        terminate_arguments(&Outcome::Failed("disk unreadable".to_string())),
+        terminate_arguments(&ProgressEnd::Failed("disk unreadable".to_string())),
         (JOB_ERROR_USER, "disk unreadable".to_string())
     );
 }
@@ -129,28 +168,24 @@ fn notification_hints_are_the_decided_set() {
 #[test]
 fn notification_actions_follow_the_pause_state() {
     assert_eq!(
-        notification_actions(true, &view(1, "t", false)),
+        notification_actions(Some(&words()), &view(1, "t", false)),
         vec![ACTION_PAUSE, "Pause"]
     );
     assert_eq!(
-        notification_actions(true, &view(1, "t", true)),
+        notification_actions(Some(&words()), &view(1, "t", true)),
         vec![ACTION_RESUME, "Resume"]
     );
-    assert!(notification_actions(false, &view(1, "t", false)).is_empty());
+    assert!(notification_actions(None, &view(1, "t", false)).is_empty());
 }
 
 // What: the title is the decided text.
 // Why: D107 names it, with the American spelling.
-#[test]
-fn the_title_is_the_decided_text() {
-    assert_eq!(TITLE, "Analyzing true peak");
-}
 
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::analysis_notification::METHOD_TIMEOUT;
-use crate::unplayable_notification_bus_support::PrivateBus;
+use crate::dbus_step_bound::METHOD_TIMEOUT;
+use crate::recording_server::PrivateBus;
 
 // What: the fallback notification opens, is replaced in place and is closed over a real private bus.
 // Why: these are the zbus 6 calls (`Proxy::new`, `call`, `DBusProxy`) the indicator makes, run through `block_on`;
@@ -160,13 +195,13 @@ fn a_notification_opens_and_is_replaced_over_a_private_bus() {
     let bus = PrivateBus::start("wire_open");
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
     let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
-    let mut open = FdoNotification::open(&client, &identity(), true, &view(10, "1 of 10", false))
+    let mut open = FdoNotification::open(&client, &look(), &view(10, "1 of 10", false))
         .expect("the notification opens");
     let owner = service
         .unique_name()
         .expect("the service has a unique name");
     assert!(open.owns(owner.as_str(), 1));
-    open.update(&identity(), true, &view(20, "2 of 10", false))
+    open.update(&look(), &view(20, "2 of 10", false))
         .expect("the replacement is sent");
     let seen = calls.lock().expect("not poisoned").clone();
     assert_eq!(seen.len(), 2);
@@ -233,4 +268,58 @@ fn a_listener_forwards_an_action_signal_from_a_private_bus() {
     ))
     .expect("the closing signal is sent");
     handle.join().expect("the listener thread ends cleanly");
+}
+
+#[test]
+fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() {
+    let bus = PrivateBus::start("progress_show");
+    let (service, calls, closed) = bus.serve_recording_closes(Default::default(), &["actions"]);
+    let address = bus.address.clone();
+    let (sender, receiver) = mpsc::channel();
+    let mut shown = ProgressNotification::new(
+        look(),
+        Box::new(move || {
+            return crate::dbus_step_bound::connect(
+                zbus::connection::Builder::address(address.as_str()),
+                METHOD_TIMEOUT,
+            );
+        }),
+        Arc::new(move |signal| return sender.send(signal).is_ok()),
+    );
+    shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
+    shown.update(&view(20, "2 of 10", false)).expect("it is replaced");
+    crate::dbus_step_bound::step(service.emit_signal(
+        None::<&str>,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+        "ActionInvoked",
+        // The recording service answers the replacement with the second id.
+        &(2_u32, ACTION_PAUSE),
+    ))
+    .expect("the press is sent");
+    let signal = receiver.recv_timeout(METHOD_TIMEOUT).expect("the press is forwarded");
+    assert_eq!(shown.read(&signal), Some(ProgressAction::PauseAsked));
+    shown.close(&ProgressEnd::Finished).expect("it closes");
+    assert_eq!(shown.read(&signal), None, "a press after the close is not ours");
+    assert_eq!(calls.lock().expect("not poisoned").len(), 2);
+    assert_eq!(*closed.lock().expect("not poisoned"), vec![2]);
+}
+
+#[test]
+fn a_bus_with_no_notification_service_fails_the_open_and_is_not_tried_again() {
+    let bus = PrivateBus::start("progress_none");
+    let address = bus.address.clone();
+    let mut shown = ProgressNotification::new(
+        look(),
+        Box::new(move || {
+            return crate::dbus_step_bound::connect(
+                zbus::connection::Builder::address(address.as_str()),
+                METHOD_TIMEOUT,
+            );
+        }),
+        Arc::new(|_signal| return true),
+    );
+    assert!(shown.open(&view(1, "1 of 10", false)).is_err());
+    shown.forget();
+    shown.update(&view(2, "2 of 10", false)).expect("with nothing up an update does nothing");
 }
