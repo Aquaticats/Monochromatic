@@ -83,6 +83,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
     SettlingStop,
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
+    TheStandingCloneOfAGoneWorktree,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::{
     RemovalsGone,
@@ -471,7 +472,8 @@ pub fn settle_the_records_of_a_slot(
         if let TheClonesPresence::Stands { name, guid } = &presence
             && registration_is_gone(registration.as_path())
         {
-            return Err(SettlingStop::TheCloneStandsAndTheWorktreeIsGone {
+            return Err(SettlingStop::TheCloneStandsAndTheWorktreeIsGone(Box::new(
+                TheStandingCloneOfAGoneWorktree {
                 clone: name.clone(),
                 guid: guid.file_name(),
                 origin: record.recorded.origin_snapshot.clone(),
@@ -482,7 +484,8 @@ pub fn settle_the_records_of_a_slot(
                     .exists()
                     .then(|| return record.recorded.slot_path.clone()),
                 plan: beside,
-            });
+                },
+            )));
         }
         return Err(presence
             .stop_sentence(beside)

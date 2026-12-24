@@ -107,6 +107,7 @@ Commands:
            Undo one removal of a worktree clone that did not finish, and report what it destroyed.
   settle-worktree-clone-record
            Remove the records of a slot whose clone is gone, once you confirm the record.
+           Where its worktree is gone too, destroy the snapshot the clone was made from.
 
 Scope (exactly one):
   --all             The whole repository.

@@ -211,6 +211,41 @@ fn the_settling_command_guest_arms() {
         "the person's file stays"
     );
     println!("SETTLING checkout=records-only registration=kept");
+    // The state the guest run of 2026-12-24 found: slot folder and registrations gone, clone standing.
+    fixture.build(&[]);
+    let gone_record = fixture.recorded();
+    fixture.write_the_adds_records(&gone_record);
+    std::fs::remove_dir_all(fixture.slot_path()).expect("the slot goes");
+    std::fs::remove_dir_all(fixture.common().join("worktrees")).expect("the registrations go");
+    let gone: SettlingRequest = the_request(&fixture);
+    let standing = settle_the_records_of_a_slot(fixture.common().as_path(), &gone, &reads)
+        .expect_err("a standing clone of a gone worktree refuses");
+    assert!(
+        matches!(standing, SettlingStop::TheCloneStandsAndTheWorktreeIsGone(_)),
+        "{standing:?}"
+    );
+    println!("SETTLING gone-worktree-standing said={}", standing.sentence());
+    // A tag on the origin snapshot keeps the pool from destroying it: every record stays.
+    fixture.run("zfs", &["destroy", "-r", fixture.clone().as_str()]);
+    fixture.run("zfs", &["hold", "kept-by-the-arm", fixture.origin().as_str()]);
+    let held = settle_the_records_of_a_slot(fixture.common().as_path(), &gone, &reads)
+        .expect_err("a held origin snapshot stops the run");
+    assert!(
+        matches!(held, SettlingStop::TheOriginSnapshotStays { .. }),
+        "{held:?}"
+    );
+    assert!(the_pool_holds(&fixture, fixture.origin().as_str()), "the snapshot stays");
+    println!("SETTLING origin-held said={}", held.sentence());
+    fixture.run("zfs", &["release", "kept-by-the-arm", fixture.origin().as_str()]);
+    let ended: SettlingDone =
+        settle_the_records_of_a_slot(fixture.common().as_path(), &gone, &reads)
+            .expect("the next run finishes");
+    assert!(
+        !the_pool_holds(&fixture, fixture.origin().as_str()),
+        "the origin snapshot went"
+    );
+    assert_eq!(ended.steps.first(), Some(&SettlingStep::TheOriginSnapshot));
+    println!("SETTLING gone-worktree=settled steps={}", ended.steps.len());
     fixture.teardown();
     println!("SETTLING done");
     let _: &dyn MountedDatasets = &mounts;

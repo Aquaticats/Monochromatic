@@ -8933,6 +8933,27 @@ and a state that prevents the command exits `1`.
   A refused or partial pool listing is not a refusal:
   the state the command exists for is exactly that,
   so the listing's words are printed as the evidence the person confirms.
+- Where the registration the record names is gone,
+  the command writes no lock and runs no registration recipe;
+  a `.git` still at the slot that names that registration is removed,
+  unless a checkout had begun there.
+- The add's origin snapshot is destroyed by the commit service's own destroy,
+  and only where the clone is proved gone,
+  the slot folder and the registration are both absent,
+  and no origin cleanup record stands for it.
+  It goes before any record,
+  so a refused destroy or a killed run keeps the records and the next run finishes.
+  Where a run removes the records and may not destroy the snapshot,
+  it prints the snapshot's name and `zfs destroy -- <snapshot>`.
+- A clone that stands where the registration is gone is refused with what stands
+  (the clone,
+  its origin snapshot,
+  the records)
+  and the first step:
+  look at what the clone holds,
+  then `zfs destroy -r -- <clone>` once a person accepts the loss,
+  then this command.
+  The command destroys no clone.
 - A refusal about a destruction plan that cannot be read names this command,
   and a pool's answer stops the run before its sixth read reaches the plan,
   so the answer at that stop names the plan as well as the clone,
