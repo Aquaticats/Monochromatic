@@ -121,11 +121,11 @@ fn an_image_another_that_stays_is_built_on_is_not_asked_for_and_gets_no_line() {
     ]);
     let mut named: Vec<Image> = fake.images.clone();
     named[2].parent = String::from("middle");
-    let mut fake: Fake = Fake::with_images(named);
-    fake.room = drive(200);
-    let (outcome, log) = a_pass(&fake, false);
+    let mut relisted: Fake = Fake::with_images(named);
+    relisted.room = drive(200);
+    let (outcome, log) = a_pass(&relisted, false);
     assert!(outcome.images.is_empty(), "{outcome:?}");
-    assert!(fake.removal_calls.borrow().is_empty());
+    assert!(relisted.removal_calls.borrow().is_empty());
     assert!(log.is_empty(), "{log:?}");
     assert_eq!(outcome.kept_images.len(), 5, "{outcome:?}");
 }

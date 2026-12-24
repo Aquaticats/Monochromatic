@@ -52,7 +52,13 @@
 //! what it asks of Podman and what it did (`podman_api.rs`),
 //! the one refusal of a removal it reads by its words (`refusals.rs`),
 //! the five questions the judgement asks (`image_checks.rs`),
-//! and the two judgements (`judgement.rs`).
+//! the two judgements (`judgement.rs`),
+//! who is built on whom (`listing_tree.rs`),
+//! why a thing stays (`kept.rs`),
+//! the state of the image removals (`image_pass.rs`),
+//! the removal of one image (`removal_of_one_image.rs`),
+//! of the judged ones (`image_removal.rs`) and of those room asks for (`removal_for_room.rs`),
+//! and the summary (`report.rs`).
 
 /// The run's deadline,
 /// which the removal loop obeys like every other mechanism.
@@ -68,12 +74,20 @@ use std::collections::HashSet;
 
 /// The five questions the judgement asks of Podman's lists.
 mod image_checks;
+/// What the removals of one pass share.
+mod image_pass;
 /// The removal of the judged images.
 mod image_removal;
+/// Who is built on whom among the listed images.
+mod listing_tree;
 /// Which images and dangling volumes to remove.
 mod judgement;
 /// Why a listed thing stays.
 mod kept;
+/// The removal of images while room is short.
+mod removal_for_room;
+/// The removal of one image.
+mod removal_of_one_image;
 /// The lines a pass ends with.
 mod report;
 /// What the cleanup asks of Podman and what it did.
@@ -99,7 +113,7 @@ pub use self::kept::{
 /// Re-exports the summary of a pass.
 pub use self::report::summary_lines;
 /// Imports the removal of the judged images.
-use self::image_removal::ImagePass;
+use self::image_pass::ImagePass;
 /// Re-exports what the cleanup asks of Podman and what it did.
 pub use self::podman_api::{
     Container,

@@ -33,12 +33,17 @@ use super::podman_api::{
     Image,
     Volume,
 };
+/// Imports who is built on whom.
+use super::listing_tree::ListingTree;
 /// The bar an image with no name is weighed against.
 use crate::lean_policy::FOLDER_AGE_BAR_SECONDS;
 /// Imports the sets and tables the judgement builds.
-use std::collections::{
-    HashMap,
-    HashSet,
+use std::{
+    cmp::Reverse,
+    collections::{
+        HashMap,
+        HashSet,
+    },
 };
 
 /// What the judgement of the images answers.
@@ -58,39 +63,18 @@ pub struct ImageJudgement {
     pub keep: Vec<Kept>,
 }
 
-/// What:
-/// `pub fn parents_of(images: &[Image]) -> HashMap<&str, &str>` is the image each listed image is built on,
-/// where that one is listed too.
-/// Why:
-/// The listing is the only thing asked about who is built on whom.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const parentsOf = (images: Image[]): Map<string, string>
-/// ```
-pub fn parents_of(images: &[Image]) -> HashMap<&str, &str> {
-    let listed: HashSet<&str> = images.iter().map(|row| return row.id.as_str()).collect();
-    let mut parents: HashMap<&str, &str> = HashMap::new();
-    for row in images {
-        if listed.contains(row.parent.as_str()) {
-            parents.insert(row.id.as_str(), row.parent.as_str());
-        }
-    }
-    return parents;
-}
-
 /// Adds every image these ones are built on,
 /// however far down.
 /// A parent already in the set ends the walk,
 /// so each image is walked once.
 fn ancestors<'a>(
     of: &[&'a str],
-    parents: &HashMap<&'a str, &'a str>,
+    tree: &ListingTree<'a>,
 ) -> HashSet<&'a str> {
     let mut found: HashSet<&str> = HashSet::new();
     for id in of {
         let mut at: &str = id;
-        while let Some(parent) = parents.get(at) {
+        while let Some(parent) = tree.parent(at) {
             if !found.insert(parent) {
                 break;
             }
@@ -104,7 +88,7 @@ fn ancestors<'a>(
 /// so that sorting by it puts a child before its parent.
 fn depths<'a>(
     order: &[&'a str],
-    parents: &HashMap<&'a str, &'a str>,
+    tree: &ListingTree<'a>,
 ) -> HashMap<&'a str, usize> {
     let mut depth: HashMap<&str, usize> = HashMap::new();
     for id in order {
@@ -114,14 +98,17 @@ fn depths<'a>(
         // `seen` ends the walk of a listing whose parents run in a circle.
         while !depth.contains_key(at) && seen.insert(at) {
             chain.push(at);
-            match parents.get(at) {
+            match tree.parent(at) {
                 Some(parent) => at = parent,
                 None => break,
             }
         }
         let mut below: Option<usize> = depth.get(at).copied();
         for one in chain.into_iter().rev() {
-            let own: usize = below.map_or(0, |value| return value + 1);
+            let own: usize = match below {
+                Some(value) => value + 1,
+                None => 0,
+            };
             depth.insert(one, own);
             below = Some(own);
         }
@@ -129,11 +116,21 @@ fn depths<'a>(
     return depth;
 }
 
+/// The sort key of one image to remove.
+fn depth_of(entry: &(Reverse<usize>, String)) -> Reverse<usize> {
+    return entry.0;
+}
+
 /// What one image is on its own,
 /// before the images built on it are weighed.
 enum Own {
-    /// It stays for this reason.
-    Stays(KeepCause, String),
+    /// It stays for a reason of its own.
+    Stays {
+        /// The kind of reason.
+        cause: KeepCause,
+        /// The reason in words.
+        why: String,
+    },
     /// It has no name and is within the day.
     Young,
     /// Nothing of its own keeps it.
@@ -183,19 +180,20 @@ pub fn judge_images(
     for id in &order {
         let rows: &Vec<&Image> = &by_id[id];
         let mut created: i64 = 0;
+        let mut unnamed: bool = true;
         for row in rows {
             created = created.max(row.created);
+            unnamed = unnamed && row.repository == "<none>";
         }
         let age: i64 = now - created;
-        let unnamed: bool = rows.iter().all(|row| return row.repository == "<none>");
         if unnamed {
             nameless.insert(id);
         }
         let verdict: Own = if used_by_a_container(id, container_images) {
-            Own::Stays(
-                KeepCause::UsedByContainer,
-                String::from("a container (in some state) uses it"),
-            )
+            Own::Stays {
+                cause: KeepCause::UsedByContainer,
+                why: String::from("a container (in some state) uses it"),
+            }
         } else if unnamed {
             if age <= FOLDER_AGE_BAR_SECONDS {
                 Own::Young
@@ -203,43 +201,44 @@ pub fn judge_images(
                 Own::Removable
             }
         } else if age <= grace_seconds {
-            Own::Stays(
-                KeepCause::WithinGrace,
-                format!("created {age} s ago, within the grace period of {grace_seconds} s"),
-            )
+            Own::Stays {
+                cause: KeepCause::WithinGrace,
+                why: format!("created {age} s ago, within the grace period of {grace_seconds} s"),
+            }
         } else if any_tag_named(rows, references) {
-            Own::Stays(
-                KeepCause::NamedBySources,
-                String::from("a tag of it is named by the repository's current sources"),
-            )
+            Own::Stays {
+                cause: KeepCause::NamedBySources,
+                why: String::from("a tag of it is named by the repository's current sources"),
+            }
         } else if is_newest_of_a_repository(rows, id, &newest_of_repository) {
-            Own::Stays(
-                KeepCause::NewestOfRepository,
-                String::from("the newest image of its repository, kept as its current one"),
-            )
+            Own::Stays {
+                cause: KeepCause::NewestOfRepository,
+                why: String::from("the newest image of its repository, kept as its current one"),
+            }
         } else {
             Own::Removable
         };
         own.insert(id, verdict);
     }
-    let parents: HashMap<&str, &str> = parents_of(images);
-    let staying: Vec<&str> = order
-        .iter()
-        .copied()
-        .filter(|id| return matches!(own[id], Own::Stays(..)))
-        .collect();
-    let under_staying: HashSet<&str> = ancestors(&staying, &parents);
-    let young: Vec<&str> = order
-        .iter()
-        .copied()
-        .filter(|id| return matches!(own[id], Own::Young))
-        .collect();
-    let under_young: HashSet<&str> = ancestors(&young, &parents);
+    let tree: ListingTree = ListingTree::of(images);
+    let mut staying: Vec<&str> = Vec::new();
+    let mut young: Vec<&str> = Vec::new();
+    for id in &order {
+        match own[id] {
+            Own::Stays { .. } => staying.push(id),
+            Own::Young => young.push(id),
+            Own::Removable => {}
+        }
+    }
+    let under_staying: HashSet<&str> = ancestors(&staying, &tree);
+    let under_young: HashSet<&str> = ancestors(&young, &tree);
     let mut judged: ImageJudgement = ImageJudgement::default();
     for id in &order {
         let held: bool = nameless.contains(id) && under_staying.contains(id);
         match &own[id] {
-            Own::Stays(cause, why) => judged.keep.push((id.to_string(), *cause, why.clone())),
+            Own::Stays { cause, why } => {
+                judged.keep.push((id.to_string(), *cause, why.clone()));
+            }
             Own::Young | Own::Removable if held => judged.keep.push((
                 id.to_string(),
                 KeepCause::ParentOfOneThatStays,
@@ -252,11 +251,16 @@ pub fn judge_images(
             Own::Removable => judged.remove.push(id.to_string()),
         }
     }
-    let depth: HashMap<&str, usize> = depths(&order, &parents);
-    // A stable sort, so images that stand on equally many keep the listing's order.
-    judged
-        .remove
-        .sort_by_key(|id| return std::cmp::Reverse(depth[id.as_str()]));
+    let depth: HashMap<&str, usize> = depths(&order, &tree);
+    // The deepest first. A stable sort, so images that stand on equally many keep the listing's order.
+    let mut by_depth: Vec<(Reverse<usize>, String)> = Vec::new();
+    for id in std::mem::take(&mut judged.remove) {
+        by_depth.push((Reverse(depth[id.as_str()]), id));
+    }
+    by_depth.sort_by_key(depth_of);
+    for (_, id) in by_depth {
+        judged.remove.push(id);
+    }
     return judged;
 }
 

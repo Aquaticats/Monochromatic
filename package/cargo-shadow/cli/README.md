@@ -3662,8 +3662,8 @@ and on that day 821 images of 137 GB stood here,
 71 of them with no name and no child,
 and a pass removed none).
 It goes once it is older than `FOLDER_AGE_BAR_SECONDS` and no container uses it,
-and while free room on the drive of Podman's storage
-(`podman info --format {{.Store.GraphRoot}}`)
+and while free room on the drive of Podman's storage,
+which `podman info --format {{.Store.GraphRoot}}` names,
 is below the bound of the build-folder step,
 it goes within the day too,
 the oldest first,

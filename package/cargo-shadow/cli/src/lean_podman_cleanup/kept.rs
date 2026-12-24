@@ -43,6 +43,7 @@ pub enum KeepCause {
     Refused,
 }
 
+/// The words of each reason.
 impl KeepCause {
     /// The words the summary puts after the count.
     pub fn words(self) -> &'static str {
