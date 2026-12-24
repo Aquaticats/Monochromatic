@@ -2360,6 +2360,8 @@ A message's card grows with its text.
 One or two lines take the same 48 px card,
 and every further line makes the card higher by one line,
 upwards from where it sits.
+The text,
+the warning glyph and the controls stand at the middle of the card's height.
 In a window as small as 360 by 360 the deck leaves no room above itself,
 so the card stops 8 px under the window's top edge and lies over the header and the deck's title lines,
 above the playback buttons.

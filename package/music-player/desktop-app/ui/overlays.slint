@@ -172,116 +172,122 @@ export component FeedbackOverlay inherits Rectangle {
 
                 // Action button, at least one Theme.touch-target square, only when the item carries a label. The label's
                 // 16px horizontal padding sits inside the explicit 48px-minimum-wide and 48px-high hit cell.
-                if item.action-label != "" : action-target := Rectangle {
-                    width: max(Theme.touch-target, action-text.preferred-width + 16px);
-                    height: Theme.touch-target;
-                    // Pill-shaped hover and pressed layer, 40 px tall in the 48 px target. On the pill it is tinted with the
-                    // action's own colour, the one its label is drawn in, as Material 3's snackbar tints the action it wraps;
-                    // the error card keeps the content colour D83 draws it in. The pill leaves 4 px above and below, more
-                    // than the 3 px the keyboard ring reaches, so the ring stays inside the card.
-                    StateLayer {
-                        y: 4px;
-                        width: parent.width;
-                        height: 40px;
-                        radius: 20px;
-                        tint: item.kind == 0 ? card.content : card.action;
-                        hovered: action-touch.has-hover;
-                        pressed: action-touch.pressed;
-                    }
-                    action-text := Text {
-                        text: item.action-label;
-                        font-size: Theme.label-large;
-                        font-weight: 700;
-                        color: card.action;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    action-touch := TouchArea {
-                        x: 0px;
-                        y: 0px;
-                        width: parent.width;
-                        height: parent.height;
-                        mouse-cursor: pointer;
-                        accessible-role: button;
-                        accessible-label: item.action-label;
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.action(item.id);
+                if item.action-label != "" : VerticalLayout {
+                    alignment: center;
+                    action-target := Rectangle {
+                        width: max(Theme.touch-target, action-text.preferred-width + 16px);
+                        height: Theme.touch-target;
+                        // Pill-shaped hover and pressed layer, 40 px tall in the 48 px target. On the pill it is tinted with the
+                        // action's own colour, the one its label is drawn in, as Material 3's snackbar tints the action it wraps;
+                        // the error card keeps the content colour D83 draws it in. The pill leaves 4 px above and below, more
+                        // than the 3 px the keyboard ring reaches, so the ring stays inside the card.
+                        StateLayer {
+                            y: 4px;
+                            width: parent.width;
+                            height: 40px;
+                            radius: 20px;
+                            tint: item.kind == 0 ? card.content : card.action;
+                            hovered: action-touch.has-hover;
+                            pressed: action-touch.pressed;
                         }
-                        // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
-                        changed has-hover => {
-                            card.action-hover = self.has-hover;
+                        action-text := Text {
+                            text: item.action-label;
+                            font-size: Theme.label-large;
+                            font-weight: 700;
+                            color: card.action;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
                         }
-                    }
-                    action-stop := FocusStop {
-                        label: "feedback-action";
-                        activated => { root.action(item.id); }
-                        gained => { card.focus-inside = true; }
-                        lost => { card.focus-inside = false; }
-                    }
-                    FocusRing {
-                        y: 4px;
-                        height: 40px;
-                        round: true;
-                        active: action-stop.ring;
-                        near-color: card.ring-near;
-                        outer-color: card.ring-outer;
+                        action-touch := TouchArea {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: parent.height;
+                            mouse-cursor: pointer;
+                            accessible-role: button;
+                            accessible-label: item.action-label;
+                            clicked => {
+                                Focus.ring-visible = false;
+                                root.action(item.id);
+                            }
+                            // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
+                            changed has-hover => {
+                                card.action-hover = self.has-hover;
+                            }
+                        }
+                        action-stop := FocusStop {
+                            label: "feedback-action";
+                            activated => { root.action(item.id); }
+                            gained => { card.focus-inside = true; }
+                            lost => { card.focus-inside = false; }
+                        }
+                        FocusRing {
+                            y: 4px;
+                            height: 40px;
+                            round: true;
+                            active: action-stop.ring;
+                            near-color: card.ring-near;
+                            outer-color: card.ring-outer;
+                        }
                     }
                 }
 
                 // Dismiss control, a 48px target with a 24px close glyph centred inside.
-                if item.dismissible : dismiss-target := Rectangle {
-                    width: 48px;
-                    height: 48px;
-                    // Circular hover and pressed layer, 40 px centered in the 48 px dismiss target.
-                    StateLayer {
-                        x: 4px;
-                        y: 4px;
-                        width: 40px;
-                        height: 40px;
-                        radius: 20px;
-                        tint: card.content;
-                        hovered: dismiss-touch.has-hover;
-                        pressed: dismiss-touch.pressed;
-                    }
-                    Path {
-                        width: 24px;
-                        height: 24px;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M19 6.41 L17.59 5 L12 10.59 L6.41 5 L5 6.41 L10.59 12 L5 17.59 L6.41 19 L12 13.41 L17.59 19 L19 17.59 L13.41 12 Z";
-                        fill: card.content;
-                    }
-                    dismiss-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        accessible-role: button;
-                        accessible-label: "Dismiss";
-                        clicked => {
-                            Focus.ring-visible = false;
-                            root.dismiss(item.id);
+                if item.dismissible : VerticalLayout {
+                    alignment: center;
+                    dismiss-target := Rectangle {
+                        width: 48px;
+                        height: 48px;
+                        // Circular hover and pressed layer, 40 px centered in the 48 px dismiss target.
+                        StateLayer {
+                            x: 4px;
+                            y: 4px;
+                            width: 40px;
+                            height: 40px;
+                            radius: 20px;
+                            tint: card.content;
+                            hovered: dismiss-touch.has-hover;
+                            pressed: dismiss-touch.pressed;
                         }
-                        // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
-                        changed has-hover => {
-                            card.dismiss-hover = self.has-hover;
+                        Path {
+                            width: 24px;
+                            height: 24px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: "M19 6.41 L17.59 5 L12 10.59 L6.41 5 L5 6.41 L10.59 12 L5 17.59 L6.41 19 L12 13.41 L17.59 19 L19 17.59 L13.41 12 Z";
+                            fill: card.content;
                         }
-                    }
-                    dismiss-stop := FocusStop {
-                        label: "feedback-dismiss";
-                        activated => { root.dismiss(item.id); }
-                        gained => { card.focus-inside = true; }
-                        lost => { card.focus-inside = false; }
-                    }
-                    FocusRing {
-                        x: 4px;
-                        y: 4px;
-                        width: 40px;
-                        height: 40px;
-                        round: true;
-                        active: dismiss-stop.ring;
-                        near-color: card.ring-near;
-                        outer-color: card.ring-outer;
+                        dismiss-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            accessible-role: button;
+                            accessible-label: "Dismiss";
+                            clicked => {
+                                Focus.ring-visible = false;
+                                root.dismiss(item.id);
+                            }
+                            // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
+                            changed has-hover => {
+                                card.dismiss-hover = self.has-hover;
+                            }
+                        }
+                        dismiss-stop := FocusStop {
+                            label: "feedback-dismiss";
+                            activated => { root.dismiss(item.id); }
+                            gained => { card.focus-inside = true; }
+                            lost => { card.focus-inside = false; }
+                        }
+                        FocusRing {
+                            x: 4px;
+                            y: 4px;
+                            width: 40px;
+                            height: 40px;
+                            round: true;
+                            active: dismiss-stop.ring;
+                            near-color: card.ring-near;
+                            outer-color: card.ring-outer;
+                        }
                     }
                 }
             }

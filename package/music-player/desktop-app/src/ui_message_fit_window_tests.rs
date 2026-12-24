@@ -251,6 +251,13 @@ fn a_long_message_is_drawn_whole_and_clear_of_the_playback_buttons() {
                         card.0 + card.2
                     ));
                 }
+                // Beside a tall text the controls stand at the middle of the card, as the warning glyph does.
+                let dismiss_middle = drawn.dismiss.1 + drawn.dismiss.3 / 2.0;
+                if (dismiss_middle - (card.1 + card.3 / 2.0)).abs() > TOLERANCE_PX {
+                    failures.push(format!(
+                        "{case}: the dismiss control is centred at {dismiss_middle} px in the card {card:?}"
+                    ));
+                }
                 if card.1 < 0.0 {
                     failures.push(format!("{case}: the card starts at {} px, above the window", card.1));
                 }
