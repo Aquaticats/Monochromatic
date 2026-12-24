@@ -26,7 +26,7 @@ use std::path::Path;
 ///  (`worktree_process_inside.rs`).
 ///   The words around the reason agree with the number of processes the reason names,
 ///  which is why `how_many` is a parameter:
-///  `why` already names each of them,
+///  `why` names them or counts them,
 ///  and a singular sentence beside five numbers would read as one program.
 ///   The way on names the force,
 ///  which is the same decision a person makes when they pass it to real Git.

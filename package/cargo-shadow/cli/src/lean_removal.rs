@@ -66,6 +66,7 @@ pub use self::claim_identity::ClaimIdentity;
 pub use self::claim_into_trash::{
     claim_into_trash,
     claim_into_trash_unless_a_file_system_left,
+    claim_order_of_trash_name,
     item_of,
     judged_identity_of_trash_name,
 };

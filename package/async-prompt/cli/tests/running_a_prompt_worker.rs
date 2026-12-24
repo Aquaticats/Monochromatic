@@ -1087,3 +1087,73 @@ fn empty_fresh_results_clear_the_folders_kept_values() {
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }
+
+/// A segment that is switched off in the folder loses the value it kept from when it was on,
+/// while one that is on but could not run keeps its value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('switched-off segments lose their kept values', () => { /* ... */ });
+/// ```
+#[test]
+fn a_switched_off_segment_loses_its_kept_value() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("switched-off-segments");
+    let repository: PathBuf = scratch.repository("repo");
+    let fast_marker: PathBuf = scratch.path().join("fast-started");
+    // `fast` runs, so the test can tell when the worker is done with its other segments.
+    scratch.write_stand_in("fast-tool", "printf '%s %s\\n' \"$$\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_FAST_MARKER\"\nprintf 'fast\\n'");
+    scratch.set_variable(FAST_SWITCH_VARIABLE, "1");
+    scratch.set_variable(
+        FAST_MARKER_VARIABLE,
+        fast_marker.to_str().expect("fast marker path is UTF-8"),
+    );
+    // What:
+    // `declared` has a command and needs a file this folder lacks; `java` is read by this program's own code and needs one too.
+    // `broken` is switched on like `fast`, but no program has its name.
+    // Why:
+    // Both ways to read a tool version must clear, and a failed run must not.
+    scratch.write_configuration(&format!(
+        r#"{{
+  "lines": [{{"start": ["fast", "declared", "java", "broken"], "end": []}}],
+  "segments": {{
+    "fast": {{"when-env": ["{FAST_SWITCH_VARIABLE}"], "run": ["fast-tool"]}},
+    "declared": {{"when-folder-has": ["a-file-this-folder-lacks"], "run": ["fast-tool"]}},
+    "java": {{"when-folder-has": ["a-file-this-folder-lacks"]}},
+    "broken": {{"when-env": ["{FAST_SWITCH_VARIABLE}"], "run": ["no-program-has-this-name"]}}
+  }}
+}}"#
+    ));
+    let state_directory: PathBuf = scratch.state_directory();
+    // `seeded` holds what an earlier prompt in this folder showed.
+    let mut seeded: KeptForFolder = KeptForFolder::default();
+    for segment_name in ["declared", "java", "broken"] {
+        seeded
+            .last_values
+            .insert(segment_name.to_string(), String::from("1.2.3"));
+    }
+    write_kept_state(&repository, &state_directory, &seeded).expect("seed kept values");
+    let mut shell = scratch.start_in_bash(&repository, "hold", Some(&fast_marker));
+    let results_folder: PathBuf = shell.results_folder().to_path_buf();
+    wait_for(
+        "worker removed its results folder after every segment reported",
+        Duration::from_secs(10),
+        || return !results_folder.exists(),
+    );
+    let kept_after: KeptForFolder = read_kept_state(&repository, &state_directory);
+    // `remaining` lists the names that still have a value, in the map's sorted order.
+    let remaining: Vec<&str> = kept_after
+        .last_values
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        remaining,
+        ["broken", "fast"],
+        "only the segment that ran and the one that failed to run keep a value: {:?}",
+        kept_after.last_values
+    );
+    shell.close_input();
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}

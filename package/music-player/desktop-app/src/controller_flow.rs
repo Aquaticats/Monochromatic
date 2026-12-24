@@ -136,7 +136,12 @@ impl Controller {
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot open the selected file; the row stays selected");
                 self.unload_track();
-                self.answer_unplayable_choice(&path);
+                // A denial is the person's own setting: it is answered in the app and nothing is kept about it.
+                if crate::drive_answer::is_denial(&error) {
+                    self.emit(Update::TapDenied(path.clone()));
+                } else {
+                    self.answer_unplayable_choice(&path);
+                }
                 self.emit_now_playing(&path, 0.0);
                 return false;
             }

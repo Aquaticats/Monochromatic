@@ -64,6 +64,8 @@ pub(super) struct FolderListing {
     /// The paths nothing is known below,
     /// because they gave no answer.
     pub(super) unanswered: Vec<PathBuf>,
+    /// Those of them that the system does not let the player read.
+    pub(super) denied: Vec<PathBuf>,
 }
 
 /// Lists one folder into its audio files,
@@ -79,6 +81,7 @@ pub(super) fn read_folder(
             entries: Vec::new(),
             subdirs: Vec::new(),
             unanswered: read.unanswered,
+            denied: read.denied,
         };
     };
     return FolderListing {
@@ -86,6 +89,7 @@ pub(super) fn read_folder(
         entries: scanned.entries,
         subdirs: scanned.subdirs,
         unanswered: read.unanswered,
+        denied: read.denied,
     };
 }
 
@@ -249,6 +253,8 @@ pub(super) struct RestWalk {
     pub(super) observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
     /// The paths that gave no answer during this walk.
     pub(super) unanswered: Vec<PathBuf>,
+    /// Those of them that the system does not let the player read.
+    pub(super) denied: Vec<PathBuf>,
 }
 
 /// Methods of the rest-walk batch state.
@@ -274,6 +280,7 @@ impl RestWalk {
             started: walk_started(),
             observed: Vec::new(),
             unanswered: Vec::new(),
+            denied: Vec::new(),
         };
     }
 
@@ -293,6 +300,7 @@ impl RestWalk {
         let _ = folder;
         // `.extend_from_slice` appends copies of the silent paths to the walk's list.
         self.unanswered.extend_from_slice(&listing.unanswered);
+        self.denied.extend_from_slice(&listing.denied);
         for entry in &listing.entries {
             if let Some(path) = crate::music_folder_library_service::path_below_root(&self.root, &entry.path) {
                 self.observed.push(truepeak_core::facts_of_a_library::ObservedFile {

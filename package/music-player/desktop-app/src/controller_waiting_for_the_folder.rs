@@ -137,6 +137,69 @@ fn track_in_folder(
     return Some(root.join(below));
 }
 
+/// What a look at a folder to be opened finds:
+/// the folder,
+/// unless the system refuses to let the player list it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unlessDenied = (root: string, select?: string): Looked =>
+///   systemDeniesListing(root) ? 'denied' : { found: { root, select } };
+/// ```
+fn unless_denied(
+    root: PathBuf,
+    select: Option<PathBuf>,
+) -> Looked {
+    if crate::drive_answer::system_denies_listing(&root) {
+        return Looked::Denied;
+    }
+    return Looked::Found {
+        root,
+        select,
+    };
+}
+
+/// What a look at the path named on the command line finds.
+/// Only a folder that is there opens itself,
+/// and only a file that is there opens the folder it is in.
+/// A path that is denied,
+/// not there or not answering is waited for under its own name,
+/// and nothing above it is read:
+/// a drive that is gone or denied must not open the folder that lists all drives.
+/// A missing file cannot be told from a missing drive,
+/// so it is waited for too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lookAtNamedPath(path: string): Looked
+/// ```
+fn look_at_named_path(path: &std::path::Path) -> Looked {
+    // What:     `match std::fs::metadata(path)` asks what the path is, following links; `Ok` carries the answer and
+    //           `Err` the failure.
+    // Why:      `Path::is_dir` answers `false` to every failure, which would pass for "it is a file".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { stats = statSync(path); } catch (error) { return isDenial(error) ? 'denied' : 'away'; }
+    // ```
+    let found: std::fs::Metadata = match std::fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            tracing::debug!(?error, path = %path.display(), "the named path does not answer");
+            if error.kind() == std::io::ErrorKind::PermissionDenied {
+                return Looked::Denied;
+            }
+            return Looked::Away;
+        }
+    };
+    // A pipe or a device is neither a folder of music nor a track.
+    if !found.is_dir() && !found.is_file() {
+        return Looked::Away;
+    }
+    let (root, select) = crate::cli::open_target(path, found.is_dir());
+    return unless_denied(root, select);
+}
+
 /// The waiting methods of the controller.
 impl Controller {
     /// Open the saved folder at its saved place when it is there,
@@ -191,10 +254,8 @@ impl Controller {
                 position: 0.0,
             },
             move || match find() {
-                Some(root) => return Looked::Found {
-                    root,
-                    select: None,
-                },
+                // The music folder of a system that denies it (macOS privacy protection) is waited for too.
+                Some(root) => return unless_denied(root, None),
                 None => return Looked::NothingToOpen,
             },
         );
@@ -212,13 +273,27 @@ impl Controller {
         play: bool,
     ) {
         let name: String = crate::controller_measures::display_name_of(&path);
-        self.wait_for_a_folder(name, OnceThere::Open { play }, move || {
-            let (root, select) = crate::cli::open_target(&path);
-            return Looked::Found {
-                root,
-                select,
-            }
+        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_named_path(&path));
+    }
+
+    /// Waits for a folder that was opened and turned out to be denied:
+    /// says so at once and opens it when it may be read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForADeniedFolder(root: string, play: boolean): void
+    /// ```
+    pub(crate) fn wait_for_a_denied_folder(
+        &mut self,
+        root: PathBuf,
+        play: bool,
+    ) {
+        let name: String = crate::controller_measures::display_name_of(&root);
+        self.emit(Update::FolderDenied {
+            // `.clone()` copies the name, which the wait keeps too.
+            name: name.clone(),
         });
+        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_saved_folder(&root, false));
     }
 
     /// Wait for the folder that went away,
@@ -300,6 +375,9 @@ impl Controller {
             Heard::Answered(Looked::Away) => self.emit(Update::FolderAway {
                 name,
                 answering: true,
+            }),
+            Heard::Answered(Looked::Denied) => self.emit(Update::FolderDenied {
+                name,
             }),
             Heard::Answered(Looked::NothingToOpen) => {
                 self.folder_wait = None;

@@ -10,7 +10,8 @@
 ///     `version_roots`,
 ///     `all_watch_roots`,
 ///     `watch_roots_for_rule`,
-///     `root_covering_path`,
+///     `watched_folders`,
+///     `lies_at_or_below`,
 ///     `path_segments` and `join_segments`.
 /// Why:
 ///     The controls pass Windows path strings to those helpers and check the roots
@@ -135,17 +136,69 @@ fn system_rule_watches_no_folder() {
     assert!(watch_roots_for_rule(&rule).is_empty());
 }
 
-/// A notice under a nested root picks the deepest covering root.
+/// Only where new versions or any program can appear the folders below are watched too.
 #[test]
-fn deepest_covering_root_is_picked() {
-    let roots: Vec<WindowsPath> = vec![
-        WindowsPath::new(r"C:\Games"),
-        WindowsPath::new(r"C:\Games\Inner"),
-        WindowsPath::new(r"C:\Elsewhere"),
+fn a_single_program_is_watched_without_the_folders_below() {
+    let answer = |target: Target| {
+        return Rule::new("one", Action::Allow, target, Expiry::Forever);
+    };
+    let program = |path: &str| {
+        return answer(Target::Program {
+            path: WindowsPath::new(path),
+            signer: Some("Contoso".to_string()),
+            limit: None,
+        });
+    };
+    let rules: Vec<Rule> = vec![
+        program(r"C:\Windows\explorer.exe"),
+        program(r"C:\App\1.0\bin\app.exe"),
+        answer(Target::Folder {
+            path: WindowsPath::new(r"C:\Games"),
+        }),
     ];
-    let chosen: WindowsPath =
-        root_covering_path(&roots, &WindowsPath::new(r"C:\Games\Inner\new.exe"))
-            .expect("a root covers it");
-    assert_eq!(chosen.as_str(), r"C:\Games\Inner");
-    assert!(root_covering_path(&roots, &WindowsPath::new(r"C:\Games2\new.exe")).is_none());
+    let watched: Vec<(String, bool)> = watched_folders(rules.as_slice())
+        .into_iter()
+        .map(|folder| return (folder.path.as_str().to_string(), folder.with_subfolders))
+        .collect();
+    assert_eq!(
+        watched,
+        [
+            (r"C:\App".to_string(), true),
+            (r"C:\App\1.0\bin".to_string(), false),
+            (r"C:\Games".to_string(), true),
+            (r"C:\Windows".to_string(), false),
+        ]
+    );
+}
+
+/// A bare drive is opened with its backslash,
+/// and any other folder as it is written.
+#[test]
+fn a_bare_drive_gets_its_backslash() {
+    assert_eq!(openable_folder(&WindowsPath::new("C:")), r"C:\");
+    assert_eq!(openable_folder(&WindowsPath::new(r"C:\Games")), r"C:\Games");
+}
+
+/// A path belongs to a place that is itself or a folder around it,
+/// in any letter case,
+/// and not to one whose name only starts the same.
+#[test]
+fn a_path_lies_at_or_below_its_folders() {
+    let places: HashSet<WindowsPath> = HashSet::from([
+        WindowsPath::new(r"C:\Games\Inner"),
+        WindowsPath::new(r"C:\Tools\one.exe"),
+    ]);
+    for (path, expected) in [
+        (r"c:\games\inner\deep\new.exe", true),
+        (r"C:\Games\Inner", true),
+        (r"C:\Tools\one.exe", true),
+        (r"C:\Games\Inner2\new.exe", false),
+        (r"C:\Games", false),
+    ] {
+        assert_eq!(
+            lies_at_or_below(&WindowsPath::new(path), &places),
+            expected,
+            "{path}"
+        );
+    }
 }

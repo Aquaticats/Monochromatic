@@ -352,6 +352,10 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     }
                 }
             }
+            // No push answers this: it is a removal's answer. The plan stays for another look.
+            Verdict::LeftForAServiceThatSees(why) => {
+                warn(format!("the push of {branch:?} was not run: {why}").as_str());
+            }
             Verdict::Skipped(text) => {
                 if text.is_empty() {
                     replanning.forget(git_dir, branch).await;

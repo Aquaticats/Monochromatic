@@ -29,6 +29,29 @@ use crate::rented_options_guest_backend_kind::GuestBackendKind;
 /// // import { gate_machine_size_words } from './rented_options_machine_size.rs';
 /// ```
 use crate::rented_options_machine_size::gate_machine_size_words;
+/// What:
+///  `gate_machine_delete_after_words` supplies the `--delete-after` words Google Cloud's create takes.
+/// Why:
+///  the create words combine image,
+///  size and the provider deletion option,
+///  and the deletion time depends on the call's checks deadline and whether it keeps the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gate_machine_delete_after_words } from './rented_options_machine_size.rs';
+/// ```
+use crate::rented_options_machine_size::gate_machine_delete_after_words;
+/// What:
+///  `DEFAULT_CHECKS_DEADLINE_SECONDS` is the checks deadline a call gets when the line names none.
+/// Why:
+///  the one-argument create words builder stands for a default call,
+///  so it uses the parser's own default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_CHECKS_DEADLINE_SECONDS } from './rented_options_command_line.rs';
+/// ```
+use crate::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
 
 /// What:
 ///  `RENTED_GATE_GUEST_IMAGE` is the OVHcloud catalogue image the gate's kernel controls need.
@@ -52,21 +75,28 @@ pub const RENTED_GATE_GUEST_IMAGE: &str = "Ubuntu 26.04";
 pub const RENTED_GATE_GCLOUD_GUEST_IMAGE: &str = "ubuntu-2404-lts-amd64";
 
 /// What:
-///  `gate_machine_create_words` builds the image and size words for the guest recipe's create step.
+///  `gate_machine_create_words_with` builds the image,
+///  size and deletion words for the guest recipe's create step.
 /// Why:
 ///  Only OVHcloud takes `--guest-image`;
-///  every backend then takes the direct size floors where it has no flavor environment.
+///  every backend then takes the direct size floors where it has no flavor environment;
+///  and only Google Cloud takes `--delete-after` with a time derived from the call's own deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function gateMachineCreateWords({ backend }) {
+/// export function gateMachineCreateWordsWith({ backend, checksDeadlineSeconds, keepMachine }) {
 ///   return [
 ///     ...(backend.kind === 'ovh' ? ['--guest-image', RENTED_GATE_GUEST_IMAGE] : []),
 ///     ...gateMachineSizeWords({ backend }),
+///     ...gateMachineDeleteAfterWords({ backend, checksDeadlineSeconds, keepMachine }),
 ///   ];
 /// }
 /// ```
-pub fn gate_machine_create_words(backend: GuestBackendKind) -> Vec<String> {
+pub fn gate_machine_create_words_with(
+    backend: GuestBackendKind,
+    checks_deadline_seconds: f64,
+    keep_machine: bool,
+) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     if backend == GuestBackendKind::Ovh {
         words.push("--guest-image".to_string());
@@ -76,7 +106,35 @@ pub fn gate_machine_create_words(backend: GuestBackendKind) -> Vec<String> {
     for word in size_words {
         words.push(word);
     }
+    let delete_after_words: Vec<String> = gate_machine_delete_after_words(
+        backend,
+        checks_deadline_seconds,
+        keep_machine,
+    );
+    for word in delete_after_words {
+        words.push(word);
+    }
     return words;
+}
+
+/// What:
+///  `gate_machine_create_words` builds the create words for a call that names no deadline and keeps no machine.
+/// Why:
+///  old callers and reference fixtures pass only the backend kind,
+///  and they get the parser's default checks deadline and the destroy-at-end choice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function gateMachineCreateWords({ backend }) {
+///   return gateMachineCreateWordsWith({ backend, checksDeadlineSeconds: DEFAULT_CHECKS_DEADLINE_SECONDS, keepMachine: false });
+/// }
+/// ```
+pub fn gate_machine_create_words(backend: GuestBackendKind) -> Vec<String> {
+    return gate_machine_create_words_with(
+        backend,
+        DEFAULT_CHECKS_DEADLINE_SECONDS as f64,
+        false,
+    );
 }
 
 /// What:

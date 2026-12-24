@@ -86,6 +86,11 @@ function showRows({
         ...((vm.memoryGiB === undefined) ? [] : [`${String(vm.memoryGiB,)} GiB`,]),
       ].join(', ',);
       /**
+       When the provider says it will delete the machine by itself, empty when
+       the machine has no such limit.
+       */
+      const goneAt = (vm.terminatesAt === undefined) ? '' : `  gone at ${vm.terminatesAt}`;
+      /**
        The provider's identifier, printed at the end of a row whose name another
        row also holds and on no other row: that is the one listing where a person
        has to tell two machines of a name apart.
@@ -102,7 +107,7 @@ function showRows({
       const provider = (vm.provider === undefined) ? '' : ` ${vm.provider}`;
       console.log(
         `${vm.name
-          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${identifier}`,
+          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${identifier}`,
       );
     },);
     if (listing.leftOut > 0) {

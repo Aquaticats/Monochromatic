@@ -4,14 +4,14 @@
 //!  a commit,
 //!  hooks and locks.
 //! Why:
-//!  The native tables and protocols follow the Git release the test image runs the tests with,
-//!  and a Git older than that release is not refused:
+//!  The native tables and protocols follow a Git release,
+//!  and a Git older than the minimum is not refused:
 //!  the owner chose to warn once and go on
 //!  ("Raise minimum,
 //! drop the test,
 //! merely print a warning on older git and not refuse.",
 //!  2026-11-04),
-//!  so the constant below is the release the wrapper was tested with.
+//!  so the constant below only says which releases draw the warning.
 //!  Only a Git whose release cannot be read stops the command,
 //!  because nothing is known about it.
 //!  Read-only commands are never checked
@@ -45,16 +45,16 @@ use std::path::Path;
 /// `OnceLock` holds the one answer of this process.
 use std::sync::OnceLock;
 
-/// The Git release the wrapper was tested with,
-/// and the minimum below which every run prints a warning.
+/// The oldest Git release the wrapper draws no warning for:
+/// below it a run that checks the version prints one.
 ///
-/// Keep it in step with the test image:
-/// the gate's base image installs the distribution's current `git` package
-///  (`native-test-base.Containerfile`),
-/// and `pants --no-pantsd run //package/git-policy/cli:test.git-image` prints the release it got.
-/// When that release moves past this one,
-/// change this constant to it in the same commit as the first gate run on the new release,
-/// together with the release named in `README.md` and `SPEC.md` ("tested with").
+/// It does not follow the test image,
+/// whose Git may be newer
+///  (a gate's log names it,
+///  `GATE-GIT=`).
+/// It moves when the computers that use the wrapper have the newer Git,
+/// since an older one draws a warning at every command (issue 7252);
+/// the release named in `README.md` and `SPEC.md` moves with it.
 pub const MINIMUM_GIT_VERSION: (u64, u64, u64) = (2, 56, 0);
 
 /// A Git release as its major,

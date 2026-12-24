@@ -31,7 +31,7 @@ pub const OPEN_FOLDER_LABEL: &str = "Open a folder";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirstRunState = "FOLDER_NO_AUDIO" | "NO_FOLDER_OPEN" | "READING" | "FOLDER_AWAY" | "FOLDER_NOT_ANSWERING";
+/// type FirstRunState = "FOLDER_NO_AUDIO" | "NO_FOLDER_OPEN" | "READING" | "FOLDER_AWAY" | "FOLDER_NOT_ANSWERING" | "FOLDER_DENIED";
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FirstRunState {
@@ -48,6 +48,8 @@ pub enum FirstRunState {
     FolderAway,
     /// The drive of the folder to open has not answered yet.
     FolderNotAnswering,
+    /// The system does not let the player read the folder to open.
+    FolderDenied,
 }
 
 /// Methods of `FirstRunState`.
@@ -60,14 +62,15 @@ impl FirstRunState {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const ALL: readonly FirstRunState[] = ["FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING", "FOLDER_AWAY", "FOLDER_NOT_ANSWERING"];
+    /// const ALL: readonly FirstRunState[] = ["FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING", "FOLDER_AWAY", "FOLDER_NOT_ANSWERING", "FOLDER_DENIED"];
     /// ```
-    pub const ALL: [FirstRunState; 5] = [
+    pub const ALL: [FirstRunState; 6] = [
         FirstRunState::FolderNoAudio,
         FirstRunState::NoFolderOpen,
         FirstRunState::Reading,
         FirstRunState::FolderAway,
         FirstRunState::FolderNotAnswering,
+        FirstRunState::FolderDenied,
     ];
 }
 
@@ -162,6 +165,7 @@ pub fn first_run_copy(
         FirstRunState::Reading => Ok(reading_copy()),
         FirstRunState::FolderAway => waited_for_copy(folder_name, true),
         FirstRunState::FolderNotAnswering => waited_for_copy(folder_name, false),
+        FirstRunState::FolderDenied => denied_folder_copy(folder_name),
     };
 }
 
@@ -299,6 +303,28 @@ fn waited_for_copy(
         title,
         body: body.to_owned(),
         primary_action: None,
+    });
+}
+
+/// What:
+///     `denied_folder_copy` builds the words for a folder the system does not let the player read.
+///     The words are proposed:
+///     the owner has not decided them.
+/// Why:
+///     The person has to know which folder it is and that taking the denial back is enough.
+///     The button stays,
+///     because choosing a folder again is how macOS gives access to one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deniedFolderCopy(folderName: string): FirstRunCopy
+/// ```
+fn denied_folder_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRunError> {
+    let name = non_blank_folder_name(folder_name)?;
+    return Ok(FirstRunCopy {
+        title: format!("Your system does not let the player read “{name}”."),
+        body: "It opens by itself once the player may read it.".to_owned(),
+        primary_action: Some(OPEN_FOLDER_LABEL),
     });
 }
 

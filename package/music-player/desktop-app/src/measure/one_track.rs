@@ -69,16 +69,19 @@ pub(super) fn measure_one(
     }
     let decision = match shared.sweeps.drive.measure(path) {
         Ok(decision) => decision,
-        Err(cause) => {
-            tracing::debug!(path = %path.display(), %cause, "skip: decode failed");
+        Err(failure) => {
+            tracing::debug!(path = %path.display(), cause = %failure.cause, "skip: decode failed");
             // What:     release the claim, remember the failure, and report the row's length without a peak.
             // Why:      A failure is retried by the next sweep (D113); the row must not keep the peak of the
             //           file that was there before; the failures of one sweep are reported together.
             shared.sweeps.taken.release(key);
-            let mut failed =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
-            failed.push(path.to_path_buf());
-            drop(failed);
+            // A file the system denies is the person's own setting: nothing is told about it.
+            if !failure.denied {
+                let mut failed =
+                    crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
+                failed.push(path.to_path_buf());
+                drop(failed);
+            }
             (shared.sink)(SweepReport::Measures {
                 generation: shared.sweeps.taken.newest(),
                 measures: vec![(

@@ -2,7 +2,7 @@
 //! What the cleanup asks of Podman:
 //! one image row,
 //! one dangling volume,
-//! the four calls it makes,
+//! the calls it makes,
 //! and what a cleanup did.
 //! Why:
 //! The judgement and the run read Podman's answers through this one trait,
@@ -13,8 +13,8 @@
 //! type Image = { id: string; repository: string; tag: string; created: number; size: number };
 //! type Volume = { name: string; created: number };
 //! type Container = { id: string; imageId: string; created: number; state: string; command: string[] };
-//! interface PodmanApi { images(): Image[]; containers(): Container[]; buildsRunning(deadline: Deadline): boolean; danglingVolumes(): Volume[]; imageIdOf(reference: string): string | undefined; removeImage(named: string[]): void; removeVolume(name: string): void; removeContainer(id: string): void }
-//! type PodmanOutcome = { images: string[]; goneWithAnother: string[]; keptImages: [string, string][]; containers: string[]; keptContainers: [string, string][]; volumes: string[]; keptVolumes: [string, string][]; failures: string[] };
+//! interface PodmanApi { images(): Image[]; containers(): Container[]; buildsRunning(deadline: Deadline): boolean; danglingVolumes(): Volume[]; imageIdOf(reference: string): string | undefined; imageExists(reference: string): boolean; removeImage(named: string[]): void; removeVolume(name: string): void; removeContainer(id: string): void }
+//! type PodmanOutcome = { images: string[]; goneImages: string[]; listedImages: number; keptImages: [string, string][]; containers: string[]; keptContainers: [string, string][]; volumes: string[]; keptVolumes: [string, string][]; failures: string[] };
 //! ```
 /// One image row of `podman images --all` (one per tag).
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -123,6 +123,12 @@ pub trait PodmanApi {
         &self,
         reference: &str,
     ) -> Result<Option<String>, String>;
+    /// Whether an image of this id or name exists now,
+    /// or why that cannot be told.
+    fn image_exists(
+        &self,
+        reference: &str,
+    ) -> Result<bool, String>;
     /// Removes one image through every reference that names it,
     /// never forcing.
     fn remove_image(
@@ -148,9 +154,14 @@ pub trait PodmanApi {
 pub struct PodmanOutcome {
     /// Image ids removed or that would be.
     pub images: Vec<String>,
-    /// Image ids that were gone when this run asked for them,
-    /// because removing another image of the run took them.
-    pub gone_with_another: Vec<String>,
+    /// Image ids that no longer existed when this run came to them,
+    /// mostly untagged parents a removal of the same run took with it.
+    pub gone_images: Vec<String>,
+    /// How many images the list held,
+    /// each counted once however many tags it has:
+    /// `images`,
+    /// `kept_images` and `gone_images` add up to it.
+    pub listed_images: usize,
     /// Image ids kept,
     /// with the reason of each.
     pub kept_images: Vec<(String, String)>,

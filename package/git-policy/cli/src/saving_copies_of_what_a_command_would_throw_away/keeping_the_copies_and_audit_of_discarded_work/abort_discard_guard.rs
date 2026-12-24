@@ -137,6 +137,7 @@ pub fn judge_abort_discard(
         worktree,
         staged,
         conflicted,
+        apart_from_the_merge,
         written_paths,
     } = discard
     else {
@@ -193,6 +194,7 @@ pub fn judge_abort_discard(
         worktree.as_slice(),
         staged.as_slice(),
         conflicted.as_slice(),
+        &apart_from_the_merge,
     ));
 }
 

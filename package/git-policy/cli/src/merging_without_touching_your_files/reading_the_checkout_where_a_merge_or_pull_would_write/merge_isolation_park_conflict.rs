@@ -57,7 +57,10 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// Writing one create-only kept reference.
 use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 /// The refusal finding for a merge that cannot be parked.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_report::conflict_finding;
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_report::{
+    WhyNotStopped,
+    conflict_finding,
+};
 /// The intent record and the files that hold it.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
@@ -270,7 +273,10 @@ pub(crate) fn park_a_conflict(
         paths.push(path_message_text(path.as_slice()));
     }
     let Some(typed_ref) = the_ref_the_person_typed(session, reference) else {
-        return Err(refused(2, conflict_finding(reference, paths.as_slice())));
+        let why: WhyNotStopped = WhyNotStopped::Other(String::from(
+            "the main checkout keeps a conflicting merge aside, which needs a branch or commit that can be named again",
+        ));
+        return Err(refused(2, conflict_finding(reference, paths.as_slice(), &why)));
     };
     let typed: String = short_name(typed_ref.as_str());
     let target_ref: Option<String> = match session.text(&["symbolic-ref", "--quiet", "HEAD"]) {

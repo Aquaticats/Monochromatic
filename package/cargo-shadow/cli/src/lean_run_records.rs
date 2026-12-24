@@ -45,6 +45,7 @@ use crate::lean_identity::{
 /// Imports the names this file uses from `crate::lean_proc_scan`.
 use crate::lean_proc_scan::{
     ScanReport,
+    UnreadTable,
     scan_processes,
 };
 /// Imports the names this file uses from `crate::lean_removal`.
@@ -185,6 +186,11 @@ pub struct RecordsOutcome {
     /// Whether the deadline stopped the scan the removals rest on,
     /// so nothing in this directory was judged removable.
     pub cut: bool,
+    /// Why the records due for removal all stayed,
+    /// when the process table could not be read.
+    /// What:
+    /// `Option<UnreadTable>` is the refusal or nothing.
+    pub table_unread: Option<UnreadTable>,
 }
 
 /// One run record.
@@ -313,7 +319,7 @@ pub fn sweep_run_records(
     // ```ts
     // const scan = dryRun ? undefined : scanProcesses(env.procRoot, [directory], [], env.ownPid, deadline);
     // ```
-    let scan: Option<ScanReport> = match dry_run {
+    let scan: Option<Result<ScanReport, UnreadTable>> = match dry_run {
         true => None,
         false => scan_processes(
             &environment.proc_root,
@@ -368,15 +374,21 @@ pub fn sweep_run_records(
             total = total.saturating_sub(record.bytes);
             continue;
         }
-        // What: a scan the deadline stopped removes nothing, and the loop leaves the rest of the records alone.
+        // What: a scan the deadline stopped, and a process table that was not read, remove nothing, and the loop leaves the
+        // rest of the records alone. `match` has to name all three answers.
         // Why: the proof of "not in use" is the whole scan, and a record it never reached a holder of may be in use.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (scan === undefined) break;
+        // if (scan === undefined) break; if (scan instanceof UnreadTable) { outcome.tableUnread = scan; break; }
         // ```
-        let Some(proof): Option<&ScanReport> = scan.as_ref() else {
-            break;
+        let proof: &ScanReport = match scan.as_ref() {
+            Some(Ok(report)) => report,
+            Some(Err(unread)) => {
+                outcome.table_unread = Some(unread.clone());
+                break;
+            }
+            None => break,
         };
         if let Some(used) = proof.blocks(&record.path) {
             outcome.kept_in_use += 1;

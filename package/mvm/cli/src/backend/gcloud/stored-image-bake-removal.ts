@@ -42,7 +42,7 @@ import { deleteGcloudStoredImage, } from './stored-image-store.ts';
  await deleteBakeDisk({ diskName: fullName, project, rl, zone });
  ```
  */
-async function deleteBakeDisk({
+export async function deleteBakeDisk({
   diskName,
   project,
   rl,

@@ -188,7 +188,88 @@ export function buildRunViewArguments({
     'run',
     'view',
     runId,
-    '--json=createdAt,status,conclusion,jobs,workflowName',
+    '--json=attempt,createdAt,status,conclusion,jobs,workflowName',
+    ...repoArguments(repo),
+  ];
+}
+
+/**
+ Arguments of `gh api` that read the annotations GitHub put on one job, as JSON.
+
+ A job's identifier is also the identifier of its check run, whose annotations say why GitHub ended a job that never
+ ran a step (run 51442259610, attempt 1, job 158963612852).
+
+ @param jobId - numeric job identifier
+
+ @param repo - `owner/name`; absent to use the repository of the working directory
+
+ @returns the arguments after `gh`
+
+ @throws CrateReleaseError when the job identifier is not all digits
+
+ @example
+ ```ts
+ buildJobAnnotationsArguments({ jobId: '123' });
+ ```
+ */
+export function buildJobAnnotationsArguments({
+  jobId,
+  repo,
+}: {
+  readonly jobId: string;
+  readonly repo?: string;
+}): readonly string[] {
+  if ((jobId === '') || (!usesOnly({
+    text: jobId,
+    allowed: decimalDigits
+  })))
+    throw new CrateReleaseError(`A job identifier must be all digits, got ${JSON.stringify(jobId)}.`);
+  return [
+    'api',
+    `repos/${
+      repo === undefined
+        ? workingDirectoryRepository
+        : parseRepository({
+          option: 'the repository',
+          value: repo
+        })
+    }/check-runs/${jobId}/annotations`,
+  ];
+}
+
+/**
+ Arguments of `gh run rerun` that start the jobs of a run that did not pass again, with the jobs that depend on them.
+
+ @param runId - numeric run identifier
+
+ @param repo - `owner/name`; absent to use the repository of the working directory
+
+ @returns the arguments after `gh`
+
+ @throws CrateReleaseError when the run identifier is not all digits
+
+ @example
+ ```ts
+ buildRerunFailedArguments({ runId: '123' });
+ ```
+ */
+export function buildRerunFailedArguments({
+  runId,
+  repo,
+}: {
+  readonly runId: string;
+  readonly repo?: string;
+}): readonly string[] {
+  if ((runId === '') || (!usesOnly({
+    text: runId,
+    allowed: decimalDigits
+  })))
+    throw new CrateReleaseError(`A run identifier must be all digits, got ${JSON.stringify(runId)}.`);
+  return [
+    'run',
+    'rerun',
+    runId,
+    '--failed',
     ...repoArguments(repo),
   ];
 }

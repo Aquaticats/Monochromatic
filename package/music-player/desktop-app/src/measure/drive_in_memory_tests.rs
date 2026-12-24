@@ -115,7 +115,7 @@ impl Drive for MemoryDrive {
         return Some((number(path) as u64, FileStamp { size: (PIECES * PIECE) as u64, time_nanos: 0 }));
     }
 
-    fn measure(&self, path: &Path) -> Result<truepeak_core::Decision, String> {
+    fn measure(&self, path: &Path) -> Result<truepeak_core::Decision, super::shared_by_sweeps::Unmeasured> {
         let mut source = paced_reads::source(MemoryFile { drive: Arc::clone(&self.0), file: number(path), left: PIECES });
         let mut buffer = [0_u8; PIECE];
         while source.read(&mut buffer).expect("memory reads") > 0 {}

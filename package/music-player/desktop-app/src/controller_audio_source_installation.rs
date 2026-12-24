@@ -425,7 +425,11 @@ impl Controller {
                     // attempts += 1;
                     // ```
                     attempts += 1;
-                    failed.push(path.clone());
+                    // Nobody is told by a notification about a file the system denies: that is the person's own
+                    // setting. The failure says so itself, so the drive is not asked again.
+                    if !crate::drive_answer::is_denial(&e) {
+                        failed.push(path.clone());
+                    }
                     // What:     `if attempts >= max_attempts { return false; }`. Give up after
                     //           trying every track once (advance loops, so it never returns
                     //           `None` on its own for a non-empty queue).

@@ -132,14 +132,18 @@ const SPEC = {
 //region Fixtures
 
 /**
- Writes the scenario the stand-in `virsh` answers with for one case: the
- template machine is shut off when the bake waits for it, and no virtiofs share
- is involved. Each case gets its own state directory, because the stand-in's
- recorded undefined definitions outlive one bake.
+ Writes the scenario the stand-in `virsh` answers with for one case: no domain
+ stands before the bake, and no virtiofs share is involved. Each case gets its own state
+ directory, because the stand-in's recorded undefined definitions outlive one bake.
 
  @param state - state directory this case's stand-in reads and writes
+
+ @param shutdownRequestsLost - shutdown requests that never reach the guest
  */
-async function writeScenario(state: string,): Promise<void> {
+async function writeScenario(
+  state: string,
+  { shutdownRequestsLost = 0, }: { readonly shutdownRequestsLost?: number; } = {},
+): Promise<void> {
   await mkdir(
     state,
     { recursive: true, },
@@ -150,12 +154,8 @@ async function writeScenario(state: string,): Promise<void> {
       'scenario.json',
     ),
     JSON.stringify({
-      domains: [
-        {
-          name: 'mvm-template-setup',
-          state: 'shut off',
-        },
-      ],
+      domains: [],
+      shutdownRequestsLost,
     },),
   );
   process.env.MVM_FAKE_VIRSH_DIR = state;
@@ -331,6 +331,47 @@ await describe({
         expect(entries.filter(function isPartFile(name,) {
           return name.startsWith('.',);
         },),).toStrictEqual([],);
+      },
+    },),
+
+    it({
+      name: 'asks the guest again when the first shutdown request was lost, and keeps the bake',
+      timeout: 120_000,
+      fn: async () => {
+        /**
+         State directory of this case's stand-in.
+         */
+        const state = join(
+          home,
+          'virsh-state-lost-request',
+        );
+        await writeScenario(
+          state,
+          { shutdownRequestsLost: 1, },
+        );
+        await writeBaseImage();
+        process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([
+          await writeQemuImg({
+            content: WHOLE_TEMPLATE,
+            status: 0,
+          },),
+        ],);
+        /**
+         Path the bake answered.
+         */
+        const templatePath = await ensureLinuxTemplate(SPEC,);
+        expect(await readFile(templatePath, 'utf8',),).toBe(WHOLE_TEMPLATE,);
+        /**
+         Every `virsh` call of the bake.
+         */
+        const calls = await readFile(
+          join(
+            state,
+            'calls.jsonl',
+          ),
+          'utf8',
+        );
+        expect(calls.split('guest-shutdown',).length - 1,).toBe(2,);
       },
     },),
   ],

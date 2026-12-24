@@ -31,23 +31,19 @@
 //! ```
 
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::IN_PROGRESS_MARKERS;
-use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::birth_time_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::ignored_entries_alone_here;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,
 };
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside_and_the_programs_it_went_past;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::nested_worktree_reason_of_every_registration;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_one;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::path::Path;
-use std::time::{
-    Duration,
-    SystemTime,
-};
 
 /// The start of every name Git gives a file an unfinished bisect keeps in a worktree's Git directory.
 /// Why:
@@ -86,7 +82,7 @@ const BISECT_MARK_PREFIX: &str = "BISECT_";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SecondLook = { context: GitContext; commonDir: string; procRoot: string; source?: string };
+/// type SecondLook = { context: GitContext; commonDir: string; sight: SightOfEveryProgram; source?: string };
 /// ```
 pub(crate) struct SecondLook<'a> {
     /// How to start real Git.
@@ -94,8 +90,10 @@ pub(crate) struct SecondLook<'a> {
     /// The canonical common Git directory,
     /// which owns every registration.
     pub(crate) common_dir: &'a Path,
-    /// The process table to read.
-    pub(crate) proc_root: &'a Path,
+    /// The service's sight of every program,
+    /// which is what carries the process table to read:
+    /// no look is made without having asked.
+    pub(crate) sight: &'a SightOfEveryProgram,
     /// The worktree the ignored files are compared with,
     /// which is the one the proof was first made from.
     pub(crate) source: Option<&'a Path>,
@@ -103,27 +101,25 @@ pub(crate) struct SecondLook<'a> {
 
 /// What:
 ///  Why this worktree may not be removed now,
-///  or nothing when everything the proof asks for still holds,
-///  and the name the kernel shows for each listed program the walk of processes went past.
+///  or nothing when everything the proof asks for still holds.
 /// Why:
-///   A removal that goes on past a program whose hidden working folder it could not read must say so,
-///  and the names come back from the one read that decided it rather than from a second walk of the process table:
-///  the walk costs one listing and one link read per descriptor of every process
-///  (`worktree_process_inside.rs`),
-///  and a second read could meet a different table.
-///  The service that performs a handed-over removal reads the same answer and keeps the name for its own log.
+///   A removal that goes on past a process whose readable entries show no work in the worktree must still keep
+///  the worktree for every readable piece of evidence that a program works there.
+///  The service that performs a handed-over removal reads the same answer and keeps the complete list for its own log.
+///  `complete` receives the complete list of every process that kept the worktree when processes kept it,
+///  so the service logs that list once while the message a person reads names only a few.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const past: string[] = [];
-/// const why = whyTheWorktreeStaysAndTheProgramsItWentPast(look, worktree, admin, creation, past);
+/// let complete: string | undefined;
+/// const why = whyTheWorktreeStays(look, worktree, admin, creation, complete);
 /// ```
-pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
+pub(crate) fn why_the_worktree_stays(
     look: &SecondLook<'_>,
     worktree: &Path,
     admin: &Path,
     creation: &Creation,
-    past: &mut Vec<String>,
+    complete: &mut Option<String>,
 ) -> Option<String> {
     // A worktree a command added inside this one is in the registrations only once that command has finished, so the
     // list any earlier reading answered with proves nothing about it: a removal of the outer one takes the nested
@@ -223,18 +219,28 @@ pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
     if let Some(why) = git_work_it_would_destroy(look.context, look.common_dir, worktree, admin) {
         return Some(why);
     }
-    // How long ago the worktree was made, which is what tells a process that hides its working folder whether it could
-    // be inside at all: a process older than the worktree cannot have changed into it. The time is the one the record Git
-    // wrote as it added the worktree names, never the birth time of the worktree's folder, which a btrfs snapshot copies
-    // from the subvolume it was taken from.
-    if let Some(working) = process_working_inside_and_the_programs_it_went_past(
-        worktree,
-        admin,
-        look.proc_root,
-        worktree_age(admin),
-        past,
-    ) {
-        return Some(working.why());
+    // What the readable entries of every process show: a folder, root, program, open file or command line path in it.
+    match look.sight.who_works_in(worktree, admin) {
+        Ok(Some(working)) => {
+            // What: the complete list of every process that keeps the worktree, for the service's log.
+            // Why:  the person's message names only a few, and the journal still holds every process once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // *complete = working.allNamed();
+            // ```
+            *complete = Some(working.all_named());
+            return Some(working.why());
+        }
+        Ok(None) => {}
+        Err(reason) => {
+            log(format!(
+                "the worktree {} stays for a later pass because {reason}",
+                worktree.display()
+            )
+            .as_str());
+            return Some(reason);
+        }
     }
     let Some(source) = look.source else {
         return Some(String::from(
@@ -297,37 +303,6 @@ fn bisect_mark_in(admin: &Path) -> Option<String> {
     }
     marks.sort();
     return marks.into_iter().next();
-}
-
-/// What:
-///  How long ago the worktree whose registration is `admin` was made,
-///  as the record Git wrote when it added that worktree says.
-/// Why:
-///   A process that hides its working folder can only be working inside a worktree that existed when it started,
-///  so the time the worktree was made is what separates the services that start at login from a process this worktree's
-///  own work began.
-///  The worktree's own folder does not say that time:
-///  a btrfs snapshot keeps the birth time of the subvolume it was taken from,
-///  so a worktree this program made as a snapshot reads as old as the checkout it came from,
-///  and every process of this account that started after that checkout and before the worktree,
-///  the account's service manager above all,
-///  kept it for as long as that process lived
-///  (the issue records on 2026-11-13:
-///  a worktree made at 20:16 carried the folder birth time `2026-11-08T03:33:27.264647059-05:00`).
-///  The registration is a directory of the repository's own Git directory,
-///  written as Git adds the worktree and outside every snapshot of the checkout,
-///  so its birth time is when the add happened.
-///  A file system that records no birth time for it says nothing,
-///  and the hidden process then keeps the worktree,
-///  as it keeps it when the process's own start cannot be read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// worktreeAge(admin) // Duration | undefined
-/// ```
-pub(crate) fn worktree_age(admin: &Path) -> Option<Duration> {
-    let made: SystemTime = birth_time_of(admin)?;
-    return SystemTime::now().duration_since(made).ok();
 }
 
 /// Controls of the proof made again stay out of the release executable.

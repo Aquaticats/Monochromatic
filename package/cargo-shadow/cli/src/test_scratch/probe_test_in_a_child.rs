@@ -33,6 +33,18 @@ use crate::bounded_run::{
     output_within,
 };
 /// What:
+/// `OsString` is a program argument as the system holds it,
+/// where its sibling `String` must be valid UTF-8.
+/// Why:
+/// A caller hands on paths,
+/// which need not be UTF-8.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a `string`.
+/// ```
+use std::ffi::OsString;
+/// What:
 /// `Command` is a recipe for starting a program,
 /// `Output` is what it wrote and how it ended,
 /// and `Stdio` names one of its three streams.
@@ -114,6 +126,25 @@ fn the_running_test() -> String {
 }
 
 /// What:
+/// `the_same_test_in_a_child` is `the_same_test_in_a_child_started_through` with no program before the test binary.
+/// Why:
+/// Most probes need nothing done to the child before it starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const theSameTestInAChild = (limit: number, environment: [string, string][]): string =>
+///   theSameTestInAChildStartedThrough([], limit, environment);
+/// ```
+pub(crate) fn the_same_test_in_a_child(
+    limit: Duration,
+    environment: &[(&str, &str)],
+) -> String {
+    // What: `&[]` lends an empty list, and the call without a trailing `;` is what this function returns.
+    // Why: no program goes before the test binary.
+    return the_same_test_in_a_child_started_through(&[], limit, environment);
+}
+
+/// What:
 /// Start this test binary again for this test,
 /// with the child variable set and `environment` added,
 /// and hand back what the child wrote to standard error.
@@ -123,12 +154,17 @@ fn the_running_test() -> String {
 /// a child that ran nothing,
 /// failed or did not end fails this call,
 /// which is the guard against a control that quietly passed without running.
+/// `through` is empty,
+/// or a program and its arguments that end by becoming the command given after them,
+/// so a control can set up what only a starting process can,
+/// such as which descriptors the child holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function theSameTestInAChild(limit: number, environment: [string, string][]): string;  // throws when the child did not pass that one test
+/// export function theSameTestInAChildStartedThrough(through: string[], limit: number, environment: [string, string][]): string;  // throws when the child did not pass that one test
 /// ```
-pub(crate) fn the_same_test_in_a_child(
+pub(crate) fn the_same_test_in_a_child_started_through(
+    through: &[OsString],
     limit: Duration,
     environment: &[(&str, &str)],
 ) -> String {
@@ -142,6 +178,13 @@ pub(crate) fn the_same_test_in_a_child(
     // What: `Command::new(executable.as_path())` is that program with no arguments yet.
     // Why: the arguments below are the runner's own, so the child is a libtest run and not a second program.
     let mut command: Command = Command::new(executable.as_path());
+    // What: `through.split_first()` answers `Some` of the first item and the rest, or `None` for an empty list; `if let` takes
+    // the first arm only for `Some`. `command.args(rest).arg(path)` adds the rest and then the test binary as arguments.
+    // Why: with a program before it, that program is what is started, and the test binary is the last thing it is told.
+    if let Some((first, rest)) = through.split_first() {
+        command = Command::new(first);
+        command.args(rest).arg(executable.as_path());
+    }
     // What: `--exact` runs only the named test, `--nocapture` lets its own prints reach the pipes read below, and one thread keeps the child's body the only test it runs.
     // Why: a child that ran other tests would report their work as this control's.
     command.args(["--exact", test.as_str(), "--nocapture", "--test-threads=1"]);

@@ -442,3 +442,25 @@ fn a_reftable_repository(name: &str) -> WorktreeFixture {
         commit: String::new(),
     };
 }
+
+/// A record that names a branch is believed only where no variable names another store.
+#[test]
+fn a_worktrees_record_is_left_to_git_under_a_store_variable() {
+    crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
+        "extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_detached_head::tests::a_worktrees_record_is_left_to_git_under_a_store_variable",
+        || {
+            let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-detached-head");
+            std::fs::write(root.join("HEAD"), "ref: refs/heads/main\n").expect("HEAD");
+            return root;
+        },
+        |admin, moved| {
+            // A Git that cannot be started answers nothing, so an error shows that the reader asked Git.
+            let mut context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+            context.real_git = std::path::PathBuf::from("/nonexistent/git");
+            assert_eq!(
+                detached_head(&context, admin.as_path(), admin.as_path()).is_err(),
+                moved
+            );
+        },
+    );
+}

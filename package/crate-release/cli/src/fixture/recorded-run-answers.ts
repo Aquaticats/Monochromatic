@@ -16,7 +16,9 @@
  that release run dispatched.
  */
 
+import cargoPublishRunJobWithoutMachine from './cargo-publish-run-job-without-machine.json' with { type: 'json' };
 import cargoPublishRunPassed from './cargo-publish-run-passed.json' with { type: 'json' };
+import jobWithoutMachineAnnotations from './job-without-machine-annotations.json' with { type: 'json' };
 import releaseRunFailed from './release-run-failed.json' with { type: 'json' };
 import releaseRunPassed from './release-run-passed.json' with { type: 'json' };
 import runStillGoing from './run-still-going.json' with { type: 'json' };
@@ -39,6 +41,19 @@ export const recordedReleaseRunFailed: unknown = releaseRunFailed;
  2026-11-11T01:07:58Z. Recorded 2026-11-11.
  */
 export const recordedCargoPublishRunPassed: unknown = cargoPublishRunPassed;
+
+/**
+ `cargo-publish.yml` run `51442259610`, attempt 1, asked with `--attempt 1` and `--json=...,attempt`: GitHub had no
+ machine for the macOS build job, which was cancelled after fifteen minutes with no step, so the release job was skipped
+ and the run completed with failure. Recorded 2026-12-23.
+ */
+export const recordedRunJobWithoutMachine: unknown = cargoPublishRunJobWithoutMachine;
+
+/**
+ Answer of `gh api repos/{owner}/{repo}/check-runs/158963612852/annotations`, the annotations of that job. Recorded
+ 2026-12-23.
+ */
+export const recordedJobWithoutMachineAnnotations: unknown = jobWithoutMachineAnnotations;
 
 /**
  A workflow run recorded while it was still going: `nodejs/node` run `42952699825` of its `Test Linux` workflow,

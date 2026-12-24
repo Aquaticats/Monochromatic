@@ -82,7 +82,6 @@ fn a_key_past_the_end_means_the_list_is_finished() {
 fn a_position_survives_being_written_and_read() {
     let root = scratch();
     let mut progress: Progress = Progress::default();
-    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
     progress.set(
         LongPass::Units,
         Some(PathBuf::from("/base/0b/ab24900891e355/debug")),
@@ -90,10 +89,6 @@ fn a_position_survives_being_written_and_read() {
     progress.save(root.path()).expect("saved");
     let (read, notes) = crate::lean_progress::read(root.path());
     assert!(notes.is_empty(), "{notes:?}");
-    assert_eq!(
-        read.after(LongPass::Trees),
-        Some(Path::new("/base/00/bbbb"))
-    );
     assert_eq!(
         read.after(LongPass::Units),
         Some(Path::new("/base/0b/ab24900891e355/debug"))
@@ -104,13 +99,13 @@ fn a_position_survives_being_written_and_read() {
 fn a_pass_that_finished_its_list_leaves_no_position_behind() {
     let root = scratch();
     let mut progress: Progress = Progress::default();
-    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
+    progress.set(LongPass::Units, Some(PathBuf::from("/base/00/bbbb")));
     progress.save(root.path()).expect("saved");
-    progress.set(LongPass::Trees, None);
+    progress.set(LongPass::Units, None);
     progress.save(root.path()).expect("saved");
     let (read, _notes) = crate::lean_progress::read(root.path());
     assert_eq!(
-        read.after(LongPass::Trees),
+        read.after(LongPass::Units),
         None,
         "the next run starts at the front"
     );
@@ -120,7 +115,7 @@ fn a_pass_that_finished_its_list_leaves_no_position_behind() {
 fn a_missing_record_is_the_first_run_and_is_not_a_failure() {
     let root = scratch();
     let (read, notes) = crate::lean_progress::read(root.path());
-    assert_eq!(read.after(LongPass::Trees), None);
+    assert_eq!(read.after(LongPass::Units), None);
     assert_eq!(read.after(LongPass::Units), None);
     assert!(
         notes.is_empty(),
@@ -137,7 +132,7 @@ fn an_unreadable_record_means_the_front_and_says_so() {
     )
     .expect("a record nothing can read");
     let (read, notes) = crate::lean_progress::read(root.path());
-    assert_eq!(read.after(LongPass::Trees), None);
+    assert_eq!(read.after(LongPass::Units), None);
     assert_eq!(read.after(LongPass::Units), None);
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(notes[0].contains("starts at the front"), "{notes:?}");
@@ -152,7 +147,7 @@ fn a_record_of_another_shape_means_the_front() {
     )
     .expect("a record of no version this build knows");
     let (read, notes) = crate::lean_progress::read(root.path());
-    assert_eq!(read.after(LongPass::Trees), None);
+    assert_eq!(read.after(LongPass::Units), None);
     assert_eq!(notes.len(), 1, "{notes:?}");
 }
 
@@ -161,17 +156,17 @@ fn a_path_with_a_newline_in_it_is_one_line_in_the_record() {
     let root = scratch();
     let odd: PathBuf = PathBuf::from("/base/00/line\nbreak\\back");
     let mut progress: Progress = Progress::default();
-    progress.set(LongPass::Trees, Some(odd.clone()));
+    progress.set(LongPass::Units, Some(odd.clone()));
     progress.save(root.path()).expect("saved");
     let text: String =
         fs::read_to_string(root.path().join(PROGRESS_FILE_NAME)).expect("the record");
     assert_eq!(
         text.lines().count(),
         2,
-        "the header and one tree line: {text:?}"
+        "the header and one units line: {text:?}"
     );
     let (read, _notes) = crate::lean_progress::read(root.path());
-    assert_eq!(read.after(LongPass::Trees), Some(odd.as_path()));
+    assert_eq!(read.after(LongPass::Units), Some(odd.as_path()));
 }
 
 #[test]
@@ -235,7 +230,7 @@ fn a_file_at_a_staging_name_this_run_did_not_create_keeps_its_bytes() {
         .expect("metadata of the file that was there")
         .ino();
     let mut progress: Progress = Progress::default();
-    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
+    progress.set(LongPass::Units, Some(PathBuf::from("/base/00/bbbb")));
     progress
         .save(root.path())
         .expect("the position is still recorded");
@@ -254,7 +249,7 @@ fn a_file_at_a_staging_name_this_run_did_not_create_keeps_its_bytes() {
     let (read, notes) = crate::lean_progress::read(root.path());
     assert!(notes.is_empty(), "{notes:?}");
     assert_eq!(
-        read.after(LongPass::Trees),
+        read.after(LongPass::Units),
         Some(Path::new("/base/00/bbbb"))
     );
 }
@@ -379,9 +374,9 @@ fn the_staged_record_is_on_the_disk_before_it_takes_its_name() {
 fn a_save_leaves_only_the_record_behind() {
     let root = scratch();
     let mut progress: Progress = Progress::default();
-    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
+    progress.set(LongPass::Units, Some(PathBuf::from("/base/00/bbbb")));
     progress.save(root.path()).expect("saved");
-    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/cccc")));
+    progress.set(LongPass::Units, Some(PathBuf::from("/base/00/cccc")));
     progress.save(root.path()).expect("saved again");
     let names: Vec<String> = fs::read_dir(root.path())
         .expect("the state directory")
@@ -406,13 +401,13 @@ fn a_save_leaves_only_the_record_behind() {
 fn a_link_at_the_record_name_is_not_followed() {
     let root = scratch();
     let elsewhere: PathBuf = root.path().join("a-file-of-the-user");
-    fs::write(&elsewhere, format!("{HEADER}\ntrees /base/00/bbbb\n"))
+    fs::write(&elsewhere, format!("{HEADER}\nunits /base/00/bbbb\n"))
         .expect("a record-shaped file of the user's");
     std::os::unix::fs::symlink(&elsewhere, root.path().join(PROGRESS_FILE_NAME))
         .expect("a link at the record's name");
     let (read, notes) = crate::lean_progress::read(root.path());
     assert_eq!(
-        read.after(LongPass::Trees),
+        read.after(LongPass::Units),
         None,
         "a link says nothing about where a pass stopped"
     );
@@ -426,7 +421,7 @@ fn a_link_at_the_record_name_is_not_followed() {
 #[test]
 fn a_file_larger_than_any_record_this_version_writes_is_not_read() {
     let root = scratch();
-    let oversized: String = format!("{HEADER}\ntrees /base/00/bbbb\n{}", "x".repeat(1024 * 1024));
+    let oversized: String = format!("{HEADER}\nunits /base/00/bbbb\n{}", "x".repeat(1024 * 1024));
     fs::write(root.path().join(PROGRESS_FILE_NAME), oversized)
         .expect("a file longer than any record");
     let directory: PathBuf = root.path().to_path_buf();
@@ -434,7 +429,7 @@ fn a_file_larger_than_any_record_this_version_writes_is_not_read() {
         return crate::lean_progress::read(&directory);
     });
     assert_eq!(
-        read.after(LongPass::Trees),
+        read.after(LongPass::Units),
         None,
         "a file longer than any record says nothing about where a pass stopped"
     );
@@ -453,7 +448,7 @@ fn a_pipe_at_the_record_name_does_not_wait_for_a_writer() {
         return crate::lean_progress::read(&directory);
     });
     assert_eq!(
-        read.after(LongPass::Trees),
+        read.after(LongPass::Units),
         None,
         "a pipe says nothing about where a pass stopped"
     );
@@ -578,17 +573,17 @@ fn a_write_that_failed_leaves_no_staging_file_behind() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const progress = { trees: '/base/00/bbbb', units: undefined }
+    // const progress = { units: '/base/00/bbbb' }
     // ```
     let mut progress: Progress = Progress::default();
-    // What: `.set(LongPass::Trees, Some(...))` records the position of the idle-trees pass.
+    // What: `.set(LongPass::Units, Some(...))` records the position of the units pass.
     // Why: a record with one line is enough for the write to be staged.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // progress.trees = '/base/00/bbbb'
+    // progress.units = '/base/00/bbbb'
     // ```
-    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
+    progress.set(LongPass::Units, Some(PathBuf::from("/base/00/bbbb")));
     // What: `failed` is the answer of the save, which must be the error variant.
     // Why: the publish is what this control breaks, and a save that answered success would mean it wrote somewhere else.
     //
@@ -719,10 +714,10 @@ fn a_staging_file_left_by_a_process_that_is_gone_is_removed_and_one_a_live_proce
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const progress = { trees: '/base/00/bbbb' }
+    // const progress = { units: '/base/00/bbbb' }
     // ```
     let mut progress: Progress = Progress::default();
-    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
+    progress.set(LongPass::Units, Some(PathBuf::from("/base/00/bbbb")));
     progress.save(root.path()).expect("saved");
     // What: `names` is every entry of the state directory after the save, sorted.
     // Why: the leftovers of a gone process are gone, the live process's file and the two files no pass staged are still there,

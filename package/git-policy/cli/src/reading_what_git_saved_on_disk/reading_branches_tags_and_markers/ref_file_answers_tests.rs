@@ -533,3 +533,25 @@ fn the_plain_name_rule_matches_git_check_ref_format() {
     }
     remove(root.as_path());
 }
+
+/// The head file answers only where no variable names another store.
+#[test]
+fn the_head_file_is_left_to_git_under_a_store_variable() {
+    crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
+        "reading_what_git_saved_on_disk::reading_branches_tags_and_markers::ref_file_answers::tests::the_head_file_is_left_to_git_under_a_store_variable",
+        || {
+            let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-symbolic-head");
+            std::fs::write(root.join("HEAD"), "ref: refs/heads/main\n").expect("HEAD");
+            return root;
+        },
+        |root, moved| {
+            let layout = RefFilesLayout {
+                git_dir: root.as_path(),
+                common_dir: root.as_path(),
+                ref_format: RefFormat::Files,
+                object_format: "sha1",
+            };
+            assert_eq!(read_symbolic_head(&layout).is_none(), moved);
+        },
+    );
+}

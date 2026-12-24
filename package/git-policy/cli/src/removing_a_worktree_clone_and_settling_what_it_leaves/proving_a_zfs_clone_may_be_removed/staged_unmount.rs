@@ -24,8 +24,10 @@
 use super::removal_staging_folder::RemovalStagingFolder;
 use super::removal_stop::RemovalStop;
 use super::unmount_request::{
+    NothingRunsBeforeTheWait,
     RemovalIntent,
     RemovalUnmount,
+    RunsOnceTheIntentStands,
     UnmountAnswer,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -33,11 +35,6 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_sweep::report_staging_after_removal;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::path::Path;
-
-/// A hook that does nothing before the wait.
-fn no_after_the_intent() -> Result<(), String> {
-    return Ok(());
-}
 
 /// What:
 ///  The four seams one staged unmount request uses.
@@ -179,39 +176,38 @@ impl AStagedUnmount<'_> {
         Values: BuildsTheIntentValues,
         Check: ChecksTheUnmountAnswer<T>,
     {
-        let mut no_hook = no_after_the_intent;
         return self.request_the_intent_with_named_seams_and_hook(
             intent,
             values_of,
             check,
-            &mut no_hook,
+            &NothingRunsBeforeTheWait,
         );
     }
 
     /// What:
     ///  Ask for the unmount under an intent the caller already made,
-    ///  calling a hook once the intent stands and before the wait begins.
+    ///  running the caller's step once the intent stands and before the wait begins.
     /// Why:
     ///  A caller whose staging state or kill point lies between the durable intent and the
-    ///  handler's answer reaches that moment through this hook.
+    ///  handler's answer reaches that moment through this step.
     ///
     /// # Errors
     /// The staging folder or its claim cannot be made,
     /// the caller cannot build its values,
-    /// the hook refuses,
+    /// the step refuses,
     /// the request or its receipt refused,
     /// or the caller's check refused.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const proof = await staged.requestTheIntentWithNamedSeamsAndHook(intent, values, check, hook);
+    /// const proof = await staged.requestTheIntentWithNamedSeamsAndHook(intent, values, check, afterTheIntent);
     /// ```
     pub(crate) fn request_the_intent_with_named_seams_and_hook<T, Values, Check>(
         &self,
         intent: &RemovalIntent,
         values_of: Values,
         check: Check,
-        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
+        after_the_intent: &dyn RunsOnceTheIntentStands,
     ) -> Result<T, RemovalStop>
     where
         Values: BuildsTheIntentValues,

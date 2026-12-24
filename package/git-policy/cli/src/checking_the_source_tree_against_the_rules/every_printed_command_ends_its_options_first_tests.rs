@@ -559,6 +559,11 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-program-refuses-the-mark",
     ),
     (
+        "the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_proof_refused_clone_words.rs",
+        3,
+        "the-program-refuses-the-mark",
+    ),
+    (
         "making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/slot_state_next_actions.rs",
         21,
         "a-folder-the-layout-rule-closes",

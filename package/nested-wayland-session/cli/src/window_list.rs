@@ -219,7 +219,11 @@ fn focused_surface(state: &Compositor) -> Option<WlSurface> {
 ///       A client creates its toplevel,
 ///  then spends tens to hundreds of milliseconds starting its renderer before the first buffer.
 ///  In that time the toplevel exists but no point of the screen belongs to it,
-///  so `wheel` and `scroll` are refused and `click` and `move` reach nobody.
+///  so `click`,
+///  `move`,
+///  `button`,
+///  `drag`,
+///  `wheel` and `scroll` are refused.
 ///  A driver that waits for `windows` to list a window must find input working when it does.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,6 +233,25 @@ fn focused_surface(state: &Compositor) -> Option<WlSurface> {
 #[must_use]
 pub fn is_mapped(window: &Window) -> bool {
     return !window.bbox().is_empty();
+}
+
+/// Whether any toplevel is mapped.
+///
+/// What:
+///      `pub fn any_window_is_mapped(state: &Compositor) -> bool`.
+///  `&` lends the state for reading only.
+/// Why:
+///       Pointer commands are refused while no window can receive them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anyWindowIsMapped = (state: Compositor) => mappedWindows(state).length > 0;
+/// ```
+#[must_use]
+pub fn any_window_is_mapped(state: &Compositor) -> bool {
+    // What:     `next()` takes the first item of the iterator; `is_some()` asks whether there was one.
+    // Why:      One mapped window is enough.
+    return mapped_windows(state).next().is_some();
 }
 
 /// The mapped toplevels,

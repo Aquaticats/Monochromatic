@@ -16,6 +16,8 @@ import {
   recordedCargoPublishRunPassed,
   recordedReleaseRunFailed,
   recordedReleaseRunPassed,
+  recordedJobWithoutMachineAnnotations,
+  recordedRunJobWithoutMachine,
   recordedRunStillGoing,
 } from './fixture/recorded-run-answers.ts';
 import {
@@ -292,7 +294,7 @@ await describe({
               'run',
               'view',
               '500',
-              '--json=createdAt,status,conclusion,jobs,workflowName',
+              '--json=attempt,createdAt,status,conclusion,jobs,workflowName',
             ]);
             expect(result.calls[1]?.args).toContain('--event=workflow_dispatch');
           },
@@ -554,6 +556,101 @@ await describe({
             })).toBe(false);
             expect(result.printed).toContain('release monochromatic-file-enforcer-v0.6.1: none, a library crate has no GitHub release');
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.6.1');
+          },
+        }),
+        it({
+          name: 'starts the publish run again when GitHub had no machine for its job, and reports the publish',
+          fn: async () => {
+            const withoutMachine = {
+              ...(recordedRunJobWithoutMachine as Record<string, unknown>),
+              workflowName: 'cargo-publish',
+            };
+            let publishViews = 0;
+            const calls: ProgramCall[] = [];
+            const printed: string[] = [];
+            const status = await awaitRelease({
+              options,
+              run: async function run(call) {
+                calls.push(call);
+                if (call.program === 'curl')
+                  return happy.curl;
+                if ((call.args[0] === 'run') && (call.args[1] === 'view')) {
+                  if (call.args[2] === options.releaseRunId)
+                    return happy.release;
+                  publishViews += 1;
+                  return publishViews === 1
+                    ? answer(JSON.stringify(withoutMachine))
+                    : answer(JSON.stringify({ ...withoutMachine, attempt: 2, conclusion: 'success', jobs: [] }));
+                }
+                if (call.args[1] === 'rerun')
+                  return answer('');
+                if (call.args[1] === 'list')
+                  return happy.list;
+                if (call.args[1]?.includes('/contents/') === true)
+                  return manifestAnswer({ call, versions: happyVersions });
+                return call.args[1]?.includes('/annotations') === true
+                  ? answer(JSON.stringify(recordedJobWithoutMachineAnnotations))
+                  : happy.releaseView;
+              },
+              sleep: async function sleep() {},
+              print: function printLine(line) {
+                printed.push(line);
+              },
+            });
+            expect(status).toBe(0);
+            expect(calls.filter(function isRerun(call) {
+              return call.args[1] === 'rerun';
+            })
+              .map(function runOf(call) {
+                return call.args[2];
+              })).toEqual(['902']);
+            expect(printed.at(-1)).toBe(`PUBLISHED forbidden-strings-v${options.version}`);
+          },
+        }),
+        it({
+          name: 'starts the release run again when GitHub had no machine for its job, then finds the publish run',
+          fn: async () => {
+            const withoutMachine = {
+              ...(recordedRunJobWithoutMachine as Record<string, unknown>),
+              workflowName: releaseWorkflowName,
+              createdAt: releaseCreatedAt,
+            };
+            let releaseViews = 0;
+            const calls: ProgramCall[] = [];
+            const status = await awaitRelease({
+              options,
+              run: async function run(call) {
+                calls.push(call);
+                if (call.program === 'curl')
+                  return happy.curl;
+                if ((call.args[0] === 'run') && (call.args[1] === 'view')) {
+                  if (call.args[2] !== options.releaseRunId)
+                    return happy.publish;
+                  releaseViews += 1;
+                  return releaseViews === 1
+                    ? answer(JSON.stringify(withoutMachine))
+                    : answer(JSON.stringify({ ...withoutMachine, attempt: 2, conclusion: 'success', jobs: [] }));
+                }
+                if (call.args[1] === 'rerun')
+                  return answer('');
+                if (call.args[1] === 'list')
+                  return happy.list;
+                if (call.args[1]?.includes('/contents/') === true)
+                  return manifestAnswer({ call, versions: happyVersions });
+                return call.args[1]?.includes('/annotations') === true
+                  ? answer(JSON.stringify(recordedJobWithoutMachineAnnotations))
+                  : happy.releaseView;
+              },
+              sleep: async function sleep() {},
+              print: function printLine() {},
+            });
+            expect(status).toBe(0);
+            expect(calls.filter(function isRerun(call) {
+              return call.args[1] === 'rerun';
+            })
+              .map(function runOf(call) {
+                return call.args[2];
+              })).toEqual([options.releaseRunId]);
           },
         }),
         it({

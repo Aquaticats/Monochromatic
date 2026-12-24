@@ -6707,8 +6707,7 @@ owner @{HOME}/temp/agent/** rw,
 ```
 
 The denial,
-cause and tradeoff are in
-[the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
+cause and tradeoff are in [the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
 
 ## Splitting PDFs under `~/Plain` on 2026-12-21T21:34:59-05:00
 
@@ -6775,12 +6774,26 @@ The refusal,
 controls and tradeoff are in
 [the container checkout record](apparmor-git-profile-denies-a-container-checkout-in-slash-checkout.md).
 
+## Fixture repositories under the task's Cargo build directory on 2026-12-23T13:50:09-05:00
+
+Pi added three rules to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/** rwlk -> /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/**,
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/**/hooks/* mix,
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/debug/build/monochromatic-git-policy-cli/test-fixtures/process-[0-9]*/native-unit-[0-9]*-[0-9]*-forward-ladder-ceiling/filters/git-lfs ix,
+```
+
+The file before the rules has SHA-256 `225fc54d1b19ada90a147007e255ede705f61e6488c4f810762776bcdf8963ca`
+and the file after them has SHA-256 `7620bdbeede649ad2b6775821b849670b06a3dee7c96baed3a43ba4463144e60`.
+The refusal,
+controls and tradeoff are in
+[the build directory fixtures record](apparmor-git-profile-denies-fixture-repositories-under-the-cargo-build-directory.md).
 ## FFmpeg's programs in the repository, loaded 2026-12-23T15:12:01-05:00
 
-The owner requested
-"Widen apparmor:
-Allow ffmpeg and ffprobe and so on on the repo.
-"
+The owner requested "Widen apparmor:
+Allow ffmpeg and ffprobe and so on on the repo."
 Claude Code added one rule for each of `ffmpeg`,
 `ffprobe` and `ffplay` and reloaded the three profiles:
 
@@ -6792,8 +6805,7 @@ owner @{HOME}/Monochromatic/{,**} rw,
 It replaces the read rule for `tone.he-aac.m4a` in `local/ffmpeg`.
 `ffmpegthumbnailer` needed nothing.
 The refusal,
-controls and tradeoff are in
-[the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
+controls and tradeoff are in [the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
 
 ## Git in a container test user's home and in OdyTTY's temporary folders, loaded 2026-12-23T15:15:39-05:00
 
@@ -6944,8 +6956,7 @@ owner /mnt/encrypted/repository/**/.git/hooks/* rix,
   The rule only reads,
   and root owns the files.
 
-The file from before is
-`/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
+The file from before is `/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
 To undo,
 put it back as `/etc/apparmor.d/local/git`,
 remove `/etc/apparmor.d/local/git_editor`,
@@ -6972,3 +6983,173 @@ After the reload `ssh-keygen -Y sign` with a throwaway key signed such a file th
 To undo,
 put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drive-2026-12-23`
 as `/etc/apparmor.d/local/ssh-keygen` and reload the profile.
+
+## `inxi` reads the system's name and starts its helper programs, loaded 2026-12-23T17:11:26-05:00
+
+`inxi --full` was refused `/etc/os-release`,
+device folders and the programs it asks for versions,
+and so printed errors and an incomplete report.
+Under the owner's standing "Always widen apparmor."
+Claude Code added `/etc/apparmor.d/local/inxi`,
+which did not exist before,
+and reloaded the profile.
+The same command then ran without an error or a new refusal.
+The rules,
+their tradeoff and how to undo them:
+[the inxi record](apparmor-inxi-cannot-read-os-release-or-start-its-helper-programs.md).
+
+## `systemd-run` starts programs on the second drive, and `sfdisk` reads images in agent scratch, loaded 2026-12-23T18:21:35-05:00
+
+Under the owner's "And widen apparmor.".
+Builds of agent runs stand on the second drive since 2026-12-23,
+and `systemd-run --user --scope` could not start a test program from there
+("Failed to execute:
+Permission denied").
+The log held 61 such refusals for one test program and more for the stand-ins it writes.
+In a mount namespace of its own (`unshare --mount`) `systemd-run` could not map its own program either
+("cannot apply additional memory protection after relocation").
+
+```text
+# /etc/apparmor.d/local/systemd-run
+owner /mnt/encrypted/** pux,
+/att/systemd-run/{,usr/}bin/systemd-run mr,
+# /etc/apparmor.d/local/sfdisk (new)
+owner @{HOME}/temp/agent/** rwk,
+owner /mnt/encrypted/temp/agent/** rwk,
+```
+
+The first rule is the one the home folder has.
+After the reload a scope started a program from the second drive,
+`unshare --user --map-root-user --mount systemd-run --version` answered,
+and `sfdisk` wrote and listed a partition table in an image under `~/temp/agent`.
+To undo,
+put back `/etc/apparmor.d/local/systemd-run.before-the-second-drive-2026-12-23`
+as `/etc/apparmor.d/local/systemd-run`,
+remove `/etc/apparmor.d/local/sfdisk`,
+and reload both profiles.
+
+`curl` was refused `~/.ssh/known_hosts` 645 times between 16:00 and 18:20 of that day.
+Nothing was changed for it:
+its profile denies the SSH folder by a rule (`abstractions/private-files-strict`),
+which no local rule can allow,
+and the downloads worked.
+
+## FFmpeg fontconfig and system fonts, loaded 2026-12-23T19:34:00-05:00
+
+`ffmpeg` with `drawtext` exited 254 (`Unable to open /etc/fonts/fonts.conf`,
+`Cannot find a valid font for the family Sans`),
+even when an explicit `fontfile=` path was supplied.
+`/var/log/audit/audit.log` logged `profile="ffmpeg"` read denials for `/etc/fonts/fonts.conf`,
+`/etc/fonts/conf.d/`,
+`~/.config/fontconfig/fonts.conf`,
+`/usr/share/fonts/`,
+`/var/cache/fontconfig/`,
+and `~/.cache/fontconfig/`.
+Under the owner's "Widen my apparmor as you go.",
+two abstractions were appended to `/etc/apparmor.d/local/ffmpeg` and the profile was reloaded:
+
+```text
+# /etc/apparmor.d/local/ffmpeg
+include <abstractions/fonts-strict>
+include <abstractions/fontconfig-cache-read>
+```
+
+After `sudo apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/ffmpeg`,
+`ffmpeg` rendered text via `drawtext` with exit 0 and zero new `ffmpeg` denials in `/var/log/audit/audit.log`.
+The refusal,
+controls,
+tradeoff,
+and undo steps are in [the FFmpeg fonts record](apparmor-ffmpeg-cannot-read-fonts.md).
+
+## `ffprobe` reads agent scratch media, loaded 2026-12-23T20:05:42-05:00
+
+`ffprobe` failed with `Permission denied` when inspecting generated media segments under `~/temp/agent/`
+(`/var/log/audit/audit.log`:
+`profile="ffprobe"`,
+`operation="open"`,
+`requested_mask="r"`,
+`denied_mask="r"`),
+even though `/etc/apparmor.d/local/ffmpeg` already allowed `owner @{HOME}/temp/agent/{,**} rw,`.
+Under the owner's "Widen my apparmor as you go.",
+read access was appended to `/etc/apparmor.d/local/ffprobe` and the profile was reloaded:
+
+```text
+# /etc/apparmor.d/local/ffprobe
+owner @{HOME}/temp/agent/{,**} r,
+```
+
+After reloading `/etc/apparmor.d/ffprobe`,
+`ffprobe` probed five MKV segments under `~/temp/agent/` with exit 0 and zero new denials.
+The refusal,
+controls,
+tradeoff,
+and undo steps are in [the `ffprobe` scratch record](apparmor-ffprobe-cannot-read-agent-scratch.md).
+
+## `pacman-key` makes a keyring inside a container, loaded 2026-12-23T20:48:16-05:00
+
+The profiles `pacman-key` and `gpg-agent` attach by path,
+so they also hold the programs of a rootless Podman container.
+There `pacman-key --init` ended with status 1.
+`/var/log/audit/audit.log` showed the refusals one after another,
+each only once the one before it was gone:
+`mkdir` ("line 225: /usr/sbin/mkdir:
+Permission denied"),
+then `gpg-agent`,
+`/etc/passwd`,
+`/etc/nsswitch.conf` and `/proc/<pid>/fd/` under the profile `pacman-key`,
+because `gpg` keeps that profile in the container instead of its own part,
+and last `mknod` of `private-keys-v1.d/<name>.key.tmp` under the profile `gpg-agent`.
+Under the owner's "And widen apparmor."
+of 2026-12-23 these lines were appended and both profiles reloaded:
+
+```text
+# /etc/apparmor.d/local/pacman-key
+@{bin}/mkdir rix,
+include <abstractions/nameservice-strict>
+network unix stream,
+@{bin}/{gpg-agent,gpgconf,gpgsm,dirmngr,rm} rix,
+@{lib}/gnupg/** rix,
+owner @{PROC}/@{pid}/fd/ r,
+owner @{PROC}/@{pid}/task/@{tid}/{comm,stat} rw,
+
+# /etc/apparmor.d/local/gpg-agent
+owner /etc/pacman.d/gnupg/ rw,
+owner /etc/pacman.d/gnupg/** rwlk,
+```
+
+Afterwards `pacman-key --init` and `pacman-key --populate archlinux cachyos` ended with status 0 in a container three times,
+with no refusal in the audit log,
+and `pacman` installed a package with the new keyring.
+
+- **What it opens:**
+  `gpg-agent` run by the owner of `/etc/pacman.d/gnupg` may write everything in that folder,
+  on the host too,
+  where root owns it.
+- **To undo it:**
+  put back `pacman-key.before-containers-2026-12-23` and `gpg-agent.before-containers-2026-12-23`,
+  both in `/etc/apparmor.d/local/`,
+  and reload both profiles.
+
+## `ssh-keygen` makes a test's key in agent scratch on the second drive, loaded 2026-12-23T21:20:42-05:00
+
+A test of the Git wrapper that signs a commit failed with "Saving key … failed:
+Permission denied"
+(`/var/log/audit/audit.log`:
+`profile="ssh-keygen"`,
+`operation="mknod"`,
+a `signing-key` in a build folder under `/mnt/encrypted/temp/agent/`).
+The same folder tree under `~/temp/agent/` and `~/.cargo/build/` was allowed already.
+Under the owner's "And widen apparmor."
+of 2026-12-23 one line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner /mnt/encrypted/temp/agent/** rwl,
+```
+
+Afterwards `ssh-keygen` made a key there with status 0.
+
+- **What it opens:**
+  `ssh-keygen` run by this account may write everything of this account in the agents' scratch folder on that drive.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drives-scratch-2026-12-23` and reload the profile.

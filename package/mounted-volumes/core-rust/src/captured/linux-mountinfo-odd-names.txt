@@ -1,0 +1,5 @@
+6239 6084 0:125 / /mnt/odd-names rw,relatime - tmpfs odd-base rw,uid=1000,gid=1000,inode64,huge=advise
+6240 6239 0:126 / /mnt/odd-names/with\040space ro,relatime - tmpfs odd\040source\040with\040space ro,uid=1000,gid=1000,inode64,huge=advise
+6241 6239 0:132 / /mnt/odd-names/with\012newline ro,relatime - tmpfs odd\040source\040with\012newline ro,uid=1000,gid=1000,inode64,huge=advise
+6242 6239 0:141 / /mnt/odd-names/with\011tab ro,relatime - tmpfs odd\040source\040with\011tab ro,uid=1000,gid=1000,inode64,huge=advise
+6243 6239 0:143 / /mnt/odd-names/back\134slash ro,relatime - tmpfs odd\040source\040back\134slash ro,uid=1000,gid=1000,inode64,huge=advise

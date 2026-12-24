@@ -1,0 +1,62 @@
+{
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_clone_notices.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_clone_notices",
+    "why": "It keeps the one notice a person reads about a clone the settle left standing."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_clone_pool.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_clone_pool",
+    "why": "It names what the settle asks of the pool, so a test can stand in for the pool."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_proof_mounted_at_a_private_slot.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_proof_mounted_at_a_private_slot",
+    "why": "It proves a gone clone's tree at a slot the root handler can mount."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_proof_refused_clone_steps.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_proof_refused_clone_steps",
+    "why": "It finds the clones to settle and removes a settled clone's records."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_proof_refused_clone_words.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_proof_refused_clone_words",
+    "why": "It words why the settle left a clone standing and what a person can do."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_proof_refused_clones.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_proof_refused_clones",
+    "why": "It settles one proved clone under its slot's claim."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_proof_refused_clones_tests.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "settling_proof_refused_clones_tests",
+    "why": "It holds the controls of the settle with a stand-in pool, so it stands beside it."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/the_live_settling_clone_pool.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "the_live_settling_clone_pool",
+    "why": "It answers the settle's questions from the live pool."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/the_live_settling_proof_refused_clones.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "the_live_settling_proof_refused_clones",
+    "why": "It is the pass the commit service runs on the live pool."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/putting_the_private_proof_slot_away.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "putting_the_private_proof_slot_away",
+    "why": "It unmounts and removes the private slot a proof used."
+  }
+}
