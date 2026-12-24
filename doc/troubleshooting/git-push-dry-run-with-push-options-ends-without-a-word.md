@@ -1,4 +1,4 @@
-# Git 2.56.1 and 2.98.0: `git push` with a push option and nothing to send can die of `SIGPIPE` and print nothing
+# Git 2.50.2 to 2.98.0: `git push` with a push option and nothing to send can die of `SIGPIPE` and print nothing
 
 A `git push` that carries a push option and sends no ref update writes to its destination
 after telling it that nothing comes.
@@ -6,6 +6,20 @@ The destination may be gone by then,
 and `SIGPIPE` ends the client without a line of output.
 Seen on 2026-12-24 while testing this repository's Git wrapper,
 whose question before a push is a `git push --dry-run`.
+
+Files beside this page:
+
+- [`git-push-dry-run-with-push-options-ends-without-a-word.sh`](git-push-dry-run-with-push-options-ends-without-a-word.sh):
+  the recreation,
+  one plain `sh` file that anyone can run
+- [`git-push-dry-run-with-push-options-ends-without-a-word.patch`](git-push-dry-run-with-push-options-ends-without-a-word.patch):
+  the change and its test,
+  a diff without a commit message
+- [the runbook](../runbook/report-gits-push-option-defect-from-a-fastmail-address.md):
+  how a person sends both from a Fastmail address
+
+The report itself is not written anywhere here:
+the person who sends it writes it in their own words.
 
 ## Symptom
 
@@ -469,6 +483,55 @@ and a real network round trip hides it;
 300 tries on one machine's loopback do not show that it never strikes.
 The `git://` transport was not tested.
 
+### The recreation anyone can run
+
+```bash
+# shell, in the folder of this page
+sh git-push-dry-run-with-push-options-ends-without-a-word.sh
+```
+
+It exits 1 when the defect is met,
+0 when it is not,
+2 when it could not test.
+Run exactly as it stands on 2026-12-24 in a container without network
+(CachyOS,
+`sh` being bash 5.3.20,
+and again with `dash` 0.5.13.5):
+
+- Git 2.98.0,
+  the newest release,
+  as the distribution packages it:
+  met;
+  all three pushes with large options died,
+  and 12 (`sh`) and 17 (`dash`) of 200 with a small one
+- `master` at `dec13ab65f`,
+  built from source,
+  which is also the commit `v2.98.0` names:
+  met;
+  all three,
+  and 15 and 15 of 200
+- Git 2.50.2,
+  built from source:
+  met;
+  all three,
+  and 24 and 16 of 200
+- `master` with the patch:
+  not met;
+  none
+
+Each push that died left 0 bytes of output.
+The controls without a push option,
+and the large options on a push that updates a ref,
+ended 0.
+
+2.50 is the oldest release line still maintained,
+as far as the project says:
+[`SECURITY.md`](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/SECURITY.md?plain=1#L33-L46) promises fixes only for the newest line and names no fixed older ones,
+and the newest round of maintenance releases,
+tagged 2026-11-03,
+holds `v2.50.2` to `v2.55.1` and nothing older.
+2.56.1 (2026-10-26) and 2.98.0 are newer.
+
 ## Verified workarounds
 
 ### Ask the dry run without any push option
@@ -575,42 +638,48 @@ so no destination that follows the protocol can be waiting for options.
 The patch also adds a test to `t/t5545-push-options.sh`
 that reads the client's packet trace for an up-to-date push and a dry run,
 and for an updating push as the control that the trace shows the option.
+The comment and the test's title are an AI agent's words,
+as is the code.
 
-Made in a fresh clone of `git/git` at `dec13ab65f` (`v2.98.0`,
-also `master` that day),
-built with `make`:
+On 2026-12-24,
+`master` at `dec13ab65f`,
+built with `make`,
+in a container,
+not as root:
 
-- `./t5545-push-options.sh` with the test and without the fix:
+- the new test without the change to `send-pack.c`:
   `not ok 4`,
-  with `push> asdf` in the up-to-date push's trace
-- with the fix:
-  all 11 tests pass
-- `t5504`,
-  `t5509`,
+  five runs of five,
+  on `! grep push> asdf workbench/up-to-date`
+- the 109 test scripts that name `send-pack` or a `push` command,
+  with Apache (`GIT_TEST_HTTPD=true`):
+  all pass without the patch (4142 tests) and with it (4143,
+  the new one more);
   `t5516`,
-  `t5522`,
-  `t5523`,
-  `t5531`,
-  `t5532`,
-  `t5534`,
-  `t5535`,
-  `t5543`,
-  `t5545`,
-  `t5547`,
-  `t5548`:
-  pass with the fix
-- `t5541-http-push-smart.sh` and `t5545` with `GIT_TEST_HTTPD=true`,
-  Apache,
-  in a container:
-  43 and 14 tests pass with the fix
-- `t5540-http-push-webdav.sh` and the rest of Git's suite:
-  not run
-- the scripts of this page with the built `git` in `PATH`:
-  status 0 in 100 of 100 with the large options and in 100 of 100 held back,
-  and no status 141 in 1000 tries of any case of `rates.sh`
-
-`git apply --check` accepts the `send-pack.c` hunk on the 2.56.1 file.
-2.56.1 was not built with it.
+  `t5540`,
+  `t5541`,
+  `t5542` and `t5545` are among them.
+  Skipped in both:
+  `t5580` (Windows only) and `t9400` to `t9402` (no `cvs`)
+- the whole suite,
+  once,
+  with the patch (1063 scripts,
+  34060 tests):
+  five scripts did not end clean,
+  none of them a push test.
+  Run again without the patch,
+  `t0021` (test 32),
+  `t3910` (11 tests),
+  `t7527` (test 66) and `t0050` (exit status 1 with no failed test) ended the same way.
+  `t5319` test 22 failed in the full run only:
+  it passed once without the patch and three times with it,
+  run alone;
+  the cause was not looked for
+- `git apply --check` accepts the whole patch on `master`,
+  `maint` (`v2.56.1`),
+  `next`,
+  `seen` and `v2.50.2`;
+  only `master` was built and tested with it
 
 ## Upstream filing decision
 
@@ -619,29 +688,59 @@ Nothing was filed and nobody was written to.
 
 ### Duplicate and work-in-progress search
 
-Run on 2026-12-24:
+Run on 2026-12-24,
+twice:
 
-- `lore.kernel.org/git` searches `b:push-option AND b:dry-run AND b:SIGPIPE`,
+- `lore.kernel.org/git`:
+  `b:push-option AND b:dry-run AND b:SIGPIPE`,
   `b:push-options AND b:"dry run" AND dfn:send-pack.c`,
+  `b:push-options AND b:SIGPIPE`,
   `b:push AND b:"push options" AND b:SIGPIPE`,
-  `dfhh:use_push_options AND dfn:send-pack.c`,
-  and `s:push-options AND b:SIGPIPE`:
-  the result titles read show no report or patch of this defect
+  `b:use_push_options AND d:20250101..`,
+  `b:"push.pushOption" AND d:20260101..`,
+  `dfn:send-pack.c AND d:20260101..`,
+  `dfn:send-pack.c AND d:20261224..` (nothing),
+  `s:push AND s:SIGPIPE`,
+  and `dfhh:use_push_options AND dfn:send-pack.c`,
+  `s:push-options AND b:SIGPIPE`,
+  `s:"push option" AND d:20260101..` (nothing):
+  the titles read show no report or patch of this defect
 - `gh search issues` and `gh search prs` on `git/git` for `push-option dry-run`,
   `push options SIGPIPE`,
   `send-pack push options flush` and `push.pushOption up-to-date broken pipe`,
-  and on `git-for-windows/git` for `push option dry-run`:
-  no hit
-- `gh pr list --repo git/git --state all --search send-pack`:
-  no title about push options
-- the newest commits touching `send-pack.c`:
-  none about this;
-  the newest is `7d2289a23d` (2026-08-21)
+  and on `git-for-windows/git` for `push option dry-run`;
+  `gh pr list` for `send-pack`,
+  `push-option` and `cmds_sent`:
+  no title about this
+- newest commit on `master` touching `send-pack.c`:
+  `7d2289a23d` (2026-08-21),
+  none since 2026-12-24
+- in flight:
+  `seen` changes `send-pack.c` (flags of pack generation,
+  a new reject status),
+  nothing at the push options,
+  and the patch applies on `seen`
 
 The nearest precedent is commit `b81f8c8dd3`,
 "send-pack:
 gracefully close the connection for atomic push",
 which mended another early return of the same function that left the destination badly closed.
+
+#### The line to run on the day of sending
+
+It prints search titles,
+open pull requests,
+commits to `send-pack.c` since 2026-12-24,
+and the condition on `master`
+(the line starting `679:` with a `{` says it is as this page describes;
+`&& cmds_sent` in it says it is mended).
+
+```bash
+# shell, needs curl and a logged-in gh
+for q in 'b:push-options AND b:SIGPIPE' 'b:push AND b:"push options" AND b:SIGPIPE' 'dfn:send-pack.c AND d:20261224..'; do echo "== $q"; curl --silent --user-agent research-client --get --data-urlencode "q=$q" --data x=A https://lore.kernel.org/git/ | grep -o '<title>[^<]*'; done; echo '== open pull requests'; gh search prs --repo git/git --state open --limit 20 -- push-option send-pack; echo '== send-pack.c on master since 2026-12-24'; gh api --method GET repos/git/git/commits -f path=send-pack.c -f since=2026-12-24T00:00:00Z --jq '.[].commit.message|split("\n")[0]'; echo '== the condition on master'; curl --silent https://raw.githubusercontent.com/git/git/master/send-pack.c | grep -n 'if (use_push_options'
+```
+
+### Where reports and patches go
 
 Git takes bug reports and patches on `git@vger.kernel.org`,
 [not on GitHub](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/.github/CONTRIBUTING.md?plain=1#L3-L6).
@@ -659,113 +758,230 @@ Git takes bug reports and patches on `git@vger.kernel.org`,
    `--push-option` and `--dry-run` are documented options of `git push`,
    and `t5545` tests push options.
 4. Welcome:
-   yes,
-   with a condition on who writes.
-   Bug reports are asked for.
-   [`SubmittingPatches`](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L581-L606) does not ban AI help,
+   yes for a report a person writes,
+   with limits on AI help.
+   [`SubmittingPatches` on AI](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L581-L606) does not ban it,
    but says "we will reject anything that looks AI generated" or that senders cannot explain,
    and doubts that the sign-off can cover a significant amount of generated content.
-   The poster has to write the message in their own words,
-   understand the change,
-   and say what help they had.
+   A change waiting in `seen` since 2026-12-21,
+   not merged,
+   adds [`AGENTS.md`](https://github.com/git/git/blob/fee46e4406b6c4f69591166fdbdeebec56cf1cf2/AGENTS.md?plain=1#L13-L35),
+   which forbids an agent to write code before the user has said what should change and why,
+   to write commit messages or replies to reviewers,
+   and to send anything,
+   and warns that breaking these may get a series ignored.
+   The patch here was written by an agent without the sender having said so first.
 5. Likely to be fixed:
    nothing found leans against it.
 6. Prototype:
    done and tested,
-   as section `A fix in Git, tested` records.
+   as section "A fix in Git,
+   tested" records.
 
-All six hold.
+All six hold,
+with the limit of the fourth.
 
-### Risk and recommendation
+### Risk to the sender
 
-Filing puts a person's name and address on a public,
-permanently archived mailing list,
-where a maintainer who takes a report for generated filler can say so there
+The list is public and kept forever,
+under the sender's name and address,
+with the `Signed-off-by:` line in the project's history;
+[the certificate it signs](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L463-L467) says so.
+A maintainer who takes a report or a patch for generated filler can say so there
 and pay less attention to that person's next one.
-No vouch or blocklist system was found:
+No vouch or blocklist system was found on 2026-12-24 at `dec13ab65f`:
 searched `.github/` (workflows,
 contribution file,
-pull request template) and `Documentation/SubmittingPatches` of `git/git` at `dec13ab65f` on 2026-12-24.
+pull request template),
+`Documentation/SubmittingPatches`,
+`README.md` and the top-level file names.
 Check again on the day of sending.
 
-Sending the report,
-with the patch,
-is worth it if the poster writes it themselves and accepts that risk.
-Sending is the poster's decision.
+Sending is worth it if the sender writes it themselves,
+can explain every line of the patch,
+and accepts this risk.
+Sending is the sender's decision.
 
-Readiness,
-checked 2026-12-24:
+### Readiness, checked 2026-12-24
 
-- reproduced on 2.56.1 and 2.98.0;
-  older maintenance lines not tested
+- reproduced on 2.50.2,
+  2.98.0 and `master` by the recreation file as written;
+  2.56.1 by the scripts of "Verification"
 - prior art and duplicates searched as recorded
 - intake:
   plain-text mail;
-  the bug report follows the questions of `git bugreport`,
-  the patch needs the poster's own `Signed-off-by`,
-  which only they can give
-- automation on a new mail:
-  none looked for beyond the files named;
-  not run
-- the draft's commands,
-  taken from this page and run in an empty folder:
-  status 141 for both pushes,
-  both versions
+  the report follows the questions of `git bugreport`;
+  the patch needs the sender's own `Signed-off-by:`
+- automation on a new mail to the list:
+  not looked for
 - a public reproduction repository:
   not made,
-  because the mail carries the script and needs no runner
+  the mail carries the script
+- not run:
+  Windows,
+  macOS,
+  the `git://` transport,
+  a shallow repository over HTTP
 
-### Draft bug report
+## Facts to write from
 
-A draft for the poster to rewrite,
-not text to send as it stands.
+Notes,
+not sentences to copy.
 
-~~~text
-Subject: push: -o with nothing to send can die of SIGPIPE without a message
+### `git bugreport`'s questions
 
-What did you do before the bug happened? (Steps to reproduce your issue)
+The questions are [the project's](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/builtin/bugreport.c#L65-L85).
 
-git init --quiet --bare destination.git
-git -C destination.git config receive.advertisePushOptions true
-git init --quiet work && cd work
-git commit --quiet --allow-empty -m first
-git push --quiet ../destination.git HEAD:refs/heads/topic
-big=$(head -c 60000 /dev/zero | tr '\0' x)
-git push -o "$big" -o "$big" -o "$big" ../destination.git HEAD:refs/heads/topic
-echo $?
-git push --dry-run -o "$big" -o "$big" -o "$big" ../destination.git HEAD:refs/heads/topic
-echo $?
+#### What did you do before the bug happened? (Steps to reproduce your issue)
 
-The large options only make it happen every time.
-With "-o ci.skip" it happens now and then.
+- destination:
+  bare repository,
+  `receive.advertisePushOptions=true`
+- push by path (also `file://`,
+  ssh:
+  same code)
+- push option:
+  `-o`,
+  `--push-option` or `push.pushOption`
+- no ref update to send:
+  any `--dry-run`;
+  up-to-date branch;
+  refused non-fast-forward
+- every time:
+  three options of 60000 bytes (more than a 64 KiB pipe);
+  or the client's second write held back with `strace --inject=write:delay_enter=200000:when=2`
+- now and then:
+  `-o ci.skip`;
+  12 to 24 of 200 dry runs in the recreation's runs,
+  other rounds 0 to 41 of 1000
+- script:
+  `git-push-dry-run-with-push-options-ends-without-a-word.sh`
 
-What did you expect to happen? (Expected behavior)
+#### What did you expect to happen? (Expected behavior)
 
-"Everything up-to-date" and status 0.
+- up-to-date and dry run:
+  status 0,
+  usual output
+- refused push:
+  status 1,
+  `! [rejected]` line and hints
 
-What happened instead? (Actual behavior)
+#### What happened instead? (Actual behavior)
 
-No output, and the client is killed by SIGPIPE (status 141), with 2.56.1 and 2.98.0.
+- status 141 (`SIGPIPE`)
+- 0 bytes on standard output and standard error
 
-What's different between what you expected and what actually happened?
+#### What's different between what you expected and what actually happened?
 
-The push fails and says nothing.
-A rejected non-fast-forward push with -o can lose its rejection message the same way.
+- failure without any message
+- refused push:
+  the rejection is lost with it
+- nothing left unpublished:
+  there was nothing to send
 
-Anything else you want to add:
+#### Anything else you want to add
 
-send_pack() adds a flush-pkt and the push options to the request whenever use_push_options is set:
-https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/send-pack.c#L679-L695
-With cmds_sent == 0 (dry run, or no ref to update) receive-pack takes that first flush as
-the end of an empty command list and exits:
-https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/builtin/receive-pack.c#L2244-L2246
-https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/builtin/receive-pack.c#L2616-L2621
-so the packet_flush() that follows can hit a closed pipe:
-https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/send-pack.c#L693-L694
-SIGPIPE is at its default, so nothing is printed:
-https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/common-init.c#L27-L35
-push.pushOption does the same. I did not see it over HTTP, where send-pack writes a single flush-pkt.
+- versions met:
+  2.50.2,
+  2.56.1,
+  2.98.0,
+  `master` `dec13ab65f`;
+  Linux
+- condition in the source:
+  [`send-pack.c` L679-L695](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/send-pack.c#L679-L695):
+  options appended whenever `use_push_options`,
+  with or without a command
+- [`receive-pack` stops reading at the first flush](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/builtin/receive-pack.c#L2244-L2246)
+  and [reads options only after commands](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/builtin/receive-pack.c#L2616-L2621)
+- [the second write, `packet_flush`](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/send-pack.c#L692-L694) meets the closed pipe
+- [`SIGPIPE` is at its default](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/common-init.c#L27-L35),
+  so no `die` message
+- since [push options came in](https://github.com/git/git/commit/f6a4e61fbb) (2016,
+  first in v2.10.0),
+  by `git describe --contains`;
+  no release that old was run
+- suggested change:
+  `if (use_push_options && cmds_sent)`
 
-Suggested fix: send the options only when a command was sent,
-"if (use_push_options && cmds_sent)" in send-pack.c. A patch with a test in t5545 can follow.
-~~~
+### What the change does, and does not
+
+- does:
+  no flush-pkt before options and no options when `cmds_sent` is 0;
+  one flush-pkt goes out
+- same:
+  a push that updates a ref,
+  signed or not,
+  sends what it sent before
+- same:
+  "the receiving end does not support push options" still ends a dry run,
+  checked before
+- same:
+  `receive-pack`,
+  the protocol,
+  HTTP for a repository that is not shallow
+- does not:
+  protect other writes to a destination that has gone;
+  no change to `SIGPIPE` handling
+
+### What a reviewer may ask
+
+- "Does a server wait for options after an empty command list?"
+  Git's `receive-pack` does not (links above);
+  the protocol ties options to [a capability on the first command](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/gitprotocol-pack.adoc?plain=1#L565-L567);
+  JGit [reads them only when it has commands](https://github.com/eclipse-jgit/jgit/blob/66ebc617e2fc3a1646d7da3f6b535b8a2f13838b/org.eclipse.jgit/src/org/eclipse/jgit/transport/ReceivePack.java#L1409-L1411).
+  Other servers:
+  not checked.
+- "Signed push?"
+  The certificate is made only [when not a dry run](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/send-pack.c#L653-L660),
+  and with no ref to update [writes nothing and returns 0](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/send-pack.c#L359-L377),
+  so `cmds_sent` is 0 there too.
+  Read,
+  not run.
+- "Why not fix `receive-pack`?"
+  It has seen no capability list,
+  so cannot know options follow;
+  old servers would stay.
+- "Why not ignore `SIGPIPE`?"
+  The write would still fail;
+  nothing should be written.
+- "HTTP?"
+  `stateless_rpc` with no command [sends none of the request](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/send-pack.c#L687-L691),
+  except for a shallow repository,
+  where the change leaves the options out too.
+  Read,
+  not run for the shallow case.
+- "Does a hook lose options?"
+  With no command [no hook runs](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/builtin/receive-pack.c#L2616-L2621).
+- "Is the test deterministic?"
+  It reads the client's packet trace,
+  not the race;
+  five failing runs of five without the change.
+- "Full test suite?"
+  See "A fix in Git,
+  tested".
+- "`maint`?"
+  [Bug fixes start there](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L180-L183);
+  the patch applies to `maint`,
+  not built there.
+
+### What a commit message there needs
+
+No message is drafted.
+
+- area prefix:
+  `send-pack:`
+  (what `git log --no-merges -- send-pack.c` shows;
+  [the rule](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L343-L353))
+- [problem in present tense, change in imperative mood](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L366-L394)
+- one commit holding [change and test together](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L274-L281)
+- `Signed-off-by:`,
+  which [only the sender can give](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L433-L439)
+- tool help:
+  `SubmittingPatches` at this commit names no trailer for it
+  ([its trailers](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L515-L541),
+  [its section on AI](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L581-L606)).
+  The project's history uses `Assisted-by: <tool and model>`,
+  136 commits of `master` since 2026-01-01,
+  [for example](https://github.com/git/git/commit/30d3f4379ea55166a100c7dd8a714031e8ac2005);
+  it goes above the sign-off
+  ([order](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L550-L554))

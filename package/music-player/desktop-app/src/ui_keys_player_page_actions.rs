@@ -23,18 +23,6 @@
 use music_player::keymap::ShortcutAction;
 
 /// What:
-///      `use music_player::command::Command` brings the engine command that stepping a folder sends.
-/// Why:
-///      Alt+Up and Alt+Down scope playback to another page,
-///  which only the engine can do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Command } from "music_player/command";
-/// ```
-use music_player::command::Command;
-
-/// What:
 ///      `use crate::AppWindow` brings the window these actions change.
 /// Why:
 ///      Every function here writes a window property or reads one.
@@ -206,7 +194,7 @@ fn step_folder(
     host: &dyn Host,
     delta: isize,
 ) {
-    let chosen: Option<Vec<usize>> = {
+    let chosen: Option<()> = {
         let mut state = write_screen();
         let target_identity = {
             let pages = state.current_pages();
@@ -224,15 +212,15 @@ fn step_folder(
         match target_identity {
             Some(identity) => {
                 state.selected_key = identity;
-                Some(state.selected_page_scope_indices())
+                Some(())
             }
             None => None,
         }
     };
     match chosen {
-        Some(scope) => {
+        Some(()) => {
             crate::ui_wire::mark_user_acted();
-            host.send(Command::SetPageScope(scope));
+            crate::ui_wire::send_shown_page(host);
             project(window);
         }
         None => tracing::debug!(delta, "there is no folder in that direction"),

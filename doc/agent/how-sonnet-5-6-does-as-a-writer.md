@@ -1749,6 +1749,126 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The keyring notices only when they are true, 2026-12-24
+
+- **Asked:**
+  two messages that could show for the wrong folder,
+  read in the code and shown by nothing.
+- **Time:**
+  about 60 minutes.
+- **Done:**
+  both were real and are shown by tests.
+  The window now knows whether the open folder needs the keyring at all,
+  which also takes down the line in Settings and spares a needless prompt.
+- **Report against diff:**
+  it says that one of its tests had waited ten minutes for a write nobody was sure to make,
+  and which commit the whole suite had not seen.
+- **Found by the session:**
+  nothing to send back.
+  The session ran the linter of the package,
+  which the run had left out.
+- **Rounds:**
+  one.
+
+### The last round on the Mac, 2026-12-24
+
+- **Asked:**
+  one commit,
+  every package,
+  the trash tests on disk images of their own,
+  and the kept folders cleared.
+- **Time:**
+  about 14 minutes.
+- **Done:**
+  2,250 desktop tests and twelve packages pass.
+  One test was at fault on macOS:
+  the system tells of folders made just before the watch began.
+- **Report against diff:**
+  it says of its own new test that it does not show what it was asked for on a Mac,
+  and why.
+- **Found by the session:**
+  the format check it had named as failing;
+  the files came from an earlier run,
+  and the session formatted them.
+- **Rounds:**
+  one.
+
+### A click names its song, 2026-12-24
+
+- **Asked:**
+  one row number that can mean another song by the time it arrives.
+- **Time:**
+  about 52 minutes for the last part,
+  440 tool calls,
+  a history of 326,000 tokens at the end.
+- **Done:**
+  it found the worse way into the same state by itself:
+  a menu left open while a list arrives,
+  and with it the wrong song in the trash.
+  Every command with a row number now carries the song.
+- **Report against diff:**
+  it lists what it left alone,
+  what it only read,
+  and one exit line its log had garbled.
+- **Found by the session:**
+  nothing to send back.
+  One question about a refused press was settled by reading.
+- **Rounds:**
+  one,
+  over the limit for one history:
+  it was asked to finish and did.
+
+### A walk reads several folders at once, the failed test and the last round, 2026-12-24
+
+- **Asked:**
+  the cause of one failed test,
+  main brought in,
+  the whole suite.
+- **Time:**
+  about 28 minutes.
+- **Done:**
+  the test was at fault:
+  it took the name of an unfinished file for the finished one.
+  It showed that by slowing the write,
+  and mended a second test with the same wait.
+- **Report against diff:**
+  it says which exit code its log had lost and what it only read.
+- **Found by the session:**
+  one fault,
+  by reading the whole diff before the merge:
+  after a restart that asks for a folder under a name no listing has,
+  the walk never ended.
+  No test had met it.
+  The session wrote the test and the mend.
+- **Rounds:**
+  three,
+  and a mend by the session.
+
+### The kept list of Android within a moment, 2026-12-24
+
+- **Asked:**
+  the whole list within a second at 20,000 songs.
+- **Time:**
+  about 65 minutes,
+  722 tool calls,
+  a history of 265,000 tokens at the end.
+- **Done:**
+  it found that the longest part was no work for each song:
+  the file was read in small pieces,
+  and Android opens it anew for each.
+  1.8 to 3.5 s now,
+  3.0 to 11.1 before.
+- **Report against diff:**
+  it says first that the goal is not met,
+  and what a person sees meanwhile.
+- **Found by the session:**
+  the goal of one second was the session's and had no ground:
+  what counts is that nothing comes later than today.
+  The next run has that as its goal.
+- **Rounds:**
+  two,
+  a third is under way.
+
 ### A song on a cloud drive plays on without a cache, 2026-12-24
 
 - **Asked:**
@@ -4949,3 +5069,148 @@ which did the same for the container tests.
   Its page is a hundred lines shorter than before.
 - **Rounds:**
   None.
+
+### Everything for the report to Git except its text, 2026-12-24
+
+- **Asked:**
+  Facts,
+  a recreation,
+  the patch tried on three versions and a guide for sending,
+  with no sentence that could be taken for the report.
+- **Time:**
+  52 minutes,
+  374 tool calls.
+- **Done:**
+  Four commits,
+  three pages and a script that runs as written.
+- **Report against diff:**
+  They agree.
+  It says which suite did not end clean and which of its reds stood before,
+  and that the commit service had pushed the branch although the brief said "nothing on a host".
+- **Found by the session:**
+  The guide stood in the wrong folder,
+  because the brief had named one scope;
+  it was moved.
+  The AppArmor denial was a guess from the message and was confirmed,
+  mended and tried to the end by the session.
+- **What to watch:**
+  It found rules in an unmerged branch of Git that change the advice:
+  the report goes alone first.
+  It did not say so itself and left it as a note to tell the owner.
+- **Rounds:**
+  None.
+
+### No debug information of used packages in two test packages, 2026-12-24
+
+- **Asked:**
+  Two lines in two manifests,
+  with sizes and times before and after in turns.
+- **Time:**
+  52 minutes,
+  204 tool calls.
+- **Done:**
+  Two commits,
+  both suites green.
+- **Report against diff:**
+  They agree.
+  The first line of the report says that the promised faster build did not show.
+- **Found by the session:**
+  Nothing to change.
+  The builds of all tests are several times larger than the build the owner had been told about.
+- **What to watch:**
+  It wrote the page around what holds now and put the older measurements under one heading.
+- **Rounds:**
+  None.
+
+### A run ended early leaves no disk at Google (issue 7275), 2026-12-24
+
+- **Asked:**
+  Show with a stand-in what each signal leaves at each step,
+  then leave nothing,
+  and never delete what is not the run's own.
+- **Time:**
+  74 minutes,
+  592 tool calls.
+- **Done:**
+  Six commits,
+  836 lines of tests,
+  a table of each guard and the test that fails without it.
+- **Report against diff:**
+  They agree.
+  The report begins with what was not tried,
+  and names the one thing only Google can answer.
+- **Found by the session:**
+  Nothing to change.
+  The session interrupted two real runs,
+  one of them twice,
+  and nothing was left.
+- **What to watch:**
+  It found more than the issue:
+  a saved template was deleted by an interrupt at the wrong moment,
+  and a `tee` that ended first stopped the removal.
+  It also took a guard out again that made no difference.
+  It went on past the hour without a word.
+- **Rounds:**
+  None.
+
+### The cleaning of Podman leftovers becomes a program of its own (issue 7277), 2026-12-24
+
+- **Asked:**
+  Move the Podman part out of `cargo-shadow` into a new program `podman-lean`,
+  never copy it,
+  and leave `cargo-shadow` without any of it.
+- **Time:**
+  58 minutes for the last part,
+  879 tool calls in all.
+- **Done:**
+  Ten commits,
+  97 files,
+  two new packages,
+  all 87 tests moved with the code and the guards each named with the test that fails without them.
+- **Report against diff:**
+  They agree.
+  The report lists where the new program behaves differently from the old one,
+  which nobody had asked for and which was the most useful part.
+- **Found by the session:**
+  Nothing to change in the code.
+  Its merge made one test of another package red on `main`:
+  the new file `bounded_calls.rs` was missing in the list of files that start containers.
+  The report had said that this test failed already,
+  for seven other files,
+  and not that an eighth was its own.
+- **What to watch:**
+  A test that is red before the work hides what the work adds.
+  The writer compared "still fails" and not the list of names.
+  A brief for such a case asks for the difference between the two failures.
+- **Rounds:**
+  None.
+
+### A call to a machine at Google takes as long as its command, 2026-12-24
+
+- **Asked:**
+  Find out what a call that does nothing spends 12 to 16 s on,
+  and take away what is ours.
+- **Time:**
+  Two parts,
+  68 minutes for the second,
+  about 700,000 tokens read by its last answers.
+- **Done:**
+  Kept SSH connections with tests against a stand-in guest,
+  and checks on real machines.
+- **Report against diff:**
+  They agree.
+  It names two earlier full runs that failed and says what it changed for them.
+- **Found by the session:**
+  One point after the first report:
+  the kept connection stood in the control group of the call that opened it,
+  so a service that ended would have cut the commands of others.
+  The second part put it into a scope of its own,
+  with a control that is red without it.
+  The session landed it after running one test file alone that had passed its 30 s limit in the full run.
+- **What to watch:**
+  Its transcript had grown to three times the mark at which a fresh agent is cheaper.
+  It raised waits in its own tests for a busy computer,
+  which hides nothing here because they wait for an event;
+  the tests beside them with a fixed limit stayed as they were and failed in the landing.
+- **Rounds:**
+  One.

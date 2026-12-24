@@ -1,6 +1,7 @@
 /**
- Running commands and an interactive shell on a Google Cloud machine through
- `gcloud compute ssh`.
+ Running commands on a Google Cloud machine over a kept SSH connection
+ (`./kept-ssh-connection.ts`), through `gcloud compute ssh` where none can be
+ kept, and an interactive shell through `gcloud compute ssh`.
 
  Standard input is forwarded on `exec` only when the caller asked for it;
  without that it is already at its end, so a command that reads its input does
@@ -16,7 +17,9 @@ import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { runGcloudWaitingForIap, } from './iap-not-ready-retry.ts';
+import { runOnGcloudMachine, } from './kept-ssh-connection.ts';
 import { maskGcloudText, } from './masking.ts';
+import type { GcloudAnswer, } from './runner.ts';
 import { runGcloudInteractive, } from './ssh-interactive.ts';
 import {
   resolveGcloudTarget,
@@ -50,6 +53,45 @@ export const GCLOUD_EXEC_TIMEOUT_MS = 3_600_000;
 //region Exec
 
 /**
+ The exec result one answer gives.
+
+ @param answer - what the command answered
+
+ @param name - VM name for the message
+
+ @param project - project id to mask, or empty text
+
+ @returns exit code and both streams
+
+ @throws Error when the command did not finish before its deadline
+ */
+function execResultOf({
+  answer,
+  name,
+  project,
+}: {
+  readonly answer: GcloudAnswer;
+  readonly name: string;
+  readonly project: string;
+},): ExecResult {
+  if (answer.timedOut) {
+    throw new Error(
+      `the command for exec on ${name} did not finish before its ${String(GCLOUD_EXEC_TIMEOUT_MS,)}ms deadline: ${
+        maskGcloudText({
+          project,
+          text: `${answer.stderr}${answer.stdout}`.trim(),
+        },)
+      }`,
+    );
+  }
+  return {
+    exitCode: answer.status ?? 255,
+    stderr: answer.stderr,
+    stdout: answer.stdout,
+  };
+}
+
+/**
  Runs one command inside a Google Cloud machine through `gcloud compute ssh`.
 
  @param name - VM name without the mvm- prefix
@@ -79,16 +121,40 @@ export async function gcloudExec({
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
-   Target machine and its connection facts.
-   */
-  const target = await resolveGcloudTarget({ name, },);
-  /**
    Line the guest's shell reads, built from the caller's words.
    */
   const command = shellLineFromWords({
     osFamily: 'linux',
     words,
   },);
+  /**
+   What the command answered over a connection this backend made itself, or the
+   machine to reach through `gcloud compute ssh` when it made none.
+   */
+  const outcome = await runOnGcloudMachine({
+    deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
+    forwardStdin: standardInput === 'forward',
+    name,
+    operands(destination,) {
+      return [
+        destination,
+        '--',
+        command,
+      ];
+    },
+    program: 'ssh',
+  },);
+  if (outcome.kind === 'answer') {
+    return execResultOf({
+      answer: outcome.answer,
+      name,
+      project: outcome.project,
+    },);
+  }
+  /**
+   Target machine and its connection facts.
+   */
+  const { target, } = outcome;
   /**
    What the ssh command answered.
    */
@@ -107,22 +173,12 @@ export async function gcloudExec({
     name,
     project: target.project,
   },);
-  if (answer.timedOut) {
-    throw new Error(
-      `the gcloud command for exec on ${name} did not finish before its ${String(GCLOUD_EXEC_TIMEOUT_MS,)}ms deadline: ${
-        maskGcloudText({
-          project: target.project
-            .id,
-          text: `${answer.stderr}${answer.stdout}`.trim(),
-        },)
-      }`,
-    );
-  }
-  return {
-    exitCode: answer.status ?? 255,
-    stderr: answer.stderr,
-    stdout: answer.stdout,
-  };
+  return execResultOf({
+    answer,
+    name,
+    project: target.project
+      .id,
+  },);
 }
 
 //endregion Exec

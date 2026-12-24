@@ -112,6 +112,8 @@ Keep that in mind when picking who does the reviewing.
 - claude-code-action (the dead one):
    broken Anthropic-side.
    Not available.
+   Its workflow left the repository on 2026-12-24
+   ([decision](../decision/no-workflow-starts-claude-code-from-a-github-comment.md)).
 
 ## The options
 

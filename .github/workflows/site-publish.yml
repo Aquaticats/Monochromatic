@@ -95,6 +95,8 @@ jobs:
     # on a dry run too, which is why it carries no `! inputs.dry-run` condition. The sweep serves the tree that will ship
     # with the checked-in Caddy block, then runs every page at 320px and 1280px in light and dark.
     runs-on: ubuntu-latest
+    # The longest of the 25 newest passed runs took 4.8 minutes on 2026-12-24.
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
@@ -231,6 +233,8 @@ jobs:
     needs: [build]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
+    # The longest of the 18 newest passed runs took 0.9 minutes on 2026-12-24.
+    timeout-minutes: 10
     environment: site-publish
     permissions:
       # Read on this repository, deliberately: the release belongs to Aquaticats/aquati.cat-builds and is created with
@@ -347,6 +351,8 @@ jobs:
     needs: [build, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
+    # The longest of the 18 newest passed runs took 4.9 minutes on 2026-12-24.
+    timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
@@ -452,6 +458,8 @@ jobs:
     needs: [build, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
+    # The longest of the 18 newest passed runs took 1.1 minutes on 2026-12-24.
+    timeout-minutes: 10
     # Since 2026-12-06 FASTLY_API_TOKEN belongs to this environment, which accepts runs from main only and asks no
     # approval (the owner: "Move it (Recommended)", after zizmor's secrets-outside-env warning that a repository secret is
     # readable by a workflow run from any branch). Until the token is set there, GitHub falls back to the repository
@@ -536,6 +544,9 @@ jobs:
     needs: [build, release, aws, fastly]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
+    # Its own wait for the origin may last 20 minutes, and the longest of the 18 newest passed runs took 3.4 minutes
+    # on 2026-12-24.
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:

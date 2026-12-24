@@ -1,15 +1,163 @@
 # What makes one build of the container tests four gigabytes
 
-Status of 2026-12-24T05:02-05:00:
-measured,
-and no change was made to the package.
-One run split a fresh build and tried four changes on copies;
-the session that started it corrected two statements about file systems
-and measured the section "Leaving out the debug information of dependencies".
-No test suite ran on a changed copy.
-The owner is asked in [the questions](../../../../doc/handover/questions-for-the-owner.md) which form to take.
+Both test packages of the Git wrapper,
+`package/git-policy/cli.container-tests` and `package/git-policy/cli.e2e`,
+build the packages they only use with no debug information,
+the wrapper's own library among them.
+The owner chose this on 2026-12-24,
+accepting fewer line numbers in a helper's crash report.
+`package/git-policy/cli` keeps [its own profile](../../cli/Cargo.toml).
 
-## How the build was made
+```toml
+# package/git-policy/cli.container-tests/Cargo.toml and package/git-policy/cli.e2e/Cargo.toml
+[profile.dev.package."*"]
+debug = false
+```
+
+`"*"` names every package that is no member of the workspace,
+and each of the two packages is a workspace of its own,
+so for `cli.e2e` the container tests' library counts as used too.
+
+## What a test build writes and takes
+
+Measured on 2026-12-24 with Cargo 1.103.0-nightly (09f5d233d 2026-12-22),
+`cargo test --no-run --locked --offline --jobs 6`,
+which builds the library,
+every program and every test.
+Each form had a build folder of its own,
+the two forms took turns,
+and other work ran on the computer at load averages from 22 to 96 on 30 threads.
+Each figure is given for two runs.
+The build folder is on Btrfs,
+where `du -sk` counts uncompressed blocks,
+and the target folder is on ZFS,
+where it counts compressed ones.
+"Before" is the same manifest without the setting.
+The changed line is a comment appended to `package/git-policy/cli/src/lib.rs`.
+
+### Container tests
+
+- Build folder after a clean build:
+  27,922,420 and 27,922,484 KiB before,
+  9,730,884 and 9,730,964 KiB after (65% less).
+- `target/debug`,
+  the copy that lands in the worktree:
+  1,424,625 and 1,459,973 KiB before,
+  434,297 KiB in both runs after (about 70% less).
+- Clean build,
+  wall seconds:
+  180 and 197 before,
+  166 and 209 after.
+  Processor seconds:
+  1,139 and 1,107 before,
+  980 and 1,077 after.
+- Rebuild after the changed line,
+  wall seconds:
+  104 and 101 before,
+  108 and 106 after.
+  Processor seconds:
+  468 and 472 before,
+  383 and 358 after.
+
+### End-to-end tests
+
+- Build folder after a clean build:
+  13,028,540 and 13,028,600 KiB before,
+  4,795,056 and 4,795,036 KiB after (63% less).
+- `target/debug`:
+  772,144 and 899,668 KiB before,
+  193,492 and 201,964 KiB after (about 75% less).
+- Clean build,
+  wall seconds:
+  174 and 238 before,
+  174 and 176 after.
+  Processor seconds:
+  876 and 954 before,
+  832 and 870 after.
+- Rebuild after the changed line,
+  wall seconds:
+  52 and 50 before,
+  53 and 50 after.
+  Processor seconds:
+  212 in both runs before,
+  167 and 161 after.
+
+### What the times say
+
+The disk saving is large and repeats.
+A rebuild after a change to the wrapper takes about a fifth less processor time.
+Wall time showed no difference beyond what one form differed from itself by,
+so these runs do not show a faster build on a busy computer.
+An earlier `cargo build` of the container tests,
+without test targets,
+fell from 306 to 155 seconds;
+its forms ran one after the other while the load fell.
+
+## What a crash report of a helper keeps
+
+The panic line names file and line,
+and so does every frame compiled as part of the package being built.
+That includes generic code of a used package that the helper instantiates:
+`addr2line` on `serde_json::de::from_reader` in a helper built with the setting still answers
+`serde_json-1.0.157/src/de.rs:2744`.
+The standard library comes with its own line numbers either way.
+
+This is `fuzz_controls_cargo_stand_in`,
+started with `RUST_BACKTRACE=1` and without its fixture file.
+`<worktree>` stands for the checkout and `<toolchain>` for the toolchain's library source.
+Before the setting:
+
+```text
+# package/git-policy/cli.container-tests: fuzz_controls_cargo_stand_in before
+thread 'main' (1207930) panicked at src/bin/fuzz_controls_cargo_stand_in.rs:147:67:
+outcomes file exists: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/9431e4e320dee2ca9b1ddc393113a8d41d673ad5/library/std/src/panicking.rs:686:5
+   1: core::panicking::panic_fmt
+             at /rustc/9431e4e320dee2ca9b1ddc393113a8d41d673ad5/library/core/src/panicking.rs:80:14
+   2: core::result::unwrap_failed::unwrap_failed_inner
+             at /rustc/9431e4e320dee2ca9b1ddc393113a8d41d673ad5/library/core/src/result.rs:1946:9
+   3: core::result::unwrap_failed::<core::io::error::Error>
+             at <toolchain>/core/src/result.rs:1948:5
+   4: <core::result::Result<std::fs::File, core::io::error::Error>>::expect
+             at <toolchain>/core/src/result.rs:1256:23
+   5: fuzz_controls_cargo_stand_in::main
+             at <worktree>/package/git-policy/cli.container-tests/src/bin/fuzz_controls_cargo_stand_in.rs:147:67
+   6: <fn() -> std::process::ExitCode as core::ops::function::FnOnce<()>>::call_once
+             at <toolchain>/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+```
+
+With the setting,
+the report is the same line for line except the thread's number,
+because this crash passes through no used package.
+
+A frame in the compiled code of a used package names its function and nothing else.
+`addr2line --functions --demangle` on the wrapper's `sha256`,
+as linked into `check_wrapper`,
+shows it:
+
+```text
+# package/git-policy/cli.container-tests: check_wrapper, before
+git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256
+<worktree>/package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/sha_1_and_sha_256_of_bytes/sha_1_and_sha_256.rs:48
+# package/git-policy/cli.container-tests: check_wrapper, after
+git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256
+??:?
+```
+
+With the setting,
+`cargo nextest run --no-fail-fast` passed all 3,329 tests of the container tests and all 671 of the end-to-end tests,
+so no test expects a file and line of a caller in a used package.
+
+## Where the size came from
+
+The rest of this page was measured on 2026-12-24 before the setting,
+on `cargo build` of the container tests,
+which builds no test targets.
+
+### How the build was made
 
 One copy of the package and its path dependencies was built in a scratch folder
 with the mandated build directory,
@@ -32,7 +180,7 @@ It compiled none of the 180 test files under `tests/`.
 `cargo build --offline --locked --unit-graph -Z unstable-options` shows that the
 default dev profile in this Cargo already has `"debuginfo": "line-tables-only"`.
 
-## Where the 4 GB are
+### Where the 4 GB were
 
 The sizes below are allocated KiB from `du -sk` on the `/mnt/encrypted` build
 directory.
@@ -115,7 +263,7 @@ so Cargo cannot link them to `debug/build` and copies them:
 in eight worktrees looked at on 2026-12-24 every one of those executables had one link,
 and the folder took up to 1.4 GB beside the build folder.
 
-## What each part is good for
+### What each part is good for
 
 - Incremental state gives the fast second build after a one-line change.
   With it,
@@ -161,7 +309,7 @@ The 180 files under `tests/` contribute nothing to this build folder.
 They become separate test crates only on `cargo nextest run` or
 `cargo check --all-targets`.
 
-## Changes tried one at a time and measured
+### Changes tried one at a time
 
 Each change was made on a fresh copy of the package,
 with the build directory
@@ -237,68 +385,24 @@ Ranked by the kilobytes each change removed from the build folder:
     Nothing is lost because Cargo 1.103's default dev profile already uses
     `line-tables-only`.
 
-## Leaving out the debug information of dependencies
+### Forms of the setting that were compared
 
-Measured on 2026-12-24 by one script,
-one form after the other in the same worktree with `--jobs 6`,
-while other work ran on the computer.
-Its load fell during the run,
-so the times of the default form,
-which came first,
-are too high by an amount nobody measured.
-The sizes do not depend on that.
+One run on the same day built the container tests with `cargo build`:
 
-A change to the wrapper is one line at the end of `package/git-policy/cli/src/lib.rs`,
-the usual reason to build these tests again.
+- the default profile:
+  build folder 7,306,928 KiB;
+- no debug information for used packages,
+  the form chosen:
+  3,415,236 KiB;
+- the same,
+  with incremental data for this package alone:
+  2,540,788 KiB,
+  and a rebuild after a change to the wrapper then has no incremental data for the wrapper's library;
+- incremental data for this package alone,
+  debug information kept:
+  6,241,164 KiB.
 
-- **Default,
-  as now**:
-  build folder 7,306,928 KiB,
-  worktree's `target/debug` 1,464,324 KiB.
-  First build 306 s,
-  after a change to this package 76 s,
-  after two changes to the wrapper 66 s and 41 s.
-- **No debug information for dependencies**:
-  build folder 3,415,236 KiB (53% less),
-  `target/debug` 435,000 KiB (70% less).
-  First build 155 s,
-  then 22 s,
-  32 s and 25 s.
-- **The same,
-  and incremental data for this package alone**,
-  the form [the wrapper's own profile](../../cli/Cargo.toml) has:
-  build folder 2,540,788 KiB (65% less),
-  `target/debug` 396,536 KiB.
-  First build 174 s,
-  then 21 s,
-  40 s and 64 s.
-- **The wrapper's form without the first change**,
-  from an earlier run on the same day:
-  build folder 6,241,164 KiB (15% less),
-  `target/debug` 1,312,516 KiB.
-
-The first change is two lines in the package's `Cargo.toml`:
-
-```toml
-# package/git-policy/cli.container-tests/Cargo.toml: not applied
-[profile.dev.package."*"]
-debug = false
-```
-
-`"*"` names every package that is no member of this workspace,
-so the wrapper's library counts as a dependency here.
-What is lost is the file and line of a backtrace frame that lies in a dependency.
-The panic message itself still says where it was raised,
-also in a dependency,
-and frames of this package keep their lines.
-
-The second form keeps the incremental data of the wrapper's library,
-which is what makes the build after a change to the wrapper fast.
-That is why it ranks before the third,
-although the third is smaller:
-the difference of 0.8 GiB goes with the worktree now.
-
-## The wrapper's other large packages
+### The wrapper's other large packages
 
 The owner list records 43 GB in 13 folders for
 `package/git-policy/cli.e2e` and 40 GB in 19 folders for
@@ -363,4 +467,6 @@ library.
 Both existing folders were built before their worktrees were removed and hold
 no workspace-member program outputs,
 so the program and debug-information share could not be split there.
-No change was tried in either package.
+No change was tried in either package in this split.
+The setting was measured in `cli.e2e` afterwards,
+and `cli` has no change from it.

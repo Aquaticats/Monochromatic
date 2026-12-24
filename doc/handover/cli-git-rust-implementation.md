@@ -194,26 +194,48 @@ Still open:
   A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
-  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
-  - Podman's leftovers get a tool of their own,
-    and `cargo-shadow` keeps only what its own builds leave
-    (issue 7277,
-    `feat/podman-leftover-cleanup-a-tool-of-its-own-cleans-up-after-podman`;
-    the finished rule for stopped containers is in it).
-    After it:
-    its user service,
-    its release and install,
+  - `podman-lean` (`package/podman/lean`,
+    issue 7277) is on `main` since 2026-12-24T17:45-05:00
+    and is neither released nor installed.
+    Its command `service-install` for the timer of one pass an hour is being written
+    (`feat/podman-lean-installs-its-own-hourly-timer`).
+    Then come its release
+    (an alpha goes out as archives only,
+    so no name has to be registered at crates.io first)
+    and its install,
     and only then a release of `cargo-shadow` without the Podman part,
-    so that no day is without a cleaner.
+    so that no day is without a cleaner:
+    **no `cargo-shadow` release before `podman-lean` runs here**.
     That release also brings the working `cargo fetch` of issue 7213,
     which is on `main`;
+  - the two containers of the gate's early program build get limits,
+    and the unit test of `package/container-limit/core`,
+    red on `main` and one of the push checks,
+    passes again (`fix/git-policy-cli-container-tests-the-early-program-build-has-limits`);
+    then tell the session "CI setup coverage and rule enforcement";
+  - two tests of `cargo-shadow` hold on a busy computer (`test/cargo-shadow-two-tests-hold-on-a-busy-computer`);
+    the quota tests of `mvm` have the same fault,
+    five real seconds of waiting in which a second pass must come;
+  - a new worktree gets only the finished libraries it can use,
+    47,392 blocks instead of 1,967,003 (`perf/git-policy-cli-a-new-worktree-gets-only-the-finished-libraries-it-can-use`),
+    decided on 2026-12-24.
+    The filling as it is stretches the pool's write cycles to 49 s
+    ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)),
+    which every add,
+    commit and push waits for.
+    After its release:
+    measure the cycles again,
+    and stop naming `CARGO_BUILD_BUILD_DIR` in the briefs of writers;
+  - an ordinary worktree add takes less time:
+    41 s at the median over 63 adds of 2026-12-24,
+    15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
+  - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
+    `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - the test helpers carry no debug information of what they use (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`);
-  - everything for the report of Git's push-option defect except its text,
-    which the owner writes (`docs/troubleshooting-everything-for-the-report-to-git-except-its-text`);
-  - a `run-commit` ended early leaves no disk at Google (issue 7275,
-    `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
+  - tests of `package/pi-shared/subagent-driver` and `package/mvm/cli` fail when what they need is absent
+    (`test/multi-a-test-fails-when-what-it-needs-is-absent-unless-that-is-said`);
+    the session "CI setup coverage and rule enforcement" waits for the names of its variables;
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
@@ -231,9 +253,6 @@ Still open:
     so the issue stays open;
   - a push that waits for a running one says so;
   - a landed worktree is compared where its work went on to;
-  - the state folders of gone worktrees go from the service's state:
-    19,322 before the install,
-    12,339 at 16:33.
 - **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
   13 to 60 s on this computer's pool,
   where the comparison and its watch took 350.

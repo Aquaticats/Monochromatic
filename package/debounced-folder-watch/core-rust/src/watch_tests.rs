@@ -636,3 +636,136 @@ fn an_unwatched_folder_and_a_folder_that_is_not_there_report_nothing() {
     drop(watcher);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+// What:     the tests of `watch_as_read`: a program that reads the folder itself tells each folder before it lists it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // as_read.test.ts
+// ```
+
+/// A fresh fixture folder,
+/// a watcher of it that sends what it is told,
+/// and the receiving end.
+fn read_folder_fixture(name: &str) -> (std::path::PathBuf, FolderWatcher, mpsc::Receiver<Change>) {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after Unix epoch")
+        .as_nanos();
+    let dir = crate::test_scratch::scratch_root().join(format!("mp_{name}_{nanos}"));
+    std::fs::create_dir_all(dir.join("album")).expect("watch fixture directory should be created");
+    let (tx, rx) = mpsc::channel::<Change>();
+    let watcher = FolderWatcher::new(IgnoredFolders::NONE, move |change| {
+        let _ = tx.send(change);
+    })
+    .expect("OS watcher should start");
+    return (dir, watcher, rx);
+}
+
+/// Whether a report naming `path` arrives before the changes go quiet.
+fn is_told_of(
+    changes: &mpsc::Receiver<Change>,
+    path: &std::path::Path,
+) -> bool {
+    while let Ok(change) = changes.recv_timeout(Duration::from_secs(3)) {
+        let Change::Paths(paths) = change else {
+            continue;
+        };
+        if paths.sorted().iter().any(|(told, _)| return told == path) {
+            return true;
+        }
+    }
+    return false;
+}
+
+#[test]
+fn a_folder_that_is_read_needs_no_catch_up_and_its_changes_are_told() {
+    let (dir, mut watcher, changes) = read_folder_fixture("as_read");
+    let known = watcher.watch_as_read(&dir);
+    known.about_to_list(&dir);
+    known.about_to_list(&dir.join("album"));
+    // FSEvents also tells what was made shortly before its stream began, here the fixture's own folders:
+    // those are real changes and no catch-up, which is a report of everything.
+    let early = changes.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
+    let only_the_fixtures_folders = matches!(&early, Ok(Change::Paths(made))
+        if made.sorted().iter().all(|(path, _)| return *path == dir || *path == dir.join("album")));
+    assert!(
+        early.is_err() || (!crate::as_read::ONE_FOLDER_AT_A_TIME && only_the_fixtures_folders),
+        "nothing is reported for the registration itself: {early:?}"
+    );
+    let song = dir.join("album").join("new.flac");
+    std::fs::write(&song, b"x").expect("fixture file should be written");
+    assert!(
+        is_told_of(&changes, &song),
+        "a song in a folder that was told is reported"
+    );
+    drop(watcher);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_song_added_below_the_folder_just_after_the_walk_is_told() {
+    let (dir, mut watcher, changes) = read_folder_fixture("just_after_the_walk");
+    let known = watcher.watch_as_read(&dir);
+    known.about_to_list(&dir);
+    known.about_to_list(&dir.join("album"));
+    // No pause before the write.
+    // Where folders are watched one by one, this fails when the walk's folder is not watched by then.
+    // FSEvents tells a change made shortly before its stream too, so it cannot show the wait on macOS.
+    let song = dir.join("album").join("new.flac");
+    std::fs::write(&song, b"x").expect("fixture file should be written");
+    assert!(
+        is_told_of(&changes, &song),
+        "a song added just after the walk is reported"
+    );
+    drop(watcher);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_folder_that_appears_later_is_watched_with_what_lies_below_it() {
+    let (dir, mut watcher, changes) = read_folder_fixture("appears");
+    let known = watcher.watch_as_read(&dir);
+    known.about_to_list(&dir);
+    let new = dir.join("new album");
+    std::fs::create_dir_all(new.join("disc")).expect("fixture folder should be created");
+    assert!(is_told_of(&changes, &new), "the new folder is reported");
+    while changes.recv_timeout(Duration::from_secs(2)).is_ok() {}
+    let song = new.join("disc").join("one.flac");
+    std::fs::write(&song, b"x").expect("fixture file should be written");
+    assert!(
+        is_told_of(&changes, &song),
+        "a song deep in the new folder is reported"
+    );
+    drop(watcher);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_renamed_folder_is_told_under_its_new_name_only() {
+    let (dir, mut watcher, changes) = read_folder_fixture("renamed");
+    let known = watcher.watch_as_read(&dir);
+    known.about_to_list(&dir);
+    known.about_to_list(&dir.join("album"));
+    std::fs::rename(dir.join("album"), dir.join("renamed"))
+        .expect("fixture folder should be renamed");
+    while changes.recv_timeout(Duration::from_secs(3)).is_ok() {}
+    std::fs::write(dir.join("renamed").join("one.flac"), b"x")
+        .expect("fixture file should be written");
+    let mut told: Vec<std::path::PathBuf> = Vec::new();
+    while let Ok(Change::Paths(paths)) = changes.recv_timeout(Duration::from_secs(3)) {
+        told.extend(paths.sorted().into_iter().map(|(path, _)| return path));
+    }
+    assert!(
+        told.contains(&dir.join("renamed").join("one.flac")),
+        "told under the new name: {told:?}"
+    );
+    assert!(
+        !told
+            .iter()
+            .any(|path| return path.starts_with(dir.join("album"))),
+        "not under the old one: {told:?}"
+    );
+    drop(watcher);
+    std::fs::remove_dir_all(&dir).ok();
+}

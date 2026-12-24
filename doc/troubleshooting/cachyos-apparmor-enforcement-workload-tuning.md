@@ -7293,3 +7293,21 @@ owner @{run}/user/@{uid}/mvm-gcloud-ssh/* rwl -> @{run}/user/@{uid}/mvm-gcloud-s
   link and remove files in that one folder.
 - **To undo it:**
   put back `/etc/apparmor.d/local/ssh.before-mvms-kept-connection-2026-12-24` and reload the profile.
+
+## Perl for `git send-email`, loaded 2026-12-24T17:01:50-05:00
+
+`git send-email` ended before its first line,
+because the `git` profile kept it from reading Perl's modules
+([symptom, record and trial](apparmor-git-profile-stops-git-send-email-before-perl-loads.md)).
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended to `/etc/apparmor.d/local/git` and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/git
+include <abstractions/perl>
+```
+
+- **What it opens:**
+  programs under the `git` profile may read Perl's modules and start `perl` under the same profile.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/git.before-send-email-2026-12-24` and reload `git`.
