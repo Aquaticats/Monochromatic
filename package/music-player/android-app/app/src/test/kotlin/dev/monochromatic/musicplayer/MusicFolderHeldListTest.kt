@@ -1,4 +1,4 @@
-// Cases of the sealed list the app holds for a folder of another provider.
+// Cases of the sealed list the app holds for a folder of another provider, and of opening such a folder again.
 
 // What:     `package` is the namespace of the app's own classes.
 // Why:      the owner is internal to the app.
@@ -44,6 +44,15 @@ import androidx.test.core.app.ApplicationProvider
 // import { FolderWalkResult } from "./core/FolderWalkResult";
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `WalkedFile` is one audio file a walk found, with its size and time.
+// Why:      a walk that finds files is one that works again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { WalkedFile } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.WalkedFile
 
 // What:     `File` names a path on disk.
 // Why:      the file-backed lists need a folder.
@@ -349,6 +358,21 @@ class MusicFolderHeldListTest {
         waiting.toList().forEach(Runnable::run)
         assertEquals(listOf("uri:a.flac"), levels)
         assertEquals(0.5f, owner.known.trackOf("uri:a.flac")?.gain)
+    }
+
+    /** A card that was out when the folder was chosen: the library is opened again once a walk finds files. */
+    @Test(timeout = 10_000L)
+    fun aLibraryThatNeverOpenedIsOpenedByAWalkThatFindsFiles() {
+        owner.follow { OTHER_FOLDER }
+        facades[0].answer(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList(), failed = true))
+        owner.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
+        assertEquals(1, facades.size)
+        val found = FolderWalkResult(walk.tracks, listOf(WalkedFile("a.flac", 10L, 1_000L)), true)
+        owner.offerWalk(OTHER_FOLDER, found) { OTHER_FOLDER }
+        assertEquals(2, facades.size)
+        facades[1].answer(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()))
+        owner.offerWalk(OTHER_FOLDER, found) { OTHER_FOLDER }
+        assertEquals(2, facades.size)
     }
 
     /** The held list is read while a walk may already have shown a newer address, which stays. */

@@ -108,6 +108,10 @@ private class OpenFolder(
     /** The app's own copy of the list; empty when there is none. */
     val held: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
 
+    /** Whether the library ended, or never opened; `@Volatile` shows the answer thread's write to the others. */
+    @Volatile
+    var ended: Boolean = false
+
     /** What the file answered at the opening, kept to name its tracks again once the held addresses are there. */
     @Volatile
     var opened: MusicFolderAnswer.Opened? = null
@@ -179,7 +183,8 @@ internal class MusicFolderOwner(
      */
     fun offerWalk(folder: String, walk: FolderWalkResult, chosen: () -> String?) {
         control.execute {
-            use(chosen())
+            // A library that never opened, as with a card that was out, is opened again once a walk finds files.
+            use(chosen(), reopenEnded = walk.files.isNotEmpty())
             /** The open folder, when it is the walked one. */
             val current: OpenFolder? = synchronized(lock) { open }
             if (current != null && current.folder == folder) {
@@ -288,14 +293,14 @@ internal class MusicFolderOwner(
     }
 
     /** Switches to [folder] on the control thread. */
-    private fun use(folder: String?) {
+    private fun use(folder: String?, reopenEnded: Boolean = false) {
         /** Folder open before this switch. */
         val previous: OpenFolder?
         /** Folder to read answers for, or null when none is chosen. */
         val next: OpenFolder?
         synchronized(lock) {
             previous = open
-            if (previous?.folder == folder) {
+            if (previous?.folder == folder && !(reopenEnded && previous?.ended == true)) {
                 if (folder == null) {
                     // Also at a start whose remembered folder is gone, its held list goes.
                     heldWork.execute { heldLists.keepOnly(null) }
@@ -333,6 +338,7 @@ internal class MusicFolderOwner(
             reportFailure(expectedFailure)
         } finally {
             // No answer will come any more, so whoever waits for one goes on without the folder.
+            current.ended = true
             known.ended(current.folder)
             current.list.complete(emptyList())
             current.place.complete(null)
@@ -362,6 +368,9 @@ internal class MusicFolderOwner(
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
         // Stored before the tracks are named: held addresses that arrive meanwhile then name them again.
         current.opened = answer
+        if (answer.failed) {
+            current.ended = true
+        }
         setLevels(current, answer.levels)
         known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed, ticket)
         /** The last place with its track's address. */
