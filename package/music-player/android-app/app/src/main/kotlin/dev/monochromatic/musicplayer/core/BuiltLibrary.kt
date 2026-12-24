@@ -64,6 +64,10 @@ fun buildLibrary(tracks: List<Track>, locate: String? = null): BuiltLibrary {
     val displayPaths: List<String> = relativeDisplayPaths(rawPaths, root)
     /** Pages built from the relative paths. */
     val pages: List<Page> = paginate(displayPaths)
+    // Laid out here, on the worker that builds the library, so that opening a page finds its rows' places made.
+    for (page in pages) {
+        (page.entries as? PageEntries)?.layout
+    }
     /** URI of each track. */
     val uris: List<String> = tracks.map { track -> track.uri }
     return BuiltLibrary(

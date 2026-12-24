@@ -56,7 +56,7 @@ class PageChangeCostTest {
         assertEquals(playing, (rows[position] as TrackListEntry.RowEntry).row.indexInLibrary)
         val identity: List<String> = pageIdentityOf(rows)
         assertEquals("row:song 0000000", identity[0])
-        assertEquals("flac", lines.lineOf(playing))
+        assertEquals("{ext}", lines.lineOf(playing))
     }
 
     private fun costOf(count: Int, albums: Boolean): Long {

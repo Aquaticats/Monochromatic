@@ -49,7 +49,56 @@ private fun pageTokenOf(entry: TrackListEntry): String = when (entry) {
 // const pageIdentityOf = (entries: TrackListEntry[]): string[] => entries.map(pageTokenOf);
 // ```
 /** Ordered tokens of the entries on one page, which identify the page while its tracks and headers stay the same. */
-internal fun pageIdentityOf(entries: List<TrackListEntry>): List<String> = entries.map { entry -> pageTokenOf(entry) }
+internal fun pageIdentityOf(entries: List<TrackListEntry>): List<String> = PageTokens(entries)
+
+/** The tokens of one page's entries, each made when it is compared, and which page it is when that is known. */
+internal class PageTokens(private val entries: List<TrackListEntry>) : AbstractList<String>(), RandomAccess {
+    /** Which page the entries are of, or null for a plain list. */
+    val page: String? = (entries as? PageRows)?.page
+
+    override val size: Int get() = entries.size
+
+    override fun get(index: Int): String = pageTokenOf(entries[index])
+}
+
+/** Whether both token lists name their page and the two pages differ. */
+private fun areOfTwoPages(previous: List<String>, next: List<String>): Boolean {
+    val before: String = (previous as? PageTokens)?.page ?: return false
+    val after: String = (next as? PageTokens)?.page ?: return false
+    return before != after
+}
+
+/**
+ * Follows the pages one list shows and numbers them: the number changes when the tokens do, and a page asked about
+ * after a change is compared with the one last asked about.
+ *
+ * It holds the newest tokens only when they are equal to the ones before, so an older library is not kept alive.
+ */
+internal class PageFollower {
+    private var current: List<String>? = null
+    private var handled: List<String>? = null
+    private var number: Int = 0
+
+    /** The number of the page [next] shows. */
+    fun numberOf(next: List<String>): Int {
+        val before: List<String>? = current
+        current = next
+        if (before == null || areOfTwoPages(before, next) || before != next) {
+            number += 1
+        } else if (handled === before) {
+            handled = next
+        }
+        return number
+    }
+
+    /** Whether the page shown now is the one shown at the last call, by [isSamePageUpdate]. */
+    fun staysOnThePage(): Boolean {
+        val next: List<String> = current ?: return false
+        val same: Boolean = isSamePageUpdate(previous = handled, next = next)
+        handled = next
+        return same
+    }
+}
 
 // What:     `private fun isSubsequence(shorter: List<String>, longer: List<String>): Boolean` tells whether the
 //           tokens of `shorter` appear in `longer` in the same order.
@@ -68,6 +117,9 @@ internal fun pageIdentityOf(entries: List<TrackListEntry>): List<String> = entri
 private fun isSubsequence(shorter: List<String>, longer: List<String>): Boolean {
     /** Count of leading tokens of [shorter] already matched while walking [longer]. */
     var matched: Int = 0
+    if (shorter.size > longer.size) {
+        return false
+    }
     for (token in longer) {
         if (matched < shorter.size && shorter[matched] == token) {
             matched += 1
@@ -89,7 +141,7 @@ private fun isSubsequence(shorter: List<String>, longer: List<String>): Boolean 
 // ```
 /** Whether [next] is the page shown in [previous], which holds when one token list is an ordered subsequence of it. */
 internal fun isSamePageUpdate(previous: List<String>?, next: List<String>): Boolean {
-    if (previous == null || previous.isEmpty() || next.isEmpty()) {
+    if (previous == null || previous.isEmpty() || next.isEmpty() || areOfTwoPages(previous, next)) {
         return false
     }
     return isSubsequence(previous, next) || isSubsequence(next, previous)
@@ -115,8 +167,13 @@ internal fun currentPositionOf(entries: List<TrackListEntry>, playingIndex: Int?
         return null
     }
     /** Index of the first row with the playing library index, or a negative value when no row has it. */
-    val position: Int = entries.indexOfFirst { entry ->
-        entry is TrackListEntry.RowEntry && entry.row.indexInLibrary == playingIndex
+    val position: Int = if (entries is PageRows) {
+        // Found by its number, without making the entries before it.
+        entries.positionOfTrack(playingIndex)
+    } else {
+        entries.indexOfFirst { entry ->
+            entry is TrackListEntry.RowEntry && entry.row.indexInLibrary == playingIndex
+        }
     }
     if (position < 0) {
         return null
@@ -136,6 +193,22 @@ internal fun currentPositionOf(entries: List<TrackListEntry>, playingIndex: Int?
 /** Item the list scrolls to when a page appears or changes: the playing row, or the top when no row is playing. */
 internal fun pageEntryScrollTarget(entries: List<TrackListEntry>, playingIndex: Int?): Int =
     currentPositionOf(entries, playingIndex) ?: 0
+
+/** One flag per entry, true for the track rows, each read when asked for. */
+internal fun selectableRowsOf(entries: List<TrackListEntry>): List<Boolean> = object : AbstractList<Boolean>() {
+    override val size: Int get() = entries.size
+
+    override fun get(index: Int): Boolean =
+        if (entries is PageRows) !entries.isHeading(index) else entries[index] is TrackListEntry.RowEntry
+}
+
+/** Entry position of the nearest heading at or before [position], or -1 when none comes before it. */
+internal fun headingAtOrBefore(entries: List<TrackListEntry>, position: Int): Int {
+    if (entries is PageRows) {
+        return entries.headingPositionAtOrBefore(position)
+    }
+    return (position downTo 0).firstOrNull { index -> entries[index] is TrackListEntry.HeaderEntry } ?: -1
+}
 
 // What:     `internal fun libraryIndexNear(entries: List<TrackListEntry>, position: Int): Int?` names the track that a
 //           list position shows, or the closest track when the position holds a subfolder header.

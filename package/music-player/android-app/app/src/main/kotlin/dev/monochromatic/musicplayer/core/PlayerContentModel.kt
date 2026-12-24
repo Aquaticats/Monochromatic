@@ -174,10 +174,15 @@ data class PlayingPlace(
 // ```
 /** Library indices of the folder's track rows in the order the folder's list shows them, headers left out. */
 fun playingRowOrderOf(folderTitle: String, playingItems: List<PageEntry>): List<Int> =
-    pageFolderFor(folderTitle = folderTitle, pageItems = playingItems)
-        .items
-        .filterIsInstance<FolderListItem.TrackItem>()
-        .map { item -> item.row.indexInLibrary }
+    if (playingItems is PageEntries) {
+        // Read from the page's layout, which makes nothing for each track.
+        PageRowOrder(playingItems)
+    } else {
+        pageFolderFor(folderTitle = folderTitle, pageItems = playingItems)
+            .items
+            .filterIsInstance<FolderListItem.TrackItem>()
+            .map { item -> item.row.indexInLibrary }
+    }
 
 // What:     `fun playingPlaceIn(...)` finds the playing track's entry and row position from a prepared row order.
 // Why:      A track change only needs two lookups in lists that already exist, so it must not index the folder again.
