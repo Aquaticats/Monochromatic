@@ -1749,6 +1749,70 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A million tracks: a rescan never holds up a click, 2026-12-24
+
+- **Asked:**
+  the longest wait for a click with a million files,
+  measured before and after on a rented machine.
+- **Time:**
+  104 minutes in the first round,
+  15 in the second.
+  The first ran past the hour.
+- **Done:**
+  all of it;
+  the longest wait went from 356 to 8 milliseconds.
+- **Report against diff:**
+  every claim that was checked held;
+  it said itself what its measurement leaves out.
+- **Found by the session:**
+  nothing in the code;
+  the second round was the merge,
+  and it found two gaps the merge had opened.
+- **Rounds:**
+  two.
+
+### A lost sound output is opened again on the desktop, 2026-12-24
+
+- **Asked:**
+  the music goes on by itself when the sound service restarts,
+  recorded with tones on a rented machine.
+- **Time:**
+  79 minutes,
+  then 23.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  and a fault nobody had named:
+  a sound service without a device was never told to the person.
+- **Report against diff:**
+  every claim that was checked held;
+  for Windows and macOS it said that it had only read the source.
+- **Found by the session:**
+  four small points,
+  among them a question every five seconds while paused.
+- **Rounds:**
+  two.
+
+### Android: nothing flickers, and a card that is pulled out is gone, 2026-12-24
+
+- **Asked:**
+  five faults that a trial on the emulator had found,
+  in two runs side by side,
+  each filmed or pictured before and after.
+- **Time:**
+  29 and 32 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the layouts are measured before they are drawn,
+  and the folder is asked before a message blames it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
 ### One package that reads which volumes are mounted, 2026-12-24
 
 - **Asked:**
@@ -1941,3 +2005,24 @@ What a review at a gate finds later is added to the run it belongs to.
   and an update of the shared toolchain it had set off by accident.
 - **Rounds:**
   two.
+
+### The daily update fetches the crates it locks, 2026-12-24
+
+- **Asked:**
+  every `Cargo.lock` the daily update commits has its crates on this computer afterwards,
+  whatever became of the package checks.
+- **Time:**
+  15 minutes.
+- **Done:**
+  all of it,
+  smaller than what it replaced where the fetch itself stands.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing.
+  It passed on three things it had seen and was not asked about,
+  and two of them led to work:
+  a red documentation test,
+  and crates still missing from that night's update.
+- **Rounds:**
+  one.

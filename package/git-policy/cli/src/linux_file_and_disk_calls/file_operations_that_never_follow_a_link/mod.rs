@@ -44,6 +44,8 @@
 //!   refusing every nested subvolume and mount point before anything is deleted.
 //! - `removing_a_folder_tree_after_making_folders_writable.rs`:
 //!   removal of a directory tree whose directories may lack owner write permission.
+//! - `naming_a_place_in_a_removal.rs`:
+//!   how a message of a tree removal names an entry.
 //! - `removing_a_folder_tree_below_a_held_parent_folder.rs`:
 //!   removal of a directory tree beneath a held parent handle,
 //!   never following a link.
@@ -142,3 +144,7 @@ pub(crate) mod subvolume_remove_listing_test_support;
 /// never following a link.
 #[cfg(target_os = "linux")]
 pub mod removing_a_folder_tree_below_a_held_parent_folder;
+
+/// How a message of a tree removal names an entry,
+/// and a failed step worded with that name.
+pub(crate) mod naming_a_place_in_a_removal;

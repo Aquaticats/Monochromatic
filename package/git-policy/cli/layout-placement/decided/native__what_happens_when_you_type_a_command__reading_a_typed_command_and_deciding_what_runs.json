@@ -52,5 +52,11 @@
     "file": "parked_merge_command",
     "folder": "reading_a_typed_command_and_deciding_what_runs",
     "why": "It lists parked merges and takes one back, one command of the wrapper's management namespace split out by role."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/a_typed_removal_and_what_git_leaves_of_it.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "a_typed_removal_and_what_git_leaves_of_it",
+    "why": "It stands around the run of real Git for a typed worktree removal, beside the commands that start that run."
   }
 }

@@ -2657,6 +2657,41 @@ you asked for it.
 
 [cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
 
+## Folders without the write bit, and what cannot be deleted
+
+`git worktree remove` takes a worktree away whole
+when a folder of yours inside it lacks the write bit,
+as copied build output often does.
+Git alone stops at such a folder,
+after it has already ended the registration,
+and leaves the rest of the folder with nothing that names it.
+The wrapper lets Git run,
+and then deletes what Git left,
+giving your own folders inside the worktree the write bit on the way.
+The commit service's own removals end the same way.
+If the command or the service is killed in between,
+your next `git` command in the repository asks the commit service to finish the deletion.
+The service waits while a program works in the folder,
+and deletes only what stood there when the removal was allowed:
+if something there is newer,
+the folder is treated as a leftover folder instead.
+A removal killed while Git itself was still deleting leaves the worktree registered;
+type the removal again,
+with `--force` if Git says files were deleted.
+
+The wrapper's deletion follows no link,
+crosses into no other file system or mount,
+and enters no folder of another account.
+What it cannot delete stays,
+and you are told once:
+the folder,
+how many bytes it takes,
+why,
+and the `sudo rm --recursive --one-file-system` command that deletes it.
+Everything else in the worktree is deleted.
+The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
+the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
+
 ## Other processes changing files
 
 The wrapper checks files,
