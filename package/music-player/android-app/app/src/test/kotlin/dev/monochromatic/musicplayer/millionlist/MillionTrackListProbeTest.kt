@@ -1,7 +1,7 @@
-// Counts today's track list and the packed prototype at invented libraries: bytes, and times taken in turns.
+// Counts today's track list and the app's packed list at invented libraries: bytes, and times taken in turns.
 // Skipped unless MUSIC_PLAYER_MILLION_PROBE names the file the results are appended to.
 
-// The package puts the probe beside the prototype.
+// The probe has a package of its own among the tests.
 package dev.monochromatic.musicplayer.millionlist
 
 // What:     Android's parsed address type.
@@ -44,6 +44,25 @@ import dev.monochromatic.musicplayer.core.TrackSignatures
 // import { buildLibrary } from '../core/BuiltLibrary';
 // ```
 import dev.monochromatic.musicplayer.core.buildLibrary
+// What:     the app's pages, their entries and the function that makes them.
+// Why:      The pages of both sides are the app's own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Page, PageEntry, paginate } from '../core/Pagination';
+// ```
+import dev.monochromatic.musicplayer.core.Page
+import dev.monochromatic.musicplayer.core.PageEntry
+import dev.monochromatic.musicplayer.core.paginate
+// What:     the app's packed list and its writer.
+// Why:      What the plan measures.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PackedTracks, PackedTracksBuilder } from '../PackedTracks';
+// ```
+import dev.monochromatic.musicplayer.PackedTracks
+import dev.monochromatic.musicplayer.PackedTracksBuilder
 // What:     the app's merge of a batch into the sorted list.
 // Why:      The other half of a scan batch today.
 //
@@ -236,18 +255,77 @@ class MillionTrackListProbeTest {
         return Today(tracks, built, known)
     }
 
-    private fun packed(paths: Array<String>): PackedTracks {
-        val list = PackedTracks(paths.size + BATCH, treeUri.toString(), "primary:Music")
-        for (index in paths.indices) {
-            list.append(paths[index], index.toLong(), index.toLong())
-            list.gain[index] = 0.5f
-            list.peak[index] = 0.9f
-            list.seconds[index] = 200.5f
-            list.kind[index] = 2
+    /** The address the folder walk gives the file at this path. */
+    private fun addressOf(path: String): String =
+        DocumentsContract.buildDocumentUriUsingTree(treeUri, "primary:Music/$path").toString()
+
+    // What:     `Array<String>` is the input's paths; `toLong()` widens the index, which stands in for size and time.
+    // Why:      the app's builder holding every row, its order not yet made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function added(paths: string[]): PackedTracksBuilder
+    // ```
+    private fun added(paths: Array<String>): PackedTracksBuilder {
+        val builder = PackedTracksBuilder()
+        paths.forEachIndexed { index, path ->
+            builder.add(
+                uri = addressOf(path),
+                displayPath = path,
+                sizeBytes = index.toLong(),
+                modifiedMs = index.toLong(),
+                unit = treeUri.toString(),
+            )
         }
-        list.sortAll()
-        list.doneAdding()
+        return builder
+    }
+
+    // What:     `for (position in list.indices)` counts 0 to the last position without reading a row.
+    // Why:      every track measured, as today's side holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function packed(paths: string[]): PackedTracks
+    // ```
+    private fun packed(paths: Array<String>): PackedTracks {
+        val list: PackedTracks = added(paths).snapshot()
+        val levels = KnownTrack(gain = 0.5f, kind = 2, peak = 0.9f, seconds = 200.5)
+        for (position in list.indices) {
+            list.setKnown(position, levels)
+        }
         return list
+    }
+
+    // What:     `object : AbstractList<String>() { ... }` makes a one-off read-only list, like an object literal
+    //           that implements `ReadonlyArray`.
+    // Why:      pages are made from display paths; this one decodes a path when it is asked, keeping none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const paths = { length: list.length, at: (i: number) => list.pathAt(i) };
+    // ```
+    private fun pathsOf(list: PackedTracks): List<String> = object : AbstractList<String>() {
+        override val size: Int get() = list.size
+
+        override fun get(index: Int): String = list.pathAt(index)
+    }
+
+    // What:     `List<Page>` is the app's pages.
+    // Why:      the time of a screen of rows asked from pages, each row's entry made as it is asked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function screensOfPageRows(pages: Page[]): number
+    // ```
+    private fun screensOfPageRows(pages: List<Page>): Int {
+        var seen = 0
+        for (screen in 0 until SCREENS) {
+            val page: List<PageEntry> = pages[screen % pages.size].entries
+            for (row in 0 until ROWS) {
+                seen += page[(screen + row) % page.size].name.length
+            }
+        }
+        return seen
     }
 
     private fun measure(count: Int) {
@@ -264,7 +342,7 @@ class MillionTrackListProbeTest {
         TrackCacheMetadata.clear()
         val again: Long = heapInUse()
         var list: PackedTracks? = packed(paths)
-        var pages: List<Pair<String, IntArray>>? = list!!.pages()
+        var pages: List<Page>? = paginate(pathsOf(list!!))
         say("$count\tbytes a track, packed with pages\t${(heapInUse() - again) / count}")
         // Times: today, packed, today, packed.
         val batch: Array<String> = Array(BATCH) { "Artist %04d/New %04d.flac".format(it % 500, it) }
@@ -272,19 +350,26 @@ class MillionTrackListProbeTest {
         old = today(paths)
         // `Random(7)` is a seeded generator, so every run shuffles alike.
         val mixed: List<Track> = old!!.tracks.shuffled(kotlin.random.Random(7))
+        val mixedPaths: Array<String> = Array(count) { mixed[it].displayPath }
         repeat(ROUNDS) { round ->
             say("$count\tround $round build from a listing, today ms\t${timed { today(paths) }}")
-            say("$count\tround $round build from a listing, packed ms\t${timed { packed(paths).pages() }}")
+            say("$count\tround $round build from a listing, packed ms\t${timed { paginate(pathsOf(packed(paths))) }}")
             say("$count\tround $round full sort, today ms\t${timed { mixed.sortedWith { a, b -> compareByCodePoint(a.displayPath, b.displayPath) } }}")
-            say("$count\tround $round full sort, packed ms\t${timed { list!!.sortAll() }}")
+            // A builder's first list sorts every row. A folder walk hands rows over nearly in path order, another
+            // listing may not, so both are timed.
+            val inOrder: PackedTracksBuilder = added(paths)
+            say("$count\tround $round full sort, packed, listed in path order ms\t${timed { inOrder.snapshot() }}")
+            val unsorted: PackedTracksBuilder = added(mixedPaths)
+            say("$count\tround $round full sort, packed, listed shuffled ms\t${timed { unsorted.snapshot() }}")
             say("$count\tround $round add $BATCH, today ms\t${timed { buildLibrary(mergeSortedTracks(old!!.tracks, batchTracks)) }}")
-            val fresh: PackedTracks = packed(paths)
+            val fresh: PackedTracksBuilder = added(paths)
+            fresh.snapshot()
             say("$count\tround $round add $BATCH, packed ms\t${timed {
-                for (path in batch) {
-                    fresh.append(path, 1L, 1L)
+                for (track in batchTracks) {
+                    fresh.add(uri = track.uri, displayPath = track.displayPath, sizeBytes = 1L, modifiedMs = 1L,
+                        unit = treeUri.toString())
                 }
-                fresh.mergeArrivals(count)
-                fresh.pages()
+                paginate(pathsOf(fresh.snapshot()))
             }}")
             // A screen is 20 rows; many screens at scattered places give a time per screen.
             var seen = 0
@@ -298,20 +383,23 @@ class MillionTrackListProbeTest {
             say("$count\tround $round 1000 screens of 20 rows, packed ms\t${timed {
                 for (screen in 0 until SCREENS) {
                     for (row in 0 until ROWS) {
-                        seen += list!!.trackAt((screen * 7919 + row) % count).uri.length
+                        seen += list!![(screen * 7919 + row) % count].uri.length
                     }
                 }
             }}")
             val last: String = old!!.built.uris[count - 1]
-            val lastPath: String = old!!.tracks[count - 1].displayPath
             say("$count\tround $round find one address, today ms\t${timed { seen += old!!.built.uris.indexOf(last) }}")
-            say("$count\tround $round find one path, packed ms\t${timed { seen += list!!.positionOfPath(lastPath) }}")
+            say("$count\tround $round find one address, packed ms\t${timed { seen += list!!.positionOfUri(last) }}")
+            say("$count\tround $round make pages from paths ms\t${timed { seen += paginate(old!!.built.displayPaths).size }}")
+            say("$count\tround $round make pages from the packed list ms\t${timed { seen += paginate(pathsOf(list!!)).size }}")
+            say("$count\tround $round 1000 screens of 20 page rows, today ms\t${timed { seen += screensOfPageRows(old!!.built.pages) }}")
+            say("$count\tround $round 1000 screens of 20 page rows, packed ms\t${timed { seen += screensOfPageRows(pages!!) }}")
             check(seen > 0)
         }
         // The packed row equals today's row, address included.
         for (position in listOf(0, count / 2, count - 1)) {
-            assertEquals(old!!.tracks[position], list!!.trackAt(position))
-            assertEquals(position, list!!.positionOfPath(old!!.tracks[position].displayPath))
+            assertEquals(old!!.tracks[position], list!![position])
+            assertEquals(position, list!!.positionOfUri(old!!.tracks[position].uri))
         }
         // The native search index: its memory, a search over all, and the bare cost of a call across.
         old = null
