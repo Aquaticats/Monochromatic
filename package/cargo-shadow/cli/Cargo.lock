@@ -471,6 +471,7 @@ dependencies = [
  "jiff",
  "libc",
  "monochromatic-dependency-catalog",
+ "monochromatic-old-leftover-removal",
  "rusqlite",
  "rustc-stable-hash",
  "rustix",
@@ -488,6 +489,14 @@ name = "monochromatic-dependency-catalog"
 version = "0.2.2"
 dependencies = [
  "toml_edit",
+]
+
+[[package]]
+name = "monochromatic-old-leftover-removal"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "jiff",
+ "rustix",
 ]
 
 [[package]]

@@ -1070,7 +1070,7 @@ await describe({
               id: 'semantic-bridge-macos',
               run: false,
               start: RECORDED,
-              reason: 'nothing it reads changed in the day since aaaaaaa',
+              reason: 'nothing it reads changed since the last daily run, at aaaaaaa',
               record: 'never',
               fail: false,
             },);
@@ -1289,10 +1289,10 @@ await describe({
           },
         },),
         it({
-          name: 'starts a deferred macOS check on the daily run only where something it reads changed in the day',
+          name: 'starts a deferred macOS check on the daily run only where something it reads changed since the last one',
           fn: async () => {
             /**
-             What the daily run decided for a macOS check whose dependency changed during the day.
+             What the daily run decided for a macOS check whose dependency changed since the daily run before it.
              */
             const decisions = await planOf({
               kind: 'schedule',
