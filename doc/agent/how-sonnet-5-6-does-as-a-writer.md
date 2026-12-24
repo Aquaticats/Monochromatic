@@ -1749,6 +1749,232 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: a card that is pulled never closes the app, 2026-12-24
+
+- **Asked:**
+  the app closes its files when Android announces that a card leaves,
+  and all is as it was when the card is back.
+- **Time:**
+  64 minutes,
+  then 18 for five loose ends.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  tried on the emulator before and after.
+- **Report against diff:**
+  one did not:
+  a clash of two adb versions that it had named as the cause of an unguarded server was none,
+  and it corrected that itself with a trial.
+- **Found by the session:**
+  the place that could be lost when the card came back too early,
+  and a message nobody had asked for.
+- **Rounds:**
+  two.
+
+### Android: a track that never opens does not stop the music, 2026-12-24
+
+- **Asked:**
+  what plays goes on,
+  heard and shown,
+  until the new track can really start.
+- **Time:**
+  65 minutes,
+  then 6 for two points.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  with one place that decides which track is shown,
+  heard and saved.
+- **Report against diff:**
+  every claim that was checked held;
+  it named a commit of its own that did not compile and why.
+- **Found by the session:**
+  a circle that would have flashed at every tap,
+  and a question to the engine every five milliseconds without an end.
+- **Rounds:**
+  two.
+
+### Windows notifications in the shared package, 2026-12-24
+
+- **Asked:**
+  toasts with buttons and a real progress bar,
+  tried in a disposable guest with pictures and silently on Windows 11.
+- **Time:**
+  61 minutes,
+  then 78 for four points and the merge.
+  Both ran past the hour.
+- **Done:**
+  all of it;
+  it found that one registry key is enough where the documentation asks for a Start menu entry,
+  which took a question off the owner's page.
+- **Report against diff:**
+  one did not:
+  it had said that an .exe shows no picture as the icon,
+  and took it back itself.
+- **Found by the session:**
+  a failed job that ended without a word.
+- **Rounds:**
+  two.
+
+### The desktop player lets go of a drive being ejected, 2026-12-24
+
+- **Asked:**
+  everything open on the drive is closed when the system announces an eject,
+  and all goes on when it is called off or the drive is back.
+- **Time:**
+  79 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all but a trial on a real Mac,
+  for which it wrote the steps;
+  tried in a rented guest with UDisks,
+  where it found and mended two messages a person would have seen.
+- **Report against diff:**
+  every claim that was checked held;
+  it named the two tests it had not seen failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Why clicks on a slow share took seconds, 2026-12-24
+
+- **Asked:**
+  the cause of clicks that sounded after up to 28 seconds,
+  in the bench or in the player.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  the cause and the mend;
+  it was an old build that the bench had measured,
+  and the bench now refuses one.
+- **Report against diff:**
+  every claim that was checked held;
+  it named what it had only inferred,
+  and the slow clicks after a restart that it could not bring back.
+- **Found by the session:**
+  nothing to send back;
+  a second round follows its own open point.
+- **Rounds:**
+  one,
+  and one more running.
+
+### The last place comes back, and folder messages that are true, 2026-12-24
+
+- **Asked:**
+  on the desktop the place whose write was still on its way,
+  on Android what is said of a folder whose access was taken away.
+- **Time:**
+  46 minutes for the last round of the first,
+  30 for the second,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  for the first the session had handed over a reproduction,
+  after the run had said plainly that it could not reproduce the fault itself.
+- **Report against diff:**
+  every claim that was checked held;
+  its first mend covered one of two causes and it had called that an inference.
+- **Found by the session:**
+  one search through the whole library at a start,
+  which the session shortened by hand.
+- **Rounds:**
+  three and one.
+
+### The desktop player as a Flatpak, 2026-12-24
+
+- **Asked:**
+  a manifest,
+  one command that builds a repository folder and a single file,
+  and a trial of both in a clean guest.
+- **Time:**
+  73 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all but three things it names:
+  AppArmor,
+  copying a name on Wayland and the build through Pants itself.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing in what it built;
+  the mends inside the sandbox went back to it as a second round.
+- **Rounds:**
+  one,
+  and one more running.
+
+### The Android app on the emulator a second time, 2026-12-24
+
+- **Asked:**
+  the mended faults tried again,
+  and folders that hang,
+  refuse or are taken away.
+- **Time:**
+  11 minutes until the emulator died while it started,
+  then 54.
+- **Done:**
+  all but what it names,
+  with a picture and a log line for each finding;
+  it found that Android ends the app when a card is pulled while a file is open.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected a count of the run before it.
+- **Found by the session:**
+  nothing to send back;
+  it stopped at the first crash as the skill asks and was sent on.
+- **Rounds:**
+  two.
+
+### The desktop player recognizes its drive again, 2026-12-24
+
+- **Asked:**
+  the folder,
+  the drive's identity and a mark in the hidden folder are remembered,
+  and the folder is found under another path.
+- **Time:**
+  71 minutes,
+  then 60 for what came back.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  with real mounts in a guest and one question to the volumes in a hundred looks.
+- **Report against diff:**
+  one did not:
+  it had said that a library that cannot be written is measured again after a move,
+  and disproved it itself when asked to show it.
+- **Found by the session:**
+  one rule that the design had wrong,
+  twice:
+  what counts against a folder at the saved path.
+  The second time the session changed it by hand.
+- **Rounds:**
+  two.
+
+### macOS notifications, and the imitated storages as a package, 2026-12-24
+
+- **Asked:**
+  two runs side by side:
+  the shared notification package filled for macOS without one question on the owner's screen,
+  and the bench's storages moved into a package of their own.
+- **Time:**
+  31 minutes with 45 in all,
+  and 38 minutes,
+  all ended by themselves.
+- **Done:**
+  all of it;
+  for macOS it named what only the owner can try.
+- **Report against diff:**
+  every claim that was checked held;
+  the second said plainly that its timings could not show the usual spread.
+- **Found by the session:**
+  for macOS that a failed job ended without a word,
+  and comments thinner than the skill asks.
+- **Rounds:**
+  two and one.
+
 ### Android: Undo waits for a screen reader, 2026-12-24
 
 - **Asked:**
