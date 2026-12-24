@@ -47,6 +47,8 @@ export type GitAnswer = {
 
  @returns the command's status and standard output
 
+ @throws Error when no `git` can be started
+
  @example
  ```ts
  await gitQueryOf({ root: '/work', args: ['rev-parse', 'HEAD'] });
@@ -62,7 +64,7 @@ export function gitQueryOf({
   readonly input?: string;
 },): Promise<GitAnswer> {
   // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
-  return new Promise(function answerWhenClosed(resolve,) {
+  return new Promise(function answerWhenClosed(resolve, reject,) {
     /**
      Child process running Git.
      */
@@ -86,6 +88,11 @@ export function gitQueryOf({
           'pipe',
         ],
       },
+    );
+    // A program that cannot start reports it as an error, which would end the whole process unheard.
+    child.once(
+      'error',
+      reject,
     );
     /**
      The child's streams, which exist because both were piped.
