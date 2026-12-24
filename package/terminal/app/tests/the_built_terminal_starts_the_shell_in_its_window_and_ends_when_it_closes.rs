@@ -206,9 +206,10 @@ fn the_terminal_runs_the_shell_in_its_window_and_ends_when_the_window_is_closed(
 
     // `close 0` asks the first window to close, as its close button does.
     assert_eq!(
-        session.request("close 0"),
+        session.ask("close 0"),
         "ok",
-        "the compositor asked the window to close"
+        "the compositor asked the window to close\n{}",
+        session.logs()
     );
     // What:     `wait_for_end` requires exit status 0 and answers the program's log.
     // Why:      Closing the window ends the program.
@@ -247,11 +248,12 @@ fn marker_pixels(
     session: &headless::Session,
     picture: &Path,
 ) -> usize {
-    // `session.request` answers the compositor's reply, `ok` once the file is written.
+    // `session.ask` answers the compositor's reply, `ok` once the file is written.
     assert_eq!(
-        session.request(&format!("screenshot {}", picture.display())),
+        session.ask(&format!("screenshot {}", picture.display())),
         "ok",
-        "the compositor wrote a picture"
+        "the compositor wrote a picture\n{}",
+        session.logs()
     );
     // What:     `image::open(picture)` decodes the file and `.to_rgb8()` lays its pixels out as three bytes each.
     //           `image` is Rust's most used picture library.

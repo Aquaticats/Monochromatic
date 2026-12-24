@@ -641,38 +641,28 @@ impl Session {
     }
 
     /// What:
-    ///     Sends one command to a compositor that is listening,
-    ///     and stops the test when there is no reply.
-    ///     `#[allow(dead_code)]` says it is fine for one of the two including tests not to call it.
+    ///     Sends one command and answers the compositor's reply line,
+    ///     or empty text while the compositor is not listening.
+    ///     `pub` lets the test files call it.
     /// Why:
-    ///     The file manager's test only asks for windows.
+    ///     A test takes pictures and closes windows through it and compares the reply with `ok`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// request(command: string): string
+    /// ask(command: string): string
     /// ```
-    #[allow(
-        dead_code,
-        reason = "the terminal's test takes pictures and closes its window; the file manager's does neither"
-    )]
-    pub fn request(
+    pub fn ask(
         &self,
         command: &str,
     ) -> String {
-        // What:     `.unwrap_or_else(|| ...)` takes the value out of `Some`, or runs the closure
-        //           (`||` opens a function with no arguments) when there is none. `panic!` stops the test.
-        // Why:      The message carries what both processes wrote.
+        // What:     `.unwrap_or_default()` takes the text out of `Some`, or gives empty text where there is none.
+        // Why:      Empty text never equals a reply, so a comparison with it fails.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.tryRequest(command) ?? fail(`no reply to ${command}\n${this.logs()}`);
+        // return this.tryRequest(command) ?? '';
         // ```
-        return self.try_request(command).unwrap_or_else(|| {
-            panic!(
-                "the compositor did not reply to {command:?}\n{}",
-                self.logs()
-            )
-        });
+        return self.try_request(command).unwrap_or_default();
     }
 
     /// What:
@@ -687,8 +677,7 @@ impl Session {
     /// windows(): string
     /// ```
     pub fn windows(&self) -> String {
-        // `.unwrap_or_default()` gives empty text where there is no reply.
-        return self.try_request("windows").unwrap_or_default();
+        return self.ask("windows");
     }
 
     /// What:
@@ -817,7 +806,7 @@ impl Session {
     /// ```ts
     /// logs(): string
     /// ```
-    fn logs(&self) -> String {
+    pub fn logs(&self) -> String {
         // A log not yet made reads as empty text.
         let program: String =
             std::fs::read_to_string(self.folder.join("program.log")).unwrap_or_default();
