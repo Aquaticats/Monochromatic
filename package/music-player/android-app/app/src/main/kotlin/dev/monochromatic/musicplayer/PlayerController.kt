@@ -1,6 +1,6 @@
-// === (x76 repeated characters)
+// ============================================================================
 // File summary (folds in the old KDoc that sat on `class PlayerController`)
-// === (x76 repeated characters)
+// ============================================================================
 //
 // This file is the BRAIN. `PlayerController` orchestrates the queue,
 // pagination, shuffle/scope, and transport on top of an `AudioEngine`,
@@ -15,7 +15,7 @@
 // Compose state (the `by mutableStateOf(...)` line). Reading it gives the
 // current snapshot; assigning a new snapshot makes the UI recompose. Treat it
 // as a reactive signal/ref whose get/set are transparent.
-// === (x76 repeated characters)
+// ============================================================================
 
 // What:     `package dev.monochromatic.musicplayer` names the namespace this brain
 //           lives in, reachable elsewhere as
@@ -3362,4 +3362,3 @@ data class LoadFailureNotice(
     /** Count of failures so far, so two failures of one track differ. */
     val serial: Int,
 )
-bash-output-filter: output passed the filter's 120000-byte bound, forwarding 46904 bytes after it unfiltered

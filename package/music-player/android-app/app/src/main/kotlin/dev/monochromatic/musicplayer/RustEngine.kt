@@ -299,9 +299,9 @@ import kotlinx.coroutines.cancel
 // ```
 import kotlinx.coroutines.launch
 
-// === (x77 repeated characters)
+// =============================================================================
 // File summary (folds in the old KDoc's domain content; corrects a stale claim)
-// === (x77 repeated characters)
+// =============================================================================
 //
 // `RustEngine` is the production `AudioEngine`: a thin Kotlin FACADE over the native engine
 // (`engine.rs`), which decodes with symphonia/libopus and outputs through AAudio, ALL
