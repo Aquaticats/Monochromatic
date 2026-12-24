@@ -137,7 +137,7 @@ pub(crate) fn destroy_the_adds_origin_snapshot(
             "the slot path has no parent folder, so a comparison clone of its origin snapshot cannot be looked for, and the snapshot stays",
         ));
     };
-    if !Path::new("/root/red-no-clear").exists() && let Err(reason) = clean_up_compare_clone(
+    if let Err(reason) = clean_up_compare_clone(
         common_dir.as_path(),
         home_folder(common_dir.as_path()).as_path(),
         slot.as_str(),
