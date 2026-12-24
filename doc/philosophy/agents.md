@@ -97,6 +97,20 @@ The `css` section was removed whole for this reason;
 the `troubleshooting-doc` and `runbook` mentions were cut to the project-specific bits (exemptions,
 handover paths) their descriptions do not state.
 
+### Explanations in skills (SKX)
+
+The owner on 2026-12-24,
+after a session had squeezed a rule of the visual design skill until its reader had to look elsewhere
+for what a word in it meant:
+"a skill isn't AGENTS.md - skills don't have the incentive to be very short,
+so extended explanations and whatever can just go after the rule.
+That,
+however,
+isn't a mandate or recommendation to write unnecessary words for this one."
+`AGENTS.md` is read in every session and pays for each word;
+a skill is read only by who needs it.
+
+
 ### Repository identity and high-level structure
 
 Do not describe what the project is,
@@ -1556,13 +1570,6 @@ And then:
 "even when showing what would otherwise block core app functions,
 try not to make any future transition abrupt - example:
 load chrome."
-Chrome is the frame of the app that stays while its content changes:
-the header,
-the navigation,
-the controls.
-When it stands there from the start,
-only the place of the content changes once the answer is given,
-and the person sees the app fill up instead of one screen replacing another.
 Chrome is the owner's example and not the only means.
 
 #### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
