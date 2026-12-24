@@ -16,6 +16,42 @@
 /// The cleanup's container row.
 use crate::lean_podman_cleanup::Container;
 
+/// The text of one field of a row,
+/// empty when it is not there.
+fn text_of(
+    entry: &serde_json::Value,
+    field: &str,
+) -> String {
+    return entry
+        .get(field)
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+}
+
+/// The whole number of one field of a row,
+/// zero when it is not there.
+fn seconds_of(
+    entry: &serde_json::Value,
+    field: &str,
+) -> i64 {
+    return entry
+        .get(field)
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or_default();
+}
+
+/// Whether one field of a row is `true`.
+fn yes_of(
+    entry: &serde_json::Value,
+    field: &str,
+) -> bool {
+    return entry
+        .get(field)
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or_default();
+}
+
 /// What:
 /// `pub fn parse_containers(text: &str) -> Result<Vec<Container>, String>` reads Podman's container JSON rows.
 /// Why:
@@ -74,12 +110,31 @@ pub fn parse_containers(text: &str) -> Result<Vec<Container>, String> {
         {
             command.push(command_text.to_string());
         }
+        // What: `text_of`, `seconds_of` and `yes_of` read one field each, and `.get(0)` is the first of the names.
+        // Why: a field Podman leaves out reads as empty, zero or false, which keeps the container.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = entry.Names?.[0] ?? '';
+        // ```
+        let name: String = entry
+            .get("Names")
+            .and_then(|names| return names.get(0))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string();
         containers.push(Container {
             id,
             image_id,
             created,
             state,
             command,
+            name,
+            image_name: text_of(entry, "Image"),
+            started: seconds_of(entry, "StartedAt"),
+            finished: seconds_of(entry, "ExitedAt"),
+            end_recorded: yes_of(entry, "Exited"),
+            infra: yes_of(entry, "IsInfra"),
         });
     }
     return Ok(containers);

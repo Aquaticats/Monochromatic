@@ -2212,11 +2212,11 @@ fn an_image_that_is_gone_is_counted_and_never_reported_as_kept() {
         "{said}"
     );
     assert!(
-        said.contains("podman: removed 1 images, 0 working containers and 0 volumes; 1 images were gone when this run came to them; kept 1 images"),
+        said.contains("podman: removed 1 images, 0 working containers, 0 stopped containers and 0 volumes; 1 images were gone when this run came to them; kept 1 images"),
         "{said}"
     );
     assert!(
-        said.contains("kept 1 images, 0 working containers and 0 volumes; podman listed 3 images;"),
+        said.contains("kept 1 images, 0 working containers, 0 other containers and 0 volumes; podman listed 3 images;"),
         "{said}"
     );
 }

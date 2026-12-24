@@ -74,7 +74,8 @@ pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 
 /// The grace period of units,
 /// toolchains,
-/// named images and volumes:
+/// named images,
+/// volumes and stopped containers (counted from their end):
 /// seven days.
 /// Measured 2026-11-07:
 /// the 342 existing worktrees were idle (newest write among their top-level entries) a median of 5.4 days and 6.9 days at the

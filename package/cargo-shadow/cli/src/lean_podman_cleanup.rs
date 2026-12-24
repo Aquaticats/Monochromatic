@@ -1,5 +1,6 @@
 //! What:
-//! The removal of container images,
+//! The removal of stopped containers,
+//! and of container images,
 //! working containers and volumes that nothing uses and the repository's current sources do not name,
 //! each after its age.
 //! Why:
@@ -19,8 +20,9 @@
 //! No image is removed while a build of this account runs or cannot be ruled out,
 //! and an image with no name that another one that stays is built on is not asked for.
 //! A container in any state uses its image,
-//! so an image a container holds is kept (a person decides about containers),
-//! except for a Buildah working container of a build that ended:
+//! so an image a container holds is kept until the container is gone:
+//! a stopped one that this pass removes,
+//! or a Buildah working container of a build that ended:
 //! one older than the day that no running build of this account holds is removed with `podman rm --force`,
 //! because a leftover can stay mounted after its build ended,
 //! and it then stops counting as a user of its image.
@@ -29,8 +31,13 @@
 //! `lean_podman_real.rs`).
 //! A working container stays when it is young,
 //! when a build of this account is running,
-//! or when that cannot be told,
-//! and a container Podman itself made is never touched whatever its state.
+//! or when that cannot be told.
+//! A container Podman itself made goes once it was started,
+//! has ended and its end is older than the grace period,
+//! by a plain `podman rm`
+//! (`stopped_containers.rs`);
+//! one that runs,
+//! is paused or was never started is not touched.
 //! The newest image of each repository is kept as the repository's current one.
 //! Images and volumes are still asked for plainly (never with `--force`),
 //! so Podman itself refuses an image a container started in the meantime.
@@ -55,6 +62,8 @@
 //! the two judgements (`judgement.rs`),
 //! who is built on whom (`listing_tree.rs`),
 //! why a thing stays (`kept.rs`),
+//! the two removals of containers (`working_containers.rs`,
+//! `stopped_containers.rs`),
 //! the state of the image removals (`image_pass.rs`),
 //! the removal of one image (`removal_of_one_image.rs`),
 //! of the judged ones (`image_removal.rs`) and of those room asks for (`removal_for_room.rs`),
@@ -98,6 +107,8 @@ mod report;
 mod running_builds;
 /// Which working containers to remove and which to keep.
 mod working_containers;
+/// Which stopped containers to remove and which to keep.
+mod stopped_containers;
 
 /// Imports the removal of the judged images.
 use self::image_pass::ImagePass;
@@ -115,6 +126,7 @@ pub use self::kept::{
 /// Re-exports what the cleanup asks of Podman and what it did.
 pub use self::podman_api::{
     Container,
+    ContainerNow,
     Image,
     PodmanApi,
     PodmanOutcome,
@@ -131,6 +143,8 @@ pub use self::running_builds::{
 };
 /// Re-exports the working-container removal.
 pub use self::working_containers::remove_working_containers;
+/// Re-exports the stopped-container removal.
+pub use self::stopped_containers::remove_stopped_containers;
 
 /// What:
 /// `pub fn image_references(rows: &[&Image], id: &str) -> Vec<String>` is what Podman is asked to remove for one image:
@@ -168,7 +182,8 @@ pub fn image_references(
 /// `pub fn clean_podman(api: &dyn PodmanApi, references: &HashSet<String>, grace_seconds: i64, now: i64, dry_run: bool, deadline: &Deadline, log: &mut Vec<String>) -> PodmanOutcome`
 /// removes what the judgements allow,
 /// a working container and an image with no name after the day of the build folders (`FOLDER_AGE_BAR_SECONDS`),
-/// a named image and a volume after `grace_seconds`,
+/// a named image,
+/// a volume and a stopped container (counted from its end) after `grace_seconds`,
 /// and stops starting removals once the run's deadline has passed.
 /// Why:
 /// Every removed id has a log line with the proof it was judged on.
@@ -213,9 +228,25 @@ pub fn clean_podman(
             outcome.kept_containers = containers_outcome.kept;
             outcome.failures.extend(containers_outcome.failures);
             outcome.cut = containers_outcome.cut;
+            // A stopped container goes the grace period after it ended, judged from the same listing.
+            let stopped_outcome = remove_stopped_containers(
+                api,
+                &containers,
+                grace_seconds,
+                now,
+                dry_run,
+                deadline,
+                log,
+            );
+            outcome.stopped = stopped_outcome.removed;
+            outcome.kept_stopped = stopped_outcome.kept;
+            outcome.failures.extend(stopped_outcome.failures);
+            outcome.cut = outcome.cut || stopped_outcome.cut;
             let mut container_images: Vec<String> = Vec::new();
             for container in &containers {
-                if outcome.containers.contains(&container.id) {
+                if outcome.containers.contains(&container.id)
+                    || outcome.stopped.contains(&container.id)
+                {
                     continue;
                 }
                 container_images.push(container.image_id.clone());
@@ -343,3 +374,8 @@ mod lean_podman_cleanup_tests;
 #[cfg(test)]
 #[path = "lean_podman_nameless_tests.rs"]
 mod lean_podman_nameless_tests;
+
+/// The tests of which stopped containers go.
+#[cfg(test)]
+#[path = "lean_podman_stopped_tests.rs"]
+mod lean_podman_stopped_tests;

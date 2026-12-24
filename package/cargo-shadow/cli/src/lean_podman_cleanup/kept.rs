@@ -21,11 +21,24 @@ pub enum KeepCause {
     UsedByContainer,
     /// An image that stays is built on this one.
     ParentOfOneThatStays,
+    /// A container that is running,
+    /// paused,
+    /// stopping or being removed.
+    InUse,
+    /// A container that was made and has not been started.
+    NeverStarted,
+    /// The infra container of a pod.
+    PodInfra,
+    /// Podman records no end of a container's last run.
+    EndUnread,
+    /// A container in a state this release does not know.
+    UnknownState,
     /// It is within the day of the build folders:
     /// an image with no name,
     /// or a working container.
     WithinADay,
-    /// A named image or a volume within its grace period.
+    /// A named image,
+    /// a volume or a stopped container within its grace period.
     WithinGrace,
     /// The current sources name it.
     NamedBySources,
@@ -50,6 +63,11 @@ impl KeepCause {
         return match self {
             KeepCause::UsedByContainer => "used by a container",
             KeepCause::ParentOfOneThatStays => "under an image that stays, which is built on them",
+            KeepCause::InUse => "running, paused, stopping or being removed",
+            KeepCause::NeverStarted => "made and not started",
+            KeepCause::PodInfra => "the infra container of a pod",
+            KeepCause::EndUnread => "with no end Podman recorded",
+            KeepCause::UnknownState => "in a state this release does not know",
             KeepCause::WithinADay => "within the day",
             KeepCause::WithinGrace => "within the grace period",
             KeepCause::NamedBySources => "named by the sources",

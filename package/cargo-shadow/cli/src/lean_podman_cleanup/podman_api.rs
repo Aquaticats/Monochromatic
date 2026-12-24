@@ -12,7 +12,7 @@
 //! ```ts
 //! type Image = { id: string; repository: string; tag: string; created: number; size: number };
 //! type Volume = { name: string; created: number };
-//! type Container = { id: string; imageId: string; created: number; state: string; command: string[] };
+//! type Container = { id: string; imageId: string; created: number; state: string; command: string[]; name: string; imageName: string; started: number; finished: number; endRecorded: boolean; infra: boolean };
 //! interface PodmanApi { images(): Image[]; containers(): Container[]; buildsRunning(deadline: Deadline): boolean; danglingVolumes(): Volume[]; imageIdOf(reference: string): string | undefined; imageExists(reference: string): boolean; removeImage(named: string[]): void; removeVolume(name: string): void; removeContainer(id: string): void }
 //! type PodmanOutcome = { images: string[]; goneImages: string[]; listedImages: number; keptImages: [string, string][]; containers: string[]; keptContainers: [string, string][]; volumes: string[]; keptVolumes: [string, string][]; failures: string[] };
 //! ```
@@ -38,6 +38,28 @@ pub struct Image {
 }
 
 /// What:
+/// What Podman says about one container at this moment:
+/// its state and when its last run started and ended,
+/// in seconds from the epoch.
+/// Why:
+/// It is asked just before a stopped container is removed,
+/// and held against what the listing said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ContainerNow = { state: string; started: number; finished: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ContainerNow {
+    /// Podman's word for the state.
+    pub state: String,
+    /// When the last run started.
+    pub started: i64,
+    /// The end Podman holds.
+    pub finished: i64,
+}
+
+/// What:
 /// One container row of `podman ps --all --external --format json`.
 /// Why:
 /// The judgement needs the image a container holds and whether the row is a Buildah working container,
@@ -48,7 +70,7 @@ pub struct Image {
 /// ```ts
 /// type Container = { id: string; imageId: string; created: number; state: string; command: string[] };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Container {
     /// The container id Podman prints.
     pub id: String,
@@ -66,6 +88,21 @@ pub struct Container {
     /// `storage` for another external one,
     /// or the container's own command.
     pub command: Vec<String>,
+    /// The container's name.
+    pub name: String,
+    /// The name of the image it was made from.
+    pub image_name: String,
+    /// When its last run started,
+    /// in seconds from the epoch.
+    pub started: i64,
+    /// The end Podman holds (`ExitedAt`),
+    /// in seconds from the epoch,
+    /// zero or less when there is none.
+    pub finished: i64,
+    /// Whether that end is the end of the last run (`Exited`).
+    pub end_recorded: bool,
+    /// Whether it is the infra container of a pod.
+    pub infra: bool,
 }
 
 /// What:
@@ -76,11 +113,37 @@ pub struct Container {
 /// (Podman asks Buildah whether the container's directory holds `buildah.json` in `rt.IsBuildahContainer`),
 /// and a container Podman itself made has one of Podman's other states and its own command.
 ///
+/// `Container::is_external` says that Podman did not make the row (its state is `storage`),
+/// and `Container::ended_at` is the end of its last run when Podman recorded one.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isWorkingContainer = (container: Container): boolean => container.state.toLowerCase() === 'storage' && container.command.length === 1 && container.command[0] === 'buildah';
 /// ```
 impl Container {
+    /// Whether Podman itself did not make this container.
+    pub fn is_external(&self) -> bool {
+        return self.state.eq_ignore_ascii_case("storage");
+    }
+
+    /// The end of the last run,
+    /// or none when Podman recorded none.
+    /// Why both are asked:
+    /// a start clears `Exited` and leaves the earlier run's `ExitedAt`.
+    pub fn ended_at(&self) -> Option<i64> {
+        // What: `&&` is "and", and `Some(...)` is "there is a value".
+        // Why: a time of zero or before 1970 is Podman's "never".
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.endRecorded && this.finished > 0 ? this.finished : undefined;
+        // ```
+        if self.end_recorded && self.finished > 0 {
+            return Some(self.finished);
+        }
+        return None;
+    }
+
     /// See the type's method in the module doc:
     /// state `storage`,
     /// with command `buildah`.
@@ -159,6 +222,23 @@ pub trait PodmanApi {
         &self,
         name: &str,
     ) -> Result<(), String>;
+    /// What Podman says now about one container it made.
+    fn container_now(
+        &self,
+        id: &str,
+    ) -> Result<ContainerNow, String>;
+    /// The bytes of the files a container wrote itself.
+    fn container_size(
+        &self,
+        id: &str,
+    ) -> Result<u64, String>;
+    /// Removes a container Podman made,
+    /// never forcing,
+    /// so Podman refuses one that runs.
+    fn remove_stopped_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String>;
     /// Removes a Buildah working container,
     /// forcing it because a leftover can stay mounted after its build ended.
     fn remove_container(
@@ -198,6 +278,11 @@ pub struct PodmanOutcome {
     /// Volumes kept,
     /// with the reason of each.
     pub kept_volumes: Vec<Kept>,
+    /// Ids of stopped containers Podman made that were removed or would be.
+    pub stopped: Vec<String>,
+    /// Ids of the other containers Podman made,
+    /// with the reason each stays.
+    pub kept_stopped: Vec<Kept>,
     /// Whether the image list was answered at all.
     pub images_listed: bool,
     /// Whether the volume list was answered at all.

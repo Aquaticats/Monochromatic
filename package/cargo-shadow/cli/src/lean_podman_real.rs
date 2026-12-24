@@ -35,6 +35,7 @@ use crate::bounded_run::{
 /// The cleanup's interface and records.
 use crate::lean_podman_cleanup::{
     Container,
+    ContainerNow,
     Image,
     PodmanApi,
     Volume,
@@ -150,6 +151,8 @@ pub use self::parse_lists::{
     parse_images,
     parse_volumes,
 };
+/// The calls about one stopped container.
+mod stopped_containers;
 /// Reads Podman's container JSON rows.
 mod parse_containers;
 /// Re-exports the container-list parser.
@@ -444,6 +447,30 @@ impl PodmanApi for RealPodman {
     ) -> Result<(), String> {
         run(&self.program, &["volume", "rm", name], REMOVE_LIMIT)?;
         return Ok(());
+    }
+
+    /// What Podman says now about one container.
+    fn container_now(
+        &self,
+        id: &str,
+    ) -> Result<ContainerNow, String> {
+        return stopped_containers::container_now(&self.program, id);
+    }
+
+    /// The bytes one container wrote itself.
+    fn container_size(
+        &self,
+        id: &str,
+    ) -> Result<u64, String> {
+        return stopped_containers::container_size(&self.program, id);
+    }
+
+    /// Removes a stopped container with a plain `podman rm`.
+    fn remove_stopped_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        return stopped_containers::remove_stopped_container(&self.program, id);
     }
 
     /// Removes a Buildah working container with `podman rm --force`.

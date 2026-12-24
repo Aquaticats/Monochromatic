@@ -4,8 +4,9 @@
 //! Why:
 //! A build that ended without removing its working container leaves the container holding its image,
 //! and `podman ps --external` counts it as a user of that image even though no build runs.
-//! A container Podman itself made is never touched,
-//! and neither is a young working container,
+//! A container Podman itself made is not judged here
+//! (`stopped_containers.rs` judges those),
+//! and neither touched is a young working container,
 //! one while a build of this account runs,
 //! or one whose build cannot be ruled out.
 //! A working container is removed with `podman rm --force` after the build check,
@@ -72,7 +73,7 @@ pub fn remove_working_containers(
     let mut old: Vec<&Container> = Vec::new();
     for container in containers {
         // What: `is_working_container()` tells a Buildah working container from a container Podman made or another tool stored.
-        // Why: Podman's own containers are never touched whatever their state, and only working containers are judged by age.
+        // Why: only working containers are judged here; Podman's own containers are judged by their end in `stopped_containers.rs`.
         //
         // In TS you'd write (pseudocode):
         // ```ts

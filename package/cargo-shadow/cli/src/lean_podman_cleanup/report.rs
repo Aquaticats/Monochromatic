@@ -42,13 +42,15 @@ pub fn summary_lines(
         unasked.push("volumes");
     }
     let judged: String = format!(
-        "{verb} {} images, {} working containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers and {} volumes; podman listed {} images",
+        "{verb} {} images, {} working containers, {} stopped containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers, {} other containers and {} volumes; podman listed {} images",
         outcome.images.len(),
         outcome.containers.len(),
+        outcome.stopped.len(),
         outcome.volumes.len(),
         outcome.gone_images.len(),
         outcome.kept_images.len(),
         outcome.kept_containers.len(),
+        outcome.kept_stopped.len(),
         outcome.kept_volumes.len(),
         outcome.listed_images
     );
@@ -71,9 +73,10 @@ pub fn summary_lines(
             gib(outcome.room_bound_bytes)
         ));
     }
-    let kinds: [(&str, &[Kept]); 3] = [
+    let kinds: [(&str, &[Kept]); 4] = [
         ("images", &outcome.kept_images),
         ("working containers", &outcome.kept_containers),
+        ("other containers", &outcome.kept_stopped),
         ("volumes", &outcome.kept_volumes),
     ];
     for (kind, kept) in kinds {
@@ -86,7 +89,7 @@ pub fn summary_lines(
     }
     if outcome.cut {
         lines.push(String::from(
-            "  the run's deadline passed while removing working containers, images and volumes; what was not reached waits for the next run",
+            "  the run's deadline passed while removing containers, images and volumes; what was not reached waits for the next run",
         ));
     }
     for failure in &outcome.failures {

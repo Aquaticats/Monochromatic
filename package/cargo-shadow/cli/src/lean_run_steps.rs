@@ -339,6 +339,7 @@ pub use crate::lean_run::record_step::run_records;
 
 /// What:
 /// `pub fn run_podman(main_checkout: &Path, dry_run: bool, deadline: &Deadline) -> Vec<String>` removes old Buildah working containers no build holds,
+/// containers that ended longer ago than the grace period,
 /// unused images and volumes.
 /// Why:
 /// The owner's answer "Podman images,

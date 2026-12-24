@@ -27,6 +27,7 @@ use crate::lean_container_references::{
 use crate::lean_identity::Deadline;
 use crate::lean_podman_cleanup::{
     Container,
+    ContainerNow,
     Image,
     ImageJudgement,
     PodmanApi,
@@ -94,6 +95,11 @@ pub(super) struct Fake {
     pub(super) removed_volumes: RefCell<Vec<String>>,
     /// Container ids asked for.
     pub(super) removed_containers: RefCell<Vec<String>>,
+    /// Ids of stopped containers asked to be removed.
+    pub(super) removed_stopped: RefCell<Vec<String>>,
+    /// What is said about a container asked about again,
+    /// where that differs from the listing.
+    pub(super) now_of: HashMap<String, Result<ContainerNow, String>>,
     /// Refusals Podman gives when removing a container of this id.
     pub(super) container_refusals: HashMap<String, String>,
     /// The image id that goes when the reference of this key is removed,
@@ -127,6 +133,8 @@ impl Fake {
             inspect_calls: RefCell::new(Vec::new()),
             removed_volumes: RefCell::new(Vec::new()),
             removed_containers: RefCell::new(Vec::new()),
+            removed_stopped: RefCell::new(Vec::new()),
+            now_of: HashMap::new(),
             container_refusals: HashMap::new(),
             takes_with: HashMap::new(),
             gone: RefCell::new(HashSet::new()),
@@ -237,6 +245,40 @@ impl PodmanApi for Fake {
     ) -> Result<(), String> {
         self.removed_volumes.borrow_mut().push(name.to_string());
         return Ok(());
+    }
+    fn container_now(
+        &self,
+        id: &str,
+    ) -> Result<ContainerNow, String> {
+        if let Some(answer) = self.now_of.get(id) {
+            return answer.clone();
+        }
+        for row in &self.containers {
+            if row.id == id {
+                return Ok(ContainerNow {
+                    state: row.state.clone(),
+                    started: row.started,
+                    finished: row.finished,
+                });
+            }
+        }
+        return Err(String::from("no such container"));
+    }
+    fn container_size(
+        &self,
+        _id: &str,
+    ) -> Result<u64, String> {
+        return Ok(3 << 30);
+    }
+    fn remove_stopped_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        self.removed_stopped.borrow_mut().push(id.to_string());
+        return match self.container_refusals.get(id) {
+            Some(refusal) => Err(refusal.clone()),
+            None => Ok(()),
+        };
     }
     fn remove_container(
         &self,
@@ -950,6 +992,24 @@ impl PodmanApi for Slow {
     ) -> Result<(), String> {
         return self.inner.remove_volume(name);
     }
+    fn container_now(
+        &self,
+        id: &str,
+    ) -> Result<ContainerNow, String> {
+        return self.inner.container_now(id);
+    }
+    fn container_size(
+        &self,
+        id: &str,
+    ) -> Result<u64, String> {
+        return self.inner.container_size(id);
+    }
+    fn remove_stopped_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        return self.inner.remove_stopped_container(id);
+    }
     fn remove_container(
         &self,
         id: &str,
@@ -1005,6 +1065,7 @@ pub(super) fn working_container(
         created: NOW - age,
         state: String::from("storage"),
         command: vec![String::from("buildah")],
+        ..Container::default()
     };
 }
 
@@ -1139,11 +1200,11 @@ fn a_young_working_container_and_an_old_one_while_a_build_runs_stay_and_keep_the
     );
 }
 
-/// A container Podman itself made is never touched,
-/// whatever its state,
+/// A container Podman itself made with no recorded end stays,
+/// running or not,
 /// and its image stays held by it.
 #[test]
-fn a_container_podman_made_is_never_touched_whatever_its_state() {
+fn a_container_podman_made_with_no_recorded_end_stays_and_holds_its_image() {
     let states: [&str; 3] = ["running", "exited", "stopped"];
     let mut containers: Vec<Container> = Vec::new();
     let mut images: Vec<Image> = Vec::new();
@@ -1156,6 +1217,7 @@ fn a_container_podman_made_is_never_touched_whatever_its_state() {
             created: NOW - 30 * DAY,
             state: state.to_string(),
             command: vec![String::from("/usr/sbin/nginx")],
+            ..Container::default()
         });
     }
     let mut fake: Fake = Fake::with_images(images);
