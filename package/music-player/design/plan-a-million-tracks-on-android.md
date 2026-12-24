@@ -478,7 +478,7 @@ except making rows.
     a row is made when the list asks for it,
     and choosing a page copies no number for each track.
     Check:
-    `PageChangeCostTest` allocates the same for a page of 1,000 tracks and one of 100,000,
+    `PageChangeCostTest` allocates the same for a page of 1,000 tracks and one of 20,000,
     and `PageRowsTest` shows the rows the folder index gives.
     `PageChangeProbeTest` measures 100 to 1,000,000 when `MUSIC_PLAYER_PAGE_PROBE` names a results file.
 

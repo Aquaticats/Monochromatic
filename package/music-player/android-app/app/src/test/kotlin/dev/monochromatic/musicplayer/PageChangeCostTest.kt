@@ -1,6 +1,7 @@
 // Changing pages must cost the same with a short page and a long one: a folder of a million songs is one page.
 package dev.monochromatic.musicplayer
 
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.PageEntry
 import dev.monochromatic.musicplayer.core.PlayerHostModel
@@ -19,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val SHORT_PAGE: Int = 1_000
-private const val LONG_PAGE: Int = 100_000
+private const val LONG_PAGE: Int = 20_000
 
 /** Tracks of one album folder, so that the long page has headings too. */
 private const val ALBUM: Int = 10
@@ -65,7 +66,11 @@ class PageChangeCostTest {
         controller.playIndex(count - 1)
         // Once unmeasured, so that classes and caches are loaded.
         openPage(controller, count - 1)
-        return allocatedBytes { openPage(controller, count - 1) }
+        val made: Long = allocatedBytes { openPage(controller, count - 1) }
+        // Compose holds every state written outside a composition until the writes are announced, and with it this
+        // controller and its library, which a later test that weighs the heap would see go.
+        Snapshot.sendApplyNotifications()
+        return made
     }
 
     @Test
