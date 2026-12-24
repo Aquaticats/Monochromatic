@@ -20,6 +20,7 @@
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_subvolume::Reservation;
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::{
     Invocation,
+    snapshot_summary_line,
     summary_line,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
@@ -193,13 +194,31 @@ pub(crate) fn synchronize_after(
     }
     // A destination that received the source's ignored state with a snapshot needs no copy.
     let mut kept = Vec::new();
+    // Set when such a destination was among them, so the add still says its ignored files arrived.
+    let mut arrived_with_a_snapshot: bool = false;
     for worktree in found.created {
         if carried != Some(worktree.root.as_path()) {
             kept.push(worktree);
+        } else {
+            arrived_with_a_snapshot = true;
         }
     }
     found.created = kept;
     if found.created.is_empty() {
+        // What: `if let Some(source) = ...` runs the block only when the source names a worktree;
+        //       `&&` adds the second condition to the same `if`.
+        // Why:  the line stands for a copy that was not needed, so it is said only where the snapshot brought the files.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (arrivedWithASnapshot && observation.sourceRoot) stderr.write(snapshotSummaryLine(observation.sourceRoot));
+        // ```
+        if arrived_with_a_snapshot
+            && let Some(source) = observation.source_root.as_deref()
+        {
+            let line: String = snapshot_summary_line(source);
+            stderr.write_all(line.as_bytes()).map_err(raw_failure_of)?;
+        }
         return Ok(created_roots);
     }
     if let Some(source) = observation.source_root.as_ref() {

@@ -58,6 +58,52 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## May crash reports of the wrapper's test helpers lose line numbers in dependencies? (2026-12-24)
+
+Each new worktree that builds the wrapper's container tests writes about 4 GB of build folder
+and up to 1.4 GB inside the worktree.
+Two thirds of it is debug information,
+copied into 70 helper programs.
+Two lines in `Cargo.toml` leave it out for everything these programs only use,
+the wrapper's own library included.
+
+What you lose looks like this,
+an illustration:
+where a helper program crashes inside the wrapper's library,
+the first line still says `panicked at src/lib.rs:120:5`,
+but the list of callers under it shows only the names of functions in that library
+and no longer their files and lines.
+Callers in the helper program itself keep theirs.
+The wrapper you use every day is not touched.
+
+- **A (recommended):
+  leave it out in the two test packages**,
+  `cli.container-tests` and `cli.e2e`.
+  Measured for the first:
+  half the build folder,
+  a third of the copy in the worktree,
+  and faster builds.
+  The second is built the same way and was not measured.
+- **B:
+  leave it out,
+  and keep the data for fast repeat builds only for the package itself**,
+  as you chose for the wrapper on 2026-11-28.
+  A third of the size instead of half,
+  but slower builds after each change to the wrapper.
+- **C:
+  leave everything as it is.**
+  Full line numbers everywhere,
+  and the folders go when their worktree goes.
+
+A over B,
+because these tests are built again after nearly every change to the wrapper.
+B over C,
+because the lost lines seldom matter in helper programs of tests.
+
+[The measurements](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)
+
+Your answer:
+
 ## Should the nightly file index for `locate` skip the folders agents build in? (2026-12-24)
 
 Your system package `plocate` runs `updatedb` once a night.
@@ -74,6 +120,9 @@ and 96 minutes on the 24th.
 Its index was 3.8 GB on the 23rd.
 While it is inside a worktree it keeps folders there open,
 and it was among the holders when two worktrees could not be removed that night.
+A test in a virtual machine showed that an open folder like that is enough to stop a worktree from being unmounted
+([the page with the measurements and the exact line](../troubleshooting/plocate-updatedb-walks-every-git-worktree-for-hours.md)).
+That it was the cause on that night is not proven.
 
 - **A (recommended):
   skip four folders.**

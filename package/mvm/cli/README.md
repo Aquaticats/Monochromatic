@@ -2388,6 +2388,17 @@ The link keeps the same socket inode even if a different daemon takes over the p
 mvm removes the link when the call ends.
 The session directory must allow hard links and be visible to the configured `virsh`.
 
+The daemon can leave while mvm checks it,
+as an idle one does:
+its socket,
+process or unit is then missing.
+When the check fails and nothing listens on the socket any more,
+mvm asks for a daemon again,
+starts one where none answers,
+and checks the new listener in full,
+for at most three checks.
+A listener that is there and fails a check is refused at the first.
+
 If mvm reports that it cannot safely start a guest,
 inspect the listener and the user unit.
 

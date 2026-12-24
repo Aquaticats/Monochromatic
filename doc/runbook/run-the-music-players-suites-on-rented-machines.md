@@ -6,6 +6,14 @@ beside each other and without slowing down this computer.
 checks the commit out,
 runs one command and removes the machine;
 the prepared state stays for the next run under the name given with `--name`.
+On Google Cloud that state is a disk of its own,
+which costs money until it is gone:
+use one name for all runs of one piece of work,
+and after the last one remove it with `mvm --backend gcloud remove-template <name>`.
+A run that is stopped while it saves its state leaves a disk without a label,
+which that command refuses:
+once its name is shown to be your own and no machine uses it,
+delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
 ## Android, on Beam
 

@@ -13116,3 +13116,4 @@ the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_g
 # The destination of a retried worktree, added by `9a233683e0e` (issue 7271): the built-program controls build a
 # `LandedSweep` with `..LandedSweep::default()`, which another crate may only do while every field is `pub`.
 extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records field LandedSweep::landed_earlier_on
+extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records field LandedSweep::tried_again

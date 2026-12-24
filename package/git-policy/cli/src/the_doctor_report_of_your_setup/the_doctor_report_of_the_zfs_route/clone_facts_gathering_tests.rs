@@ -140,7 +140,7 @@ pub(super) struct ScriptedReads {
     /// What stands at the destruction plan's own file name.
     plan: PlanFileReading,
     /// The clone dataset's identity.
-    identity: Reading<CloneFactsIdentity>,
+    pub(super) identity: Reading<CloneFactsIdentity>,
     /// The clone's snapshots and bookmarks.
     inventory: Reading<LiveInventory>,
     /// The origin snapshot's mark,

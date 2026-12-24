@@ -106,6 +106,9 @@ pub(super) fn retry_remembered(
                 .landed_earlier_on
                 .insert(one.worktree.clone(), remembered.destination.clone());
         }
+        // What: note that this sweep did not land the work of this worktree's branch.
+        // Why:  a line that keeps it says where the work landed earlier, not that this merge put it there.
+        sweep.tried_again.insert(one.worktree.clone());
         // Another landing can write this record after the queued merge took
         // its registration list. Only a merge that saw the worktree can retry it.
         if place.current_root == Some(one.worktree.as_path())
@@ -208,7 +211,7 @@ pub(super) fn retry_remembered(
         }
         if current.as_deref() != Some(remembered.tip.as_str()) {
             let why: String = format!(
-                "the branch {} moved after this merge landed it, so somebody began to work there again",
+                "the branch {} has moved since its work landed, so somebody began to work there again",
                 remembered.branch
             );
             forget_kept(place.common_dir, remembered.worktree.as_path());
@@ -227,7 +230,7 @@ pub(super) fn retry_remembered(
                     worktree: one.worktree.clone(),
                     branch: remembered.branch.clone(),
                     why: format!(
-                        "{} no longer contains the recorded tip of {}, so the old removal was canceled",
+                        "{} no longer contains the recorded tip of {}: it has changed since the work landed there, so the old removal was canceled",
                         remembered.destination, remembered.branch
                     ),
                 });

@@ -1749,6 +1749,133 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: measuring tells the truth and never stands still, 2026-12-24
+
+- **Asked:**
+  only a file that was read whole counts as undecodable,
+  a file that never opens is passed after a time,
+  nothing is measured twice after a card comes back.
+- **Time:**
+  48 minutes,
+  ended by itself.
+- **Done:**
+  all of it in the code,
+  with the steps for an emulator.
+- **Report against diff:**
+  every claim that was checked held;
+  it named what stays open,
+  a decoder held by a file that stops in the middle among it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Android: what plays is always shown and can be stopped, 2026-12-24
+
+- **Asked:**
+  another folder opened stops the old track,
+  a hanging track shows its sign,
+  one way back for button,
+  key and notification.
+- **Time:**
+  43 minutes,
+  ended by itself.
+- **Done:**
+  all five points in the code,
+  with the steps for an emulator.
+- **Report against diff:**
+  every claim that was checked held;
+  it listed what no test covers.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The window never waits for the trash, 2026-12-24
+
+- **Asked:**
+  moves to the trash and Undo on a thread of their own,
+  in their order,
+  with the message when it is done.
+- **Time:**
+  78 minutes.
+  It ran past the hour.
+- **Done:**
+  all of it,
+  with twelve tests that play a late trash and one that never answers.
+- **Report against diff:**
+  every claim that was checked held;
+  it named a similar wait in the row's menu and a rented disk it had left behind.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Why the saved track sometimes shows only when the walk ends, 2026-12-24
+
+- **Asked:**
+  the order of events behind a rare failure of one test,
+  shown by planted delays,
+  and mended.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  about twenty delays planted one at a time,
+  two rare failures of other tests explained and mended.
+- **Report against diff:**
+  every claim that was checked held;
+  it said plainly that the cause was not found.
+- **Found by the session:**
+  nothing to send back;
+  slower writes,
+  tried afterwards by the session,
+  did not lead there either.
+- **Rounds:**
+  one,
+  without the cause.
+
+### The desktop suite on Windows after the merges, 2026-12-24
+
+- **Asked:**
+  the whole suite and Clippy green on the real laptop,
+  each failure explained as the player's or the test's,
+  then the Mac run's changes merged in and checked on three systems.
+- **Time:**
+  58 minutes,
+  then 15 for the merge.
+- **Done:**
+  all of it.
+- **Report against diff:**
+  every claim that was checked held;
+  it named two rare failures it had not looked into.
+- **Found by the session:**
+  eight conflicts with the Mac run,
+  which had worked on the same places at the same time.
+- **Rounds:**
+  two.
+
+### The desktop suite on the Mac after the merges, 2026-12-24
+
+- **Asked:**
+  the whole suite and Clippy green on the real Mac,
+  each failure explained as the player's or the test's.
+- **Time:**
+  53 minutes,
+  ended by itself.
+- **Done:**
+  all of it;
+  the changing failures were tests run in one process that need one each,
+  and one test ended the whole run with success.
+- **Report against diff:**
+  every claim that was checked held;
+  it left one rare failure open and said so.
+- **Found by the session:**
+  nothing to send back;
+  the rare failure went to another run.
+- **Rounds:**
+  one.
+
 ### In the Flatpak a track goes to the person's own trash, 2026-12-24
 
 - **Asked:**
@@ -2597,5 +2724,159 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing in the change.
   The run named two tests that had failed once,
   and each went to a writer of its own.
+- **Rounds:**
+  one.
+
+### `mvm` starts its libvirt daemon again when it leaves, 2026-12-24
+
+- **Asked:**
+  a create at the moment in which the idle libvirt daemon ends works like any other.
+- **Time:**
+  25 minutes.
+- **Done:**
+  all of it,
+  on stand-ins as asked.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed five moments in which the daemon can go,
+  and showed with tests that three other commands never had the gap.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### What the second review found in removals, 2026-12-24
+
+- **Asked:**
+  two findings on a pointer file that a removal writes again,
+  a sentence of the README,
+  and a control that failed in the gate.
+- **Time:**
+  44 minutes.
+- **Done:**
+  all of it.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the one state its mend does not cover:
+  a disk that stays full through all tries.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
+
+### What the review found in the index update, 2026-12-24
+
+- **Asked:**
+  three findings on what a landing does under the lock and tells a waiting client,
+  and one true sentence for `SPEC.md`.
+- **Time:**
+  40 minutes.
+- **Done:**
+  all of it.
+- **Report against diff:**
+  every claim that was checked held.
+  It named two of its own earlier tests that were wrong on a busy computer,
+  one of them already on `main`,
+  and mended both.
+- **Found by the session:**
+  nothing in the change.
+  It had to end 18 commit services that tests had left running,
+  and said so without naming the tests;
+  the session found one of them from its own list of processes.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
+
+### A worktree add that copied files without a word, 2026-12-24
+
+- **Asked:**
+  one test had failed once,
+  because a line about copied files was missing:
+  find the cause,
+  make it happen on purpose,
+  and mend it where it lies.
+- **Time:**
+  37 minutes.
+- **Done:**
+  all of it.
+  The files had arrived with a snapshot,
+  and only the line was missing.
+  It forces the case by the time of one file.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that the failure of that day took this way is an inference.
+- **Found by the session:**
+  nothing.
+  It left open what the ZFS route says;
+  the session looked,
+  and that route has its own line.
+- **Rounds:**
+  one.
+
+### What the second review found in the named holders, 2026-12-24
+
+- **Asked:**
+  one finding:
+  a process that root saw using a worktree was counted as nobody,
+  and the report said that nobody held it.
+- **Time:**
+  63 minutes.
+- **Done:**
+  all of it,
+  with seven scenes on a real pool in a guest.
+- **Report against diff:**
+  every claim that was checked held.
+  It corrected one step of the review from the code,
+  and said which of its checks was never seen red.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
+
+### What the second review found in pushing, 2026-12-24
+
+- **Asked:**
+  a merge that a later command finishes is pushed also when that command is killed,
+  two messages say what is true,
+  and one sentence of the README.
+- **Time:**
+  66 minutes.
+- **Done:**
+  all of it,
+  with a table of every place where a merge record goes and why each holds.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  one thing about the session itself:
+  it joined the branch before the report was in,
+  and the last commit,
+  one line of a test,
+  came after that.
+  The run also stopped 19 services that its tests had left.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
+
+### No commit service outlives its test, 2026-12-24
+
+- **Asked:**
+  find which tests leave a commit service running,
+  mend the cause,
+  and add a control that notices it.
+- **Time:**
+  49 minutes.
+- **Done:**
+  all of it.
+  Thirteen services stayed after a run before,
+  and none after.
+- **Report against diff:**
+  every claim that was checked held.
+  It said which of the thirteen it had not traced to a step,
+  and what a killed test still leaves.
+- **Found by the session:**
+  nothing.
+  Two failures it named and left alone were known or are mended on `main` already.
 - **Rounds:**
   one.

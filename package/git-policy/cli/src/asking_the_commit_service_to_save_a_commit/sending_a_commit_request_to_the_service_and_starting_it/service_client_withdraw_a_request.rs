@@ -110,6 +110,9 @@ pub(crate) fn withdraw(
         return Err(why.not_known(blocker));
     }
     let mut deadline: Instant = Instant::now() + config.withdraw_ceiling;
+    // What the wait and its blocker were before this connection was told of a write, for when that write is over.
+    let ordinary_deadline: Instant = deadline;
+    let mut blocker_before: Option<String> = None;
     while Instant::now() < deadline {
         // No read waits past the withdrawal's ceiling, whatever the silence bound says.
         let _timeout = reader.get_ref().set_read_timeout(Some(
@@ -142,9 +145,17 @@ pub(crate) fn withdraw(
             // The service says the request is inside its stuck write: the withdrawal cannot be answered before the write returns,
             // and the commit may be on the branch, so the wait ends at the same moment it would have ended had the notice come before
             // the ceiling (owner, 2026-11-04, "Short extra wait").
+            // Empty words say that write is over: the wait for the withdrawal's answer is the ordinary one again.
+            Heard::Message(ServiceMessage::InsideWrite {
+                text,
+            }) if text.is_empty() => {
+                blocker = blocker_before.clone();
+                deadline = ordinary_deadline;
+            }
             Heard::Message(ServiceMessage::InsideWrite {
                 text,
             }) => {
+                blocker_before = blocker.take();
                 blocker = Some(text.trim().to_string());
                 deadline = deadline.min(answer_deadline + config.extra_wait);
             }

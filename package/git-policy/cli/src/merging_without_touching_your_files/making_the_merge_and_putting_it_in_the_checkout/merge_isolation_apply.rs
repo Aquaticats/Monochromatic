@@ -19,6 +19,7 @@
 //! ```
 
 /// Diagnostics for the log.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::owe_the_push_of_a_merge;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The refusal findings.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::failure_text;
@@ -364,11 +365,25 @@ pub fn apply(
             None => true,
         };
         if gone {
-            if let Err(error) = remove_merge_intent(record.as_path()) {
-                debug(
-                    TAG,
-                    format!("the merge record could not be removed: {error}").as_str(),
-                );
+            // What: The push this merge's branch owes is written before the merge's record goes,
+            //       and a record whose push could not be queued stays for the next command.
+            // Why:  The hand-over runs after this command's answer, and a command killed before it would leave nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { oweThePushOfAMerge(intent, newOid); removeMergeIntent(record); } catch (error) { log(error); }
+            // ```
+            match owe_the_push_of_a_merge(&session.context, git_dir, &intent, new_oid) {
+                Ok(()) => {
+                    if let Err(error) = remove_merge_intent(record.as_path()) {
+                        debug(
+                            TAG,
+                            format!("the merge record could not be removed: {error}").as_str(),
+                        );
+                    }
+                    reach_phase(Phase::MergeRecordRemoved)?;
+                }
+                Err(error) => debug(TAG, error.0.as_str()),
             }
         } else {
             report_stderr.push_str(a_refused_cleanup(record.as_path()).as_str());

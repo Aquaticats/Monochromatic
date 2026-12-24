@@ -228,6 +228,35 @@ pub trait GitRunner {
 }
 
 /// What:
+///  The one summary line of a new worktree whose ignored files arrived with a btrfs snapshot of its source.
+///  `&Path` is a borrowed path (its sibling `PathBuf` owns one),
+///  and `String` an owned text (its sibling `&str` borrows one).
+/// Why:
+///   No copy runs for such a worktree,
+///  and without a line of its own the add says nothing about ignored files.
+///  It names no count:
+///  the snapshot takes the whole source at once and reads no list of the ignored entries,
+///  and reading one for the line would slow every such add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function snapshotSummaryLine(source: string): string;
+/// ```
+pub(crate) fn snapshot_summary_line(source: &Path) -> String {
+    // What: the path as text in double quotes, as the line of a copy spells it.
+    // Why:  one spelling of a path in both lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sourceText = JSON.stringify(source);
+    // ```
+    let source_text: String = quote(source.to_string_lossy().as_ref());
+    return format!(
+        "monochromatic-git-policy-cli: copied the ignored files of {source_text} into 1 new worktree with a snapshot of it.\n"
+    );
+}
+
+/// What:
 ///  The one summary line a successful copy writes.
 /// Why:
 ///   Users and agents read the count,

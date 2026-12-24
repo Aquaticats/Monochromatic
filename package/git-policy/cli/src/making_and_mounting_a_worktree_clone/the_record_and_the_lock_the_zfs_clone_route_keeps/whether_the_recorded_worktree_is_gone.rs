@@ -15,6 +15,20 @@
 use super::binding_record::BindingRecord;
 /// The reason a settle was begun for.
 use super::binding_words::SettleReason;
+/// Import the pool's number for one dataset.
+/// What:
+///     `DatasetGuid` is a whole number ZFS gives a dataset when it is made and never changes.
+///     A name,
+///     its sibling,
+///     can be given to another dataset.
+/// Why:
+///     A destroy is advised only for the dataset the record's GUID names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DatasetGuid } from './dataset-guid';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// Import the shell quoting of one word.
 /// What:
 ///     `shell_quote` writes bytes as one word a shell reads back unchanged.
@@ -99,10 +113,68 @@ pub(crate) fn the_worktree_is_gone(record: &BindingRecord) -> bool {
 }
 
 /// What:
+///  What the clone's recorded name answered when the pool was last asked.
+///  An `enum` is one of several named cases;
+///  `u64` (not `u32` or `i64`) is the width ZFS counts transaction groups in,
+///  and `String` (not the borrowed `&str`) owns the words of a failed read.
+/// Why:
+///  Another dataset may stand at the name by now,
+///  and only the dataset the record names may be advised away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheNameAnswers = { guid: DatasetGuid; createtxg: bigint } | 'no-dataset' | { unread: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum TheNameAnswers {
+    /// A dataset stands at the name.
+    ADataset {
+        /// Its GUID.
+        guid: DatasetGuid,
+        /// The transaction group that created it.
+        createtxg: u64,
+    },
+    /// The pool lists no dataset of that name.
+    NoDataset,
+    /// The pool could not be asked.
+    Unread(String),
+}
+
+/// What:
+///  A command line that destroys one object only while its name still answers one GUID.
+///  `&str` is borrowed text;
+///  the answer is an owned `String`.
+///  `-r` also destroys the object's own snapshots,
+///  and `""` adds no flag.
+/// Why:
+///  `zfs destroy` takes a name and no GUID,
+///  and the name can change hands between the reading of a notice and the typing.
+///  `test` and `&&` mean the same in sh,
+///  bash,
+///  zsh and fish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guardedDestroy = (name: string, guid: bigint, flag: string) => `test ... && zfs destroy ${flag}-- ${name}`;
+/// ```
+fn guarded_destroy(
+    name: &str,
+    guid: DatasetGuid,
+    flag: &str,
+) -> String {
+    // `.as_bytes()` views the text as the raw bytes the quoter takes; `shell_quote` makes one shell word of them.
+    let quoted: String = shell_quote(name.as_bytes());
+    // `format!` builds the text with each value in its place; `.file_name()` is the GUID's digits.
+    return format!(
+        "`test \"$(zfs get -H -p -o value guid -- {quoted})\" = {} && zfs destroy {flag}-- {quoted}`",
+        guid.file_name()
+    );
+}
+
+/// What:
 ///  What a person can do about a clone that is still settling,
 ///  to stand after "Ways forward:"
 ///  or "What to do:".
-///  `&str` is borrowed text and `String` is owned text.
 /// Why:
 ///  An add run for a gone worktree would make a new worktree nobody asked for,
 ///  so only a standing one is finished by the add.
@@ -112,34 +184,130 @@ pub(crate) fn the_worktree_is_gone(record: &BindingRecord) -> bool {
 ///  and never destroys the origin snapshot.
 ///  The commit service's pass does all three for a proof refusal whose clone is gone,
 ///  and it settles no other reason.
+///  A destroy is named only where the name answers the recorded GUID and creation group.
 ///  The notice and `doctor` both ask this one function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theNextStepForASettlingClone(slot: string, record: Binding): string
+/// function theNextStepForASettlingClone(slot: string, record: Binding, live: TheNameAnswers): string
 /// ```
 pub(crate) fn the_next_step_for_a_settling_clone(
     slot: &str,
     record: &BindingRecord,
+    live: &TheNameAnswers,
 ) -> String {
     if !the_worktree_is_gone(record) {
-        // `format!` builds the text with the slot in its place.
         return format!("run the add again at `{slot}`");
     }
-    // `.as_bytes()` views the text as the raw bytes the quoter takes.
-    let dataset: String = shell_quote(record.clone_dataset.as_bytes());
-    let confirmed: String = format!(
-        "after confirming the clone and everything in it may be lost, run `zfs destroy -r -- {dataset}`"
+    // `&str` borrows the record's own text.
+    let name: &str = record.clone_dataset.as_str();
+    // The read-only command that shows what stands at the name.
+    let look: String = format!(
+        "look at what `{name}` names with `zfs get -H -p -o property,value guid,createtxg,origin -- {}`",
+        shell_quote(name.as_bytes())
     );
-    if record.settle_reason == Some(SettleReason::Proof) {
+    // What:     `let (Some(a), Some(b)) = (x, y) else` takes both values out of two `Option`s or leaves.
+    // Why:      A record without them has nothing to compare the live dataset with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (record.cloneGuid === undefined || record.cloneCreatetxg === undefined) return noIdentity;
+    // ```
+    let (Some(guid), Some(createtxg)) = (record.clone_guid, record.clone_createtxg) else {
+        return format!(
+            "{look}; the record keeps no GUID and creation group to compare it with, so nothing is to be destroyed on this record's word"
+        );
+    };
+    let by_proof: bool = record.settle_reason == Some(SettleReason::Proof);
+    // What:     `match` takes the three cases apart; `&` borrows the answer, and `*` reads a number out of a borrow.
+    // Why:      Only the recorded dataset leaves this `match`; every other answer ends the function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (live.kind) { case 'dataset': ...; case 'no-dataset': return ...; case 'unread': return ...; }
+    // ```
+    match live {
+        TheNameAnswers::ADataset {
+            guid: found,
+            createtxg: group,
+        } if *found == guid && *group == createtxg => {}
+        TheNameAnswers::ADataset {
+            guid: found,
+            createtxg: group,
+        } => {
+            return format!(
+                "{look}; it answers GUID {} at transaction group {group}, and the record names GUID {} at transaction group {createtxg}, so it is not shown to be this record's clone and nothing is to be destroyed on this record's word",
+                found.file_name(),
+                guid.file_name()
+            );
+        }
+        TheNameAnswers::NoDataset => {
+            if by_proof {
+                return format!(
+                    "commit in this repository: the pool lists no dataset `{name}`, so the commit service's next pass destroys the origin snapshot and removes the records"
+                );
+            }
+            return format!(
+                "look for the clone with `zfs list -H -o name,origin`: the pool lists no dataset `{name}`; the origin snapshot and the records of the slot stay"
+            );
+        }
+        TheNameAnswers::Unread(why) => {
+            // What:     `.replace` answers a copy with every occurrence changed.
+            // Why:      `doctor` cuts a kept sentence at its last "Ways forward:", so borrowed words must not hold one.
+            let said: String = why.replace("Ways forward:", "ways forward:");
+            return format!(
+                "{look}; it could not be read ({said}), so it is not shown to be this record's clone and nothing is to be destroyed on this record's word"
+            );
+        }
+    }
+    let confirmed: String = format!(
+        "after confirming the clone and everything in it may be lost, run {} (`zfs destroy` takes a name and no GUID, so this line reads the GUID again and destroys only while the name still answers the recorded one; a change between that read and the destroy is not covered)",
+        guarded_destroy(name, guid, "-r ")
+    );
+    if by_proof {
         return format!(
             "{confirmed}, then commit in this repository: the commit service's next pass destroys the origin snapshot and removes the records"
         );
     }
-    let origin: String = shell_quote(record.origin_snapshot.as_bytes());
-    return format!(
-        "{confirmed} and `zfs destroy -- {origin}`, which frees the room; the records of the slot stay"
-    );
+    // What:     `match` on an `Option`: `Some` holds the snapshot's recorded GUID, `None` holds nothing.
+    // Why:      Without it the snapshot at that name cannot be told from another, so no command names it.
+    return match record.origin_snapshot_guid {
+        Some(origin) => format!(
+            "{confirmed} and {}, which frees the room; the records of the slot stay",
+            guarded_destroy(record.origin_snapshot.as_str(), origin, "")
+        ),
+        None => format!(
+            "{confirmed}; the origin snapshot `{}` stays, because the record keeps no GUID to know it by, and the records of the slot stay",
+            record.origin_snapshot
+        ),
+    };
+}
+
+/// What:
+///  The ways forward for a clone that is still settling,
+///  as they stand now.
+/// Why:
+///  The service settles only a clone whose worktree is gone,
+///  so only there does mending its proof help,
+///  and the notice and `doctor` say it alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWaysForward = (slot, record, live) => (gone ? 'fix ... or ' : '') + theNextStep(slot, record, live);
+/// ```
+pub(crate) fn the_ways_forward(
+    slot: &str,
+    record: &BindingRecord,
+    live: &TheNameAnswers,
+) -> String {
+    // What:     `if` is an expression here: its chosen branch is the value.
+    // Why:      A proof can be mended only for a proof refusal the service will look at again.
+    let before: &str = if the_worktree_is_gone(record) {
+        "fix what the proof names so the service settles the clone, or "
+    } else {
+        ""
+    };
+    return format!("{before}{}", the_next_step_for_a_settling_clone(slot, record, live));
 }
 
 /// Controls stay out of the release executable.

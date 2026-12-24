@@ -565,13 +565,15 @@ fn a_wrapped_commit_leaves_one_record_and_the_service_one_line_for_it() {
         request_phases <= ms_of(line, "total_ms"),
         "the phases lie inside the request's total: {line}"
     );
-    let landing_keys: [&str; 6] = [
+    // The stat refresh made before the lock was asked for is a phase of the landing of its own.
+    let landing_keys: [&str; 7] = [
         "lock_wait_ms",
         "reads_ms",
         "objects_ms",
         "journal_ms",
         "ref_ms",
         "index_update_ms",
+        "index_before_lock_ms",
     ];
     let landing_phases: u64 = landing_keys
         .iter()

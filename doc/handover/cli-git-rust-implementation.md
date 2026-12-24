@@ -141,7 +141,14 @@ Still open:
   point three).
   Also on `main` since 2026-12-24T04:05-05:00,
   with the local checks green
-  and the gate `rg-r15` and three review parts still running on them:
+  the three review parts read,
+  and the gate `rg-r15` ended with Git 2.98.0:
+  15,032 of 15,033 tests green,
+  Clippy too.
+  The red one is a control that hands a fixture the machine's own process table;
+  its writer mends it with the round on removals.
+  Two placement tests were red there too and are green on `main` since.
+  The next gate runs on the joined repairs:
   - what the review found in pushing and in removals;
   - a blocked removal tries again for eight seconds and names only what holds it (issue 7256).
     Its scan of other accounts' processes needs root's handler of the same release;
@@ -152,9 +159,18 @@ Still open:
     `index_update_ms` and the new `index_*_ms` in the service's line in the journal;
   - three sentences that claimed too much.
   Finished and read by the session,
-  to be joined with the others:
+  to be joined on `fix/git-policy-cli-the-review-repairs-for-alpha-140-together`:
   the advice about a settling copy never names one whose GUID is another
-  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`).
+  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`),
+  and the repairs named after this.
+  All of them are joined there since 2026-12-24T05:20-05:00.
+  The gate `rg-r16` and the local checks run on it,
+  and the release and its install follow by themselves only when both are green
+  (units `release-140-c-6360` and `install-140-c-6360`).
+  One source rule is red in that gate by a line that was joined after it began;
+  the release asks to see that test green on the last state (`source-rules-140-6360`).
+  Seen by the writer of the push and not looked at:
+  a merge saved behind a held `index.lock` leaves two merge records from one command.
   It has to be in the release,
   because the wrong advice is on `main`.
   Also being written for it,
@@ -187,7 +203,43 @@ Still open:
   a fixture's Git that leaves its own maintenance running
   (`test/git-policy-cli-the-git-of-a-fixture-starts-no-maintenance`),
   and an `mvm` create that is refused while the idle libvirt daemon ends
-  (`fix/mvm-cli-a-daemon-that-leaves-during-the-check-is-started-again`).
+  (on `main` since 2026-12-24T04:53-05:00;
+  a running `mvm` server takes it with its next start).
+- **Landed worktrees that stay** (issue 7273):
+  a landed worktree is compared with the worktree in which a command happens to run,
+  not with the checkout it landed in.
+  Not begun;
+  it goes to the writer of the landing rules after the release.
+- **Podman pause processes**:
+  114 of them stood on 2026-12-24,
+  most older than two days,
+  each with a copy of every worktree's mount.
+  One held a worktree by an overlay of a build that had ended,
+  and the refusal named nobody (comment of that day on issue 7256).
+  [What they are and what they cost](../troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md):
+  Podman still knows one of the 114,
+  and a hundred of them make a mount or unmount about six times as expensive.
+  Next,
+  when the images are done in the same package:
+  `cargo-shadow lean run` ends the ones shown dead,
+  and whatever makes a runtime folder of its own starts Podman with `PODMAN_NO_PAUSE_PROCESS=1`.
+- **Finished and waiting for the release of `0.6.1-alpha.140` to be out**,
+  because `main` may hold no wrapper code the gate did not see:
+  `test/git-policy-cli-no-commit-service-outlives-the-test-that-started-it`.
+- **Container images**:
+  on 2026-12-24 Podman held 821,
+  137 GB,
+  almost all without a name,
+  because `cargo-shadow` keeps every image for seven days
+  (an assumed number;
+  no decision names it).
+  Unnamed ones and working containers of ended builds go after the owner's one day from the next release on
+  (`feat/cargo-shadow-cli-container-images-without-a-name-go-after-a-day`).
+- **One build of the container tests takes 7 GB before compression**:
+  70 helper programs carry the same debug information.
+  A build without that of the dependencies takes half the room and is faster
+  ([the measurements](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)).
+  The owner is asked in [the questions](questions-for-the-owner.md).
 - **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
   and holds folders open in them.
   The owner is asked in [the questions](questions-for-the-owner.md).

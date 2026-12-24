@@ -14,6 +14,9 @@
 //! - `auto_push_reconcile_awaiting.rs`:
 //!   the reconcile run and its merge push,
 //!   awaited by a task of the runtime.
+//! - `deciding_what_a_push_would_send.rs`:
+//!   everything a push decides before Git sends anything,
+//!   for the push itself and for the words about one that cannot be made.
 //! - `auto_push_awaiting.rs`:
 //!   the same automatic push as a task of the runtime,
 //!   and the plain-thread face that enters the runtime for it.
@@ -47,6 +50,9 @@ pub mod auto_push_reconcile_awaiting;
 /// When the local branch may move after the merge was pushed,
 /// and the record that settles a move left half done.
 pub mod auto_push_reconcile_branch_advance;
+
+/// Everything a push decides before Git sends anything.
+pub mod deciding_what_a_push_would_send;
 
 /// The same automatic push as a task of the runtime.
 pub mod auto_push_awaiting;

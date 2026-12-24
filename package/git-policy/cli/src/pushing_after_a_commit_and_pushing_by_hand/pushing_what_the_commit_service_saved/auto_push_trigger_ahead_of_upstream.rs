@@ -288,6 +288,25 @@ pub fn tip_to_push_or_why(watch: &TipWatch) -> Result<(String, &'static str), De
             ),
         ));
     }
+    return the_moved_tip_or_why(watch, after);
+}
+
+/// What:
+///  `tip_to_push_or_why` for a branch whose tip is in hand,
+///  whatever `HEAD` names.
+/// Why:
+///   A record that owes a settled merge's push is written for the merge's branch,
+///  which this worktree may no longer have checked out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMovedTipOrWhy(watch: TipWatch, after: string): [string, string] | Declined;
+/// ```
+pub(crate) fn the_moved_tip_or_why(
+    watch: &TipWatch,
+    after: String,
+) -> Result<(String, &'static str), Declined> {
+    let branch_ref: &str = watch.branch_ref();
     if after == watch.tip_before() {
         return Err(declined(
             "tip-unchanged",

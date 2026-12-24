@@ -114,6 +114,34 @@ fn the_detail_of_the_next_write_travels_with_the_landing() {
     remove(root.as_path());
 }
 
+/// A step inside a step leaves the outer one standing when it ends:
+///  the update of the index is a step of its own,
+///  and a Git command inside it that is never ended is another.
+#[test]
+fn a_step_inside_a_step_gives_the_outer_record_back() {
+    let root: PathBuf = fixture("current-step-record-inside-a-step");
+    let record: CurrentStepRecord = CurrentStepRecord::in_the_landing_at(root.clone());
+    in_a_landing(|| {
+        let outer = record
+            .enter("the update of the index in /repo")
+            .expect("the outer step");
+        let outside: String = the_step_file(root.as_path());
+        let inner = record
+            .enter("git stash store in /repo")
+            .expect("the inner step");
+        assert!(the_step_file(root.as_path()).contains("git stash store"));
+        drop(inner);
+        assert_eq!(
+            the_step_file(root.as_path()),
+            outside,
+            "the outer record stands again, with the moment it began"
+        );
+        drop(outer);
+        assert!(!root.join(STEP_FILE).exists(), "and goes with its own guard");
+    });
+    remove(root.as_path());
+}
+
 /// The detail's guard clears the detail when the work it describes ends.
 #[test]
 fn the_details_guard_clears_it() {
