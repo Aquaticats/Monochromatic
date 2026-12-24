@@ -1749,6 +1749,75 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### One update of the session file, 2026-12-24
+
+- **Asked:**
+  one finding of the overall review:
+  every writer of the settings file read it,
+  changed its part and wrote the whole back,
+  so that two of them could undo each other.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  one operation under one lock for every writer,
+  the window's saves on a thread of their own,
+  and beside it a loss nobody had named:
+  a file that could not be read was written over with defaults.
+- **Report against diff:**
+  every claim that was checked held;
+  it listed its failed rented runs one by one.
+- **Found by the session:**
+  nothing to send back;
+  the session checked what is waited for while the lock is held.
+- **Rounds:**
+  one.
+
+### The desktop suite on the Mac after the review's mends, 2026-12-24
+
+- **Asked:**
+  to run Clippy and the whole suite on the real Mac at the merged state,
+  and to mend what fails.
+- **Time:**
+  26 minutes,
+  ended by itself.
+- **Done:**
+  all green with no change to the source.
+  The failures of its first tries came from files it had not copied over,
+  and it said so.
+- **Report against diff:**
+  there was no diff;
+  the numbers stand in its logs.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The window with a million tracks, and without a mouse, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review:
+  work on the window's thread that grows with the library,
+  the keyboard lost when a message goes,
+  and a sentence that named two uses of several.
+- **Time:**
+  65 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all four,
+  with old and new measured in turns.
+  Settings opens in 3 milliseconds instead of 575 at a million tracks,
+  and the window holds less than half the memory.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected the review in one point.
+- **Found by the session:**
+  nothing in the diff;
+  the work it had left at a new list is a run of its own.
+- **Rounds:**
+  one.
+
 ### The locks open without a keystore every time, 2026-12-24
 
 - **Asked:**
@@ -3268,5 +3337,45 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing that has to change.
   A later try that meets the same refusal still names nobody,
   which the report states.
+- **Rounds:**
+  one.
+
+### Dead Podman pause processes are ended, 2026-12-24
+
+- **Asked:**
+  `cargo-shadow lean run` ends the Podman pause processes shown to be dead and keeps every other one with a reason.
+- **Time:**
+  86 minutes.
+- **Done:**
+  all of it,
+  with real signals sent only in a container of its own.
+  A dry run on this computer would end 95 and keep 24.
+- **Report against diff:**
+  every claim that was checked held.
+  It reported a first measurement that showed nothing and repeated it with other data.
+- **Found by the session:**
+  nothing.
+  The guard on an unread age was added last and not tried without its check,
+  which the report says.
+- **Rounds:**
+  one.
+
+### A typed push that the commit service made first, 2026-12-24
+
+- **Asked:**
+  a typed `git push` whose commits the commit service pushed meanwhile ends well and says so (issue 7274).
+- **Time:**
+  63 minutes.
+- **Done:**
+  all of it.
+  A plain push already ended well before,
+  and the forms that did not (setting an upstream,
+  forcing,
+  tags) each have a test that makes the race on purpose.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that it could not confirm which command had been typed when the fault was seen.
+- **Found by the session:**
+  nothing.
 - **Rounds:**
   one.

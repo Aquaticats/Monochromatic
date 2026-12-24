@@ -2851,8 +2851,8 @@ A dry run previews one kind of cleanup in a checkout without removing anything:
 the recording pipes the output through `head --lines=2`,
 so those figures of the machine stay out of the cast and pictures.
 
-Six mechanisms
-(the order a run takes them in is its own section below):
+The mechanisms
+(the order a run takes them in is its own section):
 
 - A,
   toolchain-keyed build folders.
@@ -3356,6 +3356,9 @@ Six mechanisms
   (398 s for the run records on 2026-11-08,
   334 s for Podman and 880 s to list 68,755 profile directories on 2026-11-10),
   so the pause is a twenty-seventh of the shortest one.
+- G,
+  the end of Podman pause processes that nobody needs
+  (see "Podman pause processes that nobody needs").
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins
@@ -3776,6 +3779,131 @@ with it they started at 0.1,
 20.1 and 40.1 s,
 the run ended at 60.1 s and the cut line was printed.
 
+### Podman pause processes that nobody needs
+
+Rootless Podman keeps a pause process for every runtime folder it was given,
+and nothing ends one whose folder is gone or whose number was written over
+(`doc/troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md` of the repository).
+Each holds a user namespace and a mount namespace with a copy of the mounts.
+The mechanism `pause-processes` of `lean run` ends the ones shown to be dead
+(`src/lean_pause_processes.rs`).
+
+A process counts as a pause process only by what the kernel says of it:
+its four user ids are this account's,
+and it is either `catatonit` with exactly the arguments `catatonit -P`,
+running the system's `catatonit`,
+or a process named `podman pause` with the one argument `podman`,
+running the system's `podman`,
+which is what Podman leaves when no `catatonit` is installed.
+A program that an upgrade removed still counts by the path it was removed from.
+The infra container of a pod runs `/catatonit -P`,
+so it does not count.
+Anything not read keeps the process.
+
+Processes that share a user namespace or a mount namespace are judged together,
+directly or through others,
+and a user namespace below one of theirs ties its processes to them.
+All of a group's pause processes go,
+or none.
+A group is dead when all of this holds in one look:
+
+- No `pause.pid` that was found names one of its processes.
+- Nothing but pause processes stands in its namespaces,
+  so no `conmon`,
+  container,
+  build,
+  `fuse-overlayfs` helper or `podman` command.
+- No `podman` or `buildah` command of this account stands in the run's own user namespace,
+  where it may be about to join any group.
+  While one does,
+  every group stays.
+- No process of it stands in the run's own user or mount namespace.
+- Every process of it is at least an hour old.
+
+No process's environment is read.
+The `pause.pid` files asked are those of `/run/user/&lt;uid&gt;`,
+`/tmp/storage-run-&lt;uid&gt;`,
+the run's own `XDG_RUNTIME_DIR`,
+and of every folder at or above a path that a process of this account refers to:
+its working directory,
+its open files,
+the paths among its arguments
+(a `conmon` names its runtime folder there),
+and the bound sockets of `/proc/net/unix`.
+What this cannot find is a runtime folder that no running process refers to,
+known only to a variable of some environment,
+a shell between two commands for one,
+or a folder seen only inside another mount namespace.
+Its pause process is ended once it is an hour old and alone;
+the next Podman command there finds the number of a process that is gone,
+removes the file and makes a new pause process and namespace.
+A mount that `podman unshare` or `podman mount` left in the old namespace is then gone.
+Where `/proc` hides the processes of other user ids (`hidepid`),
+the processes of a container are not seen;
+its `conmon` runs as this account and still keeps the group.
+
+The hour (`PAUSE_PROCESS_MINIMUM_AGE_SECONDS` in `src/lean_policy.rs`) is there
+for the moment between two Podman commands of one program,
+when its pause process stands alone and looks dead.
+It counts from the start of the pause process and not from its last use,
+so it covers that moment only in the first hour:
+an older one in a folder the pass cannot find is ended between two commands all the same.
+No sign better than age was found for that moment.
+The age is the process's start time against `/proc/uptime`,
+so setting the clock does not change it.
+
+Just before the signal the pass takes a pidfd on every process of the group,
+looks at the whole computer again,
+and signals through the pidfds only when the same processes,
+with the same start times,
+are still dead.
+A number given to another process in between is never hit.
+What remains possible is a command that joins between that second look and the signal.
+It keeps running in the old namespace,
+which lives as long as it does,
+and the next command finds no pause process and makes another namespace,
+so the two do not see each other's later mounts.
+
+A running container does not end with its pause process:
+in a guest the container stayed up,
+and `podman exec`,
+`podman stop` and `podman rm` still worked,
+because Podman joins the namespace of the container's `conmon`
+(the troubleshooting page,
+"What goes wrong when a live one is ended").
+The next command makes a new pause process and may not see the old mounts.
+
+A mount left in such a namespace,
+the overlay of a finished build for one,
+goes with the namespace once nothing stands in it,
+except that a file a process outside holds open on it keeps its file system until that process closes it.
+Shown in a container with Podman 6.2.1:
+a `tmpfs` of 200 MiB and an overlay on it,
+mounted with `podman unshare` and referred to by nothing else,
+were still charged to the container while the pause process lived,
+and were freed (200 MiB of the container's shared memory) when `lean end-pause-process` ended it.
+
+The summary counts the processes ended and those kept for each reason,
+and with `--dry-run` prints one line for each that would be ended.
+Once the run's deadline has passed,
+no further signal is sent.
+
+`cargo-shadow lean end-pause-process --runtime-folder &lt;folder&gt;` is for a program that made a runtime folder
+and is about to delete it.
+It judges only the group of the process that folder's `pause.pid` names,
+by the same conditions,
+except that this one file does not count as naming it and its age is not asked.
+`bin/test-suite.ts` calls it before it deletes the runtime folder it made.
+
+Podman can also be told to make no pause process:
+`PODMAN_NO_PAUSE_PROCESS` set to other than `0` makes it keep handles of the namespaces in files instead.
+That needs a kernel that can open a namespace from such a handle
+(Linux 6.18 by the upstream commit);
+on a kernel without it Podman makes a pause process all the same,
+measured on 6.8 in the troubleshooting page.
+In a container on Linux 7.3 with Podman 6.2.1 it made `ns_handles` and no `pause.pid` or pause process.
+This package does not set it.
+
 ### What a dry run says, and what it cannot
 
 `lean run --dry-run` removes nothing,
@@ -4016,6 +4144,7 @@ then the other short mechanisms,
 and the units pass last:
 build folders,
 Podman,
+Podman pause processes,
 run records,
 toolchains,
 then the older-compiler sweep and the size caps.

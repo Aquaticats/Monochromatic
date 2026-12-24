@@ -150,6 +150,8 @@ pub enum MechanismName {
     Toolchains,
     /// Unused Podman images and volumes.
     Podman,
+    /// Rootless Podman pause processes shown to be dead.
+    PauseProcesses,
 }
 
 /// What `cargo-shadow lean` does.
@@ -194,6 +196,18 @@ pub enum LeanAction {
         /// Where the unit files go (default `~/.config/systemd/user`).
         #[arg(long)]
         unit_directory: Option<std::path::PathBuf>,
+    },
+    /// End the Podman pause process of a runtime folder that its maker is about to delete,
+    /// when nothing stands beside it and no other folder names it.
+    /// Its age is not asked.
+    EndPauseProcess {
+        /// The runtime folder,
+        /// the one that was given to Podman as `XDG_RUNTIME_DIR`.
+        #[arg(long)]
+        runtime_folder: std::path::PathBuf,
+        /// Report what would be ended and end nothing.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Sweep the run records under the verification directories a producing task writes,
     /// with the same age,

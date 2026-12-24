@@ -74,7 +74,7 @@ pub(crate) use self::process_table::{
 };
 
 /// What a process's status file says about it.
-mod process_status;
+pub(crate) mod process_status;
 /// What:
 ///     The three readers of a `/proc/<pid>/status` text:
 ///     one field of it,
