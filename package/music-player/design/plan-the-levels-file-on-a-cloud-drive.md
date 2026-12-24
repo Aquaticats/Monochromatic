@@ -37,17 +37,19 @@ which holds facts and levels
 
 ## Recommendation
 
-Write the facts file when it has grown by a share of its size,
-and when measuring ends,
-pauses or the folder is left,
-not after every batch;
-keep the levels that wait in a journal in the app's own folder.
-One file per device stays.
+Write the facts file while measuring on both apps,
+and wait the longer between two writes the larger the file is (way G):
+one file per device stays,
+no second place for levels is needed,
+and a player that is killed loses the wait and not the whole measuring.
+The session chose this over way A,
+which the run that measured had recommended,
+and the owner can overrule it.
 
-The need for it is narrow today:
+The upload costs somebody only where a drive sends whole files:
 see who meets the cost under "What a first measuring costs".
-The journal also keeps a killed desktop player from losing the levels it has not written yet,
-which reaches every user.
+What reaches every user is the other half:
+today a desktop player that is killed while it measures loses every level of that run.
 
 ## When the player writes
 
@@ -315,7 +317,38 @@ None changes where the cache lies,
 who writes which file
 or that all devices' files are read.
 
-### A: write when the file has grown by a share (recommended)
+### G: wait the longer the larger the file is (recommended)
+
+- How:
+  after a write of the file,
+  the next one is due when ten times as long has passed as a link of 10 Mbit/s needs for the whole file,
+  and at once when measuring ends or pauses,
+  the folder is left or the player quits.
+  So a drive that sends whole files keeps such a link busy for a tenth of the time.
+  The tenth and the 10 Mbit/s are choices.
+- The wait,
+  computed:
+  2 s at 1,000 songs,
+  22 s at 10,000,
+  under 4 minutes at 100,000 and at most 36 minutes at a million.
+- In the folder,
+  a start,
+  two devices,
+  a late or lost file:
+  as today.
+- Cost:
+  one rule in `truepeak-core` that says when a write is due,
+  asked by both apps after each measured song;
+  it replaces Android's `FLUSH_BATCH` and the desktop's write at the end only.
+- Uploaded:
+  about 6 GB for 100,000 songs and 62 GB for a million at 2 songs a second,
+  which is 62 kB a song.
+  Measuring a song from a cloud drive brings the song itself down first,
+  and that is megabytes.
+- Gives up:
+  a player that is killed loses what it measured since the last write.
+
+### A: write when the file has grown by a share
 
 - How:
   a write is due when the waiting records are at least a quarter of the file,
@@ -474,8 +507,14 @@ with the same journal.
 
 ## Ranking
 
-A > F > D > B > C.
+G > A > F > D > B > C.
 
+- G before A:
+  A uploads about 1 GB where G uploads 62,
+  but needs a journal outside the music folder,
+  with its own reading at each start and its own ways to fail,
+  and shows other devices nothing for one to two days,
+  where G shows it within 36 minutes.
 - A before F:
   F uploads under 1 GB less and keeps everything from other devices for the whole measuring;
   A bounds that for the same code.
@@ -491,6 +530,10 @@ A > F > D > B > C.
   so this pair turns round if a start's reads count for more than the upload.
 
 ## Questions for the owner
+
+None for way G.
+These come back if A,
+F or D is taken instead.
 
 1. **How old may the facts in the music folder be while a long measuring runs?**
    A quarter of the file as the share means one to two days at a million songs and 2 a second;
