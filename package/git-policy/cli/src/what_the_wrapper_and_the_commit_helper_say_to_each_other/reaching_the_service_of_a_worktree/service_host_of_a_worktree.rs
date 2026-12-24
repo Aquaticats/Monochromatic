@@ -37,6 +37,17 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of;
+/// Import the reader of one variable of an environment a command was handed.
+/// What:
+///  `environment_value` answers the value of one name in a list of name and value pairs.
+/// Why:
+///  A command's runtime directory and home are read from what it was handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value = environment[name];
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_what_a_start_needs::ServerToStart;
 use std::path::{
     Path,
@@ -355,6 +366,82 @@ pub(crate) fn runtime_directory(
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::standard_runtime_folder();
     let account: u32 = current_account();
     return runtime_directory_chosen_from(named, home, standard.as_deref(), account);
+}
+
+/// What:
+///  The same answer for a command handed its environment:
+///  the two variables are read from that list,
+///  not from this process.
+///  `&[(OsString, OsString)]` is a borrowed list of name and value pairs,
+///  each the bytes the system gave.
+/// Why:
+///  `service status` and `doctor` must find the service the commit path finds (issue 7253).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runtimeDirectoryOfAnEnvironment(env) // runtimeDirectory(env.XDG_RUNTIME_DIR, env.HOME)
+/// ```
+pub(crate) fn runtime_directory_of_an_environment(
+    environment: &[(std::ffi::OsString, std::ffi::OsString)]
+) -> Option<PathBuf> {
+    // What: the value of one name in the list, or nothing; `.map(PathBuf::from)` reads the value as a path.
+    // Why:  the one function below judges an empty name itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = env.XDG_RUNTIME_DIR;
+    // ```
+    let named: Option<PathBuf> =
+        environment_value(environment, "XDG_RUNTIME_DIR").map(PathBuf::from);
+    return runtime_directory(
+        named.as_deref(),
+        home_of_an_environment(environment).as_deref(),
+    );
+}
+
+/// What:
+///  The home an environment names,
+///  or nothing for none or an empty one.
+/// Why:
+///  An empty name would put a socket folder into whatever directory the command stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const home = env.HOME || undefined;
+/// ```
+pub(crate) fn home_of_an_environment(
+    environment: &[(std::ffi::OsString, std::ffi::OsString)]
+) -> Option<PathBuf> {
+    return match environment_value(environment, "HOME") {
+        Some(value) if !value.is_empty() => Some(PathBuf::from(value)),
+        _ => None,
+    };
+}
+
+/// What:
+///  The same answer for this process:
+///  the session's runtime directory,
+///  then the fallbacks.
+/// Why:
+///  Every step that looks for a running service or its units looks where the commit path put them.
+///  A library test build passes no home,
+///  so it never looks below the account's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runtimeDirectoryOfThisSession() // runtimeDirectory(sessionRuntimeDirectory(), process.env.HOME)
+/// ```
+pub(crate) fn runtime_directory_of_this_session() -> Option<PathBuf> {
+    let named: Option<PathBuf> =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::runtime_directory();
+    // `cfg!(test)` is true only in the library's own test build.
+    let home: Option<PathBuf> = match cfg!(test) {
+        true => None,
+        false => std::env::var_os("HOME")
+            .filter(|value| return !value.is_empty())
+            .map(PathBuf::from),
+    };
+    return runtime_directory(named.as_deref(), home.as_deref());
 }
 
 /// Controls of the derived paths stay out of the release executable.

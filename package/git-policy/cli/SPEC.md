@@ -4740,12 +4740,15 @@ it asks whether it sees every program of this computer
 (`src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/whether_this_service_sees_every_program.rs`).
 It does not when it stands in another user namespace than the machine's first one,
 a container's included,
-when it cannot read which namespace it stands in,
+or in another process namespace than the machine's first one,
+as a rootful container's service does while its user namespace is the first one,
+when it cannot read which of either namespace it stands in,
 or when it cannot list its process table,
 at the start of a look or in the middle of one.
-The namespace is read from `/proc/self/ns/user`:
-the link spells the namespace inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`).
+The namespaces are read from `/proc/self/ns/user` and `/proc/self/ns/pid`:
+each link spells its namespace's inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first ones' as `USER_NS_INIT_INO` (`user:[4026531837]`)
+and `PID_NS_INIT_INO` (`pid:[4026531836]`).
 The question covers a landed sweep,
 a handed-over worktree removal,
 a ZFS clone's included,
@@ -4773,8 +4776,12 @@ A removal a person types does not ask this question:
 `git worktree remove` typed in a container goes on as today,
 because that person asked for it and the command looks at the programs of the session it was typed in.
 The delete of a subvolume and the emptying of a trash folder that finish a removal already made do not ask it either.
-A service in the first user namespace with a PID namespace of its own is not recognised,
-and sees only the programs of that PID namespace.
+What a service in both first namespaces cannot learn about what it sees:
+a program on another machine that shares the folder,
+a network file system's other client or a virtual machine's guest,
+stands in no process table here,
+and a `/proc` mounted with `hidepid` leaves other accounts' processes out of the listing,
+which hide where they work in any case.
 A build with the `test-only-switches` feature,
 and no release,
 reads `CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE`,

@@ -105,25 +105,18 @@ enum WhatALineDoesWithAPlace {
 /// ```
 const LINES_ALLOWED_TO_NAME_A_PLACE: &[(&str, &str, WhatALineDoesWithAPlace, &str)] = &[
     (
-        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does_the_direct_and_service_plans.rs",
-        "let runtime: Option<PathBuf> = match environment_value(environment, \"XDG_RUNTIME_DIR\") {",
-        WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
-        "counts the socket files and notes of the runtime directory the invocation handed in, which is the \
-         invocation's own list and not this process's, and asks no manager",
-    ),
-    (
         "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_stop_units_of_removed_worktrees.rs",
-        "let value: OsString = environment_value(environment, \"XDG_RUNTIME_DIR\")?;",
-        WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
-        "counts the files of the runtime directory `doctor`'s caller handed in and asks no manager: the command \
-         that stops units takes both of its places through the one file",
-    ),
-    (
-        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_stop_units_of_removed_worktrees.rs",
-        "\"XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose services could be looked at; \
-         run it from a login session\",",
+        "\"XDG_RUNTIME_DIR is not set and this account has no standard runtime folder and no home, so there is nowhere \
+         whose services could be looked at; run it from a login session\",",
         WhatALineDoesWithAPlace::OnlySaysTheName,
         "is the refusal a person reads when this session names no runtime directory, and reads nothing",
+    ),
+    (
+        "what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/service_host_of_a_worktree.rs",
+        "let named: Option<PathBuf> = environment_value(environment, \"XDG_RUNTIME_DIR\").map(PathBuf::from);",
+        WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
+        "finds the runtime directory of a command from what the invocation handed in, for `service status` and for \
+         `doctor`'s count of units, and asks no manager",
     ),
     (
         "removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_cancelled_removal.rs",

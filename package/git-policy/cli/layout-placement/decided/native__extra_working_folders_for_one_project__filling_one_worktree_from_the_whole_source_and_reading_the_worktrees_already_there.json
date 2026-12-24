@@ -9,12 +9,12 @@
     "crate": "cli",
     "folder": "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
     "file": "whether_this_service_sees_every_program",
-    "why": "It answers, from the walk of the process table that stands in this folder and the user namespace read beside it, whether the commit service may judge who works in a folder, which the removal handlers of two other folders ask."
+    "why": "It answers, from the walk of the process table that stands in this folder and the namespaces read beside it, whether the commit service may judge who works in a folder, which the removal handlers of two other folders ask."
   },
-  "native/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/which_user_namespace_the_service_stands_in.rs": {
+  "native/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/which_namespaces_the_service_stands_in.rs": {
     "crate": "cli",
     "folder": "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
-    "file": "which_user_namespace_the_service_stands_in",
+    "file": "which_namespaces_the_service_stands_in",
     "why": "The question about the processes working in a folder asks it, so it stands beside that walk, where the folders that remove worktrees can use it without using the folder of the service."
   },
   "native/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_waiting_removal_notices.rs": {

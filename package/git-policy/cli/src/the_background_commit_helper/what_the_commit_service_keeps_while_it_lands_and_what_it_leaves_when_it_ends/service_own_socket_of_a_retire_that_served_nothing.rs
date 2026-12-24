@@ -61,7 +61,7 @@ pub fn stop_own_socket_before_serving_anything(instance: &str) -> bool {
     // const runtime = session.runtimeDirectory(); if (!runtime) return false;
     // ```
     let Some(runtime_dir) =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::runtime_directory()
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_this_session()
     else {
         return false;
     };
