@@ -63,8 +63,8 @@ fn a_run_starts_with_the_short_mechanisms_and_ends_with_the_units_pass() {
         run_order(&[]),
         vec![
             Mechanism::Trees,
-            Mechanism::PauseProcesses,
             Mechanism::Podman,
+            Mechanism::PauseProcesses,
             Mechanism::Records,
             Mechanism::Toolchains,
             Mechanism::Units

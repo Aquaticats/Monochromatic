@@ -60,8 +60,9 @@ pub struct RunOptions {
 /// the whole-folder step first,
 /// then the other short mechanisms,
 /// and the units pass last.
-/// The pause processes go before the Podman pass,
-/// whose own `podman` commands would be commands that have not joined a namespace.
+/// The pause processes follow Podman:
+/// that pass stays the first after the whole-folder step,
+/// and by the time it ends its own `podman` commands have ended too.
 /// Why:
 /// one deadline covers the whole run (issue 7254),
 /// and the whole-folder step now comes first because the owner's rule of 2026-12-23
@@ -80,8 +81,8 @@ pub struct RunOptions {
 /// so the whole-folder step and the other short mechanisms stand before the units pass.
 pub const RUN_ORDER: [Mechanism; 6] = [
     Mechanism::Trees,
-    Mechanism::PauseProcesses,
     Mechanism::Podman,
+    Mechanism::PauseProcesses,
     Mechanism::Records,
     Mechanism::Toolchains,
     Mechanism::Units,
