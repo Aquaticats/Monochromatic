@@ -527,6 +527,17 @@ public class ProbeProvider extends DocumentsProvider {
         if ("refuse".equals(ProbeSupport.modeOf(root)) && writing) {
             throw new FileNotFoundException("Probe provider became read-only");
         }
+        if ("full".equals(ProbeSupport.modeOf(root)) && writing) {
+            // What:     `return` of another method's answer: a handle whose writes all fail.
+            //           The handle is opened read-and-write so that any writing mode gets one.
+            // Why:      the app sees a file it can open and cannot put a byte into, as on a full drive.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return openFullFile(context);
+            // ```
+            return ProbeSupport.openFullFile(getContext());
+        }
         // What:     `file` is the physical file this document id names.
         // Why:      even a virtual kill track opens the shared long file.
         //

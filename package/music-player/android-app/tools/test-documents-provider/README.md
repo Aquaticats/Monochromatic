@@ -17,7 +17,9 @@ each with `FLAG_SUPPORTS_IS_CHILD` and `FLAG_LOCAL_ONLY` so the system folder pi
 - `writable`:
   a folder with `FLAG_DIR_SUPPORTS_CREATE`;
   its mode `allow` writes,
-  `refuse` refuses creates and non-read opens with `Probe provider is now read-only`.
+  `refuse` refuses creates and non-read opens with `Probe provider is now read-only`,
+  `full` takes creates and opens for writing,
+  and fails every write on such a handle with `ENOSPC` (no space left on device).
 - `hang`:
   a folder whose mode can make it hang.
   `list` blocks a child query that asks for size or last-modified columns on the root,
