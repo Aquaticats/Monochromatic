@@ -209,8 +209,7 @@ Versions under test,
 on 2026-12-24:
 Git 2.56.1 (`git 2.56.1-2`,
 the maintenance line's newest release,
-tag `v2.56.1`)
-and Git 2.98.0 (the newest release,
+tag `v2.56.1`) and Git 2.98.0 (the newest release,
 tag `v2.98.0`),
 on Linux 7.3.9-2-cachyos.
 `master`,
@@ -510,8 +509,7 @@ echo '--- the real push'
 git push -o ci.skip origin topic 2>&1; echo "status $?"
 ```
 
-The plain dry run and the real push exit 128 with
-`fatal: the receiving end does not support push options`,
+The plain dry run and the real push exit 128 with `fatal: the receiving end does not support push options`,
 and the dry run with the workaround exits 0.
 The wrapper's question never sent the options to the destination's hooks,
 dry run or not,
@@ -613,8 +611,7 @@ Nothing was filed and nobody was written to.
 
 Run on 2026-12-24:
 
-- `lore.kernel.org/git` searches
-  `b:push-option AND b:dry-run AND b:SIGPIPE`,
+- `lore.kernel.org/git` searches `b:push-option AND b:dry-run AND b:SIGPIPE`,
   `b:push-options AND b:"dry run" AND dfn:send-pack.c`,
   `b:push AND b:"push options" AND b:SIGPIPE`,
   `dfhh:use_push_options AND dfn:send-pack.c`,
@@ -678,8 +675,7 @@ and pay less attention to that person's next one.
 No vouch or blocklist system was found:
 searched `.github/` (workflows,
 contribution file,
-pull request template) and `Documentation/SubmittingPatches`
-of `git/git` at `dec13ab65f` on 2026-12-24.
+pull request template) and `Documentation/SubmittingPatches` of `git/git` at `dec13ab65f` on 2026-12-24.
 Check again on the day of sending.
 
 Sending the report,
