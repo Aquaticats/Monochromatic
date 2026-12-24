@@ -1252,7 +1252,8 @@ controls (host runs through the shadow;
   A workspace confirmed gone is forgotten;
   one that may be on a file system that is not mounted is not.
   Which mount points still make a workspace "maybe not mounted" is bounded since issue 7265:
-  a pass takes a remembered mount point out of the record when nothing on the computer can mount something there again
+  a run takes a remembered mount point out of the record when nothing on the computer can mount something there again,
+  and judges without it in the same run
   (`src/lean_mounts/forgetting_a_mount_point.rs`,
   and the package README,
   section "When a mount point is forgotten").

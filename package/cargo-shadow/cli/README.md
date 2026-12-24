@@ -3398,10 +3398,10 @@ A malformed pin file also stops retirement and can make that total larger than t
 
 ### When a mount point is forgotten
 
-A real pass takes a remembered mount point out of the record when nothing on the computer can mount something there again.
-`--dry-run` prints `mount record: would forget` for each and keeps it.
-The pass that forgets may already hold the record it read when it started,
-so the next pass is the one that judges without the line.
+A run takes a remembered mount point out of the record when nothing on the computer can mount something there again,
+and judges everything without it in that same run.
+`--dry-run` prints `mount record: would forget` for each,
+judges the same way and keeps the line.
 
 A mount point is kept while any of these holds:
 
