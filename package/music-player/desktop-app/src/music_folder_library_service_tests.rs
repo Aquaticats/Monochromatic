@@ -661,3 +661,36 @@ fn a_library_whose_mark_is_gone_gets_a_new_one_at_the_open() {
     let second = crate::drive_of_the_folder::read_mark(&hidden).expect("a new mark");
     assert_ne!(first, second);
 }
+
+/// A folder whose name only starts with the opened folder's name is not inside it:
+/// none of its tracks,
+/// levels or places come with the opened folder.
+#[test]
+fn a_folder_beside_the_opened_one_with_a_longer_name_stays_outside_it() {
+    let tree = TempTree::new("mfl-sibling-name");
+    let top = tree.path("library");
+    let app = tree.path("app");
+    fs::create_dir_all(top.join("Music")).expect("library fixture");
+    fs::create_dir_all(top.join("Musicbox")).expect("sibling fixture");
+    let present = vec![
+        observed(b"Music/a.flac", 10, TIME_A),
+        observed(b"Musicbox/b.flac", 20, TIME_B),
+    ];
+    {
+        let (library, _) = open_library(&tree, &top, &app);
+        apply_look(&library, look(present.clone()), 10);
+        record_measurement_wait(&library, present[0].clone(), decision(0.4, DecisionKind::FullScanExact), Some(1));
+        record_measurement_wait(&library, present[1].clone(), decision(0.7, DecisionKind::FullScanExact), Some(2));
+        assert!(flush_facts(&library).failure.is_none());
+        write_listening(&library, ListeningState {
+            path: b"Musicbox/b.flac".to_vec(),
+            position_secs: 42.0,
+            written_at_nanos: TIME_B,
+        });
+    }
+    let (library, answer) = open_library(&tree, &top.join("Music"), &app);
+    assert_eq!(answer.library.list.tracks.to_vec(), vec![top.join("Music").join("a.flac")]);
+    assert!(answer.last_listening_state.is_none(), "the place of the folder beside was handed over");
+    let levels: Vec<Vec<u8>> = levels_wait(&library).into_iter().map(|(path, _)| return path).collect();
+    assert_eq!(levels, vec![b"a.flac".to_vec()]);
+}
