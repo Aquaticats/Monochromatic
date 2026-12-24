@@ -140,6 +140,7 @@ export async function runGcloudCreateAttempts({
    */
   const state: {
     readonly refusals: string[];
+    unknownRefused?: boolean;
     made?: GcloudMadeMachine;
     interrupted?: NodeJS.Signals;
   } = { refusals: [], };
@@ -261,6 +262,8 @@ export async function runGcloudCreateAttempts({
         };
         break;
       }
+      if (answer.unknown === true)
+        state.unknownRefused = true;
       /**
        Quota refusal this answer carries, when it was for one family and region.
        */
@@ -355,6 +358,8 @@ export async function runGcloudCreateAttempts({
   signals.detach();
   if (state.made === undefined) {
     throw gcloudNoZoneFailure({
+      // A type or zone Google Cloud does not know says nothing about room, so it never counts toward every place full.
+      kind: (state.unknownRefused === true) ? 'outage' : 'capacity',
       name,
       refusals: state.refusals,
     },);

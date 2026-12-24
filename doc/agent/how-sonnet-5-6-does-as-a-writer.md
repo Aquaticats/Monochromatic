@@ -1749,6 +1749,69 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The new packages on the Windows laptop, 2026-12-24
+
+- **Asked:**
+  Clippy and the suites of eleven packages,
+  with a look at how Windows spells paths.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  one fault in the code,
+  shown by a test first:
+  a song kept under one case of the drive letter was not found under the other.
+  The change that brought it had passed on Linux and on the Mac.
+- **Report against diff:**
+  it read in the source which tests can reach the real Recycle Bin instead of looking into it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The open folder picker builds only the names in view, 2026-12-24
+
+- **Asked:**
+  the open picker costs the same at any number of folders,
+  and nobody sees a difference.
+- **Time:**
+  87 minutes,
+  ended by itself.
+- **Done:**
+  818 milliseconds became 4 at 10,000 folders,
+  with 96 pairs of pictures compared pixel by pixel.
+- **Report against diff:**
+  it named two times it had not measured and one point it met otherwise than asked,
+  with the line of the toolkit that decides it.
+- **Found by the session:**
+  the two times were sent back.
+- **Rounds:**
+  two.
+
+### The first songs of a distant folder, 2026-12-24
+
+- **Asked:**
+  the first songs within about two seconds instead of 38,
+  after finding what fills the time.
+- **Time:**
+  79 minutes,
+  ended by itself.
+- **Done:**
+  38 seconds became 5.
+  The guess in its brief was wrong and it said so:
+  the walk had the songs all along and the window ignored them.
+  Seven guards,
+  each removed once and seen missing.
+- **Report against diff:**
+  it gave the goal it missed in its first sentence,
+  and two times on an ordinary drive that got worse in a single run,
+  as not shown to be noise.
+- **Found by the session:**
+  those two times are compared in turns before it is merged;
+  what is left went to two fresh runs.
+- **Rounds:**
+  one so far.
+
 ### The packed list is built fast, 2026-12-24
 
 - **Asked:**
@@ -4118,3 +4181,31 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing.
 - **Rounds:**
   one.
+
+### Listing machines at Google, 2026-12-24
+
+- **Asked:**
+  `mvm --backend gcloud list`,
+  and the same question inside a create,
+  take as long as Google's answer and no longer.
+- **Time:**
+  66 minutes,
+  and 20 for the second round.
+- **Done:**
+  a listing went from 26 to 36 seconds to 3 to 5.
+  The second round keeps the machine types for a day,
+  which takes 24 to 32 seconds from a create.
+  It found that a zone that did not answer had looked like an empty list,
+  and put that right.
+- **Report against diff:**
+  every claim that was checked held.
+  It said first of all which half of the goal it had not met,
+  and weighed the ways to meet it with measured times.
+  It also corrected a premise of the second brief:
+  a refused unknown type ended the create.
+- **Found by the session:**
+  nothing wrong in the code.
+  The first round let one silent zone stop creates everywhere;
+  it had named that itself as something to weigh.
+- **Rounds:**
+  two.

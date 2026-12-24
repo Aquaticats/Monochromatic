@@ -11,6 +11,7 @@
  */
 
 import type { Backend, } from '../types.ts';
+import { sayingEachZoneOnce, } from '../gcloud/zone-failures.ts';
 import {
   createContext,
   type LocalBeamGcloudDeps,
@@ -57,15 +58,20 @@ export function createLocalBeamGcloudBackend(deps: LocalBeamGcloudDeps = {},): B
    */
   const backend: Backend = {
     clone: async function clone(args,): Promise<void> {
-      await cloneOverChain({
-        args,
-        ctx,
+      // A clone and a create read several listings, so a zone that did not answer is said once across them.
+      await sayingEachZoneOnce(async function cloneOnce(): Promise<void> {
+        await cloneOverChain({
+          args,
+          ctx,
+        },);
       },);
     },
     create: async function create(args,) {
-      return await createOverChain({
-        args,
-        ctx,
+      return await sayingEachZoneOnce(async function createOnce() {
+        return await createOverChain({
+          args,
+          ctx,
+        },);
       },);
     },
     destroy: async function destroy(args,): Promise<void> {
@@ -224,3 +230,5 @@ export {
   defaultRunCommitPorts,
   RUN_COMMIT_PODMAN_IMAGE,
 } from './run-commit-ports.ts';
+
+export { gcloudOfferArgs, } from './create-offer-args.ts';

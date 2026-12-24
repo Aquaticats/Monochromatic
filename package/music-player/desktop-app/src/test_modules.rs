@@ -314,3 +314,8 @@ mod ui_picker_cost_tests;
 #[cfg(test)]
 #[path = "ui_rows_of_a_walk_tests.rs"]
 mod ui_rows_of_a_walk_tests;
+
+/// What a person meets when only the folder names in view are built.
+#[cfg(test)]
+#[path = "ui_picker_behaviour_tests.rs"]
+mod ui_picker_behaviour_tests;

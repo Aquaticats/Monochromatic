@@ -1,7 +1,7 @@
 // Preview windows for the folder picker against the Fold captures: cover picker open in dark and light, and the inner left pane.
 // Each window is rendered by name with `slint-viewer --component`; the window sets the scheme before it draws.
 import { Theme } from "../theme.slint";
-import { FolderPickerPane, FolderRailCell, FolderName } from "../folders.slint";
+import { FolderPickerPane, FolderRailCell, FolderName, PickerLayout } from "../folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader } from "../bars.slint";
 
 // Sample library from the captures: rail cells A to M (without F and H), and names under C, D and E.
@@ -20,36 +20,38 @@ global FolderSample {
         { key: "L", label: "L", section-start: false },
         { key: "M", label: "M", section-start: false },
     ];
+    // Each row with its place in lines 338 px wide, as the Rust side breaks them (ui_picker/flow.rs), which a preview
+    // cannot do; the windows below give them to `PickerLayout`.
     out property <[FolderName]> names: [
-        { name: "", section-start: true, heading: "C" },
-        { name: "C418", section-start: false, heading: "C" },
-        { name: "Camellia", section-start: false, heading: "C" },
-        { name: "capsule", section-start: false, heading: "C" },
-        { name: "Carpenter Brut", section-start: false, heading: "C" },
-        { name: "Casiopea", section-start: false, heading: "C" },
-        { name: "Celldweller", section-start: false, heading: "C" },
-        { name: "Charisma.com", section-start: false, heading: "C" },
-        { name: "Chicane", section-start: false, heading: "C" },
-        { name: "CHON", section-start: false, heading: "C" },
-        { name: "Clark", section-start: false, heading: "C" },
-        { name: "Clown Core", section-start: false, heading: "C" },
-        { name: "Coaltar of the Deepers", section-start: false, heading: "C" },
-        { name: "Com Truise", section-start: false, heading: "C" },
-        { name: "Cornelius", section-start: false, heading: "C" },
-        { name: "Cornelius Live", section-start: false, heading: "C" },
-        { name: "Covet", section-start: false, heading: "C" },
-        { name: "Crumb", section-start: false, heading: "C" },
-        { name: "Crystal Castles", section-start: false, heading: "C" },
-        { name: "Cult of Luna", section-start: false, heading: "C" },
-        { name: "Current Value", section-start: false, heading: "C" },
-        { name: "Cynic", section-start: false, heading: "C" },
-        { name: "Cytus Sound Team", section-start: false, heading: "C" },
-        { name: "Cö shu Nie", section-start: false, heading: "C" },
-        { name: "", section-start: true, heading: "D" },
-        { name: "Daft Punk", section-start: false, heading: "D" },
-        { name: "Deadmau5", section-start: false, heading: "D" },
-        { name: "", section-start: true, heading: "E" },
-        { name: "Enya", section-start: false, heading: "E" },
+        { name: "", section-start: true, heading: "C", x: 0px, y: 0px, width: 338px, height: 38px, place: 0 },
+        { name: "C418", section-start: false, heading: "C", x: 0px, y: 38px, width: 48px, height: 48px, place: 0 },
+        { name: "Camellia", section-start: false, heading: "C", x: 56px, y: 38px, width: 66px, height: 48px, place: 1 },
+        { name: "capsule", section-start: false, heading: "C", x: 130px, y: 38px, width: 61px, height: 48px, place: 2 },
+        { name: "Carpenter Brut", section-start: false, heading: "C", x: 199px, y: 38px, width: 107px, height: 48px, place: 3 },
+        { name: "Casiopea", section-start: false, heading: "C", x: 0px, y: 86px, width: 71px, height: 48px, place: 4 },
+        { name: "Celldweller", section-start: false, heading: "C", x: 79px, y: 86px, width: 83px, height: 48px, place: 5 },
+        { name: "Charisma.com", section-start: false, heading: "C", x: 170px, y: 86px, width: 105px, height: 48px, place: 6 },
+        { name: "Chicane", section-start: false, heading: "C", x: 0px, y: 134px, width: 64px, height: 48px, place: 7 },
+        { name: "CHON", section-start: false, heading: "C", x: 72px, y: 134px, width: 51px, height: 48px, place: 8 },
+        { name: "Clark", section-start: false, heading: "C", x: 131px, y: 134px, width: 48px, height: 48px, place: 9 },
+        { name: "Clown Core", section-start: false, heading: "C", x: 187px, y: 134px, width: 86px, height: 48px, place: 10 },
+        { name: "Coaltar of the Deepers", section-start: false, heading: "C", x: 0px, y: 182px, width: 160px, height: 48px, place: 11 },
+        { name: "Com Truise", section-start: false, heading: "C", x: 168px, y: 182px, width: 85px, height: 48px, place: 12 },
+        { name: "Cornelius", section-start: false, heading: "C", x: 261px, y: 182px, width: 72px, height: 48px, place: 13 },
+        { name: "Cornelius Live", section-start: false, heading: "C", x: 0px, y: 230px, width: 104px, height: 48px, place: 14 },
+        { name: "Covet", section-start: false, heading: "C", x: 112px, y: 230px, width: 48px, height: 48px, place: 15 },
+        { name: "Crumb", section-start: false, heading: "C", x: 168px, y: 230px, width: 54px, height: 48px, place: 16 },
+        { name: "Crystal Castles", section-start: false, heading: "C", x: 0px, y: 278px, width: 110px, height: 48px, place: 17 },
+        { name: "Cult of Luna", section-start: false, heading: "C", x: 118px, y: 278px, width: 90px, height: 48px, place: 18 },
+        { name: "Current Value", section-start: false, heading: "C", x: 216px, y: 278px, width: 100px, height: 48px, place: 19 },
+        { name: "Cynic", section-start: false, heading: "C", x: 0px, y: 326px, width: 48px, height: 48px, place: 20 },
+        { name: "Cytus Sound Team", section-start: false, heading: "C", x: 56px, y: 326px, width: 135px, height: 48px, place: 21 },
+        { name: "Cö shu Nie", section-start: false, heading: "C", x: 199px, y: 326px, width: 81px, height: 48px, place: 22 },
+        { name: "", section-start: true, heading: "D", x: 0px, y: 374px, width: 338px, height: 54px, place: 23 },
+        { name: "Daft Punk", section-start: false, heading: "D", x: 0px, y: 428px, width: 74px, height: 48px, place: 23 },
+        { name: "Deadmau5", section-start: false, heading: "D", x: 82px, y: 428px, width: 81px, height: 48px, place: 24 },
+        { name: "", section-start: true, heading: "E", x: 0px, y: 476px, width: 338px, height: 54px, place: 25 },
+        { name: "Enya", section-start: false, heading: "E", x: 0px, y: 530px, width: 48px, height: 48px, place: 25 },
     ];
 }
 
@@ -60,6 +62,8 @@ export component CoverPickerDark inherits Window {
     background: Theme.canvas;
     init => {
         Theme.scheme-override = 2;
+        PickerLayout.sample = FolderSample.names;
+        PickerLayout.sample-height = 594px;
     }
     CoverTopRow {
         x: 0px;
@@ -75,7 +79,6 @@ export component CoverPickerDark inherits Window {
         width: parent.width;
         height: parent.height - 114px;
         cells: FolderSample.cells;
-        names: FolderSample.names;
         current-folder: "Camellia";
         current-cell: "C";
     }
@@ -88,6 +91,8 @@ export component CoverPickerLight inherits Window {
     background: Theme.canvas;
     init => {
         Theme.scheme-override = 1;
+        PickerLayout.sample = FolderSample.names;
+        PickerLayout.sample-height = 594px;
     }
     CoverTopRow {
         x: 0px;
@@ -103,7 +108,6 @@ export component CoverPickerLight inherits Window {
         width: parent.width;
         height: parent.height - 114px;
         cells: FolderSample.cells;
-        names: FolderSample.names;
         current-folder: "Camellia";
         current-cell: "C";
     }
@@ -116,6 +120,8 @@ export component InnerLeftPaneDark inherits Window {
     background: Theme.canvas;
     init => {
         Theme.scheme-override = 2;
+        PickerLayout.sample = FolderSample.names;
+        PickerLayout.sample-height = 594px;
     }
     UnfoldedFoldersHeader {
         x: 0px;
@@ -128,7 +134,6 @@ export component InnerLeftPaneDark inherits Window {
         width: parent.width;
         height: parent.height - 56px;
         cells: FolderSample.cells;
-        names: FolderSample.names;
         current-folder: "Camellia";
         current-cell: "C";
     }

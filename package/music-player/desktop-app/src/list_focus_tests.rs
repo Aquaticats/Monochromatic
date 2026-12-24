@@ -78,23 +78,18 @@ fn the_start_position_is_the_preferred_entry_or_the_first_selectable_one() {
 }
 
 #[test]
-fn a_letter_finds_the_first_label_that_starts_with_it_ignoring_case() {
-    let labels = [
-        None,
-        Some("Abba"),
-        Some("beck"),
-        None,
-        Some("Bowie"),
-        Some("Cher"),
-    ];
-    assert_eq!(first_starting_with(&labels, 'b'), Some(2));
-    assert_eq!(first_starting_with(&labels, 'B'), Some(2));
-    assert_eq!(first_starting_with(&labels, 'c'), Some(5));
-    assert_eq!(first_starting_with(&labels, 'z'), None);
-}
-
-#[test]
-fn a_digit_finds_a_label_that_starts_with_it() {
-    let labels = [Some("10cc"), Some("2Pac")];
-    assert_eq!(first_starting_with(&labels, '2'), Some(1));
+fn move_among_agrees_with_move_focus_over_a_list_that_can_all_take_the_ring() {
+    let all = [true; 7];
+    let movements = [ListMove::Up, ListMove::Down, ListMove::Home, ListMove::End, ListMove::PageUp, ListMove::PageDown];
+    for count in 0..=all.len() {
+        for current in [None, Some(0), Some(3), Some(6), Some(9)] {
+            for movement in movements {
+                assert_eq!(
+                    move_among(count, current, movement, 3),
+                    move_focus(&all[..count], current, movement, 3),
+                    "{count} entries, from {current:?}, {movement:?}"
+                );
+            }
+        }
+    }
 }

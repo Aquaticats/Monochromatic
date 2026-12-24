@@ -27,6 +27,7 @@ use crate::ui_screen::{
 };
 use crate::ui_test_support::{
     RecordingHost,
+    advance,
     fresh_window_at,
     settle,
 };
@@ -55,6 +56,130 @@ fn updates(folders: usize) -> (Vec<PathBuf>, [Update; 2]) {
     return (tracks, [Update::Library(queue.shared_tracks()), Update::Queue(queue.names())]);
 }
 
+/// A library of `folders` artists with one track each,
+/// every name ending in the number of folders,
+/// so a name on screen says which list it came from.
+fn tagged_library(folders: usize) -> Vec<PathBuf> {
+    let letters: [char; 26] = std::array::from_fn(|at| return char::from(b'A' + at as u8));
+    return (0..folders)
+        .map(|folder| {
+            let letter: char = letters[folder % letters.len()];
+            return PathBuf::from(format!("/library/{letter} artist {folder:06} of {folders}/track.flac"));
+        })
+        .collect();
+}
+
+/// Waits for a picker that is made on another thread,
+/// shows it,
+/// and lets the frame run.
+/// The wait itself is not on this thread,
+/// so it adds nothing to what is counted.
+fn wait_for_the_picker(app: &AppWindow) {
+    advance(16);
+    crate::ui_picker::finish_building(app);
+    advance(64);
+}
+
+/// Shows a list and waits for the picker.
+fn show_list(
+    app: &AppWindow,
+    list: &[Update; 2],
+) {
+    apply_update(app, &list[0]);
+    apply_update(app, &list[1]);
+    wait_for_the_picker(app);
+}
+
+/// The two messages the list of `folders` tagged artists reaches the window with,
+/// made ahead as the engine makes them.
+fn tagged_updates(folders: usize) -> [Update; 2] {
+    let queue: Queue = engine_queue(&tagged_library(folders));
+    return [Update::Library(queue.shared_tracks()), Update::Queue(queue.names())];
+}
+
+/// Fails unless a name on screen came from the list of `folders` artists.
+fn assert_shows_names_of(
+    app: &AppWindow,
+    folders: usize,
+) {
+    let tag: String = format!(" of {folders}");
+    let found: bool = ElementHandle::find_by_element_id(app, "FolderPickerPane::name-touch")
+        .any(|name| return name.accessible_label().is_some_and(|label| return label.ends_with(&tag)));
+    assert!(found, "a name of the list of {folders} folders is on screen");
+}
+
+/// What the four steps of a person ask of the allocator on this thread,
+/// each with the frame it makes and the wait for the picker:
+/// opening the folded picker,
+/// a new list on two panes,
+/// a change of track,
+/// and a typed letter.
+fn drawn_costs(folders: usize) -> [u64; 4] {
+    let (folded, _host) = fresh_window_at(400.0, 800.0);
+    show_list(&folded, &tagged_updates(folders));
+    let open: Cost = cost_of(|| {
+        folded.invoke_toggle_picker();
+        settle();
+        wait_for_the_picker(&folded);
+        let _built: usize = names_built(&folded);
+    });
+    assert_shows_names_of(&folded, folders);
+    drop(folded);
+    let (wide, host) = fresh_window_at(1280.0, 800.0);
+    // A small list before it, so the step is the new list's and the test makes each large one once.
+    show_list(&wide, &tagged_updates(50));
+    let list: [Update; 2] = tagged_updates(folders);
+    let new_list: Cost = cost_of(|| {
+        show_list(&wide, &list);
+        let _built: usize = names_built(&wide);
+    });
+    assert_shows_names_of(&wide, folders);
+    let change: Cost = cost_of(|| {
+        apply_update(
+            &wide,
+            &Update::NowPlaying {
+                index: Some(1),
+                name: format!("B artist 000001 of {folders}/track.flac"),
+                duration: 100.0,
+            },
+        );
+        settle();
+        advance(64);
+        let _built: usize = names_built(&wide);
+    });
+    let letter: Cost = cost_of(|| {
+        let _taken: bool = crate::ui_lists::apply(
+            &wide,
+            host.as_ref() as &dyn Host,
+            FocusZone::FolderList,
+            ShortcutAction::ListLetter('m'),
+        );
+        settle();
+        advance(64);
+        let _built: usize = names_built(&wide);
+    });
+    return [open.allocations, new_list.allocations, change.allocations, letter.allocations];
+}
+
+#[test]
+fn the_drawn_picker_costs_the_same_at_any_number_of_folders() {
+    let _first: [u64; 4] = drawn_costs(100);
+    let few: [u64; 4] = drawn_costs(100);
+    let steps: [&str; 4] = ["opening the picker", "a new list", "a track change", "a typed letter"];
+    for folders in [1_000, 100_000] {
+        let many: [u64; 4] = drawn_costs(folders);
+        println!("100: {few:?}, {folders}: {many:?}");
+        for (at, step) in steps.iter().enumerate() {
+            assert!(
+                many[at] < few[at] * 2 + 64,
+                "{step}: {} allocations at 100 folders, {} at {folders}",
+                few[at],
+                many[at]
+            );
+        }
+    }
+}
+
 /// How many folder names the window has built.
 fn names_built(app: &AppWindow) -> usize {
     return ElementHandle::find_by_element_id(app, "FolderPickerPane::name-touch").count();
@@ -72,18 +197,40 @@ fn measured(
         // The testing backend builds names when they are asked for, as a frame would; asking walks every one of them,
         // so only the two steps that make names are asked.
         let makes_names: bool = name == "a new list" || name == "the picker opens";
-        let cost: Cost = cost_of(|| {
+        let started: Cost = cost_of(|| {
             call();
             settle();
             if makes_names {
                 let _built: usize = names_built(app);
             }
         });
+        // A picker made on another thread is waited for off the clock,
+        // and showing it is this thread's work again.
+        let sent = crate::ui_picker::wait_for_build();
+        let mut shown: Option<Cost> = None;
+        if sent.is_some() {
+            let mut waiting = Some(sent);
+            shown = Some(cost_of(|| {
+                if let Some(taken) = waiting.take() {
+                    crate::ui_picker::show_built(app, taken);
+                }
+                settle();
+                let _built: usize = names_built(app);
+            }));
+        }
         println!(
             "  {name:<28} {:>10.3} ms, {:>9} allocations",
-            cost.time.as_secs_f64() * 1000.0,
-            cost.allocations
+            started.time.as_secs_f64() * 1000.0,
+            started.allocations
         );
+        if let Some(cost) = shown {
+            println!(
+                "  {:<28} {:>10.3} ms, {:>9} allocations",
+                "  then showing the picker",
+                cost.time.as_secs_f64() * 1000.0,
+                cost.allocations
+            );
+        }
     };
     show("a new list", &mut || {
         apply_update(app, &list[0]);
@@ -252,6 +399,7 @@ fn showing(widen: bool) -> u64 {
             app.invoke_toggle_picker();
         }
         settle();
+        wait_for_the_picker(&app);
         assert!(names_built(&app) > 0, "the names are shown");
     });
     return shown.allocations;

@@ -60,7 +60,7 @@ impl TextWidth for HeadlineWidth<'_> {
         text: &str,
     ) -> f32 {
         return layout_text(
-            self.fonts,
+            &mut self.fonts.inner,
             &mut self.layouts,
             text,
             self.size,
