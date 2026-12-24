@@ -3366,10 +3366,12 @@ Beyond the build folders,
 `.cache/chromapm.env.json`,
 `rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
-and removes Podman images and volumes that no container uses and no current source names,
+and removes containers that have ended and Podman images and volumes that no container uses and no current source names,
 as the user and never as root.
 A nightly,
-a named image and a volume go after `GRACE_SECONDS` (seven days);
+a named image,
+a volume and a stopped container go after `GRACE_SECONDS` (seven days),
+a stopped container counted from its end;
 a container image with no name and a Buildah working container go after `FOLDER_AGE_BAR_SECONDS`,
 the day of the build folders.
 A `rust-toolchain` file pins what rustup reads from it,
@@ -3638,12 +3640,71 @@ and it then stops counting as a user of its image.
 creation time,
 state and command of every container:
 a working container is the row whose state is `storage` and whose command is `buildah`,
-and a container Podman itself made is never touched whatever its state.
+and every other row is not a working container.
 A working container stays when it is within that day,
 when a build of this account is running,
 or when that cannot be told,
 and it is removed with `podman rm --force` because a leftover can stay mounted after its build ended
 while Podman's plain `rm` refuses a mounted container.
+
+A container Podman itself made goes once it has ended and its end is older than `GRACE_SECONDS`,
+whoever made it,
+also one this repository did not make
+(the owner's answer of 2026-12-24:
+"A:
+Seven days after they ended").
+Its files go with it,
+so a container somebody wants to start again after more than a week is gone.
+The end is the one Podman records and not the time the container was made.
+What Podman calls each state,
+in `podman ps --format json` and `podman container inspect`
+(`libpod/define/containerstate.go` of Podman 6.2.1),
+and what a pass does:
+
+- `exited` and `stopped`:
+  started and ended,
+  judged by the age of the end.
+- `running`,
+  `paused`,
+  `stopping` and `removing`:
+  never touched.
+- `created` (made and never started) and `initialized` (handed to the runtime and not started):
+  never touched.
+- any other word:
+  never touched.
+  Podman has no state called restarting:
+  a container its restart policy starts again is `running`.
+
+The infra container of a pod is not asked for,
+because Podman removes it only with its pod.
+An end that cannot be read keeps the container,
+and one line of the pass names every such container.
+That is a container with no `ExitedAt`,
+or with `Exited` false:
+Podman keeps the end of an earlier run when it starts a container again and only clears `Exited`,
+so a container the computer restarted under reads as `exited` with an end that is not the end of its last run.
+Such a container stays until a person removes it or it runs to an end again.
+
+Just before a removal the state,
+the start and the end are asked again,
+and a container that differs from the listing stays.
+The removal is a plain `podman rm`,
+never `--force` and never `--volumes`,
+so Podman itself refuses a container that runs or is paused by then,
+and one another container depends on.
+A container that is started and ends again between that question and the removal is still removed.
+The image of a removed container no longer counts as used,
+so the same pass judges it.
+Each removal line names the container,
+its image,
+its end and the size of the files it wrote itself
+(`SizeRw`),
+and the summary counts the other containers Podman made by the reason each stays.
+A volume a removed container mounted is judged by the volume rule in the same pass,
+and that rule counts from the volume's creation:
+a volume made more than seven days ago that no other container mounts goes in the pass that removes its container.
+A dry run does not name such a volume,
+because the container still mounts it.
 An image is asked for by every tag it carries,
 because Podman refuses an image with more than one tag when it is named by its id,
 and a refusal that says the image is not known counts it as gone,
