@@ -115,11 +115,7 @@ pub async fn start_foreign_commit(
         expected_branch: repository.branch().to_owned(),
         requires_remote: false,
     };
-    return Ok(track_attempt(
-        pending,
-        running,
-        monotonic_milliseconds(),
-    ));
+    return Ok(track_attempt(pending, running, monotonic_milliseconds()));
 }
 
 /// What:

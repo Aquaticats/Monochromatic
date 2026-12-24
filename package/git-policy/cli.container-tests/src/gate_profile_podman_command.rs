@@ -9,22 +9,6 @@
 //! // runCommand({ command: 'podman', args: ['info', '--format', '{{json .Host.Security}}'], capture: true, deadlineMilliseconds: 60_000, env: environment })
 //! ```
 
-/// Import ordered maps for the explicit child environment.
-use std::collections::BTreeMap;
-/// Import the wait duration type.
-///
-/// What:
-///     `Duration` holds the query's ceiling span;
-///     its sibling `Instant` holds a clock reading.
-/// Why:
-///     the bounded runner takes a span,
-///     not a timestamp.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // const deadline = Duration.fromMillis(podmanQueryDeadlineMilliseconds);
-/// ```
-use std::time::Duration;
 /// Import the bounded captured runner with an optional deadline.
 ///
 /// What:
@@ -43,6 +27,22 @@ use crate::gate_child_bounded_process::{
     GateChildBoundedError,
     run_bounded_program_options,
 };
+/// Import ordered maps for the explicit child environment.
+use std::collections::BTreeMap;
+/// Import the wait duration type.
+///
+/// What:
+///     `Duration` holds the query's ceiling span;
+///     its sibling `Instant` holds a clock reading.
+/// Why:
+///     the bounded runner takes a span,
+///     not a timestamp.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const deadline = Duration.fromMillis(podmanQueryDeadlineMilliseconds);
+/// ```
+use std::time::Duration;
 
 /// Import the podman query constants.
 ///
@@ -160,37 +160,37 @@ async fn run_podman_security_query(
         capture_limit_bytes,
         deadline_milliseconds: Some(deadline_milliseconds),
     };
-    let result: Result<String, GateProfileError> =
-        match run_bounded_program_options(options).await {
-            Ok(outcome) => {
-                if outcome.status == Some(0) {
-                    Ok(outcome.stdout)
-                } else {
-                    Err(GateProfileError::PodmanCommandFailed {
-                        step: PODMAN_INFO_STEP.to_string(),
-                        status_code: outcome.status,
-                        signal_number: outcome.signal,
-                        stderr: outcome.stderr,
-                    })
-                }
+    let result: Result<String, GateProfileError> = match run_bounded_program_options(options).await
+    {
+        Ok(outcome) => {
+            if outcome.status == Some(0) {
+                Ok(outcome.stdout)
+            } else {
+                Err(GateProfileError::PodmanCommandFailed {
+                    step: PODMAN_INFO_STEP.to_string(),
+                    status_code: outcome.status,
+                    signal_number: outcome.signal,
+                    stderr: outcome.stderr,
+                })
             }
-            Err(GateChildBoundedError::TimedOut {
-                ..
-            }) => Err(GateProfileError::PodmanCommandStoppedAtDeadline {
-                step: PODMAN_INFO_STEP.to_string(),
-                deadline_milliseconds,
-            }),
-            Err(GateChildBoundedError::Overflow {
-                ..
-            }) => Err(GateProfileError::PodmanCommandProducedTooMuch {
-                step: PODMAN_INFO_STEP.to_string(),
-                capture_limit_bytes,
-            }),
-            Err(GateChildBoundedError::Refused {
-                ..
-            }) => Err(GateProfileError::PodmanCommandCouldNotStartOrRead {
-                step: PODMAN_INFO_STEP.to_string(),
-            }),
-        };
+        }
+        Err(GateChildBoundedError::TimedOut {
+            ..
+        }) => Err(GateProfileError::PodmanCommandStoppedAtDeadline {
+            step: PODMAN_INFO_STEP.to_string(),
+            deadline_milliseconds,
+        }),
+        Err(GateChildBoundedError::Overflow {
+            ..
+        }) => Err(GateProfileError::PodmanCommandProducedTooMuch {
+            step: PODMAN_INFO_STEP.to_string(),
+            capture_limit_bytes,
+        }),
+        Err(GateChildBoundedError::Refused {
+            ..
+        }) => Err(GateProfileError::PodmanCommandCouldNotStartOrRead {
+            step: PODMAN_INFO_STEP.to_string(),
+        }),
+    };
     return result;
 }

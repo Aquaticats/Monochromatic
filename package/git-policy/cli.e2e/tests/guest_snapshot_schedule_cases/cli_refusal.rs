@@ -11,6 +11,18 @@
 //! ```
 
 use crate::guest_snapshot_schedule_support as support;
+/// Import JSON value for call comparisons.
+/// What:
+///     `Value` builds the expected argument array;
+///     the sibling `Map` would need conversion at the assertion.
+/// Why:
+///     The fallback test checks the exact listing arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(calls[0].args).toEqual(['--backend', 'beam', 'list']);
+/// ```
+use serde_json::Value;
 /// Import the CLI caller helpers.
 /// What:
 ///     `run_cli_binary` runs the built executable,
@@ -35,18 +47,6 @@ use support::cli_runner::{
     logs_of,
     run_cli_binary,
 };
-/// Import JSON value for call comparisons.
-/// What:
-///     `Value` builds the expected argument array;
-///     the sibling `Map` would need conversion at the assertion.
-/// Why:
-///     The fallback test checks the exact listing arguments.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(calls[0].args).toEqual(['--backend', 'beam', 'list']);
-/// ```
-use serde_json::Value;
 
 /// What:
 ///  Check missing backend,
@@ -155,8 +155,7 @@ fn cli_reports_backend_and_step_refusals_and_environment_fallback() {
     // ```ts
     // spawn(driver, ['all', '--backend', 'libvirt', '--name', 'g1', '--log-dir', logs]);
     // ```
-    let all_answers: Value =
-        answers_of(vec![("mvm", answer_list(0, Some("g1   active\n"), None))]);
+    let all_answers: Value = answers_of(vec![("mvm", answer_list(0, Some("g1   active\n"), None))]);
     let all_case: tempfile::TempDir = cli_case("guest-snapshot-cli-all-listed-", all_answers);
     let all_logs: String = logs_of(all_case.path());
     let all_argv: Vec<String> = vec![

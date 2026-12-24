@@ -154,29 +154,27 @@ fn main() -> ExitCode {
         Err(error) => error.exit(),
     };
     // Resolve the repository package folder from this crate's compile-time location.
-    let package_root: PathBuf = match package_root_from_manifest(Path::new(env!("CARGO_MANIFEST_DIR"))) {
-        Ok(found) => PathBuf::from(found),
-        Err(message) => {
-            print_refusal("Error", message.as_str());
-            return ExitCode::FAILURE;
-        }
-    };
+    let package_root: PathBuf =
+        match package_root_from_manifest(Path::new(env!("CARGO_MANIFEST_DIR"))) {
+            Ok(found) => PathBuf::from(found),
+            Err(message) => {
+                print_refusal("Error", message.as_str());
+                return ExitCode::FAILURE;
+            }
+        };
     // Read the driver's own environment into a value tests can also inject.
     let process_environment: ProcessEnvironment = ProcessEnvironment::from_process();
     let driver_environment: DriverEnvironment =
         DriverEnvironment::from_process_environment(&process_environment);
     // Resolve options and the backend before step validation, as the TypeScript driver does.
-    let invocation: DriverInvocation = match resolve_driver_invocation(
-        &command,
-        package_root.as_path(),
-        &driver_environment,
-    ) {
-        Ok(resolved) => resolved,
-        Err(error) => {
-            print_refusal(error.name(), error.message());
-            return ExitCode::FAILURE;
-        }
-    };
+    let invocation: DriverInvocation =
+        match resolve_driver_invocation(&command, package_root.as_path(), &driver_environment) {
+            Ok(resolved) => resolved,
+            Err(error) => {
+                print_refusal(error.name(), error.message());
+                return ExitCode::FAILURE;
+            }
+        };
     // Refuse an unknown step before making its log folder.
     if let Err(error) = validate_step_and_make_log_folder(&invocation.options) {
         print_refusal(error.name(), error.message());

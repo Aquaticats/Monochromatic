@@ -18,6 +18,7 @@ package dev.monochromatic.musicplayer.core
 // import { Track } from '../Track';
 // ```
 import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.liveHeapBytes
 // What:     the assertion that two values are equal.
 // Why:      a list handed out earlier must still say what it said.
 //
@@ -79,18 +80,6 @@ private const val CEILING_FOR_TWO_LISTS: Long = 12L
 
 /** What the queue's numbers cost, and what the list a caller holds does. */
 class QueueNumbersTest {
-    /** Returns the bytes of heap in use after full collections. */
-    private fun heapInUse(): Long {
-        // `repeat(4) { ... }` runs the block four times: one request to collect is only a request.
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        /** The JVM's own account of its heap. */
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
-    }
-
     /** Returns the library of one folder of [count] tracks: one top folder, so one page holds every track. */
     private fun libraryOfOneFolder(count: Int): BuiltLibrary {
         // `List(count) { index -> ... }` builds a list, as `Array.from({ length: count }, ...)` does.
@@ -122,11 +111,11 @@ class QueueNumbersTest {
         // `!!` asserts the value is not null.
         fill(queue!!)
         /** Heap with the queue and its numbers. */
-        val held: Long = heapInUse()
+        val held: Long = liveHeapBytes()
         assertEquals(TRACKS, queue!!.len())
         queue = null
         /** Bytes a track that went away with the queue. */
-        val perTrack: Long = (held - heapInUse()) / TRACKS
+        val perTrack: Long = (held - liveHeapBytes()) / TRACKS
         println("queue numbers: $perTrack bytes a track")
         assertTrue("the queue's numbers take $perTrack bytes a track", perTrack in least..ceiling)
         assertEquals(TRACKS, built.uris.size)

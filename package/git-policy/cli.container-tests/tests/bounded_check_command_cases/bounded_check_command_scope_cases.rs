@@ -54,8 +54,14 @@ fn caps_value(caps: &ScopeCaps) -> Value {
         String::from("unitMemoryMax"),
         Value::String(caps.unit_memory_max.clone()),
     );
-    map.insert(String::from("unitTasksMax"), number_value(caps.unit_tasks_max));
-    map.insert(String::from("unitIoWeight"), number_value(caps.unit_io_weight));
+    map.insert(
+        String::from("unitTasksMax"),
+        number_value(caps.unit_tasks_max),
+    );
+    map.insert(
+        String::from("unitIoWeight"),
+        number_value(caps.unit_io_weight),
+    );
     return Value::Object(map);
 }
 
@@ -115,7 +121,12 @@ fn captured_scope_arguments_match() {
             args: args.as_slice(),
         });
         let expected: Vec<String> = string_list(&case["output"]);
-        assert_eq!(actual, expected, "{}", input["name"].as_str().expect("name"));
+        assert_eq!(
+            actual,
+            expected,
+            "{}",
+            input["name"].as_str().expect("name")
+        );
     }
 }
 
@@ -134,8 +145,7 @@ fn captured_scope_cap_refusals_match() {
         let checked: &Value = &case["checked"];
         match checked["kind"].as_str().expect("checked kind") {
             "ok" => {
-                let returned: ScopeCaps =
-                    checked_scope_caps(caps).expect("valid caps return");
+                let returned: ScopeCaps = checked_scope_caps(caps).expect("valid caps return");
                 assert_eq!(caps_value(&returned), checked["caps"], "{name}");
             }
             "refused" => match checked_scope_caps(caps) {

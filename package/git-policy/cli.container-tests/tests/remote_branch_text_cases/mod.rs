@@ -11,26 +11,45 @@ use crate::remote_branch_fixture_support as support;
 
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
 use git_policy_cli_container_tests::remote_branch_lines::{
-    RedStep, StepLine, error_excerpt_of, landing_summary_of, python_list_repr_of,
-    red_message_of, step_line_of, time_text_of_milliseconds,
+    RedStep,
+    StepLine,
+    error_excerpt_of,
+    landing_summary_of,
+    python_list_repr_of,
+    red_message_of,
+    step_line_of,
+    time_text_of_milliseconds,
 };
 use git_policy_cli_container_tests::remote_branch_mask::{
-    failed_test_names_of, mask_machine_text, new_failed_test_names_of, step_is_bad,
+    failed_test_names_of,
+    mask_machine_text,
+    new_failed_test_names_of,
+    step_is_bad,
     summary_lines_of,
 };
 use git_policy_cli_container_tests::remote_branch_pattern::KnownPattern;
 use git_policy_cli_container_tests::remote_branch_settings::{
-    are_two_lower_case_letters, branch_settings_of,
+    are_two_lower_case_letters,
+    branch_settings_of,
 };
 use git_policy_cli_container_tests::remote_branch_task::{
-    account_is_full_of, account_is_full_of_file, filter_slug_of, script_action_of,
-    step_log_name_of, step_name_slug_of,
+    account_is_full_of,
+    account_is_full_of_file,
+    filter_slug_of,
+    script_action_of,
+    step_log_name_of,
+    step_name_slug_of,
 };
 use serde_json::Value;
 use std::fs;
 use std::io;
 use support::{
-    fixture_cases, normalize_value, object_of, outcome_value, scratch_root, strings_of,
+    fixture_cases,
+    normalize_value,
+    object_of,
+    outcome_value,
+    scratch_root,
+    strings_of,
 };
 
 fn red_steps_of(value: &Value) -> Vec<RedStep> {
@@ -120,7 +139,8 @@ fn masking_and_step_judgement_match_the_captured_corpus() {
                 let patterns: Vec<KnownPattern> = strings_of(&input["known"])
                     .iter()
                     .map(|source| {
-                        return KnownPattern::compile(source.as_str()).expect("known pattern compiles");
+                        return KnownPattern::compile(source.as_str())
+                            .expect("known pattern compiles");
                     })
                     .collect();
                 let actual: Value = support::value_of_strings(
@@ -150,7 +170,7 @@ fn masking_and_step_judgement_match_the_captured_corpus() {
 }
 
 fn settings_value_of(
-    settings: &git_policy_cli_container_tests::remote_branch_settings::BranchSettings,
+    settings: &git_policy_cli_container_tests::remote_branch_settings::BranchSettings
 ) -> Value {
     let known: Vec<Value> = settings
         .known
@@ -165,12 +185,24 @@ fn settings_value_of(
     return object_of(vec![
         ("branch", Value::String(settings.branch.clone())),
         ("letters", Value::String(settings.letters.clone())),
-        ("lettersForTests", Value::String(settings.letters_for_tests.clone())),
-        ("library", support::value_of_strings(settings.library.as_slice())),
-        ("program", support::value_of_strings(settings.program.as_slice())),
+        (
+            "lettersForTests",
+            Value::String(settings.letters_for_tests.clone()),
+        ),
+        (
+            "library",
+            support::value_of_strings(settings.library.as_slice()),
+        ),
+        (
+            "program",
+            support::value_of_strings(settings.program.as_slice()),
+        ),
         ("known", Value::Array(known)),
         ("land", support::value_of_strings(settings.land.as_slice())),
-        ("lints", support::value_of_strings(settings.lints.as_slice())),
+        (
+            "lints",
+            support::value_of_strings(settings.lints.as_slice()),
+        ),
         ("mergeMain", Value::Bool(settings.merge_main)),
         ("oneMachine", Value::Bool(settings.one_machine)),
     ]);
@@ -191,8 +223,7 @@ fn settings_reader_matches_the_captured_corpus() {
             continue;
         }
         if operation == "areTwoLowerCaseLetters" {
-            let actual: bool =
-                are_two_lower_case_letters(input["text"].as_str().expect("text"));
+            let actual: bool = are_two_lower_case_letters(input["text"].as_str().expect("text"));
             assert_eq!(Value::Bool(actual), *expected, "{id}");
             continue;
         }
@@ -275,8 +306,7 @@ fn task_helpers_match_the_captured_corpus() {
                 assert_eq!(Value::String(actual), *expected, "{id}");
             }
             "filterSlugOf" => {
-                let actual: String =
-                    filter_slug_of(strings_of(&input["filterWords"]).as_slice());
+                let actual: String = filter_slug_of(strings_of(&input["filterWords"]).as_slice());
                 assert_eq!(Value::String(actual), *expected, "{id}");
             }
             "stepLogNameOf" => {
@@ -302,7 +332,9 @@ fn task_helpers_match_the_captured_corpus() {
                             fs::create_dir_all(parent).expect("create log parent");
                         }
                         match log_content {
-                            Some(content) => fs::write(path.as_path(), content).expect("create log"),
+                            Some(content) => {
+                                fs::write(path.as_path(), content).expect("create log")
+                            }
                             None => {
                                 if path.exists() {
                                     fs::remove_file(path.as_path()).expect("create log removed");
@@ -313,7 +345,9 @@ fn task_helpers_match_the_captured_corpus() {
                     }
                     "injected" => {
                         let content: String = log_content.unwrap_or("").to_owned();
-                        account_is_full_of(text, path_text.as_str(), |_path| return Ok(content.clone()))
+                        account_is_full_of(text, path_text.as_str(), |_path| {
+                            return Ok(content.clone());
+                        })
                     }
                     "missing-error" => account_is_full_of(text, path_text.as_str(), |_path| {
                         return Err(io::Error::new(io::ErrorKind::NotFound, "missing"));

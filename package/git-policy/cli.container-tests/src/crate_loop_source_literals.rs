@@ -14,13 +14,13 @@
 
 /// Import the character readers and literal code points.
 use crate::crate_loop_source_characters::{
+    DOUBLE_QUOTE_CODE,
     LOWERCASE_B_CODE,
     LOWERCASE_R_CODE,
     REVERSE_SOLIDUS_CODE,
     SINGLE_QUOTE_CODE,
     char_at,
     characters_of,
-    DOUBLE_QUOTE_CODE,
 };
 
 /// What:
@@ -114,7 +114,10 @@ const CHARACTER_LITERAL_LENGTH: usize = 3;
 /// ```ts
 /// for (let cursor = at + 1; cursor < text.length; cursor++) { if (text[cursor] === '\\') cursor++; else if (text[cursor] === quote) return cursor + 1; }
 /// ```
-pub(crate) fn after_quoted_chars(chars: &[char], at: usize) -> usize {
+pub(crate) fn after_quoted_chars(
+    chars: &[char],
+    at: usize,
+) -> usize {
     let quote: u32 = char_at(chars, at);
     let mut cursor: usize = at + 1;
     while cursor < chars.len() {
@@ -138,7 +141,10 @@ pub(crate) fn after_quoted_chars(chars: &[char], at: usize) -> usize {
 /// ```ts
 /// afterQuoted({ text, at });
 /// ```
-pub fn after_quoted(text: &str, at: usize) -> usize {
+pub fn after_quoted(
+    text: &str,
+    at: usize,
+) -> usize {
     let chars: Vec<char> = characters_of(text);
     return after_quoted_chars(&chars, at);
 }
@@ -156,7 +162,10 @@ pub fn after_quoted(text: &str, at: usize) -> usize {
 /// let hashes = 0; while (text[cursor] === '#') { hashes++; cursor++; }
 /// if (text[cursor] !== '"') return undefined; ... return closing ? cursor + 1 + hashes : text.length;
 /// ```
-pub(crate) fn after_raw_string_chars(chars: &[char], at: usize) -> Option<usize> {
+pub(crate) fn after_raw_string_chars(
+    chars: &[char],
+    at: usize,
+) -> Option<usize> {
     let mut cursor: usize = at + 1;
     let mut hashes: usize = 0;
     while char_at(chars, cursor) == NUMBER_SIGN {
@@ -193,7 +202,10 @@ pub(crate) fn after_raw_string_chars(chars: &[char], at: usize) -> Option<usize>
 /// ```ts
 /// afterRawString({ text, at });
 /// ```
-pub fn after_raw_string(text: &str, at: usize) -> Option<usize> {
+pub fn after_raw_string(
+    text: &str,
+    at: usize,
+) -> Option<usize> {
     let chars: Vec<char> = characters_of(text);
     return after_raw_string_chars(&chars, at);
 }
@@ -210,7 +222,10 @@ pub fn after_raw_string(text: &str, at: usize) -> Option<usize> {
 /// if (text[at + 1] === '\\') return afterQuoted(text, at);
 /// if (text[at + 2] === "'") return at + 3; return at + 1;
 /// ```
-pub(crate) fn after_quote_chars(chars: &[char], at: usize) -> usize {
+pub(crate) fn after_quote_chars(
+    chars: &[char],
+    at: usize,
+) -> usize {
     if char_at(chars, at + 1) == REVERSE_SOLIDUS {
         return after_quoted_chars(chars, at);
     }
@@ -227,7 +242,10 @@ pub(crate) fn after_quote_chars(chars: &[char], at: usize) -> usize {
 /// ```ts
 /// afterQuote({ text, at });
 /// ```
-pub fn after_quote(text: &str, at: usize) -> usize {
+pub fn after_quote(
+    text: &str,
+    at: usize,
+) -> usize {
     let chars: Vec<char> = characters_of(text);
     return after_quote_chars(&chars, at);
 }
@@ -245,7 +263,10 @@ pub fn after_quote(text: &str, at: usize) -> usize {
 /// ```ts
 /// if (text[at] === '"') return afterQuoted(...); if (text[at] === "'") return afterQuote(...); if (text[at] === 'r') return afterRawString(...); if (text[at] === 'b') ...; return undefined;
 /// ```
-pub(crate) fn after_literal_chars(chars: &[char], at: usize) -> Option<usize> {
+pub(crate) fn after_literal_chars(
+    chars: &[char],
+    at: usize,
+) -> Option<usize> {
     let code: u32 = char_at(chars, at);
     if code == DOUBLE_QUOTE {
         return Some(after_quoted_chars(chars, at));
@@ -279,7 +300,10 @@ pub(crate) fn after_literal_chars(chars: &[char], at: usize) -> Option<usize> {
 /// ```ts
 /// afterLiteral({ text, at });
 /// ```
-pub fn after_literal(text: &str, at: usize) -> Option<usize> {
+pub fn after_literal(
+    text: &str,
+    at: usize,
+) -> Option<usize> {
     let chars: Vec<char> = characters_of(text);
     return after_literal_chars(&chars, at);
 }

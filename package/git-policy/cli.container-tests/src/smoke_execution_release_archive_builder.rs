@@ -297,7 +297,9 @@ fn archive_folder_name(archive_name: &str) -> String {
     // `rsplit('/').next()` takes Node's base-name component.
     let base_component: &str = archive_name.rsplit('/').next().unwrap_or(archive_name);
     // `strip_suffix` removes the release archive suffix when present.
-    let without_suffix: &str = base_component.strip_suffix(ARCHIVE_SUFFIX).unwrap_or(base_component);
+    let without_suffix: &str = base_component
+        .strip_suffix(ARCHIVE_SUFFIX)
+        .unwrap_or(base_component);
     // `.to_owned()` owns the derived folder name.
     return without_suffix.to_owned();
 }
@@ -331,7 +333,8 @@ fn stage_one_entry(
     let staged_path: PathBuf = stage_folder.join(relative);
     if let Some(parent) = staged_path.parent() {
         // `create_dir_all` makes intermediate folders and the top folder.
-        fs::create_dir_all(parent).map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
+        fs::create_dir_all(parent)
+            .map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
     }
     // `match` applies each variant's write rule.
     match entry {
@@ -340,7 +343,8 @@ fn stage_one_entry(
             ..
         } => {
             // `write` stores the text entry's exact bytes.
-            fs::write(staged_path.as_path(), text.as_bytes()).map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
+            fs::write(staged_path.as_path(), text.as_bytes())
+                .map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
             return Ok(());
         }
         ReleaseArchiveEntry::Executable {
@@ -348,11 +352,13 @@ fn stage_one_entry(
             ..
         } => {
             // `write` stores the executable entry's exact bytes.
-            fs::write(staged_path.as_path(), bytes.as_slice()).map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
+            fs::write(staged_path.as_path(), bytes.as_slice())
+                .map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
             // `from_mode` sets the executable bits regardless of umask.
             let mode = fs::Permissions::from_mode(EXECUTABLE_MODE);
             // `set_permissions` applies the executable mode to the staged entry.
-            fs::set_permissions(staged_path.as_path(), mode).map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
+            fs::set_permissions(staged_path.as_path(), mode)
+                .map_err(|error| return ReleaseArchiveBuilderError::new(error.to_string()))?;
             return Ok(());
         }
     }

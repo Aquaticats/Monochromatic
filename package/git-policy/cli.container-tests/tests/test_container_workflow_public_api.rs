@@ -16,9 +16,9 @@ use git_policy_cli_container_tests::test_container_workflow_arguments::{
 };
 /// Import the workflow error type.
 use git_policy_cli_container_tests::test_container_workflow_error::TestContainerWorkflowError;
+use serde_json::Value;
 /// Import path and JSON types for the small fixture reader.
 use std::path::PathBuf;
-use serde_json::Value;
 
 /// Read the committed corpus JSON.
 fn read_fixture_json(name: &str) -> Value {
@@ -55,9 +55,7 @@ fn case_named<'corpus>(
 #[test]
 fn captured_option_refusals_match_the_public_parser() {
     let corpus: serde_json::Value = read_fixture_json("cases.json");
-    let cases: &Vec<serde_json::Value> = corpus["cases"]
-        .as_array()
-        .expect("cases array");
+    let cases: &Vec<serde_json::Value> = corpus["cases"].as_array().expect("cases array");
     let mut checked: usize = 0;
     for case in cases {
         let expected = &case["expected"];
@@ -80,7 +78,11 @@ fn captured_option_refusals_match_the_public_parser() {
                 let expected_name: &str = error["name"].as_str().expect("error name");
                 let expected_message: &str = error["message"].as_str().expect("error message");
                 assert_eq!(workflow_error.name(), expected_name, "case error name");
-                assert_eq!(workflow_error.message(), expected_message, "case error message");
+                assert_eq!(
+                    workflow_error.message(),
+                    expected_message,
+                    "case error message"
+                );
             }
         }
         assert_eq!(
@@ -110,7 +112,11 @@ fn accepted_case_exposes_filter_and_initial_lines() {
         .find(|pair| return pair[0] == "--test-filter")
         .map(|pair| return pair[1].as_str())
         .expect("accepted case passes a filter");
-    assert_eq!(parsed.filter.as_deref(), Some(expected_filter), "parsed filter");
+    assert_eq!(
+        parsed.filter.as_deref(),
+        Some(expected_filter),
+        "parsed filter"
+    );
     assert!(!parsed.printed_lines.is_empty(), "memory lines are printed");
     let captured_stdout: &str = case["expected"]["stdout"]
         .as_str()

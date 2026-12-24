@@ -9,6 +9,8 @@
 //! // readEveryRound({ root }) passes one CrateSources to every round.
 //! ```
 
+/// Import the repair placement source record.
+use crate::source_layout_repair_placement::RepairCrateSources;
 /// Import the shared crate source record.
 use crate::split_placement_inputs::{
     CrateSources,
@@ -16,11 +18,7 @@ use crate::split_placement_inputs::{
     RoundReading,
 };
 /// Import the round eight reading record.
-use crate::split_printed_manifest_names_round_eight::{
-    RoundReading as RoundEightReading,
-};
-/// Import the repair placement source record.
-use crate::source_layout_repair_placement::RepairCrateSources;
+use crate::split_printed_manifest_names_round_eight::RoundReading as RoundEightReading;
 /// Import the ordered text map.
 use std::collections::BTreeMap;
 

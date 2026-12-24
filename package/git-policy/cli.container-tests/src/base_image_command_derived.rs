@@ -9,74 +9,6 @@
 //! // import { ensureTestBase, ensureEndToEndBase } from './native-test-base.ts';
 //! ```
 
-/// Import the shared CachyOS constants and repository paths.
-///
-/// What:
-///     the repository names,
-///     build argument names,
-///     Containerfile paths and lock path come from the existing constants module;
-///     its siblings raw literals would duplicate the captured spellings.
-/// Why:
-///     the base image tag and build arguments must use the exact captured names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gateRepository, gateContainerfilePath, browserslistDataLockPath } from './native-test-base-the-base-image.ts';
-/// ```
-use crate::container_image_base_image_constants::{
-    BROWSERSLIST_DATA_DOWNLOAD_ARGUMENT,
-    BROWSERSLIST_DATA_LOCK_ARGUMENT,
-    END_TO_END_REPOSITORY,
-    GATE_REPOSITORY,
-    LOCK_FILE_NAME,
-    RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
-    browserslist_data_download_path,
-    browserslist_data_lock_path,
-    end_to_end_containerfile_path,
-    gate_containerfile_path,
-    repository_root,
-};
-/// Import locked toolchain parsing and content-addressed tag naming.
-///
-/// What:
-///     `locked_rust_toolchain_from_text` reads the nightly name,
-///     and `test_base_tag` hashes the image ID,
-///     Containerfile text and build arguments;
-///     their siblings a new parser or hash would duplicate the captured logic.
-/// Why:
-///     the port reuses the already reviewed base image modules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { testBaseTag } from './native-test-base-the-base-image.ts';
-/// import { lockedRustToolchainFromText } from './locked-rust-toolchain.ts';
-/// ```
-use crate::container_image_base_image::{
-    TestBaseTagInput,
-    locked_rust_toolchain_from_text,
-    test_base_tag,
-};
-/// Import the store's base image records and pull entry.
-///
-/// What:
-///     `EnsureBaseInput`,
-///     `PulledCachyos`,
-///     `TestBase` and `pull_cachyos_latest_writing` carry the shared result and source records;
-///     their siblings duplicating the structures would let field order drift.
-/// Why:
-///     the derived lookup consumes the store module's records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pullCachyosLatest, testBaseTag } from './native-test-base-the-base-image.ts';
-/// ```
-use crate::base_image_command_store::{
-    EnsureBaseInput,
-    PulledCachyos,
-    TestBase,
-    local_image_ids,
-    pull_cachyos_latest_writing,
-};
 /// Import the base image error type.
 ///
 /// What:
@@ -108,6 +40,74 @@ use crate::base_image_command_process::{
     PODMAN_BUILD_TEMP_DIRECTORY,
     TMPDIR_VARIABLE,
     run_command,
+};
+/// Import the store's base image records and pull entry.
+///
+/// What:
+///     `EnsureBaseInput`,
+///     `PulledCachyos`,
+///     `TestBase` and `pull_cachyos_latest_writing` carry the shared result and source records;
+///     their siblings duplicating the structures would let field order drift.
+/// Why:
+///     the derived lookup consumes the store module's records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pullCachyosLatest, testBaseTag } from './native-test-base-the-base-image.ts';
+/// ```
+use crate::base_image_command_store::{
+    EnsureBaseInput,
+    PulledCachyos,
+    TestBase,
+    local_image_ids,
+    pull_cachyos_latest_writing,
+};
+/// Import locked toolchain parsing and content-addressed tag naming.
+///
+/// What:
+///     `locked_rust_toolchain_from_text` reads the nightly name,
+///     and `test_base_tag` hashes the image ID,
+///     Containerfile text and build arguments;
+///     their siblings a new parser or hash would duplicate the captured logic.
+/// Why:
+///     the port reuses the already reviewed base image modules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { testBaseTag } from './native-test-base-the-base-image.ts';
+/// import { lockedRustToolchainFromText } from './locked-rust-toolchain.ts';
+/// ```
+use crate::container_image_base_image::{
+    TestBaseTagInput,
+    locked_rust_toolchain_from_text,
+    test_base_tag,
+};
+/// Import the shared CachyOS constants and repository paths.
+///
+/// What:
+///     the repository names,
+///     build argument names,
+///     Containerfile paths and lock path come from the existing constants module;
+///     its siblings raw literals would duplicate the captured spellings.
+/// Why:
+///     the base image tag and build arguments must use the exact captured names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateRepository, gateContainerfilePath, browserslistDataLockPath } from './native-test-base-the-base-image.ts';
+/// ```
+use crate::container_image_base_image_constants::{
+    BROWSERSLIST_DATA_DOWNLOAD_ARGUMENT,
+    BROWSERSLIST_DATA_LOCK_ARGUMENT,
+    END_TO_END_REPOSITORY,
+    GATE_REPOSITORY,
+    LOCK_FILE_NAME,
+    RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
+    browserslist_data_download_path,
+    browserslist_data_lock_path,
+    end_to_end_containerfile_path,
+    gate_containerfile_path,
+    repository_root,
 };
 /// Import shared container limits and the build argument builder.
 ///
@@ -239,9 +239,7 @@ pub fn locked_rust_toolchain() -> Result<String, BaseImageCommandError> {
 /// ```ts
 /// function podmanBuildEnvironment(): NodeJS.ProcessEnv { return { ...process.env, TMPDIR: '/dev/shm' }; }
 /// ```
-fn build_environment(
-    environment: Option<&BTreeMap<String, String>>
-) -> BTreeMap<String, String> {
+fn build_environment(environment: Option<&BTreeMap<String, String>>) -> BTreeMap<String, String> {
     // What: `map` owns the base variables for the build child.
     // Why:  The build command needs an explicit environment with TMPDIR replaced.
     //
@@ -784,9 +782,7 @@ pub fn ensure_test_base_writing(
 /// ```ts
 /// export async function ensureTestBase({ limits, source }): Promise<TestBase>
 /// ```
-pub fn ensure_test_base(
-    input: &EnsureBaseInput<'_>
-) -> Result<TestBase, BaseImageCommandError> {
+pub fn ensure_test_base(input: &EnsureBaseInput<'_>) -> Result<TestBase, BaseImageCommandError> {
     // What: `standard_error` borrows this process's standard error sink.
     // Why:  Pull fallback warnings go to stderr.
     //

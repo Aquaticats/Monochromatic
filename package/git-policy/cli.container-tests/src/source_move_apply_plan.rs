@@ -16,26 +16,26 @@
 //! // applyPlan({ options, plan, undo });
 //! ```
 
+/// Import the shared failure type.
+use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the narrow apply options.
 use crate::source_move_apply_options::ApplyOptions;
+/// Import the remaining disk write steps.
+use crate::source_move_apply_plan_files::{
+    apply_emptied_folders,
+    apply_links_made,
+    apply_lists,
+    apply_removed_files,
+    apply_removed_links,
+    apply_text_writes,
+};
+/// Import the move-renaming step.
+use crate::source_move_apply_plan_moves::apply_moved_paths;
 /// Import the narrow plan and the two integration traits.
 use crate::source_move_apply_plan_types::{
     ApplyPlan,
     LinkTargetAfterMove,
     TextDisagreements,
-};
-/// Import the shared failure type.
-use crate::source_move_apply_error::SourceMoveApplyError;
-/// Import the move-renaming step.
-use crate::source_move_apply_plan_moves::apply_moved_paths;
-/// Import the remaining disk write steps.
-use crate::source_move_apply_plan_files::{
-    apply_emptied_folders,
-    apply_lists,
-    apply_links_made,
-    apply_removed_files,
-    apply_removed_links,
-    apply_text_writes,
 };
 /// Import the undo log record.
 use crate::source_move_apply_undo_log::UndoLog;

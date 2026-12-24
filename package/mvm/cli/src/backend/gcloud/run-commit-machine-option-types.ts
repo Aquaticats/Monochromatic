@@ -17,6 +17,10 @@ import type { GcloudRegionQuotaRefusal, } from './failure.ts';
  */
 export type GcloudRunCommitAttemptState = {
   readonly refusals: string[];
+  /**
+   Whether an option was refused for a type or zone Google Cloud does not know.
+   */
+  unknownRefused?: boolean;
   interrupted?: NodeJS.Signals;
   made?: {
     readonly line: string;

@@ -64,9 +64,8 @@ fn complete_marker_lines_are_kept_in_order() {
     // ```ts
     // const lines = filter.pushChunk(Buffer.from('plain\nA CONTROL NOT RUN: one\nB CONTROL NOT RUN: two\n'));
     // ```
-    let lines: Vec<String> = filter.push_chunk(
-        b"plain\nA CONTROL NOT RUN: one\nB CONTROL NOT RUN: two\n",
-    );
+    let lines: Vec<String> =
+        filter.push_chunk(b"plain\nA CONTROL NOT RUN: one\nB CONTROL NOT RUN: two\n");
     assert_eq!(
         lines,
         vec![
@@ -338,7 +337,9 @@ fn filter_lines_feed_the_shared_summary_reader() {
         vec![
             String::from("not run: BTRFS CONTROL NOT RUN: one"),
             String::from("not run: UNNAMED CONTROL NOT RUN"),
-            String::from("not run: 2 controls this run's log names as not run, none of them counted as passed"),
+            String::from(
+                "not run: 2 controls this run's log names as not run, none of them counted as passed"
+            ),
         ]
     );
 }

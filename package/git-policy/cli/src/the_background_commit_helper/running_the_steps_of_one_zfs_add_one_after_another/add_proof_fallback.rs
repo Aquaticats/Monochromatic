@@ -99,7 +99,7 @@ use std::path::{
 /// ```ts
 /// const lines = await releaseAndCheckoutWithGit(steps, record);
 /// ```
-fn release_and_checkout_with_git(
+pub(super) fn release_and_checkout_with_git(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<Vec<String>, StepRefusal> {
@@ -210,7 +210,7 @@ fn release_and_checkout_with_git(
 
 /// Remove every record the add left,
 /// the marker and capture before the settle marker and the binding last.
-fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefusal> {
+pub(super) fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefusal> {
     remove_a_record(
         steps.home_path,
         marker_name(steps.route.slot.as_str()).as_str(),

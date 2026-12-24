@@ -24,6 +24,20 @@
 /// import { parseArgs } from 'node:util';
 /// ```
 use clap::Parser;
+/// Import the production supervisor-backed guest program runner.
+/// What:
+///     `supervisor_runner_from_process_check_home` builds the runner that
+///     applies a named check home or inherits this process's environment;
+///     the sibling recording runners answer scripted outputs.
+/// Why:
+///     A real driver starts `mvm`,
+/// the recipe `node` and `tar`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // every spawn uses PATH and process.env.
+/// ```
+use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 /// Import the reusable driver entry and its environment record.
 /// What:
 ///     `run_check_guest_snapshot_schedule` runs the selected step,
@@ -65,20 +79,6 @@ use git_policy_cli_e2e::check_guest_snapshot_schedule_run::run_check_guest_snaps
 /// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
 /// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
-/// Import the production supervisor-backed guest program runner.
-/// What:
-///     `supervisor_runner_from_process_check_home` builds the runner that
-///     applies a named check home or inherits this process's environment;
-///     the sibling recording runners answer scripted outputs.
-/// Why:
-///     A real driver starts `mvm`,
-/// the recipe `node` and `tar`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // every spawn uses PATH and process.env.
-/// ```
-use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 /// Import the operating system's own string type for argument words.
 ///
 /// What:
@@ -191,7 +191,11 @@ const ARGUMENT_SENTINEL: &str = "check-guest-snapshot-schedule-first-word";
 struct CheckGuestSnapshotScheduleWords {
     /// Every word after the executable name,
     /// in order.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
+    #[arg(
+        trailing_var_arg = true,
+        allow_hyphen_values = true,
+        value_name = "WORDS"
+    )]
     words: Vec<String>,
 }
 
@@ -238,7 +242,9 @@ fn parse_raw_words(raw_words: &[String]) -> Result<Vec<String>, String> {
     // ```
     let mut words: Vec<String> = parsed.words;
     if words.first().map(String::as_str) != Some(ARGUMENT_SENTINEL) {
-        return Err(String::from("the argument parser did not return its leading word"));
+        return Err(String::from(
+            "the argument parser did not return its leading word",
+        ));
     }
     let _removed_sentinel: String = words.remove(0);
     return Ok(words);
@@ -310,7 +316,11 @@ fn package_folders() -> Result<(PathBuf, PathBuf), String> {
     // ```
     let git_policy_folder: PathBuf = match manifest_folder.parent() {
         Some(folder) => folder.to_path_buf(),
-        None => return Err(String::from("the Git policy folder above this crate is missing")),
+        None => {
+            return Err(String::from(
+                "the Git policy folder above this crate is missing",
+            ));
+        }
     };
     // What: `cli_package_directory` points at the wrapper's TS package folder.
     // Why: Its `target` folder holds the default log folder.
@@ -388,8 +398,8 @@ fn main() -> ExitCode {
     // ```ts
     // const envWord = process.env.MVM_BACKEND;
     // ```
-    let env_word: Option<String> = std::env::var_os("MVM_BACKEND")
-        .map(|value| return value.to_string_lossy().into_owned());
+    let env_word: Option<String> =
+        std::env::var_os("MVM_BACKEND").map(|value| return value.to_string_lossy().into_owned());
     // What: `environment` carries the home and provider record override.
     // Why: The virtual provider record is read from this host environment.
     //

@@ -215,8 +215,8 @@ async fn configure_signing<R: RepositoryCommandRunner + ?Sized>(
     // ```ts
     // const publicText = (await readFile(`${key}.pub`, 'utf8')).trim();
     // ```
-    let public_text: String = fs::read_to_string(&public_key)
-        .map_err(|error| return error.to_string())?;
+    let public_text: String =
+        fs::read_to_string(&public_key).map_err(|error| return error.to_string())?;
     let trimmed: &str = trim_javascript(&public_text);
     // What: form the allowed-signers file path and content.
     // Why:  `git verify-commit` reads this file for signature checks.
@@ -355,12 +355,7 @@ pub async fn create_seeded_repository<R: RepositoryCommandRunner + ?Sized>(
     // ```ts
     // await realGit({ repository: bootstrap, args: ['commit', '--quiet', '--message', 'e2e seed'] });
     // ```
-    let commit_args: Vec<String> = git_arguments(&[
-        "commit",
-        "--quiet",
-        "--message",
-        "e2e seed",
-    ]);
+    let commit_args: Vec<String> = git_arguments(&["commit", "--quiet", "--message", "e2e seed"]);
     let _commit_stdout: String = real_git(runner, bootstrap, &commit_args, None).await?;
     // What: push main upstream and set its tracking branch.
     // Why:  scenarios expect an upstream branch from the first moment.
@@ -369,13 +364,8 @@ pub async fn create_seeded_repository<R: RepositoryCommandRunner + ?Sized>(
     // ```ts
     // await realGit({ repository: bootstrap, args: ['push', '--quiet', '--set-upstream', 'origin', 'main'] });
     // ```
-    let push_args: Vec<String> = git_arguments(&[
-        "push",
-        "--quiet",
-        "--set-upstream",
-        "origin",
-        "main",
-    ]);
+    let push_args: Vec<String> =
+        git_arguments(&["push", "--quiet", "--set-upstream", "origin", "main"]);
     let _push_stdout: String = real_git(runner, bootstrap, &push_args, None).await?;
     return Ok(());
 }
@@ -421,8 +411,7 @@ pub async fn install_extras<R: RepositoryCommandRunner + ?Sized>(
         let hook_rows: Vec<Vec<String>> =
             config_hook_arguments(hook_program, &repository.options.hook_events);
         for hook_args in hook_rows {
-            let _row_stdout: String =
-                real_git(runner, &target, &hook_args, None).await?;
+            let _row_stdout: String = real_git(runner, &target, &hook_args, None).await?;
         }
     }
     return Ok(());

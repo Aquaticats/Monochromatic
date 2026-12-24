@@ -54,7 +54,10 @@ use std::env;
 /// ```ts
 /// process.stdout.write(outcome.stdout); process.stderr.write(outcome.stderr);
 /// ```
-use std::io::{self, Write as _};
+use std::io::{
+    self,
+    Write as _,
+};
 /// Import the process status type.
 ///
 /// What:
@@ -78,5 +81,9 @@ fn main() -> io::Result<ExitCode> {
     let outcome = run_command(&arguments, &repository_root(), &env::current_dir()?);
     io::stdout().write_all(outcome.stdout.as_bytes())?;
     io::stderr().write_all(outcome.stderr.as_bytes())?;
-    return Ok(if outcome.status == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE });
+    return Ok(if outcome.status == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    });
 }

@@ -106,10 +106,7 @@ pub const ALPINE_IMAGE: &str = "docker.io/library/alpine:latest";
 /// ```ts
 /// const LOADER_PATHS = ['/lib64/ld-linux-x86-64.so.2', '/lib/ld-linux-x86-64.so.2'];
 /// ```
-const LOADER_PATHS: [&str; 2] = [
-    "/lib64/ld-linux-x86-64.so.2",
-    "/lib/ld-linux-x86-64.so.2",
-];
+const LOADER_PATHS: [&str; 2] = ["/lib64/ld-linux-x86-64.so.2", "/lib/ld-linux-x86-64.so.2"];
 /// What:
 ///  The suffix a loader line carries when that x86-64 level is supported and searched.
 /// Why:
@@ -338,9 +335,7 @@ pub fn detect_cachyos_level(loader_output: &str) -> LevelDetection {
         // ```ts
         // const name = line.endsWith(SUPPORTED_SUFFIX) ? line.slice(0, -SUPPORTED_SUFFIX.length) : '';
         // ```
-        let name: &str = line
-            .strip_suffix(SUPPORTED_SUFFIX)
-            .unwrap_or_default();
+        let name: &str = line.strip_suffix(SUPPORTED_SUFFIX).unwrap_or_default();
         // What: `if` records a supported v4 line.
         // Why:  v4 chooses the v4 image.
         //
@@ -393,9 +388,7 @@ pub fn detect_cachyos_level(loader_output: &str) -> LevelDetection {
         // ```
         return LevelDetection {
             level: CachyosLevel::V4,
-            reason: String::from(
-                "the loader reports x86-64-v4 (supported, searched)",
-            ),
+            reason: String::from("the loader reports x86-64-v4 (supported, searched)"),
         };
     }
     // What: returns the v3 detection when v3 is supported.
@@ -584,7 +577,7 @@ pub fn resolve_base_image_with(
     image_name: &str,
     alpine_variant: bool,
     arch: &str,
-    read_loader: &mut dyn FnMut() -> Result<String, BaseImageCommandError>
+    read_loader: &mut dyn FnMut() -> Result<String, BaseImageCommandError>,
 ) -> Result<BaseImageResolution, BaseImageCommandError> {
     // What: `if arch != "x64"` handles every non-x86-64 host.
     // Why:  CachyOS images exist for x86-64 only.
@@ -623,9 +616,7 @@ pub fn resolve_base_image_with(
         return Ok(BaseImageResolution {
             image: ALPINE_IMAGE.to_owned(),
             kind: BaseImageKind::Alpine,
-            reason: format!(
-                "arch \"{arch}\" is not x64 and CachyOS publishes x86-64 images only"
-            ),
+            reason: format!("arch \"{arch}\" is not x64 and CachyOS publishes x86-64 images only"),
         });
     }
     // What: `report` is the loader output or the reason none exists.
@@ -680,9 +671,8 @@ pub fn resolve_base_image_with(
             // ```ts
             // const reason = `no glibc loader ran, so the CPU level is unknown (${missing})`;
             // ```
-            let reason: String = format!(
-                "no glibc loader ran, so the CPU level is unknown ({missing})"
-            );
+            let reason: String =
+                format!("no glibc loader ran, so the CPU level is unknown ({missing})");
             // What: returns the plain image with the missing-loader reason.
             // Why:  A non-glibc host still builds with the baseline image.
             //
@@ -742,7 +732,7 @@ pub fn resolve_base_image_with(
 /// ```
 pub fn resolve_base_image(
     image_name: &str,
-    alpine_variant: bool
+    alpine_variant: bool,
 ) -> Result<BaseImageResolution, BaseImageCommandError> {
     // What: `arch` borrows the Node spelling of this host's architecture.
     // Why:  The resolver compares against `x64`.
@@ -767,10 +757,5 @@ pub fn resolve_base_image(
     // ```ts
     // return await resolveBaseImageWith(imageName, alpineVariant, arch, readLoader);
     // ```
-    return resolve_base_image_with(
-        image_name,
-        alpine_variant,
-        arch,
-        &mut reader,
-    );
+    return resolve_base_image_with(image_name, alpine_variant, arch, &mut reader);
 }

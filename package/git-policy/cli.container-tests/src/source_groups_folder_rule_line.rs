@@ -216,16 +216,8 @@ fn owed_pair(
     let from: Option<&str> = words.get(1).copied();
     let written_arrow: Option<&str> = words.get(2).copied();
     let target: Option<&str> = words.get(3).copied();
-    let to: Option<&str> = if folder_link {
-        target
-    } else {
-        written_arrow
-    };
-    let expected_words: usize = if folder_link {
-        4
-    } else {
-        3
-    };
+    let to: Option<&str> = if folder_link { target } else { written_arrow };
+    let expected_words: usize = if folder_link { 4 } else { 3 };
     let invalid = words.len() != expected_words
         || words.first().copied() != Some(word)
         || (folder_link && written_arrow != Some(ARROW))

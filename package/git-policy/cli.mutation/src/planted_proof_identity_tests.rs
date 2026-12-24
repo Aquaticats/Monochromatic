@@ -44,9 +44,22 @@ fn running_harness_names_the_sources_that_run_and_judge_the_controls() {
     let read = planted_harness_digest(&PlantedHarnessSources {
         directory: &folder,
         files: &files,
-    }).expect("the runner and judge sources used at build time");
+    })
+    .expect("the runner and judge sources used at build time");
     assert_eq!(running_planted_harness_id(), read);
-    assert!(files.iter().any(|file| return file.ends_with("planted_evidence_outcome.rs")));
-    assert!(files.iter().any(|file| return file.ends_with("base_image_command_process.rs")));
-    assert!(files.iter().any(|file| return file.ends_with("planted_guards_run_control.rs")));
+    assert!(
+        files
+            .iter()
+            .any(|file| return file.ends_with("planted_evidence_outcome.rs"))
+    );
+    assert!(
+        files
+            .iter()
+            .any(|file| return file.ends_with("base_image_command_process.rs"))
+    );
+    assert!(
+        files
+            .iter()
+            .any(|file| return file.ends_with("planted_guards_run_control.rs"))
+    );
 }

@@ -13,6 +13,10 @@
 //! // import { roundEleven } from './the-crate-split-rounds-left-library-and-folder-readings.ts';
 //! ```
 
+/// Import the round refusal type.
+use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
+/// Import the sentence conversion.
+use crate::split_file_and_library_readings_sentence_readings::sentence_readings_of;
 /// Import the lifted-library decision reader.
 use crate::split_lifted_crate_names_lifted_libraries::lifted_libraries_reading_of;
 /// Import the every-library sentence printer.
@@ -22,10 +26,6 @@ use crate::split_lifted_path_claims::{
     LiftedLibraryReadingsInput,
     lifted_library_readings_of,
 };
-/// Import the sentence conversion.
-use crate::split_file_and_library_readings_sentence_readings::sentence_readings_of;
-/// Import the round refusal type.
-use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
 /// Import the shared reading records and constants.
 use crate::split_placement_inputs::{
     CrateSources,

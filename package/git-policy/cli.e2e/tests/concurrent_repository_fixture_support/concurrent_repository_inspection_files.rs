@@ -120,10 +120,7 @@ pub fn buffer_wire(bytes: &[u8]) -> Value {
     // ```ts
     // const data = [...bytes];
     // ```
-    let data: Vec<Value> = bytes
-        .iter()
-        .map(|byte| return Value::from(*byte))
-        .collect();
+    let data: Vec<Value> = bytes.iter().map(|byte| return Value::from(*byte)).collect();
     // What: assemble the two-field Buffer wire object.
     // Why:  captured bytes keep the same JSON shape as Node Buffer serialization.
     //
@@ -165,10 +162,7 @@ pub fn environment_value(environment: &BTreeMap<String, String>) -> Value {
 /// ```
 pub fn options_value(options: &RepositoryOptions) -> Value {
     let mut entries: Map<String, Value> = Map::new();
-    entries.insert(
-        "worktree".to_owned(),
-        text_value(options.worktree.as_str()),
-    );
+    entries.insert("worktree".to_owned(), text_value(options.worktree.as_str()));
     entries.insert("hooks".to_owned(), text_value(options.hooks.as_str()));
     // What: list hook event words in option order.
     // Why:  config hook registration follows the same event order.
@@ -322,8 +316,7 @@ pub fn file_rows_under(base: &Path) -> Vec<(String, Vec<u8>)> {
         .into_iter()
         .filter(|(_, kind)| return kind == "file")
         .map(|(path, _)| {
-            let bytes: Vec<u8> = fs::read(base.join(&path))
-                .expect("a walked fixture file reads");
+            let bytes: Vec<u8> = fs::read(base.join(&path)).expect("a walked fixture file reads");
             return (path, bytes);
         })
         .collect();

@@ -11,14 +11,10 @@
 //! import { reachPoint, victimOutcome, OUTCOMES } from './scenario-sigkill-fixture-the-kill-points.ts';
 //! ```
 
-/// Import the process outcome record for victim outcome formatting.
-use crate::concurrent_report_ledger_model::AttemptRecord;
-/// Import the barrier marker wait result and held marker helper.
-use crate::concurrent_leftovers_barrier::{
-    BARRIER_TIMEOUT_MILLISECONDS,
-    MarkerWait,
-    hold_at,
-};
+/// Import the real-Git runner over the process boundary.
+use super::git_runner::ProcessRealGitRunner;
+/// Import the service control boundary.
+use super::service::ClientDeathService;
 /// Import the shared marker path and existence check.
 /// What:
 ///     `marker_path` builds the marker file name and `path_exists` checks it.
@@ -30,35 +26,46 @@ use crate::concurrent_leftovers_barrier::{
 /// import { pathExists } from './process-fixture.ts';
 /// ```
 use crate::commit_helper_marker_barrier::marker_path;
-/// What:
-/// `path_exists` says whether a marker path is present on disk.
-/// Why:
-/// the workload polls the same marker files the hook and editor helpers write,
-/// and an absent one means the point has not been reached yet.
-use crate::concurrent_process_markers::path_exists;
 /// Import expectation and observation records.
 use crate::commit_invariants_observation::ExpectationObservation;
-/// Import the scenario expectation type.
-use crate::concurrent_catalog_scenario_types::Expectations;
 /// Import queued attempt helpers and launcher contract.
 use crate::concurrent_catalog_scenario_queue::{
     QueuedAttemptLauncher,
     queued_expectation,
     start_queued,
 };
-/// Import the real-Git read target and landed commit lookup.
-use crate::concurrent_git_read_target::GitReadTarget;
+/// Import the scenario expectation type.
+use crate::concurrent_catalog_scenario_types::Expectations;
 /// What:
 /// `landed_commit` reads the commit a wrapper push landed from the target's Git.
 /// Why:
 /// the kill scenario looks up which commit landed before it kills the client.
 use crate::concurrent_git_read_landed_commit::landed_commit;
-/// Import the scenario repository record.
-use crate::concurrent_repository_model::ScenarioRepository;
-/// Import the worker process boundary.
-use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// Import the real-Git read target and landed commit lookup.
+use crate::concurrent_git_read_target::GitReadTarget;
+/// Import the barrier marker wait result and held marker helper.
+use crate::concurrent_leftovers_barrier::{
+    BARRIER_TIMEOUT_MILLISECONDS,
+    MarkerWait,
+    hold_at,
+};
+/// What:
+/// `path_exists` says whether a marker path is present on disk.
+/// Why:
+/// the workload polls the same marker files the hook and editor helpers write,
+/// and an absent one means the point has not been reached yet.
+use crate::concurrent_process_markers::path_exists;
 /// Import the attempt launch and attempt mode.
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// Import the process outcome record for victim outcome formatting.
+use crate::concurrent_report_ledger_model::AttemptRecord;
+/// Import work-record branch tip and landing kill helpers.
+use crate::concurrent_report_work_record::{
+    WorkRecordRepository,
+    read_branch_tip,
+};
+/// Import the scenario repository record.
+use crate::concurrent_repository_model::ScenarioRepository;
 /// What:
 /// `StartedAttempt` is one launched wrapper commit with its token and process handle,
 /// and `start_attempt` launches it.
@@ -70,11 +77,8 @@ use crate::concurrent_worker_attempt_launch::{
 };
 /// Import editor options for a victim held in its editor.
 use crate::concurrent_worker_editor_attempt::editor_attempt_for_worker;
-/// Import work-record branch tip and landing kill helpers.
-use crate::concurrent_report_work_record::{
-    WorkRecordRepository,
-    read_branch_tip,
-};
+/// Import the worker process boundary.
+use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// What:
 /// `kill_when_landed` kills the victim at the moment its commit lands on the branch.
 /// Why:
@@ -95,10 +99,6 @@ use crate::seeded_schedule::plan_fault_offset;
 /// the victim and bystander files carry synthesized bytes,
 /// so the workload writes them with this helper.
 use crate::trace_replay_content::synthesize_text;
-/// Import the real-Git runner over the process boundary.
-use super::git_runner::ProcessRealGitRunner;
-/// Import the service control boundary.
-use super::service::ClientDeathService;
 
 /// What:
 ///  The seeded kill window after start,
@@ -255,7 +255,10 @@ impl VictimOutcome {
     /// ```ts
     /// outcome === 'either' ? count <= 1 : count === (outcome === 'landed' ? 1 : 0)
     /// ```
-    pub fn holds(self, count: usize) -> bool {
+    pub fn holds(
+        self,
+        count: usize,
+    ) -> bool {
         return match self {
             Self::Either => count <= 1,
             Self::Landed => count == 1,
@@ -458,7 +461,8 @@ where
     // if (point === 'editor-open' || point === 'editor-written') { ... }
     // ```
     if point == KillPoint::EditorOpen || point == KillPoint::EditorWritten {
-        let editor = editor_attempt_for_worker(repository.scripted_editor_program.as_path(), false)?;
+        let editor =
+            editor_attempt_for_worker(repository.scripted_editor_program.as_path(), false)?;
         let paths = vec![String::from("victim.txt")];
         let victim: StartedAttempt = start_attempt(
             process,
@@ -470,8 +474,14 @@ where
             &editor.extra_arguments,
         )
         .await?;
-        hold_at(repository.marker_dir.as_path(), victim.token(), point.as_str()).await?;
-        let arrival: MarkerWait = reached_at(repository, victim.token(), point.as_str(), victim.running()).await?;
+        hold_at(
+            repository.marker_dir.as_path(),
+            victim.token(),
+            point.as_str(),
+        )
+        .await?;
+        let arrival: MarkerWait =
+            reached_at(repository, victim.token(), point.as_str(), victim.running()).await?;
         let detail = format!(
             "victim {} before its editor reached {}",
             arrival.as_str(),
@@ -516,7 +526,8 @@ where
         common_dir: repository.common_dir.as_path(),
         branch: repository.branch.as_str(),
     };
-    let head: String = read_branch_tip(&work_repository).map_err(|error| return error.to_string())?;
+    let head: String =
+        read_branch_tip(&work_repository).map_err(|error| return error.to_string())?;
     // What: Start a plain explicit-path victim commit.
     // Why: Both the offset and after-landing points use an unedited commit.
     //
@@ -545,8 +556,9 @@ where
     // ```
     if point == KillPoint::Offset {
         let mut kill_random: SeededRandom = random.fork("kill");
-        let offset: i64 = plan_fault_offset(&mut kill_random, KILL_WINDOW_MIN_MS, KILL_WINDOW_MAX_MS)
-            .map_err(|error| return error.message().to_owned())?;
+        let offset: i64 =
+            plan_fault_offset(&mut kill_random, KILL_WINDOW_MIN_MS, KILL_WINDOW_MAX_MS)
+                .map_err(|error| return error.message().to_owned())?;
         tokio::time::sleep(std::time::Duration::from_millis(offset as u64)).await;
         return Ok(ReachedPoint {
             victim,

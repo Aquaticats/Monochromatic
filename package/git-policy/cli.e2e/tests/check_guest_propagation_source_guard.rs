@@ -203,17 +203,26 @@ fn all_guest_driver_production_sources_take_the_shared_backend_without_a_literal
     // const sources = guestProductionSources();
     // ```
     let sources: Vec<String> = guest_production_sources();
-    assert!(!sources.is_empty(), "the guard found guest production sources");
     assert!(
-        sources.iter().any(|path| return path == "src/bin/check_guest_propagation.rs"),
+        !sources.is_empty(),
+        "the guard found guest production sources"
+    );
+    assert!(
+        sources
+            .iter()
+            .any(|path| return path == "src/bin/check_guest_propagation.rs"),
         "the scanned sources name the propagation driver"
     );
     assert!(
-        sources.iter().any(|path| return path == "src/bin/check_guest_forced_act.rs"),
+        sources
+            .iter()
+            .any(|path| return path == "src/bin/check_guest_forced_act.rs"),
         "the scanned sources name the forced-act driver"
     );
     assert!(
-        sources.iter().any(|path| return path == "src/bin/check_guest_doctor.rs"),
+        sources
+            .iter()
+            .any(|path| return path == "src/bin/check_guest_doctor.rs"),
         "the scanned sources name the doctor driver"
     );
     // Collect source paths that spell a quoted backend.

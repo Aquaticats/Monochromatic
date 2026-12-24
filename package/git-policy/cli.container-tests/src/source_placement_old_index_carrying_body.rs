@@ -12,16 +12,6 @@
 //! // import { carriedItemsOf, pathOfBlock } from './native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts';
 //! ```
 
-/// Import the old-index records and finding shape.
-use crate::source_placement_old_index_parts::{
-    CarriedMod,
-    CarriedUse,
-    DeclaredModulePlacement,
-    LineFinding,
-    OldItem,
-    ParsedOldIndex,
-    UnsplitReason,
-};
 /// Import the old-index line readers and renaming helpers.
 ///
 /// What:
@@ -36,6 +26,30 @@ use crate::source_placement_old_index_parts::{
 /// import { pathValueIn } from './native-one-index-per-target-folder-reading-the-lines.ts';
 /// ```
 use crate::source_placement_old_index_lines::path_value_in;
+/// Import the old-index records and finding shape.
+use crate::source_placement_old_index_parts::{
+    CarriedMod,
+    CarriedUse,
+    DeclaredModulePlacement,
+    LineFinding,
+    OldItem,
+    ParsedOldIndex,
+    UnsplitReason,
+};
+/// Import the reader of the names one `use` item re-exports.
+///
+/// What:
+///     `reexported_names_of` lists the names a `use` item brings into its new module,
+///     the alias where the item renames one;
+///     its sibling the item's whole text would also name the module path.
+/// Why:
+///     the sweep report lists which names a moved file re-exports to its reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { reexportedNamesOf } from './native-one-index-per-target-folder-reexports.ts';
+/// ```
+use crate::source_placement_old_index_reexports::reexported_names_of;
 /// Import the helpers that rewrite a carried name.
 ///
 /// What:
@@ -55,20 +69,6 @@ use crate::source_placement_old_index_renaming::{
     path_renamed,
     use_renamed,
 };
-/// Import the reader of the names one `use` item re-exports.
-///
-/// What:
-///     `reexported_names_of` lists the names a `use` item brings into its new module,
-///     the alias where the item renames one;
-///     its sibling the item's whole text would also name the module path.
-/// Why:
-///     the sweep report lists which names a moved file re-exports to its reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { reexportedNamesOf } from './native-one-index-per-target-folder-reexports.ts';
-/// ```
-use crate::source_placement_old_index_reexports::reexported_names_of;
 /// Import the use-path helpers from the sibling file.
 use crate::source_placement_old_index_use_paths::{
     absolute_use_rewritten,
@@ -227,17 +227,10 @@ pub fn carried_items_of(
                         // The item's lines with the absolute path rewritten first.
                         let mut rewritten: Vec<String> = Vec::new();
                         for line in &use_item.lines {
-                            rewritten.push(absolute_use_rewritten(
-                                line,
-                                folder_path,
-                                placements,
-                            ));
+                            rewritten.push(absolute_use_rewritten(line, folder_path, placements));
                         }
-                        let renamed: Vec<String> = use_renamed(
-                            &rewritten,
-                            &named,
-                            &found_placement.target_module,
-                        );
+                        let renamed: Vec<String> =
+                            use_renamed(&rewritten, &named, &found_placement.target_module);
                         let mut lines: Vec<String> = use_item.block.clone();
                         lines.extend(renamed);
                         uses.push(CarriedUse {

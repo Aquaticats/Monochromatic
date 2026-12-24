@@ -72,18 +72,12 @@ pub fn underlay_prelude_script() -> String {
     return [
         String::from("set -eu"),
         format!("mkdir --parents {UNDERLAY_ENTRY_FOLDER}"),
-        format!(
-            "umount {UNDERLAY_ENTRY_FOLDER}/monochromatic-git-checkout 2>/dev/null || true"
-        ),
-        format!(
-            "chattr -i {UNDERLAY_ENTRY_FOLDER}/monochromatic-git-checkout 2>/dev/null || true"
-        ),
+        format!("umount {UNDERLAY_ENTRY_FOLDER}/monochromatic-git-checkout 2>/dev/null || true"),
+        format!("chattr -i {UNDERLAY_ENTRY_FOLDER}/monochromatic-git-checkout 2>/dev/null || true"),
         format!(
             "chmod 0755 {UNDERLAY_ENTRY_FOLDER}/monochromatic-git-checkout 2>/dev/null || true"
         ),
-        format!(
-            "rm --recursive --force {UNDERLAY_ENTRY_FOLDER}/monochromatic-git-checkout"
-        ),
+        format!("rm --recursive --force {UNDERLAY_ENTRY_FOLDER}/monochromatic-git-checkout"),
         String::from("echo \"STEP19-UNDERLAY-PRELUDE clean\""),
     ]
     .join("\n");

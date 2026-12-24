@@ -1,8 +1,16 @@
 //! Replays pinned release cases read from fixture lock text.
 
-use super::support::{assert_error, input_text, object_value, ok_value};
+use super::support::{
+    assert_error,
+    input_text,
+    object_value,
+    ok_value,
+};
 use git_policy_cli_container_tests::remote_machine_pins::{
-    PinsFailure, RentedMachinePinArtifact, RentedMachinePins, rented_machine_pins,
+    PinsFailure,
+    RentedMachinePinArtifact,
+    RentedMachinePins,
+    rented_machine_pins,
     rented_machine_pins_from_text,
 };
 use serde_json::Value;
@@ -11,7 +19,10 @@ fn artifact_value(artifact: &RentedMachinePinArtifact) -> Value {
     return object_value(vec![
         ("release", Value::String(artifact.release.clone())),
         ("tarballUrl", Value::String(artifact.tarball_url.clone())),
-        ("tarballSha256", Value::String(artifact.tarball_sha256.clone())),
+        (
+            "tarballSha256",
+            Value::String(artifact.tarball_sha256.clone()),
+        ),
     ]);
 }
 
@@ -37,7 +48,12 @@ fn assert_pins_result(
     }
 }
 
-pub fn replay(operation: &str, input: &Value, expected: &Value, id: &str) -> bool {
+pub fn replay(
+    operation: &str,
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) -> bool {
     if operation != "rentedMachinePins" {
         return false;
     }

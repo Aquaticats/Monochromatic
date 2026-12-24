@@ -17,13 +17,13 @@ use super::gate_measurements_case_support::{
 };
 /// Import the evidence peak roles.
 use git_policy_cli_container_tests::gate_measurements_evidence::GATE_PEAK_ROLES;
+/// Import one poll step.
+use git_policy_cli_container_tests::gate_measurements_peaks_reading::poll_once;
 /// Import the peak types.
 use git_policy_cli_container_tests::gate_measurements_peaks_types::{
     GatePeakRecording,
     PeakState,
 };
-/// Import one poll step.
-use git_policy_cli_container_tests::gate_measurements_peaks_reading::poll_once;
 /// Import the container role type.
 use git_policy_cli_container_tests::gate_measurements_types::GateContainerRole;
 /// Import serde's JSON value and map types.
@@ -73,8 +73,8 @@ fn recording_of(
     let log_relative: &str = step["logPath"].as_str().unwrap_or("gate.log");
     let out_relative: &str = step["outPath"].as_str().unwrap_or("peaks.jsonl");
     let root_relative: &str = step["root"].as_str().unwrap_or("cgroup");
-    let user_id: u32 = u32::try_from(step["userId"].as_u64().unwrap_or(1_000))
-        .expect("userId fits u32");
+    let user_id: u32 =
+        u32::try_from(step["userId"].as_u64().unwrap_or(1_000)).expect("userId fits u32");
     let interval: u64 = step["intervalMilliseconds"].as_u64().unwrap_or(0);
     let process_interval: u64 = step["processIntervalMilliseconds"]
         .as_u64()
@@ -113,7 +113,8 @@ fn peak_lines_of(
     let mut lines: Vec<Value> = Vec::new();
     for raw_line in text.trim().split('\n') {
         let parsed: Value = serde_json::from_str(raw_line).expect("peak output line is JSON");
-        let mut object: Map<String, Value> = parsed.as_object().expect("peak line is an object").clone();
+        let mut object: Map<String, Value> =
+            parsed.as_object().expect("peak line is an object").clone();
         if let Some(Value::String(cgroup_path)) = object.get("cgroupPath") {
             object.insert(
                 String::from("cgroupPath"),
@@ -152,7 +153,8 @@ fn snapshot_state(
     } else {
         state_bytes
     };
-    let log_read_value: Value = Value::from(i64::try_from(log_read).expect("normalized log offset fits i64"));
+    let log_read_value: Value =
+        Value::from(i64::try_from(log_read).expect("normalized log offset fits i64"));
     let evidence_value: Value = match &state.evidence {
         Some(found) => Value::String(normalize_case_dir(found.as_str(), case_dir)),
         None => Value::Null,
@@ -182,7 +184,10 @@ fn snapshot_state(
     return json_object(vec![
         ("logRead", log_read_value),
         ("evidence", evidence_value),
-        ("carried", Value::String(normalize_case_dir(state.carried.as_str(), case_dir))),
+        (
+            "carried",
+            Value::String(normalize_case_dir(state.carried.as_str(), case_dir)),
+        ),
         ("ids", Value::Object(ids_map)),
         ("lastSamples", Value::Object(samples_map)),
         ("ended", Value::Array(ended_words)),
@@ -259,15 +264,22 @@ fn replay_poll_sequence(
 ) {
     let tree = target_scratch("poll-");
     let root_text: String = tree.path().to_string_lossy().into_owned();
-    let entries: &[Value] = input
-        .get("entries")
-        .map(array)
-        .unwrap_or(&[]);
-    write_entries(tree.path(), entries, &[("{{CASE_DIR}}", root_text.as_str())]);
+    let entries: &[Value] = input.get("entries").map(array).unwrap_or(&[]);
+    write_entries(
+        tree.path(),
+        entries,
+        &[("{{CASE_DIR}}", root_text.as_str())],
+    );
     let mut state: PeakState = PeakState::new();
     let mut polls: Vec<Value> = Vec::new();
     for step in array(&input["steps"]) {
-        run_step(step, tree.path(), root_text.as_str(), &mut state, &mut polls);
+        run_step(
+            step,
+            tree.path(),
+            root_text.as_str(),
+            &mut state,
+            &mut polls,
+        );
     }
     let actual: Value = json_object(vec![("polls", Value::Array(polls))]);
     assert_eq!(actual, *expected, "{id}");

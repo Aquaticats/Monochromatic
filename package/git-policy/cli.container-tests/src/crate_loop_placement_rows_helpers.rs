@@ -13,7 +13,10 @@
 //! ```
 
 /// Import the placement data and target shelf records.
-use crate::crate_loop_placement_data::{PlacementData, TargetStands};
+use crate::crate_loop_placement_data::{
+    PlacementData,
+    TargetStands,
+};
 /// Import the placement row record.
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import ordered collections.
@@ -31,7 +34,10 @@ use std::collections::btree_map::Entry;
 /// ```ts
 /// new Map(); new Set();
 /// ```
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// The module a file declares.
 ///
@@ -97,11 +103,7 @@ pub fn is_sidecar(path_under_source: &str) -> bool {
 /// folderNameOf(folder);
 /// ```
 pub fn folder_name_of(folder: &str) -> String {
-    return folder
-        .split('/')
-        .next_back()
-        .unwrap_or("")
-        .to_string();
+    return folder.split('/').next_back().unwrap_or("").to_string();
 }
 
 /// The key a row's destination and a file's standing place are looked up by.
@@ -110,7 +112,10 @@ pub fn folder_name_of(folder: &str) -> String {
 /// ```ts
 /// standingKeyOf({ folder, file });
 /// ```
-pub fn standing_key(folder: &str, file: &str) -> String {
+pub fn standing_key(
+    folder: &str,
+    file: &str,
+) -> String {
     return format!("{}/{}", folder_name_of(folder), file);
 }
 
@@ -121,10 +126,7 @@ pub fn standing_key(folder: &str, file: &str) -> String {
 /// placeOf({ pathUnderSource }).file;
 /// ```
 pub fn place_file_of(path_under_source: &str) -> String {
-    let name: &str = path_under_source
-        .rsplit('/')
-        .next()
-        .unwrap_or("");
+    let name: &str = path_under_source.rsplit('/').next().unwrap_or("");
     return name.strip_suffix(".rs").unwrap_or(name).to_string();
 }
 
@@ -199,7 +201,10 @@ pub fn hold_row(
 /// if (shelf === undefined) return ['', key];
 /// return [shelf === row.folder ? row.folder : `${shelf}/${row.folder}`, undefined];
 /// ```
-fn standing_in(stands: &TargetStands, row: &PlacementRow) -> Option<(String, Option<String>)> {
+fn standing_in(
+    stands: &TargetStands,
+    row: &PlacementRow,
+) -> Option<(String, Option<String>)> {
     if row.folder.is_empty() {
         return Some((String::new(), None));
     }
@@ -234,7 +239,10 @@ fn standing_in(stands: &TargetStands, row: &PlacementRow) -> Option<(String, Opt
 /// if (missing) return undefined;
 /// return spelled ? (standing ? `${spelled}/${standing}` : spelled) : standing;
 /// ```
-fn target_folder_under_source(stands: &TargetStands, row: &PlacementRow) -> Option<String> {
+fn target_folder_under_source(
+    stands: &TargetStands,
+    row: &PlacementRow,
+) -> Option<String> {
     let (standing, missing) = standing_in(stands, row)?;
     if missing.is_some() {
         return None;

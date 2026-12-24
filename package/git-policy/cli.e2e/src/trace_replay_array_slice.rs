@@ -122,10 +122,7 @@ pub(crate) fn javascript_slice_bounds(
     // ```ts
     // const startIndex = relativeSliceIndex(start, length);
     // ```
-    let start_index: usize = relative_slice_index(
-        start,
-        length,
-    );
+    let start_index: usize = relative_slice_index(start, length);
     // What: Resolve the end endpoint to a clamped array index.
     // Why: The end index decides where the selected elements stop.
     //
@@ -133,10 +130,7 @@ pub(crate) fn javascript_slice_bounds(
     // ```ts
     // const endIndex = relativeSliceIndex(end, length);
     // ```
-    let end_index: usize = relative_slice_index(
-        end,
-        length,
-    );
+    let end_index: usize = relative_slice_index(end, length);
     // What: Return an empty range when the end does not lie after the start.
     // Why: JavaScript slice returns an empty array when `start >= end`, and `start..start` iterates nothing.
     //

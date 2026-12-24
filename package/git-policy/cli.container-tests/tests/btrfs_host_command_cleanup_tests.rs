@@ -11,6 +11,28 @@
 //! const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
 //! ```
 
+/// Import rustix process signalling for cleaning up started descendants.
+///
+/// What:
+///  `Pid`,
+///  `Signal`,
+///  `getpid`,
+///  `kill_process` and `test_kill_process` name and end only the helper processes this test recorded;
+///  the sibling signalling by process name could reach another user process.
+/// Why:
+///  a recorded pid from a case file is the only number this test signals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.kill(pid, 'SIGKILL');
+/// ```
+use rustix::process::{
+    Pid,
+    Signal,
+    getpid,
+    kill_process,
+    test_kill_process,
+};
 /// Import filesystem helpers for scenario and pid files.
 ///
 /// What:
@@ -84,28 +106,6 @@ use std::sync::mpsc;
 use std::time::{
     Duration,
     Instant,
-};
-/// Import rustix process signalling for cleaning up started descendants.
-///
-/// What:
-///  `Pid`,
-///  `Signal`,
-///  `getpid`,
-///  `kill_process` and `test_kill_process` name and end only the helper processes this test recorded;
-///  the sibling signalling by process name could reach another user process.
-/// Why:
-///  a recorded pid from a case file is the only number this test signals.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.kill(pid, 'SIGKILL');
-/// ```
-use rustix::process::{
-    Pid,
-    Signal,
-    getpid,
-    kill_process,
-    test_kill_process,
 };
 
 /// Make one disposable case folder under the package build directory.
@@ -184,7 +184,10 @@ fn wrapper_command(
     command.env("HOME", scratch.path());
     command.env("XDG_RUNTIME_DIR", scratch.path());
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
-    command.env("BTRFS_HOST_COMMAND_STAND_IN_SCENARIO", scenario_path.as_os_str());
+    command.env(
+        "BTRFS_HOST_COMMAND_STAND_IN_SCENARIO",
+        scenario_path.as_os_str(),
+    );
     return (scratch, command);
 }
 
@@ -263,7 +266,10 @@ fn read_pid(path: &std::path::Path) -> i32 {
     // return Number(readFileSync(path, 'utf8'));
     // ```
     let text: String = fs::read_to_string(path).expect("the pid file is readable");
-    return text.trim().parse::<i32>().expect("the pid file holds a number");
+    return text
+        .trim()
+        .parse::<i32>()
+        .expect("the pid file holds a number");
 }
 
 /// The wrapper forwards a chunk before its child ends.
@@ -291,7 +297,9 @@ fn real_time_tee_writes_the_first_chunk_before_the_child_ends() {
     // ```
     let (_scratch, mut command) = wrapper_command("live", scenario);
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = command.spawn().expect("the wrapper starts for the live tee control");
+    let mut child = command
+        .spawn()
+        .expect("the wrapper starts for the live tee control");
     // What: take the wrapper's standard output for a reader thread.
     // Why:  reading on this thread could block past the timeout without a channel.
     //
@@ -299,7 +307,10 @@ fn real_time_tee_writes_the_first_chunk_before_the_child_ends() {
     // ```ts
     // const stdout = child.stdout;
     // ```
-    let mut stdout = child.stdout.take().expect("the wrapper has a standard output pipe");
+    let mut stdout = child
+        .stdout
+        .take()
+        .expect("the wrapper has a standard output pipe");
     // What: create a channel for the first six bytes and the remaining output.
     // Why:  bounded receives let the test fail instead of hanging.
     //
@@ -384,7 +395,10 @@ fn descendant_holding_output_does_not_hold_the_wrapper_past_the_drain_bound() {
     // ```
     let (scratch, mut command) = wrapper_command("descendant", scenario);
     let pid_path: PathBuf = scratch.path().join("descendant.pid");
-    command.env("BTRFS_HOST_COMMAND_STAND_IN_DESCENDANT_PID", pid_path.as_os_str());
+    command.env(
+        "BTRFS_HOST_COMMAND_STAND_IN_DESCENDANT_PID",
+        pid_path.as_os_str(),
+    );
     // What: start the timer before the wrapper starts.
     // Why:  the elapsed time proves the wrapper returned without waiting for the descendant.
     //
@@ -400,7 +414,9 @@ fn descendant_holding_output_does_not_hold_the_wrapper_past_the_drain_bound() {
     // ```ts
     // const ran = spawnSync(wrapper, ...);
     // ```
-    let ran = command.output().expect("the wrapper starts for the descendant control");
+    let ran = command
+        .output()
+        .expect("the wrapper starts for the descendant control");
     // What: check the wrapper returned well before the descendant's ten-second sleep.
     // Why:  the one-second drain bound, not the descendant lifetime, must end the wait.
     //
@@ -478,7 +494,9 @@ fn broken_output_pipe_ends_and_reaps_the_child() {
     // ```ts
     // const child = spawn(wrapper, ...); child.stdout.destroy();
     // ```
-    let mut child = command.spawn().expect("the wrapper starts for the broken pipe control");
+    let mut child = command
+        .spawn()
+        .expect("the wrapper starts for the broken pipe control");
     drop(child.stdout.take());
     // What: wait within a bound for the wrapper to fail and end.
     // Why:  a wrapper that kept waiting for the sleeping child would hang here.

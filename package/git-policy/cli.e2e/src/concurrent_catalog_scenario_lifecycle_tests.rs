@@ -10,12 +10,12 @@
 //! // describe('runScenario') with injected runtime and clock
 //! ```
 
-#[path = "concurrent_catalog_scenario_lifecycle_test_fixtures.rs"]
-mod fixtures;
-#[path = "concurrent_catalog_scenario_lifecycle_test_runtime.rs"]
-mod fake_runtime;
 #[path = "concurrent_catalog_scenario_lifecycle_failure_tests.rs"]
 mod failure_tests;
+#[path = "concurrent_catalog_scenario_lifecycle_test_runtime.rs"]
+mod fake_runtime;
+#[path = "concurrent_catalog_scenario_lifecycle_test_fixtures.rs"]
+mod fixtures;
 
 use self::fake_runtime::{
     FakeRuntime,
@@ -104,8 +104,7 @@ fn skip_results_match_captured_matrix_without_side_effects() {
         assert_eq!(result.name, expected["name"].as_str().expect("name"));
         assert_eq!(
             result.group,
-            serde_json::from_value::<ScenarioGroup>(expected["group"].clone())
-                .expect("group word")
+            serde_json::from_value::<ScenarioGroup>(expected["group"].clone()).expect("group word")
         );
         assert_eq!(
             result.git_version,
@@ -118,7 +117,10 @@ fn skip_results_match_captured_matrix_without_side_effects() {
         assert!(result.attempts.is_empty());
         assert!(result.workload.is_none());
         runtime.update(|state| {
-            assert!(state.calls.is_empty(), "a skipped scenario calls no runtime method");
+            assert!(
+                state.calls.is_empty(),
+                "a skipped scenario calls no runtime method"
+            );
             assert_eq!(state.kill_calls, 0);
         });
     }
@@ -213,7 +215,13 @@ fn successful_lifecycle_records_order_seeds_checks_and_digest() {
             Some(work_root.path().join("2.56.1").join("baseline-amend"))
         );
     });
-    assert!(work_root.path().join("2.56.1").join("baseline-amend").is_dir());
+    assert!(
+        work_root
+            .path()
+            .join("2.56.1")
+            .join("baseline-amend")
+            .is_dir()
+    );
 }
 
 /// What:

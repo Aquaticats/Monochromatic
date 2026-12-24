@@ -13,15 +13,6 @@
 //! // import { answerLine, reportLines, writeUsesLinks } from './native-write-uses-links.ts';
 //! ```
 
-/// Import serialization for fixture comparisons.
-use serde::Serialize;
-/// Import the answer records and tree reading.
-use crate::source_groups_link_answers::{
-    EntryAnswer,
-    TreeReading,
-    answer_of,
-    deciding_use_of,
-};
 /// Import the list reader and refusal.
 use crate::source_groups_folder_rule_line::{
     FolderRuleListError,
@@ -43,6 +34,15 @@ use crate::source_groups_folder_rule_standing::{
     relative_path_between,
     standing_at,
 };
+/// Import the answer records and tree reading.
+use crate::source_groups_link_answers::{
+    EntryAnswer,
+    TreeReading,
+    answer_of,
+    deciding_use_of,
+};
+/// Import serialization for fixture comparisons.
+use serde::Serialize;
 /// Import filesystem writes for links and the atomic list rename.
 use std::os::unix::fs::symlink;
 /// Import paths for the crate root and list path.
@@ -113,7 +113,9 @@ fn write_the_links(
         // The absolute path of the link this answer owes.
         let entry: PathBuf = crate_root.join(entry_path);
         let standing = standing_at(&entry)?;
-        if let Standing::Link { text: standing_text } = &standing
+        if let Standing::Link {
+            text: standing_text,
+        } = &standing
             && standing_text == link_target
         {
             continue;
@@ -135,11 +137,8 @@ fn write_the_links(
         .map(|(_, line)| return line)
         .collect();
     // The temporary file renamed over the list in one step.
-    let temporary: PathBuf = PathBuf::from(format!(
-        "{}.writing-{}",
-        path.display(),
-        std::process::id()
-    ));
+    let temporary: PathBuf =
+        PathBuf::from(format!("{}.writing-{}", path.display(), std::process::id()));
     if let Err(error) = std::fs::write(&temporary, kept.join(LINE_BREAK)) {
         return Err(FolderRuleListError::new(error.to_string()));
     }
@@ -171,7 +170,11 @@ pub fn write_uses_links(
     let allow_list: String = relative_path_between(crate_root, &path);
     let text: String = read_the_list_file(&path)?;
     let reading: ListReading = read_the_list(&text, &allow_list)?;
-    let summary_links: usize = reading.owed.iter().filter(|owed| return owed.summary).count();
+    let summary_links: usize = reading
+        .owed
+        .iter()
+        .filter(|owed| return owed.summary)
+        .count();
     // The crate's group folders, read only when a summary line asks.
     let groups: Vec<String> = if summary_links == 0 {
         Vec::new()
@@ -207,11 +210,7 @@ pub fn write_uses_links(
         answered,
         summary_links,
         group_folders: groups.len(),
-        exit_code: if dry_run || !faulty {
-            0
-        } else {
-            1
-        },
+        exit_code: if dry_run || !faulty { 0 } else { 1 },
     });
 }
 
@@ -234,18 +233,16 @@ pub fn answer_line(
             ..
         } => format!("{head}REFUSED {text}, decided by line {decided_by}: {reason}"),
         EntryAnswer::Fault {
-            text, reason, ..
+            text,
+            reason,
+            ..
         } => format!("{head}FAULT {text}, {reason}"),
         EntryAnswer::Write {
             entry_path,
             link_target,
             ..
         } => {
-            let verb: &str = if dry_run {
-                "would write"
-            } else {
-                "wrote"
-            };
+            let verb: &str = if dry_run { "would write" } else { "wrote" };
             let deletion: &str = if dry_run {
                 "delete the line"
             } else {
@@ -268,10 +265,7 @@ pub fn report_lines(report: &WriteUsesLinksReport) -> Vec<String> {
     } else {
         "write run of"
     };
-    let mut lines: Vec<String> = vec![format!(
-        "{PROGRAM_NAME}: {mode} {}",
-        report.allow_list
-    )];
+    let mut lines: Vec<String> = vec![format!("{PROGRAM_NAME}: {mode} {}", report.allow_list)];
     if report.summary_links > 0 && report.group_folders == 0 {
         lines.push(format!("note: {}", no_group_folder_note()));
     }

@@ -11,8 +11,6 @@
 //! // import type { MoveReport } from './native-source-folder-move-types.ts';
 //! ```
 
-/// Import serialization support for the report shapes.
-use serde::Serialize;
 /// Import the placement records a report embeds.
 use crate::source_placement::FilePlacement;
 /// What:
@@ -38,6 +36,8 @@ use crate::source_placement::RefusedFile;
 /// const split: SplitIndexPlacement = answer.splitIndexes[0];
 /// ```
 use crate::source_placement::SplitIndexPlacement;
+/// Import serialization support for the report shapes.
+use serde::Serialize;
 /// Import sorted maps for first-word counts.
 use std::collections::BTreeMap;
 

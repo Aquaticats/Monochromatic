@@ -67,7 +67,11 @@ fn pid_control_program_words_match_the_unit_terms() {
     let as_account = control_program_words_of(row, false);
     assert_eq!(as_account.program, ACCOUNT_CONTROL_PROGRAM);
     assert!(!as_account.args.contains(&String::from("--user")));
-    assert!(!as_account.args.contains(&String::from(ACCOUNT_CONTROL_PROGRAM)));
+    assert!(
+        !as_account
+            .args
+            .contains(&String::from(ACCOUNT_CONTROL_PROGRAM))
+    );
     let separator: usize = as_root
         .args
         .iter()

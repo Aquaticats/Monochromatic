@@ -86,8 +86,7 @@ pub const SANOID_URL: &str =
 /// ```ts
 /// const SANOID_SHA256 = '1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620';
 /// ```
-pub const SANOID_SHA256: &str =
-    "1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620";
+pub const SANOID_SHA256: &str = "1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620";
 
 /// What:
 ///  The release word of the Ubuntu package kept beside the measured release as a control.
@@ -353,11 +352,15 @@ pub fn arm_script(guest_hostname: &str) -> String {
     let lines: Vec<String> = vec![
         String::from("set -eu"),
         format!("cd {CRATE_DIR}/package/git-policy/cli"),
-        String::from("export PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH"),
+        String::from(
+            "export PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH",
+        ),
         String::from("export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib"),
         String::from("export CARGO_BUILD_JOBS=2"),
         guest_line,
-        String::from("if /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi"),
+        String::from(
+            "if /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi",
+        ),
         String::from("cat /root/sanoid-coverage-arm.log"),
         String::from("exit $status"),
     ];

@@ -88,6 +88,9 @@ fn it_ends_with_the_status_under_any_name_and_prints_nothing() {
             .output()
             .expect("the stand-in starts");
         assert_eq!(output.status.code(), Some(i32::from(status)), "{name}");
-        assert!(output.stdout.is_empty() && output.stderr.is_empty(), "{name}");
+        assert!(
+            output.stdout.is_empty() && output.stderr.is_empty(),
+            "{name}"
+        );
     }
 }

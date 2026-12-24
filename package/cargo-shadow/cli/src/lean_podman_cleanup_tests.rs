@@ -19,21 +19,21 @@ use std::{
     time::Duration,
 };
 
+use crate::lean_build_folders::RoomBudget;
 use crate::lean_container_references::{
     collect_references,
     words_of,
 };
-use crate::lean_build_folders::RoomBudget;
 use crate::lean_identity::Deadline;
 use crate::lean_podman_cleanup::{
     Container,
     Image,
+    ImageJudgement,
     PodmanApi,
     PodmanOutcome,
     Volume,
     builds_running,
     clean_podman,
-    ImageJudgement,
     judge_images,
     judge_volumes,
     process_ended,
@@ -208,7 +208,10 @@ impl PodmanApi for Fake {
     }
     fn storage_room(&self) -> Option<RoomBudget> {
         let (total, free) = self.room?;
-        return Some(RoomBudget::start(total, Box::new(move || return Some(free))));
+        return Some(RoomBudget::start(
+            total,
+            Box::new(move || return Some(free)),
+        ));
     }
     fn remove_image(
         &self,
@@ -279,7 +282,9 @@ fn an_unused_unnamed_old_image_is_removed_and_the_newest_of_its_repository_stays
         image("ccc333", "localhost/gate", "s3", 10 * DAY),
     ];
     let ImageJudgement {
-        remove, keep, ..
+        remove,
+        keep,
+        ..
     } = judge_images(
         &images,
         &[],
@@ -301,7 +306,9 @@ fn an_image_a_container_uses_in_any_state_is_kept() {
         image("zzz999", "localhost/gate", "s9", 1 * DAY),
     ];
     let ImageJudgement {
-        remove, keep, ..
+        remove,
+        keep,
+        ..
     } = judge_images(
         &images,
         &[String::from("aaa111ffff")],
@@ -326,7 +333,9 @@ fn a_tag_the_sources_spell_out_keeps_the_image_and_a_templated_one_does_not() {
     let named: HashSet<String> =
         references("run: podman build -t localhost/ide:dev .\nbare: localhost/ide\n");
     let ImageJudgement {
-        remove, keep, ..
+        remove,
+        keep,
+        ..
     } = judge_images(&images, &[], &named, GRACE, NOW);
     assert!(
         remove.is_empty(),
@@ -356,7 +365,9 @@ fn a_named_image_within_the_grace_period_and_an_untagged_unused_old_one() {
         image("ccc333", "localhost/gate", "s9", DAY),
     ];
     let ImageJudgement {
-        remove, keep, ..
+        remove,
+        keep,
+        ..
     } = judge_images(&images, &[], &HashSet::new(), GRACE, NOW);
     assert_eq!(remove, vec![String::from("bbb222")]);
     assert!(

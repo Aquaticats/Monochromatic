@@ -291,6 +291,106 @@ fn land_side_on_main(scene: &Scene) {
     );
 }
 
+/// What:
+///  Move the checkout at `directory` to a new branch at a commit older than the topic's work.
+/// Why:
+///  Its old branch then has no checkout there.
+fn leave_the_topic_behind(
+    scene: &Scene,
+    directory: &Path,
+) {
+    git(
+        &scene.fixture,
+        directory,
+        &["switch", "--quiet", "--create", "elsewhere", "main^^"],
+    );
+}
+
+/// What:
+///  Make a branch from the side branch and merge it into the side branch in its worktree.
+/// Why:
+///  That starts a sweep,
+///  which looks again at what it kept,
+///  and leaves no checkout holding the topic's work that did not hold it before.
+fn look_again_without_the_topic(scene: &Scene) -> String {
+    let side: PathBuf = scene.fixture.root.join(SIDE);
+    let child: PathBuf = add_worktree(&scene.fixture, scene.repo.as_path(), "side-child", SIDE);
+    commit_file(&scene.fixture, child.as_path(), "side-child-work.txt");
+    return merge_and_settle(scene, side.as_path(), "side-child");
+}
+
+/// What:
+///  The shape seen on 2026-12-24:
+///  the topic lands on the feature branch and its worktree is kept,
+///  the feature branch then lands on `main`,
+///  and the feature branch's worktree is removed.
+/// Why:
+///  No checkout has the branch the topic landed on,
+///  while its work went on to `main`.
+fn kept_on_a_branch_that_went_on(label: &str) -> Scene {
+    let scene: Scene = scene(label);
+    let said: String = merge_and_settle(&scene, scene.feature.as_path(), TOPIC);
+    assert!(scene.topic.exists(), "the topic's worktree stays: {said}");
+    git(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["merge", "--quiet", "--no-edit", FEATURE],
+    );
+    // What: `to_str` views a path as text, and `expect` stops the test when it is not UTF-8.
+    // Why:  Git takes the folder as an argument.
+    let feature: &str = scene.feature.to_str().expect("a fixture path is text");
+    git(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["worktree", "remove", feature],
+    );
+    return scene;
+}
+
+/// The main checkout holds the file,
+/// so the worktree goes although the branch it landed on has no checkout.
+#[test]
+fn a_look_after_the_destination_went_on_removes_what_main_holds() {
+    let scene: Scene = kept_on_a_branch_that_went_on("binary-compared-went-on");
+    write_draft(scene.repo.as_path(), "the draft\n");
+    let said: String = merge_and_settle(&scene, scene.repo.as_path(), SIDE);
+    assert!(!scene.topic.exists(), "the topic's worktree goes: {said}");
+    remove(&scene.fixture);
+}
+
+/// The main checkout holds other bytes,
+/// so the worktree stays and the reason says which checkout was compared and why that one.
+#[test]
+fn a_look_after_the_destination_went_on_names_main_and_why() {
+    let scene: Scene = kept_on_a_branch_that_went_on("binary-compared-went-on-names");
+    write_draft(scene.repo.as_path(), "another draft\n");
+    let said: String = merge_and_settle(&scene, scene.repo.as_path(), SIDE);
+    assert!(scene.topic.exists(), "the topic's worktree stays: {said}");
+    let named: String = format!(
+        "{}, the main checkout, taken because no checkout has {FEATURE}, the branch it landed on, and main holds that work too,",
+        scene.repo.display()
+    );
+    assert!(
+        said.contains(named.as_str()),
+        "the reason names the place and why: {said}"
+    );
+    remove(&scene.fixture);
+}
+
+/// The main checkout left the work behind and a linked checkout's branch went on from the destination,
+/// so that checkout is compared.
+#[test]
+fn a_look_compares_with_the_linked_checkout_the_work_went_on_to() {
+    let scene: Scene = kept_on_a_branch_that_went_on("binary-compared-went-on-linked");
+    let onward: PathBuf = add_worktree(&scene.fixture, scene.repo.as_path(), "onward", FEATURE);
+    commit_file(&scene.fixture, onward.as_path(), "onward-work.txt");
+    leave_the_topic_behind(&scene, scene.repo.as_path());
+    write_draft(onward.as_path(), "the draft\n");
+    let said: String = look_again_without_the_topic(&scene);
+    assert!(!scene.topic.exists(), "the topic's worktree goes: {said}");
+    remove(&scene.fixture);
+}
+
 /// Once `main` holds the file,
 /// a look from the main checkout removes the worktree.
 #[test]
@@ -341,28 +441,25 @@ fn a_look_from_a_linked_worktree_compares_with_the_main_checkout_and_names_it() 
 
 /// What:
 ///  The main checkout moved to another branch,
-///  so no checkout has `main`.
+///  and no checkout has a branch that holds the topic's work.
 /// Why:
-///  The worktree stays and the reason names the branch,
-///  although the linked worktree holds the same bytes.
+///  The worktree stays and the reason names the branch and what was looked for,
+///  although other checkouts hold the same bytes.
 #[test]
 fn a_worktree_stays_when_no_checkout_has_the_branch_it_landed_on() {
     let scene: Scene = kept_on_main("binary-compared-no-checkout");
-    land_side_on_main(&scene);
-    git(
-        &scene.fixture,
-        scene.repo.as_path(),
-        &["switch", "--quiet", "--create", "elsewhere"],
-    );
+    leave_the_topic_behind(&scene, scene.repo.as_path());
     write_draft(scene.repo.as_path(), "the draft\n");
     write_draft(scene.feature.as_path(), "the draft\n");
-    let said: String = merge_and_settle(&scene, scene.feature.as_path(), "main");
+    let said: String = look_again_without_the_topic(&scene);
     assert!(scene.topic.exists(), "the topic's worktree stays: {said}");
     // What: `lines` cuts the words into lines and `any` asks whether one of them passes the closure `|line| ..`.
     // Why:  the first look's notice names the file too, so both are looked for in one line.
     assert!(
         said.lines().any(|line| {
-            return line.contains("no checkout has main,") && line.contains(DRAFT);
+            return line.contains("no checkout has main,")
+                && line.contains("no other checkout's branch has gone on from its last commit")
+                && line.contains(DRAFT);
         }),
         "one reason names the branch and the file: {said}"
     );

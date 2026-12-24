@@ -234,6 +234,45 @@ class PlaybackServiceIndexWalkWiringTest {
         )
     }
 
+    // What a join made before a wait brings back is shown by JoinedAroundAWaitTest; that the callers use it shows only
+    // in the source.
+    @Test(timeout = 10_000L)
+    fun aListKeptThroughAWaitIsJoinedAgainAfterIt() {
+        val service: String = codeOnly(source("PlaybackService.kt"))
+        assertEquals(
+            "the unseen walk, the rescan and the folder read again",
+            3,
+            Regex("""= joinedAround\(""").findAll(service).count(),
+        )
+        assertTrue(
+            "the reload after a trash",
+            codeOnly(source("PlayerHost.kt")).contains("= joinedAround("),
+        )
+    }
+
+    // What the controller and ScanInstalls do with these is shown by SongDeletedDuringARescanTest; that the service
+    // hands them over shows only in the source.
+    @Test(timeout = 10_000L)
+    fun everyListingTellsHowTheLibraryWasWhenItBegan() {
+        val service: String = codeOnly(source("PlaybackService.kt"))
+        assertEquals(
+            "the unseen walk, whole or not, and the rescan",
+            3,
+            Regex("""controller\.reconcileFromScan\([^)]*since = since\)""").findAll(service).count(),
+        )
+        assertEquals(
+            "the two streaming loads and the folder read again watch the library",
+            3,
+            Regex("""= ScanInstalls\(controller\)""").findAll(service).count(),
+        )
+        assertEquals("batches install as parts", 2, Regex("""installs\.part \{""").findAll(service).count())
+        assertEquals("each load ends through the watcher", 3, Regex("""installs\.whole\(""").findAll(service).count())
+        assertTrue(
+            "the reload after a trash",
+            codeOnly(source("PlayerHost.kt")).contains("controller.reconcileFromScan(tracks, since = since)"),
+        )
+    }
+
     @Test(timeout = 10_000L)
     fun theServiceKeepsTheStoredSelectionWhileTheSavedTrackWaits() {
         /** PlaybackService code text without comments. */

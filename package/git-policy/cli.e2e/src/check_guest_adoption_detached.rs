@@ -262,12 +262,7 @@ pub fn detached_step<Runner: ProgramRunner>(
         let mut ensure = |guest: &GuestChosen, _words: &_| {
             let mut guard = cell.borrow_mut();
             let runner_ref: &mut Runner = &mut **guard;
-            return ensure_guest_shared_folder(
-                runner_ref,
-                prepared,
-                &target.backend,
-                guest,
-            );
+            return ensure_guest_shared_folder(runner_ref, prepared, &target.backend, guest);
         };
         let mut run_required = |request: &GuestStepCommandRequest| {
             let mut guard = cell.borrow_mut();

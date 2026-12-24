@@ -15,6 +15,13 @@
 //! // import { lineOf } from './the-crate-split-rounds-left-read-from-the-tree.ts';
 //! ```
 
+/// Re-export the shared reading records the command consumes.
+pub use crate::split_placement_inputs::{
+    CrateSources,
+    ReadReading,
+    ReadingContext,
+    RoundReading,
+};
 /// Re-export the command option record,
 /// constants and refusals.
 pub use crate::split_remaining_command_arguments::{
@@ -42,13 +49,6 @@ pub use crate::split_remaining_command_run::{
     default_repository_root,
     run_command,
     run_command_with_runner,
-};
-/// Re-export the shared reading records the command consumes.
-pub use crate::split_placement_inputs::{
-    CrateSources,
-    ReadReading,
-    ReadingContext,
-    RoundReading,
 };
 /// Re-export the round two runner seam the reading accepts.
 pub use crate::split_scan_and_linter_rounds::LinterRunner;

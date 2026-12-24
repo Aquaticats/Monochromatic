@@ -10,6 +10,11 @@
 //! // await context[Symbol.asyncDispose](); // leaves sibling logs and base alone
 //! ```
 
+/// Import the shared corpus helpers.
+use crate::image_retention_corpus_values::{
+    disposable_parent,
+    object,
+};
 /// Import the listing request and function under test.
 use git_policy_cli_container_tests::image_retention_image_names::{
     PodmanListing,
@@ -17,11 +22,6 @@ use git_policy_cli_container_tests::image_retention_image_names::{
 };
 /// Import the scratch context constructor under test.
 use git_policy_cli_container_tests::image_retention_scratch::create_native_context_in;
-/// Import the shared corpus helpers.
-use crate::image_retention_corpus_values::{
-    disposable_parent,
-    object,
-};
 /// Import JSON values for the stand-in outcome record.
 use serde_json::Value;
 /// Import filesystem and path types for disposable fixtures.
@@ -84,8 +84,7 @@ const STAND_IN_SLEEP_MILLISECONDS: u64 = LISTING_BOUND_MILLISECONDS * 20;
 #[test]
 fn standin_listing_past_its_bound_refuses_with_the_deadline_class() {
     let parent: PathBuf = disposable_parent();
-    let case_dir =
-        tempfile::tempdir_in(parent.as_path()).expect("timeout case folder is made");
+    let case_dir = tempfile::tempdir_in(parent.as_path()).expect("timeout case folder is made");
     let outcome: Value = object(vec![
         ("status", Value::from(0)),
         ("stdout", Value::String(String::new())),
@@ -96,8 +95,7 @@ fn standin_listing_past_its_bound_refuses_with_the_deadline_class() {
         ),
     ]);
     let encoded: Vec<u8> = serde_json::to_vec(&outcome).expect("slow outcome serializes");
-    fs::write(case_dir.path().join("outcome.json"), encoded)
-        .expect("slow outcome file is written");
+    fs::write(case_dir.path().join("outcome.json"), encoded).expect("slow outcome file is written");
     let listing = PodmanListing {
         program: PathBuf::from(env!("CARGO_BIN_EXE_image_retention_podman_stand_in")),
         environment: vec![(
@@ -138,8 +136,7 @@ fn standin_listing_past_its_bound_refuses_with_the_deadline_class() {
 #[test]
 fn scratch_close_removes_only_its_own_tree() {
     let parent: PathBuf = disposable_parent();
-    let fixture =
-        tempfile::tempdir_in(parent.as_path()).expect("explicit close fixture is made");
+    let fixture = tempfile::tempdir_in(parent.as_path()).expect("explicit close fixture is made");
     let base: PathBuf = fixture.path().join("base");
     fs::create_dir_all(base.as_path()).expect("scratch base is created");
     let sibling: PathBuf = base.join("sibling.log");
@@ -150,7 +147,10 @@ fn scratch_close_removes_only_its_own_tree() {
     fs::write(context_path.join("nested.txt"), "context file")
         .expect("nested context file is written");
     context.close().expect("explicit scratch cleanup succeeds");
-    assert!(!context_path.exists(), "the closed context directory is gone");
+    assert!(
+        !context_path.exists(),
+        "the closed context directory is gone"
+    );
     assert!(base.exists(), "the shared base directory remains");
     assert_eq!(
         fs::read_to_string(sibling.as_path()).expect("sibling log remains readable"),

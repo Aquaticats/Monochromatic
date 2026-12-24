@@ -49,9 +49,9 @@ use crate::service_manager_proof_constants::{
     MEMORY_LIMIT,
     READINESS_ATTEMPTS,
     READINESS_PAUSE_MILLISECONDS,
-    RELEASE_SEED_PATH,
     RELEASE_FIRST_PATH,
     RELEASE_SECOND_PATH,
+    RELEASE_SEED_PATH,
 };
 /// What:
 ///  `ProofContext` is the effectful handle the machine steps receive:
@@ -320,7 +320,8 @@ pub fn wait_for_system_manager(
 ) -> Result<(), ServiceManagerProofError> {
     let mut attempt: u64 = 0;
     while attempt < READINESS_ATTEMPTS {
-        let state: String = context.asked_or_nothing(machine, "systemctl is-system-running || true");
+        let state: String =
+            context.asked_or_nothing(machine, "systemctl is-system-running || true");
         if state == "running" || state == "degraded" {
             return Ok(());
         }

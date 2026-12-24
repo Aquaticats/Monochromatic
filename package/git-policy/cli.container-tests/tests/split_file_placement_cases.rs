@@ -123,8 +123,11 @@ fn the_split_rule_joins_a_placed_module_standing_in_the_file_s_own_source_folder
 
 /// Captured case `the split rule does not join a placed module standing in another source folder, so the file's decided row places it`.
 #[test]
-fn the_split_rule_does_not_join_a_placed_module_standing_in_another_source_folder_so_the_file_s_decided_row_places_it() {
-    run_case("the split rule does not join a placed module standing in another source folder, so the file's decided row places it");
+fn the_split_rule_does_not_join_a_placed_module_standing_in_another_source_folder_so_the_file_s_decided_row_places_it()
+ {
+    run_case(
+        "the split rule does not join a placed module standing in another source folder, so the file's decided row places it",
+    );
 }
 
 /// Captured case `a sidecar follows a subject that a decided row places and no planning row does`.
@@ -153,8 +156,11 @@ fn a_file_its_own_module_s_row_places_keeps_that_row() {
 
 /// Captured case `two rows that send two files to one place leave the file unplaced and are named as a fault of the data`.
 #[test]
-fn two_rows_that_send_two_files_to_one_place_leave_the_file_unplaced_and_are_named_as_a_fault_of_the_data() {
-    run_case("two rows that send two files to one place leave the file unplaced and are named as a fault of the data");
+fn two_rows_that_send_two_files_to_one_place_leave_the_file_unplaced_and_are_named_as_a_fault_of_the_data()
+ {
+    run_case(
+        "two rows that send two files to one place leave the file unplaced and are named as a fault of the data",
+    );
 }
 
 /// Captured case `an old index file the tree does not hold has no placement`.
@@ -165,50 +171,70 @@ fn an_old_index_file_the_tree_does_not_hold_has_no_placement() {
 
 /// Captured case `a caller without a tree uses the data tree and reads the standing-here lookup without a standing`.
 #[test]
-fn a_caller_without_a_tree_uses_the_data_tree_and_reads_the_standing_here_lookup_without_a_standing() {
-    run_case("a caller without a tree uses the data tree and reads the standing-here lookup without a standing");
+fn a_caller_without_a_tree_uses_the_data_tree_and_reads_the_standing_here_lookup_without_a_standing()
+ {
+    run_case(
+        "a caller without a tree uses the data tree and reads the standing-here lookup without a standing",
+    );
 }
 
 /// Captured case `a decided row keyed under the level places the file standing one level up at that key`.
 #[test]
 fn a_decided_row_keyed_under_the_level_places_the_file_standing_one_level_up_at_that_key() {
-    run_case("a decided row keyed under the level places the file standing one level up at that key");
+    run_case(
+        "a decided row keyed under the level places the file standing one level up at that key",
+    );
 }
 
 /// Captured case `the one target a folder is keyed with under the level places the file standing one level up`.
 #[test]
 fn the_one_target_a_folder_is_keyed_with_under_the_level_places_the_file_standing_one_level_up() {
-    run_case("the one target a folder is keyed with under the level places the file standing one level up");
+    run_case(
+        "the one target a folder is keyed with under the level places the file standing one level up",
+    );
 }
 
 /// Captured case `the split rule joins a placed module standing one level up in the file's own source folder`.
 #[test]
 fn the_split_rule_joins_a_placed_module_standing_one_level_up_in_the_file_s_own_source_folder() {
-    run_case("the split rule joins a placed module standing one level up in the file's own source folder");
+    run_case(
+        "the split rule joins a placed module standing one level up in the file's own source folder",
+    );
 }
 
 /// Captured case `a sidecar standing one level up follows a subject a decided row places by its path under the level`.
 #[test]
-fn a_sidecar_standing_one_level_up_follows_a_subject_a_decided_row_places_by_its_path_under_the_level() {
-    run_case("a sidecar standing one level up follows a subject a decided row places by its path under the level");
+fn a_sidecar_standing_one_level_up_follows_a_subject_a_decided_row_places_by_its_path_under_the_level()
+ {
+    run_case(
+        "a sidecar standing one level up follows a subject a decided row places by its path under the level",
+    );
 }
 
 /// Captured case `a file standing one level up at the whole path its row sends it to is placed by that row`.
 #[test]
 fn a_file_standing_one_level_up_at_the_whole_path_its_row_sends_it_to_is_placed_by_that_row() {
-    run_case("a file standing one level up at the whole path its row sends it to is placed by that row");
+    run_case(
+        "a file standing one level up at the whole path its row sends it to is placed by that row",
+    );
 }
 
 /// Captured case `a file standing under the level itself is placed by its own row as it was before the level left`.
 #[test]
-fn a_file_standing_under_the_level_itself_is_placed_by_its_own_row_as_it_was_before_the_level_left() {
-    run_case("a file standing under the level itself is placed by its own row as it was before the level left");
+fn a_file_standing_under_the_level_itself_is_placed_by_its_own_row_as_it_was_before_the_level_left()
+{
+    run_case(
+        "a file standing under the level itself is placed by its own row as it was before the level left",
+    );
 }
 
 /// Captured case `one path standing both under the level and one level up is refused by name, and nothing is placed`.
 #[test]
-fn one_path_standing_both_under_the_level_and_one_level_up_is_refused_by_name_and_nothing_is_placed() {
-    run_case("one path standing both under the level and one level up is refused by name, and nothing is placed");
+fn one_path_standing_both_under_the_level_and_one_level_up_is_refused_by_name_and_nothing_is_placed()
+ {
+    run_case(
+        "one path standing both under the level and one level up is refused by name, and nothing is placed",
+    );
 }
 
 /// Captured case `an old index standing where a tree holds it goes to its one target`.
@@ -262,7 +288,9 @@ fn placements_read_placement_rules_directly_when_no_facts_are_present() {
 /// Captured case `placements without a mover fall back to placement rules for an old index and a sidecar`.
 #[test]
 fn placements_without_a_mover_fall_back_to_placement_rules_for_an_old_index_and_a_sidecar() {
-    run_case("placements without a mover fall back to placement rules for an old index and a sidecar");
+    run_case(
+        "placements without a mover fall back to placement rules for an old index and a sidecar",
+    );
 }
 
 /// Captured case `placement answer omits stands when the data has none`.

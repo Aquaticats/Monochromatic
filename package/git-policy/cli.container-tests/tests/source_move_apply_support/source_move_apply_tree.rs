@@ -135,7 +135,10 @@ fn walk_tree(
             walk_tree(root, full.as_path(), dirs, files, links);
         } else if metadata.is_file() {
             let bytes: Vec<u8> = fs::read(full.as_path()).expect("fixture file is readable");
-            files.insert(relative, String::from_utf8_lossy(bytes.as_slice()).into_owned());
+            files.insert(
+                relative,
+                String::from_utf8_lossy(bytes.as_slice()).into_owned(),
+            );
         }
     }
 }

@@ -288,7 +288,9 @@ impl RunningWorkerProcess for RunningProcess {
 
     /// A signalled worker returns its recorded exit and signal just like any other command.
     fn settle(&self) -> WorkerFuture<'_, ProcessOutcome> {
-        return Box::pin(async move { return Ok(self.outcome().await); });
+        return Box::pin(async move {
+            return Ok(self.outcome().await);
+        });
     }
 
     /// A late cancellation never signals a group whose worker has already settled.

@@ -8,8 +8,6 @@ use std::path::Path;
 
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
-/// Import the record of a command's status and captured output.
-use crate::remote_verification_program_command::ProgramCommandOutcome;
 /// Import the type of a stage that runs on a thread of its own.
 ///
 /// What:
@@ -22,6 +20,8 @@ use crate::remote_verification_program_command::ProgramCommandOutcome;
 /// import type { StageJob } from './remote-verdict-stages.ts';
 /// ```
 use crate::remote_verdict_stages::StageJob;
+/// Import the record of a command's status and captured output.
+use crate::remote_verification_program_command::ProgramCommandOutcome;
 
 /// What pulling the base image reported.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,7 +48,13 @@ pub enum BuiltImage {
         image: String,
     },
     /// The build ended nonzero.
-    Failed,
+    Failed {
+        /// What the gate prints about it:
+        /// the stage,
+        /// the status,
+        /// the lines around the first error and where the whole output stands.
+        message: String,
+    },
 }
 
 /// The locked Clippy toolchain and its mounted sysroot.

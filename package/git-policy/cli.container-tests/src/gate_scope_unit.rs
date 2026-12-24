@@ -25,18 +25,6 @@
 /// import type { GateCaps } from './native-gate-caps.ts';
 /// ```
 use crate::gate_scope_caps::GateCaps;
-/// Import the JavaScript number text renderer.
-///
-/// What:
-///     `javascript_number_to_string` prints numeric cap values as JavaScript `String(value)`.
-/// Why:
-///     unit properties and `--pids-limit` carry the captured decimal spelling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(value);
-/// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
 /// Re-export the gate exit-status marker the verdict already reads.
 ///
 /// What:
@@ -49,6 +37,18 @@ use crate::rented_options_javascript_text::javascript_number_to_string;
 /// export const gateExitStatusMarker = 'gate-exit-status=';
 /// ```
 pub use crate::gate_verdict_constants::GATE_EXIT_STATUS_MARKER;
+/// Import the JavaScript number text renderer.
+///
+/// What:
+///     `javascript_number_to_string` prints numeric cap values as JavaScript `String(value)`.
+/// Why:
+///     unit properties and `--pids-limit` carry the captured decimal spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(value);
+/// ```
+use crate::rented_options_javascript_text::javascript_number_to_string;
 /// Re-export the shared mutation engine's program constants.
 ///
 /// What:

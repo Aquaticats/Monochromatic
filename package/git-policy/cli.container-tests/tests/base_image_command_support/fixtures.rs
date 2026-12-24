@@ -4,13 +4,12 @@ use serde_json::Value;
 use std::path::PathBuf;
 
 pub fn fixture_root() -> PathBuf {
-    return std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/base-image-command");
+    return std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/base-image-command");
 }
 
 pub fn read_fixture_json(path: &str) -> Value {
-    let bytes: Vec<u8> = std::fs::read(fixture_root().join(path))
-        .expect("base image command fixture is readable");
+    let bytes: Vec<u8> =
+        std::fs::read(fixture_root().join(path)).expect("base image command fixture is readable");
     return serde_json::from_slice(&bytes).expect("base image command fixture is valid JSON");
 }
 

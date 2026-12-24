@@ -13,57 +13,6 @@
 //! // process.exitCode = await runGateMain({ main });
 //! ```
 
-/// Import the ordered environment map.
-///
-/// What:
-///     `BTreeMap<String, String>` is the complete child environment.
-/// Why:
-///     every check scope receives the run's environment explicitly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// NodeJS.ProcessEnv
-/// ```
-use std::collections::BTreeMap;
-/// Import path type for the scope working directory.
-///
-/// What:
-///     `Path` borrows the checkout folder a check runs in.
-/// Why:
-///     the scope start sets its working directory without changing the process directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// workingDirectory
-/// ```
-use std::path::Path;
-/// Import the local moment record.
-///
-/// What:
-///     `LocalMoment` carries the run's start moment for every scope stamp.
-/// Why:
-///     all scopes of one run carry the same second-precise stamp.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Date()
-/// ```
-use crate::gate_scope_unit_name::{
-    LocalMoment,
-    local_stamp,
-};
-/// Import the refusal type.
-///
-/// What:
-///     `NativeGateError` is the command's one refusal error.
-/// Why:
-///     the run boundary prints it as one sentence and exits one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
 /// Import the parsed option reader and settings builder.
 ///
 /// What:
@@ -83,6 +32,35 @@ use crate::bounded_check_command_cli_arguments::{
     verification_checks_settings,
     write_answer_for_check,
     write_ended_record,
+};
+/// Import the bounded commit line reader.
+///
+/// What:
+///     `commit_lines_of_for_verification_checks` prints the checkout and commit the checks ran on.
+/// Why:
+///     a log then says which checkout and commit was checked with the shared bounded runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commitLinesOf } from './native-check-commit-line.ts';
+/// ```
+use crate::bounded_check_command_commit_query::commit_lines_of_for_verification_checks;
+/// Import the check result builder and its records.
+///
+/// What:
+///     `CheckRun`,
+///     `CheckResult` and `result_lines_of` decide and print one check's lines and verdict.
+/// Why:
+///     the command prints these lines and writes the same verdict into the answer file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resultLinesOf } from './native-ts-checks.ts';
+/// ```
+use crate::bounded_check_command_results::{
+    CheckResult,
+    CheckRun,
+    result_lines_of,
 };
 /// Import the scope name and run token helpers.
 ///
@@ -115,35 +93,57 @@ use crate::bounded_check_command_scope_run::{
     ScopeRunInput,
     run_in_capped_scope,
 };
-/// Import the check result builder and its records.
+/// Import the local moment record.
 ///
 /// What:
-///     `CheckRun`,
-///     `CheckResult` and `result_lines_of` decide and print one check's lines and verdict.
+///     `LocalMoment` carries the run's start moment for every scope stamp.
 /// Why:
-///     the command prints these lines and writes the same verdict into the answer file.
+///     all scopes of one run carry the same second-precise stamp.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { resultLinesOf } from './native-ts-checks.ts';
+/// new Date()
 /// ```
-use crate::bounded_check_command_results::{
-    CheckResult,
-    CheckRun,
-    result_lines_of,
+use crate::gate_scope_unit_name::{
+    LocalMoment,
+    local_stamp,
 };
-/// Import the bounded commit line reader.
+/// Import the refusal type.
 ///
 /// What:
-///     `commit_lines_of_for_verification_checks` prints the checkout and commit the checks ran on.
+///     `NativeGateError` is the command's one refusal error.
 /// Why:
-///     a log then says which checkout and commit was checked with the shared bounded runner.
+///     the run boundary prints it as one sentence and exits one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { commitLinesOf } from './native-check-commit-line.ts';
+/// import { NativeGateError } from './native-gate-error.ts';
 /// ```
-use crate::bounded_check_command_commit_query::commit_lines_of_for_verification_checks;
+use crate::gate_verdict_error::NativeGateError;
+/// Import the ordered environment map.
+///
+/// What:
+///     `BTreeMap<String, String>` is the complete child environment.
+/// Why:
+///     every check scope receives the run's environment explicitly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// NodeJS.ProcessEnv
+/// ```
+use std::collections::BTreeMap;
+/// Import path type for the scope working directory.
+///
+/// What:
+///     `Path` borrows the checkout folder a check runs in.
+/// Why:
+///     the scope start sets its working directory without changing the process directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// workingDirectory
+/// ```
+use std::path::Path;
 
 /// One checklist of the verification-checks command and its run environment.
 ///
@@ -255,8 +255,7 @@ pub fn run_verification_checks(
     // ```ts
     // const resultsDirectory = options.values.get(resultsDirectoryOption);
     // ```
-    let results_directory: Option<&str> =
-        settings.results_directory.as_deref();
+    let results_directory: Option<&str> = settings.results_directory.as_deref();
     // What: `checked` holds every check and its result in input order after joining.
     // Why:  the command prints results in the order the caller named them.
     //
@@ -337,102 +336,96 @@ pub fn run_verification_checks(
             // ```ts
             // handles.push(scope.spawn(move || runOne(one)));
             // ```
-            let handle = scope.spawn(move || -> Result<(CheckRun, CheckResult), NativeGateError> {
-                // What: `scope_name` names this check's scope.
-                // Why:  the start, stop and answer all carry the same name.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const scope = checkScopeName({ label: one.label, stamp, runToken });
-                // ```
-                let scope_name: String = check_scope_name(
-                    one.label.as_str(),
-                    stamp_text,
-                    token_text,
-                );
-                // What: `task_words` holds the pants export-codegen task arguments.
-                // Why:  the check runs the task the caller named in a scope.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // args: ['--no-pantsd', 'export-codegen', one.task]
-                // ```
-                let task_words: Vec<String> = vec![
-                    String::from("--no-pantsd"),
-                    String::from("export-codegen"),
-                    one.task.clone(),
-                ];
-                // What: `outcome` runs the task in its capped scope.
-                // Why:  the scope reports status, streams, bounds and leftovers.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const outcome = await runInCappedScope({ name: scope, caps, program: 'pants', args, deadlineMilliseconds, workingDirectory: worktree });
-                // ```
-                let outcome = run_in_capped_scope(ScopeRunInput {
-                    name: scope_name.as_str(),
-                    caps,
-                    program: "pants",
-                    args: task_words.as_slice(),
-                    deadline_milliseconds: deadline,
-                    working_directory: Some(Path::new(worktree)),
-                    environment: Some(environment),
-                    scope_program: None,
-                    stop_program: None,
-                    scope_root: None,
-                    poll_milliseconds: None,
-                })?;
-                // What: `check` pairs the task and scope with its outcome.
-                // Why:  the result lines and answer file read one record.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const check = { task: one.task, scope, outcome };
-                // ```
-                let check = CheckRun {
-                    task: one.task.clone(),
-                    scope: scope_name,
-                    outcome,
-                };
-                // What: `result` decides the lines and pass verdict of the check.
-                // Why:  a passing status without proof does not count as passed.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const result = await resultLinesOf({ check, worktree });
-                // ```
-                let result = result_lines_of(&check, worktree)?;
-                // What: `if let Some(directory)` writes this check's answer as it ends.
-                // Why:  a fast check is readable while a slow check still runs.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (resultsDirectory !== undefined) await writeCheckAnswerFile({ directory: resultsDirectory, label: one.label, answer });
-                // ```
-                if let Some(directory) = results_directory {
-                    // What: `write_answer_for_check(...)` writes the atomic answer record.
-                    // Why:  a write failure refuses the run.
+            let handle = scope.spawn(
+                move || -> Result<(CheckRun, CheckResult), NativeGateError> {
+                    // What: `scope_name` names this check's scope.
+                    // Why:  the start, stop and answer all carry the same name.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // await writeCheckAnswerFile({ directory, label: one.label, answer: { task: one.task, scope, passed: result.passed, lines: result.lines } });
+                    // const scope = checkScopeName({ label: one.label, stamp, runToken });
                     // ```
-                    write_answer_for_check(
-                        directory,
-                        one.label.as_str(),
-                        &check,
-                        &result,
-                    )?;
-                }
-                // What: `return Ok((check, result))` hands this check's answer to the main thread.
-                // Why:  printing waits for every check and then keeps caller order.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return { check, result };
-                // ```
-                return Ok((check, result));
-            });
+                    let scope_name: String =
+                        check_scope_name(one.label.as_str(), stamp_text, token_text);
+                    // What: `task_words` holds the pants export-codegen task arguments.
+                    // Why:  the check runs the task the caller named in a scope.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // args: ['--no-pantsd', 'export-codegen', one.task]
+                    // ```
+                    let task_words: Vec<String> = vec![
+                        String::from("--no-pantsd"),
+                        String::from("export-codegen"),
+                        one.task.clone(),
+                    ];
+                    // What: `outcome` runs the task in its capped scope.
+                    // Why:  the scope reports status, streams, bounds and leftovers.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const outcome = await runInCappedScope({ name: scope, caps, program: 'pants', args, deadlineMilliseconds, workingDirectory: worktree });
+                    // ```
+                    let outcome = run_in_capped_scope(ScopeRunInput {
+                        name: scope_name.as_str(),
+                        caps,
+                        program: "pants",
+                        args: task_words.as_slice(),
+                        deadline_milliseconds: deadline,
+                        working_directory: Some(Path::new(worktree)),
+                        environment: Some(environment),
+                        scope_program: None,
+                        stop_program: None,
+                        scope_root: None,
+                        poll_milliseconds: None,
+                    })?;
+                    // What: `check` pairs the task and scope with its outcome.
+                    // Why:  the result lines and answer file read one record.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const check = { task: one.task, scope, outcome };
+                    // ```
+                    let check = CheckRun {
+                        task: one.task.clone(),
+                        scope: scope_name,
+                        outcome,
+                    };
+                    // What: `result` decides the lines and pass verdict of the check.
+                    // Why:  a passing status without proof does not count as passed.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const result = await resultLinesOf({ check, worktree });
+                    // ```
+                    let result = result_lines_of(&check, worktree)?;
+                    // What: `if let Some(directory)` writes this check's answer as it ends.
+                    // Why:  a fast check is readable while a slow check still runs.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (resultsDirectory !== undefined) await writeCheckAnswerFile({ directory: resultsDirectory, label: one.label, answer });
+                    // ```
+                    if let Some(directory) = results_directory {
+                        // What: `write_answer_for_check(...)` writes the atomic answer record.
+                        // Why:  a write failure refuses the run.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // await writeCheckAnswerFile({ directory, label: one.label, answer: { task: one.task, scope, passed: result.passed, lines: result.lines } });
+                        // ```
+                        write_answer_for_check(directory, one.label.as_str(), &check, &result)?;
+                    }
+                    // What: `return Ok((check, result))` hands this check's answer to the main thread.
+                    // Why:  printing waits for every check and then keeps caller order.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return { check, result };
+                    // ```
+                    return Ok((check, result));
+                },
+            );
             // What: `.push(handle)` keeps the join handle in input order.
             // Why:  results are joined and printed in that order.
             //
@@ -503,9 +496,7 @@ pub fn run_verification_checks(
                         // ```ts
                         // failure = new NativeGateError('a check thread panicked');
                         // ```
-                        failure = Some(NativeGateError::new(
-                            "a check thread panicked",
-                        ));
+                        failure = Some(NativeGateError::new("a check thread panicked"));
                     }
                 }
             }

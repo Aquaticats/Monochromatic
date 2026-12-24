@@ -12,16 +12,6 @@
 //! ```
 
 /// What:
-///  `GATE_END_MARK` is the prefix of the line that ends the gate.
-/// Why:
-///  The status line reads the gate's status from this end mark.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { GATE_END_MARK } from './rented_options_shared_constants.rs';
-/// ```
-use crate::rented_options_shared_constants::GATE_END_MARK;
-/// What:
 ///  `javascript_number_to_string` formats numbers the way JavaScript's `String()` does.
 /// Why:
 ///  Stage seconds and highest memory are printed through `String(...)`.
@@ -50,21 +40,6 @@ use crate::rented_options_log_lines::{
     timed_lines_of,
 };
 /// What:
-///  `HighestMemoryMibOf` reads the machine's highest memory sample.
-/// Why:
-///  The summary prints the peak reading when one exists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { highest_memory_mib_of } from './rented_options_timeline.rs';
-/// ```
-use crate::rented_options_timeline::{
-    GateStages,
-    MemoryPeak,
-    gate_stages_of,
-    highest_memory_mib_of,
-};
-/// What:
 ///  the not-run control reader and its marker are re-exported from their own module.
 /// Why:
 ///  summary callers keep the TypeScript summary import surface.
@@ -81,6 +56,31 @@ pub use crate::rented_options_not_run_controls::{
     not_run_control_lines_from_lines_of,
     not_run_control_lines_of,
 };
+/// What:
+///  `GATE_END_MARK` is the prefix of the line that ends the gate.
+/// Why:
+///  The status line reads the gate's status from this end mark.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { GATE_END_MARK } from './rented_options_shared_constants.rs';
+/// ```
+use crate::rented_options_shared_constants::GATE_END_MARK;
+/// What:
+///  `HighestMemoryMibOf` reads the machine's highest memory sample.
+/// Why:
+///  The summary prints the peak reading when one exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { highest_memory_mib_of } from './rented_options_timeline.rs';
+/// ```
+use crate::rented_options_timeline::{
+    GateStages,
+    MemoryPeak,
+    gate_stages_of,
+    highest_memory_mib_of,
+};
 
 /// What:
 ///  `REPORTED_STAGE_NAMES` lists the four stages in the order the report prints them.
@@ -91,12 +91,7 @@ pub use crate::rented_options_not_run_controls::{
 /// ```ts
 /// export const REPORTED_STAGE_NAMES = ['image build', 'compile', 'suite', 'clippy'];
 /// ```
-pub const REPORTED_STAGE_NAMES: [&str; 4] = [
-    "image build",
-    "compile",
-    "suite",
-    "clippy",
-];
+pub const REPORTED_STAGE_NAMES: [&str; 4] = ["image build", "compile", "suite", "clippy"];
 /// What:
 ///  `CONTROLS_RAN_MARK` starts the line stating how many PID-namespace controls passed.
 /// Why:
@@ -206,18 +201,10 @@ fn reported_stage_of<'name>(
     // const span = name === 'image build' ? stages.imageBuild : name === 'compile' ? stages.compile : name === 'suite' ? stages.suite : stages.clippy;
     // ```
     let span: Option<&crate::rented_options_timeline::StageSpan> = match name {
-        "image build" => {
-            stages.image_build.as_ref()
-        }
-        "compile" => {
-            stages.compile.as_ref()
-        }
-        "suite" => {
-            stages.suite.as_ref()
-        }
-        _other => {
-            stages.clippy.as_ref()
-        }
+        "image build" => stages.image_build.as_ref(),
+        "compile" => stages.compile.as_ref(),
+        "suite" => stages.suite.as_ref(),
+        _other => stages.clippy.as_ref(),
     };
     let Some(stage) = span else {
         return ReportedStage::Absent {
@@ -253,10 +240,7 @@ fn stage_line_of(stage: &ReportedStage<'_>) -> String {
             name,
             seconds,
         } => {
-            format!(
-                "stage {name}: {} s",
-                javascript_number_to_string(*seconds)
-            )
+            format!("stage {name}: {} s", javascript_number_to_string(*seconds))
         }
     };
 }
@@ -323,11 +307,10 @@ pub fn stage_lines_of(
     let samples = machine_samples_of(samples_text);
     let stages = gate_stages_of(&lines, &samples);
     let peak = highest_memory_mib_of(&samples);
-    let wall: Option<f64> = match (
-        stages.start_milliseconds,
-        stages.end_milliseconds,
-    ) {
-        (Some(start), Some(end)) => Some(crate::rented_options_step_seconds::seconds_rounded(end - start)),
+    let wall: Option<f64> = match (stages.start_milliseconds, stages.end_milliseconds) {
+        (Some(start), Some(end)) => Some(crate::rented_options_step_seconds::seconds_rounded(
+            end - start,
+        )),
         _other => None,
     };
     let mut report: Vec<String> = Vec::new();
@@ -529,11 +512,7 @@ pub fn gate_tail_of(
     // ```
     let start_index: usize = if start_argument < 0 {
         let candidate: i128 = decoded_length + start_argument;
-        let start: i128 = if candidate < 0 {
-            0
-        } else {
-            candidate
-        };
+        let start: i128 = if candidate < 0 { 0 } else { candidate };
         start as usize
     } else {
         let start: i128 = if start_argument > decoded_length {

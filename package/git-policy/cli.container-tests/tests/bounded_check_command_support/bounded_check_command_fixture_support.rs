@@ -98,7 +98,12 @@ pub fn fixture_environment(
     environment.insert(String::from("LANG"), String::from("C"));
     environment.insert(String::from("LC_ALL"), String::from("C"));
     environment.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
-    environment.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
+    environment.insert(
+        String::from("GIT_CONFIG_GLOBAL"),
+        String::from(
+            git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+        ),
+    );
     return environment;
 }
 
@@ -116,10 +121,7 @@ pub fn string_map(value: &Value) -> BTreeMap<String, String> {
     let mut map: BTreeMap<String, String> = BTreeMap::new();
     if let Some(object) = value.as_object() {
         for (name, entry) in object {
-            map.insert(
-                name.clone(),
-                entry.as_str().unwrap_or_default().to_string(),
-            );
+            map.insert(name.clone(), entry.as_str().unwrap_or_default().to_string());
         }
     }
     return map;
@@ -287,11 +289,7 @@ pub fn create_fixture_checkout(
             "tracked.txt",
         ],
     );
-    let head: String = run_git(
-        &environment,
-        checkout,
-        &["rev-parse", "--short=10", "HEAD"],
-    );
+    let head: String = run_git(&environment, checkout, &["rev-parse", "--short=10", "HEAD"]);
     return head.trim().to_string();
 }
 

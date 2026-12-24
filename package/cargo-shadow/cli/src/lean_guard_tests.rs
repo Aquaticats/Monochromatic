@@ -70,7 +70,9 @@ fn a_guard_whose_scan_the_deadline_stopped_skips_the_directory_and_never_is_read
             "the answer names the scan the deadline stopped: {why}"
         ),
         Guard::Ready(_) => panic!("a scan the deadline stopped answered as a proof of quiescence"),
-        Guard::TableUnread(unread) => panic!("the fixture's process table was not read: {unread:?}"),
+        Guard::TableUnread(unread) => {
+            panic!("the fixture's process table was not read: {unread:?}")
+        }
     }
     // The control: the same directory with a deadline that has not passed is locked and proven.
     let whole: Guard = guard_profile(

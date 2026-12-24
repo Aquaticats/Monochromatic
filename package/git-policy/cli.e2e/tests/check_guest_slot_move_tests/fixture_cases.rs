@@ -10,14 +10,14 @@
 //! for (const testCase of document.cases) expect(actual).toEqual(testCase.expected);
 //! ```
 
-use git_policy_cli_e2e::check_guest_slot_move_markers::EXPECTED_MARKERS;
 use crate::check_guest_slot_move_support::case::fresh_case;
-use crate::check_guest_slot_move_support::run_cases::run_driver_case;
 use crate::check_guest_slot_move_support::fixture_io::{
     field,
     fixture_driver,
     repo_root,
 };
+use crate::check_guest_slot_move_support::run_cases::run_driver_case;
+use git_policy_cli_e2e::check_guest_slot_move_markers::EXPECTED_MARKERS;
 use serde_json::Value;
 use std::path::Path;
 
@@ -31,7 +31,9 @@ use std::path::Path;
 fn driver_fixture_cases_match_captured_records() {
     let document: Value = fixture_driver();
     let repo: std::path::PathBuf = repo_root();
-    let cases = document["cases"].as_array().expect("driver cases are a list");
+    let cases = document["cases"]
+        .as_array()
+        .expect("driver cases are a list");
     for test_case in cases {
         let name: &str = field(test_case, "name");
         let input: &Value = &test_case["input"];

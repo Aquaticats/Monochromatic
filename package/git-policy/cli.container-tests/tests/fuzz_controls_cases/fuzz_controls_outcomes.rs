@@ -65,14 +65,8 @@ fn outcome_json(outcome: &ControlsOutcome) -> Value {
         failed.push(Value::from(name.clone()));
     }
     object.insert(String::from("failed"), Value::Array(failed));
-    object.insert(
-        String::from("passed"),
-        Value::from(outcome.passed as u64),
-    );
-    object.insert(
-        String::from("output"),
-        Value::from(outcome.output.clone()),
-    );
+    object.insert(String::from("passed"), Value::from(outcome.passed as u64));
+    object.insert(String::from("output"), Value::from(outcome.output.clone()));
     return Value::Object(object);
 }
 
@@ -99,10 +93,7 @@ fn fuzz_controls_outcome_cases_match_capture() {
         // ```
         let root: PathBuf = parent.path().join(format!("{case_id}-root"));
         if root_exists {
-            let fuzz_folder: PathBuf = root
-                .join("package")
-                .join("git-policy")
-                .join("cli.fuzz");
+            let fuzz_folder: PathBuf = root.join("package").join("git-policy").join("cli.fuzz");
             if let Err(error) = fs::create_dir_all(fuzz_folder.as_path()) {
                 panic!("create outcome cwd {}: {error}", fuzz_folder.display());
             }
@@ -114,8 +105,7 @@ fn fuzz_controls_outcome_cases_match_capture() {
         // ```ts
         // const programDirectory = join(scratch, `${id}-bin`);
         // ```
-        let program_directory: PathBuf =
-            parent.path().join(format!("{case_id}-bin"));
+        let program_directory: PathBuf = parent.path().join(format!("{case_id}-bin"));
         let result: Result<ControlsOutcome, GeneratorControlsError> = if root_exists {
             let program: PathBuf = write_stand_in(
                 program_directory.as_path(),
@@ -159,11 +149,9 @@ fn fuzz_controls_outcome_cases_match_capture() {
                 *field(expected, "value"),
                 "{case_id}"
             );
-            let invocations: Vec<Value> =
-                read_invocations(program_directory.as_path());
+            let invocations: Vec<Value> = read_invocations(program_directory.as_path());
             let root_text: String = path_text(root.as_path());
-            let replacements: Vec<(String, String)> =
-                vec![(root_text, String::from("<root>"))];
+            let replacements: Vec<(String, String)> = vec![(root_text, String::from("<root>"))];
             let mut normalized: Vec<Value> = Vec::<Value>::new();
             for invocation in &invocations {
                 normalized.push(replace_strings(invocation, &replacements));
@@ -212,10 +200,7 @@ fn fuzz_controls_runner_deadline_stops_the_stand_in() {
     // ```
     let parent = disposable("fuzz-controls-deadline-");
     let root: PathBuf = parent.path().join("root");
-    let fuzz_folder: PathBuf = root
-        .join("package")
-        .join("git-policy")
-        .join("cli.fuzz");
+    let fuzz_folder: PathBuf = root.join("package").join("git-policy").join("cli.fuzz");
     if let Err(error) = fs::create_dir_all(fuzz_folder.as_path()) {
         panic!("create deadline cwd {}: {error}", fuzz_folder.display());
     }
@@ -226,10 +211,8 @@ fn fuzz_controls_runner_deadline_stops_the_stand_in() {
         ("status", Value::from(0)),
         ("sleepMilliseconds", Value::from(500)),
     ]);
-    let program: PathBuf = write_stand_in(
-        program_directory.as_path(),
-        &Value::Array(vec![outcome]),
-    );
+    let program: PathBuf =
+        write_stand_in(program_directory.as_path(), &Value::Array(vec![outcome]));
     let program_text: &str = match program.to_str() {
         Some(text) => text,
         None => panic!("stand-in path is UTF-8"),
@@ -266,7 +249,8 @@ fn fuzz_controls_result_lines_keep_only_prefixed_bracket_lines() {
     // ```ts
     // const lines = resultLines({ output, keyword: 'FAIL' });
     // ```
-    let output: &str = "\tFAIL [ 0.1s] one\nFAIL missing bracket\nPASS [ 0.2s] two\n\u{FEFF}PASS [ 0.3s] three\n";
+    let output: &str =
+        "\tFAIL [ 0.1s] one\nFAIL missing bracket\nPASS [ 0.2s] two\n\u{FEFF}PASS [ 0.3s] three\n";
     assert_eq!(
         result_lines_of(output, NextestResultKind::Fail),
         vec![String::from("FAIL [ 0.1s] one")]
@@ -285,8 +269,7 @@ fn fuzz_controls_result_lines_keep_only_prefixed_bracket_lines() {
     // ```ts
     // parseControlsOutcome(undefined, 'FAIL [ 0.1s] x\n', '');
     // ```
-    let parsed: ControlsOutcome =
-        parse_controls_outcome(None, "FAIL [ 0.1s] x\n", "");
+    let parsed: ControlsOutcome = parse_controls_outcome(None, "FAIL [ 0.1s] x\n", "");
     assert_eq!(parsed.status, None);
     assert_eq!(parsed.failed, vec![String::from("x")]);
     assert_eq!(parsed.passed, 0);

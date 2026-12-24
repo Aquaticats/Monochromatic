@@ -10,6 +10,8 @@
 //!   the entries of a stopped instance's journal,
 //!   what each name in it says about keeping the journal,
 //!   and what the notes of its claim watch say about the repositories they name.
+//! - `service_journal_removal_of_what_was_judged.rs`:
+//!   the removal of a journal that takes only what was listed before it was judged.
 //! - `service_files_of_a_stopped_instance.rs`:
 //!   what a stopped instance's journal comes to:
 //!   the records of the batches that landed,
@@ -17,6 +19,16 @@
 //! - `service_instances_with_units_and_their_survey.rs`:
 //!   which instances have a service or a journal,
 //!   and the survey that sorts them by whether their worktree is gone.
+//! - `service_state_cleaning_place.rs`:
+//!   where the walk of the cleaning over the journal folders stands.
+//! - `service_state_cleaning_questions.rs`:
+//!   what a pass asks about one folder and its worktree.
+//! - `service_state_cleaning_pass.rs`:
+//!   one pass of that walk:
+//!   which folders go,
+//!   which stay and why.
+//! - `service_state_cleaning_task.rs`:
+//!   the task of a serving service that runs the passes.
 //! - `service_units_of_removed_worktrees.rs`:
 //!   the commit services of worktrees that no longer exist:
 //!   which worktree a service belongs to,
@@ -40,6 +52,21 @@ pub mod service_files_of_a_stopped_instance_journal_entries;
 /// Which instances have a unit or a journal,
 /// and the survey that sorts them by whether their worktree is gone.
 pub mod service_instances_with_units_and_their_survey;
+
+/// The removal of a journal that takes only what was listed and judged.
+pub mod service_journal_removal_of_what_was_judged;
+
+/// The questions a pass asks about one journal folder.
+pub mod service_state_cleaning_questions;
+
+/// The pass that removes what is left of worktrees that are gone.
+pub mod service_state_cleaning_pass;
+
+/// Where the walk of the passes over the folders stands.
+pub mod service_state_cleaning_place;
+
+/// The task of a serving service that runs the passes.
+pub mod service_state_cleaning_task;
 
 /// The commit services of worktrees that no longer exist:
 /// which worktree a service belongs to,

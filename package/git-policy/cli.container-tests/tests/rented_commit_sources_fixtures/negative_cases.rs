@@ -50,7 +50,8 @@ fn timed_out_head_commit_reports_status_minus_one() {
 #[test]
 fn timed_out_head_commit_propagates_through_source_planning() {
     let git = TimedOutGit;
-    let result: Result<RentedCommitSource, RentedMachineError> = commit_source_of(&git, "/work/repo");
+    let result: Result<RentedCommitSource, RentedMachineError> =
+        commit_source_of(&git, "/work/repo");
     let error: RentedMachineError = result.expect_err("a timed-out head fails planning");
     assert!(error.message().contains("exited -1"));
 }

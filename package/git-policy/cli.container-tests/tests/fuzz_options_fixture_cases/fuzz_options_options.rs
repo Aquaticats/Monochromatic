@@ -227,10 +227,7 @@ fn parse_options_matches_captured_cases() {
                 .selected_targets
                 .iter()
                 .map(|target| {
-                    return (
-                        String::from(target.name),
-                        String::from(target.dictionary),
-                    );
+                    return (String::from(target.name), String::from(target.dictionary));
                 })
                 .collect();
             assert_eq!(

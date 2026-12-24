@@ -15,6 +15,17 @@
 //! ```
 
 /// What:
+/// imports DEV_TOOLS_GIT_PREFIX,
+/// DEV_TOOLS_NEXTEST_BINARY,
+/// DEV_TOOLS_RUSTUP_HOME.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_GIT_PREFIX,
+    dev_tools_log_line_of,
+    dev_tools_marker_lines_of,
+};
+/// What:
 /// imports RENTED_ACCOUNT_HOME,
 /// RENTED_GIT_TARBALL_SHA256,
 /// RENTED_GIT_TARBALL_URL,
@@ -60,36 +71,25 @@ use crate::remote_prepare_kernel_source_lines::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_machine_constants::{
-    NEXTEST_DOWNLOAD_URL,
     RENTED_BTRFS_IMAGE,
     RENTED_BTRFS_IMAGE_SIZE,
     RENTED_BTRFS_MODULES_ROOT,
     RENTED_BTRFS_ROOT,
     RENTED_GIT_PREFIX,
     RENTED_MACHINE_PACKAGES,
-    RUSTUP_INIT_RELEASE,
-    RUSTUP_INIT_SHA256,
-    RUSTUP_INIT_URL,
 };
 /// What:
 /// imports crate::remote_prepare_release_types::RentedMachinePins.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_release_types::RentedMachinePins;
-/// What:
-/// imports DEV_TOOLS_GIT_PREFIX,
-/// DEV_TOOLS_NEXTEST_BINARY,
-/// DEV_TOOLS_RUSTUP_HOME.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_dev_tools::{
-    DEV_TOOLS_GIT_PREFIX,
-    DEV_TOOLS_NEXTEST_BINARY,
-    DEV_TOOLS_RUSTUP_HOME,
-    dev_tools_link_toolchain_lines_of,
-    dev_tools_log_line_of,
-    dev_tools_marker_lines_of,
-};
+/// Import the Rust toolchain lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
+/// ```
+use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
 
 /// What:
 ///  `git_make_words` joins the Git make arguments shared by build and install.
@@ -107,38 +107,40 @@ fn git_make_words() -> String {
 }
 
 /// What:
-///  `prepare_script_of` returns the full preparation shell script for the pinned releases.
-/// Why:
-///  A rented machine runs this one script to become ready for a round's actions.
+///  `head_lines_of` returns the first lines of the preparation:
+///  the shell's strictness and the helpers that read the image's marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function prepareScriptOf({ pins }): string
+/// function headLinesOf(): string[]
 /// ```
-pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
-    let package_words: String = RENTED_MACHINE_PACKAGES.join(" ");
-    let make_words: String = git_make_words();
-    let btrfs_edits: [String; 2] = [
-        String::from("scripts/config --module BTRFS_FS"),
-        String::from("scripts/config --enable BTRFS_FS_POSIX_ACL"),
-    ];
-    let mut kernel_options = default_running_release_kernel_source_options(
-        "RENTED-MACHINE",
-        "$BTRFS_TESTS_HINT",
-        "/root/linux-btrfs-tree",
-        "/root/linux-btrfs.tar.xz",
-        "/root/kernel-sha256sums.asc",
-        &btrfs_edits,
-        "btrfs modules",
-    );
-    kernel_options.define_release = false;
-    let kernel_lines: Vec<String> = running_release_kernel_source_lines(&kernel_options);
+pub(crate) fn head_lines_of() -> Vec<String> {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export DEBIAN_FRONTEND=noninteractive"),
     ];
     lines.extend(dev_tools_marker_lines_of());
-    lines.extend(vec![
+    return lines;
+}
+
+/// How many lines at the start of `package_lines_of` are the exports of the homes.
+pub(crate) const PACKAGE_EXPORT_LINES: usize = 3;
+
+/// What:
+///  `package_lines_of` returns the lines that set the account's homes
+///  and install the Debian packages that are missing.
+/// Why:
+///  Every other step needs these packages,
+///  so nothing runs beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function packageLinesOf(): string[]
+/// ```
+pub(crate) fn package_lines_of() -> Vec<String> {
+    // One space-separated word list for the shell's `for`.
+    let package_words: String = RENTED_MACHINE_PACKAGES.join(" ");
+    return vec![
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
         format!("export PATH={RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH"),
@@ -165,8 +167,50 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("  echo \"RENTED-MACHINE: the packages this crate needs are installed\""),
         String::from("  dev_tools_record_used packages"),
         String::from("fi"),
+    ];
+}
+
+/// What:
+///  `machine_root_lines_of` returns the lines that make the folder the call writes into
+///  and hand it to the account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function machineRootLinesOf(): string[]
+/// ```
+pub(crate) fn machine_root_lines_of() -> Vec<String> {
+    return vec![
         format!("mkdir --parents {RENTED_MACHINE_ROOT}"),
         format!("chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_MACHINE_ROOT}"),
+    ];
+}
+
+/// What:
+///  `btrfs_lines_of` returns the lines that give the machine a btrfs folder,
+///  building the kernel's modules where it ships none,
+///  and set `/bin/sh` and the user-namespace switch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function btrfsLinesOf(): string[]
+/// ```
+pub(crate) fn btrfs_lines_of() -> Vec<String> {
+    let btrfs_edits: [String; 2] = [
+        String::from("scripts/config --module BTRFS_FS"),
+        String::from("scripts/config --enable BTRFS_FS_POSIX_ACL"),
+    ];
+    let mut kernel_options = default_running_release_kernel_source_options(
+        "RENTED-MACHINE",
+        "$BTRFS_TESTS_HINT",
+        "/root/linux-btrfs-tree",
+        "/root/linux-btrfs.tar.xz",
+        "/root/kernel-sha256sums.asc",
+        &btrfs_edits,
+        "btrfs modules",
+    );
+    kernel_options.define_release = false;
+    let kernel_lines: Vec<String> = running_release_kernel_source_lines(&kernel_options);
+    let mut lines: Vec<String> = vec![
         format!(
             "if ! grep --quiet --word-regexp btrfs /proc/filesystems && test -d /lib/modules/$(uname -r)/kernel/fs/btrfs; then"
         ),
@@ -184,11 +228,11 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from(
             "    echo \"RENTED-MACHINE: building btrfs modules for kernel $KERNEL_RELEASE\"",
         ),
-    ]);
+    ];
     for line in &kernel_lines {
         lines.push(line.clone());
     }
-    let btrfs_tail: Vec<String> = vec![
+    lines.extend(vec![
         String::from("    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=fs/btrfs modules"),
         String::from("    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=crypto modules"),
         String::from("    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=lib/raid6 modules"),
@@ -251,78 +295,112 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then"),
         String::from("  sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0"),
         String::from("fi"),
-        format!("if dev_tools_has git {}; then", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+    ]);
+    return lines;
+}
+
+/// What:
+///  `git_lines_of` returns the lines that give the machine the pinned Git.
+///  `&str` borrows the one line a caller has run before the system's Git is replaced;
+///  empty for none.
+/// Why:
+///  A fetch that runs with the system's Git has to end before that Git is replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitLinesOf(collectBeforeTheRelink: string): string[]
+/// ```
+pub(crate) fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
+    let make_words: String = git_make_words();
+    return vec![
+        format!(
+            "if dev_tools_has git {}; then",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
         String::from("  dev_tools_record_used git"),
         format!("  rm --recursive --force {RENTED_GIT_PREFIX}"),
         format!("  ln --force --symbolic {DEV_TOOLS_GIT_PREFIX} {RENTED_GIT_PREFIX}"),
         format!("elif test ! -x {RENTED_GIT_PREFIX}/bin/git; then"),
-        format!("  echo \"RENTED-MACHINE: building Git {}\"", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
-        format!("  curl --fail --location --retry 2 --max-time 300 --output /root/git.tar.xz {RENTED_GIT_TARBALL_URL}"),
-        format!("  printf '%s  %s\\n' {RENTED_GIT_TARBALL_SHA256} /root/git.tar.xz | sha256sum --check --strict -"),
+        format!(
+            "  echo \"RENTED-MACHINE: building Git {}\"",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 300 --output /root/git.tar.xz {RENTED_GIT_TARBALL_URL}"
+        ),
+        format!(
+            "  printf '%s  %s\\n' {RENTED_GIT_TARBALL_SHA256} /root/git.tar.xz | sha256sum --check --strict -"
+        ),
         String::from("  tar --extract --xz --file /root/git.tar.xz --directory /root"),
-        format!("  cd /root/git-{}", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+        format!(
+            "  cd /root/git-{}",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
         format!("  {make_words} all"),
         format!("  {make_words} install"),
         String::from("  cd /"),
         String::from("  rm --force /root/git.tar.xz"),
-        format!("  rm --recursive --force /root/git-{}", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+        format!(
+            "  rm --recursive --force /root/git-{}",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
         String::from("  dev_tools_record_installed git"),
         String::from("fi"),
-        format!("if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then"),
-        format!("  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"),
+        format!(
+            "if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then"
+        ),
+        format!("{collect_before_the_relink}  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"),
         String::from("fi"),
         format!("export PATH={RENTED_GIT_PREFIX}/bin:$PATH"),
         String::from("git --version"),
         String::from("/usr/bin/git --version"),
     ];
-    lines.extend(btrfs_tail);
+}
+
+/// What:
+///  `end_lines_of` returns the lines that hand the account its files and say what was prepared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endLinesOf(): string[]
+/// ```
+pub(crate) fn end_lines_of() -> Vec<String> {
+    return vec![
+        format!(
+            "chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}"
+        ),
+        String::from("cargo --version"),
+        String::from("cargo nextest --version"),
+        dev_tools_log_line_of("RENTED-MACHINE"),
+        String::from("echo \"RENTED-MACHINE: prepared\""),
+        String::new(),
+    ];
+}
+
+/// What:
+///  `prepare_script_of` returns the full preparation shell script for the pinned releases,
+///  one step after another.
+/// Why:
+///  A rented machine runs this one script to become ready for a round's actions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareScriptOf({ pins }): string
+/// ```
+pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
+    let mut lines: Vec<String> = head_lines_of();
+    lines.extend(package_lines_of());
+    lines.extend(machine_root_lines_of());
+    lines.extend(btrfs_lines_of());
+    // `""`: no fetch runs beside a round's own action, so nothing is collected before the relink.
+    lines.extend(git_lines_of(""));
     lines.extend(git_manual_pages_lines_of());
     lines.extend(git_lfs_lines_of());
     lines.extend(pnpm_lines_of(&pins.pnpm));
     lines.extend(pants_lines_of(&pins.pants));
     lines.extend(launcher_lines_of());
     lines.extend(openssh_lines_of());
-    lines.extend(vec![
-        format!("if dev_tools_has rust {}; then", pins.rust),
-        format!("  export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}"),
-        String::from("  dev_tools_record_used rust"),
-    ]);
-    lines.extend(dev_tools_link_toolchain_lines_of(
-        RENTED_ACCOUNT_HOME,
-        pins.rust.as_str(),
-    ));
-    lines.extend(vec![
-        String::from("else"),
-        format!("  export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
-        format!("  if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then"),
-        format!("    echo \"RENTED-MACHINE: installing the rustup install program {RUSTUP_INIT_RELEASE}\""),
-        format!("    curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init {RUSTUP_INIT_URL}"),
-        format!("    printf '%s  %s\\n' {RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -"),
-        String::from("    chmod 0755 /root/rustup-init"),
-        format!("    /root/rustup-init --yes --profile minimal --default-toolchain {}", pins.rust),
-        String::from("    rm --force /root/rustup-init"),
-        String::from("  fi"),
-        format!("  rustup toolchain install {} --profile minimal --component clippy --component rustfmt --no-self-update", pins.rust),
-        format!("  rustup default {}", pins.rust),
-        String::from("  dev_tools_record_installed rust"),
-        String::from("fi"),
-        format!("if dev_tools_has cargo-nextest {}; then", pins.nextest),
-        String::from("  dev_tools_record_used cargo-nextest"),
-        format!("  mkdir --parents {RENTED_ACCOUNT_HOME}/.cargo/bin"),
-        format!("  ln --force --symbolic {DEV_TOOLS_NEXTEST_BINARY} {RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest"),
-        format!("elif test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then"),
-        format!("  echo \"RENTED-MACHINE: installing cargo-nextest {}\"", pins.nextest),
-        format!("  curl --fail --location --retry 2 --max-time 300 --output /root/cargo-nextest.tar.gz {NEXTEST_DOWNLOAD_URL}/{}/linux", pins.nextest),
-        format!("  tar --extract --gzip --file /root/cargo-nextest.tar.gz --directory {RENTED_ACCOUNT_HOME}/.cargo/bin"),
-        String::from("  rm --force /root/cargo-nextest.tar.gz"),
-        String::from("  dev_tools_record_installed cargo-nextest"),
-        String::from("fi"),
-        format!("chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}"),
-        String::from("cargo --version"),
-        String::from("cargo nextest --version"),
-        dev_tools_log_line_of("RENTED-MACHINE"),
-        String::from("echo \"RENTED-MACHINE: prepared\""),
-        String::new(),
-    ]);
+    lines.extend(rust_toolchain_lines_of(pins, false));
+    lines.extend(end_lines_of());
     return lines.join("\n");
 }

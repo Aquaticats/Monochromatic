@@ -6,7 +6,8 @@ use std::path::PathBuf;
 
 /// Make a disposable directory under the package target folder.
 fn target_scratch(prefix: &str) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
     fs::create_dir_all(&base).expect("gate measurement scratch base exists");
     return tempfile::Builder::new()
         .prefix(prefix)
@@ -42,12 +43,8 @@ fn container_processes_with_orders_heaviest_first_and_narrows_to_count() {
             rss_bytes: rss,
         }));
     };
-    let heaviest: Vec<ContainerProcess> = container_processes_with(
-        &scope,
-        2,
-        &mut read_process,
-    )
-    .expect("container processes read");
+    let heaviest: Vec<ContainerProcess> =
+        container_processes_with(&scope, 2, &mut read_process).expect("container processes read");
     assert_eq!(heaviest.len(), 2);
     assert_eq!(heaviest[0].pid, 20);
     assert_eq!(heaviest[1].pid, 30);
@@ -68,12 +65,11 @@ fn container_processes_with_reads_both_lists_once_in_first_seen_order() {
             rss_bytes: 10,
         }));
     };
-    let processes: Vec<ContainerProcess> = container_processes_with(
-        &scope,
-        8,
-        &mut read_process,
-    )
-    .expect("container processes read");
-    assert_eq!(seen, vec![String::from("10"), String::from("20"), String::from("30")]);
+    let processes: Vec<ContainerProcess> =
+        container_processes_with(&scope, 8, &mut read_process).expect("container processes read");
+    assert_eq!(
+        seen,
+        vec![String::from("10"), String::from("20"), String::from("30")]
+    );
     assert_eq!(processes.len(), 3);
 }

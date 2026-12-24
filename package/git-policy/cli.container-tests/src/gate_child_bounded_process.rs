@@ -59,6 +59,8 @@ use tokio::sync::mpsc;
 /// failure type and refused-start sentence of one bounded run.
 #[path = "gate_child_bounded_process_request_and_failure.rs"]
 mod request_and_failure;
+/// Re-export the bounded run's options record so crate callers reach it through this module.
+pub(crate) use request_and_failure::BoundedProgramOptions;
 /// Re-export the bounded run's request record,
 /// failure branches and refused-start sentence.
 pub use request_and_failure::{
@@ -66,8 +68,6 @@ pub use request_and_failure::{
     GateChildBoundedRequest,
     spawn_problem_text,
 };
-/// Re-export the bounded run's options record so crate callers reach it through this module.
-pub(crate) use request_and_failure::BoundedProgramOptions;
 
 /// Run one program under its deadline and report its exit and captured output.
 ///
@@ -76,7 +76,7 @@ pub(crate) use request_and_failure::BoundedProgramOptions;
 /// async function runBoundedProgram(request): Promise<CommandOutcome> { ... }
 /// ```
 pub async fn run_bounded_program(
-    request: GateChildBoundedRequest,
+    request: GateChildBoundedRequest
 ) -> Result<GateChildProcessOutcome, GateChildBoundedError> {
     let options = BoundedProgramOptions {
         program: request.program,
@@ -97,7 +97,7 @@ pub async fn run_bounded_program(
 /// async function runBoundedProgramOptions(options): Promise<CommandOutcome> { ... }
 /// ```
 pub(crate) async fn run_bounded_program_options(
-    request: BoundedProgramOptions,
+    request: BoundedProgramOptions
 ) -> Result<GateChildProcessOutcome, GateChildBoundedError> {
     let mut command: Command = Command::new(request.program.as_str());
     command.args(request.args.as_slice());

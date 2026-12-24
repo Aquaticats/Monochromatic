@@ -58,21 +58,6 @@ use crate::concurrent_catalog_scenario_types::{
     scenario_git_fit,
 };
 
-/// Import the report model and statuses.
-/// What:
-///     `ScenarioResult` and `AttemptSummary` form the returned report record,
-///     and `ScenarioStatus` names the four outcomes.
-/// Why:
-///     The consumer prints results through the shared report formatter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScenarioResult } from './scenario-model-fixture.ts';
-/// ```
-use crate::concurrent_report_model::{
-    ScenarioResult,
-    ScenarioStatus,
-};
 /// Import the pure invariant checker.
 /// What:
 ///     `check_invariants` turns one observation into ordered violations.
@@ -84,6 +69,17 @@ use crate::concurrent_report_model::{
 /// import { checkInvariants } from './invariant-fixture.ts';
 /// ```
 use crate::commit_invariants_checker::check_invariants;
+/// Import the trace model passed to workloads.
+/// What:
+///     `CommitShapeTrace` is the committed trace document.
+/// Why:
+///     Trace replay workloads receive it through the scenario context.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CommitShapeTrace } from './commit-shape-trace-fixture.ts';
+/// ```
+use crate::commit_shape_trace::CommitShapeTrace;
 /// Import ledger helpers.
 /// What:
 ///     `create_ledger` builds the per-scenario ledger and `workload_digest` digests attempts.
@@ -98,6 +94,21 @@ use crate::concurrent_report_ledger::{
     WorkloadLedger,
     create_ledger,
     workload_digest,
+};
+/// Import the report model and statuses.
+/// What:
+///     `ScenarioResult` and `AttemptSummary` form the returned report record,
+///     and `ScenarioStatus` names the four outcomes.
+/// Why:
+///     The consumer prints results through the shared report formatter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScenarioResult } from './scenario-model-fixture.ts';
+/// ```
+use crate::concurrent_report_model::{
+    ScenarioResult,
+    ScenarioStatus,
 };
 /// Import seeded random derivation.
 /// What:
@@ -114,17 +125,6 @@ use crate::seeded_random::{
     SeededRandom,
     derive_seed_from_number,
 };
-/// Import the trace model passed to workloads.
-/// What:
-///     `CommitShapeTrace` is the committed trace document.
-/// Why:
-///     Trace replay workloads receive it through the scenario context.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CommitShapeTrace } from './commit-shape-trace-fixture.ts';
-/// ```
-use crate::commit_shape_trace::CommitShapeTrace;
 
 /// Import scenario result builders shared with the report model.
 /// What:
@@ -241,18 +241,13 @@ where
             definition,
             git_version,
             &ledger,
-            format!(
-                "create scenario root {}: {error}",
-                scenario_root.display()
-            ),
+            format!("create scenario root {}: {error}", scenario_root.display()),
             clock,
             started_at,
         );
     }
-    let scenario_seed: u32 = derive_seed_from_number(
-        seed,
-        format!("{}@{}", definition.name, git_version),
-    );
+    let scenario_seed: u32 =
+        derive_seed_from_number(seed, format!("{}@{}", definition.name, git_version));
     let random: SeededRandom = SeededRandom::new(scenario_seed);
     let repository_random: SeededRandom = random.fork("repository");
     let mut workload_random: SeededRandom = random.fork("workload");
@@ -260,28 +255,14 @@ where
         Ok(value) => value,
         Err(message) => {
             runtime.kill_active_groups();
-            return error_result(
-                definition,
-                git_version,
-                &ledger,
-                message,
-                clock,
-                started_at,
-            );
+            return error_result(definition, git_version, &ledger, message, clock, started_at);
         }
     };
     let service = match runtime.start_service(scenario_root.as_path()).await {
         Ok(value) => value,
         Err(message) => {
             runtime.kill_active_groups();
-            return error_result(
-                definition,
-                git_version,
-                &ledger,
-                message,
-                clock,
-                started_at,
-            );
+            return error_result(definition, git_version, &ledger, message, clock, started_at);
         }
     };
     let checks: ScenarioHookChecks = runtime.hook_checks(&options);
@@ -310,25 +291,11 @@ where
             Ok(()) => return result,
             Err(message) => {
                 runtime.kill_active_groups();
-                return error_result(
-                    definition,
-                    git_version,
-                    &ledger,
-                    message,
-                    clock,
-                    started_at,
-                );
+                return error_result(definition, git_version, &ledger, message, clock, started_at);
             }
         },
         Err(message) => {
-            return error_result(
-                definition,
-                git_version,
-                &ledger,
-                message,
-                clock,
-                started_at,
-            );
+            return error_result(definition, git_version, &ledger, message, clock, started_at);
         }
     }
 }
@@ -385,12 +352,7 @@ async fn run_started_scenario<R: ConcurrentCatalogScenarioRuntime>(
     };
     runtime.ensure_service_running(service).await?;
     let observation = runtime
-        .observe_run(
-            &repository,
-            ledger,
-            checks,
-            expectations.as_slice(),
-        )
+        .observe_run(&repository, ledger, checks, expectations.as_slice())
         .await?;
     let violations = check_invariants(&observation);
     let verdict = judge(&definition.verdict_definition(), violations.as_slice());

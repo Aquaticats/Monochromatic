@@ -9,6 +9,18 @@
 //! // import { ScopeCaps, checkedScopeCaps, defaultCheckScopeCaps, scopeCapsProblems } from './native-capped-scope-command.ts';
 //! ```
 
+/// Import the highest disk weight a per-command control group may carry.
+///
+/// What:
+///     `MAXIMUM_UNIT_IO_WEIGHT` is the JavaScript number `10.0`.
+/// Why:
+///     the disk weight refusal names the same maximum as every other capped unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maximumUnitIoWeight } from './native-gate-caps.ts';
+/// ```
+use crate::gate_scope_caps::MAXIMUM_UNIT_IO_WEIGHT;
 /// Import the shared text-cap refusal helper.
 ///
 /// What:
@@ -33,18 +45,6 @@ use crate::gate_scope_caps::text_cap_problem;
 /// import { wholeCapProblem } from './native-gate-caps.ts';
 /// ```
 use crate::gate_scope_caps::whole_cap_problem;
-/// Import the highest disk weight a per-command control group may carry.
-///
-/// What:
-///     `MAXIMUM_UNIT_IO_WEIGHT` is the JavaScript number `10.0`.
-/// Why:
-///     the disk weight refusal names the same maximum as every other capped unit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { maximumUnitIoWeight } from './native-gate-caps.ts';
-/// ```
-use crate::gate_scope_caps::MAXIMUM_UNIT_IO_WEIGHT;
 /// Import the gate refusal type.
 ///
 /// What:

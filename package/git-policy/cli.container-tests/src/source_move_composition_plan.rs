@@ -6,10 +6,6 @@
 //!  One call works out every list and index a move writes before disk changes.
 //!  The capture from the TypeScript `planMove` is the oracle for this order and every refusal.
 
-/// Import sorted maps for model plan fields.
-use std::collections::BTreeMap;
-/// Import path types for absolute paths.
-use std::path::Path;
 /// Import the allow-list planner and its input.
 /// What:
 ///  `MovedPath` is one path before and after the move as the allow-list side writes it,
@@ -38,99 +34,6 @@ use crate::source_move_allow_model::{
 /// const allowList = planAllowList({ ... });
 /// ```
 use crate::source_move_allow_plan::plan_allow_list;
-/// Import the model plan and report records.
-use crate::source_move_model_records::{
-    OldTopDocsPage,
-    WritePlan,
-};
-/// Import the paths-of-a-move planner options.
-use crate::source_move_model_paths_a_move_writes::PlanMoveOptions;
-/// Import node path relative and module helpers.
-/// What:
-///  `node_relative` spells one path relative to another by Node's rules.
-///  Its sibling `module_prefix_of` names the module path prefix of one moved file instead.
-/// Why:
-///  the planner names each rewrite's target folder relative to the crate root.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const relative = nodeRelative({ from, to });
-/// ```
-use crate::source_move_model_node_paths::node_relative;
-/// What:
-///  `module_prefix_of` names the module path prefix of one moved file,
-///  such as `crate::folder::file`.
-///  Its sibling `node_relative` is a path relation rather than a module name.
-/// Why:
-///  the planner writes each rewritten reference's new module prefix for the target folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const prefix = modulePrefixOf({ path });
-/// ```
-use crate::source_move_model_path_of_each_move::module_prefix_of;
-/// Import the published-name list planner and data row rewriter.
-use crate::source_move_index_published_name_list::{
-    PlanItemListInput,
-    plan_item_list,
-    rewritten_item_rows,
-};
-/// What:
-///  `ItemRowsAnswer` is the rewritten item rows a plan reports,
-///  and `OldTopDocsAnswer` is the replaced top-docs pages it reports.
-///  Their sibling the report records hold the same facts after conversion.
-/// Why:
-///  `plan_move` keeps these two answers beside the write plan it builds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer: ItemRowsAnswer = { rows, lines };
-/// ```
-use crate::source_move_index_types::{
-    ItemRowsAnswer,
-    OldTopDocsAnswer,
-};
-/// What:
-///  `shelf_texts` reads the texts of the shelf indexes the move rewrites.
-///  Its sibling `shelf_indexes_of` reads their list rather than their texts.
-/// Why:
-///  `plan_move` hands the shelf texts to the index planner with the rest of its input.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const texts = await shelfTexts({ ... });
-/// ```
-use crate::source_move_index_shelf_indexes::shelf_texts;
-/// What:
-///  `PlanIndexesInput` is what the index planner is given,
-///  and `plan_indexes` plans every index the move writes.
-///  Their sibling `plan_item_list` plans the published-name list instead.
-/// Why:
-///  `plan_move` plans all indexes once before any disk change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const indexes = planIndexes({ ... });
-/// ```
-use crate::source_move_index_plan::{
-    PlanIndexesInput,
-    plan_indexes,
-};
-/// What:
-///  `PlanOldTopDocsInput` is what the top-docs planner is given,
-///  and `plan_old_top_docs` plans the pages the move replaces.
-///  Their sibling `plan_indexes` plans the index files instead.
-/// Why:
-///  `plan_move` plans the replaced top-docs pages once before any disk change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pages = planOldTopDocs({ ... });
-/// ```
-use crate::source_move_index_top_docs_of_replaced::{
-    PlanOldTopDocsInput,
-    plan_old_top_docs,
-};
 /// Import the shared conversions.
 use crate::source_move_composition_conversions::{
     allow_placements,
@@ -157,8 +60,105 @@ use crate::source_move_composition_plan_paths::{
 };
 /// Import the report parts shared with the folder and file moves.
 use crate::source_move_composition_report_parts::path_widening_parts;
+/// What:
+///  `PlanIndexesInput` is what the index planner is given,
+///  and `plan_indexes` plans every index the move writes.
+///  Their sibling `plan_item_list` plans the published-name list instead.
+/// Why:
+///  `plan_move` plans all indexes once before any disk change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const indexes = planIndexes({ ... });
+/// ```
+use crate::source_move_index_plan::{
+    PlanIndexesInput,
+    plan_indexes,
+};
+/// Import the published-name list planner and data row rewriter.
+use crate::source_move_index_published_name_list::{
+    PlanItemListInput,
+    plan_item_list,
+    rewritten_item_rows,
+};
+/// What:
+///  `shelf_texts` reads the texts of the shelf indexes the move rewrites.
+///  Its sibling `shelf_indexes_of` reads their list rather than their texts.
+/// Why:
+///  `plan_move` hands the shelf texts to the index planner with the rest of its input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const texts = await shelfTexts({ ... });
+/// ```
+use crate::source_move_index_shelf_indexes::shelf_texts;
+/// What:
+///  `PlanOldTopDocsInput` is what the top-docs planner is given,
+///  and `plan_old_top_docs` plans the pages the move replaces.
+///  Their sibling `plan_indexes` plans the index files instead.
+/// Why:
+///  `plan_move` plans the replaced top-docs pages once before any disk change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pages = planOldTopDocs({ ... });
+/// ```
+use crate::source_move_index_top_docs_of_replaced::{
+    PlanOldTopDocsInput,
+    plan_old_top_docs,
+};
+/// What:
+///  `ItemRowsAnswer` is the rewritten item rows a plan reports,
+///  and `OldTopDocsAnswer` is the replaced top-docs pages it reports.
+///  Their sibling the report records hold the same facts after conversion.
+/// Why:
+///  `plan_move` keeps these two answers beside the write plan it builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: ItemRowsAnswer = { rows, lines };
+/// ```
+use crate::source_move_index_types::{
+    ItemRowsAnswer,
+    OldTopDocsAnswer,
+};
+/// Import node path relative and module helpers.
+/// What:
+///  `node_relative` spells one path relative to another by Node's rules.
+///  Its sibling `module_prefix_of` names the module path prefix of one moved file instead.
+/// Why:
+///  the planner names each rewrite's target folder relative to the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const relative = nodeRelative({ from, to });
+/// ```
+use crate::source_move_model_node_paths::node_relative;
+/// What:
+///  `module_prefix_of` names the module path prefix of one moved file,
+///  such as `crate::folder::file`.
+///  Its sibling `node_relative` is a path relation rather than a module name.
+/// Why:
+///  the planner writes each rewritten reference's new module prefix for the target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prefix = modulePrefixOf({ path });
+/// ```
+use crate::source_move_model_path_of_each_move::module_prefix_of;
+/// Import the paths-of-a-move planner options.
+use crate::source_move_model_paths_a_move_writes::PlanMoveOptions;
+/// Import the model plan and report records.
+use crate::source_move_model_records::{
+    OldTopDocsPage,
+    WritePlan,
+};
 /// Import the sweep failure type.
 use crate::source_move_sweep_failure::SweepFailure;
+/// Import sorted maps for model plan fields.
+use std::collections::BTreeMap;
+/// Import path types for absolute paths.
+use std::path::Path;
 
 /// What:
 ///  The planned move with its text writes kept in the TypeScript Map insertion order.
@@ -191,9 +191,7 @@ pub struct CompositionPlan {
 /// ```ts
 /// await planMove({ options, answer, blocks, layout, group, data, levelTake, leaving });
 /// ```
-pub fn plan_move(
-    input: &PlanMoveOptions<'_>,
-) -> Result<CompositionPlan, SweepFailure> {
+pub fn plan_move(input: &PlanMoveOptions<'_>) -> Result<CompositionPlan, SweepFailure> {
     // The move's own words.
     let options = input.options;
     // The path stage answer in its typed fields.
@@ -290,10 +288,14 @@ pub fn plan_move(
         planned_item.renamed,
     ));
     // The rerouted planning data rows, when one names a renamed module.
-    let rows = rewritten_item_rows(Path::new(options.data_path.as_str()), &move_paths.placements)
-        .map_err(from_index)?;
+    let rows = rewritten_item_rows(
+        Path::new(options.data_path.as_str()),
+        &move_paths.placements,
+    )
+    .map_err(from_index)?;
     if let ItemRowsAnswer::Text(new_text) = rows {
-        let relative: String = node_relative(options.crate_root.as_str(), options.data_path.as_str());
+        let relative: String =
+            node_relative(options.crate_root.as_str(), options.data_path.as_str());
         ordered_set(&mut ordered_texts, relative, new_text);
     }
     // The texts after the data row rewrite.

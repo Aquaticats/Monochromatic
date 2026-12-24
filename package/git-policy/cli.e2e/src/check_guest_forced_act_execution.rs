@@ -262,8 +262,7 @@ pub fn backend_words_of(
             None => PathBuf::from("/"),
         };
         let override_value: Option<String> = std::env::var("MVM_PROVIDER_RECORDS_DIR").ok();
-        let folder: PathBuf =
-            provider_records_folder(home.as_path(), override_value.as_deref());
+        let folder: PathBuf = provider_records_folder(home.as_path(), override_value.as_deref());
         let provider: String = recorded_provider_of(name, folder.as_path());
         return execution_backend_words_with_provider(backend, provider.as_str());
     }
@@ -351,8 +350,7 @@ pub fn pull_log_with_runner<Runner: ProgramRunner>(
         let runner_ref: &mut Runner = &mut **guard;
         return runner_ref.run_quiet(request);
     };
-    let pulled: String =
-        pull_guest_log(chosen, file, log, words, &mut run_step, &mut run_quiet)?;
+    let pulled: String = pull_guest_log(chosen, file, log, words, &mut run_step, &mut run_quiet)?;
     return Ok(pulled);
 }
 
@@ -380,9 +378,7 @@ pub fn require_log_markers(
 
 /// Check that one path exists,
 /// naming the absent path in the failure.
-pub fn metadata_or_plain_error(
-    path: &Path,
-) -> Result<std::fs::Metadata, CheckGuestForcedActError> {
+pub fn metadata_or_plain_error(path: &Path) -> Result<std::fs::Metadata, CheckGuestForcedActError> {
     return match std::fs::metadata(path) {
         Ok(metadata) => Ok(metadata),
         Err(error) => Err(CheckGuestForcedActError::plain(error.to_string())),

@@ -104,11 +104,7 @@ pub fn source_folder_targets_of(
     let level: String = level_of_data_paths(data, &[]);
     // The path the data keys spell this folder with.
     let key: String = key_of_standing_path(folder, &level);
-    return data
-        .folder_placement
-        .get(&key)
-        .cloned()
-        .unwrap_or_default();
+    return data.folder_placement.get(&key).cloned().unwrap_or_default();
 }
 
 /// The folder a file of a walk immediately stands in with the targets the data gives it.
@@ -189,13 +185,7 @@ pub fn decided_row_of(
     let group_found: &TheGroupOfEachTargetFolder = group?;
     for row in decided.values() {
         // The path this row gives the file, skipping rows whose target has no path.
-        let whole = whole_path_of_row(
-            row,
-            group_found,
-            program_crate,
-            source_folder,
-            &file.path,
-        );
+        let whole = whole_path_of_row(row, group_found, program_crate, source_folder, &file.path);
         if let Ok((path, _)) = whole
             && path == file.path
         {

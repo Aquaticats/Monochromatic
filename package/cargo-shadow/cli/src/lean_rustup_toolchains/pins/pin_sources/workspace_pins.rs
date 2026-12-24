@@ -394,7 +394,8 @@ fn stand_in(
                 "the record of what it pinned, {}, is damaged ({damage})",
                 record_file(&state, root).display()
             );
-            pins.notes.push(keeps_every_nightly(&state, root, &what, &why));
+            pins.notes
+                .push(keeps_every_nightly(&state, root, &what, &why));
             pins.absorb(own);
         }
     }

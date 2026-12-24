@@ -46,7 +46,10 @@ fn captured_names(plants: &Value) -> Vec<String> {
 /// The `name` of every plant in one table of the port,
 /// in order.
 fn table_names(plants: &[Plant]) -> Vec<String> {
-    return plants.iter().map(|plant| return String::from(plant.name)).collect();
+    return plants
+        .iter()
+        .map(|plant| return String::from(plant.name))
+        .collect();
 }
 
 /// The capture fixes which defects are planted and in what order.
@@ -80,14 +83,16 @@ fn every_planted_edit_matches_the_source_once() {
     let mut finder = FuzzSourceFileFinder::new();
     let mut refusals: Vec<String> = Vec::new();
     for plant in plants() {
-        let file = match finder.source_file_of_module(root.as_path(), plant.crate_name, plant.module) {
-            Ok(found) => found,
-            Err(error) => {
-                refusals.push(format!("{}: {error}", plant.name));
-                continue;
-            }
-        };
-        let original = std::fs::read_to_string(root.join(&file)).expect("the source file is readable");
+        let file =
+            match finder.source_file_of_module(root.as_path(), plant.crate_name, plant.module) {
+                Ok(found) => found,
+                Err(error) => {
+                    refusals.push(format!("{}: {error}", plant.name));
+                    continue;
+                }
+            };
+        let original =
+            std::fs::read_to_string(root.join(&file)).expect("the source file is readable");
         if let Err(error) = apply_plant(&plant, file.as_str(), original.as_str()) {
             refusals.push(error.to_string());
         }
@@ -211,8 +216,7 @@ fn fuzz_controls_apply_plant_matches_sequential_edits_for_every_row() {
         // ```ts
         // let body = `// Fixture module for ${plant.module}\n`;
         // ```
-        let mut body: String =
-            format!("// Fixture module for {}\n", plant.module);
+        let mut body: String = format!("// Fixture module for {}\n", plant.module);
         for other in &table {
             if other.crate_name != plant.crate_name || other.module != plant.module {
                 continue;
@@ -279,17 +283,17 @@ fn fuzz_controls_apply_plant_refuses_an_absent_source() {
     // ```ts
     // planted({ plant: first, file: 'empty.rs', original: '' });
     // ```
-    let outcome: Result<String, PlantedEditError> =
-        apply_plant(first, "empty.rs", "");
+    let outcome: Result<String, PlantedEditError> = apply_plant(first, "empty.rs", "");
     let error: PlantedEditError = match outcome {
         Ok(_) => panic!("empty source must refuse"),
         Err(caught) => caught,
     };
     assert_eq!(error.name(), "NativeVerificationError");
     assert!(
-        error
-            .to_string()
-            .starts_with(&format!("Planted control \"{}\" matches 0 times", first.name)),
+        error.to_string().starts_with(&format!(
+            "Planted control \"{}\" matches 0 times",
+            first.name
+        )),
         "unexpected refusal {error}"
     );
 }

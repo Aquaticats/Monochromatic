@@ -10,6 +10,11 @@
 //! // barrier-fixture.ts holdAt, releaseAt, reached and settleWithin cases
 //! ```
 
+use crate::commit_helper_marker_barrier::{
+    hold_path,
+    marker_path,
+    release_path,
+};
 use crate::concurrent_leftovers_barrier::{
     BARRIER_TIMEOUT_MILLISECONDS,
     MarkerWait,
@@ -26,11 +31,6 @@ use crate::concurrent_leftovers_fixture::{
     barrier_fixture,
     error_mentions_code,
     scratch_directory,
-};
-use crate::commit_helper_marker_barrier::{
-    hold_path,
-    marker_path,
-    release_path,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -298,7 +298,8 @@ async fn hold_and_release_files_match_capture() {
         // ```ts
         // const content = await readFile(join(markers, name), 'utf8');
         // ```
-        let content: String = fs::read_to_string(entry.path()).expect("the marker file is readable");
+        let content: String =
+            fs::read_to_string(entry.path()).expect("the marker file is readable");
         actual.insert(name, content);
     }
     assert_eq!(actual, fixture.hold_and_release.files);
@@ -381,7 +382,12 @@ async fn reached_cases_match_capture() {
         )
         .await
         .expect("the reached wrapper succeeds");
-        assert_eq!(outcome.as_str(), test_case.output.as_str(), "{}", test_case.name);
+        assert_eq!(
+            outcome.as_str(),
+            test_case.output.as_str(),
+            "{}",
+            test_case.name
+        );
     }
 }
 
@@ -467,7 +473,10 @@ async fn missing_marker_directory_rejections_match_capture() {
         // ```ts
         // const code = row.errorCode;
         // ```
-        let code: &str = row.error_code.as_deref().expect("the capture records an error code");
+        let code: &str = row
+            .error_code
+            .as_deref()
+            .expect("the capture records an error code");
         // What: Call the row's operation against the missing directory.
         // Why: Both hold and release writes must be rejected.
         //
@@ -535,8 +544,8 @@ async fn waiter_errors_propagate_and_non_settled_maps_to_false() {
         25,
         &mut failing,
     )
-        .await
-        .expect_err("the settle wrapper propagates waiter failure");
+    .await
+    .expect_err("the settle wrapper propagates waiter failure");
     assert_eq!(settle_error, "waiter failed");
     // What: Call settleWithin with a waiter returning marker.
     // Why: Any outcome other than settled maps to false.
@@ -559,7 +568,7 @@ async fn waiter_errors_propagate_and_non_settled_maps_to_false() {
         25,
         &mut marker_waiter,
     )
-        .await
-        .expect("a marker outcome maps to false");
+    .await
+    .expect("a marker outcome maps to false");
     assert!(!mapped);
 }

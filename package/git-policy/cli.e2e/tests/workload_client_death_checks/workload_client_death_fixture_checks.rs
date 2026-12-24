@@ -164,33 +164,44 @@ fn metadata_and_source_revision_match_capture() {
     let files = root["source"]["files"]
         .as_array()
         .expect("the fixture names its source files");
+    assert!(files.iter().any(|file| return file.as_str()
+        == Some("package/git-policy/cli/e2e/scenario-sigkill-fixture-the-kill-points.ts")));
     assert!(
-        files
-            .iter()
-            .any(|file| return file.as_str() == Some("package/git-policy/cli/e2e/scenario-sigkill-fixture-the-kill-points.ts"))
+        !root["normalization"]["note"]
+            .as_str()
+            .unwrap_or("")
+            .is_empty()
     );
-    assert!(!root["normalization"]["note"].as_str().unwrap_or("").is_empty());
     let catalog = scenario_catalog();
-    let rows = root["scenarios"].as_array().expect("scenario rows are a list");
+    let rows = root["scenarios"]
+        .as_array()
+        .expect("scenario rows are a list");
     for row in rows {
         let name = row["name"].as_str().expect("a scenario row names itself");
         let definition = catalog
             .iter()
             .find(|entry| return entry.name.as_str() == name)
             .expect("the captured scenario is in the Rust catalog");
-        assert_eq!(definition.group.as_str(), row["group"].as_str().expect("group"));
-        assert_eq!(definition.summary.as_str(), row["summary"].as_str().expect("summary"));
+        assert_eq!(
+            definition.group.as_str(),
+            row["group"].as_str().expect("group")
+        );
+        assert_eq!(
+            definition.summary.as_str(),
+            row["summary"].as_str().expect("summary")
+        );
         assert_eq!(
             definition.minimum_git.as_deref(),
             row.get("minimumGit").and_then(Value::as_str)
         );
-        let expected_plumbing: Option<ReplayPlumbingDependency> = row
-            .get("replayPlumbing")
-            .map(|value| return serde_json::from_value(value.clone()).expect("replay plumbing word parses"));
+        let expected_plumbing: Option<ReplayPlumbingDependency> =
+            row.get("replayPlumbing").map(|value| {
+                return serde_json::from_value(value.clone()).expect("replay plumbing word parses");
+            });
         assert_eq!(definition.replay_plumbing, expected_plumbing);
-        let expected_violations: Option<Vec<String>> = row
-            .get("expectedViolations")
-            .map(|value| return serde_json::from_value(value.clone()).expect("violation names parse"));
+        let expected_violations: Option<Vec<String>> = row.get("expectedViolations").map(|value| {
+            return serde_json::from_value(value.clone()).expect("violation names parse");
+        });
         assert_eq!(definition.expected_violations, expected_violations);
     }
 }
@@ -207,10 +218,7 @@ fn kill_point_outcomes_and_jitter_match_capture() {
         .expect("kill point outcomes are an object");
     let mut actual: BTreeMap<String, String> = BTreeMap::new();
     for (point, outcome) in OUTCOMES {
-        let _previous = actual.insert(
-            point.as_str().to_owned(),
-            outcome.as_str().to_owned(),
-        );
+        let _previous = actual.insert(point.as_str().to_owned(), outcome.as_str().to_owned());
     }
     assert_eq!(actual.len(), rows.len());
     for (point, outcome) in rows {
@@ -230,7 +238,9 @@ fn repository_options_match_captured_cases() {
     let root: Value = fixture();
     let document = &root["repositoryOptions"];
     let git_version = document["gitVersion"].as_str().expect("git version");
-    let cases = document["cases"].as_array().expect("option cases are a list");
+    let cases = document["cases"]
+        .as_array()
+        .expect("option cases are a list");
     assert!(!cases.is_empty());
     for case in cases {
         let scenario = case["scenario"].as_str().expect("case scenario name");
@@ -241,10 +251,8 @@ fn repository_options_match_captured_cases() {
         let expected_repository_seed = case["repositorySeed"]
             .as_u64()
             .expect("repository seed is unsigned");
-        let derived: u32 = derive_seed_from_number(
-            run_seed as f64,
-            format!("{scenario}@{git_version}"),
-        );
+        let derived: u32 =
+            derive_seed_from_number(run_seed as f64, format!("{scenario}@{git_version}"));
         assert_eq!(
             u64::from(derived),
             expected_scenario_seed,
@@ -261,8 +269,16 @@ fn repository_options_match_captured_cases() {
             .expect("the assigned scenario builds repository options");
         let expected: ExpectedOptions = serde_json::from_value(case["expected"].clone())
             .expect("expected repository options parse");
-        assert_eq!(actual.worktree.as_str(), expected.worktree.as_str(), "{scenario} {run_seed}");
-        assert_eq!(actual.hooks.as_str(), expected.hooks.as_str(), "{scenario} {run_seed}");
+        assert_eq!(
+            actual.worktree.as_str(),
+            expected.worktree.as_str(),
+            "{scenario} {run_seed}"
+        );
+        assert_eq!(
+            actual.hooks.as_str(),
+            expected.hooks.as_str(),
+            "{scenario} {run_seed}"
+        );
         let events: Vec<String> = actual
             .hook_events
             .iter()
@@ -275,13 +291,19 @@ fn repository_options_match_captured_cases() {
             "{scenario} {run_seed}"
         );
         assert_eq!(actual.signing, expected.signing, "{scenario} {run_seed}");
-        assert_eq!(actual.editor_trailer, expected.editor_trailer, "{scenario} {run_seed}");
         assert_eq!(
-            actual.after_commit_records,
-            expected.after_commit_records,
+            actual.editor_trailer, expected.editor_trailer,
             "{scenario} {run_seed}"
         );
-        assert_eq!(actual.seed_files.len(), expected.seed_files.len(), "{scenario} {run_seed}");
+        assert_eq!(
+            actual.after_commit_records, expected.after_commit_records,
+            "{scenario} {run_seed}"
+        );
+        assert_eq!(
+            actual.seed_files.len(),
+            expected.seed_files.len(),
+            "{scenario} {run_seed}"
+        );
         for (file, expected_file) in actual.seed_files.iter().zip(expected.seed_files.iter()) {
             assert_eq!(file.path, expected_file.path, "{scenario} {run_seed}");
             assert_eq!(

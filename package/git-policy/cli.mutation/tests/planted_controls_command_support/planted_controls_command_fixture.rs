@@ -3,6 +3,8 @@
 
 /// Import the collated order JavaScript sorting uses.
 use git_policy_cli_container_tests::sidecar_locks_collation::compare_collated;
+/// Import JSON values.
+use serde_json::Value;
 /// Import sorted maps for named fixture files.
 use std::collections::BTreeMap;
 /// Import directory and file operations.
@@ -14,8 +16,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON values.
-use serde_json::Value;
 /// Import the disposable directory builder.
 use tempfile::TempDir;
 
@@ -67,7 +67,12 @@ pub fn string_list(value: &Value) -> Vec<String> {
     let entries: &Vec<Value> = value.as_array().expect("expected string array");
     let mut items: Vec<String> = Vec::new();
     for entry in entries.iter() {
-        items.push(entry.as_str().expect("string array entry is text").to_string());
+        items.push(
+            entry
+                .as_str()
+                .expect("string array entry is text")
+                .to_string(),
+        );
     }
     return items;
 }
@@ -192,8 +197,7 @@ pub fn read_tree_files(
         if relative.ends_with('/') {
             continue;
         }
-        let bytes: Vec<u8> =
-            fs::read(root.join(relative.as_str())).expect("fixture file reads");
+        let bytes: Vec<u8> = fs::read(root.join(relative.as_str())).expect("fixture file reads");
         files.insert(
             relative.clone(),
             String::from_utf8_lossy(bytes.as_slice()).into_owned(),

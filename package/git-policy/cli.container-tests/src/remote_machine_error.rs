@@ -66,7 +66,10 @@ impl RemoteMachineFailure {
 /// Prints the failure's refusal sentence.
 impl fmt::Display for RemoteMachineFailure {
     /// Writes the failure's refusal sentence into the formatter.
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return formatter.write_str(self.message());
     }
 }

@@ -20,6 +20,7 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs::{
     OpenOptions,
@@ -27,7 +28,6 @@ use std::fs::{
 };
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
-use serde_json::Value;
 /// One scripted stand-in answer.
 /// What:
 ///  `StandAnswer` holds the status,
@@ -129,8 +129,16 @@ impl RecordingRunner {
                     for item in items {
                         sequence.push(StandAnswer {
                             status: item.get("status").and_then(Value::as_i64).unwrap_or(0) as i32,
-                            stdout: item.get("stdout").and_then(Value::as_str).unwrap_or("").to_owned(),
-                            stderr: item.get("stderr").and_then(Value::as_str).unwrap_or("").to_owned(),
+                            stdout: item
+                                .get("stdout")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .to_owned(),
+                            stderr: item
+                                .get("stderr")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .to_owned(),
                             copy_to_last: item
                                 .get("copy_to_last")
                                 .and_then(Value::as_str)
@@ -193,7 +201,8 @@ impl RecordingRunner {
         // const index = counters[program] ?? 0; counters[program] = index + 1;
         // ```
         let index: usize = self.counters.get(program).copied().unwrap_or(0);
-        self.counters.insert(program.to_owned(), index.saturating_add(1));
+        self.counters
+            .insert(program.to_owned(), index.saturating_add(1));
         // Return the scripted answer or a zero-status default.
         // Why: A program with no scripted answers still exits zero.
         //
@@ -304,10 +313,11 @@ impl ProgramRunner for RecordingRunner {
         // ```ts
         // const path = join(request.logDirectory, request.log);
         // ```
-        let log_path: String = git_policy_cli_container_tests::guest_script_host_paths::join_posix(&[
-            request.log_directory.clone(),
-            request.log.clone(),
-        ]);
+        let log_path: String =
+            git_policy_cli_container_tests::guest_script_host_paths::join_posix(&[
+                request.log_directory.clone(),
+                request.log.clone(),
+            ]);
         // Open and truncate the log with owner-only creation mode.
         // Why: Each call opens the log again as the shared step command does.
         //

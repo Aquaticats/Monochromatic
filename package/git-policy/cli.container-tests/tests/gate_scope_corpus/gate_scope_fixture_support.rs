@@ -46,7 +46,10 @@ pub fn case_name(case: &Value) -> &str {
 }
 
 /// Replace `<root>` placeholders in one input string.
-pub fn replace_root(text: &str, root: &Path) -> String {
+pub fn replace_root(
+    text: &str,
+    root: &Path,
+) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
     return text.replace("<root>", root_text.as_str());
 }
@@ -89,7 +92,10 @@ pub fn prepare_base(root: &Path) {
 }
 
 /// Materialize a fixture input's directories and files under one root.
-pub fn materialize_input(root: &Path, input: &Value) {
+pub fn materialize_input(
+    root: &Path,
+    input: &Value,
+) {
     if let Some(directories) = input["directories"].as_array() {
         for directory in directories {
             let relative: &str = directory.as_str().expect("directory is text");
@@ -154,12 +160,20 @@ pub fn fixture_environment(
     environment.insert(String::from("LANG"), String::from("C"));
     environment.insert(String::from("LC_ALL"), String::from("C"));
     environment.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
-    environment.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
+    environment.insert(
+        String::from("GIT_CONFIG_GLOBAL"),
+        String::from(
+            git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+        ),
+    );
     return environment;
 }
 
 /// Copy the native stand-in executable under one role name.
-pub fn install_stand_in(directory: &Path, role: &str) -> PathBuf {
+pub fn install_stand_in(
+    directory: &Path,
+    role: &str,
+) -> PathBuf {
     fs::create_dir_all(directory).expect("stand-in directory is made");
     let source: PathBuf = PathBuf::from(env!("CARGO_BIN_EXE_gate_scope_stand_in"));
     let target: PathBuf = directory.join(role);

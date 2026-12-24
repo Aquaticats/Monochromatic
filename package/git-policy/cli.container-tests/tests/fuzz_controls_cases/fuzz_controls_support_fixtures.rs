@@ -97,10 +97,14 @@ pub fn materialize_plant_repository(repository: &Path) {
                 let placeholder: PathBuf = target.join(placeholder_name);
                 let relative_target: String =
                     path_text(target.strip_prefix(repository).unwrap_or(target.as_path()));
-                if let Err(error) =
-                    fs::write(placeholder.as_path(), format!("fixture:{relative_target}\n"))
-                {
-                    panic!("write fixture placeholder {}: {error}", placeholder.display());
+                if let Err(error) = fs::write(
+                    placeholder.as_path(),
+                    format!("fixture:{relative_target}\n"),
+                ) {
+                    panic!(
+                        "write fixture placeholder {}: {error}",
+                        placeholder.display()
+                    );
                 }
             } else {
                 // What: A file entry gets deterministic placeholder text.
@@ -167,10 +171,7 @@ pub fn materialize_plant_repository(repository: &Path) {
     // for (const [key, texts] of moduleSources) await writeFile(join(repository, crate, 'src', module + '.rs'), body);
     // ```
     for (crate_name, module, texts) in &grouped {
-        let body: String = format!(
-            "// Fixture module for {module}\n{}\n",
-            texts.join("\n")
-        );
+        let body: String = format!("// Fixture module for {module}\n{}\n", texts.join("\n"));
         let file: PathBuf = repository
             .join(crate_name)
             .join("src")
@@ -257,10 +258,7 @@ pub fn apply_overrides(
                 // ```ts
                 // original.split(edit.from).join('');
                 // ```
-                original
-                    .split(edit.from)
-                    .collect::<Vec<&str>>()
-                    .join("")
+                original.split(edit.from).collect::<Vec<&str>>().join("")
             } else if mode == "duplicate" {
                 // What: Append one extra copy of this plant's source text.
                 // Why:  The planted edit then matches twice.
@@ -296,7 +294,10 @@ pub fn write_stand_in(
     outcomes: &Value,
 ) -> PathBuf {
     if let Err(error) = fs::create_dir_all(program_directory) {
-        panic!("create stand-in folder {}: {error}", program_directory.display());
+        panic!(
+            "create stand-in folder {}: {error}",
+            program_directory.display()
+        );
     }
     let outcomes_path: PathBuf = program_directory.join("outcomes.json");
     let outcomes_text: String = match serde_json::to_string(outcomes) {

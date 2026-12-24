@@ -83,7 +83,8 @@ impl GitBackend for ScriptedGit {
             cwd: request.repository_root.clone(),
         };
         self.calls.borrow_mut().push(call);
-        let found: Option<&Value> = matching_answer(self.answers.as_slice(), request.args.as_slice());
+        let found: Option<&Value> =
+            matching_answer(self.answers.as_slice(), request.args.as_slice());
         let answer: &Value = match found {
             Some(value) => value,
             None => {

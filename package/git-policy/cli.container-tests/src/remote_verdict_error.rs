@@ -81,7 +81,10 @@ impl fmt::Display for RemoteVerdictError {
     /// ```ts
     /// formatter.write(`${error.name}: ${error.message}`);
     /// ```
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return write!(formatter, "{}: {}", self.name, self.message);
     }
 }

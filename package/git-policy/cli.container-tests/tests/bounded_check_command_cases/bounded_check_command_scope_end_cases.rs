@@ -37,18 +37,13 @@ fn captured_end_scope_cases_match() {
             stand_in_directory.to_string_lossy().into_owned(),
         );
         let program: Option<PathBuf> = if mode == "stand-in-success" {
-            let _installed = install_stand_in_role(
-                stand_in_directory.join("path").as_path(),
-                "systemctl",
-            );
+            let _installed =
+                install_stand_in_role(stand_in_directory.join("path").as_path(), "systemctl");
             None
         } else if mode == "systemctl-missing" {
             Some(stand_in_directory.join("path").join(mode))
         } else {
-            let installed = install_stand_in_role(
-                stand_in_directory.join("path").as_path(),
-                mode,
-            );
+            let installed = install_stand_in_role(stand_in_directory.join("path").as_path(), mode);
             Some(installed)
         };
         let program_text: Option<String> = program
@@ -59,7 +54,11 @@ fn captured_end_scope_cases_match() {
             program: program_text.as_deref(),
             environment: Some(&environment),
         });
-        assert_eq!(stop.ended, expected["ended"].as_bool().expect("ended"), "{name}");
+        assert_eq!(
+            stop.ended,
+            expected["ended"].as_bool().expect("ended"),
+            "{name}"
+        );
         assert_eq!(
             stop.detail,
             expected["detail"].as_str().expect("detail"),

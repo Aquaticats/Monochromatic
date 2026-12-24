@@ -13,10 +13,10 @@
 
 /// Import the evidence roles list.
 use crate::gate_measurements_evidence::GATE_PEAK_ROLES;
-/// Import the process reader and its record.
-use crate::gate_measurements_processes::{
-    ContainerProcess,
-    container_processes,
+/// Import the poll step and wall clock.
+use crate::gate_measurements_peaks_reading::{
+    now_milliseconds,
+    poll_once_with,
 };
 /// Import the peak state,
 /// recording and outcome records.
@@ -25,10 +25,10 @@ use crate::gate_measurements_peaks_types::{
     GatePeakRecording,
     PeakState,
 };
-/// Import the poll step and wall clock.
-use crate::gate_measurements_peaks_reading::{
-    now_milliseconds,
-    poll_once_with,
+/// Import the process reader and its record.
+use crate::gate_measurements_processes::{
+    ContainerProcess,
+    container_processes,
 };
 /// Import the container role type.
 use crate::gate_measurements_types::GateContainerRole;
@@ -98,9 +98,7 @@ pub fn record_gate_container_peaks_with(
 /// ```ts
 /// await recordGateContainerPeaks(recording);
 /// ```
-pub fn record_gate_container_peaks(
-    recording: &GatePeakRecording
-) -> io::Result<GatePeakOutcome> {
+pub fn record_gate_container_peaks(recording: &GatePeakRecording) -> io::Result<GatePeakOutcome> {
     let mut now = || return now_milliseconds();
     let mut read_processes = |cgroup_path: &Path, count: usize| {
         return container_processes(cgroup_path, count);
@@ -108,10 +106,5 @@ pub fn record_gate_container_peaks(
     let mut pause = |milliseconds: u64| {
         return std::thread::sleep(Duration::from_millis(milliseconds));
     };
-    return record_gate_container_peaks_with(
-        recording,
-        &mut now,
-        &mut read_processes,
-        &mut pause,
-    );
+    return record_gate_container_peaks_with(recording, &mut now, &mut read_processes, &mut pause);
 }

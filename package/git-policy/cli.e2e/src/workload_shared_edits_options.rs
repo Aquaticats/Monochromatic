@@ -30,27 +30,6 @@ use crate::concurrent_repository_model::{
     RepositoryOptions,
     SeedFile,
 };
-/// What:
-/// `RepositoryOverrides` carries only the non-default repository options,
-/// and `repository_options` (imported as `options_with_defaults`) fills every other field.
-/// Why:
-/// the two scenario option builders share one override record and one defaults builder.
-use crate::scenario_worker_plans_repository_options::{
-    RepositoryOverrides,
-    repository_options as options_with_defaults,
-};
-/// Import the canonical line joiner used by the TypeScript `joinLines` helper.
-/// What:
-///     `join_lines` joins lines with LF and adds one final LF,
-///     treating an empty list as the literal line `empty`.
-/// Why:
-///     The scenario seed file bytes come from the same canonical join as the TypeScript helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { joinLines } from './content-fixture.ts';
-/// ```
-use crate::trace_replay_content::join_lines;
 /// Import the shared-file hunk constants.
 /// What:
 ///     `SHARED_LINES`,
@@ -83,6 +62,15 @@ use crate::scenario_neighbor_edits_adjacent_edits::{
     SHARED_LINES as ADJACENT_SHARED_LINES,
     SHARED_PATH as ADJACENT_SHARED_PATH,
 };
+/// What:
+/// `RepositoryOverrides` carries only the non-default repository options,
+/// and `repository_options` (imported as `options_with_defaults`) fills every other field.
+/// Why:
+/// the two scenario option builders share one override record and one defaults builder.
+use crate::scenario_worker_plans_repository_options::{
+    RepositoryOverrides,
+    repository_options as options_with_defaults,
+};
 /// Import the seeded random source and its error type.
 /// What:
 ///     `SeededRandom` draws deterministic integers,
@@ -98,6 +86,18 @@ use crate::seeded_random::{
     SeededRandom,
     SeededRandomError,
 };
+/// Import the canonical line joiner used by the TypeScript `joinLines` helper.
+/// What:
+///     `join_lines` joins lines with LF and adds one final LF,
+///     treating an empty list as the literal line `empty`.
+/// Why:
+///     The scenario seed file bytes come from the same canonical join as the TypeScript helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { joinLines } from './content-fixture.ts';
+/// ```
+use crate::trace_replay_content::join_lines;
 
 /// What:
 ///  Scenario name of the far-apart shared-file hunk pair.
@@ -233,8 +233,7 @@ fn shared_base_bytes(
         // ```ts
         // const suffix = random.integer({ min: 0, max });
         // ```
-        let suffix_result: Result<i64, SeededRandomError> =
-            random.integer(0.0, suffix_max as f64);
+        let suffix_result: Result<i64, SeededRandomError> = random.integer(0.0, suffix_max as f64);
         // What: Convert a seeded draw failure into the public `String` error channel.
         // Why: The workload API returns `Result<_, String>` like the rest of the Rust sidecar.
         //
@@ -297,8 +296,7 @@ pub fn options_for(
     // const { path, lines, suffixMax } = workload === 'adjacent' ? adjacent : hunk;
     // ```
     let (path, lines, suffix_max): (&str, usize, i64) = match workload {
-        SharedEditsWorkload::NonOverlappingHunks
-        | SharedEditsWorkload::OverlappingHunks => (
+        SharedEditsWorkload::NonOverlappingHunks | SharedEditsWorkload::OverlappingHunks => (
             HUNK_SHARED_PATH,
             HUNK_SHARED_LINES,
             HUNK_LINE_SUFFIX_MAX as i64,

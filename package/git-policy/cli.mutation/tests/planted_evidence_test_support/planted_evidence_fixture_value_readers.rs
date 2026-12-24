@@ -8,10 +8,6 @@
 //! Why:
 //!  Every fixture replay reads the same captured shapes.
 
-use serde_json::{
-    Map,
-    Value,
-};
 use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
 use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
 use git_policy_cli_mutation::planted_evidence_manifest::PlantedObligation;
@@ -22,6 +18,10 @@ use git_policy_cli_mutation::planted_evidence_record::{
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
     JsObject,
     JsValue,
+};
+use serde_json::{
+    Map,
+    Value,
 };
 
 /// Build one error descriptor object matching the fixture shape.
@@ -61,7 +61,7 @@ pub fn error_value(error: &PlantedEvidenceError) -> Value {
 /// { name: error.name, message: error.message }
 /// ```
 pub fn tooling_error_value(
-    error: &monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError,
+    error: &monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError
 ) -> Value {
     let mut object: Map<String, Value> = Map::new();
     object.insert("name".to_string(), Value::String(error.name().to_string()));
@@ -80,7 +80,10 @@ pub fn tooling_error_value(
 /// ```ts
 /// value[key] as string
 /// ```
-pub fn string_field(value: &Value, key: &str) -> String {
+pub fn string_field(
+    value: &Value,
+    key: &str,
+) -> String {
     return value[key]
         .as_str()
         .unwrap_or_else(|| panic!("field {key} is a string"))
@@ -98,7 +101,10 @@ pub fn string_field(value: &Value, key: &str) -> String {
 /// ```ts
 /// value[key] as boolean
 /// ```
-pub fn bool_field(value: &Value, key: &str) -> bool {
+pub fn bool_field(
+    value: &Value,
+    key: &str,
+) -> bool {
     return value[key]
         .as_bool()
         .unwrap_or_else(|| panic!("field {key} is a bool"));

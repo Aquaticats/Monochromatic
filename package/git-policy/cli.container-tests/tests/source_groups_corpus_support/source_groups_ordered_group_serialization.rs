@@ -28,10 +28,7 @@ pub fn serialize_ordered_group(group: &OrderedGroupRecord) -> Value {
             ShelfKind::Entry => "entry",
         };
         let _ = shelf_map.insert("kind".to_string(), Value::String(kind.to_string()));
-        let _ = shelf_map.insert(
-            "purpose".to_string(),
-            Value::String(shelf.purpose.clone()),
-        );
+        let _ = shelf_map.insert("purpose".to_string(), Value::String(shelf.purpose.clone()));
         let _ = shelf_map.insert(
             "children".to_string(),
             Value::Array(
@@ -54,10 +51,7 @@ pub fn serialize_ordered_group(group: &OrderedGroupRecord) -> Value {
             "spelled_as".to_string(),
             Value::String(library.spelled_as.clone()),
         );
-        let _ = library_map.insert(
-            "stands".to_string(),
-            Value::String(library.stands.clone()),
-        );
+        let _ = library_map.insert("stands".to_string(), Value::String(library.stands.clone()));
         let _ = library_map.insert(
             "holds_target_folders".to_string(),
             Value::Bool(library.holds_target_folders),
@@ -78,10 +72,7 @@ pub fn serialize_ordered_group(group: &OrderedGroupRecord) -> Value {
         );
         let _ = row_map.insert("why".to_string(), Value::String(row.why.clone()));
         if let Some(sentence) = &row.what_it_holds {
-            let _ = row_map.insert(
-                "what_it_holds".to_string(),
-                Value::String(sentence.clone()),
-            );
+            let _ = row_map.insert("what_it_holds".to_string(), Value::String(sentence.clone()));
         }
         rows.push(Value::Array(vec![
             Value::String(key.clone()),

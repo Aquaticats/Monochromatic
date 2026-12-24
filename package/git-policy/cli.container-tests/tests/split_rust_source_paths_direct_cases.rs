@@ -73,7 +73,10 @@ fn write_file(
 #[test]
 fn a_file_a_mod_line_of_the_folders_index_file_declares_still_stands_inside_the_folders_module() {
     let sources = crate_sources_of(&[
-        ("/repo/src/native/repair/mod.rs", "mod a_module_of_the_folder;\n"),
+        (
+            "/repo/src/native/repair/mod.rs",
+            "mod a_module_of_the_folder;\n",
+        ),
         ("/repo/src/native/repair/a_module_of_the_folder.rs", ""),
     ]);
     let under_of = under_of_paths(&[
@@ -96,7 +99,10 @@ fn a_sidecar_still_follows_the_subject_whose_path_line_declares_it() {
             "/repo/src/native/repair/a_subject_of_a_sidecar.rs",
             "#[path = \"a_subject_of_a_sidecar_tests.rs\"]\nmod tests;\n",
         ),
-        ("/repo/src/native/repair/a_subject_of_a_sidecar_tests.rs", ""),
+        (
+            "/repo/src/native/repair/a_subject_of_a_sidecar_tests.rs",
+            "",
+        ),
     ]);
     let under_of = under_of_paths(&[
         (
@@ -208,8 +214,14 @@ fn the_movers_reading_maps_decided_json_to_syntax_error() {
     );
     let error = the_movers_reading_of(
         folder.path().join("package/git-policy/cli").as_path(),
-        folder.path().join("doc/planning/cli-git-source-layout-groups.json").as_path(),
-        folder.path().join("package/git-policy/cli/layout-placement/decided").as_path(),
+        folder
+            .path()
+            .join("doc/planning/cli-git-source-layout-groups.json")
+            .as_path(),
+        folder
+            .path()
+            .join("package/git-policy/cli/layout-placement/decided")
+            .as_path(),
         folder
             .path()
             .join("package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json")
@@ -240,8 +252,14 @@ fn the_movers_reading_maps_a_layout_refusal_to_source_layout_error() {
     );
     let error = the_movers_reading_of(
         folder.path().join("package/git-policy/cli").as_path(),
-        folder.path().join("doc/planning/cli-git-source-layout-groups.json").as_path(),
-        folder.path().join("package/git-policy/cli/layout-placement/decided").as_path(),
+        folder
+            .path()
+            .join("doc/planning/cli-git-source-layout-groups.json")
+            .as_path(),
+        folder
+            .path()
+            .join("package/git-policy/cli/layout-placement/decided")
+            .as_path(),
         folder
             .path()
             .join("package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json")
@@ -261,7 +279,9 @@ fn where_each_target_folder_accepts_json_arrays_as_empty_maps() {
         "{\"target_folders\":[],\"libraries\":[]}\n",
     );
     match where_each_target_folder_stands_of(folder.path()) {
-        WhereEachTargetFolderStandsReading::Stands { stands } => {
+        WhereEachTargetFolderStandsReading::Stands {
+            stands,
+        } => {
             assert_eq!(stands.rows, 0);
             assert!(stands.crate_of_spelled_folder().is_empty());
             let row = git_policy_cli_container_tests::crate_loop_reading_steps::PlacementRow {
@@ -273,7 +293,9 @@ fn where_each_target_folder_accepts_json_arrays_as_empty_maps() {
             assert_eq!(standing.folder, "");
             assert_eq!(standing.missing.as_deref(), Some("cli/missing"));
         }
-        WhereEachTargetFolderStandsReading::Problem { problem } => {
+        WhereEachTargetFolderStandsReading::Problem {
+            problem,
+        } => {
             panic!("the array maps answer stands, got problem: {problem}");
         }
     }

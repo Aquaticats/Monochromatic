@@ -14,12 +14,12 @@ use commit_helper_fixture_runner::{
     string_list,
     wait_for_path,
 };
-use git_policy_cli_e2e::commit_helper_program_environment::HelperEnvironment;
 use git_policy_cli_e2e::commit_helper_hook_that_records_and_can_hold::{
     COMMIT_MESSAGE_TRAILER,
     HookInvocation,
     run_hook_with_clock,
 };
+use git_policy_cli_e2e::commit_helper_program_environment::HelperEnvironment;
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
@@ -60,8 +60,7 @@ fn hook_program_cases_match_captured_behavior() {
             let initial: &str = expected_message
                 .strip_suffix(COMMIT_MESSAGE_TRAILER)
                 .expect("expected message ends with the hook trailer");
-            fs::write(work.join("COMMIT_EDITMSG"), initial)
-                .expect("initial message is written");
+            fs::write(work.join("COMMIT_EDITMSG"), initial).expect("initial message is written");
         }
         if let Value::Object(expected_markers) = &case["markers"] {
             for marker_name in expected_markers.keys() {
@@ -70,10 +69,8 @@ fn hook_program_cases_match_captured_behavior() {
                 {
                     fs::write(markers.join(marker_name), "")
                         .expect("a configured hold or release is written");
-                }
-                else if name == "hold-waits-until-release" && marker_name.ends_with(".hold") {
-                    fs::write(markers.join(marker_name), "")
-                        .expect("the hold is written");
+                } else if name == "hold-waits-until-release" && marker_name.ends_with(".hold") {
+                    fs::write(markers.join(marker_name), "").expect("the hold is written");
                 }
             }
         }
@@ -100,27 +97,14 @@ fn hook_program_cases_match_captured_behavior() {
                 arguments: Vec::new(),
             };
             let mut stderr: Vec<u8> = Vec::new();
-            let error = run_hook_with_clock(
-                &invocation,
-                &environment,
-                &mut now,
-                &mut sleep,
-                &mut stderr,
-            )
-            .expect_err("the injected clock reaches the deadline");
+            let error =
+                run_hook_with_clock(&invocation, &environment, &mut now, &mut sleep, &mut stderr)
+                    .expect_err("the injected clock reaches the deadline");
             let expected_error: &str = case["result"]["stderr"]
                 .as_str()
                 .expect("timeout stderr is captured");
-            assert_eq!(
-                format!("{error}\n"),
-                expected_error,
-                "timeout diagnostic"
-            );
-            assert_eq!(
-                read_markers(&markers),
-                case["markers"],
-                "timeout markers"
-            );
+            assert_eq!(format!("{error}\n"), expected_error, "timeout diagnostic");
+            assert_eq!(read_markers(&markers), case["markers"], "timeout markers");
             assert_eq!(
                 hook_log_lines(&logs, &root),
                 string_list(&case["hookLog"]),
@@ -161,8 +145,14 @@ fn hook_program_cases_match_captured_behavior() {
             });
             assert!(wait_for_path(&marker_path, Duration::from_secs(10)));
             std::thread::sleep(Duration::from_millis(50));
-            assert!(!finished.load(Ordering::SeqCst), "the hook still waits before release");
-            assert!(!release_path.exists(), "no release exists before the test writes it");
+            assert!(
+                !finished.load(Ordering::SeqCst),
+                "the hook still waits before release"
+            );
+            assert!(
+                !release_path.exists(),
+                "no release exists before the test writes it"
+            );
             fs::write(&release_path, "").expect("the release file is written");
             let output = receiver
                 .recv_timeout(Duration::from_secs(10))
@@ -193,7 +183,9 @@ fn hook_program_cases_match_captured_behavior() {
             let lower: String = outcome.stderr.to_ascii_lowercase();
             match name {
                 "missing-log-directory-env" => assert!(outcome.stderr.contains("E2E_LOG_DIR")),
-                "missing-marker-directory-env" => assert!(outcome.stderr.contains("E2E_MARKER_DIR")),
+                "missing-marker-directory-env" => {
+                    assert!(outcome.stderr.contains("E2E_MARKER_DIR"))
+                }
                 "commit-msg-missing-path-argument" => assert!(lower.contains("message file")),
                 other => panic!("unexpected rejected hook case {other}"),
             }

@@ -403,8 +403,8 @@ pub fn serialize_commit_shape_trace(trace: &CommitShapeTrace) -> String {
             .expect("a commit shape holds only strings, integers and booleans");
         commit_lines.push(format!("    {line}"));
     }
-    let source: String = serde_json::to_string(&trace.source)
-        .expect("a provenance string serializes as JSON text");
+    let source: String =
+        serde_json::to_string(&trace.source).expect("a provenance string serializes as JSON text");
     let lines: [String; 9] = [
         "{".to_string(),
         format!("  \"schemaVersion\": {},", trace.schema_version),

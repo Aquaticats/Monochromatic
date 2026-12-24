@@ -1,7 +1,10 @@
 //! Minimal repository materialization and build context summary for the live path replay.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 use git_policy_cli_container_tests::container_image_settings_file::CURRENT_SETTINGS_FILE;
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
@@ -17,8 +20,11 @@ pub fn materialize_minimal_repository(root: &Path) {
     fs::create_dir_all(root.join("doc/planning")).expect("planning folder exists");
     fs::write(root.join("clippy.toml"), "doc = false\n").expect("clippy.toml is written");
     fs::write(root.join(CURRENT_SETTINGS_FILE), "{}\n").expect("settings file is written");
-    fs::write(root.join("doc/planning/cli-git-source-layout-groups.json"), "{}\n")
-        .expect("planning data is written");
+    fs::write(
+        root.join("doc/planning/cli-git-source-layout-groups.json"),
+        "{}\n",
+    )
+    .expect("planning data is written");
     for crate_entries in CRATE_ENTRIES {
         let crate_directory: PathBuf = root.join("package").join(crate_entries.crate_folder);
         fs::create_dir_all(crate_directory.as_path()).expect("crate directory exists");
@@ -85,8 +91,8 @@ pub fn context_summary(context_path: &Path) -> Value {
         top_level.push(item.file_name().to_string_lossy().into_owned());
     }
     top_level.sort();
-    let containerfile: String = fs::read_to_string(context_path.join("Containerfile"))
-        .expect("Containerfile reads");
+    let containerfile: String =
+        fs::read_to_string(context_path.join("Containerfile")).expect("Containerfile reads");
     let cargo_config: String =
         fs::read_to_string(context_path.join("image-root/.cargo/config.toml"))
             .expect("vendor config reads");

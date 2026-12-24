@@ -10,10 +10,6 @@
 //!  so a failed step restores every written path.
 //!  The capture from the TypeScript `makeTheMove` fixes the refusal sentence and restored order.
 
-/// Import sorted collections for plan conversion and deduplication.
-use std::collections::BTreeSet;
-/// Import path types for the crate root.
-use std::path::Path;
 /// Import the apply family.
 use crate::source_move_apply_check::{
     CheckAnswer,
@@ -149,33 +145,6 @@ use crate::source_move_apply_undo_log::{
 /// const written = everyWrittenPath({ plan });
 /// ```
 use crate::source_move_apply_written_paths::every_written_path;
-/// What:
-///  `MoveOptions` is the whole command line one move runs with:
-///  paths,
-///  message,
-///  check command and dry-run flag.
-///  Its sibling `GitContext` holds only the repository root and environment.
-/// Why:
-///  the move reads its crate root,
-///  repository root,
-///  message and check command from this one record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const crateRoot = options.crateRoot;
-/// ```
-use crate::source_move_model_records::MoveOptions;
-/// What:
-///  `MoveCheckReport` is the check command's word and exit code as the move reports them.
-///  Its sibling `CheckAnswer` is the runner's own answer before the report shape.
-/// Why:
-///  the made move carries the check report when a check command ran.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const check: MoveCheckReport = { command, exitCode };
-/// ```
-use crate::source_move_model_report_records::MoveCheckReport;
 /// Import the composition plan and concrete helper implementations.
 use crate::source_move_composition_apply_plan::{
     apply_options_of,
@@ -220,10 +189,41 @@ use crate::source_move_composition_text::{
     ConcreteLinkTargets,
     ConcreteTextDisagreements,
 };
-/// Import serialization for the direct move answer.
-use serde::Serialize;
+/// What:
+///  `MoveOptions` is the whole command line one move runs with:
+///  paths,
+///  message,
+///  check command and dry-run flag.
+///  Its sibling `GitContext` holds only the repository root and environment.
+/// Why:
+///  the move reads its crate root,
+///  repository root,
+///  message and check command from this one record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot = options.crateRoot;
+/// ```
+use crate::source_move_model_records::MoveOptions;
+/// What:
+///  `MoveCheckReport` is the check command's word and exit code as the move reports them.
+///  Its sibling `CheckAnswer` is the runner's own answer before the report shape.
+/// Why:
+///  the made move carries the check report when a check command ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const check: MoveCheckReport = { command, exitCode };
+/// ```
+use crate::source_move_model_report_records::MoveCheckReport;
 /// Import the sweep failure type.
 use crate::source_move_sweep_failure::SweepFailure;
+/// Import serialization for the direct move answer.
+use serde::Serialize;
+/// Import sorted collections for plan conversion and deduplication.
+use std::collections::BTreeSet;
+/// Import path types for the crate root.
+use std::path::Path;
 
 /// The production Git backend for a real move.
 static PRODUCTION_GIT: PlainGitBackend = PlainGitBackend;
@@ -340,9 +340,14 @@ fn run_the_writes(
     )
     .map_err(from_apply)?;
     // The Rust files the formatter selected.
-    let formatted: Vec<String> =
-        format_rewritten_rust(crate_root, edition, apply_plan_value, undo, runtime.formatter)
-            .map_err(from_apply)?;
+    let formatted: Vec<String> = format_rewritten_rust(
+        crate_root,
+        edition,
+        apply_plan_value,
+        undo,
+        runtime.formatter,
+    )
+    .map_err(from_apply)?;
     // What the check command answered, when one was given.
     let check: Option<MoveCheckReport> = match options.check_command.as_deref() {
         Some(command) => {
@@ -414,7 +419,9 @@ fn stopped_sentence(
     // The Git index clause, when Git answered with an index failure.
     let index_clause: String = match put_back.index {
         GitAnswer::NoAnswer => String::new(),
-        GitAnswer::Answer { text } => format!("; Git answered for the index: {text}"),
+        GitAnswer::Answer {
+            text,
+        } => format!("; Git answered for the index: {text}"),
     };
     return format!(
         "{}\nthe move stopped before its commit and put back {} paths to {}{}{}",
@@ -461,8 +468,8 @@ pub fn make_the_move(
     // The command words asking for the starting commit.
     let rev_parse_args: Vec<String> = vec!["rev-parse".to_string(), "HEAD".to_string()];
     // What Git answered for the starting commit.
-    let start_commit_output: String = git(&context, rev_parse_args.as_slice(), runtime.git)
-        .map_err(from_apply)?;
+    let start_commit_output: String =
+        git(&context, rev_parse_args.as_slice(), runtime.git).map_err(from_apply)?;
     // The first line of the answer, empty when Git printed none.
     let start_commit: String = start_commit_output
         .split('\n')

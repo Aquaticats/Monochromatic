@@ -196,10 +196,8 @@ fn line_warns_about_hooks(line: &str) -> bool {
     let Value::Object(fields) = parsed else {
         return false;
     };
-    let schema_version_is_one: bool = fields
-        .get("schemaVersion")
-        .and_then(Value::as_f64)
-        == Some(1.0);
+    let schema_version_is_one: bool =
+        fields.get("schemaVersion").and_then(Value::as_f64) == Some(1.0);
     if !schema_version_is_one {
         return false;
     }
@@ -306,7 +304,10 @@ pub fn hooks_ignored(
         .iter()
         .filter(|attempt| return !warns_about_hooks(attempt.stderr))
         .collect();
-    let first_silent_stderr: &str = silent.first().map(|attempt| return attempt.stderr).unwrap_or("");
+    let first_silent_stderr: &str = silent
+        .first()
+        .map(|attempt| return attempt.stderr)
+        .unwrap_or("");
     let printed: String = excerpt(first_silent_stderr, STDERR_EXCERPT_CHARACTERS);
     let ran_excerpt: String = excerpt(&ran, STDERR_EXCERPT_CHARACTERS);
     let labels: Vec<&str> = silent.iter().map(|attempt| return attempt.label).collect();

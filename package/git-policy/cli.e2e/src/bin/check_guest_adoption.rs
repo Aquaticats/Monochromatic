@@ -199,10 +199,7 @@ fn run_command_line(raw_args: &[String]) -> Result<(), String> {
     };
     let backend_word: String = guest_backend_word_of(raw_args);
     let env_backend: Option<String> = env::var("MVM_BACKEND").ok();
-    let backend = match resolve_guest_backend(
-        Some(backend_word.as_str()),
-        env_backend.as_deref(),
-    ) {
+    let backend = match resolve_guest_backend(Some(backend_word.as_str()), env_backend.as_deref()) {
         Ok(found) => found,
         Err(error) => {
             return Err(format!("{}: {}", error.name(), error.message()));

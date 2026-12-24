@@ -110,9 +110,16 @@ async fn workload_rejections_propagate_without_stub_success() {
         trace: &trace,
         git_version: "2.56.1",
     };
-    let error = run("baseline-explicit-commit", context, &process, &service, &launcher, 40.0)
-        .await
-        .expect_err("an unknown scenario name is rejected");
+    let error = run(
+        "baseline-explicit-commit",
+        context,
+        &process,
+        &service,
+        &launcher,
+        40.0,
+    )
+    .await
+    .expect_err("an unknown scenario name is rejected");
     assert!(error.contains("baseline-explicit-commit"), "{error}");
     assert!(ledger.snapshot().attempts.is_empty());
     assert!(process.started_specs().is_empty());
@@ -206,7 +213,10 @@ async fn workload_rejections_propagate_without_stub_success() {
     .await
     .expect_err("a refused real Git log read fails the workload");
     assert!(log_error.contains("exited 1"), "{log_error}");
-    assert!(log_error.contains("fatal: not a git repository"), "{log_error}");
+    assert!(
+        log_error.contains("fatal: not a git repository"),
+        "{log_error}"
+    );
     assert_eq!(log_ledger.snapshot().attempts.len(), 3);
     assert_eq!(log_ledger.snapshot().auxiliaries.len(), 1);
 

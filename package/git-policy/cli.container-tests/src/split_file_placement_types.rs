@@ -63,12 +63,9 @@ impl PlacementRule {
     pub fn text(&self) -> String {
         return match self {
             Self::Row(rule) => rule.text(),
-            Self::SidecarFollowingSubject => {
-                "the sidecar rule, following its subject".to_string()
-            }
+            Self::SidecarFollowingSubject => "the sidecar rule, following its subject".to_string(),
             Self::FolderTheMoveAlreadyWrote => {
-                "the folder the move already wrote, where the file stands"
-                    .to_string()
+                "the folder the move already wrote, where the file stands".to_string()
             }
         };
     }

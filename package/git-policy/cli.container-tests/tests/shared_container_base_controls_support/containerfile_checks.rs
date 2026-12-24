@@ -155,7 +155,9 @@ pub fn base_argument_base_problem(text: &str) -> Option<String> {
     match instructions.get(1).copied() {
         Some(stage) if stage.starts_with(expected_stage_prefix) => {}
         Some(stage) => {
-            return Some(format!("second base instruction does not start with {expected_stage_prefix}: {stage}"));
+            return Some(format!(
+                "second base instruction does not start with {expected_stage_prefix}: {stage}"
+            ));
         }
         None => return Some(String::from("no FROM stage instruction")),
     }

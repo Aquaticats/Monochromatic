@@ -12,6 +12,14 @@
 //! type GatePeakOutcome = { samples: number; rolesRead: ...; rolesStillRunning: ... };
 //! ```
 
+/// Import the process record written beside a sample.
+use crate::gate_measurements_processes::ContainerProcess;
+/// Import the container role and memory sample types.
+use crate::gate_measurements_types::{
+    ContainerMemorySample,
+    GateContainerRole,
+    NamedCounters,
+};
 /// Import the ordered maps and set used by the recording state.
 use std::collections::{
     BTreeMap,
@@ -20,14 +28,6 @@ use std::collections::{
 /// Import path types naming the log,
 /// output and cgroup root.
 use std::path::PathBuf;
-/// Import the container role and memory sample types.
-use crate::gate_measurements_types::{
-    ContainerMemorySample,
-    GateContainerRole,
-    NamedCounters,
-};
-/// Import the process record written beside a sample.
-use crate::gate_measurements_processes::ContainerProcess;
 
 /// How many of a container's heaviest processes one sample names.
 ///

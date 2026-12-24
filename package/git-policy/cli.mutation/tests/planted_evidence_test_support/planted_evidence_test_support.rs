@@ -8,17 +8,17 @@
 //! Why:
 //!  Every fixture test compares the Rust answer with the captured TypeScript behavior.
 
+/// Import the shared JSON value types.
+use serde_json::{
+    Map,
+    Value,
+};
 /// Import file copying and directory creation for fixture inputs.
 use std::fs;
 /// Import the path types for fixture and scratch paths.
 use std::path::{
     Path,
     PathBuf,
-};
-/// Import the shared JSON value types.
-use serde_json::{
-    Map,
-    Value,
 };
 /// Import the temporary directory builder that creates under the package build root.
 use tempfile::TempDir;
@@ -100,7 +100,10 @@ pub fn scratch(prefix: &str) -> TempDir {
 /// for (const dir of input.directories ?? []) await mkdir(join(root, dir), { recursive: true });
 /// for (const [file, text] of Object.entries(input.files ?? {})) await writeFile(join(root, file), text);
 /// ```
-pub fn materialize(root: &Path, input: &Value) {
+pub fn materialize(
+    root: &Path,
+    input: &Value,
+) {
     if let Some(directories) = input["directories"].as_array() {
         for directory in directories.iter() {
             let relative: &str = directory.as_str().expect("input directory is text");
@@ -131,7 +134,10 @@ pub fn materialize(root: &Path, input: &Value) {
 /// ```ts
 /// (await readdir(dir, { withFileTypes: true })).map(e => e.name + (e.isDirectory() ? '/' : '')).sort()
 /// ```
-pub fn listing_or_absent(root: &Path, relative: &str) -> Option<Vec<String>> {
+pub fn listing_or_absent(
+    root: &Path,
+    relative: &str,
+) -> Option<Vec<String>> {
     let directory: PathBuf = if relative.is_empty() {
         root.to_path_buf()
     } else {
@@ -166,7 +172,10 @@ pub fn listing_or_absent(root: &Path, relative: &str) -> Option<Vec<String>> {
 /// ```ts
 /// text.split(root).join('<root>')
 /// ```
-fn normalize_root(root: &Path, text: &str) -> String {
+fn normalize_root(
+    root: &Path,
+    text: &str,
+) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
     if root_text.is_empty() {
         return text.to_string();
@@ -233,10 +242,7 @@ fn normalize_filesystem_detail(text: &str) -> String {
     }
     return match earliest {
         Some(position) => {
-            let marker_length: usize = text[position..]
-                .find(": ")
-                .expect("marker has a colon")
-                + 2;
+            let marker_length: usize = text[position..].find(": ").expect("marker has a colon") + 2;
             let prefix: &str = &text[..position + marker_length];
             format!("{prefix}<runtime-error>")
         }
@@ -293,7 +299,10 @@ fn normalize_json_parse_detail(text: &str) -> String {
 /// ```ts
 /// normalizeString(value, root)
 /// ```
-pub fn normalize_string(root: &Path, text: &str) -> String {
+pub fn normalize_string(
+    root: &Path,
+    text: &str,
+) -> String {
     let with_root: String = normalize_root(root, text);
     let with_temp: String = normalize_temporary_suffix(with_root.as_str());
     let with_fs: String = normalize_filesystem_detail(with_temp.as_str());
@@ -311,7 +320,10 @@ pub fn normalize_string(root: &Path, text: &str) -> String {
 /// ```ts
 /// normalizeValue(value, root)
 /// ```
-pub fn normalize_value(root: &Path, value: &Value) -> Value {
+pub fn normalize_value(
+    root: &Path,
+    value: &Value,
+) -> Value {
     match value {
         Value::String(text) => return Value::String(normalize_string(root, text.as_str())),
         Value::Array(items) => {
@@ -344,7 +356,12 @@ pub fn normalize_value(root: &Path, value: &Value) -> Value {
 /// ```ts
 /// assert.deepEqual(normalizeValue(actual, root), expected, caseName)
 /// ```
-pub fn assert_json_matches(case_name: &str, root: &Path, actual: &Value, expected: &Value) {
+pub fn assert_json_matches(
+    case_name: &str,
+    root: &Path,
+    actual: &Value,
+    expected: &Value,
+) {
     let normalized: Value = normalize_value(root, actual);
     assert_eq!(
         normalized, *expected,

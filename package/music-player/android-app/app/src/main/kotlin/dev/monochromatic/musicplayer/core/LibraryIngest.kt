@@ -168,7 +168,9 @@ class LibraryIngest(
             //   order = added.packed.order;
             // }
             // ```
-            if (added is PackedBacked && arrived == 0) {
+            // A list that lost songs holds rows its order passes by, and what follows takes the rows from the first
+            // to the count as the songs. Such a list is taken record by record, as any other list of songs.
+            if (added is PackedBacked && arrived == 0 && added.packed.rows.count == added.packed.size) {
                 /** The listing's list, sorted already. */
                 val listed: PackedTracks = added.packed
                 sourceHoldsTheList = true

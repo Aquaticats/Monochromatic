@@ -2,17 +2,27 @@
 //! detached start,
 //! step log and interrupt watch controls.
 
-use super::support::{ScriptedRunner, object_value, scratch_dir};
+use super::support::{
+    ScriptedRunner,
+    object_value,
+    scratch_dir,
+};
 use git_policy_cli_container_tests::guest_options_backend::{
-    GuestBackendKind, guest_backend_of,
+    GuestBackendKind,
+    guest_backend_of,
 };
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRequest;
 use git_policy_cli_container_tests::remote_machine_interrupt_notice::{
-    INTERRUPT_SIGNALS, InterruptSignalRegistrar, InterruptWatch,
+    INTERRUPT_SIGNALS,
+    InterruptSignalRegistrar,
+    InterruptWatch,
 };
 use git_policy_cli_container_tests::remote_machine_log_follow::{
-    FOLLOW_INTERVAL_MS, PageRead, UNREADABLE_LOG_BOUND_MS, follow_guest_log_with,
+    FOLLOW_INTERVAL_MS,
+    PageRead,
+    UNREADABLE_LOG_BOUND_MS,
+    follow_guest_log_with,
 };
 use git_policy_cli_container_tests::remote_machine_log_names::call_token_of;
 use git_policy_cli_container_tests::remote_machine_program_runner::run_step_command_with_runner;
@@ -26,7 +36,12 @@ fn scripted_input(answers: Vec<(&str, Value)>) -> Value {
     return object_value(vec![("answers", object_value(answers))]);
 }
 
-fn exec_answer(status: i64, stdout: &str, stderr: &str, timed_out: bool) -> Value {
+fn exec_answer(
+    status: i64,
+    stdout: &str,
+    stderr: &str,
+    timed_out: bool,
+) -> Value {
     return object_value(vec![
         ("status", Value::from(status)),
         ("stdout", Value::String(stdout.to_owned())),
@@ -109,9 +124,7 @@ fn follow_wait_refuses_after_the_deadline_passes() {
 
 /// Follow a log whose reads answer by the clock,
 /// under a bound far beyond the one for reads that fail.
-fn follow_by_the_clock(
-    answer: &dyn Fn(i64) -> PageRead,
-) -> (Result<i32, String>, i64) {
+fn follow_by_the_clock(answer: &dyn Fn(i64) -> PageRead) -> (Result<i32, String>, i64) {
     let clock = std::cell::Cell::new(0_i64);
     let mut read_page = |_from_line: u64| -> PageRead {
         return answer(clock.get());
@@ -208,7 +221,11 @@ fn detached_start_pushes_both_scripts_and_stops_asking_after_done() {
     .expect("detached script ends zero");
     assert_eq!(status, 0);
     assert_eq!(printed, "");
-    let verbs: Vec<&str> = runner.calls.iter().map(|call| return call.verb.as_str()).collect();
+    let verbs: Vec<&str> = runner
+        .calls
+        .iter()
+        .map(|call| return call.verb.as_str())
+        .collect();
     assert_eq!(verbs, vec!["push", "push", "exec", "exec"]);
     let tail_args: String = runner.calls[3].args.join(" ");
     assert!(tail_args.contains(&format!("tail --lines=+1 '/mnt/shared/{log}'")));
@@ -216,7 +233,11 @@ fn detached_start_pushes_both_scripts_and_stops_asking_after_done() {
         let path = log_dir.join(format!("{log}.{suffix}"));
         let metadata = fs::metadata(path.as_path()).expect("script file exists");
         assert_eq!(metadata.permissions().mode() & 0o777, 0o600);
-        assert!(!fs::read_to_string(path.as_path()).expect("script text").is_empty());
+        assert!(
+            !fs::read_to_string(path.as_path())
+                .expect("script text")
+                .is_empty()
+        );
     }
 }
 
@@ -236,8 +257,8 @@ fn step_command_runner_writes_the_log_and_refuses_a_stopped_command() {
         log: String::from("step.log"),
         timeout_milliseconds: 50,
     };
-    let error = run_step_command_with_runner(&mut runner, &request)
-        .expect_err("stopped command refuses");
+    let error =
+        run_step_command_with_runner(&mut runner, &request).expect_err("stopped command refuses");
     assert!(error.message().contains("was still running after 50 ms"));
     let written: String =
         fs::read_to_string(scratch.path().join("step.log")).expect("step log is written");
@@ -251,11 +272,17 @@ struct FakeRegistrar {
 }
 
 impl InterruptSignalRegistrar for FakeRegistrar {
-    fn register(&mut self, signal: &str) {
+    fn register(
+        &mut self,
+        signal: &str,
+    ) {
         self.registered.push(signal.to_owned());
     }
 
-    fn unregister(&mut self, signal: &str) {
+    fn unregister(
+        &mut self,
+        signal: &str,
+    ) {
         self.unregistered.push(signal.to_owned());
     }
 }
@@ -270,10 +297,7 @@ fn interrupt_watch_installs_and_removes_every_signal_once() {
     }
     assert_eq!(registrar.registered.len(), INTERRUPT_SIGNALS.len());
     assert_eq!(registrar.unregistered.len(), INTERRUPT_SIGNALS.len());
-    for (expected, actual) in INTERRUPT_SIGNALS
-        .iter()
-        .zip(registrar.unregistered.iter())
-    {
+    for (expected, actual) in INTERRUPT_SIGNALS.iter().zip(registrar.unregistered.iter()) {
         assert_eq!(expected, actual);
     }
 }

@@ -80,7 +80,9 @@ pub fn list_log_entries(log_root: &Path) -> Value {
                 .strip_prefix(log_root)
                 .expect("the log entry stands below the log folder");
             let relative_text: String = relative.to_string_lossy().replace('\\', "/");
-            let metadata = child.metadata().expect("the log entry metadata is readable");
+            let metadata = child
+                .metadata()
+                .expect("the log entry metadata is readable");
             if relative_text == "snapshot" {
                 let record: Value = object_of(vec![
                     ("path", Value::String(relative_text.clone())),
@@ -138,7 +140,9 @@ pub fn list_tree(root: &Path) -> Value {
                 .strip_prefix(root)
                 .expect("the tree entry stands below the tree root");
             let relative_text: String = relative.to_string_lossy().replace('\\', "/");
-            let metadata = child.metadata().expect("the tree entry metadata is readable");
+            let metadata = child
+                .metadata()
+                .expect("the tree entry metadata is readable");
             let record: Value = object_of(vec![
                 ("path", Value::String(relative_text.clone())),
                 ("directory", Value::Bool(metadata.is_dir())),

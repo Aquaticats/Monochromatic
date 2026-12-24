@@ -9,6 +9,8 @@
 //! // import { splitUseLine, useProof, namesGroupProof } from './native-source-folder-move-a-use-that-proves-a-line.ts';
 //! ```
 
+/// Import the allow-list text helpers.
+use crate::source_move_allow_collections::OrderedStringMap;
 /// Import the wire records for answers and proofs.
 use crate::source_move_allow_model::{
     AddedAllowLine,
@@ -20,8 +22,6 @@ use crate::source_move_allow_model::{
     SplitUseLineInput,
     UseProofInput,
 };
-/// Import the allow-list text helpers.
-use crate::source_move_allow_collections::OrderedStringMap;
 /// Import the text and path helpers.
 use crate::source_move_allow_text::{
     compare_code_units,
@@ -109,11 +109,9 @@ pub fn use_proof(input: &UseProofInput) -> AllowLineProof {
     if input.moved_end == MovedEnd::Right {
         let mut moved_names: Vec<(String, String)> = Vec::new();
         for placement in &moved_modules {
-            let chain: String = module_path_of_folder(
-                &dirname(&placement.source),
-                &input.source_root,
-            )
-            .replace('/', "::");
+            let chain: String =
+                module_path_of_folder(&dirname(&placement.source), &input.source_root)
+                    .replace('/', "::");
             let name: String = if placement.module == "mod" {
                 chain
             } else {
@@ -125,16 +123,10 @@ pub fn use_proof(input: &UseProofInput) -> AllowLineProof {
             if split.target_folder != input.target {
                 continue;
             }
-            let chain: String = module_path_of_folder(
-                &dirname(&split.source),
-                &input.source_root,
-            )
-            .replace('/', "::");
+            let chain: String = module_path_of_folder(&dirname(&split.source), &input.source_root)
+                .replace('/', "::");
             for name in &split.reexported_names {
-                moved_names.push((
-                    format!("{chain}::{name}"),
-                    format!("src/{}", split.source),
-                ));
+                moved_names.push((format!("{chain}::{name}"), format!("src/{}", split.source)));
             }
         }
         let folder_prefix: String = format!("src/{}/", input.folder);

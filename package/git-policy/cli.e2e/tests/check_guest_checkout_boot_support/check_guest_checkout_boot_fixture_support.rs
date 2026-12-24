@@ -58,7 +58,10 @@ pub fn normalize_text(
 ) -> String {
     let replaced: String = text.replace(case_root.to_string_lossy().as_ref(), "<case>");
     let recipe_path: String = guest_recipe_path().to_string_lossy().into_owned();
-    return replaced.replace(recipe_path.as_str(), "/step-19-capture-inert/run-fixture.ts");
+    return replaced.replace(
+        recipe_path.as_str(),
+        "/step-19-capture-inert/run-fixture.ts",
+    );
 }
 
 /// Read one string list from a JSON array.
@@ -108,7 +111,12 @@ pub fn tree_of(
     }
     let mut names: Vec<String> = Vec::new();
     for item in fs::read_dir(directory).expect("directory listing") {
-        names.push(item.expect("directory entry").file_name().to_string_lossy().into_owned());
+        names.push(
+            item.expect("directory entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned(),
+        );
     }
     names.sort();
     let mut entries: Vec<Value> = Vec::new();

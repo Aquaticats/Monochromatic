@@ -141,7 +141,16 @@ pub(super) fn tree_value(tree: &PlacementTree) -> Value {
     return object_of(vec![
         ("standing", string_lists_value(&tree.standing)),
         ("subjects", Value::Object(subjects)),
-        ("paths", strings_value(tree.paths.iter().cloned().collect::<Vec<String>>().as_slice())),
+        (
+            "paths",
+            strings_value(
+                tree.paths
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<String>>()
+                    .as_slice(),
+            ),
+        ),
         ("sources", sources_value),
         (
             "sourceRoot",
@@ -191,7 +200,10 @@ fn group_value(group: &TheGroupOfEachTargetFolder) -> Value {
             object_of(vec![
                 ("spelled_as", Value::String(library.spelled_as.clone())),
                 ("stands", Value::String(library.stands.clone())),
-                ("holds_target_folders", Value::Bool(library.holds_target_folders)),
+                (
+                    "holds_target_folders",
+                    Value::Bool(library.holds_target_folders),
+                ),
             ]),
         );
     }
@@ -234,7 +246,10 @@ pub(super) fn mover_value(mover: &TheMoversReading) -> Value {
             .map(|target| {
                 return object_of(vec![
                     ("target", Value::String(target.target.clone())),
-                    ("files", Value::Number(serde_json::Number::from(target.files))),
+                    (
+                        "files",
+                        Value::Number(serde_json::Number::from(target.files)),
+                    ),
                 ]);
             })
             .collect();
@@ -254,7 +269,10 @@ pub(super) fn mover_value(mover: &TheMoversReading) -> Value {
     let data_value: Value = object_of(vec![
         ("placements", Value::Object(placements)),
         ("folderPlacement", Value::Object(folder_placement)),
-        ("newTargetFolders", string_map_value(&data.new_target_folders)),
+        (
+            "newTargetFolders",
+            string_map_value(&data.new_target_folders),
+        ),
         (
             "rowsWhoseFileIsGone",
             strings_value(data.rows_whose_file_is_gone.as_slice()),
@@ -322,10 +340,8 @@ pub(super) fn data_value(
             .iter()
             .map(|row| {
                 let standing = stands.standing_of(row);
-                let mut standing_fields: Vec<(&str, Value)> = vec![(
-                    "folder",
-                    Value::String(standing.folder.clone()),
-                )];
+                let mut standing_fields: Vec<(&str, Value)> =
+                    vec![("folder", Value::String(standing.folder.clone()))];
                 if let Some(missing) = &standing.missing {
                     standing_fields.push(("missing", Value::String(missing.clone())));
                 }

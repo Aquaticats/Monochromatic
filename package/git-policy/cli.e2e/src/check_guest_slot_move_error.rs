@@ -188,7 +188,10 @@ impl From<NativeVerificationError> for CheckGuestSlotMoveError {
 /// ```
 impl fmt::Display for CheckGuestSlotMoveError {
     /// Write the refusal sentence.
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return formatter.write_str(self.message());
     }
 }

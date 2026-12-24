@@ -70,22 +70,34 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// // Built in: a path is a string.
 /// ```
 use std::path::Path;
-
 /// What:
-///  The branch the landing record in this registration says the work landed on,
-///  or nothing when no landing record stands there.
-///  `Result<Option<String>, String>` is that answer or the words of a failed reading.
+///  `OwnedLanding` is the branch a landing named and the commit that landed.
 /// Why:
-///  The service compares the ignored files with that branch's checkout.
+///  The reading of the record answers with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function queuedDestination(target: string, registration: string): string | undefined // throws
+/// import type { OwnedLanding } from './worktree_removal_the_checkout_a_landed_commit_is_compared_in';
 /// ```
-pub(crate) fn queued_destination(
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::OwnedLanding;
+
+/// What:
+///  The branch the landing record in this registration says the work landed on and the commit that landed,
+///  or nothing when no landing record stands there.
+///  `Result<Option<OwnedLanding>, String>` is that record,
+///  nothing,
+///  or the words of a failed reading.
+/// Why:
+///  The service finds the checkout to compare the ignored files with from the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function queuedLanding(target: string, registration: string): OwnedLanding | undefined // throws
+/// ```
+pub(crate) fn queued_landing(
     target: &Path,
     registration: &Path,
-) -> Result<Option<String>, String> {
+) -> Result<Option<OwnedLanding>, String> {
     // What: `&` lends the path; `join` appends the record's name.
     // Why:  the record was written under the registration before the hand-over.
     let path = kept_retry_directory(registration).join(record_name(target));
@@ -102,7 +114,10 @@ pub(crate) fn queued_destination(
     // What: `?` returns a failed decoding to the caller; `Some` is the present value.
     // Why:  a broken record proves nothing.
     let record = decode(&path, &text)?;
-    return Ok(Some(record.destination));
+    return Ok(Some(OwnedLanding {
+        branch: record.destination,
+        tip: record.tip,
+    }));
 }
 
 /// What:

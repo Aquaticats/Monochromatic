@@ -12,8 +12,7 @@ use std::fs;
 pub fn run_case(case_name: &str) {
     let text: String = fs::read_to_string(fixture_cases_path())
         .expect("split placement destinations cases file is readable");
-    let document: Value =
-        serde_json::from_str(&text).expect("cases file is valid JSON");
+    let document: Value = serde_json::from_str(&text).expect("cases file is valid JSON");
     let case_list = document
         .get("cases")
         .and_then(Value::as_array)

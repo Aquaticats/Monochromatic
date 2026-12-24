@@ -1749,6 +1749,133 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Signatures and scan facts are read from the packed list, 2026-12-24
+
+- **Asked:**
+  two steps of a plan in one run,
+  since both change the same lines.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  516 bytes a song became 100.
+  It found four ways in which its own change would have lost facts,
+  and each has a test.
+- **Report against diff:**
+  it told of a mistake with the index of its worktree and how it put it right,
+  and which tests it had taken out and why.
+- **Found by the session:**
+  nothing to send back.
+  Reading showed the next step:
+  copies of all addresses that live only for a moment.
+- **Rounds:**
+  one.
+
+### Today's main built as a Flatpak and tried, 2026-12-24
+
+- **Asked:**
+  a trial on two systems without touching the code.
+- **Time:**
+  76 minutes,
+  ended by itself.
+- **Done:**
+  one fault found and followed into the source of the system's own portal,
+  with the release that mends it.
+  The native program ran beside it on both guests,
+  so that a fault of the sandbox and one of the player are told apart.
+- **Report against diff:**
+  it lists what differed from its instructions,
+  a second guest on this computer among them.
+- **Found by the session:**
+  the fault went back to it as its next task.
+- **Rounds:**
+  one.
+
+### A song deleted during a rescan stays deleted, 2026-12-24
+
+- **Asked:**
+  a third fault of a kind it had met itself in the round before.
+- **Time:**
+  21 minutes,
+  ended by itself.
+- **Done:**
+  it looked for every way into the same state and found four more than it was given:
+  the walk before the build,
+  the folder read again,
+  each batch of a load and its end.
+- **Report against diff:**
+  it says that the service itself is not driven by a test,
+  only read.
+- **Found by the session:**
+  nothing to send back.
+  The session told two runs beside it where they meet it.
+- **Rounds:**
+  one.
+
+### What a cloud drive uploads of the levels file, 2026-12-24
+
+- **Asked:**
+  count first,
+  then a plan with ranked ways and no change of the player.
+- **Time:**
+  54 minutes,
+  ended by itself.
+- **Done:**
+  49 runs of the real library code against a counted link.
+  It corrected two claims of its brief,
+  and it found by reading that a killed desktop player loses a whole measuring.
+- **Report against diff:**
+  it says which totals are computed and not measured,
+  and that its upload logs were lost with the rented machine.
+- **Found by the session:**
+  nothing to send back.
+  The session added a simpler way to the plan and chose it.
+- **Rounds:**
+  one.
+
+### The packed list tried on an emulator, 2026-12-24
+
+- **Asked:**
+  a trial of a finished change on the system it was made for,
+  without touching the code.
+- **Time:**
+  74 minutes,
+  ended by itself.
+- **Done:**
+  no crash and the right songs,
+  and four numbers that no test on a computer had shown:
+  a list made anew at each start,
+  twice the memory a song,
+  slower frames at a page change,
+  and a folder walked twice.
+- **Report against diff:**
+  its first word is "no":
+  it lists what it did not try,
+  the library of 100,000 songs before all.
+- **Found by the session:**
+  the numbers went to two fresh runs.
+- **Rounds:**
+  one.
+
+### The rescan's heap count is steady, 2026-12-24
+
+- **Asked:**
+  four tests of its own that failed only in a whole run.
+- **Time:**
+  28 minutes,
+  ended by itself.
+- **Done:**
+  it looked for the bytes before it changed the test,
+  and found that nobody held them.
+  Two faults of the player are mended beside it.
+- **Report against diff:**
+  it named a third of the same kind that it had not mended.
+- **Found by the session:**
+  the third went back to it as its next task.
+- **Rounds:**
+  two,
+  with the rescan itself.
+
 ### Known levels live in the packed list, 2026-12-24
 
 - **Asked:**
@@ -4440,3 +4567,76 @@ which did the same for the container tests.
   of folders that owe nothing.
 - **Rounds:**
   two.
+
+### Sizes from the kept machine types, 2026-12-24
+
+- **Asked:**
+  every question about the machine types of Google is answered from the answer kept for a day.
+- **Time:**
+  43 minutes.
+- **Done:**
+  all of it.
+  `mvm sizes` went from 27 to 31 seconds to 3 to 4.
+  It also gave `run-commit` the handling of an unknown type that a create has.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its first round of removed guards was spoiled and which ones it repeated,
+  and that nobody has seen what Google prints for an unknown type.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### What a failed image build of the gate printed, 2026-12-24
+
+- **Asked:**
+  when an image build of a gate fails,
+  its log says why.
+- **Time:**
+  49 minutes.
+- **Done:**
+  the two paths on a rented machine that lost the output,
+  after it had shown for five paths what is lost.
+  It left the three local ones alone,
+  where nothing is.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a commit it had made by mistake on the branch of the session,
+  which the session had not seen.
+- **Found by the session:**
+  it had worked in the worktree of the session,
+  where the harness had started it,
+  and not in the one its brief named.
+  Briefs open with the folder since.
+- **Rounds:**
+  one.
+
+### A restarted worktree add that compares nothing it need not, 2026-12-24
+
+- **Asked:**
+  an add that starts again throws its first clone away in seconds,
+  and never one somebody wrote into.
+- **Time:**
+  197 minutes,
+  more than three times the hour a task may take.
+  A second subject came to it on the way:
+  the hourly snapshot that had ended an add.
+- **Done:**
+  the cause is shown on the real pool and in a guest:
+  ZFS frees files that were removed while open when it mounts the clone,
+  and counts that as written.
+  The change times of all entries answer the question in 13 to 60 seconds,
+  where the comparison and its watch took 350.
+  A snapshot of a throwaway clone goes with it.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that this is tens of seconds and not seconds,
+  that the whole is an estimate,
+  and that it could not force a restart on the real pool.
+  It named the file it was not allowed to edit and the eleven lines that belonged there.
+- **Found by the session:**
+  nothing in the code.
+  It reported a guest test as red on the base as well and left it;
+  the test looked for words `doctor` no longer says.
+- **Rounds:**
+  one.

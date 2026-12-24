@@ -10,7 +10,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
-use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutcome;
 use git_policy_cli_container_tests::remote_verdict_program_operations::{
     BuiltImage,
     ClippyToolchain,
@@ -25,6 +24,7 @@ use git_policy_cli_container_tests::remote_verdict_stages::{
     StageEnd,
     StageJob,
 };
+use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutcome;
 
 /// What a test says one stage does:
 /// called on the stage's own thread with `controls`,
@@ -154,7 +154,10 @@ impl Default for FakeProgram {
 
 impl RemoteGateProgramOperations for FakeProgram {
     fn pid_namespace_controls_job(&self) -> StageJob {
-        self.calls.borrow_mut().order.push(String::from("pid-controls-job"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("pid-controls-job"));
         let status: i32 = self.pid_status;
         let script: Option<StageScript> = self.stages.clone();
         return Box::new(move || {
@@ -169,7 +172,11 @@ impl RemoteGateProgramOperations for FakeProgram {
         &self,
         request: ProgramCommandRequest,
     ) -> StageJob {
-        let role: &'static str = if request.args.iter().any(|word| return word.ends_with("-suite")) {
+        let role: &'static str = if request
+            .args
+            .iter()
+            .any(|word| return word.ends_with("-suite"))
+        {
             "suite"
         } else {
             "clippy"
@@ -213,7 +220,10 @@ impl RemoteGateProgramOperations for FakeProgram {
     }
 
     fn pull_the_base(&self) -> Result<PulledBase, RemoteVerdictError> {
-        self.calls.borrow_mut().order.push(String::from("pull-base"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("pull-base"));
         if let Some(sentence) = &self.pull_refusal {
             return Err(RemoteVerdictError::verification(sentence.clone()));
         }
@@ -226,7 +236,9 @@ impl RemoteGateProgramOperations for FakeProgram {
     ) -> Result<SyscallProfile, RemoteVerdictError> {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("syscall-profile"));
-        calls.syscall_evidence.push(evidence_directory.to_path_buf());
+        calls
+            .syscall_evidence
+            .push(evidence_directory.to_path_buf());
         return Ok(self.profile.clone());
     }
 
@@ -234,7 +246,10 @@ impl RemoteGateProgramOperations for FakeProgram {
         &self,
         _pulled: &PulledBase,
     ) -> Result<String, RemoteVerdictError> {
-        self.calls.borrow_mut().order.push(String::from("ensure-base"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("ensure-base"));
         if let Some(sentence) = &self.base_refusal {
             return Err(RemoteVerdictError::verification(sentence.clone()));
         }
@@ -288,7 +303,10 @@ impl RemoteGateProgramOperations for FakeProgram {
         &self,
         request: &ProgramCommandRequest,
     ) -> Result<ProgramCommandOutcome, RemoteVerdictError> {
-        self.calls.borrow_mut().order.push(String::from("git-question"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("git-question"));
         self.git_questions.borrow_mut().push(request.clone());
         return Ok(self.git_answer.clone());
     }

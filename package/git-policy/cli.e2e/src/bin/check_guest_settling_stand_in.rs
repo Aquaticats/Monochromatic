@@ -257,8 +257,9 @@ fn next_index(
     // ```
     let counters_path: PathBuf = case_dir.join("counters.json");
     let mut counters: BTreeMap<String, usize> = match read_to_string(counters_path.as_path()) {
-        Ok(text) => serde_json::from_str::<BTreeMap<String, usize>>(text.as_str())
-            .unwrap_or_default(),
+        Ok(text) => {
+            serde_json::from_str::<BTreeMap<String, usize>>(text.as_str()).unwrap_or_default()
+        }
         Err(_) => BTreeMap::new(),
     };
     let index: usize = counters.get(key).copied().unwrap_or(0);
@@ -460,7 +461,11 @@ fn main() {
     // ```ts
     // fs.appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
     // ```
-    record_call(case_dir.as_path(), program.as_str(), argument_words.as_slice());
+    record_call(
+        case_dir.as_path(),
+        program.as_str(),
+        argument_words.as_slice(),
+    );
     // Read the scripted answers and determine this call's queue key.
     // Why: `mvm` answers are keyed by verb; other programs have one queue.
     //

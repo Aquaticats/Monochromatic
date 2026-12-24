@@ -13,6 +13,8 @@
 //! // placementTreeOf({ sources, sourceRoot })
 //! ```
 
+/// Import the existing `#[path]` declaration reader.
+use crate::source_placement_reading_the_source_tree::path_declarations_in;
 /// Import the declaration record.
 use crate::split_rust_source_paths_paths::Declaration;
 /// Import the shared tree record.
@@ -26,8 +28,6 @@ use crate::split_rust_source_paths_sources::{
 };
 /// Import the standing module reader.
 use crate::split_rust_source_paths_standing::modules_standing_in_each_folder_of;
-/// Import the existing `#[path]` declaration reader.
-use crate::source_placement_reading_the_source_tree::path_declarations_in;
 /// Import ordered maps and sets for the tree facts.
 use std::collections::{
     BTreeMap,
@@ -57,16 +57,12 @@ pub fn placement_tree_of(
     // Each source's path under the crate's `src` folder, keyed by its absolute path.
     let mut under_of: BTreeMap<String, String> = BTreeMap::new();
     for file in &sources.sources {
-        let _ = under_of.insert(
-            file.clone(),
-            name_in_tree(source_root, file.as_str()),
-        );
+        let _ = under_of.insert(file.clone(), name_in_tree(source_root, file.as_str()));
     }
     // The standing modules of each source folder.
     let standing = modules_standing_in_each_folder_of(sources, source_root);
     // The subjects keyed by absolute declared path, as the source path reader names them.
-    let absolute_subjects: BTreeMap<String, Declaration> =
-        subjects_of_sidecars(sources, &under_of);
+    let absolute_subjects: BTreeMap<String, Declaration> = subjects_of_sidecars(sources, &under_of);
     // The same subjects keyed by the path under `src` a placement names them with.
     let mut subjects: BTreeMap<String, Declaration> = BTreeMap::new();
     for (declared, declaration) in absolute_subjects {

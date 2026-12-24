@@ -13,24 +13,6 @@
 //! // import { main } from './native-move-every-source-folder.ts';
 //! ```
 
-/// Import the folder runner words and outcome from the existing sweep runner.
-use crate::source_move_sweep_file_runner::{
-    RunnerOutcome,
-    run_source_file_command,
-};
-/// Import the sweep failure boundary type.
-use crate::source_move_sweep_failure::SweepFailure;
-/// Import the shared default roots record.
-use crate::source_move_sweep_options::WordDefaults;
-/// Import the command boundaries and callback records.
-use crate::source_move_sweep_boundary::{
-    LayoutNames,
-    LayoutRequest,
-    MoveCall,
-    SourceFileCallbacks,
-    SourceFolderCallbacks,
-    SweepCallbacks,
-};
 /// Import the concrete placement reader callback.
 use crate::source_move_composition_callbacks::{
     move_source_files_callback,
@@ -42,14 +24,32 @@ use crate::source_move_composition_callbacks::{
 use crate::source_move_composition_layout::read_layout_callback;
 /// Import the shared move report record the callbacks answer.
 use crate::source_move_model_report_records::MoveReport;
-/// Import the placement answer record the sweep callback answers.
-use crate::source_placement::PlacementAnswer;
-/// Import the existing folder runner functions.
-use crate::source_move_sweep_folder_runner::run_source_folder_argv;
+/// Import the command boundaries and callback records.
+use crate::source_move_sweep_boundary::{
+    LayoutNames,
+    LayoutRequest,
+    MoveCall,
+    SourceFileCallbacks,
+    SourceFolderCallbacks,
+    SweepCallbacks,
+};
 /// Import the existing every-folder sweep entry function.
 use crate::source_move_sweep_command::run_sweep_argv;
+/// Import the sweep failure boundary type.
+use crate::source_move_sweep_failure::SweepFailure;
+/// Import the folder runner words and outcome from the existing sweep runner.
+use crate::source_move_sweep_file_runner::{
+    RunnerOutcome,
+    run_source_file_command,
+};
 /// Import the existing file runner parser.
 use crate::source_move_sweep_file_words::parse_source_file_words;
+/// Import the existing folder runner functions.
+use crate::source_move_sweep_folder_runner::run_source_folder_argv;
+/// Import the shared default roots record.
+use crate::source_move_sweep_options::WordDefaults;
+/// Import the placement answer record the sweep callback answers.
+use crate::source_placement::PlacementAnswer;
 
 /// Run the single-folder command with its parsed arguments and concrete callbacks.
 ///
@@ -68,10 +68,9 @@ pub fn run_source_folder_command(
     // ```ts
     // readLayout: readLayoutCallback
     // ```
-    let mut read_layout =
-        |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
-            return read_layout_callback(request);
-        };
+    let mut read_layout = |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
+        return read_layout_callback(request);
+    };
     // What: The dirty-tree guard callback refuses uncommitted paths first.
     // Why: A folder move must not read a tree a kill left half moved.
     //
@@ -90,10 +89,9 @@ pub fn run_source_folder_command(
     // ```ts
     // moveSourceFolder: moveSourceFolderCallback
     // ```
-    let mut move_source_folder =
-        |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
-            return move_source_folder_callback(call);
-        };
+    let mut move_source_folder = |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
+        return move_source_folder_callback(call);
+    };
     // What: The callback record the folder runner receives.
     // Why: The runner reads each operation through this narrow typed seam.
     //
@@ -126,10 +124,9 @@ pub fn run_every_source_folder_command(
     // ```ts
     // readLayout: readLayoutCallback
     // ```
-    let mut read_layout =
-        |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
-            return read_layout_callback(request);
-        };
+    let mut read_layout = |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
+        return read_layout_callback(request);
+    };
     // What: The dirty-tree guard callback refuses a half-moved tree.
     // Why: Every folder attempt asks the guard before reading placement.
     //
@@ -148,10 +145,9 @@ pub fn run_every_source_folder_command(
     // ```ts
     // readPlacement: readPlacementCallback
     // ```
-    let mut read_placement =
-        |call: &MoveCall<'_>| -> Result<PlacementAnswer, SweepFailure> {
-            return read_placement_callback(call);
-        };
+    let mut read_placement = |call: &MoveCall<'_>| -> Result<PlacementAnswer, SweepFailure> {
+        return read_placement_callback(call);
+    };
     // What: The mover callback answers one folder's report.
     // Why: The sweep prints each moved folder and stops at the first refusal.
     //
@@ -159,10 +155,9 @@ pub fn run_every_source_folder_command(
     // ```ts
     // moveSourceFolder: moveSourceFolderCallback
     // ```
-    let mut move_source_folder =
-        |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
-            return move_source_folder_callback(call);
-        };
+    let mut move_source_folder = |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
+        return move_source_folder_callback(call);
+    };
     // What: The callback record the sweep runner receives.
     // Why: The runner reads each outside operation through this typed seam.
     //
@@ -196,10 +191,9 @@ pub fn run_source_file_command_argv(
     // ```ts
     // readLayout: readLayoutCallback
     // ```
-    let mut read_layout =
-        |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
-            return read_layout_callback(request);
-        };
+    let mut read_layout = |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
+        return read_layout_callback(request);
+    };
     // What: The dirty-tree guard callback refuses uncommitted paths.
     // Why: Each folder's file move checks the tree before writing.
     //
@@ -218,10 +212,9 @@ pub fn run_source_file_command_argv(
     // ```ts
     // moveSourceFiles: moveSourceFilesCallback
     // ```
-    let mut move_source_files =
-        |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
-            return move_source_files_callback(call);
-        };
+    let mut move_source_files = |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
+        return move_source_files_callback(call);
+    };
     // What: The callback record the file runner receives.
     // Why: The runner reads each outside operation through this typed seam.
     //
@@ -284,10 +277,9 @@ pub fn run_every_source_file_command(
     // ```ts
     // readLayout: readLayoutCallback
     // ```
-    let mut read_layout =
-        |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
-            return read_layout_callback(request);
-        };
+    let mut read_layout = |request: &LayoutRequest<'_>| -> Result<LayoutNames, SweepFailure> {
+        return read_layout_callback(request);
+    };
     // What: The dirty-tree guard callback refuses uncommitted paths.
     // Why: Each folder's file move checks the tree before writing.
     //
@@ -306,10 +298,9 @@ pub fn run_every_source_file_command(
     // ```ts
     // moveSourceFiles: moveSourceFilesCallback
     // ```
-    let mut move_source_files =
-        |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
-            return move_source_files_callback(call);
-        };
+    let mut move_source_files = |call: &MoveCall<'_>| -> Result<MoveReport, SweepFailure> {
+        return move_source_files_callback(call);
+    };
     // What: The callback record the file runner receives.
     // Why: The runner reads each outside operation through this typed seam.
     //

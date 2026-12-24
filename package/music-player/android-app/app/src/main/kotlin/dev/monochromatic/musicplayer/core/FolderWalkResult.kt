@@ -20,6 +20,7 @@ package dev.monochromatic.musicplayer.core
 // import type { Track } from "../Track";
 // ```
 import dev.monochromatic.musicplayer.PackedBacked
+import dev.monochromatic.musicplayer.walkedAndKept
 import dev.monochromatic.musicplayer.Track
 
 // What:     `data class WalkedFile` is one audio file the walk found: its path below the opened folder, its byte size
@@ -159,6 +160,31 @@ data class FolderWalkResult(
     }
 }
 
+/**
+ * The list [join] makes of a walk's answer and the list the player holds, made once more after [meanwhile], which
+ * waits on another thread. A song deleted during that wait has left the player's list, and the list made before it
+ * would bring it back.
+ *
+ * A join of a walk that was not whole makes a plain list on the main thread, so it is made again only when another
+ * library was installed during the wait.
+ *
+ * @param installed the player's library as an object of its own, another one after each install
+ * @param join builds the list from the player's list as it is when called
+ * @param meanwhile what waits, given the list as it was before the wait
+ */
+suspend fun joinedAround(
+    installed: () -> Any,
+    join: () -> List<Track>,
+    meanwhile: suspend (List<Track>) -> Unit,
+): List<Track> {
+    /** The library the first join reads. */
+    val before: Any = installed()
+    /** The list as it is before the wait. */
+    val first: List<Track> = join()
+    meanwhile(first)
+    return if (installed() === before) first else join()
+}
+
 /** How a walk's answer differs from the list the folder had when the walk began. */
 class ListedDifference(
     /** That list. */
@@ -205,6 +231,10 @@ private fun sameRows(left: List<Track>, right: List<Track>): Boolean {
 fun tracksAfterWalk(walked: List<Track>, previous: List<Track>, complete: Boolean): List<Track> {
     if (complete) {
         return walked
+    }
+    // Rows of a list carry sizes and times, which records would lose.
+    if (walked is PackedBacked || previous is PackedBacked) {
+        return walkedAndKept(walked = walked, previous = previous)
     }
     // What:     `val walkedUris: MutableSet<String> = walked.mapTo(HashSet()) { track -> track.uri }` builds the set
     //           of URIs the walk listed in one pass. Its siblings are scanning `walked` per track (quadratic) or

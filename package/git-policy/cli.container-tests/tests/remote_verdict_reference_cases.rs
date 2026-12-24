@@ -17,10 +17,10 @@ mod program_cases;
 mod program_stage_cases;
 #[path = "remote_verdict_lifecycle_tests/ready_built_program_cases.rs"]
 mod ready_built_program_cases;
-#[path = "remote_verdict_lifecycle_tests/remote_verdict_gate_fixtures.rs"]
-mod remote_verdict_gate_fixtures;
 #[path = "remote_verdict_reference_cases/remote_verdict_constants_evidence_cases.rs"]
 mod remote_verdict_constants_evidence_cases;
+#[path = "remote_verdict_lifecycle_tests/remote_verdict_gate_fixtures.rs"]
+mod remote_verdict_gate_fixtures;
 #[path = "remote_verdict_reference_cases/remote_verdict_main_cases.rs"]
 mod remote_verdict_main_cases;
 #[path = "remote_verdict_reference_cases/remote_verdict_program_cases.rs"]
@@ -29,9 +29,9 @@ mod remote_verdict_program_cases;
 mod remote_verdict_run_cases;
 #[path = "remote_verdict_reference_cases/remote_verdict_step_cases.rs"]
 mod remote_verdict_step_cases;
+mod remote_verdict_support;
 #[path = "remote_verdict_reference_cases/remote_verdict_verdict_cases.rs"]
 mod remote_verdict_verdict_cases;
-mod remote_verdict_support;
 
 use git_policy_cli_container_tests::remote_verdict_evidence::worktree_root;
 use serde_json::Value;

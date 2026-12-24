@@ -92,9 +92,7 @@ pub fn gate_tree_lines_of(
     return vec![
         format!("rm --recursive --force {GATE_REPOSITORY_DIR}"),
         format!("mkdir --parents {GATE_REPOSITORY_DIR}"),
-        format!(
-            "chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {GATE_REPOSITORY_DIR}"
-        ),
+        format!("chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {GATE_REPOSITORY_DIR}"),
         line_as_the_account(&format!(
             "tar --extract --gzip --file {} --directory {GATE_REPOSITORY_DIR}",
             crate::rented_commit_shell_quote::shell_quote(archive_path)

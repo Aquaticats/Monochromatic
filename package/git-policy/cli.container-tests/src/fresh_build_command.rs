@@ -212,7 +212,9 @@ pub fn parse_build_fresh_words(words: &[String]) -> Result<Profile, FreshBuildEr
     // `refused` is the first word the TypeScript loop would refuse.
     let refused: Option<String> = first_word_outside_release(words);
     if let Some(word) = refused {
-        return Err(FreshBuildError::UnknownProfileWord { word });
+        return Err(FreshBuildError::UnknownProfileWord {
+            word,
+        });
     }
     match parsed {
         Ok(arguments) => {

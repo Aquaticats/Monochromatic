@@ -13,42 +13,6 @@
 //! // import { gateMachineVcpusOf, gateMachineSizeWords, ovhFlavorInEffect, gateFlavorVerdict, gateMachineSizeLineOf } from './native-rented-gate-machine-size.ts';
 //! ```
 
-/// What:
-///  `GuestBackendKind` is the typed backend kind the sizing functions branch on.
-/// Why:
-///  The TypeScript functions only read `backend.kind`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
-/// ```
-use crate::rented_options_guest_backend_kind::GuestBackendKind;
-/// Import the builder of the deletion words.
-/// What:
-///     `delete_after_words_of` turns a backend and a length of time into `--delete-after` words,
-///     capped at the longest time Google Cloud accepts.
-/// Why:
-///     the gate and the other rented actions say the deletion time the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { deleteAfterWordsOf } from './rented_machine_delete_after.rs';
-/// ```
-use crate::rented_machine_delete_after::delete_after_words_of;
-/// Import the default checks deadline used when a call names none,
-/// so the default create words and the kept machine's following call share one value.
-/// What:
-///     `DEFAULT_CHECKS_DEADLINE_SECONDS` is the whole-second deadline a call gives each check
-///     when the command line names none.
-/// Why:
-///     the following call of a kept machine may also name no deadline,
-///     so its reserved time reads the same constant as the option parser.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DEFAULT_CHECKS_DEADLINE_SECONDS } from './rented_options_command_line.rs';
-/// ```
-use crate::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
 /// Import the destroy recipe step bound,
 /// which covers the guest recipe's destroy command for a gate or checks call.
 /// What:
@@ -112,7 +76,42 @@ use crate::remote_verdict_script_constants::{
     GATE_ACTION_TIMEOUT_MS,
     GATE_PREPARE_TIMEOUT_MS,
 };
-
+/// Import the builder of the deletion words.
+/// What:
+///     `delete_after_words_of` turns a backend and a length of time into `--delete-after` words,
+///     capped at the longest time Google Cloud accepts.
+/// Why:
+///     the gate and the other rented actions say the deletion time the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deleteAfterWordsOf } from './rented_machine_delete_after.rs';
+/// ```
+use crate::rented_machine_delete_after::delete_after_words_of;
+/// Import the default checks deadline used when a call names none,
+/// so the default create words and the kept machine's following call share one value.
+/// What:
+///     `DEFAULT_CHECKS_DEADLINE_SECONDS` is the whole-second deadline a call gives each check
+///     when the command line names none.
+/// Why:
+///     the following call of a kept machine may also name no deadline,
+///     so its reserved time reads the same constant as the option parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_CHECKS_DEADLINE_SECONDS } from './rented_options_command_line.rs';
+/// ```
+use crate::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
+/// What:
+///  `GuestBackendKind` is the typed backend kind the sizing functions branch on.
+/// Why:
+///  The TypeScript functions only read `backend.kind`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
+/// ```
+use crate::rented_options_guest_backend_kind::GuestBackendKind;
 
 /// What:
 ///  `RENTED_GATE_DEFAULT_OVH_FLAVOR` is the catalogue flavor used when neither the call nor environment names one.
@@ -305,8 +304,8 @@ fn gate_machine_delete_after_milliseconds_of(
     // ```ts
     // const current = GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + checksDeadlineSeconds * 1000;
     // ```
-    let current_milliseconds: f64 = GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS as f64
-        + checks_deadline_seconds * 1_000.0;
+    let current_milliseconds: f64 =
+        GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS as f64 + checks_deadline_seconds * 1_000.0;
     // What: `total_milliseconds` adds a following call's bounds when the machine is kept.
     // Why:  a next call reuses the listed machine and cannot extend the creation time,
     //  so the next call must also be covered; it may name the default deadline when this one named a shorter one.
@@ -316,9 +315,8 @@ fn gate_machine_delete_after_milliseconds_of(
     // const total = keepMachine ? current + GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + Math.max(checksDeadlineSeconds, DEFAULT_CHECKS_DEADLINE_SECONDS) * 1000 : current;
     // ```
     return if keep_machine {
-        let following_deadline_seconds: f64 = checks_deadline_seconds.max(
-            DEFAULT_CHECKS_DEADLINE_SECONDS as f64,
-        );
+        let following_deadline_seconds: f64 =
+            checks_deadline_seconds.max(DEFAULT_CHECKS_DEADLINE_SECONDS as f64);
         current_milliseconds
             + GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS as f64
             + following_deadline_seconds * 1_000.0
@@ -344,10 +342,8 @@ pub fn gate_machine_delete_after_words(
     checks_deadline_seconds: f64,
     keep_machine: bool,
 ) -> Vec<String> {
-    let milliseconds: f64 = gate_machine_delete_after_milliseconds_of(
-        checks_deadline_seconds,
-        keep_machine,
-    );
+    let milliseconds: f64 =
+        gate_machine_delete_after_milliseconds_of(checks_deadline_seconds, keep_machine);
     return delete_after_words_of(backend, milliseconds);
 }
 

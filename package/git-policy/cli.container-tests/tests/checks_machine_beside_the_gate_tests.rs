@@ -477,7 +477,10 @@ fn a_program_whose_file_was_replaced_still_starts_itself() {
     let copy: PathBuf = folder.path().join("the-copy");
     std::fs::copy(std::env::current_exe().expect("this test program"), &copy).expect("a copy");
     let ran = std::process::Command::new(&copy)
-        .args(["--exact", "a_program_whose_file_was_replaced_still_starts_itself"])
+        .args([
+            "--exact",
+            "a_program_whose_file_was_replaced_still_starts_itself",
+        ])
         .env(THE_COPY, &copy)
         .output()
         .expect("the copy runs");
@@ -515,7 +518,10 @@ fn the_account_makes_the_folder_of_the_build_contexts_before_the_program_of_root
             })
             .expect("the gate program");
         assert!(made < first_of_root);
-        if let Some(checks) = lines.iter().position(|line| return line.contains("( set -o pipefail")) {
+        if let Some(checks) = lines
+            .iter()
+            .position(|line| return line.contains("( set -o pipefail"))
+        {
             assert!(made < checks);
         }
     }

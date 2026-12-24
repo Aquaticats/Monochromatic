@@ -128,7 +128,11 @@ pub fn directory_value(
             "mode",
             Value::String(format!(
                 "{:04o}",
-                fs::metadata(directory).expect("directory metadata").permissions().mode() & 0o777
+                fs::metadata(directory)
+                    .expect("directory metadata")
+                    .permissions()
+                    .mode()
+                    & 0o777
             )),
         ));
     }
@@ -146,9 +150,7 @@ pub fn directory_value(
 }
 
 /// Walk one check-home tree and report folder names and runtime mode.
-pub fn check_home_value(
-    folder: &Path,
-) -> Value {
+pub fn check_home_value(folder: &Path) -> Value {
     if !folder.exists() {
         return object_of(vec![
             ("exists", Value::Bool(false)),

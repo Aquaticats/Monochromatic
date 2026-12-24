@@ -31,10 +31,12 @@ pub const RENTED_REPOSITORY_DIR: &str = "/home/ubuntu/git-policy-cli-rented/repo
 pub const RENTED_TARGET_DIR: &str = "/home/ubuntu/git-policy-cli-rented/target";
 
 /// The crate folder inside the replaced tree.
-pub const RENTED_CRATE_DIR: &str = "/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli";
+pub const RENTED_CRATE_DIR: &str =
+    "/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli";
 
 /// The fuzz sidecar folder inside the replaced tree.
-pub const RENTED_SIDECAR_DIR: &str = "/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz";
+pub const RENTED_SIDECAR_DIR: &str =
+    "/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz";
 
 /// The memory samples file the action appends readings to.
 pub const RENTED_MEMORY_SAMPLES_FILE: &str = "/home/ubuntu/git-policy-cli-rented/meminfo-used-mib";

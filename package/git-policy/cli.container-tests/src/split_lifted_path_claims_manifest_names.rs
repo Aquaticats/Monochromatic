@@ -10,14 +10,14 @@
 //! // manifestNames and programFilesNaming in liftedLibraryReadingsOf
 //! ```
 
-/// Import the manifest dependency reader.
-use crate::split_manifest_syntax::dependency_on;
 /// Import the lifted library crate path spelling.
 use crate::split_lifted_crate_names_library_names::crate_path_of;
-/// Import the shared source walk record.
-use crate::split_placement_inputs::CrateSources;
 /// Import this group's crate-under map.
 use crate::split_lifted_path_claims_types::CrateUnderOf;
+/// Import the manifest dependency reader.
+use crate::split_manifest_syntax::dependency_on;
+/// Import the shared source walk record.
+use crate::split_placement_inputs::CrateSources;
 /// Import owned path type.
 use std::path::PathBuf;
 
@@ -70,12 +70,7 @@ pub fn program_files_naming_of(
             names = true;
         }
         if names {
-            naming.push(
-                under_of
-                    .get(file.as_path())
-                    .cloned()
-                    .unwrap_or_default(),
-            );
+            naming.push(under_of.get(file.as_path()).cloned().unwrap_or_default());
         }
     }
     return naming;

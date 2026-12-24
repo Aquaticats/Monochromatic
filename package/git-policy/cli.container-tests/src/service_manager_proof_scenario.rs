@@ -34,8 +34,8 @@ use crate::service_manager_proof_constants::{
     EARLIER_RECORD_FILE,
     EARLIER_RELEASE,
     RELEASE_FIRST_PATH,
-    RELEASE_SEED_PATH,
     RELEASE_SECOND_PATH,
+    RELEASE_SEED_PATH,
     WORKTREE_FIRST_PATH,
     WORKTREE_SECOND_PATH,
 };
@@ -257,7 +257,10 @@ impl Arm {
 /// ```ts
 /// newArm({ machine, name });
 /// ```
-pub fn new_arm(machine: Machine, name: &str) -> Arm {
+pub fn new_arm(
+    machine: Machine,
+    name: &str,
+) -> Arm {
     return Arm {
         state: ArmSteps {
             machine,
@@ -315,7 +318,13 @@ pub fn prepare_arm(
         &machine,
         format!("chmod +x {RELEASE_SEED_PATH}/git").as_str(),
     )?;
-    let seeded = commit(context, &machine, RELEASE_SEED_PATH, WORKTREE_FIRST_PATH, "seed")?;
+    let seeded = commit(
+        context,
+        &machine,
+        RELEASE_SEED_PATH,
+        WORKTREE_FIRST_PATH,
+        "seed",
+    )?;
     arm.state.steps.push(format!(
         "the machine was provisioned by the release at {installed}, which made one commit: {}",
         seeded.output
@@ -327,9 +336,9 @@ pub fn prepare_arm(
         )
         .as_str(),
     )?;
-    arm.state
-        .steps
-        .push(format!("the template the installation left: {installed_left}"));
+    arm.state.steps.push(format!(
+        "the template the installation left: {installed_left}"
+    ));
     let earlier: &str = earlier_service_text();
     let write_lines: [String; 5] = [
         format!(
@@ -382,8 +391,8 @@ pub fn run_arm(
         &mut arm.state,
         "the machine the installed release provisioned, with the stand-in up",
     )?;
-    let before_the_plant: usize = crate::service_manager_proof_desktop::reloads(context, &machine)?
-        .len();
+    let before_the_plant: usize =
+        crate::service_manager_proof_desktop::reloads(context, &machine)?.len();
     let planted: PlantedReload =
         planted_reload(context, &machine, &mut arm.state.steps, before_the_plant)?;
     start_desktop(context, &machine, probe_deadline)?;

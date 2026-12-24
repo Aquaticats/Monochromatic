@@ -64,11 +64,8 @@ pub fn summary_missing_lines(input: &SummaryMissingLinesInput) -> AllowLineAnswe
     } else {
         input.group.clone()
     };
-    let groups: Vec<String> = group_paths_of(
-        &input.group_record,
-        &input.source_root,
-        input.level_take,
-    );
+    let groups: Vec<String> =
+        group_paths_of(&input.group_record, &input.source_root, input.level_take);
     let mut proofs: OrderedStringMap<AllowLineProof> = OrderedStringMap::new();
     for target in targets_of(&input.placements) {
         let proof: AllowLineProof = use_proof(&UseProofInput {

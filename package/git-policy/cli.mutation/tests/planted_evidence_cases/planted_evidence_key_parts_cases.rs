@@ -15,11 +15,11 @@ use crate::planted_evidence_support::{
     string_field,
     tooling_error_value,
 };
+use git_policy_cli_mutation::planted_evidence_key_parts::campaign_key_parts;
 use serde_json::{
     Map,
     Value,
 };
-use git_policy_cli_mutation::planted_evidence_key_parts::campaign_key_parts;
 
 /// Build the fixture JSON shape of key parts.
 ///

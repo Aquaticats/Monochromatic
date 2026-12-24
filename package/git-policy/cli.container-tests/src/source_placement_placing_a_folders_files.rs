@@ -174,18 +174,16 @@ fn place_one(
     file: &SourceFile,
     group: &TheGroupOfEachTargetFolder,
 ) -> Result<PlacementResult, PlacementDataError> {
-    let answer: OneFilesPlacement = placement_row_of_one_file(
-        &OneFilePlacementInput {
-            inputs,
-            folder,
-            files,
-            declarations,
-            file,
-            chain: None,
-            own: None,
-            place_the_subject: None,
-        },
-    )?;
+    let answer: OneFilesPlacement = placement_row_of_one_file(&OneFilePlacementInput {
+        inputs,
+        folder,
+        files,
+        declarations,
+        file,
+        chain: None,
+        own: None,
+        place_the_subject: None,
+    })?;
     match answer {
         OneFilesPlacement::SplitsInto(into) => {
             return Ok(PlacementResult::Refused(format!(

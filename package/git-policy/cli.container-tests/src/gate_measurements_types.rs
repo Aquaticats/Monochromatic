@@ -157,7 +157,10 @@ impl NamedCounters {
     /// ```ts
     /// counters[name]
     /// ```
-    pub fn get(&self, name: &str) -> Option<u64> {
+    pub fn get(
+        &self,
+        name: &str,
+    ) -> Option<u64> {
         for (key, value) in &self.entries {
             if key == name {
                 return Some(*value);

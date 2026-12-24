@@ -92,6 +92,7 @@ import android.os.IBinder
 // ```
 import android.database.ContentObserver
 import dev.monochromatic.musicplayer.core.buildLibrary
+import dev.monochromatic.musicplayer.core.joinedAround
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.FolderIndexWalkOverlay
 // What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` and `tracksAfterWalk` bring the walk result
@@ -655,6 +656,8 @@ class PlaybackService : MediaSessionService() {
         val folderChangesAtStart: Long = folderChangeCount
         /** The list the folder has now, which the walk is compared with, so that no second list of it is built. */
         val listed: List<Track>? = controller.listedRows()
+        /** The library as the walk begins: a song that leaves it while the walk runs is not brought back by it. */
+        val since: LibraryAsItWas = controller.libraryNow()
         // The listing is held through the walk only where the walk cannot say itself what differs.
         /** The listing to compare the walk's songs with afterwards, or null when the walk compares as it goes. */
         val unlisted: List<Track>? =
@@ -716,7 +719,7 @@ class PlaybackService : MediaSessionService() {
                             walk = walk,
                         )
                     }
-                    controller.reconcileFromScan(walk.tracks, followCurrent = false)
+                    controller.reconcileFromScan(walk.tracks, followCurrent = false, since = since)
                     controller.finishPendingSavedSelectionAfterWalk()
                     walkFinishedForSelection = true
                     if (markAtStart != null) {
@@ -740,15 +743,19 @@ class PlaybackService : MediaSessionService() {
                     // const tracks = tracksAfterWalk(walk.tracks, controller.libraryTracks(), false);
                     // ```
                     /** Tracks to show after the incomplete walk. */
-                    val tracks: List<Track> = walk.tracksKeepingMissing(
-                        controller.listedRows() ?: controller.libraryTracks(),
-                    )
-                    if (fromIndex) {
-                        FolderIndexWalkOverlay.record(
-                            folderKey = treeUri.toString(),
-                            indexed = unlisted,
-                            walk = walk,
-                        )
+                    val tracks: List<Track> = joinedAround(
+                        installed = { controller.urisSnapshot() },
+                        join = {
+                            walk.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
+                        },
+                    ) {
+                        if (fromIndex) {
+                            FolderIndexWalkOverlay.record(
+                                folderKey = treeUri.toString(),
+                                indexed = unlisted,
+                                walk = walk,
+                            )
+                        }
                     }
                     // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk so the next
                     //           return asks for a whole walk again.
@@ -759,7 +766,7 @@ class PlaybackService : MediaSessionService() {
                     // FolderWalkGate.forgetFinishedWalk(treeUri.toString());
                     // ```
                     FolderWalkGate.forgetFinishedWalk(treeUri.toString())
-                    controller.reconcileFromScan(tracks, followCurrent = false)
+                    controller.reconcileFromScan(tracks, followCurrent = false, since = since)
                     TruePeakGain.registerViews(this@PlaybackService, tracks)
                     TruePeakGain.walkEnded(treeUri.toString())
                     analyzeNewTracks()
@@ -820,18 +827,24 @@ class PlaybackService : MediaSessionService() {
         read: StoredSessionRead,
         requestAtStart: Int,
     ) {
+        /** Watches for a change of the library while the folder is read. */
+        val installs = ScanInstalls(controller)
         /** What the walk found, compared with the list as it went. */
         val walk: FolderWalkResult = LibrarySource.scanRoot(this@PlaybackService, treeUri, listed = listed)
         /** The folder's songs, with unlisted folders kept while the walk is incomplete. */
-        val tracks: List<Track> = walk.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
-        TruePeakGain.registerViews(this@PlaybackService, tracks)
+        val tracks: List<Track> = joinedAround(
+            installed = { controller.urisSnapshot() },
+            join = { walk.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks()) },
+        ) { tracks ->
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
+        }
         sessionRestored = true
         if (!walk.complete && tracks.isEmpty()) {
             controller.libraryLoadFailed()
         } else {
             /** The pages of the new list, made off the main thread. */
             val built: BuiltLibrary = withContext(Dispatchers.Default) { buildLibrary(tracks) }
-            controller.openBuilt(built, feedSearch = true)
+            installs.whole(tracks) { controller.openBuilt(built, feedSearch = true) }
         }
         restoreLastPlace(treeUri, read, requestAtStart)
         Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder, read again")
@@ -1586,6 +1599,8 @@ class PlaybackService : MediaSessionService() {
              */
             // The list in the folder's file, when it stood in for an index that had nothing.
             var fromFile: List<Track>? = null
+            /** Watches for a change of the library while the scan runs. */
+            val installs = ScanInstalls(controller)
             /** What the scan of the first list found. */
             val outcome: ScanOutcome = scanner.scan(
                 source = { onBatch ->
@@ -1610,7 +1625,7 @@ class PlaybackService : MediaSessionService() {
                 },
                 publish = { built ->
                     if (indexed == null) {
-                        controller.reconcileBuilt(built, feedSearch = false)
+                        installs.part { controller.reconcileBuilt(built, feedSearch = false) }
                     }
                 },
             )
@@ -1621,7 +1636,7 @@ class PlaybackService : MediaSessionService() {
             /** The source's sorted list, with unlisted folders kept while the walk is incomplete. */
             val tracks: List<Track> = tracksAfterWalk(
                 walked = outcome.returned,
-                previous = controller.libraryTracks(),
+                previous = controller.listedRows() ?: controller.libraryTracks(),
                 complete = complete,
             )
             TruePeakGain.registerViews(
@@ -1686,10 +1701,19 @@ class PlaybackService : MediaSessionService() {
                 if (!complete && tracks.isEmpty()) {
                     controller.libraryLoadFailed()
                     null
-                } else if (complete && final != null) {
-                    controller.finishBuilt(final.built, loadSession, feedSearch = false).also { outcome.complete() }
                 } else {
-                    controller.finishLoad(tracks, loadSession)
+                    // A load that another got between keeps what plays, as after a track tapped while it ran.
+                    /** Which way the load ended. */
+                    var ended: FinishLoadResult = FinishLoadResult.KeptUserSelectionDuringLoad
+                    installs.whole(tracks) {
+                        ended = if (complete && final != null) {
+                            controller.finishBuilt(final.built, loadSession, feedSearch = false)
+                                .also { outcome.complete() }
+                        } else {
+                            controller.finishLoad(tracks, loadSession)
+                        }
+                    }
+                    ended
                 }
             } finally {
                 outcome.close()
@@ -1966,6 +1990,8 @@ class PlaybackService : MediaSessionService() {
                 walkListedFolder(treeUri = treeUri, listed = listed, read = read, requestAtStart = requestAtStart)
                 return@launchLoad
             }
+            /** Watches for a change of the library while the scan runs. */
+            val installs = ScanInstalls(controller)
             /**
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
@@ -1982,7 +2008,7 @@ class PlaybackService : MediaSessionService() {
                 publish = { built ->
                     // A folder read again keeps its whole list until the new one is whole.
                     if (indexed == null && showsBatches) {
-                        controller.openBuilt(built, feedSearch = false)
+                        installs.part { controller.openBuilt(built, feedSearch = false) }
                     }
                 },
             )
@@ -1993,9 +2019,8 @@ class PlaybackService : MediaSessionService() {
                 // A whole walk keeps none of them, so none is gathered.
                 emptyList()
             } else {
-                controller.libraryTracks().filter { track ->
-                    TrackCacheMetadata.of(track.uri)?.unit == treeUri.toString()
-                }
+                controller.listedRows()?.packedRows()?.let { listed -> rowsOfUnit(listed, treeUri.toString()) }
+                    ?: controller.libraryTracks().filter { track -> track.uri.startsWith("$treeUri/") }
             }
             /** The picked folder's tracks, with unlisted folders kept while the walk is incomplete. */
             val tracks: List<Track> = tracksAfterWalk(
@@ -2031,11 +2056,15 @@ class PlaybackService : MediaSessionService() {
             try {
                 if (!complete && tracks.isEmpty()) {
                     controller.libraryLoadFailed()
-                } else if (complete && final != null) {
-                    controller.openBuilt(final.built, feedSearch = false)
-                    outcome.complete()
                 } else {
-                    controller.openLibrary(tracks)
+                    installs.whole(tracks) {
+                        if (complete && final != null) {
+                            controller.openBuilt(final.built, feedSearch = false)
+                            outcome.complete()
+                        } else {
+                            controller.openLibrary(tracks)
+                        }
+                    }
                 }
             } finally {
                 outcome.close()
@@ -2153,6 +2182,8 @@ class PlaybackService : MediaSessionService() {
         // ```
         backgroundWalkJob?.cancel()
         loadJob = launchLoad {
+            /** The library as the rescan begins: what leaves it while the listing is read stays gone. */
+            val since: LibraryAsItWas = controller.libraryNow()
             // What:     `val tracks = LibrarySource.load(this@PlaybackService)` re-resolves the
             //           CURRENT source (held SAF root, else MediaStore) and scans it.
             // Why:      The live state of the source on this foreground.
@@ -2198,13 +2229,18 @@ class PlaybackService : MediaSessionService() {
                 LibrarySource.load(this@PlaybackService, listed = controller.listedRows())
             }
             /** Tracks to show, keeping unlisted folders when the walk was not whole. */
-            val tracks: List<Track> =
-                loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
+            val tracks: List<Track> = joinedAround(
+                installed = { controller.urisSnapshot() },
+                join = { loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks()) },
+            ) { tracks ->
+                if (loaded.complete || tracks.isNotEmpty()) {
+                    TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
+                }
+            }
             if (!loaded.complete && tracks.isEmpty()) {
                 controller.libraryLoadFailed()
             } else {
-                TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
-                controller.reconcileFromScan(tracks)
+                controller.reconcileFromScan(tracks, since = since)
             }
             // What:     `Log.i(...)` records the reconcile count for verification.
             // Why:      Trace the live-update path.

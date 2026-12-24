@@ -10,8 +10,7 @@ use std::path::{
 };
 
 pub(super) fn fixture_cases_path() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-file-placement/cases.json");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-file-placement/cases.json");
 }
 
 pub(super) fn str_field<'a>(
@@ -28,10 +27,7 @@ pub(super) fn optional_str(
     value: &Value,
     field: &str,
 ) -> Option<String> {
-    return value
-        .get(field)
-        .and_then(Value::as_str)
-        .map(str::to_string);
+    return value.get(field).and_then(Value::as_str).map(str::to_string);
 }
 
 pub(super) fn bool_field(
@@ -70,9 +66,7 @@ pub(super) fn strings_of(value: &Value) -> Vec<String> {
 
 pub(super) fn string_map_of(value: &Value) -> BTreeMap<String, String> {
     let mut out: BTreeMap<String, String> = BTreeMap::new();
-    for (key, held) in
-        value.as_object().expect("fixture string map is an object")
-    {
+    for (key, held) in value.as_object().expect("fixture string map is an object") {
         let _ = out.insert(
             key.clone(),
             held.as_str()
@@ -85,9 +79,7 @@ pub(super) fn string_map_of(value: &Value) -> BTreeMap<String, String> {
 
 pub(super) fn string_lists_of(value: &Value) -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for (key, held) in
-        value.as_object().expect("fixture list map is an object")
-    {
+    for (key, held) in value.as_object().expect("fixture list map is an object") {
         let _ = out.insert(key.clone(), strings_of(held));
     }
     return out;

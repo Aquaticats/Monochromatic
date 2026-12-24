@@ -313,7 +313,10 @@ impl WorkloadFakeProcess {
         for invocation in guard.iter() {
             let mut env: BTreeMap<String, String> = BTreeMap::new();
             for (name, value) in &invocation.env {
-                env.insert(name.clone(), normalize_root(value.as_str(), self.root.as_path()));
+                env.insert(
+                    name.clone(),
+                    normalize_root(value.as_str(), self.root.as_path()),
+                );
             }
             normalized.push(ExpectedInvocation {
                 command: normalize_path(invocation.command.as_path(), self.root.as_path()),
@@ -377,7 +380,6 @@ impl WorkloadFakeProcess {
             sender,
         }) as Box<dyn RunningWorkerProcess>;
     }
-
 }
 
 /// What:
@@ -411,8 +413,7 @@ impl ConcurrentWorkerProcess for WorkloadFakeProcess {
                 let outcome: ProcessOutcome = self.real_git_outcome(spec);
                 return Ok(self.settled_handle(outcome));
             }
-            let (outcome, hold): (ProcessOutcome, bool) =
-                self.wrapper_outcome_or_hold(spec);
+            let (outcome, hold): (ProcessOutcome, bool) = self.wrapper_outcome_or_hold(spec);
             if hold {
                 return Ok(self.held_handle());
             }
@@ -434,7 +435,9 @@ impl ConcurrentWorkerProcess for WorkloadFakeProcess {
         spec: &'a ProcessSpec,
     ) -> WorkerFuture<'a, Vec<u8>> {
         self.record(spec);
-        return Box::pin(async { return Err(String::from("unexpected read_bytes")); });
+        return Box::pin(async {
+            return Err(String::from("unexpected read_bytes"));
+        });
     }
 
     /// What:

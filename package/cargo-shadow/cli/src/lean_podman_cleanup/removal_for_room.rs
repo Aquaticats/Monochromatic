@@ -12,6 +12,8 @@
 //! ```ts
 //! export function removeForRoom(pass: ImagePass, judged: ImageJudgement, listing: Listing, room: RoomBudget | undefined): void
 //! ```
+/// The log writer.
+use super::emit;
 /// Imports the shared state and what one removal answers.
 use super::image_pass::{
     ImagePass,
@@ -23,8 +25,6 @@ use super::judgement::ImageJudgement;
 use super::kept::KeepCause;
 /// Imports who is built on whom and how large each image is.
 use super::listing_tree::ListingTree;
-/// The log writer.
-use super::emit;
 /// The free-room reading the build folders' step decides from.
 use crate::lean_build_folders::RoomBudget;
 /// The bar an image with no name is weighed against.

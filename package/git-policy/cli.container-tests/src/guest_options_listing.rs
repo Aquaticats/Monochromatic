@@ -31,7 +31,10 @@
 ///   return false;
 /// }
 /// ```
-pub fn holds_guest_name(listing: &str, name: &str) -> bool {
+pub fn holds_guest_name(
+    listing: &str,
+    name: &str,
+) -> bool {
     // What: `listing.split('\n')` walks each listing line, including the
     // trailing empty text after a final newline, as the TypeScript does.
     // Why: The listing prints one guest per line and the name is compared at
@@ -97,7 +100,10 @@ pub fn holds_guest_name(listing: &str, name: &str) -> bool {
 ///   return names;
 /// }
 /// ```
-pub fn names_of_the_prefix_in_a_listing(listing: &str, prefix: &str) -> Vec<String> {
+pub fn names_of_the_prefix_in_a_listing(
+    listing: &str,
+    prefix: &str,
+) -> Vec<String> {
     // What: `Vec::new()` creates an empty growable list of owned names.
     // Why: Names are collected in the listing's own order without duplicates.
     //

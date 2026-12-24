@@ -470,9 +470,7 @@ pub(crate) fn seed_report(seed: u32) -> ReferenceSeedReport {
         0 => include_str!("../fixtures/concurrent-commit-suite/current-service/seed-0.json"),
         1 => include_str!("../fixtures/concurrent-commit-suite/current-service/seed-1.json"),
         4294967295 => {
-            include_str!(
-                "../fixtures/concurrent-commit-suite/current-service/seed-4294967295.json"
-            )
+            include_str!("../fixtures/concurrent-commit-suite/current-service/seed-4294967295.json")
         }
         _ => panic!("unexpected captured seed number {seed}"),
     };

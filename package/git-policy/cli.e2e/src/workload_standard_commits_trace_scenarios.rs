@@ -10,143 +10,6 @@
 //! // traceSequential and traceConcurrent from the two scenario files
 //! ```
 
-/// Import the committed trace model and its change shapes.
-/// What:
-///     `CommitShapeTrace` is the parsed committed trace,
-///     `ShapeChange` holds one change and `ShapeChangeKind` and `ShapeMode` are its closed change and tree mode enums.
-/// Why:
-///     The scenario context carries the committed trace document,
-///     and the replay planner consumes boundary records converted from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CommitShapeTrace, ShapeChange, ShapeChangeKind, ShapeMode } from './commit-shape-trace-fixture.ts';
-/// ```
-use crate::commit_shape_trace::{
-    CommitShapeTrace,
-    ShapeChange,
-    ShapeChangeKind,
-    ShapeMode,
-};
-/// Import the trace replay boundary records and enums.
-/// What:
-///     `TraceReplayTrace`,
-///     `TraceReplayCommitShape`,
-///     `TraceReplayShapeChange`,
-///     `TraceReplayChangeKind` and `TraceReplayShapeMode` are the planner's input types.
-/// Why:
-///     The replay modules use these boundary records instead of reading miner document types.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CommitShape } from './commit-shape-trace-fixture.ts';
-/// ```
-use crate::trace_replay_committed_shapes::{
-    TraceReplayChangeKind,
-    TraceReplayCommitShape,
-    TraceReplayShapeChange,
-    TraceReplayShapeMode,
-    TraceReplayTrace,
-};
-/// Import window selection and operation planning.
-/// What:
-///     `select_trace_window` chooses eligible trace commits,
-///     and `plan_trace_operations` turns them into operations and seed files.
-/// Why:
-///     The workloads reuse the merged pure planning implementation instead of copying its rules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { planTraceOperations, selectTraceWindow } from './trace-replay-fixture.ts';
-/// ```
-use crate::trace_replay_planning::plan_trace_operations;
-/// What:
-/// `select_trace_window` chooses the eligible trace commits for one scenario window;
-/// its sibling the whole trace would include commits outside the window.
-/// Why:
-/// both trace scenarios select their trace commits through this helper.
-use crate::trace_replay_window::select_trace_window;
-/// Import the trace seeding helper and change cap constant.
-/// What:
-///     `seed_trace_paths` writes and commits seed files through real Git,
-///     and `TRACE_MAX_CHANGES` is the per-commit change cap.
-/// Why:
-///     Both trace scenarios seed exactly the planned pre-existing paths before replay.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { seedTracePaths, TRACE_MAX_CHANGES } from './scenario-setup-fixture.ts';
-/// ```
-use crate::scenario_preparation_constants::TRACE_MAX_CHANGES;
-/// What:
-/// `seed_trace_paths` writes and commits the planned pre-existing seed files through real Git;
-/// its sibling the replay itself expects those files to exist already.
-/// Why:
-/// both trace scenarios seed their pre-existing paths before replay.
-use crate::scenario_preparation_trace_seeding::seed_trace_paths;
-/// Import the expectation record type and helpers.
-/// What:
-///     `Expectations` is the scenario workload result list,
-///     `all_succeeded` and `landed_or_conflicted` build the expectation records and
-///     `ALL_COMMITS_SUCCEED_NAME` names them.
-/// Why:
-///     The sequential trace scenario accepts only zero exits,
-///     while concurrent replay also accepts reported conflicts and accepted outcomes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { allSucceeded, landedOrConflicted } from './scenario-expectation-fixture.ts';
-/// ```
-use crate::concurrent_catalog_scenario_outcome::{
-    ALL_COMMITS_SUCCEED_NAME,
-    all_succeeded,
-    landed_or_conflicted,
-};
-/// What:
-/// `Expectations` is the scenario workload result list;
-/// its sibling a single boolean would lose the named expectation rows.
-/// Why:
-/// the trace scenarios return their expectation list in this type.
-use crate::concurrent_catalog_scenario_types::Expectations;
-/// Import the mutable ledger and seeded random source.
-/// What:
-///     `WorkloadLedger` records writes,
-///     staging,
-///     attempts and auxiliaries,
-///     and `SeededRandom` derives the window fork and per-change forks.
-/// Why:
-///     Trace seeding and operation execution update the ledger and draw seeded content.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { WorkloadLedger } from './ledger-fixture.ts';
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::concurrent_report_ledger::WorkloadLedger;
-/// What:
-/// `SeededRandom` forks the window source and per-change sources;
-/// its sibling a fixed seed would not vary with the printed number.
-/// Why:
-/// the trace scenarios derive their window and change contents from this source.
-use crate::seeded_random::SeededRandom;
-/// Import the worker process and repository traits.
-/// What:
-///     `ConcurrentWorkerProcess` starts commands and `ConcurrentWorkerRepository` exposes repository metadata.
-/// Why:
-///     The trace workloads are parameterized over the existing worker interfaces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ConcurrentWorkerProcess } from './worker-process';
-/// import type { ConcurrentWorkerRepository } from './worker-repository';
-/// ```
-use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// What:
-/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads;
-/// its sibling a concrete repository would need the live Git folders.
-/// Why:
-/// the trace scenarios read the worktree and environments through this trait.
-use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
 /// Import the process command adapter and connection seam.
 /// What:
 ///     `WorkerProcessCommands` adapts the worker process to repository commands,
@@ -192,6 +55,143 @@ use super::{
     CONCURRENT_TRACE_COMMITS,
     TRACE_CONCURRENCY,
 };
+/// Import the committed trace model and its change shapes.
+/// What:
+///     `CommitShapeTrace` is the parsed committed trace,
+///     `ShapeChange` holds one change and `ShapeChangeKind` and `ShapeMode` are its closed change and tree mode enums.
+/// Why:
+///     The scenario context carries the committed trace document,
+///     and the replay planner consumes boundary records converted from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CommitShapeTrace, ShapeChange, ShapeChangeKind, ShapeMode } from './commit-shape-trace-fixture.ts';
+/// ```
+use crate::commit_shape_trace::{
+    CommitShapeTrace,
+    ShapeChange,
+    ShapeChangeKind,
+    ShapeMode,
+};
+/// Import the expectation record type and helpers.
+/// What:
+///     `Expectations` is the scenario workload result list,
+///     `all_succeeded` and `landed_or_conflicted` build the expectation records and
+///     `ALL_COMMITS_SUCCEED_NAME` names them.
+/// Why:
+///     The sequential trace scenario accepts only zero exits,
+///     while concurrent replay also accepts reported conflicts and accepted outcomes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { allSucceeded, landedOrConflicted } from './scenario-expectation-fixture.ts';
+/// ```
+use crate::concurrent_catalog_scenario_outcome::{
+    ALL_COMMITS_SUCCEED_NAME,
+    all_succeeded,
+    landed_or_conflicted,
+};
+/// What:
+/// `Expectations` is the scenario workload result list;
+/// its sibling a single boolean would lose the named expectation rows.
+/// Why:
+/// the trace scenarios return their expectation list in this type.
+use crate::concurrent_catalog_scenario_types::Expectations;
+/// Import the mutable ledger and seeded random source.
+/// What:
+///     `WorkloadLedger` records writes,
+///     staging,
+///     attempts and auxiliaries,
+///     and `SeededRandom` derives the window fork and per-change forks.
+/// Why:
+///     Trace seeding and operation execution update the ledger and draw seeded content.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WorkloadLedger } from './ledger-fixture.ts';
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
+/// ```
+use crate::concurrent_report_ledger::WorkloadLedger;
+/// Import the worker process and repository traits.
+/// What:
+///     `ConcurrentWorkerProcess` starts commands and `ConcurrentWorkerRepository` exposes repository metadata.
+/// Why:
+///     The trace workloads are parameterized over the existing worker interfaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerProcess } from './worker-process';
+/// import type { ConcurrentWorkerRepository } from './worker-repository';
+/// ```
+use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads;
+/// its sibling a concrete repository would need the live Git folders.
+/// Why:
+/// the trace scenarios read the worktree and environments through this trait.
+use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
+/// Import the trace seeding helper and change cap constant.
+/// What:
+///     `seed_trace_paths` writes and commits seed files through real Git,
+///     and `TRACE_MAX_CHANGES` is the per-commit change cap.
+/// Why:
+///     Both trace scenarios seed exactly the planned pre-existing paths before replay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { seedTracePaths, TRACE_MAX_CHANGES } from './scenario-setup-fixture.ts';
+/// ```
+use crate::scenario_preparation_constants::TRACE_MAX_CHANGES;
+/// What:
+/// `seed_trace_paths` writes and commits the planned pre-existing seed files through real Git;
+/// its sibling the replay itself expects those files to exist already.
+/// Why:
+/// both trace scenarios seed their pre-existing paths before replay.
+use crate::scenario_preparation_trace_seeding::seed_trace_paths;
+/// What:
+/// `SeededRandom` forks the window source and per-change sources;
+/// its sibling a fixed seed would not vary with the printed number.
+/// Why:
+/// the trace scenarios derive their window and change contents from this source.
+use crate::seeded_random::SeededRandom;
+/// Import the trace replay boundary records and enums.
+/// What:
+///     `TraceReplayTrace`,
+///     `TraceReplayCommitShape`,
+///     `TraceReplayShapeChange`,
+///     `TraceReplayChangeKind` and `TraceReplayShapeMode` are the planner's input types.
+/// Why:
+///     The replay modules use these boundary records instead of reading miner document types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CommitShape } from './commit-shape-trace-fixture.ts';
+/// ```
+use crate::trace_replay_committed_shapes::{
+    TraceReplayChangeKind,
+    TraceReplayCommitShape,
+    TraceReplayShapeChange,
+    TraceReplayShapeMode,
+    TraceReplayTrace,
+};
+/// Import window selection and operation planning.
+/// What:
+///     `select_trace_window` chooses eligible trace commits,
+///     and `plan_trace_operations` turns them into operations and seed files.
+/// Why:
+///     The workloads reuse the merged pure planning implementation instead of copying its rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { planTraceOperations, selectTraceWindow } from './trace-replay-fixture.ts';
+/// ```
+use crate::trace_replay_planning::plan_trace_operations;
+/// What:
+/// `select_trace_window` chooses the eligible trace commits for one scenario window;
+/// its sibling the whole trace would include commits outside the window.
+/// Why:
+/// both trace scenarios select their trace commits through this helper.
+use crate::trace_replay_window::select_trace_window;
 
 /// What:
 ///  Map a miner change kind to the replay change kind.

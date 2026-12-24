@@ -11,21 +11,8 @@
 //! // import { lineOf, readTargetBlocks, wordOf } from './native-source-folder-move-reading-the-target-blocks.ts';
 //! ```
 
-/// Import the split-index record the report reader wraps.
-use crate::source_placement::SplitIndexPlacement;
-/// Import the target block record the page writes.
-use crate::source_move_model_records::TargetBlock;
-/// What:
-///  `TargetBlockFile` is one target-folder block file row with the sentence under it.
-///  Its sibling `TargetBlock` is the whole block that holds those rows.
-/// Why:
-///  the page reader answers each block's files in this shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const file: TargetBlockFile = { name, sentence };
-/// ```
-use crate::source_move_model_records::TargetBlockFile;
+/// Import JavaScript's whitespace trimming for page rows.
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the mover's refusal and shared error types.
 use crate::source_move_model_error::SourceFolderMoveRefusalError;
 /// What:
@@ -40,8 +27,21 @@ use crate::source_move_model_error::SourceFolderMoveRefusalError;
 /// throw new SourceFolderMoveRefusalError(message);
 /// ```
 use crate::source_move_model_error::SourceMoveError;
-/// Import JavaScript's whitespace trimming for page rows.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the target block record the page writes.
+use crate::source_move_model_records::TargetBlock;
+/// What:
+///  `TargetBlockFile` is one target-folder block file row with the sentence under it.
+///  Its sibling `TargetBlock` is the whole block that holds those rows.
+/// Why:
+///  the page reader answers each block's files in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: TargetBlockFile = { name, sentence };
+/// ```
+use crate::source_move_model_records::TargetBlockFile;
+/// Import the split-index record the report reader wraps.
+use crate::source_placement::SplitIndexPlacement;
 /// Import the line splitter matching JavaScript's `split('\n')`.
 use crate::source_placement_text_lines::lines_of;
 /// Import sorted maps for folder blocks.
@@ -81,13 +81,14 @@ fn is_javascript_whitespace(character: char) -> bool {
             | '\u{0020}'
             | '\u{00A0}'
             | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
-            | '\u{FEFF}'
+            | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{FEFF}'
     );
 }
 
@@ -231,9 +232,7 @@ fn block_of(rows: &[String]) -> TargetBlock {
         // The row without the page's indentation.
         let row: &str = trim_javascript_whitespace(raw_row.as_str());
         if row.starts_with(JOB_SENTENCE_OPENS) && row.ends_with(')') {
-            job_sentence = Some(
-                row[JOB_SENTENCE_OPENS.len()..row.len() - 1].to_string(),
-            );
+            job_sentence = Some(row[JOB_SENTENCE_OPENS.len()..row.len() - 1].to_string());
             continue;
         }
         if let Some(uses) = row.strip_prefix(USES_ROW_OPENS) {
@@ -273,7 +272,9 @@ fn block_of(rows: &[String]) -> TargetBlock {
 /// ```ts
 /// function readTargetBlocks({ path }: { path: string }): Promise<ReadonlyMap<string, TargetBlock>>
 /// ```
-pub fn read_target_blocks(path: &std::path::Path) -> Result<BTreeMap<String, TargetBlock>, SourceMoveError> {
+pub fn read_target_blocks(
+    path: &std::path::Path
+) -> Result<BTreeMap<String, TargetBlock>, SourceMoveError> {
     // The page's whole text.
     let text: String = std::fs::read_to_string(path)?;
     // The page's lines, as JavaScript's `split('\n')` gives them.

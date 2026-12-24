@@ -15,6 +15,47 @@
 //! // const data = await placementDataOf({ root }); const placements = placementsIn({ data, tree });
 //! ```
 
+/// Import the source layout reader.
+use crate::source_layout::read_source_layout;
+/// Import Node's relative path calculation.
+use crate::source_layout_node_paths::relative_posix;
+/// Import the repair layout failure.
+use crate::source_layout_repair_error::RepairLayoutError;
+/// Import the crate source walk.
+use crate::source_layout_source_tree::source_tree_files;
+/// Import shared placement inputs.
+use crate::source_placement::PlacementInputs;
+/// Import the placement data records and errors.
+use crate::source_placement::{
+    OneFilesPlacement,
+    PlacementRow,
+    SourceFile,
+};
+/// Import the group record type.
+use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// Import the one-file placement rule.
+use crate::source_placement_one_files_placement::{
+    OneFilePlacementInput,
+    placement_row_of_one_file,
+};
+/// Import the manifest test-target roots.
+use crate::source_placement_reading_the_crates_manifest::test_target_roots_of;
+/// Import the decided row reader.
+use crate::source_placement_reading_the_decided_rows::read_every_decided_row;
+/// Import the group record reader.
+use crate::source_placement_reading_the_group_record::read_group_record;
+/// Import the planning data reader.
+use crate::source_placement_reading_the_planning_data::read_placement_data;
+/// Import path declarations.
+use crate::source_placement_reading_the_source_tree::{
+    path_declarations_in,
+    the_last_declarer_of_each_name,
+};
+/// Import the source file helpers.
+use crate::source_placement_the_names_of_a_file::{
+    is_sidecar,
+    module_of_file,
+};
 /// Import ordered maps for source grouping and texts.
 use std::collections::{
     BTreeMap,
@@ -25,47 +66,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import the placement data records and errors.
-use crate::source_placement::{
-    OneFilesPlacement,
-    PlacementRow,
-    SourceFile,
-};
-/// Import the planning data reader.
-use crate::source_placement_reading_the_planning_data::read_placement_data;
-/// Import the decided row reader.
-use crate::source_placement_reading_the_decided_rows::read_every_decided_row;
-/// Import the group record reader.
-use crate::source_placement_reading_the_group_record::read_group_record;
-/// Import the group record type.
-use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
-/// Import the source file helpers.
-use crate::source_placement_the_names_of_a_file::{
-    is_sidecar,
-    module_of_file,
-};
-/// Import the one-file placement rule.
-use crate::source_placement_one_files_placement::{
-    OneFilePlacementInput,
-    placement_row_of_one_file,
-};
-/// Import path declarations.
-use crate::source_placement_reading_the_source_tree::{
-    path_declarations_in,
-    the_last_declarer_of_each_name,
-};
-/// Import the manifest test-target roots.
-use crate::source_placement_reading_the_crates_manifest::test_target_roots_of;
-/// Import shared placement inputs.
-use crate::source_placement::PlacementInputs;
-/// Import the crate source walk.
-use crate::source_layout_source_tree::source_tree_files;
-/// Import the source layout reader.
-use crate::source_layout::read_source_layout;
-/// Import Node's relative path calculation.
-use crate::source_layout_node_paths::relative_posix;
-/// Import the repair layout failure.
-use crate::source_layout_repair_error::RepairLayoutError;
 
 /// What:
 ///  `PACKAGE_FOLDER` is the program crate's folder relative to the repository root.
@@ -99,7 +99,8 @@ const PLACEMENT_DATA_FILE: &str = "doc/planning/cli-git-source-layout-groups.jso
 /// ```ts
 /// const LIFTED_LIBRARIES_FILE = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
 /// ```
-const LIFTED_LIBRARIES_FILE: &str = "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json";
+const LIFTED_LIBRARIES_FILE: &str =
+    "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json";
 /// What:
 ///  `DECIDED_FOLDER` is the folder of decided rows relative to the repository root.
 ///  Its sibling the planning data file holds the proposed rows instead.
@@ -121,7 +122,8 @@ const DECIDED_FOLDER: &str = "package/git-policy/cli/layout-placement/decided";
 /// ```ts
 /// const GROUP_FILE = 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json';
 /// ```
-const GROUP_FILE: &str = "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
+const GROUP_FILE: &str =
+    "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
 
 /// What:
 ///  The Rust sources of the program crate and their texts.
@@ -272,7 +274,10 @@ impl RepairPlacement {
     /// ```ts
     /// placements.rowOf(under).row;
     /// ```
-    pub fn row_of(&self, file: &SourceFile) -> Result<Option<PlacementRow>, RepairLayoutError> {
+    pub fn row_of(
+        &self,
+        file: &SourceFile,
+    ) -> Result<Option<PlacementRow>, RepairLayoutError> {
         let folder: String = folder_of(file.path.as_str());
         let folder_files: &[SourceFile] = match self.files_by_folder.get(&folder) {
             Some(found) => found.as_slice(),
@@ -327,12 +332,13 @@ pub fn repair_placement_of(root: &Path) -> Result<RepairPlacement, RepairLayoutE
         None
     };
     // The program crate's name and source root, with the fixture fallback.
-    let (program_crate, source_folder): (String, String) = if crate_root.join("Cargo.toml").is_file() {
-        let layout = read_source_layout(&crate_root, &data_path, &lifts_path)?;
-        (layout.program_crate, layout.source_folder)
-    } else {
-        ("cli".to_string(), String::new())
-    };
+    let (program_crate, source_folder): (String, String) =
+        if crate_root.join("Cargo.toml").is_file() {
+            let layout = read_source_layout(&crate_root, &data_path, &lifts_path)?;
+            (layout.program_crate, layout.source_folder)
+        } else {
+            ("cli".to_string(), String::new())
+        };
     let test_targets: BTreeSet<String> = test_target_roots_of(&crate_root)
         .map_err(|reason| return RepairLayoutError::Message(reason))?;
     let source_root: PathBuf = crate_root.join("src");
@@ -341,11 +347,7 @@ pub fn repair_placement_of(root: &Path) -> Result<RepairPlacement, RepairLayoutE
     let mut for_declarations: Vec<(String, String)> = Vec::new();
     for source in &crate_sources.sources {
         let under: String = relative_posix(source_root_text.as_str(), source.as_str());
-        let text: String = crate_sources
-            .texts
-            .get(source)
-            .cloned()
-            .unwrap_or_default();
+        let text: String = crate_sources.texts.get(source).cloned().unwrap_or_default();
         for_declarations.push((under, text));
     }
     let declarers = path_declarations_in(&for_declarations);
@@ -356,11 +358,7 @@ pub fn repair_placement_of(root: &Path) -> Result<RepairPlacement, RepairLayoutE
     for source in &crate_sources.sources {
         let under: String = relative_posix(source_root_text.as_str(), source.as_str());
         let module: String = module_of_file(under.as_str());
-        let text: String = crate_sources
-            .texts
-            .get(source)
-            .cloned()
-            .unwrap_or_default();
+        let text: String = crate_sources.texts.get(source).cloned().unwrap_or_default();
         let declared_by: Vec<String> = declarers
             .get(&format!("{module}.rs"))
             .cloned()

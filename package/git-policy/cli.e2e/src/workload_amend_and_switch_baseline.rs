@@ -49,17 +49,6 @@ use crate::concurrent_catalog_scenario_types::{
 /// import type { ObservationRepositoryReads } from './concurrent_observations_repository_reads.ts';
 /// ```
 use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
-/// Import the live repository model.
-/// What:
-///     `ScenarioRepository` is the ready repository record the workload receives.
-/// Why:
-///     The context is specialized to the live repository type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScenarioRepository } from './repository-fixture.ts';
-/// ```
-use crate::concurrent_repository_model::ScenarioRepository;
 /// Import the attempt mode and process boundary.
 /// What:
 ///     `AttemptMode` selects amend or index commits,
@@ -73,6 +62,28 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// Import the live repository model.
+/// What:
+///     `ScenarioRepository` is the ready repository record the workload receives.
+/// Why:
+///     The context is specialized to the live repository type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScenarioRepository } from './repository-fixture.ts';
+/// ```
+use crate::concurrent_repository_model::ScenarioRepository;
+/// Import the attempt start helper.
+/// What:
+///     `start_attempt` captures paths and head and launches the wrapper commit.
+/// Why:
+///     The baseline records the attempt through the same launch path as every scenario.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startAttempt } from './worker-fixture.ts';
+/// ```
+use crate::concurrent_worker_attempt_launch::start_attempt;
 /// What:
 ///  `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit
 ///  and answers its process handle,
@@ -87,17 +98,6 @@ use crate::concurrent_report_ledger_model::AttemptMode;
 /// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// Import the attempt start helper.
-/// What:
-///     `start_attempt` captures paths and head and launches the wrapper commit.
-/// Why:
-///     The baseline records the attempt through the same launch path as every scenario.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { startAttempt } from './worker-fixture.ts';
-/// ```
-use crate::concurrent_worker_attempt_launch::start_attempt;
 /// Import the worktree file writer.
 /// What:
 ///     `write_worktree` writes bytes and records harness intent in the ledger.
@@ -109,6 +109,50 @@ use crate::concurrent_worker_attempt_launch::start_attempt;
 /// import { writeWorktree } from './worker-fixture.ts';
 /// ```
 use crate::concurrent_worker_worktree::write_worktree;
+/// Import the amend landing expectation helper.
+/// What:
+///     `amend_landed_safely` checks the amend replaced or moved past its requested base.
+/// Why:
+///     The baseline returns that named expectation beside the attempt check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { amendLandedSafely } from './scenario-expectation-fixture.ts';
+/// ```
+use crate::scenario_expectations::amend_landed_safely;
+/// Import the amend base setup helper.
+/// What:
+///     `commit_amend_base` commits and pushes the token-free base an amend replaces.
+/// Why:
+///     The baseline amend workload must know which commit it asked to replace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commitAmendBase } from './scenario-setup-fixture.ts';
+/// ```
+use crate::scenario_preparation_amend_base::commit_amend_base;
+/// Import the partial staging setup helper.
+/// What:
+///     `stage_partially` stages synthesized bytes and leaves a different worktree tail.
+/// Why:
+///     The lint-staged baseline commits an index entry distinct from the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stagePartially } from './scenario-setup-fixture.ts';
+/// ```
+use crate::scenario_preparation_partial_staging::stage_partially;
+/// Import deterministic synthetic text generation.
+/// What:
+///     `synthesize_text` produces the new bytes the amend baseline writes.
+/// Why:
+///     The captured workload uses exactly 400-byte synthesized text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { synthesizeText } from './content-fixture.ts';
+/// ```
+use crate::trace_replay_content::synthesize_text;
 /// Import the amend options paths and the runner adapter.
 /// What:
 ///     The path constants identify the scenarios' repository files.
@@ -134,50 +178,6 @@ use crate::workload_amend_and_switch_repository_options::{
 /// const runner = { run: (command) => process.start(command).then((r) => r.outcome) };
 /// ```
 use crate::workload_amend_and_switch_runner::WorkloadRepositoryRunner;
-/// Import the amend base setup helper.
-/// What:
-///     `commit_amend_base` commits and pushes the token-free base an amend replaces.
-/// Why:
-///     The baseline amend workload must know which commit it asked to replace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { commitAmendBase } from './scenario-setup-fixture.ts';
-/// ```
-use crate::scenario_preparation_amend_base::commit_amend_base;
-/// Import the partial staging setup helper.
-/// What:
-///     `stage_partially` stages synthesized bytes and leaves a different worktree tail.
-/// Why:
-///     The lint-staged baseline commits an index entry distinct from the worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { stagePartially } from './scenario-setup-fixture.ts';
-/// ```
-use crate::scenario_preparation_partial_staging::stage_partially;
-/// Import the amend landing expectation helper.
-/// What:
-///     `amend_landed_safely` checks the amend replaced or moved past its requested base.
-/// Why:
-///     The baseline returns that named expectation beside the attempt check.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { amendLandedSafely } from './scenario-expectation-fixture.ts';
-/// ```
-use crate::scenario_expectations::amend_landed_safely;
-/// Import deterministic synthetic text generation.
-/// What:
-///     `synthesize_text` produces the new bytes the amend baseline writes.
-/// Why:
-///     The captured workload uses exactly 400-byte synthesized text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { synthesizeText } from './content-fixture.ts';
-/// ```
-use crate::trace_replay_content::synthesize_text;
 /// Import the ordered child environment map type.
 /// What:
 ///     `BTreeMap` stores the empty extra environment for an attempt.
@@ -316,13 +316,8 @@ pub async fn run_baseline_amend<Reads: ObservationRepositoryReads + Sync + ?Size
     // ```ts
     // const landed = await amendLandedSafely({ repository, amend: record, requestedBase });
     // ```
-    let landed = amend_landed_safely(
-        reads,
-        context.repository,
-        &record,
-        requested_base.as_str(),
-    )
-    .await?;
+    let landed =
+        amend_landed_safely(reads, context.repository, &record, requested_base.as_str()).await?;
     // What: Return both expectations in report order.
     // Why: The suite compares the returned list order and text.
     //
@@ -397,8 +392,5 @@ pub async fn run_baseline_lint_staged(
     // ```ts
     // return [allSucceeded({ name: 'all-commits-succeed', attempts: [record] })];
     // ```
-    return Ok(vec![all_succeeded(
-        ALL_COMMITS_SUCCEED_NAME,
-        &[record],
-    )]);
+    return Ok(vec![all_succeeded(ALL_COMMITS_SUCCEED_NAME, &[record])]);
 }

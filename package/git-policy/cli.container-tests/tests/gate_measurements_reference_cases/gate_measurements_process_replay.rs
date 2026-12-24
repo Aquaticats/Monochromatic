@@ -105,7 +105,9 @@ fn replay_processes(
             ("{{HELD_PID}}", INJECTED_PID_TEXT),
         ],
     );
-    let relative: &str = input["cgroupPath"].as_str().expect("cgroupPath is a string");
+    let relative: &str = input["cgroupPath"]
+        .as_str()
+        .expect("cgroupPath is a string");
     let cgroup_path: PathBuf = tree.path().join(relative);
     let count: usize = usize::try_from(input["count"].as_u64().expect("count is a number"))
         .expect("count fits usize");
@@ -118,20 +120,17 @@ fn replay_processes(
         }
         return Ok(None);
     };
-    let actual: Value = match container_processes_with(
-        cgroup_path.as_path(),
-        count,
-        &mut read_process,
-    ) {
-        Ok(processes) => {
-            let items: Vec<Value> = processes.iter().map(process_to_json).collect();
-            json_object(vec![
-                ("ok", Value::Bool(true)),
-                ("processes", Value::Array(items)),
-            ])
-        }
-        Err(error) => error_outcome(&error),
-    };
+    let actual: Value =
+        match container_processes_with(cgroup_path.as_path(), count, &mut read_process) {
+            Ok(processes) => {
+                let items: Vec<Value> = processes.iter().map(process_to_json).collect();
+                json_object(vec![
+                    ("ok", Value::Bool(true)),
+                    ("processes", Value::Array(items)),
+                ])
+            }
+            Err(error) => error_outcome(&error),
+        };
     assert_eq!(actual, *expected, "{id}");
 }
 

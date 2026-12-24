@@ -204,8 +204,7 @@ pub const OPENZFS_PREFIX: &str = "/opt/openzfs-2.4.4";
 /// ```ts
 /// const OPENZFS_PATH = `${OPENZFS_PREFIX}/sbin:${OPENZFS_PREFIX}/bin:...`;
 /// ```
-pub const OPENZFS_PATH: &str =
-    "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+pub const OPENZFS_PATH: &str = "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 /// The guest name a run takes when the command line names none.
 ///
@@ -311,10 +310,14 @@ pub fn arm_script(name: &str) -> String {
     lines.push(format!("export PATH={OPENZFS_PATH}:/root/.cargo/bin:$PATH"));
     lines.push(format!("export CLI_GIT_ZFS_GRAMMAR_GUEST={name}"));
     lines.push(format!("export CLI_GIT_ZFS_GRAMMAR_POOL={POOL}"));
-    lines.push(format!("export CLI_GIT_ZFS_GRAMMAR_SBIN={OPENZFS_PREFIX}/sbin"));
+    lines.push(format!(
+        "export CLI_GIT_ZFS_GRAMMAR_SBIN={OPENZFS_PREFIX}/sbin"
+    ));
     lines.push(format!("export CLI_GIT_ZFS_GRAMMAR_CHECKOUT={CHECKOUT}"));
     lines.push(format!("mkdir --parents {FIXTURE_ROOT}"));
-    lines.push(format!("if ! zpool list -H -o name {POOL} > /dev/null 2>&1; then"));
+    lines.push(format!(
+        "if ! zpool list -H -o name {POOL} > /dev/null 2>&1; then"
+    ));
     lines.push(format!("  truncate --size 1G {FIXTURE_ROOT}/pool.img"));
     lines.push(format!(
         "  zpool create -f -O mountpoint=none {POOL} {FIXTURE_ROOT}/pool.img"
@@ -332,9 +335,7 @@ pub fn arm_script(name: &str) -> String {
             "if ! cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset {filter} >> /root/{ARM_LOG} 2>&1; then echo {failed}; status=1; fi"
         ));
     }
-    lines.push(format!(
-        "cp /root/{ARM_LOG} /mnt/shared/{ARM_LOG} || true"
-    ));
+    lines.push(format!("cp /root/{ARM_LOG} /mnt/shared/{ARM_LOG} || true"));
     lines.push(format!("tail --lines=120 /root/{ARM_LOG}"));
     lines.push(String::from("test \"$status\" = 0"));
     lines.push(format!(

@@ -8,13 +8,13 @@
 //! // readLoaderOutput(); // or an injected readLoader callback
 //! ```
 
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import command execution and capture mode.
 use crate::fuzz_command_process::{
     CaptureMode,
     run_command,
 };
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import the loader deadline duration.
 use std::time::Duration;
 
@@ -22,10 +22,7 @@ use std::time::Duration;
 /// 10,000.
 const LOADER_TIMEOUT_MILLISECONDS: u64 = 10_000;
 /// The glibc loader paths tried in order.
-const LOADER_PATHS: [&str; 2] = [
-    "/lib64/ld-linux-x86-64.so.2",
-    "/lib/ld-linux-x86-64.so.2",
-];
+const LOADER_PATHS: [&str; 2] = ["/lib64/ld-linux-x86-64.so.2", "/lib/ld-linux-x86-64.so.2"];
 
 /// What:
 ///  `BaseImageLoader` supplies the glibc loader report.

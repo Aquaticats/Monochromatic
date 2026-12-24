@@ -12,10 +12,10 @@
 //! // import { placeSourceFiles, readPlacementData } from './native-source-folder-placement.ts';
 //! ```
 
-/// Import serialization support for the fixture-checked record shapes.
-use serde::Serialize;
 /// Import the group record the path rules read.
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// Import serialization support for the fixture-checked record shapes.
+use serde::Serialize;
 /// Import sorted maps for decided rows.
 use std::collections::BTreeMap;
 /// Import formatting for the data-refusal sentence.
@@ -325,8 +325,7 @@ pub struct ReadSourceFilesAnswer {
 /// ```ts
 /// type TheCallersOrderForASubject = (subject: SourceFile) => { row?: PlacementRowAnswer };
 /// ```
-pub type TheCallersOrderForASubject<'a> =
-    dyn Fn(&SourceFile) -> Option<PlacementRowAnswer> + 'a;
+pub type TheCallersOrderForASubject<'a> = dyn Fn(&SourceFile) -> Option<PlacementRowAnswer> + 'a;
 
 /// The reading of one file's row handed to the subject-sidecar reader.
 ///

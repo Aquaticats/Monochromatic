@@ -22,10 +22,7 @@ use crate::guest_script_host_paths::join_posix;
 /// ```
 pub fn node_join(parts: &[&str]) -> String {
     // Each borrowed part copied into the owned slice join_posix takes.
-    let owned: Vec<String> = parts
-        .iter()
-        .map(|part| return part.to_string())
-        .collect();
+    let owned: Vec<String> = parts.iter().map(|part| return part.to_string()).collect();
     return join_posix(owned.as_slice());
 }
 
