@@ -1749,6 +1749,55 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Nothing on Android copies the whole library, 2026-12-24
+
+- **Asked:**
+  no object for every song from the installed list on,
+  and a heap test that goes the app's way.
+- **Time:**
+  the second run about 32 minutes,
+  after a handover.
+- **Done:**
+  plans of a measuring hold places and not strings,
+  54.5 MB before and under 1 after at 100,000 songs;
+  views and walks cross into Rust in runs.
+  It says itself that the task is not whole and lists what still holds something for every song.
+- **Report against diff:**
+  the numbers hold.
+  It named the runs of the background check as a gain and not what they cost:
+  every look ends in a write,
+  so one write had become one for every 512 songs.
+- **Found by the session:**
+  that fault,
+  and only after the merge:
+  the session had merged with a third of the diff unread.
+  It mended the fault itself.
+- **Rounds:**
+  two,
+  and a mend by the session.
+
+### A walk reads several folders at once, the measuring of local drives, 2026-12-24
+
+- **Asked:**
+  whether local drives get slower,
+  a bench that ended too early,
+  and the whole suite.
+- **Time:**
+  the second run about 32 minutes,
+  after a handover.
+- **Done:**
+  five rounds in turns show no slower rows and no slower keys;
+  it found that the bench took the end of a small measuring for the end of the large one.
+- **Report against diff:**
+  it put "not yet ready to merge" first,
+  for one test that failed once on a rented machine and passed 350 times here.
+- **Found by the session:**
+  nothing to send back.
+  A fresh run looks for the cause of the failed test.
+- **Rounds:**
+  two,
+  a third is under way.
+
 ### One added song in a million holds nothing up, 2026-12-24
 
 - **Asked:**
