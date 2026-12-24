@@ -220,7 +220,14 @@ fn a_chosen_folder_that_is_denied_is_said_to_be_denied_and_opens_once_it_may_be_
         select: None,
         play: false,
     });
-    wait_for(&updates, |update| matches!(update, Update::FolderDenied { name } if name == "Music"));
+    let told = |update: &Update| return matches!(update, Update::Unplayable(_) | Update::FolderWriteNotice(Some(_)));
+    wait_for(&updates, |update| {
+        assert!(!told(update), "a denial is told by the window alone");
+        return matches!(update, Update::FolderDenied { name } if name == "Music");
+    });
+    // Longer than the rest between two looks, so anything the denied opening leads to has happened.
+    std::thread::sleep(crate::waiting_for_a_folder::LOOK_AGAIN_AFTER + Duration::from_millis(500));
+    assert!(!updates.try_iter().any(|update| return told(&update)), "and nothing follows");
     drop(locked);
     wait_for(&updates, |update| matches!(update, Update::Queue(names) if names.len() == 1));
     engine.quit();

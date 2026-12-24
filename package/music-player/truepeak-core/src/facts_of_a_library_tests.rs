@@ -235,6 +235,9 @@ fn what_lies_at_or_below_an_unread_path_is_not_gone() {
     let unread: Vec<Vec<u8>> = vec![b"T/sub".to_vec(), b"T/link.flac".to_vec()];
     let report = facts.apply_look_leaving(&look_of(b"", Vec::new(), true), &unread, 10);
     assert_eq!(ids(&report.gone), vec![b"T/1.flac".as_slice(), b"T/subway.flac"]);
+    // The empty path is the library root: nothing below it was read.
+    let whole = facts.apply_look_leaving(&look_of(b"", Vec::new(), true), &[Vec::new()], 11);
+    assert!(whole.gone.is_empty() && whole.dropped.is_empty());
 }
 
 #[test]
