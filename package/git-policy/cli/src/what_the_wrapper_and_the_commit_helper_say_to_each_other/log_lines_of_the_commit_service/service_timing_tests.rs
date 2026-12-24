@@ -138,6 +138,7 @@ fn landing() -> LandTiming {
         journal: Duration::from_millis(JOURNAL_MS),
         ref_update: Duration::from_millis(REF_MS),
         index_update: Duration::from_millis(INDEX_UPDATE_MS),
+        index: Default::default(),
         hold: Duration::from_millis(HOLD_MS),
         attempts: 2,
         reads_split: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReadSplit::default(),

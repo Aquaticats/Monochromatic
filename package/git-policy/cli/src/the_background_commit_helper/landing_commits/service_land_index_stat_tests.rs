@@ -12,7 +12,10 @@ use super::tests::{
 use super::*;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    age,
+    remove,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::renew_inode;
@@ -72,7 +75,12 @@ fn inode_of(
 /// as the move to another disk left every worktree,
 /// with `STALE_FILE` as the path no request names.
 fn make_the_index_stale(world: &World) {
-    commit_into(world, STALE_FILE, "stale\n");
+    // The file is made old before it is committed: a landing records nothing for a file written in the very second its
+    //  refresh began, and a fixture runs within that second.
+    std::fs::write(world.repo.join(STALE_FILE), "stale\n").expect("write");
+    age(world.repo.join(STALE_FILE).as_path());
+    git(world.repo.as_path(), &["add", "--", STALE_FILE]);
+    git(world.repo.as_path(), &["commit", "--quiet", "--message=before"]);
     renew_inode(world.repo.join(STALE_FILE).as_path());
     let before: String = recording(world, STALE_FILE);
     assert!(

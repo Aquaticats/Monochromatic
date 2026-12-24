@@ -311,7 +311,31 @@ impl PrivateCopy {
         lock: &IndexLock,
         seq: u64,
     ) -> Result<PrivateCopy, FailureCode> {
-        let live: &Path = lock.index();
+        return Self::beside(lock.index(), seq);
+    }
+
+    /// What:
+    ///  `make` for the index at `live`,
+    ///  with no lock held.
+    /// Why:
+    ///  The stat refresh of a landing works on a copy before the lock is taken
+    ///  (`index_stat_refreshed_before_the_lock.rs`).
+    ///  Nothing here needs the lock:
+    ///  the directory is new,
+    ///  and the sweep of the directories a dead service left removes only one it can hold.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const copy = await PrivateCopy.beside(liveIndex, seq)
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// As `make`.
+    pub(crate) fn beside(
+        live: &Path,
+        seq: u64,
+    ) -> Result<PrivateCopy, FailureCode> {
         let parent: &Path = live.parent().ok_or(FailureCode::Unavailable)?;
         sweep_leftovers(parent);
         let (directory, held) = Self::make_directory(parent)?;

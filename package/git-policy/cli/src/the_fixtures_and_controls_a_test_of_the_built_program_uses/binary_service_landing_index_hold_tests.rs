@@ -63,10 +63,14 @@ use std::time::{
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The files of the two repositories compared.
-const FEW_FILES: usize = 40;
+///  Both are past the size from which a landing of one file proves that file's stat data by reading it,
+///  rather than reading the index the commit was staged through
+///  (`INDEX_ENTRIES_PER_PROVEN_PATH` in `index_reset_worktree_stat_carried.rs`),
+///  so the two landings go the same way and differ in size alone.
+const FEW_FILES: usize = 200;
 
 /// The larger of the two.
-const MANY_FILES: usize = 400;
+const MANY_FILES: usize = 1000;
 
 /// How many calls the two counts may differ by:
 ///  the service's other threads go on beside a landing,
@@ -210,8 +214,7 @@ fn counted(
         {
             counts.opens_and_stats += 1;
             if call.contains("/repo/many/") {
-                counts.of_tracked_files += 1;
-            }
+                counts.of_tracked_files += 1;            }
         }
         if (call.starts_with("read(") || call.starts_with("pread64(")) && !call.contains("/index") {
             counts.other_reads += 1;

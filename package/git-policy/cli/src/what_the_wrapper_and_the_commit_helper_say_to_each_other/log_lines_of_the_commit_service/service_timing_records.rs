@@ -427,6 +427,9 @@ pub struct LandTiming {
     pub ref_update: Duration,
     /// Time to remove the conclusion state and to build and install the new index.
     pub index_update: Duration,
+    /// The parts of the index update,
+    /// and the stat refresh made for it before the lock was taken.
+    pub(crate) index: IndexSplit,
     /// How long the index lock was held,
     /// from its placement to its release:
     /// the branch move and the index build.
@@ -457,8 +460,68 @@ impl LandTiming {
         landing: Duration,
     ) -> Duration {
         return landing.saturating_sub(
-            self.lock_wait + self.objects + self.journal + self.ref_update + self.index_update,
+            self.lock_wait
+                + self.objects
+                + self.journal
+                + self.ref_update
+                + self.index_update
+                + self.index.before_lock,
         );
+    }
+}
+
+/// What:
+///  How an index update splits,
+///  one named part each,
+///  and the refresh made for it before the lock was taken.
+/// Why:
+///   `index_update` was one number,
+///  and a landing that held the lock for 22 seconds there could not say what it did.
+///  Every part but `before_lock` is a part of `index_update`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type IndexSplit = { beforeLock: number; cleanup: number; copy: number; reset: number; stat: number; carry: number; install: number; owed: number };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct IndexSplit {
+    /// Refreshing stat data on a copy of the index,
+    /// before the lock is taken,
+    /// so no other commit waits for it.
+    pub(crate) before_lock: Duration,
+    /// Removing the conclusion state a merge,
+    /// a cherry-pick or a revert left.
+    pub(crate) cleanup: Duration,
+    /// Copying the live index.
+    pub(crate) copy: Duration,
+    /// Writing the commit's paths into the copy,
+    /// in this process or through Git,
+    /// with the stat data learned before the lock.
+    pub(crate) reset: Duration,
+    /// Having Git record stat data where this process could not write the copy.
+    pub(crate) stat: Duration,
+    /// Carrying the staged entries of an autostash into the copy.
+    pub(crate) carry: Duration,
+    /// Installing the copy as the live index and recording that it was.
+    pub(crate) install: Duration,
+    /// Removing the record of the index update the batch owed.
+    pub(crate) owed: Duration,
+}
+
+impl IndexSplit {
+    /// Each part under the name the service's line and the timing record give it,
+    /// in the order the parts run.
+    pub(crate) fn named(&self) -> [(&'static str, Duration); 8] {
+        return [
+            ("beforeLock", self.before_lock),
+            ("cleanup", self.cleanup),
+            ("copy", self.copy),
+            ("reset", self.reset),
+            ("stat", self.stat),
+            ("carry", self.carry),
+            ("install", self.install),
+            ("owed", self.owed),
+        ];
     }
 }
 
