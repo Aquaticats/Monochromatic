@@ -295,6 +295,13 @@ impl Controller {
                 ?failure,
                 "the listening state could not be written to the music folder"
             );
+            // A folder that left, or a drive being ejected, refuses nothing.
+            if !self.music_folder_start.folder_gone && !self.an_eject_was_announced() {
+                if self.music_folder_start.folder_writable != Some(false) {
+                    self.music_folder_start.warned_by_listening = true;
+                }
+                self.note_a_refused_write(failure);
+            }
         }
         if result.failure.is_some() || !result.kept.is_empty() {
             // A write that failed may be the drive leaving.
@@ -313,6 +320,9 @@ impl Controller {
             }
             self.remember_refusal(false);
             self.store_listening_state_in_session(state);
+            if self.music_folder_start.warned_by_listening {
+                self.note_a_write_that_worked();
+            }
         }
     }
 

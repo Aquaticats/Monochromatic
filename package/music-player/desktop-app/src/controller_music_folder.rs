@@ -316,6 +316,9 @@ pub(crate) struct MusicFolderStart {
     /// Whether the last facts write said the folder can be written;
     /// None until the first answer.
     pub(crate) folder_writable: Option<bool>,
+    /// Whether the warning on screen was raised by a listening write,
+    /// so that only such a warning is taken back by the next listening write that works.
+    pub(crate) warned_by_listening: bool,
     /// Shared flag telling measuring threads whether levels belong in the private cache.
     pub(crate) private_levels: Arc<std::sync::atomic::AtomicBool>,
     /// Whether a measurement start waits for the first facts write answer.
@@ -407,6 +410,7 @@ impl MusicFolderStart {
             flush_wanted: false,
             folder_gone: false,
             folder_writable: None,
+            warned_by_listening: false,
             private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
             measurement_wanted: false,
             deferred_peak_path: None,

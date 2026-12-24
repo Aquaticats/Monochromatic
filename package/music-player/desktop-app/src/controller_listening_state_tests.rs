@@ -1005,3 +1005,6 @@ mod refused_sealing;
 
 #[path = "controller_leaving_a_folder_tests.rs"]
 mod leaving_a_folder;
+
+#[path = "controller_write_warning_tests.rs"]
+mod write_warnings;
