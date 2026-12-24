@@ -252,31 +252,6 @@ pub(crate) fn show_notice(
 }
 
 /// What:
-/// `mod answers;` is a child module,
-/// so it may read this module's private message queue.
-/// Why:
-/// the answers to what a person just did (D148) have a file of their own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { showNoticeUnlessShown } from "./ui_overlays_answers";
-/// ```
-#[path = "ui_overlays_answers.rs"]
-mod answers;
-/// Re-export the answer,
-/// so callers name it here.
-/// What:
-///     `pub(crate) use` offers a child's item under this module's name.
-/// Why:
-///     Every message of the window is asked of this module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { showNoticeUnlessShown } from "./ui_overlays_answers";
-/// ```
-pub(crate) use answers::show_notice_unless_shown;
-
-/// What:
 /// `dismiss` removes the message with `id` and its Undo target.
 /// Why:
 /// a dismissed or acted-on message must not stay visible or restorable.

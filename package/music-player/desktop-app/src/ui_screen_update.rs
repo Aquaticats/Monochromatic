@@ -258,7 +258,7 @@ pub(crate) fn apply_update(
         }
         // What the person just did is answered here (D148).
         Update::PlayUnheard => {
-            crate::ui_overlays::show_notice_unless_shown(
+            crate::ui_overlays::show_notice(
                 app,
                 crate::ui_notices::audio_unavailable_message(),
             );
@@ -271,7 +271,7 @@ pub(crate) fn apply_update(
                 state.unplayable.insert(path.clone());
             }
             project(app);
-            crate::ui_overlays::show_notice_unless_shown(
+            crate::ui_overlays::show_notice(
                 app,
                 // `std::slice::from_ref` views the one path as a list of one.
                 &music_player::unplayable_notification_logic::unplayable_message(
