@@ -74,6 +74,7 @@ const asRoot = [
   'untouched_clone::an_add_killed_after_it_recorded_the_new_clone_is_rolled_back_without_comparing',
   'untouched_clone::a_settle_killed_after_its_unmount_is_finished_by_the_next_add',
   'untouched_clone::a_rollback_waits_for_the_mount_a_killed_add_asked_for',
+  'untouched_clone::a_snapshot_of_the_first_clone_does_not_end_the_add',
   'untouched_clone::the_service_destroys_an_untouched_gone_clone_without_mounting_it',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',

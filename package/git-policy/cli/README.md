@@ -1058,6 +1058,9 @@ run the real Git unchanged.
   A clone another mount namespace holds is handled as before.
   A clone whose mount a killed add asked for is mounted first,
   so the root handler cannot mount it behind the destroy.
+  Snapshots taken of a clone since it was made (by a timer,
+  as sanoid does every hour) are destroyed with it,
+  because the pool answers busy to the destroy of a clone that has one.
   On a pool that records access times (`atime=on`),
   the frozen proof's own reads write into the clone,
   so a retry after such a proof finds another value and compares.

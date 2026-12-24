@@ -151,6 +151,7 @@ impl OpenedDevice {
             false => Some(origin_text.as_str()),
         };
         refuse_another_origin(name, origin, origin_snapshot)?;
+        self.destroy_the_clones_own_snapshots(name, live.createtxg)?;
         if let Err(error) = self.device.destroy(name, false) {
             return Err(format!("the clone `{name}` was not destroyed ({error})"));
         }
@@ -160,6 +161,64 @@ impl OpenedDevice {
                 "the clone `{name}` still answers after its destroy; the settle stops with it standing"
             )),
         };
+    }
+
+    /// What:
+    ///  Destroy every snapshot taken of the clone since it was made.
+    /// Why:
+    ///  A tool that takes snapshots on a timer reaches a clone that lives across one of its turns,
+    ///  and the pool answers busy to the destroy of a clone with a snapshot,
+    ///  which ended an add on 2026-12-23.
+    ///  A snapshot at or before the clone's own transaction group is not one of those and stops the destroy,
+    ///  as the settle of a clone whose worktree is gone does.
+    ///
+    /// # Errors
+    /// The pool refused the listing or the destroy,
+    /// or a snapshot is not newer than the clone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function destroyTheClonesOwnSnapshots(clone, createtxg): void
+    /// ```
+    fn destroy_the_clones_own_snapshots(
+        &self,
+        clone: &str,
+        clone_createtxg: u64,
+    ) -> Result<(), String> {
+        let mut names: Vec<String> = Vec::new();
+        let mut cursor: u64 = 0;
+        loop {
+            let Some(step) = self
+                .device
+                .snapshot_list_next(clone, cursor)
+                .map_err(|error| {
+                    return format!("the snapshots of `{clone}` cannot be listed ({error})");
+                })?
+            else {
+                break;
+            };
+            cursor = step.cursor;
+            if step.stats.dds_creation_txg <= clone_createtxg {
+                return Err(format!(
+                    "the clone `{clone}` holds the snapshot `{}`, which is not newer than the clone, so nothing destroys either",
+                    step.name
+                ));
+            }
+            names.push(step.name);
+        }
+        if names.is_empty() {
+            return Ok(());
+        }
+        let Some((pool, _datasets)) = clone.split_once('/') else {
+            return Err(format!("the clone `{clone}` names no pool"));
+        };
+        let listed: Vec<&str> = names.iter().map(String::as_str).collect();
+        if let Err(error) = self.device.destroy_snaps(pool, listed.as_slice()) {
+            return Err(format!(
+                "the snapshots of `{clone}` were not destroyed ({error})"
+            ));
+        }
+        return Ok(());
     }
 
     /// What:

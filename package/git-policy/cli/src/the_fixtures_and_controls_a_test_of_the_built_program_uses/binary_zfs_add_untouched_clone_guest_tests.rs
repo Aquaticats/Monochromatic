@@ -352,6 +352,40 @@ fn a_file_written_between_the_read_and_the_unmount_keeps_the_first_clone() {
     );
 }
 
+/// A snapshot somebody's timer took of the first clone does not end the add:
+/// the settle destroys it with the clone and the add goes on.
+#[test]
+fn a_snapshot_of_the_first_clone_does_not_end_the_add() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-snapshot";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let (child, release) = start_a_held_add(&fixture, name, "capture,proof");
+    let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
+    let snapshot: String = format!("{}@autosnap_2026-12-24_00:15:01_hourly", fixture.clone(name));
+    fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
+    let mut seen: String = at_proof;
+    while let Some(next) = fixture.serve_the_real_handler_until_the_next_hold_or_end(
+        &child,
+        release.as_path(),
+        seen.as_str(),
+    ) {
+        seen = next;
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    }
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the snapshot ended the add: {said}");
+    assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
 /// Stop one add at `step`,
 /// run the next wrapper command and answer what it said,
 /// having required it to roll the add back.
