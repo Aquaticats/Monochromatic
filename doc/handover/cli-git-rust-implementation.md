@@ -182,11 +182,20 @@ Still open:
     and takes about 39 minutes.
 - **Running since 2026-12-24T13:03-05:00**,
   before the last part is in:
-  - a rehearsal of the gate,
-    `rg-r23`,
-    on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`;
-  - the eight ZFS tests on `rk-eight-zfs`,
-    whose script destroys the machine.
+  the eight ZFS tests on `rk-eight-zfs`,
+  whose script destroys the machine.
+- **The rehearsal of the gate**,
+  `rg-r23`,
+  ended at 13:33 after 30.4 minutes:
+  15,199 of 15,201 tests of the wrapper passed,
+  and all of the other packages.
+  The two red ones deleted the `.git` of a repository that held nothing else,
+  which no longer proves it gone;
+  their repository holds a file now.
+  The program built here was copied in 15 s.
+- **A call to a machine at Google takes 12 to 16 s**,
+  also when its command does nothing.
+  The gate makes about a dozen before its first stage (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
 - A Claude subagent starts in the folder the session's shell stands in,
   whatever its brief names:
   one wrote into the collection branch's worktree on 2026-12-24.
@@ -219,8 +228,10 @@ Still open:
   what the 155 s are spent on is not known,
   because the lines of that log arrive in batches.
   A bake reads the versions `main` names since 10:46.
-  The steps that run beside each other are to shorten this;
-  the next gate shows by how much.
+  With the steps beside each other the first stage began after 9 min 10 s in `rg-r23`:
+  what runs on the machine takes 51 s for the preparation and the commit
+  and 23 s for the crates and `pnpm install`;
+  most of the rest is spent on calls to it.
   A listing takes 3 to 7 s since 11:39,
   and a create reads the machine types from an answer kept for a day.
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
