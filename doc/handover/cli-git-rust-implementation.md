@@ -178,6 +178,17 @@ Still open:
     It builds in its own scratch now;
   - the service removes the state folders of worktrees that are proven gone:
     14,276 of 19,311 on a copy.
+- **Running since 2026-12-24T13:03-05:00**,
+  before the last two parts are in:
+  - a rehearsal of the gate,
+    `rg-r23`,
+    on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`;
+  - the eight ZFS tests on `rk-eight-zfs`,
+    whose script destroys the machine.
+- **Being written beside it**,
+  needed by no release:
+  - `mvm sizes` reads the machine types kept for a day (`perf/mvm-cli-sizes-reads-the-machine-types-kept-for-a-day`);
+  - a failed build of a gate image shows what it printed (`fix/git-policy-cli-a-failed-gate-image-build-shows-what-it-printed`).
 - **Being written for it**:
   - an add that starts again still takes six to seven minutes (issue 7264):
     the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
