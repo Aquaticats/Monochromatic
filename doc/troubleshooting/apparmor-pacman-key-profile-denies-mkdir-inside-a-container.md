@@ -23,7 +23,7 @@ so it also takes hold of the `pacman-key` of a container.
 It lists the programs `pacman-key` may start,
 and `mkdir` is not one of them,
 while line 225 of `pacman-key` (pacman 7.1.0) runs `mkdir -p -m 755` on a missing keyring folder.
-`/var/log/audit/audit.log` was not read,
+`/var/log/audit/audit.log` could not be read by the run (`Permission denied`),
 so the denial is inferred from the profile and the error,
 not quoted from the log.
 
