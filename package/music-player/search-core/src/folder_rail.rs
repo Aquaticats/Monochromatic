@@ -77,19 +77,19 @@ use icu_collator::options::CollatorOptions;
 use icu_collator::options::Strength;
 
 /// What:
-///      `pub fn collation_key(text: &str) -> String`.
-///  Returns the ICU4X root-order primary sort key of `text`,
-///      encoded so Rust's string ordering matches the sort key's byte ordering.
+///      `pub(crate) fn name_collator() -> Collator`.
+///  The one collator of the shared order:
+///      ICU4X root order at primary strength.
 /// Why:
-///       Stands in for the Kotlin `Collator` at PRIMARY strength with canonical decomposition and
-///  gives the folder rail,
-///      the folder index and Search one fixed ICU4X root order.
+///       Search compares names with it,
+///  and `collation_key` writes keys with it,
+///  so the two cannot order names differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const collationKey = (text: string) => encodeKey(rootCollator().sortKey(text));
+/// const nameCollator = () => new Intl.Collator('und', { sensitivity: 'base' });
 /// ```
-pub fn collation_key(text: &str) -> String {
+pub(crate) fn name_collator() -> Collator {
     // What:     `let mut options: CollatorOptions = CollatorOptions::default();`.
     //           `CollatorOptions::default()` makes a default options value; the explicit type
     //           names the ICU4X options struct (siblings are the prefs and collator types).
@@ -109,7 +109,7 @@ pub fn collation_key(text: &str) -> String {
     // options.strength = Strength.Primary;
     // ```
     options.strength = Some(Strength::Primary);
-    // What:     `let collator = match Collator::try_new_unstable(...) { ... };`.
+    // What:     `return match Collator::try_new_unstable(...) { ... };`.
     //           `Collator::try_new_unstable` builds the root collator from the baked provider
     //           `&RootOrderCollatorData`; `&` lends the provider for the construction call, and
     //           the `match` extracts the `Ok` collator or panics with the `Err` value.
@@ -121,7 +121,7 @@ pub fn collation_key(text: &str) -> String {
     // ```ts
     // const collator = Collator.tryNewUnstable(rootOrderProvider, CollatorPreferences.default(), options);
     // ```
-    let collator = match Collator::try_new_unstable(
+    return match Collator::try_new_unstable(
         &RootOrderCollatorData,
         CollatorPreferences::default(),
         options,
@@ -144,6 +144,24 @@ pub fn collation_key(text: &str) -> String {
         // ```
         Err(error) => panic!("ICU4X root collator data is missing: {error:?}"),
     };
+}
+
+/// What:
+///      `pub fn collation_key(text: &str) -> String`.
+///  Returns the ICU4X root-order primary sort key of `text`,
+///      encoded so Rust's string ordering matches the sort key's byte ordering.
+/// Why:
+///       Stands in for the Kotlin `Collator` at PRIMARY strength with canonical decomposition and
+///  gives the folder rail,
+///      the folder index and Search one fixed ICU4X root order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const collationKey = (text: string) => encodeKey(rootCollator().sortKey(text));
+/// ```
+pub fn collation_key(text: &str) -> String {
+    // Build the collator the key is written with.
+    let collator = name_collator();
     // What:     `let borrowed = collator.as_borrowed();`. Turns the owned collator into a
     //           borrowed view that exposes `write_sort_key_to`.
     // Why:      The owned collator owns its data payloads; the borrowed view is what writes keys.

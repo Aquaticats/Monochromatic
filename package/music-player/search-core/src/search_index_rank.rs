@@ -22,7 +22,7 @@
 use std::cmp::Ordering;
 
 /// Imports the collation key that breaks ties between equal candidates.
-use crate::folder_rail::collation_key;
+use crate::folder_rail::name_collator;
 /// Imports the bit,
 /// slot and marker constants that classify a candidate.
 use crate::search_index::{
@@ -34,8 +34,40 @@ use crate::search_index::{
 use crate::search_index_view::ResultView;
 /// Imports the characters that separate words in a name.
 use crate::search_matcher::WORD_SEPARATORS;
-/// Imports the title that a candidate shows.
-use crate::track_entries::track_title_for;
+/// Imports the title that a candidate shows,
+/// borrowed from its path.
+use crate::track_entries::title_of;
+/// Import ICU4X's collator in its borrowed form.
+/// What:
+///     `CollatorBorrowed` is the collator of the `icu_collator` library,
+/// lending its data;
+///     it is passed by `&`,
+/// which lends it.
+/// Why:
+///     Its `compare` orders two names without building a key for either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Intl.Collator
+/// ```
+use icu_collator::CollatorBorrowed;
+/// Import the standard library's threads.
+/// What:
+///     `std::thread` starts operating system threads.
+/// Why:
+///     A large tie is ordered on several of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worker } from 'node:worker_threads';
+/// ```
+use std::thread;
+/// Imports the number of threads a scan uses,
+/// shared with the finding step.
+use crate::search_index_query_scan::SCAN_THREADS;
+/// Imports the size from which work is shared among threads,
+/// shared with the finding step.
+use crate::search_index_query::PARALLEL_SCAN_FROM;
 
 /// What:
 ///      `pub(crate) struct Ranked { tier, nlen, id }`.
@@ -108,85 +140,72 @@ pub(crate) fn fast_tier(
 }
 
 /// What:
-///      `fn name_and_sort_path(view: &impl ResultView, id: u32) -> (String, &str)`.
-///  The displayed name of a candidate and the path it sorts by.
+///      `struct Named<'a> { ranked, name, sort_path }`.
+///  A candidate with the two texts that break a tie,
+///  both borrowed from the index rather than copied.
+///  `'a` names how long the borrowed texts live:
+///      as long as the index is lent.
+///  `#[derive(Clone, Copy)]` lets a value be duplicated by plain assignment.
 /// Why:
-///       A track is named by the file name without its extension and sorts by its whole display path;
-/// a folder is named and sorted by its own name.
-fn name_and_sort_path<'view, V: ResultView + ?Sized>(
-    view: &'view V,
-    id: u32,
-) -> (String, &'view str) {
-    // A candidate without the folder bit is a track and reads its path from the view.
-    if id & FOLDER_BIT == 0 {
-        let path: &'view str = view.path(id as usize);
-        return (track_title_for(path), path);
-    }
-    // A folder candidate strips the bit to find its table slot.
-    let slot: u32 = id & !FOLDER_BIT;
-    // The root-level slot always sorts by the root-level group's name.
-    if slot == ROOT_FOLDER_SLOT {
-        return (UNFILED.to_string(), UNFILED);
-    }
-    // A table folder sorts and displays by its record's name.
-    return match view.folder(slot as usize) {
-        Some(record) => (record.name.clone(), record.name.as_str()),
-        None => (String::new(), ""),
-    };
-}
-
-/// What:
-///      `fn ordering_key(name: &str) -> String`.
-///  The ICU4X root-order collation key of a displayed name.
-/// Why:
-///       Every name,
-///      ASCII or not,
-///      uses the same ICU4X root primary order;
-/// a plain ASCII shortcut would bypass that order for ASCII names.
-fn ordering_key(name: &str) -> String {
-    // What:     `return collation_key(name);`. Delegates to the shared ICU4X root-order key,
-    //           lending the name to the key function.
-    // Why:      All names must sort by the same ICU4X root order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return collationKey(name);
-    // ```
-    return collation_key(name);
-}
-
-/// What:
-///      `struct Keyed<'a> { ranked, key, sort_path }`.
-///  A candidate with the string keys of the result order.
-/// Why:
-///       The string keys are built only for candidates that survive the integer keys.
-struct Keyed<'a> {
+///       Thousands of songs can share a tier and a length.
+///  Ordering them must not make a copy of a name or a collation key for each,
+///  because that cost seconds at a million songs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Named = { ranked: Ranked; name: string; sortPath: string };
+/// ```
+#[derive(Clone, Copy)]
+struct Named<'a> {
     /// The candidate.
     ranked: Ranked,
-    /// Collation key of the displayed name.
-    key: String,
+    /// Displayed name.
+    name: &'a str,
     /// Display path of a track,
     /// or name of a folder.
     sort_path: &'a str,
 }
 
 /// What:
-///      `fn keyed<'a>(view: &'a impl ResultView, ranked: Ranked) -> Keyed<'a>`.
-///  Adds the string keys to a candidate.
+///      `fn named(view: &impl ResultView, ranked: Ranked) -> Named<'_>`.
+///  Looks up the texts of a candidate.
 /// Why:
-///       Ordering needs them,
-/// and building them is deferred until it does.
-fn keyed<'view, V: ResultView + ?Sized>(
+///       A track is named by the file name without its extension and sorts by its whole display path;
+/// a folder is named and sorted by its own name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function named(view: ResultView, ranked: Ranked): Named
+/// ```
+fn named<'view, V: ResultView + ?Sized>(
     view: &'view V,
     ranked: Ranked,
-) -> Keyed<'view> {
-    // Read the candidate's displayed name and sort path from the view.
-    let (name, sort_path) = name_and_sort_path(view, ranked.id);
-    // Keep the collation key and borrowed sort path beside the ranked candidate.
-    return Keyed {
+) -> Named<'view> {
+    // A candidate without the folder bit is a track and reads its path from the view.
+    if ranked.id & FOLDER_BIT == 0 {
+        let path: &'view str = view.path(ranked.id as usize);
+        return Named {
+            ranked,
+            name: title_of(path),
+            sort_path: path,
+        };
+    }
+    // A folder candidate strips the bit to find its table slot.
+    let slot: u32 = ranked.id & !FOLDER_BIT;
+    // The root-level slot, and a slot outside the table, have fixed names.
+    let name: &'view str = if slot == ROOT_FOLDER_SLOT {
+        UNFILED
+    } else {
+        // `match` reads the `Option`: a record that exists, or none.
+        match view.folder(slot as usize) {
+            Some(record) => record.name.as_str(),
+            None => "",
+        }
+    };
+    return Named {
         ranked,
-        key: ordering_key(&name),
-        sort_path,
+        name,
+        sort_path: name,
     };
 }
 
@@ -207,21 +226,32 @@ fn tier_and_length(candidate: &Ranked) -> (u8, u32) {
 }
 
 /// What:
-///      `fn full_order(left: &Keyed<'_>, right: &Keyed<'_>) -> Ordering`.
+///      `fn full_order(collator, left, right) -> Ordering`.
 ///  The result order:
 /// tier,
 /// name length,
-/// collation key,
+/// collation of the name,
 /// display path,
 /// folder before track,
 /// then position.
+///  `CollatorBorrowed` is ICU4X's collator,
+///      lent to the function;
+///  its `compare` orders two texts as their sort keys would,
+///  but stops at the first difference and makes nothing.
 /// Why:
 ///       It is the order the replaced matcher used,
 /// so results stay identical.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fullOrder(collator: Intl.Collator, left: Named, right: Named): number
+/// ```
 fn full_order(
-    left: &Keyed<'_>,
-    right: &Keyed<'_>,
+    collator: &CollatorBorrowed<'_>,
+    left: &Named<'_>,
+    right: &Named<'_>,
 ) -> Ordering {
+    // A track has no folder bit; `false` sorts before `true`, so a folder comes first.
     let left_kind: bool = left.ranked.id & FOLDER_BIT == 0;
     let right_kind: bool = right.ranked.id & FOLDER_BIT == 0;
     let left_position: Option<u32> = left_kind.then_some(left.ranked.id);
@@ -234,9 +264,9 @@ fn full_order(
     if by_length != Ordering::Equal {
         return by_length;
     }
-    let by_key: Ordering = left.key.cmp(&right.key);
-    if by_key != Ordering::Equal {
-        return by_key;
+    let by_name: Ordering = collator.compare(left.name, right.name);
+    if by_name != Ordering::Equal {
+        return by_name;
     }
     let by_path: Ordering = left.sort_path.cmp(right.sort_path);
     if by_path != Ordering::Equal {
@@ -250,12 +280,121 @@ fn full_order(
 }
 
 /// What:
+///      `fn first_of_tie(view, collator, candidates, cut, places) -> Vec<Named>`.
+///  Among the candidates whose tier and length equal `cut`,
+///  returns a list that holds the first `places` in result order (and fewer than as many again).
+///  `&[Ranked]` is a borrowed slice of a list (not an owned `Vec`).
+///  `places` must be at least one.
+/// Why:
+///       The list never grows past twice `places`:
+///  when it fills,
+///      the later half is dropped,
+///  and the last one kept becomes a boundary that most later candidates fail with one comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstOfTie(view, collator, candidates: Ranked[], cut: [number, number], places: number): Named[]
+/// ```
+fn first_of_tie<'view, V: ResultView + ?Sized>(
+    view: &'view V,
+    collator: &CollatorBorrowed<'_>,
+    candidates: &[Ranked],
+    cut: (u8, u32),
+    places: usize,
+) -> Vec<Named<'view>> {
+    // `with_capacity` reserves the room once; `saturating_mul` stops at the largest number instead of wrapping.
+    let room: usize = places.saturating_mul(2);
+    let mut kept: Vec<Named<'view>> = Vec::with_capacity(room.min(candidates.len()));
+    // `None` until the list has filled once; then `Some` of the last candidate that can still be shown.
+    let mut boundary: Option<Named<'view>> = None;
+    for candidate in candidates {
+        if tier_and_length(candidate) != cut {
+            continue;
+        }
+        let entry: Named<'view> = named(view, *candidate);
+        // `if let Some(last) = ... && ...` runs when there is a boundary and the entry is not before it.
+        if let Some(last) = &boundary
+            && full_order(collator, &entry, last) != Ordering::Less
+        {
+            continue;
+        }
+        kept.push(entry);
+        if kept.len() == room {
+            // `select_nth_unstable_by` moves the first `places` entries to the front without sorting them;
+            // `|left, right|` is an arrow function.
+            kept.select_nth_unstable_by(places - 1, |left, right| {
+                return full_order(collator, left, right);
+            });
+            kept.truncate(places);
+            boundary = Some(kept[places - 1]);
+        }
+    }
+    return kept;
+}
+
+/// What:
+///      `fn first_of_tie_on_threads(view, collator, candidates, cut, places) -> Vec<Named>`.
+///  Runs `first_of_tie` on `SCAN_THREADS` slices of the candidates at once and joins the lists.
+///  `Sync` says the view may be read from several threads.
+/// Why:
+///       Each slice's first `places` include every one of the whole list's first `places`,
+///  so the joined list answers the same,
+///      sooner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const firstOfTieOnWorkers = (...) => slices(candidates).flatMap((slice) => firstOfTie(view, collator, slice, cut, places));
+/// ```
+fn first_of_tie_on_threads<'view, V: ResultView + Sync + ?Sized>(
+    view: &'view V,
+    collator: &CollatorBorrowed<'_>,
+    candidates: &[Ranked],
+    cut: (u8, u32),
+    places: usize,
+) -> Vec<Named<'view>> {
+    // `div_ceil` divides rounding up.
+    let slice_len: usize = candidates.len().div_ceil(SCAN_THREADS);
+    tracing::debug!(
+        candidates = candidates.len(),
+        slice_len,
+        places,
+        "ordering a large tie on several threads"
+    );
+    // `thread::scope` starts threads that may borrow, and waits for all of them before it returns.
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the view, the collator and the slice; no named function can carry them and no loop can start the threads"
+        )
+    )]
+    return thread::scope(|scope| {
+        let mut workers: Vec<thread::ScopedJoinHandle<'_, Vec<Named<'view>>>> = Vec::new();
+        for slice in candidates.chunks(slice_len) {
+            // `move` gives the thread its own copy of the borrowed values.
+            workers.push(
+                scope.spawn(move || return first_of_tie(view, collator, slice, cut, places)),
+            );
+        }
+        let mut all: Vec<Named<'view>> = Vec::new();
+        for worker in workers {
+            // `join` waits; `Err` means the thread panicked, and the panic goes on here.
+            match worker.join() {
+                Ok(part) => all.extend(part),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        }
+        return all;
+    });
+}
+
+/// What:
 ///      `pub(crate) fn select_best<V: ResultView + ?Sized>(view: &V, matched: Vec<Ranked>, keep: usize) -> Vec<Ranked>`.
 ///  The best `keep` candidates in result order.
 /// Why:
 ///       Partitioning by the integer keys finds the cut without string keys.
 /// Candidates strictly better than the cut are all kept;
-/// those equal to the cut are ordered by the string keys to fill the remaining places.
+/// those equal to the cut are ordered by their names to fill the remaining places.
 /// Only those
 ///  and the kept ones get string keys,
 /// instead of every match.
@@ -266,7 +405,7 @@ fn full_order(
 /// ```ts
 /// function selectBest(view: ResultView, matched: Ranked[], keep: number): Ranked[] { /* nth element by (tier, len), then tie-break */ }
 /// ```
-pub(crate) fn select_best<V: ResultView + ?Sized>(
+pub(crate) fn select_best<V: ResultView + Sync + ?Sized>(
     view: &V,
     mut matched: Vec<Ranked>,
     keep: usize,
@@ -275,35 +414,42 @@ pub(crate) fn select_best<V: ResultView + ?Sized>(
     if keep == 0 {
         return Vec::new();
     }
-    // Select the candidates that fit the cut, building string keys only near it.
-    let mut survivors: Vec<Keyed<'_>> = if matched.len() > keep {
+    // The root-order collator, built once for this selection, and its borrowed form that compares.
+    let owned = name_collator();
+    let collator: CollatorBorrowed<'_> = owned.as_borrowed();
+    // Select the candidates that fit the cut, reading names only near it.
+    let mut survivors: Vec<Named<'_>> = if matched.len() > keep {
+        // Put the candidate of the cut in its place by the two integers alone.
         matched.select_nth_unstable_by_key(keep - 1, tier_and_length);
-        let cut: (u8, u32) = (matched[keep - 1].tier, matched[keep - 1].nlen);
-        let mut better: Vec<Keyed<'_>> = Vec::with_capacity(keep);
-        let mut tied: Vec<Keyed<'_>> = Vec::new();
-        for candidate in matched {
-            let pair: (u8, u32) = (candidate.tier, candidate.nlen);
-            if pair < cut {
-                better.push(keyed(view, candidate));
-            } else if pair == cut {
-                tied.push(keyed(view, candidate));
+        let cut: (u8, u32) = tier_and_length(&matched[keep - 1]);
+        // Every candidate strictly better than the cut stands before it now, and all of them are kept.
+        let mut better: Vec<Named<'_>> = Vec::with_capacity(keep);
+        for candidate in &matched[..keep - 1] {
+            if tier_and_length(candidate) < cut {
+                better.push(named(view, *candidate));
             }
         }
+        // Those equal to the cut fill the places that are left, in the full order.
         let places: usize = keep - better.len();
-        tied.sort_by(full_order);
+        let mut tied: Vec<Named<'_>> = if matched.len() >= PARALLEL_SCAN_FROM {
+            first_of_tie_on_threads(view, &collator, &matched, cut, places)
+        } else {
+            first_of_tie(view, &collator, &matched, cut, places)
+        };
+        tied.sort_by(|left, right| return full_order(&collator, left, right));
         tied.truncate(places);
         better.extend(tied);
         better
     } else {
-        let mut converted: Vec<Keyed<'_>> = Vec::with_capacity(matched.len());
+        let mut converted: Vec<Named<'_>> = Vec::with_capacity(matched.len());
         for candidate in matched {
-            converted.push(keyed(view, candidate));
+            converted.push(named(view, candidate));
         }
         converted
     };
     // Sort the survivors in the result order.
-    survivors.sort_by(full_order);
-    // Strip the string keys and hand back the ranked candidates.
+    survivors.sort_by(|left, right| return full_order(&collator, left, right));
+    // Strip the texts and hand back the ranked candidates.
     let mut best: Vec<Ranked> = Vec::with_capacity(survivors.len());
     for entry in survivors {
         best.push(entry.ranked);
@@ -312,60 +458,31 @@ pub(crate) fn select_best<V: ResultView + ?Sized>(
 }
 
 /// What:
-/// `compare_candidate_to_keyed` compares `candidate` with an already keyed candidate
-/// without building the candidate's string key unless its tier and length tie.
+/// `compare_ranked` compares two ranked candidates in the full result order,
+/// looking up their names only when tier and length tie.
 /// Why:
-/// dropping candidates below a kept boundary needs no key for the common case where tier or length decides first.
-fn compare_candidate_to_keyed<V: ResultView + ?Sized>(
+/// most candidates are separated by the two integers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareRanked(view: ResultView, collator: Intl.Collator, left: Ranked, right: Ranked): number
+/// ```
+fn compare_ranked<V: ResultView + ?Sized>(
     view: &V,
-    candidate: Ranked,
-    boundary: &Keyed<'_>,
-) -> Ordering {
-    // Tier decides before any string key is built.
-    let by_tier: Ordering = candidate.tier.cmp(&boundary.ranked.tier);
-    if by_tier != Ordering::Equal {
-        return by_tier;
-    }
-    // Length decides before any string key is built.
-    let by_length: Ordering = candidate.nlen.cmp(&boundary.ranked.nlen);
-    if by_length != Ordering::Equal {
-        return by_length;
-    }
-    // Equal tier and length need the string keys for the full result order.
-    let keyed_candidate: Keyed<'_> = keyed(view, candidate);
-    return full_order(&keyed_candidate, boundary);
-}
-
-/// What:
-/// `compare_ranked_full` compares two ranked candidates in the full result order,
-/// building their string keys only when tier and length tie.
-/// Why:
-/// inserting a few new candidates into an already sorted kept list needs no keys for the candidates that
-/// integer keys already separate.
-fn compare_ranked_full<V: ResultView + ?Sized>(
-    view: &V,
+    collator: &CollatorBorrowed<'_>,
     left: Ranked,
     right: Ranked,
 ) -> Ordering {
-    // Tier decides before any string key is built.
-    let by_tier: Ordering = left.tier.cmp(&right.tier);
-    if by_tier != Ordering::Equal {
-        return by_tier;
+    let by_integers: Ordering = tier_and_length(&left).cmp(&tier_and_length(&right));
+    if by_integers != Ordering::Equal {
+        return by_integers;
     }
-    // Length decides before any string key is built.
-    let by_length: Ordering = left.nlen.cmp(&right.nlen);
-    if by_length != Ordering::Equal {
-        return by_length;
-    }
-    // Equal tier and length need the string keys for the full result order.
-    let left_keyed: Keyed<'_> = keyed(view, left);
-    let right_keyed: Keyed<'_> = keyed(view, right);
-    return full_order(&left_keyed, &right_keyed);
+    return full_order(collator, &named(view, left), &named(view, right));
 }
 
 /// What:
 /// `select_merged_best` merges the old best list with new candidates,
-/// dropping every new candidate below the old last kept one before making its key,
+/// dropping every new candidate below the old last kept one before reading further,
 /// or returns `None` when the old list is full and no new candidate changes it.
 /// Why:
 /// an append usually adds no candidate better than the old 500th best,
@@ -373,7 +490,7 @@ fn compare_ranked_full<V: ResultView + ?Sized>(
 /// when a new candidate does beat it,
 /// only candidates before the old last are selected again.
 ///
-pub(crate) fn select_merged_best<V: ResultView + ?Sized>(
+pub(crate) fn select_merged_best<V: ResultView + Sync + ?Sized>(
     view: &V,
     old_best: &[Ranked],
     new_candidates: Vec<Ranked>,
@@ -382,11 +499,13 @@ pub(crate) fn select_merged_best<V: ResultView + ?Sized>(
     // A full old list can keep its list when no new candidate beats its last kept one.
     if old_best.len() == keep && keep > 0 {
         let old_last: &Ranked = old_best.last().expect("a full kept list has a last entry");
-        let boundary: Keyed<'_> = keyed(view, *old_last);
+        // The collator that compares names, built once for this merge.
+        let owned = name_collator();
+        let collator: CollatorBorrowed<'_> = owned.as_borrowed();
         let mut survivors: Vec<Ranked> = Vec::new();
         for candidate in new_candidates {
-            // Drop a candidate below the old last kept one before making its string key.
-            if compare_candidate_to_keyed(view, candidate, &boundary) == Ordering::Less {
+            // Drop a candidate below the old last kept one.
+            if compare_ranked(view, &collator, candidate, *old_last) == Ordering::Less {
                 survivors.push(candidate);
             }
         }
@@ -396,10 +515,10 @@ pub(crate) fn select_merged_best<V: ResultView + ?Sized>(
         // Sort only the survivors in result order before merging them into the old list.
         let survivor_count: usize = survivors.len();
         let survivors_sorted: Vec<Ranked> = select_best(view, survivors, survivor_count);
-        // A few survivors are cheaper to insert than to rekey and sort the old list again.
+        // A few survivors are cheaper to insert than to sort the old list again.
         let compare_steps: usize = usize::BITS as usize - keep.leading_zeros() as usize;
         if survivor_count.saturating_mul(compare_steps * 2) <= keep {
-            // Insert each surviving candidate into the already sorted old list without keying the old list again.
+            // Insert each surviving candidate into the already sorted old list without sorting the old list again.
             let mut merged: Vec<Ranked> = old_best.to_vec();
             let mut lower_bound: usize = 0;
             for survivor in survivors_sorted {
@@ -408,7 +527,7 @@ pub(crate) fn select_merged_best<V: ResultView + ?Sized>(
                 let mut high: usize = merged.len();
                 while low < high {
                     let middle: usize = low + (high - low) / 2;
-                    if compare_ranked_full(view, survivor, merged[middle]) == Ordering::Less {
+                    if compare_ranked(view, &collator, survivor, merged[middle]) == Ordering::Less {
                         high = middle;
                     } else {
                         low = middle + 1;
