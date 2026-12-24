@@ -579,15 +579,6 @@ impl CacheHandle {
         return reply_rx.recv().unwrap_or_default();
     }
 
-    /// What:
-    ///     `gain_capacity_for_test` reads the in-memory gain table's entry capacity through this handle's reader.
-    /// Why:
-    ///     A cap-change test checks the table took the gain-table share of the new limit.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// gainCapacityForTest(): number { return this.gains.entryCapacity(); }
-    /// ```
     /// Give the actor a cap in bytes,
     /// below the whole megabytes a person can choose,
     /// so a test can hold a gain table smaller than its folder.
@@ -602,6 +593,15 @@ impl CacheHandle {
         });
     }
 
+    /// What:
+    ///     `gain_capacity_for_test` reads the in-memory gain table's entry capacity through this handle's reader.
+    /// Why:
+    ///     A cap-change test checks the table took the gain-table share of the new limit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainCapacityForTest(): number { return this.gains.entryCapacity(); }
+    /// ```
     #[cfg(test)]
     pub(crate) fn gain_capacity_for_test(&self) -> usize {
         // What:     Read the capacity from the lock-free reader. Tail expression.
