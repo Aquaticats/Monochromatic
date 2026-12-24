@@ -1749,6 +1749,25 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A new folder is walked before its cache is made, 2026-12-24
+
+- **Asked:**
+  the first songs of a new folder on a distant share in about two seconds.
+- **Time:**
+  89 minutes,
+  ended by itself.
+- **Done:**
+  the walk no longer waits for the player's own files,
+  and seven odd cases have a test each.
+  It dropped a guard of its own when eight tests showed that it was wrong.
+- **Report against diff:**
+  it said in its second sentence that the goal is not met every time,
+  and that it has no explanation for one slow run.
+- **Found by the session:**
+  the slow run went to the job that reads the tree.
+- **Rounds:**
+  one.
+
 ### A folder walked again on Android needs no second list, 2026-12-24
 
 - **Asked:**
