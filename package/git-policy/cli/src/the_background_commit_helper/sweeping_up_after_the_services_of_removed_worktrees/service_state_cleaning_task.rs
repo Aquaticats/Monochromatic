@@ -142,13 +142,13 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SHIPPED_LIMITS: PassLimits = { foldersPerPass: 500, betweenPasses: 60_000, betweenRounds: 86_400_000, unmappedUntouchedFor: 86_400_000 };
+/// const SHIPPED_LIMITS: PassLimits = { foldersPerPass: 500, betweenPasses: 60_000, betweenRounds: 86_400_000, quietBeforeAFolderWithoutProofGoes: 86_400_000 };
 /// ```
 const SHIPPED_LIMITS: PassLimits = PassLimits {
     folders_per_pass: 500,
     between_passes: Duration::from_secs(60),
     between_rounds: Duration::from_secs(24 * 60 * 60),
-    unmapped_untouched_for: Duration::from_secs(24 * 60 * 60),
+    quiet_before_a_folder_without_proof_goes: Duration::from_secs(24 * 60 * 60),
 };
 
 /// What:

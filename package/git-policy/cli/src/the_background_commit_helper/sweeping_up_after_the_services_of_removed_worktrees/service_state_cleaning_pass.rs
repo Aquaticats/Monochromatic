@@ -73,6 +73,25 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
     write_place,
 };
 /// What:
+///  Import the questions about one folder and its worktree.
+/// Why:
+///   The pass decides by their answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Expected, Owner, isStillUnused, isMissing, isQuiet } from './service_state_cleaning_questions';
+/// ```
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_state_cleaning_questions::{
+    Expected,
+    Owner,
+    conclusion_copy_among,
+    holds_a_file,
+    holds_only_empty_folders,
+    is_missing,
+    is_quiet,
+    is_still_unused,
+};
+/// What:
 ///  Import the removal that takes only what was listed.
 /// Why:
 ///   A service that arrives loses nothing.
@@ -233,8 +252,10 @@ pub(crate) struct PassLimits {
     pub(crate) between_passes: Duration,
     /// The least time between the end of one walk over every folder and the start of the next.
     pub(crate) between_rounds: Duration,
-    /// How long an empty folder that names no worktree has to lie untouched.
-    pub(crate) unmapped_untouched_for: Duration,
+    /// How long nothing may have been written into a folder that goes without proof that its worktree is gone:
+    /// one that names no worktree,
+    /// or whose Git directory is missing and not proven deleted.
+    pub(crate) quiet_before_a_folder_without_proof_goes: Duration,
 }
 
 /// What:
@@ -303,119 +324,61 @@ fn say_once(
 }
 
 /// What:
-///  Whether one of the listed entries is directly inside a folder.
+///  Whether the entries of a folder owe nothing,
+///  saying once what keeps it otherwise.
+///  `Option<&Path>` is the missing Git directory of a folder without proof,
+///  or nothing.
 /// Why:
-///   A folder that holds an entry is not an empty one.
+///   The judgment is the same with and without proof,
+///  and the sentence without one says the directory may come back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const holdsAListedEntry = (folder: string, listed: string[]): boolean => listed.some((p) => dirname(p) === folder);
+/// function owesNothing(journal: string, instance: string, missing: string | undefined, pass: Pass): boolean
 /// ```
-fn holds_a_listed_entry(
-    folder: &Path,
-    listed: &[PathBuf],
-) -> bool {
-    for other in listed {
-        if other.parent() == Some(folder) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-///  What the removal asks about before and after it takes a folder:
-///  whose folder it is.
-///  `<'a>` says the value only borrows,
-///  and cannot outlive what it borrows from.
-/// Why:
-///   The removal takes a named function and one value,
-///  and this is the value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Owner = { runtimeDir: string; instance: string; gitDir: string | undefined };
-/// ```
-struct Owner<'a> {
-    /// The folder of the session's runtime files.
-    runtime_dir: &'a Path,
-    /// The instance the folder is named by.
-    instance: &'a str,
-    /// The Git directory of its worktree,
-    /// when the folder maps to one.
-    git_dir: Option<&'a Path>,
-}
-
-/// What:
-///  Whether no service of the instance is there and its worktree is still gone.
-/// Why:
-///   Either one coming back is somebody using the folder again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isStillUnused = (o: Owner): boolean => !aServiceIsThere(o) && (o.gitDir === undefined || worktreeIsGone(o.gitDir));
-/// ```
-fn is_still_unused(owner: &Owner<'_>) -> bool {
-    if a_service_is_there(owner.runtime_dir, owner.instance) {
-        return false;
-    }
-    return match owner.git_dir {
-        Some(git_dir) => worktree_is_gone(git_dir),
-        None => true,
-    };
-}
-
-/// What:
-///  Whether a folder that names no worktree holds only empty directories and has lain untouched.
-/// Why:
-///   Such a folder holds nothing to lose;
-///  the age leaves the folder a service has just made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isAnOldEmptyFolder(journal: string, listed: string[], untouchedFor: number, now: number): boolean
-/// ```
-fn is_an_old_empty_folder(
+fn owes_nothing(
     journal: &Path,
-    listed: &[PathBuf],
-    untouched_for: Duration,
-    now: SystemTime,
+    instance: &str,
+    missing: Option<&Path>,
+    pass: &mut Pass,
 ) -> bool {
-    for path in listed {
-        // A file, or a folder that another listed entry is inside.
-        if !path.is_dir() || holds_a_listed_entry(path.as_path(), listed) {
-            return false;
-        }
-    }
-    let Ok(found) = std::fs::metadata(journal) else {
-        return false;
+    let why: String = match kept_entry_of(journal, &ClaimTime::read()) {
+        Ok(None) => return true,
+        // `Kept::Read` is a record a client may still read: the folder waits without a word.
+        Ok(Some(Kept::Read(_, _))) => return false,
+        Ok(Some(Kept::Work(entry, reason))) => format!("it holds {entry}, {reason}"),
+        Err(reason) => reason,
     };
-    let Ok(modified) = found.modified() else {
-        return false;
-    };
-    // `duration_since` answers an error for a time in the future, which is not old.
-    return match now.duration_since(modified) {
-        Ok(age) => age >= untouched_for,
-        Err(_in_the_future) => false,
-    };
+    say_why_it_stays(journal, instance, missing, why.as_str(), pass);
+    return false;
 }
 
 /// What:
-///  Whether one of the listed entries is a file.
+///  Says once why a folder stays,
+///  after the words about a missing Git directory when there is one.
 /// Why:
-///   A folder that maps to no worktree and holds a record is said once.
+///   A person has to know that the folder waits for a drive as well as for its own entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const holdsAFile = (listed: string[]): boolean => listed.some((p) => statSync(p).isFile());
+/// sayOnce(journal, instance, missing ? `its Git directory ${missing} is missing ... and ${why}` : why, pass);
 /// ```
-fn holds_a_file(listed: &[PathBuf]) -> bool {
-    for path in listed {
-        if path.is_file() {
-            return true;
-        }
-    }
-    return false;
+fn say_why_it_stays(
+    journal: &Path,
+    instance: &str,
+    missing: Option<&Path>,
+    why: &str,
+    pass: &mut Pass,
+) {
+    // `match` on the `Option`: with a path, or without.
+    let sentence: String = match missing {
+        Some(git_dir) => format!(
+            "its Git directory {} is missing with nothing proving it deleted, so it may come back, and {why}",
+            git_dir.display()
+        ),
+        None => why.to_owned(),
+    };
+    say_once(journal, instance, sentence.as_str(), pass);
 }
 
 /// What:
@@ -441,20 +404,23 @@ fn clean_one(
         return;
     }
     let mapped: UnitWorktree = worktree_of(folders, instance);
-    // `if let ... = &mapped` runs only for a known worktree, and borrows its path.
-    if let UnitWorktree::Known(git_dir) = &mapped
-        && !worktree_is_gone(git_dir.as_path())
-    {
-        // Standing, or out of reach for now: only finished records no client can ask about go.
-        let _pruned: usize = prune_done(journal, DONE_RETAINED, &ClaimTime::read());
-        // A Git directory that is not there and is not proven gone keeps its folder, which the log says.
-        if matches!(std::fs::symlink_metadata(git_dir), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
-        {
-            say_once(journal, instance, format!("its Git directory {} is missing and nothing proves it deleted: the folder above it may be where a drive that is not mounted goes", git_dir.display()).as_str(), pass);
+    // `match` with `if` conditions: the first case that fits gives the value, and `&mapped` only lends the path out.
+    let expected: Expected<'_> = match &mapped {
+        UnitWorktree::Known(git_dir) if worktree_is_gone(git_dir.as_path()) => {
+            Expected::ProvenGone(git_dir.as_path())
         }
-        return;
-    }
-    if matches!(mapped, UnitWorktree::Known(_)) {
+        UnitWorktree::Known(git_dir) if is_missing(git_dir.as_path()) => {
+            Expected::Missing(git_dir.as_path())
+        }
+        UnitWorktree::Known(_standing) => {
+            // Standing: only finished records no client can ask about go.
+            let _pruned: usize = prune_done(journal, DONE_RETAINED, &ClaimTime::read());
+            return;
+        }
+        UnitWorktree::Unmapped => Expected::Unmapped,
+    };
+    // Only a proven one loses its retry plans: a repository that may come back keeps every push it was to try again.
+    if matches!(expected, Expected::ProvenGone(_)) {
         let ended: Vec<String> = end_plans_of_gone_repositories(journal);
         if !ended.is_empty() {
             // `join(", ")` as in TS.
@@ -469,52 +435,50 @@ fn clean_one(
             return;
         }
     };
-    if matches!(mapped, UnitWorktree::Unmapped) {
-        if !is_an_old_empty_folder(
-            journal,
-            listed.as_slice(),
-            limits.unmapped_untouched_for,
-            now,
-        ) {
-            // A young empty folder says nothing; one that holds a file cannot be matched and stays.
-            if holds_a_file(listed.as_slice()) {
-                say_once(
-                    journal,
-                    instance,
-                    "it cannot be matched to a worktree and holds records; look at it and remove it yourself if nothing in it is wanted",
-                    pass,
-                );
-            }
-            return;
-        }
-    } else {
-        match kept_entry_of(journal, &ClaimTime::read()) {
-            Ok(None) => {}
-            // `Kept::Read` is a record a client may still read: the folder waits without a word.
-            Ok(Some(Kept::Read(_, _))) => return,
-            Ok(Some(Kept::Work(entry, reason))) => {
-                say_once(
-                    journal,
-                    instance,
-                    format!("it holds {entry}, {reason}").as_str(),
-                    pass,
-                );
+    let quiet: Duration = limits.quiet_before_a_folder_without_proof_goes;
+    match expected {
+        Expected::Unmapped => {
+            if !holds_only_empty_folders(listed.as_slice())
+                || !is_quiet(journal, listed.as_slice(), quiet, now)
+            {
+                // A young empty folder says nothing; one that holds a file cannot be matched and stays.
+                if holds_a_file(listed.as_slice()) {
+                    say_once(
+                        journal,
+                        instance,
+                        "it cannot be matched to a worktree and holds records; look at it and remove it yourself if nothing in it is wanted",
+                        pass,
+                    );
+                }
                 return;
             }
-            Err(reason) => {
-                say_once(journal, instance, reason.as_str(), pass);
+        }
+        Expected::ProvenGone(_) => {
+            if !owes_nothing(journal, instance, None, pass) {
+                return;
+            }
+        }
+        Expected::Missing(git_dir) => {
+            if let Some(copy) = conclusion_copy_among(listed.as_slice()) {
+                let why: String = format!(
+                    "it holds {}, the copy of a conclusion state whose cleanup may not be done",
+                    copy.display()
+                );
+                say_why_it_stays(journal, instance, Some(git_dir), why.as_str(), pass);
+                return;
+            }
+            // What is owed is said whatever its age; a folder that owes nothing and is young waits without a word.
+            if !owes_nothing(journal, instance, Some(git_dir), pass)
+                || !is_quiet(journal, listed.as_slice(), quiet, now)
+            {
                 return;
             }
         }
     }
-    // `match ... => Some(..)` / `None`: the Git directory when the folder maps to one.
     let owner: Owner<'_> = Owner {
         runtime_dir: folders.runtime_dir,
         instance,
-        git_dir: match &mapped {
-            UnitWorktree::Known(git_dir) => Some(git_dir.as_path()),
-            UnitWorktree::Unmapped => None,
-        },
+        expected,
     };
     match remove_what_was_listed(journal, listed.as_slice(), &owner, is_still_unused) {
         Ok(true) => {
