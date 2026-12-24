@@ -17071,7 +17071,8 @@ upkeep of a commit) when all of these hold:
 
 A merge that was saved or parked for a later command,
 or whose command was killed,
-is handed over by the command whose startup settle puts it on its branch,
+is handed over by the command whose settle puts it on its branch,
+at its start or before a merge of its own reads the checkout,
 judged by the same conditions from the commit the merge's record says the branch held.
 
 A command of this list on a branch whose settings name no upstream (no `branch.<name>.merge` or no
@@ -17084,7 +17085,7 @@ by the same rule the push plan reads.
 No question about the remote is asked in front of the person:
 the service decides the destination by the rules under "Destination",
 the same as for a landed commit,
-and asks Git there whether the push remote already holds the tip.
+and asks Git there whether the push remote already holds the commit it would send.
 Ancestry is a walk over commit parents from the new tip,
   at most 4096 commits per question;
   a walk that cannot tell hands nothing over.
@@ -17232,9 +17233,13 @@ and the upstream a push follows comes from that one read.
   This push follows a landed commit,
   and a command that adds commits to such a branch ("Commands that add commits").
   A branch with no upstream is not pushed when the push remote's tracking references already hold the commit
+  the push would send
   (`git for-each-ref --contains=<commit> refs/remotes/<remote>/` lists one),
   so a new branch fast-forwarded onto a published commit makes no branch on the remote;
   the skip says nothing.
+  A verdict can hold the push back to a commit below the branch's tip;
+  that commit is the one asked about,
+  and a branch held back to a commit the remote has stays held back and is tried again.
   The exception is the tracking reference of the branch's own name standing at exactly that commit:
   that push creates nothing and sets the upstream.
   The answer is read from the tracking references and never from the remote,

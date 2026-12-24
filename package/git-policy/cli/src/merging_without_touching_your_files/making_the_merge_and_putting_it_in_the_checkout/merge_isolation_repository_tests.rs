@@ -2361,3 +2361,77 @@ fn a_merge_off_main_leaves_versions_unchanged() {
     );
     remove(parent.as_path());
 }
+
+/// A merge another command left half made,
+/// which the next merge settles before it reads the checkout,
+/// hands its push over there,
+/// whatever becomes of the merge that settled it.
+#[test]
+fn a_dead_merge_settled_before_another_merge_has_its_push_handed_over() {
+    let parent: PathBuf = fixture("merge-settled-before-another");
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    let remote: PathBuf = parent.join("remote.git");
+    git(
+        parent.as_path(),
+        &["init", "--quiet", "--bare", remote.to_str().expect("UTF-8")],
+    );
+    git(
+        repo.as_path(),
+        &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
+    );
+    let branch: String = git_text(repo.as_path(), &["symbolic-ref", "HEAD"]);
+    git(repo.as_path(), &["push", "--quiet", "--set-upstream", "origin", "HEAD"]);
+    let old_oid: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let new_oid: String = git_text(
+        repo.as_path(),
+        &["commit-tree", tree.as_str(), "-p", old_oid.as_str(), "-m", "merged"],
+    );
+    // A record whose owner has died, of a merge whose commit the branch already names.
+    git(repo.as_path(), &["update-ref", branch.as_str(), new_oid.as_str()]);
+    let mut owner = current_transaction_owner(
+        "33333333-0000-4000-8000-000000000003",
+        "2026-12-24T00:00:00.000Z",
+    )
+    .expect("owner");
+    owner.owner_identity = String::from("linux:1");
+    let git_dir: PathBuf = repo.join(".git");
+    write_merge_intent(
+        git_dir.as_path(),
+        &MergeIntent {
+            owner,
+            repository_root: repo.clone(),
+            target_ref: Some(branch.clone()),
+            old_oid,
+            new_oid: new_oid.clone(),
+            side_ref: None,
+            carried: None,
+            typed_ref: None,
+            conflict_paths: None,
+        },
+    )
+    .expect("the record");
+    let prefix: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
+    let _second: IsolatedMerge = attempted_behind_(
+        Path::new(REAL_GIT),
+        prefix,
+        Route::Direct,
+        &["merge", "--no-edit", "no-such-branch"],
+        &[],
+    );
+    let pending: PathBuf = git_dir.join("monochromatic-git-policy-cli/work/pending");
+    let queued: Vec<String> = std::fs::read_dir(pending).map_or_else(
+        |_unmade| return Vec::new(),
+        |listing| {
+            return listing
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .collect();
+        },
+    );
+    assert!(
+        queued.iter().any(|name| return name.starts_with(&format!("push-{new_oid}"))),
+        "the settled merge's push is queued: {queued:?}"
+    );
+    remove(parent.as_path());
+}
