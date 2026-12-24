@@ -3396,11 +3396,16 @@ so a nightly installed for the new pin is safe for that long.
 A pin moved to a nightly that was installed longer ago is not protected,
 and the cost is that nightly's download.
 
+A registered checkout is a workspace here:
+what it,
+its members and the folders above it pinned is written down,
+and stands in when its folder cannot be read,
+so a worktree removed while a run judges keeps only what it was read to pin.
+
 A folder that can be read is never stood in for:
 a pin file in it that cannot be read or understood keeps every dated nightly.
-So does a registered checkout whose folder cannot be read,
-whatever is written down about it.
-A ledger that is there and could not be read is the same case for the same reason,
+
+A ledger that is there and could not be read keeps every dated nightly too,
 because the pin files of its workspace are read through it,
 and the line names the ledger and says it is one
 (Medium 2 of the second-pass read of `0.1.5-alpha.24`);

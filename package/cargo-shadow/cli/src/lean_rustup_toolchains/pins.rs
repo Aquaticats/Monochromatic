@@ -206,10 +206,8 @@ pub(crate) use self::pin_scan::{
 /// Imports the three walks the pin set is built with,
 /// and the reading of rustup's own settings files.
 use self::pin_sources::{
-    pins_in,
-    pins_in_ancestors_of,
-    pins_in_member_directories,
     pins_in_remembered_workspaces,
+    pins_of_checkout,
     pins_in_workspaces_of,
     pins_of_settings,
 };
@@ -687,36 +685,8 @@ pub(crate) fn pins_and_blocked_folders(
         Some(limit) => PinScan::bounded(*limit),
         None => PinScan::new(),
     };
-    for checkout in checkouts {
-        if pins.out_of_time() {
-            return pins.finish();
-        }
-        pins_in(checkout, &mut pins);
-        if pins.out_of_time() {
-            return pins.finish();
-        }
-        // What: `pins_in_member_directories(checkout, &mut pins)` reads the pin files of every member directory of a registered
-        // checkout.
-        // Why: a build of a member runs in the member's directory, where rustup reads a pin file, and the pass reached that
-        // directory only through a keyed folder's ledger, so a registered checkout with no keyed folder had its member's pin
-        // unread and its nightly retired (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // pinsInMemberDirectories(checkout, pins);
-        // ```
-        pins_in_member_directories(checkout, &mut pins);
-    }
-    // What: `base` is where the keyed folders are, and it is read for the workspaces their ledgers name.
-    // Why: rustup's walk starts at the directory the build runs in, which for a tree of the base is the workspace its ledger
-    // names, and a pin there is one the pass could not otherwise know of (Medium 1 of the alpha.23 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (base !== undefined) pinsInWorkspacesOf(base, pins);
-    // ```
-    // What: `seen` is the set of workspace roots already read, shared by the two sources of workspaces below.
-    // Why: one workspace's files are read once, however many ledgers and entries name it.
+    // What: `seen` is the set of roots already read, shared by the checkouts and the two sources of workspaces.
+    // Why: one workspace's files are read once, however many checkouts, ledgers and entries name it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -726,6 +696,29 @@ pub(crate) fn pins_and_blocked_folders(
     // The records of what each workspace pinned are in the state directory, and only a real run changes them.
     pins.state = crate::lean_progress::state_directory();
     pins.writes_records = writes_records;
+    // What: each registered checkout is read with its member directories and the folders above it.
+    // Why: a build of a member runs in the member's directory, where rustup reads a pin file (Medium 1 of the second-pass
+    // read of `0.1.5-alpha.25`), and a pin in a folder above a checkout selects the toolchain for every build inside it
+    // (Medium 1 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const checkout of checkouts) pinsOfCheckout(checkout, seen, pins)
+    // ```
+    for checkout in checkouts {
+        if pins.out_of_time() {
+            return pins.finish();
+        }
+        pins_of_checkout(checkout, &mut seen, &mut pins);
+    }
+    // What: `base` is where the keyed folders are, and it is read for the workspaces their ledgers name.
+    // Why: rustup's walk starts at the directory the build runs in, which for a tree of the base is the workspace its ledger
+    // names, and a pin there is one the pass could not otherwise know of (Medium 1 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (base !== undefined) pinsInWorkspacesOf(base, pins);
+    // ```
     if let Some(found) = base {
         if pins.out_of_time() {
             return pins.finish();
@@ -749,20 +742,6 @@ pub(crate) fn pins_and_blocked_folders(
         &mut seen,
         &mut pins,
     );
-    // What: every registered checkout's ancestors are read for the pin files rustup's walk reaches above it.
-    // Why: a pin in a folder above a checkout selects the toolchain for every build inside that folder,
-    // and this pass read the checkout's root alone (Medium 1 of the alpha.23 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const checkout of checkouts) pinsInAncestorsOf(checkout, pins);
-    // ```
-    for checkout in checkouts {
-        if pins.out_of_time() {
-            return pins.finish();
-        }
-        pins_in_ancestors_of(checkout, &mut pins);
-    }
     if pins.out_of_time() {
         return pins.finish();
     }

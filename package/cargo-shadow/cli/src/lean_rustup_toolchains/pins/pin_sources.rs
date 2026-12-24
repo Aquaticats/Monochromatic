@@ -209,6 +209,9 @@ mod workspace_pins;
 /// the ledgers here,
 /// and the remembered list beside this module.
 use self::workspace_pins::pins_of_workspace;
+/// The pins of one registered checkout,
+/// which the pass over the checkouts asks.
+pub(in crate::lean_rustup_toolchains) use self::workspace_pins::pins_of_checkout;
 /// Imports the pin reading of a workspace's member directories.
 /// What:
 /// `pub(crate) use self::workspace_members::pins_in_member_directories;` re-exports the member reading,

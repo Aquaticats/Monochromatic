@@ -26,6 +26,7 @@ use super::super::PinScan;
 /// ```
 use super::{
     pins_in,
+    pins_in_ancestors_of,
     pins_in_folders_above,
     pins_in_member_directories,
 };
@@ -133,6 +134,63 @@ pub(super) fn pins_of_workspace(
     // ```
     let mut own: PinScan = pins.apart();
     read_the_workspace(root, &mut own);
+    settle(root, own, pins);
+}
+
+/// What:
+///     `fn pins_of_checkout(checkout, seen, pins)` takes the pins of one registered checkout:
+///     its own,
+///     those of its members and the `rust-toolchain` files of every folder above it.
+///     `&mut` arguments are lent so this function may add to them.
+/// Why:
+///     A registered checkout that cannot be read,
+///     such as a worktree removed while a run judges,
+///     is stood in for by its record as any other workspace is,
+///     so the folders above it are read here and not apart from it.
+///     It claims its place in `seen`,
+///     so a ledger or an entry that names it reads it no second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pinsOfCheckout(checkout: string, seen: Set<string>, pins: PinScan): void
+/// ```
+pub(in crate::lean_rustup_toolchains) fn pins_of_checkout(
+    checkout: &Path,
+    seen: &mut HashSet<PathBuf>,
+    pins: &mut PinScan,
+) {
+    // `insert` answers false for a path the set already holds.
+    if !seen.insert(checkout.to_path_buf()) {
+        return;
+    }
+    let mut own: PinScan = pins.apart();
+    pins_in(checkout, &mut own);
+    if !own.out_of_time() {
+        pins_in_member_directories(checkout, &mut own);
+    }
+    if !own.out_of_time() {
+        pins_in_ancestors_of(checkout, &mut own);
+    }
+    settle(checkout, own, pins);
+}
+
+/// What:
+///     `settle` decides what becomes of what one workspace or checkout gave.
+///     `own: PinScan` is handed over for good.
+/// Why:
+///     A gone one loses its record,
+///     a whole read is written down,
+///     and a failed one may be stood in for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settle(root: string, own: PinScan, pins: PinScan): void
+/// ```
+fn settle(
+    root: &Path,
+    mut own: PinScan,
+    pins: &mut PinScan,
+) {
     // A workspace confirmed gone pins nothing: its record ends, and what the folders above it gave stays in the pass.
     if confirmed_gone(root) {
         if let (Some(state), true) = (&pins.state, pins.writes_records) {
