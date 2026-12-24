@@ -130,7 +130,7 @@ pub(crate) fn wire_request(app: &AppWindow) {
 /// `fill_menu` writes the title and rows of the menu for the library row `index`.
 /// Why:
 /// the details row shows the file size,
-/// which is read from disk when the menu opens.
+/// which `ui_menu_size` asks the drive for away from this thread.
 fn fill_menu(
     window: &AppWindow,
     index: Option<usize>,
@@ -152,10 +152,8 @@ fn fill_menu(
     let Some((_index, name, path)) = target else {
         return;
     };
-    let size = match std::fs::metadata(&path) {
-        Ok(meta) => Some(human_size(meta.len())),
-        Err(_error) => None,
-    };
+    // The size when the drive has it at once; a later answer fills its row by itself.
+    let size = crate::ui_menu_size::ask(window, &path);
     let mut rows: Vec<TrackMenuItem> = Vec::new();
     for row in menu_items(size.as_deref(), crate::ui_keys::platform()) {
         rows.push(TrackMenuItem {

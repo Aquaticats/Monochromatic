@@ -261,6 +261,10 @@ mod ui_menu;
 /// icons and dividers for one track.
 mod ui_menu_model;
 
+/// The file size of the track menu,
+/// read away from the window thread.
+mod ui_menu_size;
+
 /// Window binding for the broken-keystore notices and the system unlock prompt.
 mod keystore_notices;
 
