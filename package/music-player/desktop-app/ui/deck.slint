@@ -371,6 +371,8 @@ export component TransportDeck inherits Rectangle {
     in property <length> room: 100000px;
     // True while the message of a player without tracks may stand in the title lines.
     in property <bool> keep-lines;
+    // Variant 4: the column is scrolling, so the names take one line each as in the other short windows.
+    in property <bool> force-cut;
     out property <length> full-height;
     out property <length> smallest-height;
     property <bool> may-cut: ShortWindow.variant >= 2;
@@ -448,7 +450,7 @@ export component TransportDeck inherits Rectangle {
         return ceil((2 * pad + head + 2 * gap + root.target + (root.one-line ? root.line-h : root.target + gap + root.mode-h)) / 1px) * 1px;
     }
     property <length> height-full: root.natural(16px, 8px, root.full-head);
-    property <bool> cut: root.may-cut && root.height-full > root.room;
+    property <bool> cut: root.force-cut || (root.may-cut && root.height-full > root.room);
     property <length> head-now: root.cut ? root.line-h-1 + root.sub-h : root.full-head;
     property <length> over: root.may-tighten && !root.keep-lines ? max(0px, min(28px, root.natural(16px, 8px, root.head-now) - root.room)) : 0px;
     property <length> pad-shave: ceil(min(8px, root.over / 2) / 1px) * 1px;
@@ -1371,9 +1373,20 @@ export component TransportDeck inherits Rectangle {
                     y: index * root.target;
                     height: root.target;
                     background: root.mode == index ? Theme.secondary-container : transparent;
+                    // The mode in force is marked by a check beside its filled row, not by color alone.
+                    if root.mode == index: Path {
+                        x: 14px;
+                        y: (parent.height - 18px) / 2;
+                        width: 18px;
+                        height: 18px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        commands: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+                        fill: Theme.on-secondary-container;
+                    }
                     Text {
-                        x: 16px;
-                        width: parent.width - 32px;
+                        x: 40px;
+                        width: parent.width - 48px;
                         text: name;
                         font-family: root.font-family;
                         font-size: root.font-label;

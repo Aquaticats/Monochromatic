@@ -39,10 +39,11 @@ export component AppWindow inherits Window {
         : (ShortWindow.variant == 1 ? 56px + root.two-rows + deck.full-height
         : (ShortWindow.variant == 6 ? 56px + root.two-rows + deck.smallest-height : 0px));
     // What the cover layout leaves to the controls: the window less the header and less what must stand between them,
-    // which is two rows, or the message of a player without tracks where it fits in the list's place.
+    // which is two rows. Without tracks the message moves into the title lines as before, so the controls give way only
+    // when they do not fit the window themselves.
     property <length> cover-room: ShortWindow.variant < 2 || ShortWindow.variant == 4 ? 100000px
         : (root.first-run-state == 0 ? root.height - 56px - root.two-rows
-        : (root.height - 56px - first-run-measure.needed-height >= deck.smallest-height ? root.height - 56px - first-run-measure.needed-height : root.height - 56px));
+        : root.height - 56px);
     // The wide layout's controls stand under the folders, which keep two folder rows.
     property <length> side-room: ShortWindow.variant < 2 || ShortWindow.variant == 4 ? 100000px : root.height - 56px - 112px;
     // Variant 4: how far the column of list and controls is scrolled, and how far it can be.
@@ -613,6 +614,7 @@ export component AppWindow inherits Window {
             title-lines-taken: root.first-run-in-controls;
             room: root.cover-room;
             keep-lines: root.first-run-state != 0;
+            force-cut: root.column-reach > 0px;
         }
     }
 
@@ -719,6 +721,7 @@ export component AppWindow inherits Window {
             y: (ShortWindow.variant == 4 ? root.side-column-height - root.column-offset : root.height) - self.height;
             room: root.side-room;
             keep-lines: false;
+            force-cut: root.column-reach > 0px;
             width: root.width / 2;
             title: root.deck-title;
             folder: root.deck-folder;
