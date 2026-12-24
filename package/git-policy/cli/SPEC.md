@@ -26558,6 +26558,15 @@ exit `1`,
 a message naming the paths and the commit that landed first,
 and the message the person typed saved in a file with the command that reuses it.
 A merged tree equal to the branch ends with `concurrent-commit/already-committed`.
+Its message claims nothing about the rest of the repository,
+which other commits changed.
+
+A ref store kept at a path (`GIT_REF_STORAGE_FORMAT`,
+`GIT_REFERENCE_BACKEND` or `extensions.refStorage` as `<format>://<path>`) refuses a commit,
+a merge that makes a merge commit and a pull that merges before anything is written,
+because the Git of the hidden copy would write to that store
+(`the_ref_store_a_setting_moves_to_a_path.rs`,
+issue 7270).
 A commit sent back to be prepared again reads the private index of the attempt that captured its change,
 so that attempt's scratch tree belongs to the command until it has read it:
 the service removes the tree of a request it answered as landed,
@@ -28525,7 +28534,7 @@ hooks and locks,
 and on an older Git it prints one warning to standard error
 that names the real Git it found,
 the version Git reported,
-the minimum (the warning calls it the version the wrapper was tested with),
+the oldest version it draws no warning for,
 and that the command continues,
 then runs the command as usual
 (owner decision,

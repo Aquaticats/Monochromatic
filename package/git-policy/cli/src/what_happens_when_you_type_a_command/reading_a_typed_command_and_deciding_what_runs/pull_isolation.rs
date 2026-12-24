@@ -27,6 +27,33 @@
 //! return nativePull();
 //! ```
 
+/// Import the question which directory a worktree's Git directory is a part of.
+/// What:
+///  A function of this package.
+/// Why:
+///  The configuration of a ref store stands in the common directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commonDirectory } from './worktree-identity';
+/// ```
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::common_directory;
+/// Import the look for a setting that moves the ref store to a path,
+/// and its refusal.
+/// What:
+///  Two functions of this package.
+/// Why:
+///  A pull that merges is refused under such a setting,
+/// before its fetch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { movedRefStore, movedRefStoreRefusal } from './the-ref-store-a-setting-moves-to-a-path';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_ref_store_a_setting_moves_to_a_path::{
+    moved_ref_store,
+    moved_ref_store_refusal,
+};
 /// Running real Git as a child that owns the terminal,
 /// for the fetch.
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
@@ -274,6 +301,17 @@ pub fn pull_step(
             "native Git runs this pull: the index holds unmerged entries",
         );
         return PullStep::Native;
+    }
+    // The merge of this pull is the wrapper's to make, which it refuses where the ref store stands at a path of its own
+    //  (issue 7270). Asked here, before the fetch writes anything.
+    if let Some(common_dir) = common_directory(&forward.identity)
+        && let Some(moved) =
+            moved_ref_store(common_dir, forward.environment.as_slice())
+    {
+        return PullStep::Ended(CoordinatedRun::Failed {
+            stderr: moved_ref_store_refusal(&moved, "pull", forward.real_git.as_path()),
+            code: 2,
+        });
     }
     // Git names the pull in the reflog of every ref the pull moves, unless the caller already did.
     let mut overlay: Vec<(OsString, OsString)> = forward.overlay.clone();
