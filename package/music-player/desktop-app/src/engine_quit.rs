@@ -252,3 +252,8 @@ pub fn end_the_process_after(wait: Duration) {
         std::process::exit(0);
     });
 }
+
+
+#[cfg(test)]
+#[path = "engine_quit_tests.rs"]
+mod tests;

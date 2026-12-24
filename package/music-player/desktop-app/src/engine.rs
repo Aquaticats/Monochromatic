@@ -1260,7 +1260,12 @@ fn run(
                 // ```ts
                 // default: controller.handleCommand(command);
                 // ```
-                Ok(command) => controller.handle_command(command),
+                Ok(command) => {
+                    controller.handle_command(command);
+                    // The next command of the same turn may be held by a drive.
+                    *crate::mutex_poison_recovery::lock_recovering_from_poison(&known_place) =
+                        Some(controller.place_at_quit());
+                }
                 // What:     `Err(TryRecvError::Empty) => break`. No more commands now.
                 // Why:      Move on to pumping audio.
                 //
