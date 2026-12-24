@@ -369,6 +369,11 @@ type ReadManifest = {
    */
   readonly from: string;
   /**
+   The folder the manifest file itself sits in, which is where its relative `path =` entries start: a crate may sit below
+   its package folder, as `package/music-player/android-app/rust` does.
+   */
+  readonly directory: string;
+  /**
    Whether the manifest is a `package.json` or a `Cargo.toml`.
    */
   readonly cargo: boolean;
@@ -403,6 +408,12 @@ function readManifestsOf(manifestFiles: readonly ManifestFile[],): readonly Read
     if (!folder.present) continue;
     read.push({
       from: folder.value,
+      directory: manifest.path
+        .slice(
+          0,
+          manifest.path
+            .lastIndexOf(PATH_SEPARATOR,),
+        ),
       cargo: !manifest.path
         .endsWith('/package.json',),
       text: manifest.text,
@@ -537,7 +548,7 @@ function declaresOf({
      The declared folder, resolved from the crate folder that declares it.
      */
     const folder = cargoFolderOf({
-      from: manifest.from,
+      from: manifest.directory,
       entry,
     },);
     if (folder !== '') folders.push(folder,);
