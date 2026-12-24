@@ -94,8 +94,8 @@ pub(crate) fn hold(
 }
 
 /// What a track being measured is read from:
-/// memory when the whole file fits in the measuring room beside the
-/// others being measured,
+/// memory
+/// when the whole file fits in the measuring room beside the others being measured,
 /// else the file itself.
 pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
     let Some(length) = file.metadata().ok().and_then(|found| return usize::try_from(found.len()).ok()) else {
@@ -116,6 +116,7 @@ pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
 
 /// Gives the measuring room back.
 impl Drop for HeldSource {
+    /// Returns the room this source held.
     fn drop(&mut self) {
         if self.reserved > 0 {
             MEASURING.fetch_sub(self.reserved, Ordering::AcqRel);
@@ -125,6 +126,8 @@ impl Drop for HeldSource {
 
 /// Reading passes through to the held file.
 impl Read for HeldSource {
+    /// Gives bytes from the held file,
+    /// waiting for them when they are not in memory yet.
     fn read(
         &mut self,
         into: &mut [u8],
@@ -135,6 +138,7 @@ impl Read for HeldSource {
 
 /// So does moving the place.
 impl Seek for HeldSource {
+    /// Moves the place in the held file.
     fn seek(
         &mut self,
         to: SeekFrom,
@@ -145,10 +149,13 @@ impl Seek for HeldSource {
 
 /// What the decoder asks beside reading and seeking.
 impl MediaSource for HeldSource {
+    /// A held file can be jumped in,
+    /// as the file itself can.
     fn is_seekable(&self) -> bool {
         return true;
     }
 
+    /// The length the file had when it was handed over.
     fn byte_len(&self) -> Option<u64> {
         return self.length;
     }
