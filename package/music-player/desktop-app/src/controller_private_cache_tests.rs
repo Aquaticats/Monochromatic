@@ -81,6 +81,16 @@ struct Run {
     reports: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>>,
 }
 
+/// End one run as a process that ended:
+/// the controller goes,
+/// and the next launch starts only once the private cache's thread has saved and ended,
+/// which dropping the controller alone does not wait for.
+fn end(run: Run) {
+    let cache: CacheHandle = run.controller.peaks.clone();
+    drop(run);
+    cache.close();
+}
+
 /// Building a rig and its controllers.
 impl Rig {
     /// A library of two tracks in two folders.
@@ -278,7 +288,7 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     rig.assert_untouched(&first, "quit");
     // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
-    drop(first);
+    end(first);
 
     let mut second: Run = rig.launch();
     second.restore();
@@ -323,7 +333,7 @@ fn a_folder_that_turns_read_only_gets_its_levels_into_the_private_cache_and_back
     first.controller.save_session();
     // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
-    drop(first);
+    end(first);
 
     let mut second: Run = rig.launch();
     second.restore();
@@ -354,7 +364,7 @@ fn a_read_only_folder_is_cached_privately_and_restores_its_sealed_track() {
     first.controller.save_session();
     // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
-    drop(first);
+    end(first);
 
     let mut second: Run = rig.launch();
     second.restore();
@@ -506,7 +516,7 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     first.controller.save_session();
     // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
-    drop(first);
+    end(first);
 
     rig.asks.store(0, Ordering::SeqCst);
     crate::folder_listing::reset_listing_counts();
@@ -562,7 +572,7 @@ fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
     first.until("the refusal", |state| return !state.peaks.is_asleep());
     // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
-    drop(first);
+    end(first);
 
     rig.refused.store(false, Ordering::SeqCst);
     let mut second: Run = rig.launch();
@@ -570,7 +580,7 @@ fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
     assert!(!second.controller.peaks.is_asleep(), "a folder that refused before starts awake");
     let library: PathBuf = rig.library();
     second.until("a write that worked", move |_| return !crate::refusing_folders::refused(&library));
-    drop(second);
+    end(second);
 
     let mut third: Run = rig.launch();
     third.open(rig.library(), 2);
@@ -678,7 +688,7 @@ fn a_library_that_cannot_be_written_is_not_measured_again_under_another_path() {
     // The control: the counter sees a measurement.
     assert!(crate::decode::audio_opens() > 0, "the first launch measured");
     first.controller.peaks.flush();
-    drop(first);
+    end(first);
 
     let moved: PathBuf = rig.tree.path("moved");
     std::fs::rename(rig.library(), &moved).expect("the library moves");
@@ -692,7 +702,7 @@ fn a_library_that_cannot_be_written_is_not_measured_again_under_another_path() {
     assert_eq!(crate::decode::audio_opens(), 0, "nothing measured again");
     assert_eq!(crate::duration_probe::duration_probes(), 0, "no file opened for its length");
     second.controller.peaks.flush();
-    drop(second);
+    end(second);
 
     // The other control: without the private cache the moved library is measured, so the levels came from it.
     std::fs::remove_dir_all(rig.private()).expect("the private cache goes");
