@@ -71,7 +71,52 @@ A second sweep starts while the first goes on:
 4,010 measurements for 2,006 tracks,
 and half of all bytes read a second time.
 
+## Tried again after the changes, 2026-12-24T01:41Z
+
+The release app of the branch `feat/music-player-cache-in-the-music-folder`,
+in which each track is measured once,
+what is heard goes first,
+what plays is read ahead,
+and neither start nor quit waits for the drive.
+The network was cut for 12 s while a track played,
+and once more at the last quit.
+The control was slower than on the day before (3.2 s for the first list),
+so the times to the list are compared within this run only.
+
+- Longest gap in the sound:
+  210 ms on the cloud mount with `--vfs-cache-mode writes`,
+  at the change to another track (7.3 s before);
+  140 ms with `full`;
+  10 ms on NFS over Wi-Fi (4.0 s before);
+  50 ms on the control.
+  The recording covers about the first eight of the twelve seconds without a network.
+- Quit while the network is cut:
+  the window is gone after 46 ms,
+  73 ms and 51 ms;
+  the process after 20 s,
+  105 s and 0.3 s.
+- Every track was measured once:
+  2,004 measurements for 2,004 tracks on the control.
+- Every key was answered,
+  at the latest after 69 ms.
+- List at the first start:
+  7.4 s on the cloud mount,
+  6.2 s with `full`,
+  4.7 s on NFS,
+  3.2 s on the control.
+  The list still waits for the whole walk of the folder.
+- With `full` a process stayed for more than two minutes after a quit in which nothing was cut.
+  The bench renames a file on the server while the player reads it;
+  `rclone` never answered a read of that file,
+  and each later open of it waits in the kernel,
+  in any program and also after a new start.
+  The player's window was gone at once.
+- The distant SMB folder could not be tried;
+  the bench did not keep the reason.
+
 ## Figures by storage
+
+These are from the first run.
 
 ### Control, the host's SSD
 
