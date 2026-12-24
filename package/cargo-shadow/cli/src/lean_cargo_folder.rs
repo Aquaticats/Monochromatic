@@ -31,7 +31,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function cargoFolderKey(manifest: string): string
-//! export function recordWorkspace(state: string, manifest: string): boolean
+//! export function recordWorkspace(state: string, key: string, manifest: string): boolean
 //! export function readRecord(state: string, key: string): string | undefined
 //! ```
 
@@ -128,6 +128,21 @@ pub fn cargo_folder_key(manifest: &Path) -> String {
     // let real: string; try { real = realpathSync(manifest) } catch { real = manifest }
     // ```
     let real: PathBuf = fs::canonicalize(manifest).unwrap_or_else(|_| return manifest.to_path_buf());
+    // With no `;` the value is what the function returns.
+    return key_of_resolved(&real);
+}
+
+/// What:
+/// `pub fn key_of_resolved(real: &Path) -> String` is the 16 digits of a path whose links are already followed.
+/// Why:
+/// The shadow has that path,
+/// and following its links a second time would be work in every build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keyOfResolved(real: string): string
+/// ```
+pub fn key_of_resolved(real: &Path) -> String {
     // What: `let mut` declares a value that changes; `new()` makes an empty hasher.
     // Why: the path is fed into it below.
     //
@@ -234,7 +249,8 @@ pub fn read_record(
 }
 
 /// What:
-/// `pub fn record_workspace(state: &Path, manifest: &Path) -> Result<bool, String>` writes the record of a manifest,
+/// `pub fn record_workspace(state: &Path, key: &str, manifest: &Path) -> Result<bool, String>` writes the record of
+/// a manifest under its folder name `key`,
 /// unless it is already there.
 /// `Result<bool, String>` is success saying whether a file was written,
 /// or a failure saying why.
@@ -246,24 +262,13 @@ pub fn read_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function recordWorkspace(state: string, manifest: string): boolean // throws
+/// function recordWorkspace(state: string, key: string, manifest: string): boolean // throws
 /// ```
 pub fn record_workspace(
     state: &Path,
+    key: &str,
     manifest: &Path,
 ) -> Result<bool, String> {
-    let key: String = cargo_folder_key(manifest);
-    // What: `as_deref() == Some(manifest)` lends the recorded path and compares it with this one.
-    // Why: a right record is left as it is.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (readRecord(state, key) === manifest) return false
-    // ```
-    if read_record(state, &key).as_deref() == Some(manifest) {
-        // `Ok(..)` is the success case of `Result`.
-        return Ok(false);
-    }
     // What: `to_str()` is the path as text, or nothing when its bytes are not valid text; `let .. else` takes it
     // out or returns the failure `Err(..)`.
     // Why: the record is one line of text.
@@ -280,6 +285,20 @@ pub fn record_workspace(
         return Err(format!("{} holds a newline", manifest.display()));
     }
     let folder: PathBuf = state.join(RECORDS_FOLDER);
+    // What: `read_small_text` reads the record when there is one; `matches!` is true when the read succeeded and the
+    // text held is this line. `format!` builds the line.
+    // Why: a record that already says this is left as it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (tryRead(join(folder, key)) === `${text}\n`) return false
+    // ```
+    let held: std::io::Result<String> =
+        crate::lean_text::read_small_text(&folder.join(key), crate::lean_keyed_folder::LEDGER_BYTES);
+    if matches!(&held, Ok(line) if *line == format!("{text}\n")) {
+        // `Ok(..)` is the success case of `Result`.
+        return Ok(false);
+    }
     // What: `write_record` below answers an `io::Result`; `map_err` turns its failure into a sentence,
     // and `?` returns that failure at once.
     // Why: the caller says why nothing was written.
@@ -288,7 +307,7 @@ pub fn record_workspace(
     // ```ts
     // try { writeRecord(folder, key, text) } catch (e) { throw new Error(`${folder}: ${e}`) }
     // ```
-    write_record(&folder, &key, text)
+    write_record(&folder, key, text)
         .map_err(|error| return format!("{}: {error}", folder.display()))?;
     return Ok(true);
 }
@@ -384,5 +403,5 @@ pub fn note_cargo_folder(
     // ```ts
     // try { recordWorkspace(state, manifest) } catch {}
     // ```
-    let _ = record_workspace(&state, &manifest);
+    let _ = record_workspace(&state, &key_of_resolved(&manifest), &manifest);
 }

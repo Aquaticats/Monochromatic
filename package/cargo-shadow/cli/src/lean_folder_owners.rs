@@ -238,7 +238,8 @@ impl Search<'_> {
         // ```ts
         // const tree = this.namedByCargo.get(cargoFolderKey(manifest)); if (tree === undefined) return
         // ```
-        let Some(tree) = self.named_by_cargo.get(&cargo_folder_key(manifest)) else {
+        let key: String = cargo_folder_key(manifest);
+        let Some(tree) = self.named_by_cargo.get(&key) else {
             return;
         };
         if self.owners.manifests.contains_key(tree) {
@@ -254,10 +255,10 @@ impl Search<'_> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (state !== undefined) try { recordWorkspace(state, manifest) } catch (why) { this.notWritten ??= why }
+        // if (state !== undefined) try { recordWorkspace(state, key, manifest) } catch (why) { this.notWritten ??= why }
         // ```
         if let Some(state) = self.request.state
-            && let Err(why) = record_workspace(state, manifest)
+            && let Err(why) = record_workspace(state, &key, manifest)
             && self.not_written.is_none()
         {
             self.not_written = Some(why);
