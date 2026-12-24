@@ -154,7 +154,7 @@ pub enum MigrationBootPlan {
 
 /// Run the migration's layout step alone.
 pub fn lay_out_the_disposable_home<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     return guest.guest(
         lay_out_disposable_home_script().as_str(),
@@ -186,17 +186,12 @@ pub fn run_the_steps<Runner: ProgramRunner>(
         let timeout: i64 = step
             .timeout_milliseconds
             .unwrap_or(MIGRATION_STEP_TIMEOUT_MILLISECONDS);
-        let wrote: String =
-            guest.guest(lines.join("\n").as_str(), log.as_str(), timeout)?;
+        let wrote: String = guest.guest(lines.join("\n").as_str(), log.as_str(), timeout)?;
         if let Some(markers) = &step.markers {
             require_markers(
                 wrote.as_str(),
                 markers.as_slice(),
-                format!(
-                    "the pulled log of the migration's {} step",
-                    step.name
-                )
-                .as_str(),
+                format!("the pulled log of the migration's {} step", step.name).as_str(),
                 "the guest ran the step without printing every line the step is named for",
             )?;
         }
@@ -232,7 +227,6 @@ pub fn migrate_and_roll_back<Runner: ProgramRunner>(
             )?
         }
     };
-    let remaining: Vec<MigrationStep> =
-        migration_steps(doctor_fault, unmounted_fault)?;
+    let remaining: Vec<MigrationStep> = migration_steps(doctor_fault, unmounted_fault)?;
     return run_the_steps(guest, remaining.as_slice(), vec![laid_out, installed]);
 }

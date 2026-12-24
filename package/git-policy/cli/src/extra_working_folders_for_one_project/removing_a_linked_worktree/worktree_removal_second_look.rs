@@ -43,7 +43,10 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_one;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_of_a_branch::checkout_of_branch;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::{
+    Landed,
+    compared_checkout,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -103,12 +106,13 @@ pub(crate) struct SecondLook<'a> {
     /// no look is made without having asked.
     pub(crate) sight: &'a SightOfEveryProgram,
     /// What:
-    ///     `Option<&'a str>` is borrowed text or nothing;
-    ///     `'a` says it lives as long as the other borrowed fields.
+    ///     `Option<Landed<'a>>` is a branch and a commit,
+    ///     or nothing;
+    ///     `'a` says their text lives as long as the other borrowed fields.
     /// Why:
-    ///     The branch the work landed on,
+    ///     The branch the work landed on and the commit that landed,
     ///     when a landing is known.
-    pub(crate) landed_on: Option<&'a str>,
+    pub(crate) landed_on: Option<Landed<'a>>,
     /// The folder the ignored files are compared with when no landing names a branch.
     pub(crate) source: Option<&'a Path>,
 }
@@ -257,30 +261,22 @@ pub(crate) fn why_the_worktree_stays(
         }
     }
     // What: `match` takes the two cases apart; `(Option<PathBuf>, String)` is a pair of the folder, or nothing when no
-    //       checkout has the branch, and the words naming it.
-    // Why:  a landing is compared with the checkout of its branch, never with where a command happens to run.
+    //       checkout holds the work, and the words naming it.
+    // Why:  a landing is compared with a checkout that holds its work, never with where a command happens to run.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [source, named]: [string | undefined, string] = look.landedOn ? checkoutOf(look.landedOn) : [look.source, look.source];
+    // const [source, named]: [string | undefined, string] = look.landedOn ? comparedCheckout(look.landedOn) : [look.source, look.source];
     // ```
     let (source, named): (Option<PathBuf>, String) = match look.landed_on {
-        Some(branch) => match checkout_of_branch(look.context, look.common_dir, branch, worktree) {
-            // What: `format!` builds owned text; `.display()` views a path as printable text.
-            // Why:  the person reads which folder was compared and why that one.
-            Ok(Some(found)) => {
-                let named: String = format!("{}, the checkout of {branch},", found.display());
-                (Some(found), named)
-            }
-            // What: `None` is the absent folder, paired with the words that say why it is absent.
-            // Why:  only a file that would be lost keeps the worktree then, so the files are still listed below.
-            Ok(None) => (
-                None,
-                format!("no checkout has {branch}, the branch it landed on,"),
-            ),
+        Some(landed) => match compared_checkout(look.context, look.common_dir, landed, worktree) {
+            // What: `Ok(found)` is the answer, whose two parts are handed on as the pair.
+            // Why:  with no folder, only a file that would be lost keeps the worktree, so the files are still listed below.
+            Ok(found) => (found.folder, found.named),
             Err(reason) => {
                 return Some(format!(
-                    "the checkout of {branch}, the branch it landed on, cannot be found, so nothing is removed: {reason}"
+                    "the checkout to compare with cannot be found for the work that landed on {}, so nothing is removed: {reason}",
+                    landed.branch
                 ));
             }
         },

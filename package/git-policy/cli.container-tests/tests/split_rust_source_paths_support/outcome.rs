@@ -52,7 +52,10 @@ fn sources_in(
     for entry in entries {
         let path = source_root.join(entry["path"].as_str().expect("path is a string"));
         let path_text: String = path.to_string_lossy().into_owned();
-        let text: String = entry["text"].as_str().expect("text is a string").to_string();
+        let text: String = entry["text"]
+            .as_str()
+            .expect("text is a string")
+            .to_string();
         sources.push(path_text.clone());
         let _ = texts.insert(path_text, text);
     }
@@ -69,8 +72,14 @@ fn absolute_sources_of(child: &Value) -> CrateSources {
     let mut sources: Vec<String> = Vec::new();
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     for entry in entries {
-        let path: String = entry["path"].as_str().expect("path is a string").to_string();
-        let text: String = entry["text"].as_str().expect("text is a string").to_string();
+        let path: String = entry["path"]
+            .as_str()
+            .expect("path is a string")
+            .to_string();
+        let text: String = entry["text"]
+            .as_str()
+            .expect("text is a string")
+            .to_string();
         sources.push(path.clone());
         let _ = texts.insert(path, text);
     }
@@ -84,9 +93,18 @@ fn absolute_sources_of(child: &Value) -> CrateSources {
 // Read one placement row from a case row object.
 fn placement_row_of(value: &Value) -> PlacementRow {
     return PlacementRow {
-        crate_name: value["crate"].as_str().expect("crate is a string").to_string(),
-        folder: value["folder"].as_str().expect("folder is a string").to_string(),
-        file: value["file"].as_str().expect("file is a string").to_string(),
+        crate_name: value["crate"]
+            .as_str()
+            .expect("crate is a string")
+            .to_string(),
+        folder: value["folder"]
+            .as_str()
+            .expect("folder is a string")
+            .to_string(),
+        file: value["file"]
+            .as_str()
+            .expect("file is a string")
+            .to_string(),
     };
 }
 
@@ -131,7 +149,10 @@ pub(super) fn outcome_of(
         let mut values: Vec<Value> = Vec::new();
         for one in cases {
             let mut spelled: BTreeMap<String, String> = BTreeMap::new();
-            for pair in one["crateOfSpelledFolder"].as_array().expect("pairs are a list") {
+            for pair in one["crateOfSpelledFolder"]
+                .as_array()
+                .expect("pairs are a list")
+            {
                 let pair_values = pair.as_array().expect("pair is a list");
                 let _ = spelled.insert(
                     pair_values[0].as_str().expect("folder is text").to_string(),
@@ -156,7 +177,10 @@ pub(super) fn outcome_of(
                 let declaration: Declaration =
                     serde_json::from_value(pair_values[1].clone()).expect("declaration parses");
                 let _ = subjects.insert(
-                    pair_values[0].as_str().expect("subject path is text").to_string(),
+                    pair_values[0]
+                        .as_str()
+                        .expect("subject path is text")
+                        .to_string(),
                     declaration,
                 );
             }
@@ -195,7 +219,10 @@ pub(super) fn outcome_of(
             let pair_values = pair.as_array().expect("under pair is a list");
             let _ = under_of.insert(
                 pair_values[0].as_str().expect("path is text").to_string(),
-                pair_values[1].as_str().expect("under path is text").to_string(),
+                pair_values[1]
+                    .as_str()
+                    .expect("under path is text")
+                    .to_string(),
             );
         }
         let subjects = subjects_of_sidecars(&sources, &under_of);
@@ -215,17 +242,19 @@ pub(super) fn outcome_of(
     }
     if operation == "whereEachTargetFolderStandsOf" {
         return match where_each_target_folder_stands_of(root) {
-            WhereEachTargetFolderStandsReading::Problem { problem } => object_of(vec![
+            WhereEachTargetFolderStandsReading::Problem {
+                problem,
+            } => object_of(vec![
                 ("ok", Value::Bool(false)),
                 ("problem", Value::String(problem)),
             ]),
-            WhereEachTargetFolderStandsReading::Stands { stands } => {
+            WhereEachTargetFolderStandsReading::Stands {
+                stands,
+            } => {
                 let mut standings: Vec<Value> = Vec::new();
                 for row in child["rows"].as_array().expect("rows are a list") {
                     let standing = stands.standing_of(&placement_row_of(row));
-                    standings.push(
-                        serde_json::to_value(&standing).expect("standing serializes"),
-                    );
+                    standings.push(serde_json::to_value(&standing).expect("standing serializes"));
                 }
                 let spelled: Value = serde_json::to_value(stands.crate_of_spelled_folder())
                     .expect("spelled folders serialize");

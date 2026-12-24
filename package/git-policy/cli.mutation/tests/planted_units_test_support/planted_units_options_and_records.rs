@@ -52,7 +52,10 @@ pub fn options_of(
     for (name, value) in entries.iter() {
         environment.insert(
             name.clone(),
-            value.as_str().expect("environment value is text").to_string(),
+            value
+                .as_str()
+                .expect("environment value is text")
+                .to_string(),
         );
     }
     let home: String = string_field(spec, "home");
@@ -67,7 +70,10 @@ pub fn options_of(
     };
     let mut options: LauncherOptions = match parse_launcher_options(&input) {
         Ok(parsed) => parsed,
-        Err(error) => panic!("fixture options parse failed: {}", options_error_message(&error)),
+        Err(error) => panic!(
+            "fixture options parse failed: {}",
+            options_error_message(&error)
+        ),
     };
     if let Some(overrides) = spec.get("overrides") {
         apply_overrides(&mut options, overrides);
@@ -208,10 +214,7 @@ pub fn unit_state_of_value(value: &Value) -> UnitState {
 /// Render one ported error as its fixture object.
 pub fn error_value(error: &PlantedEvidenceError) -> Value {
     let mut object: Map<String, Value> = Map::new();
-    object.insert(
-        "name".to_string(),
-        Value::String(error.name().to_string()),
-    );
+    object.insert("name".to_string(), Value::String(error.name().to_string()));
     if let Some(code) = error.code() {
         object.insert("code".to_string(), Value::String(code.to_string()));
     }

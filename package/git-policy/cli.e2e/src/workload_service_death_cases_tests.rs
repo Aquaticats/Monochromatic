@@ -53,10 +53,7 @@ async fn accepted_workload_cases_match_capture() {
         let mut workload_random: SeededRandom = scenario_random.fork("workload");
         let options = captured_options_for(scenario, seed);
         let case_repo = build_repository(scenario, options, CaseSetup::Ordinary);
-        let world = FakeWorld::new(fake_config(
-            scenario,
-            case_repo.repository.git_dir.clone(),
-        ));
+        let world = FakeWorld::new(fake_config(scenario, case_repo.repository.git_dir.clone()));
         let process = world.process();
         let service = world.service();
         let runner = world.runner();
@@ -71,12 +68,7 @@ async fn accepted_workload_cases_match_capture() {
             git_version,
         };
         let result = crate::workload_service_death::run_with_operations(
-            scenario,
-            context,
-            &process,
-            &service,
-            &launcher,
-            &runner,
+            scenario, context, &process, &service, &launcher, &runner,
         )
         .await;
         let expectations = result.unwrap_or_else(|error| {
@@ -91,7 +83,9 @@ async fn accepted_workload_cases_match_capture() {
         let digest: String = workload_digest(ledger.snapshot().attempts.as_slice());
         assert_eq!(
             digest,
-            case["workloadDigest"].as_str().expect("case records workload digest"),
+            case["workloadDigest"]
+                .as_str()
+                .expect("case records workload digest"),
             "{case_name} workload digest"
         );
         assert_eq!(
@@ -101,7 +95,9 @@ async fn accepted_workload_cases_match_capture() {
         );
         assert_eq!(
             world.log(),
-            case["serviceLog"].as_str().expect("case records service log"),
+            case["serviceLog"]
+                .as_str()
+                .expect("case records service log"),
             "{case_name} service log"
         );
         assert_eq!(
@@ -130,11 +126,16 @@ fn live_report_rows_match_captured_digests() {
             ),
         };
         let report: Value = serde_json::from_str(report_text).expect("live report is JSON");
-        let rows = report["rows"].as_array().expect("live report rows are a list");
+        let rows = report["rows"]
+            .as_array()
+            .expect("live report rows are a list");
         let mut filtered: Vec<Value> = Vec::new();
         for row in rows {
             let name: &str = row["scenario"].as_str().expect("live row names scenario");
-            if scenarios.iter().any(|definition| return definition.name == name) {
+            if scenarios
+                .iter()
+                .any(|definition| return definition.name == name)
+            {
                 filtered.push(row.clone());
             }
         }
@@ -187,11 +188,7 @@ fn live_report_rows_match_captured_digests() {
                 .iter()
                 .map(|entry| {
                     let text: &str = entry.as_str().expect("exit entry is text");
-                    return text
-                        .split_once('=')
-                        .expect("exit entry has =")
-                        .0
-                        .to_owned();
+                    return text.split_once('=').expect("exit entry has =").0.to_owned();
                 })
                 .collect();
             exit_labels.sort();

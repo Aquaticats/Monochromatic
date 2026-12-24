@@ -69,13 +69,11 @@ pub fn captured_fuzz_base_image_cases_match() {
         .expect("repository root")
         .to_path_buf();
     assert_eq!(
-        BASE_IMAGE_PULL_DEADLINE_MILLISECONDS,
-        120_000,
+        BASE_IMAGE_PULL_DEADLINE_MILLISECONDS, 120_000,
         "captured pull deadline"
     );
     assert_eq!(
-        BASE_IMAGE_INSPECT_DEADLINE_MILLISECONDS,
-        60_000,
+        BASE_IMAGE_INSPECT_DEADLINE_MILLISECONDS, 60_000,
         "captured inspect deadline"
     );
     for case in cases_of("cases/fuzz-base-image.json") {
@@ -99,26 +97,17 @@ pub fn captured_fuzz_base_image_cases_match() {
         };
         let mut stdout: Vec<u8> = Vec::new();
         let mut stderr: Vec<u8> = Vec::new();
-        let result = fuzz_base_image_with(
-            &input,
-            &deadlines,
-            &mut resolver,
-            &mut stdout,
-            &mut stderr,
-        );
+        let result =
+            fuzz_base_image_with(&input, &deadlines, &mut resolver, &mut stdout, &mut stderr);
         let actual_result: Value = match result {
             Ok(base) => {
-                let value: Value = serde_json::to_value(&base)
-                    .expect("FuzzBaseImage serializes");
+                let value: Value = serde_json::to_value(&base).expect("FuzzBaseImage serializes");
                 ok_value(value)
             }
             Err(error) => error_value(&error),
         };
-        let normalized_result: Value = normalize_value(
-            &actual_result,
-            repo.as_path(),
-            standin.root.path(),
-        );
+        let normalized_result: Value =
+            normalize_value(&actual_result, repo.as_path(), standin.root.path());
         assert_eq!(normalized_result, case["result"], "{name} result");
         let actual_stdout: String = normalize_text(
             String::from_utf8_lossy(stdout.as_slice()).as_ref(),

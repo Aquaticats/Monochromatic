@@ -67,10 +67,7 @@ fn binary_refuses_every_bad_line_before_a_machine_is_reached() {
             vec!["--prefix", "zb-", "gate", "zc-r1"],
             "does not begin with this round's prefix",
         ),
-        (
-            vec!["--prefix", "zb-", "gate", "zb-r1"],
-            "no backend named",
-        ),
+        (vec!["--prefix", "zb-", "gate", "zb-r1"], "no backend named"),
         (
             vec!["--prefix", "zb-", "--backend", "kvm", "gate", "zb-r1"],
             "unknown backend 'kvm'",
@@ -151,13 +148,8 @@ fn binary_refuses_every_bad_line_before_a_machine_is_reached() {
     let scratch = scratch_dir("binary-refusals");
     for (args, needle) in cases {
         let output: Output = run_binary(scratch.path(), args.as_slice());
-        assert_eq!(
-            output.status.code(),
-            Some(1),
-            "case {args:?} ends one"
-        );
-        let stderr: String =
-            String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+        assert_eq!(output.status.code(), Some(1), "case {args:?} ends one");
+        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
         assert!(
             stderr.contains(needle),
             "case {args:?} said {stderr:?}, expected {needle:?}"

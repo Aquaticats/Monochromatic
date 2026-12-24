@@ -14,10 +14,10 @@
 
 /// Import the ordered environment map.
 use std::collections::BTreeMap;
-/// Import the path type of the working directory.
-use std::path::PathBuf;
 /// Import input/output error and byte reading for the captured streams.
 use std::io;
+/// Import the path type of the working directory.
+use std::path::PathBuf;
 
 /// Everything one bounded program run needs.
 ///

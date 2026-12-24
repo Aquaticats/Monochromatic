@@ -13,58 +13,6 @@
 //! // stand-in-scope-programs-for-tests.ts and stand-in-node-program-files-for-tests.ts
 //! ```
 
-/// Import the shared stand-in recording helpers.
-///
-/// What:
-///     `write_quietly` writes the scripted stop-status answers.
-/// Why:
-///     the binary shares one output helper with every stand-in role.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // process.stdout.write; process.stderr.write
-/// ```
-#[path = "../bounded_check_command_stand_in_scope_files.rs"]
-mod bounded_check_command_stand_in_scope_files;
-/// Import the scope start stand-in role.
-///
-/// What:
-///     `systemd_run` implements the scope manager start stand-in.
-/// Why:
-///     the scope runner tests start scopes through it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // stand-in systemd-run program
-/// ```
-#[path = "../bounded_check_command_stand_in_scope.rs"]
-mod bounded_check_command_stand_in_scope;
-/// Import the scope stop stand-in role.
-///
-/// What:
-///     `systemctl` implements the scope manager stop stand-in.
-/// Why:
-///     the scope runner tests end scopes through it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // stand-in systemctl program
-/// ```
-#[path = "../bounded_check_command_stand_in_stop.rs"]
-mod bounded_check_command_stand_in_stop;
-/// Import the task runner and scripted command roles.
-///
-/// What:
-///     `pants` and `command` implement the task runner and scripted command stand-ins.
-/// Why:
-///     the CLI and scope tests run real child programs through them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // stand-in pants and node programs
-/// ```
-#[path = "../bounded_check_command_stand_in_programs.rs"]
-mod bounded_check_command_stand_in_programs;
 /// Import the Git stand-in role.
 ///
 /// What:
@@ -78,24 +26,58 @@ mod bounded_check_command_stand_in_programs;
 /// ```
 #[path = "../bounded_check_command_stand_in_git.rs"]
 mod bounded_check_command_stand_in_git;
-/// Import the scope start and stop entry points.
-use bounded_check_command_stand_in_scope::systemd_run;
+/// Import the task runner and scripted command roles.
+///
+/// What:
+///     `pants` and `command` implement the task runner and scripted command stand-ins.
+/// Why:
+///     the CLI and scope tests run real child programs through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // stand-in pants and node programs
+/// ```
+#[path = "../bounded_check_command_stand_in_programs.rs"]
+mod bounded_check_command_stand_in_programs;
+/// Import the scope start stand-in role.
+///
+/// What:
+///     `systemd_run` implements the scope manager start stand-in.
+/// Why:
+///     the scope runner tests start scopes through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // stand-in systemd-run program
+/// ```
+#[path = "../bounded_check_command_stand_in_scope.rs"]
+mod bounded_check_command_stand_in_scope;
+/// Import the shared stand-in recording helpers.
+///
+/// What:
+///     `write_quietly` writes the scripted stop-status answers.
+/// Why:
+///     the binary shares one output helper with every stand-in role.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.stdout.write; process.stderr.write
+/// ```
+#[path = "../bounded_check_command_stand_in_scope_files.rs"]
+mod bounded_check_command_stand_in_scope_files;
 /// Import the scope stop stand-in role.
 ///
 /// What:
-///     `systemctl` answers one manager stop call and records it,
-///     so a scope runner test can see what it asked to stop.
+///     `systemctl` implements the scope manager stop stand-in.
 /// Why:
-///     `main` calls it when the executable is named `systemctl`,
-///     which keeps the stop off this machine's real manager.
+///     the scope runner tests end scopes through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // stand-in systemctl program
 /// ```
-use bounded_check_command_stand_in_stop::systemctl;
-/// Import the shared output helper.
-use bounded_check_command_stand_in_scope_files::write_quietly;
+#[path = "../bounded_check_command_stand_in_stop.rs"]
+mod bounded_check_command_stand_in_stop;
 /// Import the program and Git stand-in entry points.
 use bounded_check_command_stand_in_git::git;
 /// Import the scripted command and task runner roles.
@@ -115,6 +97,24 @@ use bounded_check_command_stand_in_programs::{
     command,
     pants,
 };
+/// Import the scope start and stop entry points.
+use bounded_check_command_stand_in_scope::systemd_run;
+/// Import the shared output helper.
+use bounded_check_command_stand_in_scope_files::write_quietly;
+/// Import the scope stop stand-in role.
+///
+/// What:
+///     `systemctl` answers one manager stop call and records it,
+///     so a scope runner test can see what it asked to stop.
+/// Why:
+///     `main` calls it when the executable is named `systemctl`,
+///     which keeps the stop off this machine's real manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // stand-in systemctl program
+/// ```
+use bounded_check_command_stand_in_stop::systemctl;
 /// Import process exit and path helpers.
 ///
 /// What:
@@ -255,10 +255,7 @@ fn main() -> ExitCode {
             // ```ts
             // process.stderr.write('Unit gpc-check.scope not loaded.\n'); process.exit(5);
             // ```
-            write_quietly(
-                std::io::stderr(),
-                b"Unit gpc-check.scope not loaded.\n",
-            );
+            write_quietly(std::io::stderr(), b"Unit gpc-check.scope not loaded.\n");
             ExitCode::from(5)
         }
         "systemctl-status1" => {

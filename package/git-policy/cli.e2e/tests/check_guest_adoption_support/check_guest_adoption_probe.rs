@@ -38,9 +38,10 @@ pub fn work_root() -> PathBuf {
 /// The daily toolchain update moves it,
 /// so a recording names it `<lockedRust>` and the comparison puts the current one there.
 fn rust_release_of_the_repository_lock() -> String {
-    let lock_text: String =
-        fs::read_to_string(work_root().join("chromapm.lock.json")).expect("the repository lock is readable");
-    return locked_rust_toolchain_from_text(lock_text.as_str()).expect("the repository lock pins a Rust release");
+    let lock_text: String = fs::read_to_string(work_root().join("chromapm.lock.json"))
+        .expect("the repository lock is readable");
+    return locked_rust_toolchain_from_text(lock_text.as_str())
+        .expect("the repository lock pins a Rust release");
 }
 
 /// Normalize one case path,
@@ -54,7 +55,10 @@ pub fn normalize(
     return text
         .replace(case_text.as_str(), "<case>")
         .replace(work_text.as_str(), "<work>")
-        .replace(rust_release_of_the_repository_lock().as_str(), "<lockedRust>");
+        .replace(
+            rust_release_of_the_repository_lock().as_str(),
+            "<lockedRust>",
+        );
 }
 
 /// Read the JSON-line trace the inert stand-in wrote.

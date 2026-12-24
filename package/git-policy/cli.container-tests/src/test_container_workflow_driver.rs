@@ -29,10 +29,10 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the gate check options.
-use crate::gate_checks_pair::GateChecksOptions;
 /// Import the process environment reader shared with the other CLI runners.
 use crate::fuzz_command_environment::process_environment;
+/// Import the gate check options.
+use crate::gate_checks_pair::GateChecksOptions;
 /// Import the workflow call and outcome.
 use crate::test_container_workflow::{
     TestContainerWorkflowInput,
@@ -67,7 +67,10 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 /// // const subjectDirectory = resolve(import.meta.dirname, '..');
 /// ```
 fn subject_directory_of(working_directory: &Path) -> PathBuf {
-    if working_directory.join("native-test-base.Containerfile").is_file() {
+    if working_directory
+        .join("native-test-base.Containerfile")
+        .is_file()
+    {
         return working_directory.to_path_buf();
     }
     let manifest_directory = Path::new(env!("CARGO_MANIFEST_DIR"));

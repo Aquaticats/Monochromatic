@@ -11,21 +11,21 @@
 //! native-gate-container-peaks --log <gate log> --out <jsonl> [--interval-ms <count>]
 //! ```
 
-/// Import clap's parser trait for the typed command line.
-use clap::Parser;
-/// Import the refusal type a bad command line answers with.
-use crate::gate_verdict_error::NativeGateError;
 /// Import the memory poll interval default.
 use crate::gate_measurements_memory::GATE_MEMORY_POLL_MILLISECONDS;
-/// Import the process poll interval default.
-use crate::gate_measurements_processes::GATE_PROCESS_POLL_MILLISECONDS;
 /// Import the recording type and recorder.
 use crate::gate_measurements_peaks_recording::record_gate_container_peaks;
 /// Import the recorded peak samples that the command fills,
 /// counts and writes to its output file.
 use crate::gate_measurements_peaks_types::GatePeakRecording;
+/// Import the process poll interval default.
+use crate::gate_measurements_processes::GATE_PROCESS_POLL_MILLISECONDS;
 /// Import the container role type for printed role lists.
 use crate::gate_measurements_types::GateContainerRole;
+/// Import the refusal type a bad command line answers with.
+use crate::gate_verdict_error::NativeGateError;
+/// Import clap's parser trait for the typed command line.
+use clap::Parser;
 /// Import path type for the log and output paths.
 use std::path::PathBuf;
 
@@ -59,7 +59,11 @@ const MILLISECONDS_PER_SECOND: u64 = 1_000;
 /// { log: string; out: string; intervalMs?: number; processIntervalMs?: number; deadlineSeconds?: number }
 /// ```
 #[derive(Debug, Parser)]
-#[command(name = "native-gate-container-peaks", disable_version_flag = true, disable_help_flag = true)]
+#[command(
+    name = "native-gate-container-peaks",
+    disable_version_flag = true,
+    disable_help_flag = true
+)]
 pub struct PeakCliArguments {
     /// The gate log this command follows.
     #[arg(long = "log")]
@@ -116,15 +120,11 @@ pub fn run_peaks_cli(arguments: &[String]) -> Result<String, NativeGateError> {
         Some(found) => found,
         None => return Err(NativeGateError::new(USAGE)),
     };
-    let interval_milliseconds: u64 = parsed
-        .interval_ms
-        .unwrap_or(GATE_MEMORY_POLL_MILLISECONDS);
+    let interval_milliseconds: u64 = parsed.interval_ms.unwrap_or(GATE_MEMORY_POLL_MILLISECONDS);
     let process_interval_milliseconds: u64 = parsed
         .process_interval_ms
         .unwrap_or(GATE_PROCESS_POLL_MILLISECONDS);
-    let deadline_seconds: u64 = parsed
-        .deadline_seconds
-        .unwrap_or(DEFAULT_DEADLINE_SECONDS);
+    let deadline_seconds: u64 = parsed.deadline_seconds.unwrap_or(DEFAULT_DEADLINE_SECONDS);
     let recording: GatePeakRecording = GatePeakRecording {
         log_path: PathBuf::from(log_path),
         out_path: PathBuf::from(out_path),

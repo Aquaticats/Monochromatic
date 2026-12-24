@@ -169,14 +169,18 @@ fn gate_verdict_reports_missing_systemctl_without_panicking() {
     let fake_bin = scratch.path().join("fake-bin");
     fs::create_dir_all(&fake_bin).expect("empty fake bin directory is made");
     let arguments = unit_wait_arguments(scratch.path(), "gpc-gate-probe");
-    let output = run_verdict_cli_with_sealed_path(
-        scratch.path(),
-        fake_bin.as_path(),
-        arguments.as_slice(),
+    let output =
+        run_verdict_cli_with_sealed_path(scratch.path(), fake_bin.as_path(), arguments.as_slice());
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a missing systemctl is a refusal"
     );
-    assert_eq!(output.status.code(), Some(1), "a missing systemctl is a refusal");
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(!stderr.contains("panicked"), "stderr must not carry a panic: {stderr}");
+    assert!(
+        !stderr.contains("panicked"),
+        "stderr must not carry a panic: {stderr}"
+    );
     assert!(
         stderr.contains("could not inspect user unit gpc-gate-probe"),
         "stderr names the unit: {stderr}"
@@ -207,14 +211,18 @@ fn gate_verdict_reports_failed_systemctl_with_its_stderr_once() {
         "#!/bin/sh\nprintf 'ActiveState=active\\nInvocationID=inv-123\\n'\nprintf 'distinct-systemctl-refusal\\n' >&2\nexit 1\n",
     );
     let arguments = unit_wait_arguments(scratch.path(), "gpc-gate-probe");
-    let output = run_verdict_cli_with_sealed_path(
-        scratch.path(),
-        fake_bin.as_path(),
-        arguments.as_slice(),
+    let output =
+        run_verdict_cli_with_sealed_path(scratch.path(), fake_bin.as_path(), arguments.as_slice());
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a failed systemctl is a refusal"
     );
-    assert_eq!(output.status.code(), Some(1), "a failed systemctl is a refusal");
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(!stderr.contains("panicked"), "stderr must not carry a panic: {stderr}");
+    assert!(
+        !stderr.contains("panicked"),
+        "stderr must not carry a panic: {stderr}"
+    );
     assert!(
         stderr.contains("could not inspect user unit gpc-gate-probe"),
         "stderr names the unit: {stderr}"
@@ -246,12 +254,13 @@ fn gate_verdict_reads_an_absent_unit_as_stopped() {
         "#!/bin/sh\nprintf 'ActiveState=\\nInvocationID=\\n'\n",
     );
     let arguments = unit_wait_arguments(scratch.path(), "gpc-gate-probe");
-    let output = run_verdict_cli_with_sealed_path(
-        scratch.path(),
-        fake_bin.as_path(),
-        arguments.as_slice(),
+    let output =
+        run_verdict_cli_with_sealed_path(scratch.path(), fake_bin.as_path(), arguments.as_slice());
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "an ended unit ends the wait as no verdict"
     );
-    assert_eq!(output.status.code(), Some(1), "an ended unit ends the wait as no verdict");
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     assert!(
         stdout.contains("unit gpc-gate-probe stopped without a verdict"),

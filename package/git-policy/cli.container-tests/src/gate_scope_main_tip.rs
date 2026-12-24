@@ -12,55 +12,6 @@
 //! // process.exitCode = await runGateMain({ main });
 //! ```
 
-/// Import the ordered map used for gate options and Git environment.
-///
-/// What:
-///     `BTreeMap` is Rust's ordered map;
-///     its `HashMap` sibling has no stable order.
-/// Why:
-///     option values and child environments are collected by name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Map<string, string>();
-/// ```
-use std::collections::BTreeMap;
-/// Import path types for child working directory.
-///
-/// What:
-///     `Path` is Rust's borrowed filesystem path.
-/// Why:
-///     Git children run in the command's own working directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.cwd()
-/// ```
-use std::path::Path;
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
-/// Why:
-///     every failure is returned through it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
-/// Import the shared parsed option record.
-///
-/// What:
-///     `GateOptions` holds option values and positionals.
-/// Why:
-///     the clap options convert into the existing cap reader record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type GateOptions = { values: Map<string, string>; positionals: string[] };
-/// ```
-use crate::gate_verdict_arguments::GateOptions;
 /// Import the cap option names and reader.
 ///
 /// What:
@@ -122,9 +73,9 @@ use crate::gate_scope_main_tip_options::{
 /// import { gateLogDirectoryOf, gateWorktreeNameOf, gateRepositoryOf, gateWorktreePath } from './native-gate-paths.ts';
 /// ```
 use crate::gate_scope_paths::{
-    GatePathEnvironment,
     GIT_DEADLINE_MILLISECONDS,
     GIT_PROGRAM,
+    GatePathEnvironment,
     gate_log_directory_of,
     gate_repository_of,
     gate_worktree_name_of,
@@ -158,10 +109,22 @@ use crate::gate_scope_run::{
 /// import { startGateUnit } from './native-gate-start.ts';
 /// ```
 use crate::gate_scope_start::{
-    StartedGate,
     StartGateUnitInput,
+    StartedGate,
     start_gate_unit_with_launcher,
 };
+/// Import the injected unit launcher.
+///
+/// What:
+///     `UnitLauncher` queues a gate or checks unit through production or a stand-in.
+/// Why:
+///     main tip starts both units through one injected operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGateCommandOrThrow } from './native-gate-run.ts';
+/// ```
+use crate::gate_scope_unit_launcher::UnitLauncher;
 /// Import the unit label builder and local moment.
 ///
 /// What:
@@ -177,30 +140,30 @@ use crate::gate_scope_unit_name::{
     LocalMoment,
     gate_label_on_main_tip,
 };
-/// Import the injected unit launcher.
+/// Import the shared parsed option record.
 ///
 /// What:
-///     `UnitLauncher` queues a gate or checks unit through production or a stand-in.
+///     `GateOptions` holds option values and positionals.
 /// Why:
-///     main tip starts both units through one injected operation.
+///     the clap options convert into the existing cap reader record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runGateCommandOrThrow } from './native-gate-run.ts';
+/// type GateOptions = { values: Map<string, string>; positionals: string[] };
 /// ```
-use crate::gate_scope_unit_launcher::UnitLauncher;
-/// Import the JavaScript whitespace trimmer.
+use crate::gate_verdict_arguments::GateOptions;
+/// Import the gate refusal type.
 ///
 /// What:
-///     `trim_javascript_whitespace` trims Git's commit and status text as JavaScript's `trim` does.
+///     `NativeGateError` is the gate commands' person-actionable refusal.
 /// Why:
-///     the TypeScript command trims these outputs before comparing or printing.
+///     every failure is returned through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stdout.trim()
+/// import { NativeGateError } from './native-gate-error.ts';
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use crate::gate_verdict_error::NativeGateError;
 /// Import the UTF-16 slice helper.
 ///
 /// What:
@@ -213,6 +176,43 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// status.slice(0, printedStatusCharacters)
 /// ```
 use crate::module_index_text_units::slice_units;
+/// Import the JavaScript whitespace trimmer.
+///
+/// What:
+///     `trim_javascript_whitespace` trims Git's commit and status text as JavaScript's `trim` does.
+/// Why:
+///     the TypeScript command trims these outputs before comparing or printing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stdout.trim()
+/// ```
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the ordered map used for gate options and Git environment.
+///
+/// What:
+///     `BTreeMap` is Rust's ordered map;
+///     its `HashMap` sibling has no stable order.
+/// Why:
+///     option values and child environments are collected by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Map<string, string>();
+/// ```
+use std::collections::BTreeMap;
+/// Import path types for child working directory.
+///
+/// What:
+///     `Path` is Rust's borrowed filesystem path.
+/// Why:
+///     Git children run in the command's own working directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.cwd()
+/// ```
+use std::path::Path;
 
 /// Characters of the short commit label.
 ///
@@ -370,18 +370,14 @@ pub fn run_main_tip(
             options.positionals.join(" ")
         )));
     }
-    let repository: String = gate_repository_of(
-        environment,
-        cli.repository.as_deref(),
-        working_directory,
-    )?;
+    let repository: String =
+        gate_repository_of(environment, cli.repository.as_deref(), working_directory)?;
     let worktree: String = match cli.worktree.as_deref() {
         Some(value) => value.to_string(),
         None => gate_worktree_name_of(environment),
     };
     let worktree_path: String = gate_worktree_path(repository.as_str(), worktree.as_str())?;
-    let git_environment: BTreeMap<String, String> =
-        git_environment_of(git_base_environment);
+    let git_environment: BTreeMap<String, String> = git_environment_of(git_base_environment);
     let short_argument: String = format!("--short={SHORT_SHA_DIGITS}");
     let rev_arguments: Vec<String> = vec![
         String::from("-C"),
@@ -408,8 +404,7 @@ pub fn run_main_tip(
         working_directory,
     )?;
     if !trim_javascript_whitespace(status.as_str()).is_empty() {
-        let printed_status: String =
-            slice_units(status.as_str(), 0, PRINTED_STATUS_CHARACTERS);
+        let printed_status: String = slice_units(status.as_str(), 0, PRINTED_STATUS_CHARACTERS);
         print(
             format!("the gate worktree is not clean, so it was not moved:\n{printed_status}")
                 .as_str(),
@@ -430,11 +425,8 @@ pub fn run_main_tip(
         working_directory,
     )?;
     print(format!("gate worktree at {sha}").as_str());
-    let log_directory: String = gate_log_directory_of(
-        environment,
-        home,
-        cli.log_directory.as_deref(),
-    )?;
+    let log_directory: String =
+        gate_log_directory_of(environment, home, cli.log_directory.as_deref())?;
     let label: String = gate_label_on_main_tip(worktree.as_str(), sha.as_str());
     let gate_start: GateStart = match gate_caps_from_options(&options) {
         Ok(caps) => match start_gate_unit_with_launcher(

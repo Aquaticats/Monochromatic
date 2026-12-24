@@ -94,14 +94,18 @@ impl RunningWorkerProcess for SettledWorker {
     ///     the workload reads each wrapper commit's exit code and streams through this call.
     fn settle(&self) -> WorkerFuture<'_, ProcessOutcome> {
         let outcome: ProcessOutcome = self.outcome.clone();
-        return Box::pin(async move { return Ok(outcome); });
+        return Box::pin(async move {
+            return Ok(outcome);
+        });
     }
 
     /// Do nothing and answer success.
     /// Why:
     ///     a settled worker has no live process left for the workload to kill.
     fn kill(&self) -> WorkerFuture<'_, ()> {
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 }
 
@@ -127,7 +131,10 @@ impl HoldingWorker {
         release: PathBuf,
         outcome: ProcessOutcome,
     ) -> Self {
-        return Self { release, outcome };
+        return Self {
+            release,
+            outcome,
+        };
     }
 }
 
@@ -166,6 +173,8 @@ impl RunningWorkerProcess for HoldingWorker {
     ///     the workload never kills the foreign holder,
     /// it releases it by its marker.
     fn kill(&self) -> WorkerFuture<'_, ()> {
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 }

@@ -161,7 +161,10 @@ fn is_written_argument(argument: &str) -> bool {
 /// ```ts
 /// console.error(message);
 /// ```
-fn write_diagnostic(writer: &mut dyn Write, message: &str) {
+fn write_diagnostic(
+    writer: &mut dyn Write,
+    message: &str,
+) {
     let _written: std::io::Result<()> = writeln!(writer, "{message}");
     return;
 }
@@ -203,7 +206,10 @@ fn trim_js_whitespace(text: &str) -> &str {
 /// ```ts
 /// Number.parseInt(digits, radix);
 /// ```
-fn parse_radix_digits(digits: &str, radix: u32) -> Option<f64> {
+fn parse_radix_digits(
+    digits: &str,
+    radix: u32,
+) -> Option<f64> {
     if digits.is_empty() {
         return None;
     }
@@ -513,9 +519,8 @@ pub(crate) fn container_limits_of_into(
             });
         }
         Err(error) => {
-            let message: String = format!(
-                "The recorded memory limit {memory} cannot be compared: {error}"
-            );
+            let message: String =
+                format!("The recorded memory limit {memory} cannot be compared: {error}");
             write_diagnostic(stderr, message.as_str());
             return None;
         }
@@ -537,6 +542,5 @@ pub fn limits_at_least(
 ) -> Result<bool, CargoMutantsToolingError> {
     let campaign_bytes: f64 = memory_bytes(campaign.memory.as_str())?;
     let recorded_bytes: f64 = memory_bytes(recorded.memory.as_str())?;
-    return Ok(campaign_bytes >= recorded_bytes
-        && campaign.pids_limit >= recorded.pids_limit);
+    return Ok(campaign_bytes >= recorded_bytes && campaign.pids_limit >= recorded.pids_limit);
 }

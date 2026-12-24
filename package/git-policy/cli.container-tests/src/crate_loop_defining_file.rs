@@ -14,11 +14,19 @@
 //! ```
 
 /// Import the reached-path record and resolver.
-use crate::crate_loop_path_resolution::{Reached, ResolutionContext, reached_by_path};
+use crate::crate_loop_path_resolution::{
+    Reached,
+    ResolutionContext,
+    reached_by_path,
+};
+/// Import serde's serializer for the two result shapes.
+use serde::ser::{
+    Serialize,
+    SerializeMap,
+    Serializer,
+};
 /// Import ordered sets for the asked keys and unique file records.
 use std::collections::BTreeSet;
-/// Import serde's serializer for the two result shapes.
-use serde::ser::{Serialize, SerializeMap, Serializer};
 
 /// Import the unfollowed reason type.
 use crate::crate_loop_use_shapes::UnfollowedKind;
@@ -73,7 +81,10 @@ impl Serialize for DefiningResult {
     /// ```ts
     /// return this.files ? { files: this.files } : { kind: this.kind };
     /// ```
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    fn serialize<S>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
@@ -98,7 +109,10 @@ impl Serialize for DefiningResult {
 /// ```ts
 /// if (!files.includes(file)) files.push(file);
 /// ```
-fn push_file(files: &mut Vec<String>, file: String) {
+fn push_file(
+    files: &mut Vec<String>,
+    file: String,
+) {
     if !files.contains(&file) {
         files.push(file);
     }
@@ -115,9 +129,15 @@ pub fn defining_files_of(
     context: &ResolutionContext<'_>,
 ) -> DefiningResult {
     match reached {
-        Reached::Module { file, .. } => return DefiningResult::Files(vec![file.clone()]),
+        Reached::Module {
+            file,
+            ..
+        } => return DefiningResult::Files(vec![file.clone()]),
         Reached::NoModule => return DefiningResult::Stopped(UnfollowedKind::NoModuleOfCrate),
-        Reached::Item { file, item } => {
+        Reached::Item {
+            file,
+            item,
+        } => {
             return walk_defining_files(file, item, context);
         }
         Reached::Outside | Reached::Nothing => {
@@ -176,11 +196,13 @@ fn walk_defining_files(
             if !entry.glob && (entry.local_name != one_item) {
                 continue;
             }
-            let reexported: Reached =
-                reached_by_path(&entry.segments, &one_file, context);
+            let reexported: Reached = reached_by_path(&entry.segments, &one_file, context);
             match reexported {
                 Reached::Outside => outside_seen = true,
-                Reached::Module { file: re_file, .. } => {
+                Reached::Module {
+                    file: re_file,
+                    ..
+                } => {
                     if entry.glob {
                         pending.push((re_file, one_item.clone()));
                         continue;

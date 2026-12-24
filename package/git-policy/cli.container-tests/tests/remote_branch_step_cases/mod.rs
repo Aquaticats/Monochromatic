@@ -10,18 +10,28 @@ use crate::remote_branch_fixture_support as support;
 use git_policy_cli_container_tests::guest_options_backend::guest_backend_of;
 use git_policy_cli_container_tests::guest_options_backend::kind_word;
 use git_policy_cli_container_tests::remote_branch_commands::{
-    BranchEnvironment, MachineSlot, RentedTaskRequest,
+    BranchEnvironment,
+    MachineSlot,
+    RentedTaskRequest,
 };
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
 use git_policy_cli_container_tests::remote_branch_pattern::KnownPattern;
 use git_policy_cli_container_tests::remote_branch_settings::BranchSettings;
-use git_policy_cli_container_tests::remote_branch_step::{StepResult, run_rented_step};
+use git_policy_cli_container_tests::remote_branch_step::{
+    StepResult,
+    run_rented_step,
+};
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
 use support::remote_branch_scripted_commands::ScriptedCommands;
 use support::{
-    fixture_cases, normalize_value, object_of, scratch_root, strings_of, value_of_strings,
+    fixture_cases,
+    normalize_value,
+    object_of,
+    scratch_root,
+    strings_of,
+    value_of_strings,
 };
 
 fn error_object(error: &RemoteBranchError) -> Value {
@@ -126,8 +136,14 @@ fn step_cases_match_the_captured_corpus() {
                     ("action", Value::String(asked.action.clone())),
                     ("slot", Value::String(asked.slot.word().to_owned())),
                     ("machine", Value::String(asked.machine.clone())),
-                    ("filterWords", value_of_strings(asked.filter_words.as_slice())),
-                    ("backendKind", Value::String(kind_word(asked.backend.kind).to_owned())),
+                    (
+                        "filterWords",
+                        value_of_strings(asked.filter_words.as_slice()),
+                    ),
+                    (
+                        "backendKind",
+                        Value::String(kind_word(asked.backend.kind).to_owned()),
+                    ),
                 ]);
             })
             .collect();
@@ -158,7 +174,9 @@ fn step_cases_match_the_captured_corpus() {
         let actual: Value = match result {
             Ok(step_result) => {
                 let result_value: Value = match step_result {
-                    StepResult::Green => object_of(vec![("kind", Value::String(String::from("green")))]),
+                    StepResult::Green => {
+                        object_of(vec![("kind", Value::String(String::from("green")))])
+                    }
                     StepResult::Red(red) => object_of(vec![
                         ("kind", Value::String(String::from("red"))),
                         ("what", Value::String(red.what)),

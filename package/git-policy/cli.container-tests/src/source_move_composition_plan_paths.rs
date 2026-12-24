@@ -9,23 +9,47 @@
 //!  list and index a move writes before disk changes.
 //!  The capture from the TypeScript `planMove` is the oracle for this order and every refusal.
 
-/// Import sorted maps for source text lookups.
-use std::collections::BTreeMap;
 /// Import the ordered folder path map.
 use crate::source_move_allow_collections::OrderedStringMap;
-/// Import path types for absolute paths.
-use std::path::{
-    Path,
-    PathBuf,
+/// Import the concrete boundary implementations.
+use crate::source_move_composition_boundaries::ConcreteMovePathBoundaries;
+/// Import the shared conversions.
+use crate::source_move_composition_conversions::{
+    model_moved_from_visibility,
+    path_carried_from_model,
+    path_rewrite_from_model,
+    text_map,
+    visibility_placements,
 };
-/// Import the model moved path record.
-use crate::source_move_model_records::MovedPath;
+/// Import the shared error mapping.
+use crate::source_move_composition_errors::{
+    from_io,
+    from_model,
+    from_path,
+    from_visibility,
+};
+/// What:
+///  `ConcreteTextCollaborators` connects the new-text pass to widening,
+///  parent dropping and crate-root text.
+///  Its sibling `ConcreteMovePathBoundaries` answers the path questions instead.
+/// Why:
+///  the planner passes the concrete text boundary into the model path planner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const boundaries = { paths: concreteMovePathBoundaries, texts: concreteTextCollaborators };
+/// ```
+use crate::source_move_composition_text::ConcreteTextCollaborators;
 /// Import the paths-of-a-move planner and its options.
 use crate::source_move_model_paths_a_move_writes::{
     PlanMoveOptions,
     TheMovePaths,
     the_paths_of_a_move,
 };
+/// Import the model moved path record.
+use crate::source_move_model_records::MovedPath;
+/// Import the level-move path reader.
+use crate::source_move_path_files_to_rewrite::level_moves;
 /// Import the new-text pass and its records.
 /// What:
 ///  `the_new_text_of_every_file` runs the new-text pass over every rewritten file,
@@ -57,8 +81,25 @@ use crate::source_move_path_new_text_types::{
     TheMovePathsInput,
     TheMoveTexts,
 };
+/// Import the sweep failure type.
+use crate::source_move_sweep_failure::SweepFailure;
 /// Import the visibility link planner and its input records.
 use crate::source_move_visibility_link_moves::link_moves;
+/// What:
+///  `links_already_aimed` lists the link paths that already point at their target,
+///  and `refuse_taken_link_names` refuses a new link name another file already holds.
+///  Their sibling `link_moves` plans the links both guards read.
+/// Why:
+///  the planner skips links already aimed and refuses a taken target before planning a move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await refuseTakenLinkNames({ crateRoot, moved }); const aimed = await linksAlreadyAimed({ ... });
+/// ```
+use crate::source_move_visibility_link_targets::{
+    links_already_aimed,
+    refuse_taken_link_names,
+};
 /// What:
 ///  `LeavingFilesInput` is what the leaving-files planner is given,
 ///  `LinkMovesInput` is what the link-move planner is given,
@@ -77,54 +118,13 @@ use crate::source_move_visibility_types::{
     MadeLink as VisibilityMadeLink,
     MovedPath as VisibilityMovedPath,
 };
-/// What:
-///  `links_already_aimed` lists the link paths that already point at their target,
-///  and `refuse_taken_link_names` refuses a new link name another file already holds.
-///  Their sibling `link_moves` plans the links both guards read.
-/// Why:
-///  the planner skips links already aimed and refuses a taken target before planning a move.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await refuseTakenLinkNames({ crateRoot, moved }); const aimed = await linksAlreadyAimed({ ... });
-/// ```
-use crate::source_move_visibility_link_targets::{
-    links_already_aimed,
-    refuse_taken_link_names,
+/// Import sorted maps for source text lookups.
+use std::collections::BTreeMap;
+/// Import path types for absolute paths.
+use std::path::{
+    Path,
+    PathBuf,
 };
-/// Import the level-move path reader.
-use crate::source_move_path_files_to_rewrite::level_moves;
-/// Import the concrete boundary implementations.
-use crate::source_move_composition_boundaries::ConcreteMovePathBoundaries;
-/// What:
-///  `ConcreteTextCollaborators` connects the new-text pass to widening,
-///  parent dropping and crate-root text.
-///  Its sibling `ConcreteMovePathBoundaries` answers the path questions instead.
-/// Why:
-///  the planner passes the concrete text boundary into the model path planner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const boundaries = { paths: concreteMovePathBoundaries, texts: concreteTextCollaborators };
-/// ```
-use crate::source_move_composition_text::ConcreteTextCollaborators;
-/// Import the shared conversions.
-use crate::source_move_composition_conversions::{
-    model_moved_from_visibility,
-    path_carried_from_model,
-    path_rewrite_from_model,
-    text_map,
-    visibility_placements,
-};
-/// Import the shared error mapping.
-use crate::source_move_composition_errors::{
-    from_io,
-    from_model,
-    from_path,
-    from_visibility,
-};
-/// Import the sweep failure type.
-use crate::source_move_sweep_failure::SweepFailure;
 
 /// Convert one path-family moved path into the shared model moved path.
 ///
@@ -167,7 +167,7 @@ pub(crate) fn ordered_set(
 /// new Map(placements.map((p) => [p.targetFolder, dirname(p.target)]));
 /// ```
 pub(crate) fn ordered_folder_maps(
-    placements: &[crate::source_placement::FilePlacement],
+    placements: &[crate::source_placement::FilePlacement]
 ) -> (OrderedStringMap<String>, OrderedStringMap<String>) {
     // The target folder path map.
     let mut folder_paths: OrderedStringMap<String> = OrderedStringMap::new();
@@ -226,9 +226,7 @@ pub struct PlannedPaths {
 /// ```ts
 /// await planMove({ options, answer, blocks, layout, group, data, levelTake, leaving });
 /// ```
-pub fn plan_paths(
-    input: &PlanMoveOptions<'_>,
-) -> Result<PlannedPaths, SweepFailure> {
+pub fn plan_paths(input: &PlanMoveOptions<'_>) -> Result<PlannedPaths, SweepFailure> {
     // The move's own words.
     let options = input.options;
     // The concrete sibling boundary object.
@@ -321,12 +319,9 @@ pub fn plan_paths(
         new_path_of: new_path_of.as_slice(),
     };
     // Every file's new text and what each rewrite reports.
-    let move_texts = the_new_text_of_every_file(
-        &new_options,
-        &paths_input,
-        &ConcreteTextCollaborators,
-    )
-    .map_err(from_path)?;
+    let move_texts =
+        the_new_text_of_every_file(&new_options, &paths_input, &ConcreteTextCollaborators)
+            .map_err(from_path)?;
     // Every text write in insertion order.
     let ordered_texts: Vec<(String, String)> = move_texts.texts.clone();
     // Every source file's text after the move.
@@ -334,14 +329,12 @@ pub fn plan_paths(
     // The visibility placement records of this move.
     let visibility_placements_value = visibility_placements(move_paths.placements.as_slice());
     // The leaving records in visibility shape, when some files stay.
-    let leaving_input: Option<LeavingFilesInput> = move_paths.leaving_files.as_ref().map(
-        |files| {
-            return LeavingFilesInput {
-                sources: files.sources.clone(),
-                the_folder_goes: files.the_folder_goes,
-            };
-        },
-    );
+    let leaving_input: Option<LeavingFilesInput> = move_paths.leaving_files.as_ref().map(|files| {
+        return LeavingFilesInput {
+            sources: files.sources.clone(),
+            the_folder_goes: files.the_folder_goes,
+        };
+    });
     // The link moves input.
     let link_input = LinkMovesInput {
         crate_root: Path::new(options.crate_root.as_str()),
@@ -414,8 +407,11 @@ pub fn plan_paths(
             };
         })
         .collect();
-    refuse_taken_link_names(Path::new(options.crate_root.as_str()), moved_visibility.as_slice())
-        .map_err(from_visibility)?;
+    refuse_taken_link_names(
+        Path::new(options.crate_root.as_str()),
+        moved_visibility.as_slice(),
+    )
+    .map_err(from_visibility)?;
     return Ok(PlannedPaths {
         move_paths,
         move_texts,

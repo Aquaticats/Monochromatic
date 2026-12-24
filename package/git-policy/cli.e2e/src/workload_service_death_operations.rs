@@ -9,6 +9,8 @@
 //! const service = context.repository.service;
 //! ```
 
+/// The live scenario service implements the same operations as the recorded fixture.
+use crate::concurrent_service::ScenarioService;
 /// Import the future and pinning types for the service boundary.
 /// What:
 ///     `Future` and `Pin` let the trait return one object-safe async operation.
@@ -26,8 +28,6 @@ use std::future::Future;
 /// Why:
 /// each service method answers a boxed pinned future.
 use std::pin::Pin;
-/// The live scenario service implements the same operations as the recorded fixture.
-use crate::concurrent_service::ScenarioService;
 
 /// What:
 ///  The boxed future of one service operation.
@@ -38,7 +38,8 @@ use crate::concurrent_service::ScenarioService;
 /// ```ts
 /// Promise<void>
 /// ```
-pub(crate) type DeathServiceFuture<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
+pub(crate) type DeathServiceFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
 /// What:
 ///  The service operations the service-death workloads call.
@@ -53,7 +54,10 @@ pub(crate) type DeathServiceFuture<'a> = Pin<Box<dyn Future<Output = Result<(), 
 pub(crate) trait ServiceDeathService: Send + Sync {
     /// Restart the service,
     /// optionally armed with one fault point.
-    fn restart<'a>(&'a self, fault: Option<&'a str>) -> DeathServiceFuture<'a>;
+    fn restart<'a>(
+        &'a self,
+        fault: Option<&'a str>,
+    ) -> DeathServiceFuture<'a>;
 
     /// Wait for the current service to end and restart a clean one.
     fn restart_after_exit(&self) -> DeathServiceFuture<'_>;
@@ -82,7 +86,10 @@ pub(crate) trait ServiceDeathService: Send + Sync {
 /// ```
 impl ServiceDeathService for ScenarioService {
     /// Forward the armed restart to the scenario service.
-    fn restart<'a>(&'a self, fault: Option<&'a str>) -> DeathServiceFuture<'a> {
+    fn restart<'a>(
+        &'a self,
+        fault: Option<&'a str>,
+    ) -> DeathServiceFuture<'a> {
         return Box::pin(ScenarioService::restart(self, fault));
     }
 

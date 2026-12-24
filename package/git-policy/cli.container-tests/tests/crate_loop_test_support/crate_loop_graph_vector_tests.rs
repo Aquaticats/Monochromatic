@@ -25,7 +25,10 @@ use git_policy_cli_container_tests::crate_loop_graphs::{
     loops_of,
     mutual_pairs_of,
 };
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 
 #[test]
 fn graph_and_cyclic_component_vectors_match_the_capture() {
@@ -45,21 +48,13 @@ fn graph_and_cyclic_component_vectors_match_the_capture() {
         let sets: Vec<Value> = strongly_connected_sets_of(&graph)
             .into_iter()
             .map(|set| {
-                return Value::Array(
-                    set.into_iter()
-                        .map(Value::String)
-                        .collect(),
-                );
+                return Value::Array(set.into_iter().map(Value::String).collect());
             })
             .collect();
         let loops: Vec<Value> = loops_of(&graph)
             .into_iter()
             .map(|set| {
-                return Value::Array(
-                    set.into_iter()
-                        .map(Value::String)
-                        .collect(),
-                );
+                return Value::Array(set.into_iter().map(Value::String).collect());
             })
             .collect();
         actual.insert("sets".to_string(), Value::Array(sets));
@@ -76,11 +71,7 @@ fn graph_and_cyclic_component_vectors_match_the_capture() {
     }
     let loops: Vec<Vec<String>> = vec![
         vec!["a".to_string(), "b".to_string()],
-        vec![
-            "c".to_string(),
-            "d".to_string(),
-            "e".to_string(),
-        ],
+        vec!["c".to_string(), "d".to_string(), "e".to_string()],
     ];
     let members: LoopMembers = loop_member_of(&loops);
     let entries: Vec<Value> = members
@@ -103,11 +94,7 @@ fn graph_and_cyclic_component_vectors_match_the_capture() {
         entries.len() as u64,
         expected_member[0].as_u64().expect("size")
     );
-    assert_eq!(
-        Value::Array(entries),
-        expected_member[1],
-        "loop membership"
-    );
+    assert_eq!(Value::Array(entries), expected_member[1], "loop membership");
     for (at, item) in inputs["graph"]["mutual"]
         .as_array()
         .expect("mutual cases")

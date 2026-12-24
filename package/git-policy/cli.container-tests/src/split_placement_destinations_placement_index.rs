@@ -10,11 +10,14 @@
 //! ```
 
 /// Import the current placement data and standing path key helper.
-use crate::crate_loop_placement_data::{PlacementData, key_of_standing_path};
-/// Import the placement row record.
-use crate::crate_loop_reading_steps::PlacementRow;
+use crate::crate_loop_placement_data::{
+    PlacementData,
+    key_of_standing_path,
+};
 /// Import shared row holding and target folder key helpers.
 use crate::crate_loop_placement_rows_helpers::hold_row;
+/// Import the placement row record.
+use crate::crate_loop_reading_steps::PlacementRow;
 /// Import the three readers of a target folder's name,
 /// key and whole-folder row.
 ///
@@ -36,7 +39,10 @@ use crate::split_placement_destinations_target_folder_rules::{
     whole_folder_at_of,
 };
 /// Import ordered maps and sets.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// The rows of the plan's data read one way each file can stand at them.
 #[derive(Debug, Clone, PartialEq, Eq)]

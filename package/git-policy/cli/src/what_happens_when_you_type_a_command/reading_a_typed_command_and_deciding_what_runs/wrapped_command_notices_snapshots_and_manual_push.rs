@@ -228,7 +228,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         );
     if silent {
         // The lines are the person's, and this command shows none; the settlement is made all the same.
-        let _settled: Vec<String> = held_push_lines(git_dir.as_path(), &context, cwd.as_path());
+        let _settled = held_push_lines(git_dir.as_path(), &context, cwd.as_path());
         return;
     }
     // What: One stream for every notice this step says, and each line is handed to the thread that writes it.
@@ -353,7 +353,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  anything is said here, because the record is the only place its state exists, and the line stands while the record does.
     //  A held record whose commit Git already holds in the branch's remote is settled here instead of being named
     //  (`held_push_commit_on_the_remote.rs`).
-    for line in held_push_lines(git_dir.as_path(), &context, cwd.as_path()) {
+    let held = held_push_lines(git_dir.as_path(), &context, cwd.as_path());
+    for line in &held.lines {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }
@@ -376,13 +377,15 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         context: &context,
         cwd: cwd.as_path(),
     };
-    for line in crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::queued_push_notices(
+    for line in crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::queued_push_notices(
         git_dir.as_path(),
         std::time::SystemTime::now(),
         &record,
         &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::AskTheService {
             context: &context,
         },
+        // The lines of one script are said once: the records just released, and this command line.
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::SaidBefore::of_this_command(held.released.as_slice()),
     ) {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");

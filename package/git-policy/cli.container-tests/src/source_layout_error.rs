@@ -12,10 +12,10 @@
 //! // class SourceLayoutError extends PlacementDataError {}
 //! ```
 
-/// Import formatting for the refusal display.
-use std::fmt;
 /// Import the planning data refusal that a full layout read can propagate.
 use crate::source_placement::PlacementDataError;
+/// Import formatting for the refusal display.
+use std::fmt;
 
 /// What:
 ///  A layout answer the planning data,
@@ -184,7 +184,9 @@ impl SourceLayoutReadError {
         return match self {
             SourceLayoutReadError::PlacementData(error) => error.name(),
             SourceLayoutReadError::Layout(error) => error.name(),
-            SourceLayoutReadError::ManifestRead { .. } => "Error",
+            SourceLayoutReadError::ManifestRead {
+                ..
+            } => "Error",
         };
     }
 

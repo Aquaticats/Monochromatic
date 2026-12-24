@@ -11,6 +11,30 @@
 //! // gateOptions({ argv, knownOptions });
 //! ```
 
+/// Import the existing repeated-flag check.
+///
+/// What:
+///     `repeated_flags` returns known flags given more than once before `--` in the caller's option order.
+/// Why:
+///     both gate commands refuse a repeated option before clap keeps only one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repeatedFlags } from './native-gate-arguments.ts';
+/// ```
+use crate::gate_verdict_arguments::repeated_flags;
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the gate commands' person-actionable refusal.
+/// Why:
+///     a rejected option is one sentence a person can act on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 /// Import clap's error context and kind types.
 ///
 /// What:
@@ -29,30 +53,6 @@ use clap::error::{
     ContextValue,
     ErrorKind,
 };
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
-/// Why:
-///     a rejected option is one sentence a person can act on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
-/// Import the existing repeated-flag check.
-///
-/// What:
-///     `repeated_flags` returns known flags given more than once before `--` in the caller's option order.
-/// Why:
-///     both gate commands refuse a repeated option before clap keeps only one value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { repeatedFlags } from './native-gate-arguments.ts';
-/// ```
-use crate::gate_verdict_arguments::repeated_flags;
 
 /// Join the accepted options for a parse refusal.
 ///
@@ -224,10 +224,7 @@ pub fn clap_refusal(
             if let Some(name) = named.as_deref()
                 && name.starts_with('-')
             {
-                return parse_options_refusal(
-                    unknown_option_detail(name).as_str(),
-                    known_options,
-                );
+                return parse_options_refusal(unknown_option_detail(name).as_str(), known_options);
             }
             return NativeGateError::new(rendered.trim_end().to_string());
         }

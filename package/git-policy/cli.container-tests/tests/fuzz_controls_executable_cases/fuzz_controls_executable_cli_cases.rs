@@ -13,23 +13,20 @@
 //! ```
 
 /// What:
-///  Fixture readers and normalization helpers.
+///  Process start and artifact readers for the compiled binary.
 /// Why:
-///  Each case's expected JSON fields and disposable root replacements come from the shared support.
+///  The replay compares real streams and files with the capture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as support from './fuzz_controls_executable_support';
+/// import * as binaryRun from './fuzz_controls_executable_binary_run';
 /// ```
-use crate::fuzz_controls_executable_support::{
-    NormalizationPaths,
-    array,
-    boolean,
-    disposable,
-    field,
-    fixture,
-    normalize_text,
-    string,
+use crate::fuzz_controls_executable_binary_run::{
+    ExecutableProcess,
+    find_evidence_directory,
+    read_evidence_files,
+    read_invocations,
+    scratch_entries,
 };
 /// What:
 ///  Repository materialization,
@@ -52,20 +49,23 @@ use crate::fuzz_controls_executable_fixture_repository::{
     repository_files,
 };
 /// What:
-///  Process start and artifact readers for the compiled binary.
+///  Fixture readers and normalization helpers.
 /// Why:
-///  The replay compares real streams and files with the capture.
+///  Each case's expected JSON fields and disposable root replacements come from the shared support.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as binaryRun from './fuzz_controls_executable_binary_run';
+/// import * as support from './fuzz_controls_executable_support';
 /// ```
-use crate::fuzz_controls_executable_binary_run::{
-    ExecutableProcess,
-    find_evidence_directory,
-    read_evidence_files,
-    read_invocations,
-    scratch_entries,
+use crate::fuzz_controls_executable_support::{
+    NormalizationPaths,
+    array,
+    boolean,
+    disposable,
+    field,
+    fixture,
+    normalize_text,
+    string,
 };
 /// What:
 ///  `plants` is the ordered planted table whose names the success case must cover.
@@ -196,7 +196,10 @@ fn check_case(case_value: &Value) {
         // mkdirSync(directory, { recursive: true });
         // ```
         if let Err(error) = fs::create_dir_all(directory) {
-            panic!("{case_id}: create fixture directory {}: {error}", directory.display());
+            panic!(
+                "{case_id}: create fixture directory {}: {error}",
+                directory.display()
+            );
         }
     }
     // What: Make the runtime directory owner-only.
@@ -225,10 +228,7 @@ fn check_case(case_value: &Value) {
     };
     materialize_repository(repository.as_path(), sources_only);
     apply_overrides(repository.as_path(), array(field(case_value, "overrides")));
-    apply_module_edits(
-        repository.as_path(),
-        module_edits_from_case(case_value),
-    );
+    apply_module_edits(repository.as_path(), module_edits_from_case(case_value));
     // What: `cargo_present` decides whether the inert cargo link is installed.
     // Why:  The start-failure case leaves PATH without cargo.
     //
@@ -283,9 +283,7 @@ fn check_case(case_value: &Value) {
     // ```ts
     // const output = runExecutable(process, arguments);
     // ```
-    let output = process.run(
-        strings(field(case_value, "arguments")).as_slice(),
-    );
+    let output = process.run(strings(field(case_value, "arguments")).as_slice());
     // What: Locate the retained evidence folder under the fixture working directory.
     // Why:  Output and evidence content normalize its disposable path.
     //
@@ -396,7 +394,10 @@ fn check_case(case_value: &Value) {
     );
     assert_eq!(
         read_evidence_files(evidence.as_deref(), &paths),
-        crate::captured_results_at_current_locations::with_current_locations(field(expected, "evidenceFiles")),
+        crate::captured_results_at_current_locations::with_current_locations(field(
+            expected,
+            "evidenceFiles"
+        )),
         "{case_id}: evidence files"
     );
     // What: Compare every recorded cargo invocation after path normalization.
@@ -503,7 +504,11 @@ fn fuzz_controls_executable_covers_every_named_plant() {
             planted_lines += 1;
         }
     }
-    assert_eq!(planted_lines, table.len(), "one stdout line per named plant");
+    assert_eq!(
+        planted_lines,
+        table.len(),
+        "one stdout line per named plant"
+    );
     for plant in &table {
         let needle: String = format!("Planted defect \"{}\": noticed by ", plant.name);
         assert!(

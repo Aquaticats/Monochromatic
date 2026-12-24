@@ -11,12 +11,12 @@
 
 /// Import the shared name-character predicate.
 use crate::crate_loop_source_characters::is_name_code;
-/// Import the existing library crate name helper reused by the map.
-use crate::split_lifted_crate_names_library_names::library_crate_name_of;
-/// Import the existing library crate path helper reused by the path writer.
-use crate::split_lifted_crate_names_library_names::crate_path_of;
 /// Import the insertion-ordered map matching TypeScript `Map` order.
 use crate::source_move_allow_collections::OrderedStringMap;
+/// Import the existing library crate path helper reused by the path writer.
+use crate::split_lifted_crate_names_library_names::crate_path_of;
+/// Import the existing library crate name helper reused by the map.
+use crate::split_lifted_crate_names_library_names::library_crate_name_of;
 
 /// What:
 ///  The crate path a Rust file writes for one crate name.
@@ -121,10 +121,7 @@ pub fn library_crates_of(lifted: &[String]) -> OrderedStringMap<String> {
     // Each lifted library's crate name mapped to the library job name.
     let mut crates: OrderedStringMap<String> = OrderedStringMap::new();
     for library in lifted {
-        crates.insert(
-            library_crate_name_of(library.as_str()),
-            library.clone(),
-        );
+        crates.insert(library_crate_name_of(library.as_str()), library.clone());
     }
     return crates;
 }

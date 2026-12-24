@@ -121,7 +121,10 @@ fn scenario_expectations_fixture_records_capture_metadata() {
         !document.normalization.fields.is_empty(),
         "normalization names its fields"
     );
-    assert!(!document.normalization.note.is_empty(), "normalization note");
+    assert!(
+        !document.normalization.note.is_empty(),
+        "normalization note"
+    );
 }
 
 /// Replay every captured amend expectation case against its disposable repository.
@@ -153,18 +156,10 @@ async fn scenario_expectations_cases_match_captured_fixture() {
         amend.head_before = materialized.resolve_commit(amend.head_before.as_str());
         let requested_base: String =
             materialized.resolve_commit(case.input.requested_base.as_str());
-        let result = amend_landed_safely(
-            &reads,
-            &materialized.live,
-            &amend,
-            requested_base.as_str(),
-        )
-        .await;
+        let result =
+            amend_landed_safely(&reads, &materialized.live, &amend, requested_base.as_str()).await;
         match (&case.expected, &result) {
-            (
-                FixtureExpected::Verdict(expected_verdict),
-                Ok(actual),
-            ) => {
+            (FixtureExpected::Verdict(expected_verdict), Ok(actual)) => {
                 assert_eq!(actual.name, expected_verdict.name, "{} name", case.name);
                 assert_eq!(actual.holds, expected_verdict.holds, "{} holds", case.name);
                 let normalized_detail: String = materialized.normalize_text(actual.detail.as_str());
@@ -175,10 +170,7 @@ async fn scenario_expectations_cases_match_captured_fixture() {
                     case.name
                 );
             }
-            (
-                FixtureExpected::Error(expected_error),
-                Err(message),
-            ) => {
+            (FixtureExpected::Error(expected_error), Err(message)) => {
                 let normalized: String = materialized.normalize_text(message.as_str());
                 assert_eq!(
                     normalize_git_not_a_repository_sentence(normalized.as_str()),
@@ -187,19 +179,13 @@ async fn scenario_expectations_cases_match_captured_fixture() {
                     case.name
                 );
             }
-            (
-                FixtureExpected::Verdict(expected_verdict),
-                Err(message),
-            ) => {
+            (FixtureExpected::Verdict(expected_verdict), Err(message)) => {
                 panic!(
                     "{} expected holds {} but rejected: {message}",
                     case.name, expected_verdict.holds
                 );
             }
-            (
-                FixtureExpected::Error(expected_error),
-                Ok(actual),
-            ) => {
+            (FixtureExpected::Error(expected_error), Ok(actual)) => {
                 panic!(
                     "{} expected rejection {} but returned holds {} detail {}",
                     case.name, expected_error.error, actual.holds, actual.detail
@@ -221,18 +207,6 @@ async fn scenario_expectations_cases_match_captured_fixture() {
 /// ```
 #[path = "scenario_expectations_test_fixture.rs"]
 mod test_fixture;
-/// Import the disposable repository materializer helper.
-/// What:
-///     It builds real Git history from captured recipes.
-/// Why:
-///     State-transition controls must use real commands in throwaway repositories.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // fixture repository builder
-/// ```
-#[path = "scenario_expectations_test_repository.rs"]
-mod test_repository;
 /// Import the real-Git observation read helper.
 /// What:
 ///     It delegates the four amend reads to the existing Git read ports.
@@ -245,3 +219,15 @@ mod test_repository;
 /// ```
 #[path = "scenario_expectations_test_reads.rs"]
 mod test_reads;
+/// Import the disposable repository materializer helper.
+/// What:
+///     It builds real Git history from captured recipes.
+/// Why:
+///     State-transition controls must use real commands in throwaway repositories.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture repository builder
+/// ```
+#[path = "scenario_expectations_test_repository.rs"]
+mod test_repository;

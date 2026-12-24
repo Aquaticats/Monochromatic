@@ -8,7 +8,9 @@
 use crate::remote_branch_fixture_support as support;
 
 use git_policy_cli_container_tests::remote_branch::{
-    BranchRunOptions, main as run_branch_check, sleep_milliseconds,
+    BranchRunOptions,
+    main as run_branch_check,
+    sleep_milliseconds,
 };
 use git_policy_cli_container_tests::remote_branch_commands::{
     PlainRemoteBranchCommands,
@@ -21,10 +23,17 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 use support::remote_branch_main_harness::{
-    MainCommands, create_repository, git_run, isolated_environment,
+    MainCommands,
+    create_repository,
+    git_run,
+    isolated_environment,
 };
 use support::{
-    fixture_cases, materialize_placeholders, normalize_value, object_of, scratch_root,
+    fixture_cases,
+    materialize_placeholders,
+    normalize_value,
+    object_of,
+    scratch_root,
     value_of_strings,
 };
 
@@ -53,7 +62,10 @@ fn write_settings_and_land(
 ) -> PathBuf {
     fs::create_dir_all(folder).expect("main fixture folder");
     let settings_path: PathBuf = folder.join("beam.json");
-    let text: String = format!("{}\n", serde_json::to_string(settings).expect("settings JSON"));
+    let text: String = format!(
+        "{}\n",
+        serde_json::to_string(settings).expect("settings JSON")
+    );
     fs::write(settings_path.as_path(), text).expect("settings file");
     let land_path: PathBuf = folder.join(land_name_of(settings));
     fs::write(land_path.as_path(), "{\"find\":\"fix/topic\"}\n").expect("land file");
@@ -155,7 +167,11 @@ fn main_cases_match_the_captured_corpus() {
                 fs::create_dir_all(parent).expect("standing parent");
             }
             let standing_text: String = standing.to_string_lossy().into_owned();
-            git_run(main_path.as_path(), &["worktree", "add", standing_text.as_str(), "fix/topic"], &env);
+            git_run(
+                main_path.as_path(),
+                &["worktree", "add", standing_text.as_str(), "fix/topic"],
+                &env,
+            );
             fs::write(standing.join("uncommitted.txt"), "dirty\n").expect("dirty file");
         }
         let commands = MainCommands::from_case(input);
@@ -217,11 +233,15 @@ fn main_cases_match_the_captured_corpus() {
             Ok(status) => {
                 let landing_name: String = land_name_of(settings);
                 let landing_log_path: PathBuf = folder.join(
-                    landing_name.strip_suffix(".json").map(|stem| return format!("{stem}.log"))
+                    landing_name
+                        .strip_suffix(".json")
+                        .map(|stem| return format!("{stem}.log"))
                         .unwrap_or_else(|| return format!("{landing_name}.log")),
                 );
                 let landing_log: Value = if landing_log_path.exists() {
-                    Value::String(fs::read_to_string(landing_log_path.as_path()).expect("landing log"))
+                    Value::String(
+                        fs::read_to_string(landing_log_path.as_path()).expect("landing log"),
+                    )
                 } else {
                     Value::Null
                 };

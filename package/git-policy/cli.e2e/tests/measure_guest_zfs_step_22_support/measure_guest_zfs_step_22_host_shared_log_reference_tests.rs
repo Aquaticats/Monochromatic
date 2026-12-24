@@ -96,10 +96,19 @@ pub fn captured_host_shared_log_cases_match() {
             "pullSharedLog-existing" | "pullSharedLog-missing" => {
                 let existing: bool = name == "pullSharedLog-existing";
                 let home: PathBuf = work.join(format!("{name}-home"));
-                let guest: &str = if existing { "guest-pull" } else { "guest-missing" };
-                let file_name: &str = if existing { "pulled.log" } else { "missing.log" };
+                let guest: &str = if existing {
+                    "guest-pull"
+                } else {
+                    "guest-missing"
+                };
+                let file_name: &str = if existing {
+                    "pulled.log"
+                } else {
+                    "missing.log"
+                };
                 if existing {
-                    let shared_dir: PathBuf = home.join(".local/share/mvm/vms").join(guest).join("shared");
+                    let shared_dir: PathBuf =
+                        home.join(".local/share/mvm/vms").join(guest).join("shared");
                     fs::create_dir_all(shared_dir.as_path()).expect("shared dir");
                     fs::write(shared_dir.join(file_name), b"line one\nDONE=0\n")
                         .expect("shared log");
@@ -122,23 +131,24 @@ pub fn captured_host_shared_log_cases_match() {
                     .permissions()
                     .mode()
                     & 0o777;
-                assert_eq!(mode, entry["mode"].as_u64().expect("mode") as u32, "{name} mode");
+                assert_eq!(
+                    mode,
+                    entry["mode"].as_u64().expect("mode") as u32,
+                    "{name} mode"
+                );
             }
             "discardSharedLog-existing" | "discardSharedLog-missing" => {
                 let home: PathBuf = work.join(format!("{name}-home"));
                 let guest: &str = "guest-discard";
                 let file_name: &str = "old.log";
-                let shared_dir: PathBuf = home.join(".local/share/mvm/vms").join(guest).join("shared");
+                let shared_dir: PathBuf =
+                    home.join(".local/share/mvm/vms").join(guest).join("shared");
                 fs::create_dir_all(shared_dir.as_path()).expect("shared dir");
                 if name == "discardSharedLog-existing" {
                     fs::write(shared_dir.join(file_name), b"old\n").expect("old log");
                 }
-                discard_shared_log(
-                    home.to_string_lossy().as_ref(),
-                    guest,
-                    file_name,
-                )
-                .expect("discard succeeds");
+                discard_shared_log(home.to_string_lossy().as_ref(), guest, file_name)
+                    .expect("discard succeeds");
                 assert_eq!(
                     Value::Bool(shared_dir.join(file_name).exists()),
                     entry["exists"],

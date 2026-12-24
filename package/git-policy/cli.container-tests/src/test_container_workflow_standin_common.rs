@@ -14,6 +14,20 @@
 //! // const scenario = JSON.parse(readFileSync(process.env.WORKFLOW_STANDIN_SCENARIO, 'utf8'));
 //! ```
 
+/// Import the serializer that writes the stand-in's recorded calls as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the stand-in never does for its records.
+/// Why:
+///     each recorded call is written to the log as one JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call);
+/// ```
+use serde::Serialize;
 /// Import filesystem operations for logs,
 /// state and markers.
 use std::fs;
@@ -56,20 +70,6 @@ use std::time::{
     Duration,
     Instant,
 };
-/// Import the serializer that writes the stand-in's recorded calls as JSON.
-///
-/// What:
-///     `Serialize` derives the JSON writer for a record type;
-///     its sibling `Deserialize` reads JSON,
-///     which the stand-in never does for its records.
-/// Why:
-///     each recorded call is written to the log as one JSON line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(call);
-/// ```
-use serde::Serialize;
 
 /// Environment variable holding the stand-in call log path.
 pub const LOG_VARIABLE: &str = "WORKFLOW_STANDIN_LOG";
@@ -227,7 +227,11 @@ pub fn log_call(
         Ok(text) => text,
         Err(_error) => return,
     };
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path.as_str()) {
+    if let Ok(mut file) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path.as_str())
+    {
         let _written: std::io::Result<()> = file.write_all(format!("{line}\n").as_bytes());
     }
 }

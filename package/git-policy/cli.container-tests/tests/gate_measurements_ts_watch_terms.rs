@@ -32,7 +32,8 @@ const USER_ID: u32 = 1_000;
 
 /// Make one disposable directory under the package target folder.
 fn scratch(prefix: &str) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
     fs::create_dir_all(&base).expect("gate measurement scratch base exists");
     return tempfile::Builder::new()
         .prefix(prefix)
@@ -95,13 +96,17 @@ fn wait_until(
         if condition() {
             return;
         }
-        assert!(Instant::now() < deadline, "{description}: condition timed out");
+        assert!(
+            Instant::now() < deadline,
+            "{description}: condition timed out"
+        );
         std::thread::sleep(Duration::from_millis(5));
     }
 }
 
 #[test]
-fn keeps_the_last_figures_a_running_containers_cgroup_gave_so_a_kill_counted_while_it_ran_is_still_there_when_it_ends() {
+fn keeps_the_last_figures_a_running_containers_cgroup_gave_so_a_kill_counted_while_it_ran_is_still_there_when_it_ends()
+ {
     let tree = scratch("watch-kill-");
     let scope: PathBuf = bounded_scope(tree.path());
     let watch = watch_container_memory(
@@ -134,13 +139,15 @@ fn keeps_the_last_figures_a_running_containers_cgroup_gave_so_a_kill_counted_whi
     watch.stop().expect("watch stops");
     let last: ContainerMemoryRead = watch.last_read();
     assert_eq!(
-        last.as_sample().and_then(|sample| return sample.events.get("oom_kill")),
+        last.as_sample()
+            .and_then(|sample| return sample.events.get("oom_kill")),
         Some(1)
     );
 }
 
 #[test]
-fn answers_nothing_for_a_container_whose_cgroup_never_appeared_rather_than_failing_the_gate_it_watches() {
+fn answers_nothing_for_a_container_whose_cgroup_never_appeared_rather_than_failing_the_gate_it_watches()
+ {
     let tree = scratch("watch-absent-");
     let watch = watch_container_memory(
         CONTAINER_ID,
@@ -154,7 +161,8 @@ fn answers_nothing_for_a_container_whose_cgroup_never_appeared_rather_than_faili
 }
 
 #[test]
-fn keeps_the_whole_reading_a_killed_container_gave_when_its_group_loses_memory_events_part_way_through_the_next_so_the_gate_still_names_the_kill() {
+fn keeps_the_whole_reading_a_killed_container_gave_when_its_group_loses_memory_events_part_way_through_the_next_so_the_gate_still_names_the_kill()
+ {
     let tree = scratch("watch-lost-events-");
     let scope: PathBuf = bounded_scope(tree.path());
     write_scope_file(
@@ -182,8 +190,7 @@ fn keeps_the_whole_reading_a_killed_container_gave_when_its_group_loses_memory_e
     std::thread::sleep(Duration::from_millis(interval * 4));
     watch.stop().expect("watch stops");
     let last: ContainerMemoryRead = watch.last_read();
-    let line: MemoryKillLine =
-        container_memory_killed_line(GateContainerRole::Suite, &last);
+    let line: MemoryKillLine = container_memory_killed_line(GateContainerRole::Suite, &last);
     let text: String = match line {
         MemoryKillLine::Line(found) => found,
         MemoryKillLine::NoKill => panic!("kept whole reading still names the kill"),

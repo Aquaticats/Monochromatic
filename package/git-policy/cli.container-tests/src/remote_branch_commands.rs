@@ -533,10 +533,7 @@ impl PlainRemoteBranchCommands {
         // ```ts
         // return this.cargoProgram ?? CARGO_PROGRAM;
         // ```
-        return self
-            .cargo_program
-            .as_deref()
-            .unwrap_or(CARGO_PROGRAM);
+        return self.cargo_program.as_deref().unwrap_or(CARGO_PROGRAM);
     }
 }
 
@@ -556,10 +553,7 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
         // ```ts
         // runGateCommand({ program: 'git', args, deadlineMilliseconds: 600_000 });
         // ```
-        let owned_args: Vec<String> = args
-            .iter()
-            .map(|word| return (*word).to_owned())
-            .collect();
+        let owned_args: Vec<String> = args.iter().map(|word| return (*word).to_owned()).collect();
         return run_bounded_command(
             GIT_PROGRAM,
             owned_args.as_slice(),
@@ -596,10 +590,7 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
         // { ...environment, MVM_BACKEND: backend.kind }
         // ```
         let mut environment: BranchEnvironment = request.environment.clone();
-        environment.insert(
-            "MVM_BACKEND",
-            kind_word(request.backend.kind),
-        );
+        environment.insert("MVM_BACKEND", kind_word(request.backend.kind));
         return Ok(run_bounded_command(
             self.cargo_program(),
             args.as_slice(),
@@ -636,10 +627,7 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
         // { ...environment, MVM_BACKEND: backend.kind }
         // ```
         let mut environment: BranchEnvironment = request.environment.clone();
-        environment.insert(
-            "MVM_BACKEND",
-            kind_word(request.backend.kind),
-        );
+        environment.insert("MVM_BACKEND", kind_word(request.backend.kind));
         // What: `u64::try_from` converts the shared signed timeout constant.
         // Why:  the runner takes an unsigned millisecond bound.
         //

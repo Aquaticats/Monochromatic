@@ -14,24 +14,6 @@
 //! // import { declarationOf, declaredItemsIn, type ItemDeclaration } from './the-crate-split-rounds-left-declarations-in-a-text.ts';
 //! ```
 
-/// Import the line splitter,
-/// word scanner and name-unit predicate shared with the syntax scans.
-/// What:
-///     `lines_of` and `words_of` come from the placement line module,
-///     and `is_name_unit` tests one ASCII UTF-16 code unit as a Rust name character.
-///     A local scan would duplicate the captured ASCII name rules.
-/// Why:
-///     The declaration scanner walks the same lines and words as its sibling scans.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { linesOf, wordsOf } from './the-crate-split-rounds-left-lines.ts';
-/// ```
-use crate::split_syntax_in_code_lines::{
-    is_name_unit,
-    lines_of,
-    words_of,
-};
 /// Import UTF-16 position helpers matching JavaScript string indexing.
 /// What:
 ///     `js_slice` slices between UTF-16 positions and `slice_from_unit` takes the suffix from one position.
@@ -60,6 +42,24 @@ use crate::module_index_text_units::{
 /// signature.trim();
 /// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the line splitter,
+/// word scanner and name-unit predicate shared with the syntax scans.
+/// What:
+///     `lines_of` and `words_of` come from the placement line module,
+///     and `is_name_unit` tests one ASCII UTF-16 code unit as a Rust name character.
+///     A local scan would duplicate the captured ASCII name rules.
+/// Why:
+///     The declaration scanner walks the same lines and words as its sibling scans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { linesOf, wordsOf } from './the-crate-split-rounds-left-lines.ts';
+/// ```
+use crate::split_syntax_in_code_lines::{
+    is_name_unit,
+    lines_of,
+    words_of,
+};
 
 /// Keywords that open an item declaration.
 ///
@@ -68,15 +68,7 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// const ITEM_KEYWORDS = new Set(['const', 'enum', 'fn', 'mod', 'static', 'struct', 'trait', 'type', 'union']);
 /// ```
 const ITEM_KEYWORDS: [&str; 9] = [
-    "const",
-    "enum",
-    "fn",
-    "mod",
-    "static",
-    "struct",
-    "trait",
-    "type",
-    "union",
+    "const", "enum", "fn", "mod", "static", "struct", "trait", "type", "union",
 ];
 
 /// Words that may stand before an item keyword in a declaration.
@@ -86,19 +78,8 @@ const ITEM_KEYWORDS: [&str; 9] = [
 /// const BEFORE_AN_ITEM = new Set(['pub', 'crate', 'super', 'self', 'in', 'const', 'unsafe', 'async', 'default', 'dyn', 'extern', 'impl', 'move']);
 /// ```
 const BEFORE_AN_ITEM: [&str; 13] = [
-    "pub",
-    "crate",
-    "super",
-    "self",
-    "in",
-    "const",
-    "unsafe",
-    "async",
-    "default",
-    "dyn",
-    "extern",
-    "impl",
-    "move",
+    "pub", "crate", "super", "self", "in", "const", "unsafe", "async", "default", "dyn", "extern",
+    "impl", "move",
 ];
 
 /// One item declaration with its place and signature text.

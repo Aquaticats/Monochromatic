@@ -46,8 +46,7 @@ use crate::rented_commit_shell_quote::shell_quote;
 /// ```ts
 /// const MEMORY_IN_USE_AWK = `awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo`;
 /// ```
-const MEMORY_IN_USE_AWK: &str =
-    "awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo";
+const MEMORY_IN_USE_AWK: &str = "awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo";
 
 /// What:
 ///  `CONTAINER_NAMES_WORDS` reads running container names joined by commas.

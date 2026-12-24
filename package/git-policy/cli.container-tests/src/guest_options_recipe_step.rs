@@ -106,9 +106,8 @@ pub fn guest_recipe_path() -> PathBuf {
     // ```ts
     // const joined = `${packageFolder}/../../zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`;
     // ```
-    let joined: PathBuf = package_folder.join(
-        "../../zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
-    );
+    let joined: PathBuf =
+        package_folder.join("../../zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts");
     // What: `PathBuf::new()` creates the empty normalized path.
     // Why: `node:path`'s `resolve` removes `..` components; this loop does
     // the same lexical normalization.
@@ -443,7 +442,10 @@ pub fn guest_recipe_argument_words(
 /// ```ts
 /// if (status !== 0) throw new GuestDriverError(`the guest recipe's ${step} step exited ${String(status)}`);
 /// ```
-pub fn guest_recipe_step_failure(step: &str, status: i32) -> GuestDriverError {
+pub fn guest_recipe_step_failure(
+    step: &str,
+    status: i32,
+) -> GuestDriverError {
     // What: `format!` builds the refusal sentence naming the step and its
     // status.
     // Why: A person reads what failed and the exit status.

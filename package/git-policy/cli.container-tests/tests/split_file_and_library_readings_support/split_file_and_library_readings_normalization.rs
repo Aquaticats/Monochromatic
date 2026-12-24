@@ -9,13 +9,13 @@
 //! normalizeOutcome(actual, root)
 //! ```
 
+/// Import the typed round refusal.
+use git_policy_cli_container_tests::split_file_and_library_readings::SplitFileAndLibraryReadingsError;
 /// Import JSON maps and values.
 use serde_json::{
     Map,
     Value,
 };
-/// Import the typed round refusal.
-use git_policy_cli_container_tests::split_file_and_library_readings::SplitFileAndLibraryReadingsError;
 
 /// What:
 ///  Build a JSON object from key and value pairs without an unwrapping macro.
@@ -61,9 +61,7 @@ fn normalize_value(
     root: &str,
 ) -> Value {
     return match value {
-        Value::String(text) => {
-            Value::String(replace_root(text.as_str(), root))
-        }
+        Value::String(text) => Value::String(replace_root(text.as_str(), root)),
         Value::Array(items) => Value::Array(
             items
                 .iter()
@@ -129,10 +127,7 @@ pub(super) fn error_envelope(
     };
     // The refusal record members.
     let mut record: Map<String, Value> = Map::new();
-    let _ = record.insert(
-        "name".to_string(),
-        Value::String(error.name().to_string()),
-    );
+    let _ = record.insert("name".to_string(), Value::String(error.name().to_string()));
     let _ = record.insert("message".to_string(), Value::String(message));
     if let Some(code) = error.code() {
         let _ = record.insert("code".to_string(), Value::String(code.to_string()));
@@ -163,9 +158,7 @@ fn canonicalize_parser_detail(text: &str) -> String {
 // Canonicalize embedded parser details in every string of one JSON value.
 fn canonicalize_parser_details(value: &Value) -> Value {
     return match value {
-        Value::String(text) => {
-            Value::String(canonicalize_parser_detail(text.as_str()))
-        }
+        Value::String(text) => Value::String(canonicalize_parser_detail(text.as_str())),
         Value::Array(items) => Value::Array(
             items
                 .iter()
@@ -176,10 +169,7 @@ fn canonicalize_parser_details(value: &Value) -> Value {
             // The canonicalized object members.
             let mut out: Map<String, Value> = Map::new();
             for (key, inner) in members {
-                let _ = out.insert(
-                    key.clone(),
-                    canonicalize_parser_details(inner),
-                );
+                let _ = out.insert(key.clone(), canonicalize_parser_details(inner));
             }
             Value::Object(out)
         }

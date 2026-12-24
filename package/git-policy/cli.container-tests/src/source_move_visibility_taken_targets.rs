@@ -28,8 +28,6 @@ use std::path::Path;
 /// ```
 use std::path::PathBuf;
 
-/// Import the shared file walk.
-use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import path helpers and path-kind reading.
 use crate::source_move_visibility_source_paths::PathKind;
 /// What:
@@ -83,6 +81,8 @@ use crate::source_move_visibility_types::SourceMoveVisibilityError;
 /// const placement: VisibilityPlacement = { source, targetFolder, module };
 /// ```
 use crate::source_move_visibility_types::VisibilityPlacement;
+/// Import the shared file walk.
+use crate::source_placement_reading_the_source_tree::source_tree_files;
 
 /// Refuse the two collisions a dry run must show as well as a real one does.
 ///
@@ -107,10 +107,7 @@ pub fn refuse_collisions(
         }
         match found {
             Some(sources) => sources.push(placement.source.clone()),
-            None => at_one_target.push((
-                placement.target.clone(),
-                vec![placement.source.clone()],
-            )),
+            None => at_one_target.push((placement.target.clone(), vec![placement.source.clone()])),
         }
     }
     for (target, sources) in &at_one_target {

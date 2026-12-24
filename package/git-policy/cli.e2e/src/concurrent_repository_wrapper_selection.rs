@@ -227,9 +227,9 @@ fn read_failure_text(
             "Error: ENOENT: no such file or directory, {operation} '{}'",
             path.display()
         ),
-        io::ErrorKind::IsADirectory => format!(
-            "Error: EISDIR: illegal operation on a directory, {operation}"
-        ),
+        io::ErrorKind::IsADirectory => {
+            format!("Error: EISDIR: illegal operation on a directory, {operation}")
+        }
         io::ErrorKind::PermissionDenied => format!(
             "Error: EACCES: permission denied, {operation} '{}'",
             path.display()

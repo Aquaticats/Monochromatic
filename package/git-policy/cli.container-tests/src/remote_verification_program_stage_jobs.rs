@@ -8,11 +8,6 @@ use crate::remote_prepare_pid_controls::{
     PidControlRunner,
     run_the_pid_namespace_controls_with,
 };
-/// Import the runner of one command and the output that keeps what it wrote.
-use crate::remote_verification_program_command::{
-    KeptProgramOutput,
-    run_verification_program_command_with,
-};
 /// Import the record of one command to start.
 use crate::remote_verdict_program_operations::ProgramCommandRequest;
 /// Import the stage type,
@@ -21,6 +16,11 @@ use crate::remote_verdict_stages::{
     StageEnd,
     StageJob,
     answer_of,
+};
+/// Import the runner of one command and the output that keeps what it wrote.
+use crate::remote_verification_program_command::{
+    KeptProgramOutput,
+    run_verification_program_command_with,
 };
 
 /// The four PID-namespace controls as a stage,

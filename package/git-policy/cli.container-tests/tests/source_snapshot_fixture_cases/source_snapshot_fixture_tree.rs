@@ -10,16 +10,6 @@
 //! ```
 
 /// What:
-///  `SourceSnapshotError` is the typed refusal compared with the captured error.
-/// Why:
-///  The replays check both its `name` and exact sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // throw new NativeVerificationError(message);
-/// ```
-use git_policy_cli_container_tests::source_snapshot_error::SourceSnapshotError;
-/// What:
 ///  `CRATE_ENTRIES` is the wrapper crate entry table materialized into fixture trees.
 /// Why:
 ///  The disposable project has exactly the paths the snapshot table names.
@@ -30,15 +20,15 @@ use git_policy_cli_container_tests::source_snapshot_error::SourceSnapshotError;
 /// ```
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 /// What:
-///  `PermissionsExt` sets and reads Unix permission bits.
+///  `SourceSnapshotError` is the typed refusal compared with the captured error.
 /// Why:
-///  The fixtures record three-digit octal modes and compare them.
+///  The replays check both its `name` and exact sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // (stat.mode & 0o777).toString(8)
+/// // throw new NativeVerificationError(message);
 /// ```
-use std::os::unix::fs::PermissionsExt;
+use git_policy_cli_container_tests::source_snapshot_error::SourceSnapshotError;
 /// What:
 ///  `Value` builds the tree manifest JSON.
 /// Why:
@@ -49,6 +39,16 @@ use std::os::unix::fs::PermissionsExt;
 /// // JSON.stringify(rows)
 /// ```
 use serde_json::Value;
+/// What:
+///  `PermissionsExt` sets and reads Unix permission bits.
+/// Why:
+///  The fixtures record three-digit octal modes and compare them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // (stat.mode & 0o777).toString(8)
+/// ```
+use std::os::unix::fs::PermissionsExt;
 /// What:
 ///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
 /// Why:
@@ -231,7 +231,12 @@ pub fn materialize_package_tree(root: &Path) {
             let crate_folder: &str = crate_entries.crate_folder;
             if matches!(
                 *name,
-                ".config" | "e2e" | "layout-allow-list" | "layout-placement" | "src" | "fixtures"
+                ".config"
+                    | "e2e"
+                    | "layout-allow-list"
+                    | "layout-placement"
+                    | "src"
+                    | "fixtures"
                     | "data"
             ) {
                 // Directory entries hold one sample file.

@@ -36,9 +36,6 @@ impl CapturedOutput {
     }
 
     pub fn text(&self) -> (String, String) {
-        return (
-            self.write.borrow().clone(),
-            self.report.borrow().clone(),
-        );
+        return (self.write.borrow().clone(), self.report.borrow().clone());
     }
 }

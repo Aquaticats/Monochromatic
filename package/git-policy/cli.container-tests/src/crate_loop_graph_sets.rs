@@ -12,7 +12,11 @@
 //! ```
 
 /// Import ordered maps for deterministic lookup and records.
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+    HashMap,
+};
 
 /// One directed edge from the writing node to the named node.
 ///
@@ -67,7 +71,10 @@ impl Graph {
     /// ```ts
     /// graph.edges.get(node) ?? new Set();
     /// ```
-    pub fn edges_of(&self, node: &str) -> Vec<String> {
+    pub fn edges_of(
+        &self,
+        node: &str,
+    ) -> Vec<String> {
         return match self.edges.get(node) {
             Some(targets) => targets.clone(),
             None => Vec::new(),

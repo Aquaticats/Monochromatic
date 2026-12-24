@@ -110,7 +110,10 @@ impl Gate {
         }
     }
 
-    pub(super) fn wait_until_entered(&self, count: usize) {
+    pub(super) fn wait_until_entered(
+        &self,
+        count: usize,
+    ) {
         let started: Instant = Instant::now();
         while self.entered.load(Ordering::SeqCst) < count {
             assert!(
@@ -153,7 +156,10 @@ pub(super) fn blocked_deleter(gate: Arc<Gate>) -> crate::lean_build_folders::Fol
     });
 }
 
-fn options(start: &Path, deadline: Duration) -> RunOptions {
+fn options(
+    start: &Path,
+    deadline: Duration,
+) -> RunOptions {
     return RunOptions {
         dry_run: false,
         only: vec![Mechanism::Trees],
@@ -189,7 +195,11 @@ fn request<'a>(
 fn trees_first_returns_while_deletion_runs_so_other_steps_are_not_kept_waiting() {
     let _own_state = crate::test_scratch::stated_state_directory::own();
     assert_eq!(
-        crate::lean_run::run_order(&[]).iter().take(2).copied().collect::<Vec<Mechanism>>(),
+        crate::lean_run::run_order(&[])
+            .iter()
+            .take(2)
+            .copied()
+            .collect::<Vec<Mechanism>>(),
         vec![Mechanism::Trees, Mechanism::Podman],
         "Podman is the first other step after the build-folder step"
     );
@@ -242,9 +252,11 @@ fn a_run_at_its_deadline_leaves_unstarted_claims_in_the_trash_not_counted_remove
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let now: i64 = test_now();
-    let workers: usize = std::thread::available_parallelism().map_or(2, |count| {
-        return count.get();
-    }).clamp(2, 8);
+    let workers: usize = std::thread::available_parallelism()
+        .map_or(2, |count| {
+            return count.get();
+        })
+        .clamp(2, 8);
     let total: usize = workers + 2;
     for index in 0..total {
         let key: String = format!("{:014x}", index);
@@ -372,7 +384,8 @@ fn a_read_only_folder_owned_by_this_user_is_removed_whole() {
     assert!(!tree.exists(), "{collection:?}");
     assert_eq!(collection.removed_for_age, 1);
     assert!(
-        log.iter().any(|line| return line.contains("mode changed on 1 directories")),
+        log.iter()
+            .any(|line| return line.contains("mode changed on 1 directories")),
         "{log:?}"
     );
 }
@@ -391,15 +404,16 @@ fn one_folder_that_cannot_be_removed_whole_does_not_stop_others_and_is_not_retri
     age_everything(&bad, now - 5 * DAY_SECONDS);
     age_everything(&good, now - 5 * DAY_SECONDS);
     let environment: GuardEnvironment = real_environment();
-    let deleting: crate::lean_build_folders::FolderClaimDeleter = Arc::new(move |path: &Path, identity| {
-        if path.to_string_lossy().contains("bad0000000000d") {
-            // Run this one folder's removal as another user, which is what a folder of a container's subordinate ids
-            // looks like to the account: the walk refuses its entries and leaves their modes unchanged.
-            let somebody_else: u32 = rustix::process::geteuid().as_raw() ^ 1;
-            return delete_claimed_as(path, identity, somebody_else, allocated_bytes_of);
-        }
-        return delete_claimed(path, identity, allocated_bytes_of);
-    });
+    let deleting: crate::lean_build_folders::FolderClaimDeleter =
+        Arc::new(move |path: &Path, identity| {
+            if path.to_string_lossy().contains("bad0000000000d") {
+                // Run this one folder's removal as another user, which is what a folder of a container's subordinate ids
+                // looks like to the account: the walk refuses its entries and leaves their modes unchanged.
+                let somebody_else: u32 = rustix::process::geteuid().as_raw() ^ 1;
+                return delete_claimed_as(path, identity, somebody_else, allocated_bytes_of);
+            }
+            return delete_claimed(path, identity, allocated_bytes_of);
+        });
     let deadline = a_deadline_that_does_not_pass();
     let trees = list_trees(&base, &deadline).expect("trees");
     let mut first_log: Vec<String> = Vec::new();

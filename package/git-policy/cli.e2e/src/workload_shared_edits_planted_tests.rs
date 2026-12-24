@@ -8,6 +8,10 @@
 //! // scenario-shared-file-fixture.unit.test.ts and scenario-subsumption-fixture.unit.test.ts planted failures
 //! ```
 
+use super::workload_shared_edits_arrival_checks::{
+    AdjacentArrivalChecks,
+    SharedHunkArrivalChecks,
+};
 /// Import the expectation record type.
 /// What:
 ///     `ExpectationObservation` carries each expectation name and holds flag.
@@ -101,10 +105,6 @@ use crate::scenario_neighbor_edits_adjacent_expectations::{
     AdjacentRun,
     PreparedArrivalEntry as AdjacentArrivalEntry,
     adjacent_expectations,
-};
-use super::workload_shared_edits_arrival_checks::{
-    AdjacentArrivalChecks,
-    SharedHunkArrivalChecks,
 };
 /// Import the typed reference corpus reader.
 /// What:
@@ -445,12 +445,7 @@ fn planted_expectation_failures_match_captured_case_lists() {
     // expect(failedNames(adjacentExpectations({ ...adjacent, tip: content.first }))).toEqual(['second-landed-as-captured']);
     // ```
     let adjacent_attempts = [
-        attempt_of(
-            ADJACENT_FIRST_AGENT_LABEL,
-            0.0,
-            adjacent.first.as_str(),
-            "",
-        ),
+        attempt_of(ADJACENT_FIRST_AGENT_LABEL, 0.0, adjacent.first.as_str(), ""),
         attempt_of(
             ADJACENT_SECOND_AGENT_LABEL,
             0.0,
@@ -467,10 +462,7 @@ fn planted_expectation_failures_match_captured_case_lists() {
         placement: AdjacentPlacement::After,
     };
     assert_eq!(
-        failed_names(&adjacent_expectations(
-            &adjacent_positive,
-            &adjacent_checks
-        )),
+        failed_names(&adjacent_expectations(&adjacent_positive, &adjacent_checks)),
         Vec::<String>::new()
     );
     let adjacent_tip_lost = AdjacentRun {
@@ -482,10 +474,7 @@ fn planted_expectation_failures_match_captured_case_lists() {
         placement: AdjacentPlacement::After,
     };
     assert_eq!(
-        failed_names(&adjacent_expectations(
-            &adjacent_tip_lost,
-            &adjacent_checks
-        )),
+        failed_names(&adjacent_expectations(&adjacent_tip_lost, &adjacent_checks)),
         captured_failure(&document, "adjacent-tip-lost-second").failed
     );
     // What: Build the adjacent settled-before-marker planted run.
@@ -497,12 +486,7 @@ fn planted_expectation_failures_match_captured_case_lists() {
     // ```
     let adjacent_settled = AdjacentRun {
         attempts: [
-            attempt_of(
-                ADJACENT_FIRST_AGENT_LABEL,
-                0.0,
-                adjacent.first.as_str(),
-                "",
-            ),
+            attempt_of(ADJACENT_FIRST_AGENT_LABEL, 0.0, adjacent.first.as_str(), ""),
             attempt_of(
                 ADJACENT_SECOND_AGENT_LABEL,
                 0.0,
@@ -517,10 +501,7 @@ fn planted_expectation_failures_match_captured_case_lists() {
         placement: AdjacentPlacement::After,
     };
     assert_eq!(
-        failed_names(&adjacent_expectations(
-            &adjacent_settled,
-            &adjacent_checks
-        )),
+        failed_names(&adjacent_expectations(&adjacent_settled, &adjacent_checks)),
         captured_failure(&document, "adjacent-settled-before-marker").failed
     );
 }

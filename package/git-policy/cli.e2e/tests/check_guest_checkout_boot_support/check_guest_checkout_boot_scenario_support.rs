@@ -99,10 +99,7 @@ pub fn environment_map(input: &Value) -> BTreeMap<String, String> {
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
     if let Some(members) = input["env"].as_object() {
         for (name, value) in members {
-            environment.insert(
-                name.clone(),
-                value.as_str().unwrap_or_default().to_owned(),
-            );
+            environment.insert(name.clone(), value.as_str().unwrap_or_default().to_owned());
         }
     }
     return environment;

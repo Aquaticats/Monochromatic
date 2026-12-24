@@ -13,14 +13,14 @@
 //! // import { groupFoldersOf, isAncestorOf, isFolderOfTheTree, standingAt, linkOf, noGroupFolderNote, allowListOf } from './native-folder-rule-tree.ts';
 //! ```
 
-/// Import serialization for fixture comparisons.
-use serde::Serialize;
 /// Import the allow-list refusal.
 use crate::source_groups_folder_rule_line::FolderRuleListError;
-/// Import Node-compatible dirname for source paths.
-use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import the shared no-link source tree walk.
 use crate::source_placement_reading_the_source_tree::source_tree_files;
+/// Import Node-compatible dirname for source paths.
+use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// Import serialization for fixture comparisons.
+use serde::Serialize;
 /// Import paths for crate roots and relative paths.
 use std::path::Path;
 /// What:

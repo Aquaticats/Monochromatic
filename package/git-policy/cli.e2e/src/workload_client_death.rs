@@ -13,6 +13,17 @@
 //! import { LOCK_GC_SCENARIOS } from './scenario-lock-gc-fixture.ts';
 //! ```
 
+/// Import queued attempt launcher contract.
+/// What:
+///     `QueuedAttemptLauncher` starts a queued attempt and reports whether it connected.
+/// Why:
+///     The queued and gc workload steps delegate those operations to the supplied launcher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface QueueLauncher { startAttempt(...); waitForConnection(...); }
+/// ```
+use crate::concurrent_catalog_scenario_queue::QueuedAttemptLauncher;
 /// Import the scenario context and expectation types.
 /// What:
 ///     `ScenarioContext` holds the repository,
@@ -44,17 +55,6 @@ use crate::concurrent_repository_model::{
     RepositoryOptions,
     ScenarioRepository,
 };
-/// Import the seeded random source.
-/// What:
-///     `SeededRandom` is the scenario's deterministic generator.
-/// Why:
-///     The caller passes the repository fork for options and the workload fork for run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::seeded_random::SeededRandom;
 /// Import the worker process boundary.
 /// What:
 ///     `ConcurrentWorkerProcess` starts workers and runs checked queries.
@@ -66,17 +66,6 @@ use crate::seeded_random::SeededRandom;
 /// import type { ConcurrentWorkerProcess } from './process-fixture.ts';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// Import queued attempt launcher contract.
-/// What:
-///     `QueuedAttemptLauncher` starts a queued attempt and reports whether it connected.
-/// Why:
-///     The queued and gc workload steps delegate those operations to the supplied launcher.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface QueueLauncher { startAttempt(...); waitForConnection(...); }
-/// ```
-use crate::concurrent_catalog_scenario_queue::QueuedAttemptLauncher;
 /// Import repository option helpers.
 /// What:
 ///     `RepositoryOverrides`,
@@ -93,20 +82,30 @@ use crate::scenario_worker_plans_repository_options::{
     repository_options as build_repository_options,
     seed_texts,
 };
-
-/// Import the scenario name and path table.
+/// Import the seeded random source.
 /// What:
-///     `after_commit_records`,
-/// `repository_paths` and `scenario_of` map names to their typed inputs.
+///     `SeededRandom` is the scenario's deterministic generator.
 /// Why:
-///     Option capture and dispatch share one exact name check.
+///     The caller passes the repository fork for options and the workload fork for run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // scenario definitions from scenario-sigkill and scenario-lock-gc fixtures
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
-#[path = "workload_client_death_scenarios.rs"]
-mod scenarios;
+use crate::seeded_random::SeededRandom;
+
+/// Import the real-Git runner over the process boundary.
+/// What:
+///     `ProcessRealGitRunner` implements the `RunningRealGit` read seam.
+/// Why:
+///     The landed commit lookup uses the workload's injected process boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runner = { run: (target, args, cwd) => runChecked({ command: target.realGit, ... }) };
+/// ```
+#[path = "workload_client_death_git_runner.rs"]
+mod git_runner;
 /// Import the kill point types and helpers.
 /// What:
 ///     `KillPoint`,
@@ -146,6 +145,19 @@ mod kill_scenarios;
 /// ```
 #[path = "workload_client_death_lock_gc.rs"]
 mod lock_gc;
+/// Import the scenario name and path table.
+/// What:
+///     `after_commit_records`,
+/// `repository_paths` and `scenario_of` map names to their typed inputs.
+/// Why:
+///     Option capture and dispatch share one exact name check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scenario definitions from scenario-sigkill and scenario-lock-gc fixtures
+/// ```
+#[path = "workload_client_death_scenarios.rs"]
+mod scenarios;
 /// Import the service control boundary.
 /// What:
 ///     `ClientDeathService` exposes stall and resume to the workload.
@@ -158,19 +170,9 @@ mod lock_gc;
 /// ```
 #[path = "workload_client_death_service.rs"]
 mod service;
-/// Import the real-Git runner over the process boundary.
-/// What:
-///     `ProcessRealGitRunner` implements the `RunningRealGit` read seam.
-/// Why:
-///     The landed commit lookup uses the workload's injected process boundary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const runner = { run: (target, args, cwd) => runChecked({ command: target.realGit, ... }) };
-/// ```
-#[path = "workload_client_death_git_runner.rs"]
-mod git_runner;
 
+/// The service and client interruption paths keep the actual queued worker.
+use crate::concurrent_worker_attempt_launch::StartedAttempt;
 /// Re-export the kill point table and outcome helper.
 /// What:
 ///     `KillPoint`,
@@ -189,8 +191,6 @@ pub use kill_points::{
     VictimOutcome,
     victim_outcome,
 };
-/// The service and client interruption paths keep the actual queued worker.
-use crate::concurrent_worker_attempt_launch::StartedAttempt;
 /// Re-export the service control boundary.
 /// What:
 ///     `ClientDeathService` is the service handle type the workload takes.
@@ -240,8 +240,8 @@ pub fn repository_options(
     // ```ts
     // const seedFiles = seedTexts({ random, paths });
     // ```
-    let seed_files = seed_texts(random, paths.as_slice())
-        .map_err(|error| return error.message().to_owned())?;
+    let seed_files =
+        seed_texts(random, paths.as_slice()).map_err(|error| return error.message().to_owned())?;
     // What: Build complete options with the scenario's record flag and defaults.
     // Why: Main worktree,
     // no hooks,
@@ -318,13 +318,7 @@ where
     return match scenario {
         scenarios::ClientDeathScenario::Sigkill(point) => {
             kill_scenarios::run_kill_scenario(
-                point,
-                repository,
-                ledger,
-                random,
-                process,
-                service,
-                launcher,
+                point, repository, ledger, random, process, service, launcher,
             )
             .await
         }
@@ -339,8 +333,7 @@ where
             .await
         }
         scenarios::ClientDeathScenario::GcPrune => {
-            lock_gc::run_gc_prune(repository, ledger, random, process, service, launcher)
-                .await
+            lock_gc::run_gc_prune(repository, ledger, random, process, service, launcher).await
         }
     };
 }

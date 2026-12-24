@@ -135,10 +135,7 @@ fn service_mode_words_match_captured_reference() {
         .expect("serviceModeWords is an array")
         .iter()
         .map(|word| {
-            return word
-                .as_str()
-                .expect("a mode word is text")
-                .to_owned();
+            return word.as_str().expect("a mode word is text").to_owned();
         })
         .collect();
     let actual: Vec<String> = SERVICE_MODE_WORDS
@@ -168,9 +165,7 @@ fn runtime_directory_cases_match_captured_reference() {
         .as_array()
         .expect("runtimeCases is an array");
     for case in cases {
-        let root: &str = case["root"]
-            .as_str()
-            .expect("a runtime case root is text");
+        let root: &str = case["root"].as_str().expect("a runtime case root is text");
         let expected: &str = case["runtime"]
             .as_str()
             .expect("a runtime case expected path is text");

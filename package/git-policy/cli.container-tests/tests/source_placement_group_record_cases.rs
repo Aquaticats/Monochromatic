@@ -52,10 +52,7 @@ fn valid_group_record_reads_shelves_libraries_and_rows() {
 #[test]
 fn malformed_group_records_keep_the_typescript_refusal_sentences() {
     let cases: [(&str, &str); 5] = [
-        (
-            r#"{"shelves": {"s": 3}}"#,
-            "the shelf s is no object",
-        ),
+        (r#"{"shelves": {"s": 3}}"#, "the shelf s is no object"),
         (
             r#"{"shelves": {"s": {"kind": "other", "purpose": "p"}}}"#,
             "the shelf s is neither a group nor an entry",

@@ -231,7 +231,7 @@ impl LinterRunner for RecordedRunner {
     /// ```
     fn run(
         &self,
-        request: &CommandRequest<'_>
+        request: &CommandRequest<'_>,
     ) -> Result<CommandOutcome, BaseImageCommandError> {
         // What: `seen` is the copy of the request fields the test asserts on.
         // Why:  The request borrows strings that may not outlive this call.
@@ -293,17 +293,11 @@ pub(super) fn response_of(
         .and_then(Value::as_str)
         .map(|text| return with_root(text, root));
     let stdout: String = with_root(
-        record
-            .get("stdout")
-            .and_then(Value::as_str)
-            .unwrap_or(""),
+        record.get("stdout").and_then(Value::as_str).unwrap_or(""),
         root,
     );
     let stderr: String = with_root(
-        record
-            .get("stderr")
-            .and_then(Value::as_str)
-            .unwrap_or(""),
+        record.get("stderr").and_then(Value::as_str).unwrap_or(""),
         root,
     );
     return CommandOutcome {
@@ -356,7 +350,11 @@ fn check_recorded_request(
     // const seen = runner.takeSeen();
     // ```
     let seen: SeenRequest = runner.take_seen();
-    assert_eq!(seen.program(), expected_program(root, kind), "linter program");
+    assert_eq!(
+        seen.program(),
+        expected_program(root, kind),
+        "linter program"
+    );
     assert!(seen.capture(), "linter captures both streams");
     assert!(seen.allow_failure(), "linter allows a nonzero exit");
     assert!(
@@ -382,8 +380,7 @@ pub(super) fn evaluate_round_two(
     let sources: CrateSources = match read_crate_sources(&context) {
         Ok(found) => found,
         Err(error) => {
-            let refusal: SplitScanAndLinterRoundsError =
-                SplitScanAndLinterRoundsError::from(error);
+            let refusal: SplitScanAndLinterRoundsError = SplitScanAndLinterRoundsError::from(error);
             return failure_outcome(&refusal, root_text);
         }
     };
@@ -403,8 +400,7 @@ pub(super) fn evaluate_round_two(
     check_recorded_request(&runner, record, root, root_text, kind);
     return match result {
         Ok(reading) => {
-            let value: Value =
-                serde_json::to_value(&reading).expect("round reading serializes");
+            let value: Value = serde_json::to_value(&reading).expect("round reading serializes");
             success_outcome(value, root_text)
         }
         Err(error) => failure_outcome(&error, root_text),

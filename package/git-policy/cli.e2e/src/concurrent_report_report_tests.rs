@@ -23,10 +23,8 @@ use serde_json::Value;
 /// const fixture = JSON.parse(await readFile('report_cases.json', 'utf8'));
 /// ```
 fn fixture() -> Value {
-    return serde_json::from_str(include_str!(
-        "../fixtures/commit-report/report_cases.json"
-    ))
-    .expect("the report reference fixture is JSON");
+    return serde_json::from_str(include_str!("../fixtures/commit-report/report_cases.json"))
+        .expect("the report reference fixture is JSON");
 }
 
 /// What:

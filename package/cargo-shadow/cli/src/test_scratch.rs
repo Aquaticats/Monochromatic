@@ -282,9 +282,7 @@ pub(crate) fn skip_or_fail(reason: &str) -> ! {
         .unwrap_or_else(|| {
             return "<a test the runner did not name>".to_string();
         });
-    panic!(
-        "{NOT_RUN_PREFIX}{test}]: this host cannot build the schedule ({reason})"
-    );
+    panic!("{NOT_RUN_PREFIX}{test}]: this host cannot build the schedule ({reason})");
 }
 
 /// What:

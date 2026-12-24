@@ -122,7 +122,10 @@ fn nothing_declared() -> Says {
 fn declaring(folders: &[&Path]) -> Says {
     let mut says: Says = nothing_declared();
     says.answer = Ok(Declarations {
-        folders: folders.iter().map(|folder| return folder.to_path_buf()).collect(),
+        folders: folders
+            .iter()
+            .map(|folder| return folder.to_path_buf())
+            .collect(),
         pools: BTreeSet::new(),
     });
     return says;
@@ -134,7 +137,10 @@ fn run(
     points: &[&Path],
     dry_run: bool,
 ) -> (BTreeSet<PathBuf>, Vec<String>) {
-    let mut kept: BTreeSet<PathBuf> = points.iter().map(|point| return point.to_path_buf()).collect();
+    let mut kept: BTreeSet<PathBuf> = points
+        .iter()
+        .map(|point| return point.to_path_buf())
+        .collect();
     let mut notes: Vec<String> = Vec::new();
     forget_what_nothing_can_mount(
         &mut kept,
@@ -160,7 +166,10 @@ fn keeps(
 
 /// A folder that holds a file,
 /// so that a path beside it is answered by the file system under it.
-fn folder_with_a_file(root: &Path, name: &str) -> PathBuf {
+fn folder_with_a_file(
+    root: &Path,
+    name: &str,
+) -> PathBuf {
     let folder: PathBuf = root.join(name);
     fs::create_dir_all(&folder).expect("folder");
     fs::write(folder.join("file"), b"x").expect("file");
@@ -174,7 +183,10 @@ fn a_folder_that_is_gone_and_that_nothing_declares_is_forgotten_and_said() {
     let gone: PathBuf = parent.join("removed");
     let (kept, notes) = run(&nothing_declared(), &[&gone], false);
     assert!(kept.is_empty(), "{kept:?}");
-    assert!(notes.iter().any(|note| return note.contains("forgot")), "{notes:?}");
+    assert!(
+        notes.iter().any(|note| return note.contains("forgot")),
+        "{notes:?}"
+    );
 }
 
 #[test]
@@ -190,7 +202,12 @@ fn a_dry_run_says_what_would_go_and_keeps_it() {
     let gone: PathBuf = folder_with_a_file(root.path(), "p").join("removed");
     let (kept, notes) = run(&nothing_declared(), &[&gone], true);
     assert!(kept.contains(&gone));
-    assert!(notes.iter().any(|note| return note.contains("would forget")), "{notes:?}");
+    assert!(
+        notes
+            .iter()
+            .any(|note| return note.contains("would forget")),
+        "{notes:?}"
+    );
 }
 
 #[test]
@@ -290,7 +307,12 @@ fn a_question_with_no_answer_keeps_every_mount_point_and_says_why() {
     says.answer = Err(String::from("zfs list: no answer"));
     let (kept, notes) = run(&says, &[&gone], false);
     assert!(kept.contains(&gone));
-    assert!(notes.iter().any(|note| return note.contains("zfs list: no answer")), "{notes:?}");
+    assert!(
+        notes
+            .iter()
+            .any(|note| return note.contains("zfs list: no answer")),
+        "{notes:?}"
+    );
 }
 
 #[test]
@@ -304,7 +326,10 @@ fn a_mount_point_of_a_pool_that_is_not_imported_is_kept_and_of_an_imported_pool_
         folders: Vec::new(),
         pools: BTreeSet::from([String::from("tank")]),
     });
-    assert!(!keeps(&says, &gone), "the pool is there and the dataset is not");
+    assert!(
+        !keeps(&says, &gone),
+        "the pool is there and the dataset is not"
+    );
 }
 
 /// A snapshot folder of the dataset mounted at `home`,
@@ -340,7 +365,10 @@ fn a_folder_of_that_name_on_another_file_system_is_judged_as_any_other() {
     let mut says: Says = nothing_declared();
     says.mounted.push(snapshot.clone());
     says.table = row.replace(" - zfs ", " - ext4 ");
-    assert!(keeps(&says, &snapshot), "it is mounted, and no snapshot folder of ZFS");
+    assert!(
+        keeps(&says, &snapshot),
+        "it is mounted, and no snapshot folder of ZFS"
+    );
 }
 
 #[test]
@@ -350,7 +378,11 @@ fn a_unit_name_is_read_back_as_its_mount_point() {
         ("mnt-old\\x20disk.mount", "/mnt/old disk"),
         ("srv-a\\x2db.automount", "/srv/a-b"),
     ] {
-        assert_eq!(mount_point_of_unit_name(name.as_bytes()), Some(PathBuf::from(point)), "{name}");
+        assert_eq!(
+            mount_point_of_unit_name(name.as_bytes()),
+            Some(PathBuf::from(point)),
+            "{name}"
+        );
     }
     assert_eq!(mount_point_of_unit_name(b"cargo.service"), None);
 }
@@ -393,8 +425,14 @@ fn every_dataset_that_can_be_mounted_declares_its_folder_and_every_dataset_names
         "tank\tnone\toff\ntank/a\t/mnt/a\ton\ntank/b\t/mnt/b\tnoauto\ntank/c\t/mnt/c\toff\nold/d\tlegacy\ton\n",
     );
     let found: Declarations = datasets_named(&printed).expect("answered");
-    assert_eq!(found.folders, vec![PathBuf::from("/mnt/a"), PathBuf::from("/mnt/b")]);
-    assert_eq!(found.pools, BTreeSet::from([String::from("old"), String::from("tank")]));
+    assert_eq!(
+        found.folders,
+        vec![PathBuf::from("/mnt/a"), PathBuf::from("/mnt/b")]
+    );
+    assert_eq!(
+        found.pools,
+        BTreeSet::from([String::from("old"), String::from("tank")])
+    );
 }
 
 #[test]
@@ -409,5 +447,8 @@ fn no_zfs_program_is_an_answer_only_without_the_kernel_module() {
     let none = root.path().as_os_str();
     let found: Declarations = ask_zfs(none, &root.path().join("no module")).expect("no ZFS here");
     assert!(found.folders.is_empty() && found.pools.is_empty());
-    assert!(ask_zfs(none, root.path()).is_err(), "the module is there and nothing can ask it");
+    assert!(
+        ask_zfs(none, root.path()).is_err(),
+        "the module is there and nothing can ask it"
+    );
 }

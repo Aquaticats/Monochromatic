@@ -34,7 +34,11 @@ fn case_directory_count(folder: &Path) -> usize {
     let mut count: usize = 0;
     for entry in fs::read_dir(folder).expect("case folder is readable") {
         let found = entry.expect("case entry is readable");
-        if found.file_type().expect("case entry type is readable").is_dir() {
+        if found
+            .file_type()
+            .expect("case entry type is readable")
+            .is_dir()
+        {
             count += 1;
         }
     }
@@ -129,13 +133,13 @@ fn fixture_index_digests_and_counts_match_the_committed_files() {
             .is_some_and(|commit| return !commit.is_empty()),
         "source commit is recorded"
     );
-    let sources: &Vec<Value> = index["sources"]
-        .as_array()
-        .expect("sources are a list");
+    let sources: &Vec<Value> = index["sources"].as_array().expect("sources are a list");
     assert!(!sources.is_empty(), "captured source files are recorded");
     for item in sources {
         assert!(
-            item["path"].as_str().is_some_and(|path| return !path.is_empty()),
+            item["path"]
+                .as_str()
+                .is_some_and(|path| return !path.is_empty()),
             "source path is recorded"
         );
         assert!(
@@ -143,7 +147,9 @@ fn fixture_index_digests_and_counts_match_the_committed_files() {
             "source byte count is recorded"
         );
         assert!(
-            item["sha256"].as_str().is_some_and(|digest| return !digest.is_empty()),
+            item["sha256"]
+                .as_str()
+                .is_some_and(|digest| return !digest.is_empty()),
             "source digest is recorded"
         );
     }

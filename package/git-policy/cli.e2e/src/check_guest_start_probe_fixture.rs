@@ -99,8 +99,7 @@ pub const POOL_IMAGE: &str = "/var/lib/zfs-probe-pool.img";
 pub const POOL_IMAGE_SIZE: &str = "1G";
 
 /// The wrapper configuration path.
-pub const CONFIGURATION: &str =
-    "/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc";
+pub const CONFIGURATION: &str = "/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc";
 
 /// The managed account the configuration pins.
 pub const ACCOUNT: &str = "ubuntu";

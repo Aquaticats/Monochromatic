@@ -3383,8 +3383,11 @@ fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
     write_lock(&world, "version = 4\n");
     // The existing stand-in records its arguments and exits with the supplied code.
     // It only emulates metadata when the first word is the Cargo verb.
-    symlink(world.fake_directory.join("cargo"), world.fake_directory.join("unshare"))
-        .expect("recording unshare stand-in");
+    symlink(
+        world.fake_directory.join("cargo"),
+        world.fake_directory.join("unshare"),
+    )
+    .expect("recording unshare stand-in");
     let state = world.fake_directory.join("private");
     std::fs::create_dir(&state).expect("the run's private folder");
     let run = |args: &[&str]| {
@@ -3392,10 +3395,16 @@ fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
             .env_clear()
             .env("HOME", world.shadow_directory.as_path())
             .env("CARGO_HOME", world.shadow_directory.join("cargo-home"))
-            .env(cargo_shadow::private_build_home::PRIVATE_STATE_VARIABLE, &state)
+            .env(
+                cargo_shadow::private_build_home::PRIVATE_STATE_VARIABLE,
+                &state,
+            )
             .env("FAKE_CARGO_LOG", &world.log)
             .env("FAKE_CARGO_EXIT", DISTINCT_EXIT_CODE.to_string())
-            .env("PATH", path_of(&[&world.shadow_directory, &world.fake_directory]))
+            .env(
+                "PATH",
+                path_of(&[&world.shadow_directory, &world.fake_directory]),
+            )
             .current_dir(world.repository.join(CRATE_DIR))
             .args(args)
             .output()
@@ -3410,6 +3419,13 @@ fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
     assert!(request.starts_with("--user "), "{request}");
     assert!(request.ends_with(" metadata --offline"), "{request}");
     let independent = run(&["metadata", "--offline", "--no-deps"]);
-    assert!(independent.status.success(), "{}", String::from_utf8_lossy(&independent.stderr));
-    assert_eq!(log_lines(&world), [request.as_str(), "metadata --offline --no-deps"]);
+    assert!(
+        independent.status.success(),
+        "{}",
+        String::from_utf8_lossy(&independent.stderr)
+    );
+    assert_eq!(
+        log_lines(&world),
+        [request.as_str(), "metadata --offline --no-deps"]
+    );
 }

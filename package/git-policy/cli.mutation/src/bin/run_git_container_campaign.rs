@@ -70,7 +70,11 @@ use std::sync::Arc;
 struct GitContainerCampaignCli {
     /// Raw arguments after the program name,
     /// including hyphen-prefixed options.
-    #[arg(value_name = "argument", trailing_var_arg = true, allow_hyphen_values = true)]
+    #[arg(
+        value_name = "argument",
+        trailing_var_arg = true,
+        allow_hyphen_values = true
+    )]
     arguments: Vec<String>,
 }
 

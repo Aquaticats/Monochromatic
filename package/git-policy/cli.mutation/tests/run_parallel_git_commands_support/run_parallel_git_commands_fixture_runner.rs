@@ -9,6 +9,8 @@
 //! // materialize(case.input); runBinary(args, env); normalize(root, output);
 //! ```
 
+/// Import the parsed JSON value and object types.
+use serde_json::Value;
 /// Import file creation,
 /// symlink and reading calls.
 use std::fs;
@@ -21,8 +23,6 @@ use std::path::{
 };
 /// Import the child process builder.
 use std::process::Command;
-/// Import the parsed JSON value and object types.
-use serde_json::Value;
 /// Import the disposable directory builder.
 use tempfile::{
     Builder,
@@ -73,7 +73,10 @@ pub fn scratch(prefix: &str) -> TempDir {
 /// resolve(crateRoot, '../../..')
 /// ```
 pub fn repository_root() -> PathBuf {
-    let joined: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..");
+    let joined: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("..");
     return fs::canonicalize(joined.as_path()).expect("the repository root is canonical");
 }
 
@@ -164,12 +167,18 @@ pub fn materialize_case(
     }
     let config_text: String =
         serde_json::to_string(&input["standIns"]).expect("stand-in config serializes");
-    fs::write(root.join("fake-state").join("config.json"), config_text.as_bytes())
-        .expect("the stand-in config is written");
+    fs::write(
+        root.join("fake-state").join("config.json"),
+        config_text.as_bytes(),
+    )
+    .expect("the stand-in config is written");
     let images_text: String =
         serde_json::to_string(&input["images"]).expect("image registry serializes");
-    fs::write(root.join("fake-state").join("images.json"), images_text.as_bytes())
-        .expect("the image registry is written");
+    fs::write(
+        root.join("fake-state").join("images.json"),
+        images_text.as_bytes(),
+    )
+    .expect("the image registry is written");
     fs::write(root.join("fake-state").join("calls.jsonl"), b"")
         .expect("the empty call log is written");
     let files = input["files"]
@@ -357,8 +366,13 @@ pub fn run_case(
     command.env("XDG_RUNTIME_DIR", runtime_directory);
     command.env("FAKE_DIR", fake_directory);
     for (name, value) in string_pairs(&input["environment"]) {
-        command.env(name, expand_placeholders(value.as_str(), root_text, repo_text));
+        command.env(
+            name,
+            expand_placeholders(value.as_str(), root_text, repo_text),
+        );
     }
     command.args(arguments);
-    return command.output().expect("the launch_git_workers executable starts");
+    return command
+        .output()
+        .expect("the launch_git_workers executable starts");
 }

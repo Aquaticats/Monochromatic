@@ -11,10 +11,6 @@
 //! // import { productionTextOf, everyEntryUnder, isALink } from './native-source-folder-move-the-files-a-move-rewrites.ts';
 //! ```
 
-/// Import filesystem reading for entries and links.
-use std::fs;
-/// Import paths for folder walking.
-use std::path::Path;
 /// Import the ordered map for folder paths.
 use crate::source_move_allow_collections::OrderedStringMap;
 /// Import path and sorting helpers.
@@ -31,6 +27,10 @@ use crate::source_move_allow_paths::module_path_of_folder;
 /// values.toSorted();
 /// ```
 use crate::source_move_allow_paths::sort_code_units;
+/// Import filesystem reading for entries and links.
+use std::fs;
+/// Import paths for folder walking.
+use std::path::Path;
 
 /// Whether one path is a file only tests compile.
 ///
@@ -142,8 +142,7 @@ pub fn every_entry_under(
         };
         let file_type = entry.file_type()?;
         if file_type.is_dir() {
-            let mut deeper: Vec<String> =
-                every_entry_under(&entry.path(), path.as_str())?;
+            let mut deeper: Vec<String> = every_entry_under(&entry.path(), path.as_str())?;
             results.append(&mut deeper);
         } else {
             results.push(path);
@@ -177,11 +176,7 @@ pub fn text_names_folder(
         let rest: &str = &text[at + prefix.len()..];
         let next: Option<u8> = rest.as_bytes().first().copied();
         let direct_ok: bool = match next {
-            Some(byte) => {
-                !(byte.is_ascii_alphanumeric()
-                    || byte == b'_'
-                    || byte == b':')
-            }
+            Some(byte) => !(byte.is_ascii_alphanumeric() || byte == b'_' || byte == b':'),
             None => true,
         };
         if direct_ok {
@@ -236,7 +231,10 @@ fn is_folder_inside(
     folder_paths: &OrderedStringMap<String>,
 ) -> bool {
     let below: String = format!("src/{folder}/{name}/");
-    if source_paths.iter().any(|path| return path.starts_with(&below)) {
+    if source_paths
+        .iter()
+        .any(|path| return path.starts_with(&below))
+    {
         return true;
     }
     let after_the_move: String = format!("{folder}/{name}");

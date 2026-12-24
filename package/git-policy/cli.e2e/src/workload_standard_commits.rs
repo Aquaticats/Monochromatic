@@ -12,6 +12,22 @@
 //! import { CONCURRENT_PATH_SCENARIOS, MAX_JITTER_MS } from './scenario-concurrent-paths-fixture.ts';
 //! ```
 
+/// Import the merged expectation helpers.
+/// What:
+///     `ALL_COMMITS_SUCCEED_NAME`,
+/// `all_succeeded` and `landed_or_conflicted` build the expectations workloads return.
+/// Why:
+///     Baseline and disjoint scenarios require every commit to succeed,
+///     while concurrent trace replay also accepts reported accepted outcomes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { allSucceeded, landedOrConflicted } from './scenario-expectation-fixture.ts';
+/// ```
+use crate::concurrent_catalog_scenario_outcome::{
+    ALL_COMMITS_SUCCEED_NAME,
+    all_succeeded,
+};
 /// Import the typed scenario context and expectation list shared by workloads.
 /// What:
 ///     `ScenarioContext` carries repository,
@@ -30,17 +46,6 @@ use crate::concurrent_catalog_scenario_types::{
     Expectations,
     ScenarioContext,
 };
-/// Import the live scenario repository record.
-/// What:
-///     `ScenarioRepository` owns the worktree paths and environments a scenario workload addresses.
-/// Why:
-///     The public entry receives the concrete live repository record the lifecycle creates.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScenarioRepository } from './repository-model-fixture.ts';
-/// ```
-use crate::concurrent_repository_model::ScenarioRepository;
 /// Import the repository option records.
 /// What:
 ///     `RepositoryOptions` is the complete setup option record and `RepositoryOverrides`
@@ -54,6 +59,17 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import type { RepositoryOverrides } from './scenario-helper-fixture.ts';
 /// ```
 use crate::concurrent_repository_model::RepositoryOptions;
+/// Import the live scenario repository record.
+/// What:
+///     `ScenarioRepository` owns the worktree paths and environments a scenario workload addresses.
+/// Why:
+///     The public entry receives the concrete live repository record the lifecycle creates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScenarioRepository } from './repository-model-fixture.ts';
+/// ```
+use crate::concurrent_repository_model::ScenarioRepository;
 /// Import the worker process boundary.
 /// What:
 ///     `ConcurrentWorkerProcess` starts wrapper and real-Git processes for workload attempts.
@@ -65,17 +81,6 @@ use crate::concurrent_repository_model::RepositoryOptions;
 /// import type { ConcurrentWorkerProcess } from './worker-process';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// Import the seeded random source.
-/// What:
-///     `SeededRandom` makes the repository options and workload decisions deterministic for one seed.
-/// Why:
-///     Repository seed files and each scenario's random draws must replay the TypeScript oracle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::seeded_random::SeededRandom;
 /// Import the option helpers reused from the merged scenario-helper port.
 /// What:
 ///     `seed_texts` synthesizes seeded file bytes,
@@ -126,34 +131,17 @@ use crate::scenario_worker_plans_workers::run_disjoint_workers;
 /// import { workerPaths } from './scenario-helper-fixture.ts';
 /// ```
 use crate::scenario_worker_plans_workers::worker_paths;
-/// Import the merged expectation helpers.
+/// Import the seeded random source.
 /// What:
-///     `ALL_COMMITS_SUCCEED_NAME`,
-/// `all_succeeded` and `landed_or_conflicted` build the expectations workloads return.
+///     `SeededRandom` makes the repository options and workload decisions deterministic for one seed.
 /// Why:
-///     Baseline and disjoint scenarios require every commit to succeed,
-///     while concurrent trace replay also accepts reported accepted outcomes.
+///     Repository seed files and each scenario's random draws must replay the TypeScript oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { allSucceeded, landedOrConflicted } from './scenario-expectation-fixture.ts';
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
-use crate::concurrent_catalog_scenario_outcome::{
-    ALL_COMMITS_SUCCEED_NAME,
-    all_succeeded,
-};
-/// What:
-///  Declare the process command adapter and connection integration trait.
-/// Why:
-///  Trace seeding needs a repository command runner over the worker process boundary,
-///  and trace execution needs a typed connection-observation seam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // command and connection adapters
-/// ```
-#[path = "workload_standard_commits_connection.rs"]
-mod connection;
+use crate::seeded_random::SeededRandom;
 /// What:
 ///  Declare the shared explicit attempt starter.
 /// Why:
@@ -176,6 +164,18 @@ mod attempt;
 /// ```
 #[path = "workload_standard_commits_baseline.rs"]
 mod baseline;
+/// What:
+///  Declare the process command adapter and connection integration trait.
+/// Why:
+///  Trace seeding needs a repository command runner over the worker process boundary,
+///  and trace execution needs a typed connection-observation seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // command and connection adapters
+/// ```
+#[path = "workload_standard_commits_connection.rs"]
+mod connection;
 /// What:
 ///  Declare the trace claim signals and operation claim planner.
 /// Why:
@@ -224,8 +224,6 @@ mod trace_scenarios;
 
 /// The trace and client interruption workloads can observe the same running worker.
 pub use self::connection::RunningConnectionWait;
-/// The live observer follows the actual client PID until connection or exit.
-use crate::concurrent_live_queue::LiveQueue;
 /// Re-export the trace operation runner for callers that own a connection observer.
 /// What:
 ///     `run_trace_operations` executes planned trace operations with bounded in-flight lanes.
@@ -237,6 +235,8 @@ use crate::concurrent_live_queue::LiveQueue;
 /// export { runTraceOperations } from './trace-execution-fixture.ts';
 /// ```
 pub use self::trace_runner::run_trace_operations;
+/// The live observer follows the actual client PID until connection or exit.
+use crate::concurrent_live_queue::LiveQueue;
 
 /// What:
 ///  Largest worker start offset in milliseconds.
@@ -353,10 +353,7 @@ pub fn repository_options(
     // const paths = { 'baseline-explicit-commit': ['modified.txt', 'gone.txt'], ... }[name];
     // ```
     let paths: Vec<String> = match name {
-        "baseline-explicit-commit" => vec![
-            String::from("modified.txt"),
-            String::from("gone.txt"),
-        ],
+        "baseline-explicit-commit" => vec![String::from("modified.txt"), String::from("gone.txt")],
         "baseline-index-commit" => vec![
             String::from("one.txt"),
             String::from("two.txt"),
@@ -419,7 +416,9 @@ pub async fn run(
         name,
         context,
         process,
-        &LiveQueue { process },
+        &LiveQueue {
+            process,
+        },
     )
     .await;
 }
@@ -465,51 +464,23 @@ pub async fn run_with_connection(
     // ```
     return match name {
         "baseline-explicit-commit" => {
-            baseline::run_explicit_commit(
-                process,
-                repository,
-                ledger,
-                random,
-            )
-            .await
+            baseline::run_explicit_commit(process, repository, ledger, random).await
         }
         "baseline-index-commit" => {
-            baseline::run_index_commit(
-                process,
-                repository,
-                ledger,
-                random,
-            )
-            .await
+            baseline::run_index_commit(process, repository, ledger, random).await
         }
         "baseline-trace-sequential" => {
             trace_scenarios::run_baseline_trace_sequential(
-                process,
-                repository,
-                ledger,
-                random,
-                trace,
-                connection,
+                process, repository, ledger, random, trace, connection,
             )
             .await
         }
         "concurrent-disjoint-paths" => {
-            run_concurrent_disjoint_paths(
-                process,
-                repository,
-                ledger,
-                random,
-            )
-            .await
+            run_concurrent_disjoint_paths(process, repository, ledger, random).await
         }
         "concurrent-trace-replay" => {
             trace_scenarios::run_concurrent_trace_replay(
-                process,
-                repository,
-                ledger,
-                random,
-                trace,
-                connection,
+                process, repository, ledger, random, trace, connection,
             )
             .await
         }

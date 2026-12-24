@@ -292,7 +292,7 @@ pub fn default_log_directory(package_root: &Path) -> PathBuf {
 /// parseArgs({ args: process.argv.slice(2) });
 /// ```
 pub fn parse_check_guest_settling_command(
-    argv: &[String],
+    argv: &[String]
 ) -> Result<CheckGuestSettlingCommand, clap::Error> {
     // Prepend the program name clap expects at index zero.
     // Why: Tests and callers pass only the argument words.
@@ -340,11 +340,8 @@ pub fn check_guest_settling_options(
     // const driver = guestDriverOptions({ argv, defaultName: DEFAULT_GUEST_NAME, defaultLogDir: defaultLogDir.toString() });
     // ```
     let log_dir_text: String = default_log_dir.to_string_lossy().into_owned();
-    let driver: GuestDriverOptions = guest_driver_options_from_command(
-        &shared,
-        DEFAULT_GUEST_NAME,
-        log_dir_text.as_str(),
-    );
+    let driver: GuestDriverOptions =
+        guest_driver_options_from_command(&shared, DEFAULT_GUEST_NAME, log_dir_text.as_str());
     return CheckGuestSettlingOptions {
         driver,
         image: non_empty_word(command.image.as_deref()),
@@ -378,9 +375,7 @@ fn non_empty_word(value: Option<&str>) -> Option<String> {
 /// ```ts
 /// if (step === undefined) throw new GuestDriverError(`unknown step '${runOptions.step}'; use ${[...steps.keys()].join(', ')}`);
 /// ```
-pub fn check_guest_settling_step(
-    word: &str,
-) -> Result<CheckGuestSettlingStep, GuestScriptRefusal> {
+pub fn check_guest_settling_step(word: &str) -> Result<CheckGuestSettlingStep, GuestScriptRefusal> {
     // Dispatch through the closed step table or refuse with the exact sentence.
     // Why: Unknown steps are refused before the log folder is made.
     //

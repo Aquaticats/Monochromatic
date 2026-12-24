@@ -105,7 +105,10 @@ pub struct CrateRoot {
 /// ```ts
 /// line.match(new RegExp(`^${name} = "(.*)"$`))?.[1];
 /// ```
-pub(crate) fn value_of(line: &str, name: &str) -> Option<String> {
+pub(crate) fn value_of(
+    line: &str,
+    name: &str,
+) -> Option<String> {
     let prefix: String = format!("{name} = ");
     let rest: &str = line.strip_prefix(&prefix)?;
     if !(rest.starts_with('"') && rest.ends_with('"')) {
@@ -144,9 +147,8 @@ pub fn crate_roots_of(manifest_text: &str) -> Vec<CrateRoot> {
             Some(rest) => rest,
             None => continue,
         };
-        let test_only: bool = section == TEST_SECTION
-            || section == BENCH_SECTION
-            || section == EXAMPLE_SECTION;
+        let test_only: bool =
+            section == TEST_SECTION || section == BENCH_SECTION || section == EXAMPLE_SECTION;
         if !test_only && (section != LIBRARY_SECTION) && (section != BINARY_SECTION) {
             continue;
         }

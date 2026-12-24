@@ -20,17 +20,17 @@ use super::split_program_dependencies_normalization::{
     normalize_value,
     object_of,
 };
+/// Import the shared reading context and source reader.
+use git_policy_cli_container_tests::split_placement_inputs::{
+    ReadingContext,
+    read_crate_sources,
+};
 /// Import the public program dependency readers.
 use git_policy_cli_container_tests::split_program_dependencies::{
     SplitProgramDependenciesError,
     dependency_lines_the_program_keeps,
     files_of_the_two_sides,
     round_thirteen,
-};
-/// Import the shared reading context and source reader.
-use git_policy_cli_container_tests::split_placement_inputs::{
-    ReadingContext,
-    read_crate_sources,
 };
 /// Import JSON values for outcome envelopes.
 use serde_json::Value;
@@ -47,9 +47,7 @@ fn success_outcome(value: Value) -> Value {
 }
 
 // The outcome envelope for one typed refusal.
-fn error_outcome(
-    error: &SplitProgramDependenciesError
-) -> Value {
+fn error_outcome(error: &SplitProgramDependenciesError) -> Value {
     // The error's TypeScript class name.
     let name: &str = error.name();
     // The error record built for this refusal.
@@ -62,10 +60,7 @@ fn error_outcome(
             record.push(("code", Value::String(code.to_string())));
         }
         if let Some(path) = error.path() {
-            record.push((
-                "path",
-                Value::String(path.to_string_lossy().into_owned()),
-            ));
+            record.push(("path", Value::String(path.to_string_lossy().into_owned())));
         }
     }
     return object_of(vec![
@@ -103,16 +98,8 @@ fn outcome_of(
         "dependencyLines" => match read_crate_sources(&context) {
             Ok(sources) => {
                 // The lifted libraries in the fixture's lift order.
-                let lifted: [String; 2] = [
-                    TAKING_LIBRARY.to_string(),
-                    NAMED_LIBRARY.to_string(),
-                ];
-                match dependency_lines_the_program_keeps(
-                    &context,
-                    &lifted,
-                    &[],
-                    Some(&sources),
-                ) {
+                let lifted: [String; 2] = [TAKING_LIBRARY.to_string(), NAMED_LIBRARY.to_string()];
+                match dependency_lines_the_program_keeps(&context, &lifted, &[], Some(&sources)) {
                     Ok(reading) => success_outcome(
                         serde_json::to_value(reading)
                             .expect("dependency lines reading serializes as JSON"),

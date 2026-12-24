@@ -58,13 +58,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// The steps the lost-event driver knows,
 /// in the order its refusal lists them.
 pub const KNOWN_STEPS: [&str; 7] = [
-    "create",
-    "prepare",
-    "check",
-    "arms",
-    "judge",
-    "destroy",
-    "all",
+    "create", "prepare", "check", "arms", "judge", "destroy", "all",
 ];
 
 /// What one lost-event guest run names from its command line.

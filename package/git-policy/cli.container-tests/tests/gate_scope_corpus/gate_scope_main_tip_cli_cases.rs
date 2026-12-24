@@ -45,10 +45,7 @@ fn main_tip_environment(
     stand_in_directory: &Path,
     definition: &Value,
 ) -> BTreeMap<String, String> {
-    let path_value: String = format!(
-        "{}:/usr/bin:/bin",
-        stand_in_directory.to_string_lossy()
-    );
+    let path_value: String = format!("{}:/usr/bin:/bin", stand_in_directory.to_string_lossy());
     let mut environment: BTreeMap<String, String> = fixture_environment(root, path_value.as_str());
     environment.insert(
         String::from("GATE_STAND_IN_DIR"),
@@ -101,8 +98,7 @@ fn main_tip_cli_fixture_cases_match() {
             );
         }
         let stand_in_directory: PathBuf = scratch.path().join("stand-in");
-        let _installed: PathBuf =
-            install_stand_in(stand_in_directory.as_path(), "systemd-run");
+        let _installed: PathBuf = install_stand_in(stand_in_directory.as_path(), "systemd-run");
         let environment: BTreeMap<String, String> =
             main_tip_environment(scratch.path(), stand_in_directory.as_path(), definition);
         let arguments: Vec<String> = string_list(&definition["args"])
@@ -187,8 +183,8 @@ fn main_tip_cli_fixture_cases_match() {
             let started_path: PathBuf = log_directory
                 .join(expected_checks_unit.as_str())
                 .join("started.json");
-            let started_text: String = read_if_exists(started_path.as_path())
-                .expect("the checks start record is written");
+            let started_text: String =
+                read_if_exists(started_path.as_path()).expect("the checks start record is written");
             // What: `started_record` is the parsed start record JSON.
             // Why:  its `unit` field is compared raw against the gate unit plus the suffix.
             //
@@ -235,10 +231,7 @@ fn main_tip_cli_fixture_cases_match() {
             None => Value::Null,
         };
         let actual = object(vec![
-            (
-                "status",
-                Value::from(output.status.code().unwrap_or(-1)),
-            ),
+            ("status", Value::from(output.status.code().unwrap_or(-1))),
             ("signal", Value::Null),
             (
                 "stdout",
@@ -312,10 +305,7 @@ fn throwaway_checkout_git_calls_use_the_standing_git_with_no_session_place() {
     // ```ts
     // const searchPath = `${recording.searchDirectory}:/usr/bin:/bin`;
     // ```
-    let search_path: String = format!(
-        "{}:/usr/bin:/bin",
-        search_directory.to_string_lossy()
-    );
+    let search_path: String = format!("{}:/usr/bin:/bin", search_directory.to_string_lossy());
     let mut environment: BTreeMap<String, String> =
         fixture_environment(scratch.path(), search_path.as_str());
     environment.insert(
@@ -340,7 +330,11 @@ fn throwaway_checkout_git_calls_use_the_standing_git_with_no_session_place() {
     // ```ts
     // const expectedRuntime = join(scratch.path, 'runtime');
     // ```
-    let expected_runtime: String = scratch.path().join("runtime").to_string_lossy().into_owned();
+    let expected_runtime: String = scratch
+        .path()
+        .join("runtime")
+        .to_string_lossy()
+        .into_owned();
     for call in &calls {
         assert!(
             call["bus"].is_null(),
@@ -359,8 +353,7 @@ fn throwaway_checkout_git_calls_use_the_standing_git_with_no_session_place() {
     // ```ts
     // const defaultEnvironment = fixtureGitEnvironment();
     // ```
-    let default_environment: BTreeMap<String, String> =
-        default_git_environment(scratch.path());
+    let default_environment: BTreeMap<String, String> = default_git_environment(scratch.path());
     // What: `version` is the default fixture Git's own version answer.
     // Why:  the fixture's default Git is the standing Git and never the wrapper.
     //
@@ -407,7 +400,9 @@ fn throwaway_checkout_git_calls_use_the_standing_git_with_no_session_place() {
         "the fixture Git environment names no session bus"
     );
     assert_eq!(
-        default_environment.get("XDG_RUNTIME_DIR").map(String::as_str),
+        default_environment
+            .get("XDG_RUNTIME_DIR")
+            .map(String::as_str),
         Some(expected_runtime.as_str()),
         "the fixture Git environment names the fixture's runtime directory"
     );

@@ -90,10 +90,7 @@ fn queued_expectation_matches_captured_cases() {
         {
             queued.push(QueuedAttempt {
                 attempt: TestAttempt {
-                    token: entry["token"]
-                        .as_str()
-                        .expect("token is text")
-                        .to_owned(),
+                    token: entry["token"].as_str().expect("token is text").to_owned(),
                 },
                 queued: entry["queued"].as_bool().expect("queued is boolean"),
             });
@@ -102,7 +99,9 @@ fn queued_expectation_matches_captured_cases() {
         assert_eq!(expected.name, QUEUED_IN_ORDER_NAME, "{id}");
         assert_eq!(
             expected.name,
-            test_case["expected"]["name"].as_str().expect("expected name"),
+            test_case["expected"]["name"]
+                .as_str()
+                .expect("expected name"),
             "{id}"
         );
         assert_eq!(
@@ -114,7 +113,9 @@ fn queued_expectation_matches_captured_cases() {
         );
         assert_eq!(
             expected.detail,
-            test_case["expected"]["detail"].as_str().expect("expected detail"),
+            test_case["expected"]["detail"]
+                .as_str()
+                .expect("expected detail"),
             "{id}"
         );
     }
@@ -234,14 +235,8 @@ fn start_queued_defaults_to_explicit_and_reports_connection() {
     for (connection, expected_queued) in outcomes {
         let fake = launcher(connection);
         let paths: Vec<String> = vec![String::from("a.txt")];
-        let queued = block_on(start_queued(
-            &fake,
-            &(),
-            "first",
-            paths.as_slice(),
-            None,
-        ))
-        .expect("start queued succeeds");
+        let queued = block_on(start_queued(&fake, &(), "first", paths.as_slice(), None))
+            .expect("start queued succeeds");
         assert_eq!(queued.queued, expected_queued);
         assert_eq!(queued.attempt.token, "token-first");
         let state = fake.state.lock().expect("launcher lock");
@@ -265,16 +260,14 @@ fn start_queued_defaults_to_explicit_and_reports_connection() {
 /// ```
 #[test]
 fn start_queued_accepts_modes_and_refuses_foreign_or_failures() {
-    for mode in [AttemptMode::Amend, AttemptMode::Explicit, AttemptMode::Index] {
+    for mode in [
+        AttemptMode::Amend,
+        AttemptMode::Explicit,
+        AttemptMode::Index,
+    ] {
         let fake = launcher(QueueConnection::Connected);
-        let queued = block_on(start_queued(
-            &fake,
-            &(),
-            "m",
-            &[],
-            Some(mode),
-        ))
-        .expect("known non-foreign mode starts");
+        let queued = block_on(start_queued(&fake, &(), "m", &[], Some(mode)))
+            .expect("known non-foreign mode starts");
         assert!(queued.queued);
         let state = fake.state.lock().expect("launcher lock");
         assert_eq!(state.request.as_ref().expect("request").mode, mode);
@@ -292,25 +285,13 @@ fn start_queued_accepts_modes_and_refuses_foreign_or_failures() {
     foreign.update_no_request();
     let mut start_failure = launcher(QueueConnection::Connected);
     start_failure.start_error = Some(String::from("start failed"));
-    let start_error = block_on(start_queued(
-        &start_failure,
-        &(),
-        "s",
-        &[],
-        None,
-    ))
-    .expect_err("start failure returns");
+    let start_error = block_on(start_queued(&start_failure, &(), "s", &[], None))
+        .expect_err("start failure returns");
     assert_eq!(start_error, "start failed");
     let mut wait_failure = launcher(QueueConnection::Connected);
     wait_failure.wait_error = Some(String::from("wait failed"));
-    let wait_error = block_on(start_queued(
-        &wait_failure,
-        &(),
-        "w",
-        &[],
-        None,
-    ))
-    .expect_err("wait failure returns");
+    let wait_error = block_on(start_queued(&wait_failure, &(), "w", &[], None))
+        .expect_err("wait failure returns");
     assert_eq!(wait_error, "wait failed");
 }
 

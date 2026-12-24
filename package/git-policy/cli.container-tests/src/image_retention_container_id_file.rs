@@ -14,18 +14,6 @@
 //! await announceContainerId({ identity, cidFile, running, onStarted });
 //! ```
 
-/// Import the ID-file refusal and its branch records.
-///
-/// What:
-///     `ImageRetentionRefusal::IdFileUnreadable` is the refusal an unreadable ID file raises.
-/// Why:
-///     a gate that cannot read its own evidence must not report an unnamed container.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new NativeVerificationError(`The ID file ${cidFile} ... could not be read ...`);
-/// ```
-use crate::image_retention_refusal::ImageRetentionRefusal;
 /// Import the identity record and the three lines the announcement can print.
 ///
 /// What:
@@ -46,6 +34,18 @@ use crate::image_retention_gate_identity::{
     gate_container_no_id_line_of,
     gate_container_not_created_line_of,
 };
+/// Import the ID-file refusal and its branch records.
+///
+/// What:
+///     `ImageRetentionRefusal::IdFileUnreadable` is the refusal an unreadable ID file raises.
+/// Why:
+///     a gate that cannot read its own evidence must not report an unnamed container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(`The ID file ${cidFile} ... could not be read ...`);
+/// ```
+use crate::image_retention_refusal::ImageRetentionRefusal;
 /// Import the existing ECMAScript whitespace trimmer for the ID file text.
 ///
 /// What:
@@ -370,8 +370,10 @@ pub async fn container_id_when_written(
         cid_file,
         ended,
         deadline_milliseconds,
-        |milliseconds: u64| return async move {
-            tokio::time::sleep(Duration::from_millis(milliseconds)).await;
+        |milliseconds: u64| {
+            return async move {
+                tokio::time::sleep(Duration::from_millis(milliseconds)).await;
+            };
         },
         &mut now,
     )
@@ -545,12 +547,8 @@ where
     // ```ts
     // const waited = await containerIdWhenWritten({ cidFile, ended: running, deadlineMilliseconds });
     // ```
-    let waited: ContainerIdWait = container_id_when_written(
-        cid_file,
-        running,
-        deadline_milliseconds,
-    )
-    .await?;
+    let waited: ContainerIdWait =
+        container_id_when_written(cid_file, running, deadline_milliseconds).await?;
     // What: `cid_text` borrows the ID file path as text for the two lines that name it.
     // Why:  both refusal-free lines show where the ID was expected.
     //
@@ -561,17 +559,13 @@ where
     let cid_text: String = cid_file.to_string_lossy().into_owned();
     match &waited {
         ContainerIdWait::ClientEnded => {
-            let line: String =
-                gate_container_not_created_line_of(identity, cid_text.as_str());
+            let line: String = gate_container_not_created_line_of(identity, cid_text.as_str());
             emit_line(line.as_str());
             return Ok(waited);
         }
         ContainerIdWait::Deadline => {
-            let line: String = gate_container_no_id_line_of(
-                identity,
-                cid_text.as_str(),
-                deadline_milliseconds,
-            );
+            let line: String =
+                gate_container_no_id_line_of(identity, cid_text.as_str(), deadline_milliseconds);
             emit_line(line.as_str());
             return Ok(waited);
         }

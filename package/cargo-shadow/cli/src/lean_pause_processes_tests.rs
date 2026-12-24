@@ -175,7 +175,11 @@ impl World {
         &self,
         entry: &Entry,
     ) {
-        write_entry(&self.proc_root(), &self.folder.path().join("catatonit"), entry);
+        write_entry(
+            &self.proc_root(),
+            &self.folder.path().join("catatonit"),
+            entry,
+        );
     }
 
     /// Writes a `pause.pid` into a runtime folder.
@@ -234,7 +238,10 @@ fn write_entry(
     let uid: u32 = entry.uid;
     fs::write(
         folder.join("status"),
-        format!("Name:\t{}\nState:\tS (sleeping)\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\nKthread:\t0\n", entry.name),
+        format!(
+            "Name:\t{}\nState:\tS (sleeping)\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\nKthread:\t0\n",
+            entry.name
+        ),
     )
     .expect("write");
     let mut command_line: Vec<u8> = Vec::new();
@@ -360,7 +367,10 @@ fn one_named_in_a_folder_of_a_bound_socket_stays() {
     world.name(&other, PAUSE);
     fs::write(
         world.proc_root().join("net/unix"),
-        format!("Num RefCount Protocol Flags Type St Inode Path\n0: 2 0 0 1 1 7 {}/bus\n", other.display()),
+        format!(
+            "Num RefCount Protocol Flags Type St Inode Path\n0: 2 0 0 1 1 7 {}/bus\n",
+            other.display()
+        ),
     )
     .expect("write");
     assert_kept(&world, "1 named by a pause.pid");
@@ -378,14 +388,20 @@ fn a_pause_file_that_holds_no_number_ends_nothing() {
 fn another_program_in_its_user_namespace_keeps_it() {
     let world: World = a_dead_one();
     world.add(&program(600, "conmon", "user:[10]", "mnt:[77]"));
-    assert_kept(&world, "1 sharing a namespace with a process that is not a pause process");
+    assert_kept(
+        &world,
+        "1 sharing a namespace with a process that is not a pause process",
+    );
 }
 
 #[test]
 fn another_program_in_its_mount_namespace_keeps_it() {
     let world: World = a_dead_one();
     world.add(&program(600, "fuse-overlayfs", "user:[77]", "mnt:[10]"));
-    assert_kept(&world, "1 sharing a namespace with a process that is not a pause process");
+    assert_kept(
+        &world,
+        "1 sharing a namespace with a process that is not a pause process",
+    );
 }
 
 /// A container in a user namespace of its own,
@@ -394,8 +410,14 @@ fn another_program_in_its_mount_namespace_keeps_it() {
 fn a_process_in_a_namespace_below_keeps_it() {
     let mut world: World = a_dead_one();
     world.add(&program(600, "sleep", "user:[20]", "mnt:[20]"));
-    world.kernel.above.insert(600, vec![String::from("user:[10]"), String::from("user:[1]")]);
-    assert_kept(&world, "1 sharing a namespace with a process that is not a pause process");
+    world.kernel.above.insert(
+        600,
+        vec![String::from("user:[10]"), String::from("user:[1]")],
+    );
+    assert_kept(
+        &world,
+        "1 sharing a namespace with a process that is not a pause process",
+    );
 }
 
 /// A process of a sub-user id,
@@ -407,21 +429,30 @@ fn a_process_of_another_user_id_in_its_namespace_keeps_it() {
     let mut inside: Entry = program(600, "nginx", "user:[10]", "mnt:[20]");
     inside.uid = 100_999;
     world.add(&inside);
-    assert_kept(&world, "1 sharing a namespace with a process that is not a pause process");
+    assert_kept(
+        &world,
+        "1 sharing a namespace with a process that is not a pause process",
+    );
 }
 
 #[test]
 fn a_podman_command_that_joined_no_namespace_keeps_all() {
     let world: World = a_dead_one();
     world.add(&program(600, "podman", "user:[1]", "mnt:[1]"));
-    assert_kept(&world, "1 while a podman command has joined no namespace yet");
+    assert_kept(
+        &world,
+        "1 while a podman command has joined no namespace yet",
+    );
 }
 
 #[test]
 fn a_build_that_joined_no_namespace_keeps_all() {
     let world: World = a_dead_one();
     world.add(&program(600, "buildah", "user:[1]", "mnt:[1]"));
-    assert_kept(&world, "1 while a podman command has joined no namespace yet");
+    assert_kept(
+        &world,
+        "1 while a podman command has joined no namespace yet",
+    );
 }
 
 #[test]
@@ -493,7 +524,11 @@ fn a_program_of_another_file_is_no_pause_process() {
     let world: World = World::new();
     fs::write(world.folder.path().join("other"), "other program").expect("write");
     let entry: Entry = pause_process(PAUSE, "user:[10]", "mnt:[10]");
-    write_entry(&world.proc_root(), &world.folder.path().join("other"), &entry);
+    write_entry(
+        &world.proc_root(),
+        &world.folder.path().join("other"),
+        &entry,
+    );
     assert_kept(&world, "1 not shown to be a pause process");
 }
 
@@ -502,7 +537,10 @@ fn a_program_of_another_file_is_no_pause_process() {
 #[test]
 fn a_program_removed_by_an_upgrade_is_still_one() {
     let world: World = World::new();
-    let removed: PathBuf = PathBuf::from(format!("{} (deleted)", world.folder.path().join("catatonit").display()));
+    let removed: PathBuf = PathBuf::from(format!(
+        "{} (deleted)",
+        world.folder.path().join("catatonit").display()
+    ));
     let entry: Entry = pause_process(PAUSE, "user:[10]", "mnt:[10]");
     write_entry(&world.proc_root(), &removed, &entry);
     assert_eq!(world.run().1, vec![PAUSE]);
@@ -547,7 +585,11 @@ fn what_joins_between_the_look_and_the_signal_keeps_it() {
     let proc_root: PathBuf = world.proc_root();
     let catatonit: PathBuf = world.folder.path().join("catatonit");
     world.kernel.on_hold = Some(Box::new(move || {
-        write_entry(&proc_root, &catatonit, &program(600, "conmon", "user:[10]", "mnt:[10]"));
+        write_entry(
+            &proc_root,
+            &catatonit,
+            &program(600, "conmon", "user:[10]", "mnt:[10]"),
+        );
     }));
     assert_kept(&world, "1 changed between the first look and the signal");
 }
@@ -594,7 +636,10 @@ fn no_further_group_is_signalled_once_the_deadline_has_passed() {
     );
     let summary: String = lines.join("\n");
     assert_eq!(*world.kernel.ended.borrow(), Vec::<i32>::new(), "{summary}");
-    assert!(summary.contains("1 the run's deadline passed before this run came to them"), "{summary}");
+    assert!(
+        summary.contains("1 the run's deadline passed before this run came to them"),
+        "{summary}"
+    );
 }
 
 #[test]
@@ -610,8 +655,11 @@ fn a_folder_being_deleted_ends_its_own_pause_process_at_any_age() {
     world.add(&program(600, "nextest", "user:[1]", "mnt:[1]"));
     fs::remove_file(world.proc_root().join("600/cwd")).expect("remove");
     symlink(&folder, world.proc_root().join("600/cwd")).expect("link");
-    let (summary, ended) =
-        world.pass(&Scope::OfARuntimeFolderBeingDeleted(folder), false, Duration::from_secs(600));
+    let (summary, ended) = world.pass(
+        &Scope::OfARuntimeFolderBeingDeleted(folder),
+        false,
+        Duration::from_secs(600),
+    );
     assert_eq!(ended, vec![PAUSE], "{summary}");
 }
 
@@ -621,8 +669,11 @@ fn a_folder_being_deleted_keeps_a_pause_process_somebody_uses() {
     world.add(&program(600, "conmon", "user:[10]", "mnt:[10]"));
     let folder: PathBuf = world.folder.path().join("disposable");
     world.name(&folder, PAUSE);
-    let (summary, ended) =
-        world.pass(&Scope::OfARuntimeFolderBeingDeleted(folder), false, Duration::from_secs(600));
+    let (summary, ended) = world.pass(
+        &Scope::OfARuntimeFolderBeingDeleted(folder),
+        false,
+        Duration::from_secs(600),
+    );
     assert_eq!(ended, Vec::<i32>::new(), "{summary}");
 }
 
@@ -632,7 +683,10 @@ fn a_folder_being_deleted_does_not_override_another_folders_name() {
     world.name(&world.runtime_folder(), PAUSE);
     let folder: PathBuf = world.folder.path().join("disposable");
     world.name(&folder, PAUSE);
-    let (summary, ended) =
-        world.pass(&Scope::OfARuntimeFolderBeingDeleted(folder), false, Duration::from_secs(600));
+    let (summary, ended) = world.pass(
+        &Scope::OfARuntimeFolderBeingDeleted(folder),
+        false,
+        Duration::from_secs(600),
+    );
     assert_eq!(ended, Vec::<i32>::new(), "{summary}");
 }

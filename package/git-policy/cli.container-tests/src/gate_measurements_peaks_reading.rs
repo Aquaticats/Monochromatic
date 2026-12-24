@@ -13,12 +13,10 @@
 //! pollOnce({ state, recording, roles });
 //! ```
 
-/// Import the operating system's absent-file answer.
-use crate::scope_accounting_file_error_codes::is_missing;
-/// Import the container scope path builder.
-use crate::gate_measurements_cgroup_path::container_cgroup_path_of;
 /// Import the cgroup memory reader and its read type.
 use crate::gate_measurements_cgroup_memory::read_container_memory;
+/// Import the container scope path builder.
+use crate::gate_measurements_cgroup_path::container_cgroup_path_of;
 /// Import the evidence directory,
 /// appended log text and container ID readers.
 use crate::gate_measurements_evidence::{
@@ -28,13 +26,6 @@ use crate::gate_measurements_evidence::{
 };
 /// Import the memory poll interval.
 use crate::gate_measurements_memory::GATE_MEMORY_POLL_MILLISECONDS;
-/// Import the process reader,
-/// its record and its poll interval.
-use crate::gate_measurements_processes::{
-    ContainerProcess,
-    GATE_PROCESS_POLL_MILLISECONDS,
-    container_processes,
-};
 /// Import the recording,
 /// state and peak line records.
 use crate::gate_measurements_peaks_types::{
@@ -44,6 +35,13 @@ use crate::gate_measurements_peaks_types::{
     PeakLine,
     PeakState,
 };
+/// Import the process reader,
+/// its record and its poll interval.
+use crate::gate_measurements_processes::{
+    ContainerProcess,
+    GATE_PROCESS_POLL_MILLISECONDS,
+    container_processes,
+};
 /// Import the memory sample,
 /// reading and role types.
 use crate::gate_measurements_types::{
@@ -51,6 +49,8 @@ use crate::gate_measurements_types::{
     ContainerMemorySample,
     GateContainerRole,
 };
+/// Import the operating system's absent-file answer.
+use crate::scope_accounting_file_error_codes::is_missing;
 /// Import filesystem opening for appending one JSON line.
 use std::fs::OpenOptions;
 /// Import input/output error and writing.
@@ -104,23 +104,18 @@ fn processes_of_role(
         Some(found) => found.as_str(),
         None => "",
     };
-    let cgroup_path = container_cgroup_path_of(
-        container_id,
-        recording.root.as_deref(),
-        recording.user_id,
-    );
-    let found: Vec<ContainerProcess> = match read_processes(
-        &cgroup_path,
-        NAMED_PROCESSES_PER_SAMPLE,
-    ) {
-        Ok(found) => found,
-        Err(error) => {
-            if is_missing(&error) {
-                return Ok(Vec::new());
+    let cgroup_path =
+        container_cgroup_path_of(container_id, recording.root.as_deref(), recording.user_id);
+    let found: Vec<ContainerProcess> =
+        match read_processes(&cgroup_path, NAMED_PROCESSES_PER_SAMPLE) {
+            Ok(found) => found,
+            Err(error) => {
+                if is_missing(&error) {
+                    return Ok(Vec::new());
+                }
+                return Err(error);
             }
-            return Err(error);
-        }
-    };
+        };
     return Ok(found);
 }
 

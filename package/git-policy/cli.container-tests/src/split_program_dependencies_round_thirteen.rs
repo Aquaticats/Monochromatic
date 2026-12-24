@@ -34,10 +34,10 @@ use crate::split_placement_inputs::{
     manifest_stands,
     read_text,
 };
-/// Import the program dependency lines reader and its records.
-use crate::split_program_dependencies_program_keeps::dependency_lines_the_program_keeps;
 /// Import the refusal type.
 use crate::split_program_dependencies_error::SplitProgramDependenciesError;
+/// Import the program dependency lines reader and its records.
+use crate::split_program_dependencies_program_keeps::dependency_lines_the_program_keeps;
 /// Import the returned line records.
 use crate::split_program_dependencies_types::{
     DependencyLineOwed,
@@ -94,10 +94,7 @@ fn found_of(
     library_files: usize,
 ) -> String {
     if !missing.is_empty() {
-        return format!(
-            "{PROGRAM_MANIFEST} no longer holds {}",
-            missing.join(", ")
-        );
+        return format!("{PROGRAM_MANIFEST} no longer holds {}", missing.join(", "));
     }
     if !owed.is_empty() {
         let mut clauses: Vec<String> = Vec::new();
@@ -150,8 +147,7 @@ pub fn round_thirteen(
     let manifest_path: PathBuf = context.root.join(PROGRAM_MANIFEST);
     let manifest: String = read_text(manifest_path.as_path())?;
     // The plan's lifted libraries list and its refusal when none could be read.
-    let decision: LiftedLibrariesReading =
-        lifted_libraries_reading_of(context.root.as_path());
+    let decision: LiftedLibrariesReading = lifted_libraries_reading_of(context.root.as_path());
     let LiftedLibrariesReading {
         lifted: libraries,
         folded,
@@ -182,8 +178,7 @@ pub fn round_thirteen(
     // How many lifted libraries stand as packages of their own.
     let mut standing: usize = 0;
     for library in &libraries {
-        let path: PathBuf =
-            library_manifest_path_of(context.root.as_path(), library.as_str());
+        let path: PathBuf = library_manifest_path_of(context.root.as_path(), library.as_str());
         if manifest_stands(path.as_path())? {
             standing += 1;
         }

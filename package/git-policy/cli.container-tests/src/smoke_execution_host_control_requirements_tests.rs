@@ -63,9 +63,11 @@ fn fixture() -> Value {
     let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures/release-smoke-execution/host-control-requirements.json");
     // `read` loads the fixture bytes or panics naming the path.
-    let bytes: Vec<u8> = std::fs::read(path.as_path()).expect("host control requirements fixture is readable");
+    let bytes: Vec<u8> =
+        std::fs::read(path.as_path()).expect("host control requirements fixture is readable");
     // `from_slice` parses the fixture JSON.
-    return serde_json::from_slice(bytes.as_slice()).expect("host control requirements fixture is valid JSON");
+    return serde_json::from_slice(bytes.as_slice())
+        .expect("host control requirements fixture is valid JSON");
 }
 
 /// What:
@@ -113,7 +115,10 @@ fn names_from_json(value: &Value) -> Vec<HostControlName> {
         // `push` adds one owned pair from its JSON fields.
         names.push(HostControlName {
             // `as_str` reads the expected binary name.
-            suite: item["suite"].as_str().expect("suite is a string").to_owned(),
+            suite: item["suite"]
+                .as_str()
+                .expect("suite is a string")
+                .to_owned(),
             // `as_str` reads the expected test name.
             test: item["test"].as_str().expect("test is a string").to_owned(),
         });
@@ -140,15 +145,47 @@ fn constants_match_the_captured_values() {
     let recorded: Value = fixture();
     // `constants` holds the expected fixed values.
     let expected: &Value = &recorded["constants"];
-    assert_eq!(HOST_CONTROL_TASK, expected["hostControlTask"].as_str().expect("hostControlTask"));
-    assert_eq!(HOST_CONTROL_LIMIT_SECONDS, expected["hostControlLimitSeconds"].as_u64().expect("hostControlLimitSeconds"));
-    assert_eq!(MEASURED_FULL_RUN_SECONDS, expected["measuredFullRunSeconds"].as_u64().expect("measuredFullRunSeconds"));
-    assert_eq!(MEASURED_FULL_RUN_DATE, expected["measuredFullRunDate"].as_str().expect("measuredFullRunDate"));
-    assert_eq!(MILLISECONDS_PER_SECOND, expected["millisecondsPerSecond"].as_u64().expect("millisecondsPerSecond"));
-    assert_eq!(PASSING_TAG, expected["passingTag"].as_str().expect("passingTag"));
-    assert_eq!(FAILING_TAG, expected["failingTag"].as_str().expect("failingTag"));
+    assert_eq!(
+        HOST_CONTROL_TASK,
+        expected["hostControlTask"]
+            .as_str()
+            .expect("hostControlTask")
+    );
+    assert_eq!(
+        HOST_CONTROL_LIMIT_SECONDS,
+        expected["hostControlLimitSeconds"]
+            .as_u64()
+            .expect("hostControlLimitSeconds")
+    );
+    assert_eq!(
+        MEASURED_FULL_RUN_SECONDS,
+        expected["measuredFullRunSeconds"]
+            .as_u64()
+            .expect("measuredFullRunSeconds")
+    );
+    assert_eq!(
+        MEASURED_FULL_RUN_DATE,
+        expected["measuredFullRunDate"]
+            .as_str()
+            .expect("measuredFullRunDate")
+    );
+    assert_eq!(
+        MILLISECONDS_PER_SECOND,
+        expected["millisecondsPerSecond"]
+            .as_u64()
+            .expect("millisecondsPerSecond")
+    );
+    assert_eq!(
+        PASSING_TAG,
+        expected["passingTag"].as_str().expect("passingTag")
+    );
+    assert_eq!(
+        FAILING_TAG,
+        expected["failingTag"].as_str().expect("failingTag")
+    );
     // `names_from_json` reads the required control table.
-    let expected_controls: Vec<HostControlName> = names_from_json(&expected["requiredHostControls"]);
+    let expected_controls: Vec<HostControlName> =
+        names_from_json(&expected["requiredHostControls"]);
     assert_eq!(required_host_controls(), expected_controls);
 }
 
@@ -171,7 +208,9 @@ fn captured_requirement_reader_cases_match() {
         // `as_str` names the case in assertion messages.
         let name: &str = test_case["name"].as_str().expect("case name is a string");
         // `operation` selects the reader under test.
-        let operation: &str = test_case["operation"].as_str().expect("operation is a string");
+        let operation: &str = test_case["operation"]
+            .as_str()
+            .expect("operation is a string");
         // `input` carries the reader arguments.
         let input: &Value = &test_case["input"];
         // `expected` carries the captured answer.

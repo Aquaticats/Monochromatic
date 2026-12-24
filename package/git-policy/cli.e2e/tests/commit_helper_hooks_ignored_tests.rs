@@ -67,11 +67,13 @@ fn every_captured_hooks_ignored_case_matches_or_rejects() {
                 let warns: bool = warns_about_hooks(&attempt.1);
                 let details = &actual[1]["detail"].as_str().expect("dirty detail");
                 if !warns {
-                    assert!(details.contains(&attempt.0), "case {name} names each silent attempt");
+                    assert!(
+                        details.contains(&attempt.0),
+                        "case {name} names each silent attempt"
+                    );
                 }
             }
-        }
-        else {
+        } else {
             let error = outcome.expect_err(&format!("case {name} should be rejected"));
             let expected_message: &str = case["rejected"]["message"]
                 .as_str()
@@ -89,12 +91,24 @@ fn warning_scanner_rejects_foreign_and_malformed_lines() {
     assert!(!warns_about_hooks("fatal: no events"));
     assert!(!warns_about_hooks("{not json"));
     assert!(!warns_about_hooks("[1]"));
-    assert!(!warns_about_hooks("{\"schemaVersion\":2,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"));
-    assert!(!warns_about_hooks("{\"schemaVersion\":1,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"));
-    assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":\"zero\",\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"));
-    assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":7}"));
-    assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"other-code\"}"));
-    assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":0,\"type\":\"trust-warning\",\"code\":\"external-hooks-unsupported\"}"));
+    assert!(!warns_about_hooks(
+        "{\"schemaVersion\":2,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"
+    ));
+    assert!(!warns_about_hooks(
+        "{\"schemaVersion\":1,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"
+    ));
+    assert!(!warns_about_hooks(
+        "{\"schemaVersion\":1,\"sequence\":\"zero\",\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"
+    ));
+    assert!(!warns_about_hooks(
+        "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":7}"
+    ));
+    assert!(!warns_about_hooks(
+        "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"other-code\"}"
+    ));
+    assert!(!warns_about_hooks(
+        "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"trust-warning\",\"code\":\"external-hooks-unsupported\"}"
+    ));
     assert!(warns_about_hooks(
         "human\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n"
     ));

@@ -114,7 +114,9 @@ pub fn vendor_locked_dependencies_with(
     let vendored = run_verification_command_or_throw(runner, &request)?;
     let host_json: String = json_string_of(path_text(vendor.as_path()).as_str())?;
     let image_json: String = json_string_of(IMAGE_VENDOR_DIRECTORY)?;
-    let mapping: String = vendored.stdout.replace(host_json.as_str(), image_json.as_str());
+    let mapping: String = vendored
+        .stdout
+        .replace(host_json.as_str(), image_json.as_str());
     let expected: String = format!("directory = {image_json}");
     if !mapping.contains(expected.as_str()) {
         return Err(NativeVerificationError::new(

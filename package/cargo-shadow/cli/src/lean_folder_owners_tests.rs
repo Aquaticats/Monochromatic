@@ -10,6 +10,12 @@
 //! describe('the folders of gone workspaces', () => { /* ... */ })
 //! ```
 
+/// The learning of which workspace each folder belongs to.
+use super::{
+    FolderOwners,
+    LearnRequest,
+    learn_folder_owners,
+};
 /// The step under test,
 /// its request and what it answers.
 use crate::lean_build_folders::{
@@ -27,12 +33,6 @@ use crate::lean_cargo_folder::{
     cargo_folder,
     cargo_folder_key,
     note_cargo_folder,
-};
-/// The learning of which workspace each folder belongs to.
-use super::{
-    FolderOwners,
-    LearnRequest,
-    learn_folder_owners,
 };
 /// The run's deadline.
 use crate::lean_identity::Deadline;
@@ -144,10 +144,17 @@ fn add_worktree(
     let registration: PathBuf = fixture.repository.join(".git/worktrees").join(name);
     fs::create_dir_all(&registration).expect("registration");
     fs::create_dir_all(&worktree).expect("worktree");
-    fs::write(worktree.join(".git"), format!("gitdir: {}\n", registration.display())).expect("dot git");
+    fs::write(
+        worktree.join(".git"),
+        format!("gitdir: {}\n", registration.display()),
+    )
+    .expect("dot git");
     fs::write(registration.join("commondir"), "../..\n").expect("commondir");
-    fs::write(registration.join("gitdir"), format!("{}\n", worktree.join(".git").display()))
-        .expect("gitdir");
+    fs::write(
+        registration.join("gitdir"),
+        format!("{}\n", worktree.join(".git").display()),
+    )
+    .expect("gitdir");
     return worktree;
 }
 
@@ -167,7 +174,10 @@ fn cargo_tree(
     manifest: &Path,
 ) -> PathBuf {
     let folder: PathBuf = cargo_folder(&fixture.base, manifest);
-    let relative: PathBuf = folder.strip_prefix(&fixture.base).expect("below the base").to_path_buf();
+    let relative: PathBuf = folder
+        .strip_prefix(&fixture.base)
+        .expect("below the base")
+        .to_path_buf();
     return make_tree(&fixture.base, relative.to_str().expect("text"), None);
 }
 
@@ -242,13 +252,25 @@ fn a_young_folder_of_a_removed_worktree_goes_in_the_next_pass_and_a_standing_one
     let fixture: Fixture = fixture();
     let worktree: PathBuf = add_worktree(&fixture, "gone-soon");
     let removed: PathBuf = cargo_tree(&fixture, &write_manifest(&worktree, "kept"));
-    let standing: PathBuf = cargo_tree(&fixture, &fixture.repository.join("package/group/kept/Cargo.toml"));
+    let standing: PathBuf = cargo_tree(
+        &fixture,
+        &fixture.repository.join("package/group/kept/Cargo.toml"),
+    );
     pass(&fixture, false);
-    assert!(removed.exists() && standing.exists(), "both workspaces stand and both folders are young");
+    assert!(
+        removed.exists() && standing.exists(),
+        "both workspaces stand and both folders are young"
+    );
     remove_worktree(&fixture, "gone-soon");
     pass(&fixture, false);
-    assert!(!removed.exists(), "the folder of the removed worktree goes although it is young");
-    assert!(standing.exists(), "the folder of a standing workspace stays");
+    assert!(
+        !removed.exists(),
+        "the folder of the removed worktree goes although it is young"
+    );
+    assert!(
+        standing.exists(),
+        "the folder of a standing workspace stays"
+    );
 }
 
 #[test]
@@ -259,7 +281,10 @@ fn a_package_only_a_worktree_has_is_learned_too() {
     pass(&fixture, false);
     remove_worktree(&fixture, "new-package");
     pass(&fixture, false);
-    assert!(!folder.exists(), "a package that is on a branch only is named while its worktree stands");
+    assert!(
+        !folder.exists(),
+        "a package that is on a branch only is named while its worktree stands"
+    );
 }
 
 /// The folder of a workspace under a toolchain,
@@ -269,7 +294,10 @@ fn toolchain_tree(
     workspace: &Path,
 ) -> PathBuf {
     let folder: PathBuf = keyed_build_dir(&fixture.base, "nightly-x", workspace);
-    let relative: PathBuf = folder.strip_prefix(&fixture.base).expect("below").to_path_buf();
+    let relative: PathBuf = folder
+        .strip_prefix(&fixture.base)
+        .expect("below")
+        .to_path_buf();
     make_tree(&fixture.base, relative.to_str().expect("text"), None);
     crate::lean_keyed_folder::leave_ledger(&folder, workspace);
     return folder;
@@ -289,8 +317,14 @@ fn a_package_missing_while_its_worktree_stands_keeps_its_folders() {
     // A branch switch, a merge in progress or a rename.
     fs::remove_dir_all(&package).expect("remove the package");
     pass(&fixture, false);
-    assert!(by_cargo.exists(), "the worktree stands, so the folder Cargo named waits its day");
-    assert!(under_toolchain.exists(), "the worktree stands, so the toolchain folder waits its day");
+    assert!(
+        by_cargo.exists(),
+        "the worktree stands, so the folder Cargo named waits its day"
+    );
+    assert!(
+        under_toolchain.exists(),
+        "the worktree stands, so the toolchain folder waits its day"
+    );
     remove_worktree(&fixture, "switching");
     pass(&fixture, false);
     assert!(!by_cargo.exists(), "the worktree is gone");
@@ -313,7 +347,10 @@ fn a_package_missing_from_a_checkout_of_another_repository_keeps_its_folders() {
     fs::remove_dir_all(&package).expect("remove the package");
     pass(&fixture, false);
     assert!(by_cargo.exists(), "the checkout the shadow recorded stands");
-    assert!(under_toolchain.exists(), "the checkout the ledger names stands");
+    assert!(
+        under_toolchain.exists(),
+        "the checkout the ledger names stands"
+    );
     fs::remove_dir_all(&other).expect("remove the checkout");
     pass(&fixture, false);
     assert!(!by_cargo.exists(), "the checkout is gone");
@@ -346,7 +383,10 @@ fn a_removed_worktree_no_pass_saw_standing_is_not_taken_for_the_main_checkout() 
     // A ledger with no line about a checkout, as one written before the shadow wrote that line.
     let root: PathBuf = manifest.parent().expect("package").to_path_buf();
     let under_toolchain: PathBuf = keyed_build_dir(&fixture.base, "nightly-x", &root);
-    let relative: PathBuf = under_toolchain.strip_prefix(&fixture.base).expect("below").to_path_buf();
+    let relative: PathBuf = under_toolchain
+        .strip_prefix(&fixture.base)
+        .expect("below")
+        .to_path_buf();
     make_tree(&fixture.base, relative.to_str().expect("text"), Some(&root));
     pass(&fixture, false);
     assert!(
@@ -362,8 +402,15 @@ fn a_young_folder_under_a_toolchain_goes_when_its_workspace_is_gone() {
     fs::create_dir_all(&workspace).expect("workspace");
     fs::write(workspace.join("Cargo.toml"), "[workspace]\n").expect("manifest");
     let folder: PathBuf = keyed_build_dir(&fixture.base, "nightly-x", &workspace);
-    let relative: PathBuf = folder.strip_prefix(&fixture.base).expect("below").to_path_buf();
-    make_tree(&fixture.base, relative.to_str().expect("text"), Some(&workspace));
+    let relative: PathBuf = folder
+        .strip_prefix(&fixture.base)
+        .expect("below")
+        .to_path_buf();
+    make_tree(
+        &fixture.base,
+        relative.to_str().expect("text"),
+        Some(&workspace),
+    );
     pass(&fixture, false);
     assert!(folder.exists(), "the workspace stands");
     fs::remove_dir_all(&workspace).expect("remove the workspace");
@@ -376,15 +423,28 @@ fn a_ledger_or_record_naming_another_workspace_is_not_trusted() {
     let fixture: Fixture = fixture();
     let never: PathBuf = fixture.repository.join("package/group/never-made");
     // A folder named for another workspace, holding a ledger that names a gone one.
-    let reused: PathBuf = make_tree(&fixture.base, "toolchain/nightly-x/ab/0123456789abcd", Some(&never));
+    let reused: PathBuf = make_tree(
+        &fixture.base,
+        "toolchain/nightly-x/ab/0123456789abcd",
+        Some(&never),
+    );
     let cargo_named: PathBuf = make_tree(&fixture.base, "cd/0123456789abcd", None);
     let records: PathBuf = fixture.state.directory().join(RECORDS_FOLDER);
     fs::create_dir_all(&records).expect("records");
-    fs::write(records.join("cd0123456789abcd"), format!("{}\n", never.join("Cargo.toml").display()))
-        .expect("record");
+    fs::write(
+        records.join("cd0123456789abcd"),
+        format!("{}\n", never.join("Cargo.toml").display()),
+    )
+    .expect("record");
     pass(&fixture, false);
-    assert!(reused.exists(), "the ledger does not name the workspace this folder is named for");
-    assert!(cargo_named.exists(), "the record does not name the workspace this folder is named for");
+    assert!(
+        reused.exists(),
+        "the ledger does not name the workspace this folder is named for"
+    );
+    assert!(
+        cargo_named.exists(),
+        "the record does not name the workspace this folder is named for"
+    );
 }
 
 /// A sleeping program working inside a folder,
@@ -407,12 +467,20 @@ fn a_folder_of_a_gone_workspace_that_a_process_or_a_build_lock_holds_stays() {
     pass(&fixture, false);
     remove_worktree(&fixture, "busy");
     let _sleeper: Sleeper = Sleeper(
-        Command::new("sleep").arg("60").current_dir(&used).spawn().expect("sleep"),
+        Command::new("sleep")
+            .arg("60")
+            .current_dir(&used)
+            .spawn()
+            .expect("sleep"),
     );
     let lock: fs::File = fs::OpenOptions::new()
         .read(true)
         .write(true)
-        .open(locked.join("debug").join(crate::lean_test_support::BUILD_LOCK))
+        .open(
+            locked
+                .join("debug")
+                .join(crate::lean_test_support::BUILD_LOCK),
+        )
         .expect("lock file");
     lock.lock().expect("flock");
     pass(&fixture, false);
@@ -435,10 +503,16 @@ fn a_workspace_on_a_file_system_that_is_not_mounted_is_not_gone() {
     let folder: PathBuf = cargo_tree(&fixture, &manifest);
     let records: PathBuf = fixture.state.directory().join(RECORDS_FOLDER);
     fs::create_dir_all(&records).expect("records");
-    fs::write(records.join(cargo_folder_key(&manifest)), format!("{}\n", manifest.display()))
-        .expect("record");
+    fs::write(
+        records.join(cargo_folder_key(&manifest)),
+        format!("{}\n", manifest.display()),
+    )
+    .expect("record");
     pass(&fixture, false);
-    assert!(folder.exists(), "its workspace may be on the drive that is away");
+    assert!(
+        folder.exists(),
+        "its workspace may be on the drive that is away"
+    );
 }
 
 #[test]
@@ -449,12 +523,18 @@ fn a_workspace_the_account_may_not_look_into_is_not_gone() {
     let folder: PathBuf = cargo_tree(&fixture, &manifest);
     let records: PathBuf = fixture.state.directory().join(RECORDS_FOLDER);
     fs::create_dir_all(&records).expect("records");
-    fs::write(records.join(cargo_folder_key(&manifest)), format!("{}\n", manifest.display()))
-        .expect("record");
+    fs::write(
+        records.join(cargo_folder_key(&manifest)),
+        format!("{}\n", manifest.display()),
+    )
+    .expect("record");
     fs::set_permissions(&shut, std::os::unix::fs::PermissionsExt::from_mode(0o000)).expect("shut");
     pass(&fixture, false);
     fs::set_permissions(&shut, std::os::unix::fs::PermissionsExt::from_mode(0o700)).expect("open");
-    assert!(folder.exists(), "a manifest that cannot be looked at is not an absent one");
+    assert!(
+        folder.exists(),
+        "a manifest that cannot be looked at is not an absent one"
+    );
 }
 
 #[test]
@@ -463,12 +543,21 @@ fn folders_of_gone_workspaces_are_taken_before_older_ones() {
     let worktree: PathBuf = add_worktree(&fixture, "first");
     let gone: PathBuf = cargo_tree(&fixture, &write_manifest(&worktree, "kept"));
     let old: PathBuf = make_tree(&fixture.base, "00/00000000000000", None);
-    crate::lean_test_support::state_the_times(&old, crate::lean_test_support::the_same_three_times(1));
+    crate::lean_test_support::state_the_times(
+        &old,
+        crate::lean_test_support::the_same_three_times(1),
+    );
     learn(&fixture);
     remove_worktree(&fixture, "first");
     let collection: FolderCollection = judge(&fixture, &learn(&fixture), true);
     assert_eq!(collection.outcomes[0].folder, gone, "{collection:?}");
-    assert!(matches!(collection.outcomes[0].verdict, FolderVerdict::Removed { .. }), "{collection:?}");
+    assert!(
+        matches!(
+            collection.outcomes[0].verdict,
+            FolderVerdict::Removed { .. }
+        ),
+        "{collection:?}"
+    );
 }
 
 #[test]
@@ -485,7 +574,10 @@ fn a_dry_run_writes_no_record_and_a_folder_that_went_is_forgotten() {
     pass(&fixture, true);
     assert!(!record.exists(), "a dry run writes nothing");
     pass(&fixture, false);
-    assert!(record.exists(), "the pass wrote down the workspace of the folder");
+    assert!(
+        record.exists(),
+        "the pass wrote down the workspace of the folder"
+    );
     remove_worktree(&fixture, "brief");
     // The first pass removes the folder; the second finds neither folder nor workspace.
     pass(&fixture, false);
@@ -505,15 +597,24 @@ fn what_the_shadow_notes_makes_no_folder_and_is_written_once() {
         .join(cargo_folder_key(&manifest));
     let words: [OsString; 1] = [OsString::from("build")];
     note_cargo_folder(&fixture.base, &[OsString::from("metadata")], &package);
-    assert!(!record.exists(), "a command that compiles nothing records nothing");
+    assert!(
+        !record.exists(),
+        "a command that compiles nothing records nothing"
+    );
     note_cargo_folder(&fixture.base, &words, &package);
     assert_eq!(
         fs::read_to_string(&record).expect("record").lines().next(),
         manifest.to_str()
     );
-    assert!(!cargo_folder(&fixture.base, &manifest).exists(), "only Cargo makes its folders");
+    assert!(
+        !cargo_folder(&fixture.base, &manifest).exists(),
+        "only Cargo makes its folders"
+    );
     let first: u64 = std::os::unix::fs::MetadataExt::ino(&fs::metadata(&record).expect("record"));
     note_cargo_folder(&fixture.base, &words, &package);
     let second: u64 = std::os::unix::fs::MetadataExt::ino(&fs::metadata(&record).expect("record"));
-    assert_eq!(first, second, "a record that already names the workspace is left as it is");
+    assert_eq!(
+        first, second,
+        "a record that already names the workspace is left as it is"
+    );
 }

@@ -254,11 +254,7 @@ pub fn lifted_library_files_of(libraries: &[LiftedLibrarySources]) -> Vec<Lifted
             if stands_in_links_folder(&one.source_folder, source) {
                 continue;
             }
-            let text: String = one
-                .texts
-                .get(source)
-                .cloned()
-                .unwrap_or_default();
+            let text: String = one.texts.get(source).cloned().unwrap_or_default();
             found.push(LiftedLibraryFile {
                 library: one.library.clone(),
                 file: source.clone(),

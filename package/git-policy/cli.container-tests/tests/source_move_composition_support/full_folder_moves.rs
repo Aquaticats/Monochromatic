@@ -46,13 +46,19 @@ use tempfile::TempDir;
 
 /// The only program on the mover's Git search path records every argument.
 /// Keep its log outside the tree so an extra file in the tree always fails the comparison.
-fn recording_git(folder: &Path, log: &Path) -> BTreeMap<String, String> {
+fn recording_git(
+    folder: &Path,
+    log: &Path,
+) -> BTreeMap<String, String> {
     let tools: PathBuf = folder.join("tools");
     fs::create_dir(&tools).expect("disposable program directory");
     install_stand_in_git(&tools);
     return BTreeMap::from([
         (String::from("PATH"), tools.to_string_lossy().into_owned()),
-        (String::from("FIXTURE_GIT_LOG"), log.to_string_lossy().into_owned()),
+        (
+            String::from("FIXTURE_GIT_LOG"),
+            log.to_string_lossy().into_owned(),
+        ),
     ]);
 }
 
@@ -71,12 +77,18 @@ fn the_isolated_path_runs_the_native_git_recorder() {
         .output()
         .expect("the stand-in is executable");
     assert!(result.status.success());
-    assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), STAND_IN_COMMIT_HASH);
+    assert_eq!(
+        String::from_utf8_lossy(&result.stdout).trim(),
+        STAND_IN_COMMIT_HASH
+    );
     assert_eq!(read_git_calls(&log), [args]);
 }
 
 /// Report just the first field that failed to match the TypeScript report.
-fn compare_report(expected: &Value, observed: &Value) {
+fn compare_report(
+    expected: &Value,
+    observed: &Value,
+) {
     for (field, value) in expected.as_object().expect("expected report") {
         assert_eq!(&observed[field], value, "report field {field}");
     }
@@ -103,7 +115,10 @@ fn run_move(run: &Value) {
 /// ```ts
 /// await moveSourceFolder(options);
 /// ```
-fn run_move_in(temp: &TempDir, run: &Value) {
+fn run_move_in(
+    temp: &TempDir,
+    run: &Value,
+) {
     // The fixture crate's Git call log, kept outside the crate tree.
     let log: PathBuf = temp.path().join("git.jsonl");
     // The fixture crate's root inside the disposable folder.
@@ -116,9 +131,13 @@ fn run_move_in(temp: &TempDir, run: &Value) {
     let mut environment: BTreeMap<String, String> = recording_git(temp.path(), &log);
     for (key, value) in run["environment"].as_object().expect("Git answers") {
         assert_eq!(key, "FIXTURE_GIT_STATUS");
-        environment.insert(key.clone(), value.as_str().expect("recorded status").to_owned());
+        environment.insert(
+            key.clone(),
+            value.as_str().expect("recorded status").to_owned(),
+        );
     }
-    let options: MoveOptions = build_move_options(run, root.to_str().expect("fixture path"), &environment);
+    let options: MoveOptions =
+        build_move_options(run, root.to_str().expect("fixture path"), &environment);
     let runtime = MoveRuntime {
         git: &PlainGitBackend,
         check: &ShellCheckRunner,
@@ -191,10 +210,16 @@ fn replay(test_name: &str) {
     // The TypeScript report retains an empty source level in this one link.
     // Its Git arguments and actual path have one slash and are compared without edits.
     if test_name == "redirects_an_existing_link_without_renaming_it" {
-        let last = case["runs"].as_array_mut().expect("move attempts")
-            .last_mut().expect("move after the level change");
-        let link = last["expected"]["report"]["moved"].as_array_mut().expect("reported moves")
-            .last_mut().expect("redirected link");
+        let last = case["runs"]
+            .as_array_mut()
+            .expect("move attempts")
+            .last_mut()
+            .expect("move after the level change");
+        let link = last["expected"]["report"]["moved"]
+            .as_array_mut()
+            .expect("reported moves")
+            .last_mut()
+            .expect("redirected link");
         for field in ["from", "to"] {
             let captured = link[field].as_str().expect("captured link name");
             assert_eq!(captured, "src//reader_folder/uses/same_name_folder");

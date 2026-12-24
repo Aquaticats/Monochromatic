@@ -228,8 +228,7 @@ fn nextest_unit_test_lines(
             return refusal_of(vec![
                 format!(
                     "{task}: exit 0, but a nextest summary reports {} passed of {} tests run, so this run does not count as passed",
-                    summary.passed,
-                    summary.tests_run
+                    summary.passed, summary.tests_run
                 ),
                 format!(
                     "{task}: a passing check's nextest summaries report every test they ran as passed"

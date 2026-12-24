@@ -49,10 +49,7 @@ fn podman_environment(
         String::from("PATH"),
         format!("{}:{existing}", bin_dir.display()),
     );
-    environment.insert(
-        String::from("HOME"),
-        root.to_string_lossy().into_owned(),
-    );
+    environment.insert(String::from("HOME"), root.to_string_lossy().into_owned());
     environment.insert(String::from("GATE_CHILD_PODMAN"), String::from("1"));
     environment.insert(String::from("GATE_RM_HANG"), String::from("1"));
     return environment;
@@ -80,8 +77,7 @@ async fn removal_obeys_its_own_deadline_and_reports_the_refusal() {
     let tree = scratch_dir("removal-deadline-");
     let bin_dir: PathBuf = tree.path().join("bin");
     install_podman(bin_dir.as_path());
-    let environment: BTreeMap<String, String> =
-        podman_environment(tree.path(), bin_dir.as_path());
+    let environment: BTreeMap<String, String> = podman_environment(tree.path(), bin_dir.as_path());
     let answer = remove_gate_container_with_deadline(
         tree.path().join("suite.cid").to_string_lossy().as_ref(),
         Some(&environment),

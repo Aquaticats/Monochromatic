@@ -187,11 +187,7 @@ impl RentedGateStep {
     /// RENTED_GATE_STEPS.includes(word);
     /// ```
     fn from_word(word: &str) -> Option<Self> {
-        for step in [
-            Self::Gate,
-            Self::Checks,
-            Self::Destroy,
-        ] {
+        for step in [Self::Gate, Self::Checks, Self::Destroy] {
             if step.as_str() == word {
                 return Some(step);
             }

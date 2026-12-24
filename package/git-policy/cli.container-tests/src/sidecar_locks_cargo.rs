@@ -173,12 +173,7 @@ pub fn read_resolution_with_program(
     as_dependency: bool,
     program: &Path,
 ) -> Result<Resolution, SidecarLockError> {
-    return read_resolution_with_program_and_environment(
-        directory,
-        as_dependency,
-        program,
-        None,
-    );
+    return read_resolution_with_program_and_environment(directory, as_dependency, program, None);
 }
 
 /// Read one directory's resolution through a named Cargo program in an explicit environment.

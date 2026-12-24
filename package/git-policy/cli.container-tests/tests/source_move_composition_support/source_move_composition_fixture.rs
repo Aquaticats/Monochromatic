@@ -5,6 +5,10 @@
 //!  so tests copy
 //!  and rename them only inside a disposable folder under the package target.
 
+/// Import the move option record.
+use git_policy_cli_container_tests::source_move_model_records::MoveOptions;
+/// Import JSON reading and value building.
+use serde_json::Value;
 /// Import collections for the sterile environment map.
 use std::collections::BTreeMap;
 /// Import filesystem operations and Unix permissions.
@@ -20,12 +24,8 @@ use std::path::{
 };
 /// Import process spawning for disposable repository setup.
 use std::process::Command;
-/// Import JSON reading and value building.
-use serde_json::Value;
 /// Import temporary directories.
 use tempfile::TempDir;
-/// Import the move option record.
-use git_policy_cli_container_tests::source_move_model_records::MoveOptions;
 
 /// The root of the committed source-move-composition fixtures.
 ///
@@ -58,7 +58,10 @@ pub fn scratch_parent() -> PathBuf {
 /// ```
 pub fn load_case(case_name: &str) -> Value {
     // The case file's path.
-    let path: PathBuf = fixture_root().join("cases").join(case_name).join("case.json");
+    let path: PathBuf = fixture_root()
+        .join("cases")
+        .join(case_name)
+        .join("case.json");
     // The case file's text.
     let text: String = fs::read_to_string(path).expect("case file is readable");
     return serde_json::from_str(text.as_str()).expect("case file is valid JSON");
@@ -114,10 +117,7 @@ fn copy_base_tree(
         // The entry's own source path.
         let path: PathBuf = entry.path();
         // The entry's own file name.
-        let name: String = entry
-            .file_name()
-            .to_string_lossy()
-            .into_owned();
+        let name: String = entry.file_name().to_string_lossy().into_owned();
         if name == "meta.json.fixture" {
             continue;
         }
@@ -125,7 +125,11 @@ fn copy_base_tree(
         let target_name: String = materialized_name(name.as_str());
         // The destination path in the disposable tree.
         let dest: PathBuf = root.join(target_name);
-        if entry.file_type().expect("fixture entry type is readable").is_dir() {
+        if entry
+            .file_type()
+            .expect("fixture entry type is readable")
+            .is_dir()
+        {
             fs::create_dir_all(dest.as_path()).expect("fixture directory is created");
             copy_base_tree(path.as_path(), dest.as_path());
         } else {
@@ -240,7 +244,11 @@ pub fn sterile_environment(root: &Path) -> BTreeMap<String, String> {
         runtime.to_string_lossy().into_owned(),
     );
     environment.insert("GIT_CONFIG_NOSYSTEM".to_string(), "1".to_string());
-    environment.insert("GIT_CONFIG_GLOBAL".to_string(), git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG.to_owned());
+    environment.insert(
+        "GIT_CONFIG_GLOBAL".to_string(),
+        git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG
+            .to_owned(),
+    );
     environment.insert("GIT_TERMINAL_PROMPT".to_string(), "0".to_string());
     environment.insert("GIT_PAGER".to_string(), "cat".to_string());
     return environment;
@@ -307,7 +315,8 @@ pub fn init_fixture_repo(
         // The touched file's full path.
         let full: PathBuf = root.join(touch);
         // The file's text before the uncommitted edit.
-        let mut text: String = fs::read_to_string(full.as_path()).expect("touched file is readable");
+        let mut text: String =
+            fs::read_to_string(full.as_path()).expect("touched file is readable");
         text.push_str("// uncommitted change\n");
         fs::write(full.as_path(), text).expect("touched file is written");
     }
@@ -393,25 +402,22 @@ pub fn build_move_options_from_spec(
             return items
                 .iter()
                 .map(|item| {
-                    return item
-                        .as_str()
-                        .expect("file name is text")
-                        .to_string();
+                    return item.as_str().expect("file name is text").to_string();
                 })
                 .collect();
         }),
         data_path: format!("{root}/data.json"),
         decided_path: format!("{root}/decided"),
         target_tree_files_path: format!("{root}/target-tree.md"),
-        dry_run: spec
-            .get("dryRun")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
+        dry_run: spec.get("dryRun").and_then(Value::as_bool).unwrap_or(false),
         check_command: spec
             .get("checkCommand")
             .and_then(Value::as_str)
             .map(str::to_string),
-        message: spec.get("message").and_then(Value::as_str).map(str::to_string),
+        message: spec
+            .get("message")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         lifts_path: Some(format!("{root}/lifts.json")),
         group_path: Some(format!("{root}/the-group-of-each-target-folder.json")),
         beside_the_crate: None,

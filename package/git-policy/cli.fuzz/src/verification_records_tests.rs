@@ -1,6 +1,7 @@
 //! Independent controls for accepted and rejected verification input.
 //! Campaign seeds stay with the fuzz targets.
 use super::{
+    ControlsKey,
     check_commit_shape_log,
     check_commit_shape_trace,
     check_controls_record,
@@ -11,7 +12,6 @@ use super::{
     parse_commit_shape_trace,
     parse_gate_record,
     record_is_of_controls,
-    ControlsKey,
 };
 
 #[test]

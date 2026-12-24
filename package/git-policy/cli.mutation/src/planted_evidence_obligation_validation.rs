@@ -12,23 +12,12 @@
 //! ```
 
 /// What:
-/// `Write` is the trait that lets a diagnostic writer take the manifest refusal text;
-/// its sibling a plain return value would make every caller print itself.
+/// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
+/// filesystem and parse failures;
+/// its sibling a plain `String` would lose the error class name.
 /// Why:
-/// the validation reads a directory's manifest and lets the reader write its refusal detail.
-use std::io::Write;
-/// What:
-/// `UnitState` is the reported state of one unit a proof lookup inspects;
-/// its sibling a bare string would allow an unknown state.
-/// Why:
-/// the validation checks whether the obligation's exact invocation is still running in this state.
-use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
-/// What:
-/// `join_path` joins two path parts the way the captured JavaScript code spells them;
-/// its sibling `Path::join` would use the platform separator.
-/// Why:
-/// the validation builds the pass-one directory path with the captured separator.
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
+/// the validation answers its refusals in this error type.
+use crate::planted_evidence_error::PlantedEvidenceError;
 /// What:
 /// `Manifested`,
 /// `PASS_ONE_DIRECTORY_NAME`,
@@ -51,6 +40,12 @@ use crate::planted_evidence_manifest::{
     start_evidence_of,
 };
 /// What:
+/// `Validation` is the typed record of one directory's obligation state;
+/// its sibling a bare boolean would lose which obligation failed and why.
+/// Why:
+/// the validation returns one of these records for each directory it checks.
+use crate::planted_evidence_obligation::Validation;
+/// What:
 /// `passing_planted_controls_into` looks up the proof record that validated one obligation;
 /// its sibling a single lookup would miss a record published just before the unit ended.
 /// Why:
@@ -63,18 +58,23 @@ use crate::planted_evidence_proof::passing_planted_controls_into;
 /// the validation matches its obligation against the exact running invocation through it.
 use crate::planted_evidence_unit_state::is_invocation_running;
 /// What:
-/// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
-/// filesystem and parse failures;
-/// its sibling a plain `String` would lose the error class name.
+/// `UnitState` is the reported state of one unit a proof lookup inspects;
+/// its sibling a bare string would allow an unknown state.
 /// Why:
-/// the validation answers its refusals in this error type.
-use crate::planted_evidence_error::PlantedEvidenceError;
+/// the validation checks whether the obligation's exact invocation is still running in this state.
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
 /// What:
-/// `Validation` is the typed record of one directory's obligation state;
-/// its sibling a bare boolean would lose which obligation failed and why.
+/// `join_path` joins two path parts the way the captured JavaScript code spells them;
+/// its sibling `Path::join` would use the platform separator.
 /// Why:
-/// the validation returns one of these records for each directory it checks.
-use crate::planted_evidence_obligation::Validation;
+/// the validation builds the pass-one directory path with the captured separator.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
+/// What:
+/// `Write` is the trait that lets a diagnostic writer take the manifest refusal text;
+/// its sibling a plain return value would make every caller print itself.
+/// Why:
+/// the validation reads a directory's manifest and lets the reader write its refusal detail.
+use std::io::Write;
 
 /// Look for a record that proves one obligation.
 ///
@@ -179,7 +179,9 @@ pub fn validate_directory_into(
 ) -> Result<Vec<Validation>, PlantedEvidenceError> {
     let read: Manifested = manifested_into(directory, stderr)?;
     match read {
-        Manifested::Invalid { reason } => {
+        Manifested::Invalid {
+            reason,
+        } => {
             return Ok(vec![Validation::Invalid {
                 directory: directory.to_string(),
                 reason,
@@ -207,7 +209,9 @@ pub fn validate_directory_into(
                 StartEvidence::NotStarted => return Ok(Vec::new()),
             }
         }
-        Manifested::Obligations { list } => {
+        Manifested::Obligations {
+            list,
+        } => {
             let mut entries: Vec<Validation> = Vec::new();
             for obligation in list.iter() {
                 entries.push(look_up(
@@ -308,8 +312,12 @@ pub fn earlier_pass_owes(evidence: &str) -> Result<bool, PlantedEvidenceError> {
     let mut stderr = stderr_handle.lock();
     let read: Manifested = manifested_into(pass_one_directory.as_str(), &mut stderr)?;
     return match read {
-        Manifested::Invalid { .. } => Ok(true),
-        Manifested::Obligations { list } => Ok(!list.is_empty()),
+        Manifested::Invalid {
+            ..
+        } => Ok(true),
+        Manifested::Obligations {
+            list,
+        } => Ok(!list.is_empty()),
         Manifested::Absent => Ok(false),
     };
 }

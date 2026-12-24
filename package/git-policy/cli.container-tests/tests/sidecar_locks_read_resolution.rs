@@ -45,7 +45,10 @@ fn normalize_value(
     }
 }
 
-fn write_standin_cargo(folder: &Path, outcome: &Value) -> PathBuf {
+fn write_standin_cargo(
+    folder: &Path,
+    outcome: &Value,
+) -> PathBuf {
     let program = folder.join("cargo");
     let text = serde_json::to_vec(outcome).expect("serialize the recorded output");
     std::fs::write(folder.join("outcome.json"), text).expect("write the outcome");

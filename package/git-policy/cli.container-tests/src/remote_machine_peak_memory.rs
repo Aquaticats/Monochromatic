@@ -9,7 +9,10 @@ use crate::guest_options_guest_facts::GuestFacts;
 /// Import the sample readers:
 /// one turns the sample text into the highest reading,
 /// the other spells the guest command that prints the samples.
-use crate::remote_machine_log_pages::{peak_memory_of_samples, samples_read_line_of};
+use crate::remote_machine_log_pages::{
+    peak_memory_of_samples,
+    samples_read_line_of,
+};
 /// Import the injectable program runner trait the sample command runs through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the memory peak record the sample text yields and the caller prints.

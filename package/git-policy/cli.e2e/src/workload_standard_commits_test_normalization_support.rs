@@ -106,7 +106,10 @@ fn normalize_outcome(
 /// ```ts
 /// entries.sort((left, right) => left.label.localeCompare(right.label))
 /// ```
-fn sort_by_label<T>(entries: &mut [T], label_of: impl Fn(&T) -> &str) {
+fn sort_by_label<T>(
+    entries: &mut [T],
+    label_of: impl Fn(&T) -> &str,
+) {
     entries.sort_by(|left, right| {
         return label_of(left).cmp(label_of(right));
     });
@@ -217,7 +220,9 @@ pub(crate) fn normalized_fixture_ledger(
     // ```
     if sort_labels {
         sort_by_label(&mut attempts, |attempt| return attempt.label.as_str());
-        sort_by_label(&mut auxiliaries, |auxiliary| return auxiliary.label.as_str());
+        sort_by_label(&mut auxiliaries, |auxiliary| {
+            return auxiliary.label.as_str();
+        });
     }
     return FixtureLedger {
         worktree,
@@ -281,7 +286,11 @@ fn walk_files(
             .strip_prefix(worktree)
             .map_err(|error| return error.to_string())?;
         files.push(FixtureFile {
-            path: relative_path.to_string_lossy().split('\\').collect::<Vec<&str>>().join("/"),
+            path: relative_path
+                .to_string_lossy()
+                .split('\\')
+                .collect::<Vec<&str>>()
+                .join("/"),
             byte_length: bytes.len(),
             content: content_of(Some(bytes.as_slice())),
         });
@@ -346,7 +355,9 @@ pub(crate) fn normalized_invocations(
     // const specs = state.invocations;
     // ```
     let state = process.state();
-    let guard = state.lock().expect("the native process state lock is healthy");
+    let guard = state
+        .lock()
+        .expect("the native process state lock is healthy");
     let mut invocations: Vec<FixtureInvocation> = Vec::with_capacity(guard.invocations.len());
     for spec in &guard.invocations {
         let args: Vec<String> = spec

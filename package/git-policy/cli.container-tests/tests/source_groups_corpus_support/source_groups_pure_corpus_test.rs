@@ -40,9 +40,7 @@ fn every_captured_pure_case_matches_the_rust_answer() {
     let path = fixture_root().join("pure-cases.json");
     let text: String = fs::read_to_string(&path).expect("pure case corpus is readable");
     let document: Value = serde_json::from_str(&text).expect("pure case corpus is valid JSON");
-    let cases: &Vec<Value> = document["cases"]
-        .as_array()
-        .expect("pure cases are a list");
+    let cases: &Vec<Value> = document["cases"].as_array().expect("pure cases are a list");
     assert!(!cases.is_empty(), "the pure corpus holds cases");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name is a string");
@@ -55,10 +53,9 @@ fn every_captured_pure_case_matches_the_rust_answer() {
             Some(found) => found,
             None => match run_layout_pure_case(name, operation, input, "") {
                 Some(found) => found,
-                None => run_folder_rule_pure_case(operation, input, "")
-                    .unwrap_or_else(|| {
-                        panic!("pure corpus runner does not handle operation '{operation}'")
-                    }),
+                None => run_folder_rule_pure_case(operation, input, "").unwrap_or_else(|| {
+                    panic!("pure corpus runner does not handle operation '{operation}'")
+                }),
             },
         };
         let normalized: Value = normalize_value(&actual, "");

@@ -11,6 +11,21 @@
 //! // const args = process.argv.slice(2); appendFileSync(log, JSON.stringify(args) + '\n'); process.exit(answer.status);
 //! ```
 
+/// Import JSON values for reading the answer configuration.
+///
+/// What:
+///     `serde_json::Value` reads the arbitrary answer object;
+///     its sibling typed structs would need one layout per verb.
+/// Why:
+///     one configuration file supplies pull,
+///     inspect,
+///     build and run answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(configPath, 'utf8'));
+/// ```
+use serde_json::Value;
 /// Import filesystem appends and reads for the call log and sequence state.
 ///
 /// What:
@@ -69,21 +84,6 @@ use std::thread;
 /// setTimeout(() => {}, 600_000);
 /// ```
 use std::time::Duration;
-/// Import JSON values for reading the answer configuration.
-///
-/// What:
-///     `serde_json::Value` reads the arbitrary answer object;
-///     its sibling typed structs would need one layout per verb.
-/// Why:
-///     one configuration file supplies pull,
-///     inspect,
-///     build and run answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(readFileSync(configPath, 'utf8'));
-/// ```
-use serde_json::Value;
 
 /// What:
 ///  The CachyOS latest references the wildcard inspect key matches.
@@ -267,10 +267,7 @@ fn next_sequence_index(
     // ```ts
     // const index = state[key] ?? 0;
     // ```
-    let index: u64 = object
-        .get(key)
-        .and_then(Value::as_u64)
-        .unwrap_or_default();
+    let index: u64 = object.get(key).and_then(Value::as_u64).unwrap_or_default();
     // What: `.insert` records the next sequence position.
     // Why:  The following call reads the advanced value.
     //
@@ -419,10 +416,7 @@ fn answer_for(
             // ```ts
             // if (answer === undefined && wildcard !== undefined && allowed.includes(target)) answer = wildcard;
             // ```
-            if chosen.is_none()
-                && wildcard.is_some()
-                && CACHYOS_IMAGES.contains(&target)
-            {
+            if chosen.is_none() && wildcard.is_some() && CACHYOS_IMAGES.contains(&target) {
                 // What: copies the wildcard answer into the chosen slot.
                 // Why:  The later null check sees a configured answer.
                 //
@@ -720,7 +714,11 @@ fn main() {
     // ```ts
     // appendFileSync(logPath, logText);
     // ```
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(log_path.as_str()) {
+    if let Ok(mut file) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log_path.as_str())
+    {
         let _written: Result<(), std::io::Error> = file.write_all(log_text.as_bytes());
     }
     // What: `config_text` is the configuration file's text.
@@ -788,30 +786,29 @@ fn main() {
         // ```ts
         // const stateKey = args[0] === 'image' && args[1] === 'inspect' ? `inspect:${args[2]}` : args[0];
         // ```
-        let state_key: String = if first == "image"
-            && arguments.get(1).map(String::as_str) == Some("inspect")
-        {
-            // What: builds the inspect sequence key from its target.
-            // Why:  The derived image and CachyOS image sequences are separate.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // `inspect:${args[2]}`
-            // ```
-            format!(
-                "inspect:{}",
-                arguments.get(2).map(String::as_str).unwrap_or("")
-            )
-        } else {
-            // What: uses the verb word as the sequence key.
-            // Why:  Pull and build sequences are keyed by their verb.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // args[0]
-            // ```
-            first.to_owned()
-        };
+        let state_key: String =
+            if first == "image" && arguments.get(1).map(String::as_str) == Some("inspect") {
+                // What: builds the inspect sequence key from its target.
+                // Why:  The derived image and CachyOS image sequences are separate.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // `inspect:${args[2]}`
+                // ```
+                format!(
+                    "inspect:{}",
+                    arguments.get(2).map(String::as_str).unwrap_or("")
+                )
+            } else {
+                // What: uses the verb word as the sequence key.
+                // Why:  Pull and build sequences are keyed by their verb.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // args[0]
+                // ```
+                first.to_owned()
+            };
         // What: `state_path` is the sequence state file beside the log.
         // Why:  Each call reads and updates the saved index.
         //

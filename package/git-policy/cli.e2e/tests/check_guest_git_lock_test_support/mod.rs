@@ -92,10 +92,10 @@ pub fn normalize_text(
     real_worktree_root: &Path,
 ) -> String {
     let case_text: &str = case_dir.to_str().expect("case path is UTF-8");
-    let fake_text: &str = fake_repo_root.to_str().expect("fake repository path is UTF-8");
-    let real_text: &str = real_worktree_root
+    let fake_text: &str = fake_repo_root
         .to_str()
-        .expect("worktree path is UTF-8");
+        .expect("fake repository path is UTF-8");
+    let real_text: &str = real_worktree_root.to_str().expect("worktree path is UTF-8");
     return text
         .replace(case_text, "<case>")
         .replace(fake_text, "<repo>")
@@ -147,11 +147,8 @@ pub fn write_case_layout(
     for relative in ["home", "runtime", "tmp", "standins"] {
         fs::create_dir_all(case_dir.join(relative)).expect("case folder is created");
     }
-    fs::set_permissions(
-        case_dir.join("runtime"),
-        fs::Permissions::from_mode(0o700),
-    )
-    .expect("runtime folder mode is set");
+    fs::set_permissions(case_dir.join("runtime"), fs::Permissions::from_mode(0o700))
+        .expect("runtime folder mode is set");
     if let Some(programs) = standins.and_then(Value::as_object) {
         for (program, answers) in programs {
             let path: PathBuf = case_dir.join("standins").join(format!("{program}.json"));
@@ -166,11 +163,8 @@ pub fn write_case_layout(
         let folder: PathBuf = case_dir.join("provider-records");
         fs::create_dir_all(folder.as_path()).expect("provider record folder is created");
         for (file_name, content) in records {
-            let text: String = materialize_text(
-                content.as_str().unwrap_or(""),
-                case_dir,
-                fake_repo_root,
-            );
+            let text: String =
+                materialize_text(content.as_str().unwrap_or(""), case_dir, fake_repo_root);
             fs::write(folder.join(file_name), text).expect("provider record is written");
         }
     }

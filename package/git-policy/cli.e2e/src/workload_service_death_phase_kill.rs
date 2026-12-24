@@ -11,18 +11,6 @@
 //! import { recoverAndCommit, killServiceAt } from './scenario-phase-kill-fixture.ts';
 //! ```
 
-/// Import the ledger and seeded source types.
-/// What:
-///     `WorkloadLedger` records writes and settled attempts and `SeededRandom` forks path sources.
-/// Why:
-///     The workload writes seeded files and records attempts in the caller's ledger.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { WorkloadLedger } from './ledger-fixture.ts';
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::concurrent_report_ledger::WorkloadLedger;
 /// Import the attempt mode,
 /// expectation type and scenario context.
 /// What:
@@ -41,6 +29,24 @@ use crate::concurrent_report_ledger::WorkloadLedger;
 /// Why:
 /// the phase-kill workload pushes its recover and kept-reference expectations as these records.
 use crate::commit_invariants_observation::ExpectationObservation;
+/// Import the shared success expectation and kept-evidence helpers.
+/// What:
+///     `all_succeeded`,
+/// `judge_kept_references`,
+/// `settled_kept_references`,
+/// `recovered_kept_references`,
+/// `side_refs` and the kept namespace constants.
+/// Why:
+///     The workload reuses the merged expectation,
+///     settlement and kept-evidence modules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { allSucceeded } from './scenario-expectation-fixture.ts';
+/// import { judgeKeptReferences } from './scenario-kept-reference-judge-fixture.ts';
+/// import { settledKeptReferences, recoveredKeptReferences, sideRefs, SCRATCH_REFERENCE_NAMESPACE } from './scenario-kept-reference-fixture.ts';
+/// ```
+use crate::concurrent_catalog_scenario_outcome::all_succeeded;
 /// What:
 /// `Expectations` is the named expectation list a workload answers
 /// and `ScenarioContext` carries the live repository,
@@ -62,6 +68,18 @@ use crate::concurrent_catalog_scenario_types::{
 /// import type { ScenarioRepository } from './repository-fixture.ts';
 /// ```
 use crate::concurrent_git_read_target::RunningRealGit;
+/// Import the ledger and seeded source types.
+/// What:
+///     `WorkloadLedger` records writes and settled attempts and `SeededRandom` forks path sources.
+/// Why:
+///     The workload writes seeded files and records attempts in the caller's ledger.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WorkloadLedger } from './ledger-fixture.ts';
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
+/// ```
+use crate::concurrent_report_ledger::WorkloadLedger;
 /// What:
 /// `ScenarioRepository` holds the live repository's worktree,
 /// Git directories and marker folders;
@@ -103,46 +121,6 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// import { writeWorktree } from './worker-fixture.ts';
 /// ```
 use crate::concurrent_worker_worktree::write_worktree;
-/// Import the synthetic text generator.
-/// What:
-///     `synthesize_text` generates canonical file bytes from a seeded source.
-/// Why:
-///     The TypeScript workload uses `synthesizeText({ random: fork, size: FILE_BYTES })`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { synthesizeText } from './content-fixture.ts';
-/// ```
-use crate::trace_replay_content::synthesize_text;
-/// Import the seeded random type for the recovery helper.
-/// What:
-///     `SeededRandom` forks the follow-up source.
-/// Why:
-///     `recover_and_commit` builds the follow-up bytes from `random.fork('follow-up')`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::seeded_random::SeededRandom;
-/// Import the shared success expectation and kept-evidence helpers.
-/// What:
-///     `all_succeeded`,
-/// `judge_kept_references`,
-/// `settled_kept_references`,
-/// `recovered_kept_references`,
-/// `side_refs` and the kept namespace constants.
-/// Why:
-///     The workload reuses the merged expectation,
-///     settlement and kept-evidence modules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { allSucceeded } from './scenario-expectation-fixture.ts';
-/// import { judgeKeptReferences } from './scenario-kept-reference-judge-fixture.ts';
-/// import { settledKeptReferences, recoveredKeptReferences, sideRefs, SCRATCH_REFERENCE_NAMESPACE } from './scenario-kept-reference-fixture.ts';
-/// ```
-use crate::concurrent_catalog_scenario_outcome::all_succeeded;
 /// What:
 /// `SCRATCH_REFERENCE_NAMESPACE` is the ref prefix under which scratch reference pairs are listed.
 /// Why:
@@ -179,12 +157,28 @@ use crate::scenario_kept_evidence_types::KeptReferenceVerdictInput;
 /// Why:
 ///     Both agents settle concurrently and return records in start order.
 use crate::scenario_worker_plans_workers::finish_all;
-/// Import serde serialization for compact JSON details.
+/// Import the seeded random type for the recovery helper.
 /// What:
-///     `Serialize` lets scratch reference details serialize as `JSON.stringify` does.
+///     `SeededRandom` forks the follow-up source.
 /// Why:
-///     The no-scratch detail prints the scratch pair array.
-use serde::Serialize;
+///     `recover_and_commit` builds the follow-up bytes from `random.fork('follow-up')`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
+/// ```
+use crate::seeded_random::SeededRandom;
+/// Import the synthetic text generator.
+/// What:
+///     `synthesize_text` generates canonical file bytes from a seeded source.
+/// Why:
+///     The TypeScript workload uses `synthesizeText({ random: fork, size: FILE_BYTES })`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { synthesizeText } from './content-fixture.ts';
+/// ```
+use crate::trace_replay_content::synthesize_text;
 /// Import the workload constants.
 /// What:
 ///     `FILE_BYTES` is the exact target size of rewritten files.
@@ -199,6 +193,12 @@ use crate::workload_service_death_operations::FILE_BYTES;
 /// Why:
 ///     The phase-kill flow arms a fault and restarts after the fault fires.
 use crate::workload_service_death_operations::ServiceDeathService;
+/// Import serde serialization for compact JSON details.
+/// What:
+///     `Serialize` lets scratch reference details serialize as `JSON.stringify` does.
+/// Why:
+///     The no-scratch detail prints the scratch pair array.
+use serde::Serialize;
 
 /// What:
 ///  Serialize one expectation detail value as compact JSON.
@@ -249,16 +249,9 @@ pub(crate) async fn recover_and_commit(
     let mut child: SeededRandom = random.fork("follow-up");
     let bytes: Vec<u8> = synthesize_text(&mut child, FILE_BYTES)
         .map_err(|error| return error.message().to_owned())?;
-    write_worktree(
-        repository,
-        ledger,
-        "follow-up.txt",
-        Some(bytes.as_slice()),
-    )
-    .await?;
+    write_worktree(repository, ledger, "follow-up.txt", Some(bytes.as_slice())).await?;
     let paths: Vec<String> = vec![String::from("follow-up.txt")];
-    let environment: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
+    let environment: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let extra_arguments: Vec<String> = Vec::new();
     let attempt: StartedAttempt = start_attempt(
         process,
@@ -362,10 +355,7 @@ where
             &extra_arguments,
         ),
     )?;
-    let tokens: Vec<String> = vec![
-        victim.token().to_owned(),
-        bystander.token().to_owned(),
-    ];
+    let tokens: Vec<String> = vec![victim.token().to_owned(), bystander.token().to_owned()];
     let attempts: Vec<StartedAttempt> = vec![victim, bystander];
     let mut finish_future = Box::pin(finish_all(attempts.as_slice(), ledger));
     let mut restart_result: Option<Result<(), String>> = None;
@@ -378,7 +368,9 @@ where
         }
     };
     drop(finish_future);
-    let fired: bool = service.log().contains(format!("test fault at {point}").as_str());
+    let fired: bool = service
+        .log()
+        .contains(format!("test fault at {point}").as_str());
     if fired {
         if let Some(result) = restart_result {
             result?;
@@ -386,13 +378,10 @@ where
             restarted.await?;
         }
     }
-    let recovered: Expectations =
-        recover_and_commit(repository, ledger, random, process).await?;
+    let recovered: Expectations = recover_and_commit(repository, ledger, random, process).await?;
     let scratch = side_refs(runner, repository, SCRATCH_REFERENCE_NAMESPACE).await?;
-    let before_the_branch_moved: bool =
-        point == "after-objects" || point == "after-intent";
-    let settled_refs =
-        settled_kept_references(runner, repository).await?;
+    let before_the_branch_moved: bool = point == "after-objects" || point == "after-intent";
+    let settled_refs = settled_kept_references(runner, repository).await?;
     let service_log: String = service.log();
     let during_recovery = recovered_kept_references(
         runner,

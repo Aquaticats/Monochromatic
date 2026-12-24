@@ -15,8 +15,8 @@ use crate::bounded_check_command_scope_run_support::{
     accounting_value,
     caps_from,
     kill_quietly,
-    process_alive,
     prefix_through_separator,
+    process_alive,
     start_outside_child,
 };
 use git_policy_cli_container_tests::bounded_check_command_scope_caps::ScopeCaps;
@@ -99,12 +99,11 @@ fn captured_scope_run_cases_match() {
                 ready_file.to_string_lossy().into_owned(),
             );
         }
-        let scope_program: Option<&str> =
-            if input["scopeProgramMissing"].as_bool() == Some(true) {
-                Some("/nonexistent/systemd-run-for-capture")
-            } else {
-                None
-            };
+        let scope_program: Option<&str> = if input["scopeProgramMissing"].as_bool() == Some(true) {
+            Some("/nonexistent/systemd-run-for-capture")
+        } else {
+            None
+        };
         let mut outside: Option<OutsideChild> = None;
         if behavior == "leave-child-ignoring-term" {
             let outside_ready: PathBuf = scratch.path().join("outside.ready");
@@ -127,12 +126,10 @@ fn captured_scope_run_cases_match() {
             scope_root: scope_root.as_deref(),
             poll_milliseconds: input["pollMilliseconds"].as_u64(),
         });
-        let starts: Vec<Vec<String>> = read_argument_calls(
-            stand_in_directory.join("systemd-run.jsonl").as_path(),
-        );
-        let stops: Vec<Vec<String>> = read_argument_calls(
-            stand_in_directory.join("systemctl.jsonl").as_path(),
-        );
+        let starts: Vec<Vec<String>> =
+            read_argument_calls(stand_in_directory.join("systemd-run.jsonl").as_path());
+        let stops: Vec<Vec<String>> =
+            read_argument_calls(stand_in_directory.join("systemctl.jsonl").as_path());
         let units: Vec<String> = recorded_units(&starts);
         let expected_starts: usize = expected["starts"].as_u64().expect("starts") as usize;
         assert_eq!(starts.len(), expected_starts, "{name}");
@@ -158,9 +155,7 @@ fn captured_scope_run_cases_match() {
                     for word in &mut words {
                         *word = normalize_units(word.as_str(), &units);
                     }
-                    return Value::Array(
-                        words.into_iter().map(Value::String).collect(),
-                    );
+                    return Value::Array(words.into_iter().map(Value::String).collect());
                 })
                 .collect();
             assert_eq!(Value::Array(actual_prefixes), *prefixes, "{name}");
@@ -183,7 +178,9 @@ fn captured_scope_run_cases_match() {
                     assert_eq!(error.name(), "NativeGateError", "{name}");
                     assert_eq!(
                         error.message(),
-                        expected["refusal"]["message"].as_str().expect("refusal message"),
+                        expected["refusal"]["message"]
+                            .as_str()
+                            .expect("refusal message"),
                         "{name}"
                     );
                 }
@@ -212,9 +209,21 @@ fn captured_scope_run_cases_match() {
             value = value.replace(canonical_workdir.as_str(), "<workdir>");
             return value;
         };
-        assert_eq!(normalize(outcome.stdout.as_str()), expected["stdout"].as_str().expect("stdout"), "{name}");
-        assert_eq!(normalize(outcome.stderr.as_str()), expected["stderr"].as_str().expect("stderr"), "{name}");
-        assert_eq!(accounting_value(&outcome.accounting), expected["accounting"], "{name}");
+        assert_eq!(
+            normalize(outcome.stdout.as_str()),
+            expected["stdout"].as_str().expect("stdout"),
+            "{name}"
+        );
+        assert_eq!(
+            normalize(outcome.stderr.as_str()),
+            expected["stderr"].as_str().expect("stderr"),
+            "{name}"
+        );
+        assert_eq!(
+            accounting_value(&outcome.accounting),
+            expected["accounting"],
+            "{name}"
+        );
         let leftover_programs: Vec<String> = outcome
             .leftover_processes
             .iter()
@@ -230,13 +239,19 @@ fn captured_scope_run_cases_match() {
             .expect("elapsed minimum");
         assert!(outcome.elapsed_milliseconds >= elapsed_minimum, "{name}");
         if let Some(expected_count) = expected.get("leftoverCount").and_then(Value::as_u64) {
-            assert_eq!(outcome.leftover_processes.len() as u64, expected_count, "{name}");
+            assert_eq!(
+                outcome.leftover_processes.len() as u64,
+                expected_count,
+                "{name}"
+            );
             let pid_text: String = fs::read_to_string(pid_file.as_path()).expect("pid file reads");
             let read_pid: u64 = pid_text.trim().parse::<u64>().expect("pid parses");
             let matches: bool = outcome.leftover_processes[0].pid == read_pid;
             assert_eq!(
                 matches,
-                expected["leftoverPidMatchesFile"].as_bool().expect("pid matches"),
+                expected["leftoverPidMatchesFile"]
+                    .as_bool()
+                    .expect("pid matches"),
                 "{name}"
             );
             let left_pid: u32 = u32::try_from(read_pid).expect("pid fits u32");
@@ -251,7 +266,9 @@ fn captured_scope_run_cases_match() {
                 let outside_pid: u32 = guard.child.id();
                 assert_eq!(
                     process_alive(outside_pid),
-                    expected["outsideAliveAfter"].as_bool().expect("outside alive"),
+                    expected["outsideAliveAfter"]
+                        .as_bool()
+                        .expect("outside alive"),
                     "{name}"
                 );
             }

@@ -9,6 +9,23 @@
 //! // shared helpers of stand-in-scope-programs-for-tests.ts
 //! ```
 
+/// Import rustix's uid and process probe calls.
+///
+/// What:
+///     `getuid`,
+///     `Pid` and `test_kill_process` name the account and probe fixture processes.
+/// Why:
+///     the fixture cgroup path depends on the account and stop waits probe listed processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.getuid(); process.kill(pid, 0)
+/// ```
+use rustix::process::{
+    Pid,
+    getuid,
+    test_kill_process,
+};
 /// Import serde's serializer for recorded calls.
 ///
 /// What:
@@ -69,23 +86,6 @@ use std::io::Write;
 use std::path::{
     Path,
     PathBuf,
-};
-/// Import rustix's uid and process probe calls.
-///
-/// What:
-///     `getuid`,
-///     `Pid` and `test_kill_process` name the account and probe fixture processes.
-/// Why:
-///     the fixture cgroup path depends on the account and stop waits probe listed processes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // process.getuid(); process.kill(pid, 0)
-/// ```
-use rustix::process::{
-    Pid,
-    getuid,
-    test_kill_process,
 };
 
 /// What:

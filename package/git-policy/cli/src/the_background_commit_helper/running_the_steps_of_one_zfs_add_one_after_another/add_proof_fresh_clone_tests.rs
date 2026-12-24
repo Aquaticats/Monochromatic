@@ -136,7 +136,7 @@ fn a_missing_mount_record_compares_with_the_bindings_origin_snapshot() {
 }
 
 /// A failed cleanup beside a comparison difference puts both sentences in the answer,
-/// and a failed cleanup beside an accepted comparison names the cleanup.
+/// and a failed cleanup beside an accepted comparison leaves the comparison standing.
 #[test]
 fn a_cleanup_failure_is_named_beside_the_comparison_difference() {
     let differs: String = String::from("the tree differs from the fresh copy: plain.txt differs");
@@ -152,13 +152,8 @@ fn a_cleanup_failure_is_named_beside_the_comparison_difference() {
     let only_difference = super::the_comparison_and_its_cleanup(Err(differs.clone()), Ok(()))
         .expect_err("a difference keeps the tree");
     assert_eq!(only_difference, differs);
-    let only_cleanup = super::the_comparison_and_its_cleanup(Ok(()), Err(cleanup.clone()))
-        .expect_err("a cleanup failure keeps the tree");
-    assert!(only_cleanup.contains(cleanup.as_str()), "{only_cleanup}");
-    assert!(
-        only_cleanup.contains("could not be removed after the comparison"),
-        "{only_cleanup}"
-    );
+    super::the_comparison_and_its_cleanup(Ok(()), Err(cleanup.clone()))
+        .expect("a comparison that found nothing stands when only the cleanup fails");
     super::the_comparison_and_its_cleanup(Ok(()), Ok(())).expect("both accepted");
 }
 

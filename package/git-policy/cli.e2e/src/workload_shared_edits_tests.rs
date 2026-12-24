@@ -22,38 +22,13 @@
 /// import { repositoryOptions } from './scenario-helper-fixture.ts';
 /// ```
 use super::{
+    repository_options,
     workload_shared_edits_options::{
         ADJACENT_EDITS_SCENARIO,
         NON_OVERLAPPING_HUNKS_SCENARIO,
         OVERLAPPING_HUNKS_SCENARIO,
     },
-    repository_options,
 };
-/// Import the reference document and existing report readers.
-/// What:
-///     `reference_document` parses the committed corpus and `seed_report` reads current-service rows.
-/// Why:
-///     Both oracles live in fixtures and are parsed through typed records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(readFileSync(...))
-/// ```
-use crate::workload_shared_edits_reference_fixtures::{
-    reference_document,
-    seed_report,
-};
-/// Import option conversion for exact record comparison.
-/// What:
-///     `options_from_reference` turns a captured option record into the production record.
-/// Why:
-///     Whole-record equality catches every changed field and seed byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(actual).toEqual(expected);
-/// ```
-use crate::workload_shared_edits_test_support::options_from_reference;
 /// Import seeded random derivation and construction.
 /// What:
 ///     `derive_seed_from_number` builds the scenario seed and `SeededRandom` holds its forks.
@@ -83,6 +58,31 @@ use crate::seeded_random::{
     derive_seed_from_number,
 };
 use crate::trace_replay_content::split_lines;
+/// Import the reference document and existing report readers.
+/// What:
+///     `reference_document` parses the committed corpus and `seed_report` reads current-service rows.
+/// Why:
+///     Both oracles live in fixtures and are parsed through typed records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(...))
+/// ```
+use crate::workload_shared_edits_reference_fixtures::{
+    reference_document,
+    seed_report,
+};
+/// Import option conversion for exact record comparison.
+/// What:
+///     `options_from_reference` turns a captured option record into the production record.
+/// Why:
+///     Whole-record equality catches every changed field and seed byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(actual).toEqual(expected);
+/// ```
+use crate::workload_shared_edits_test_support::options_from_reference;
 /// Import the captured seed numbers.
 /// What:
 ///     `CAPTURE_SEEDS` lists the three suite seeds of the reference corpus.
@@ -144,18 +144,12 @@ fn reference_metadata_and_rows_cover_every_required_seed_and_scenario() {
     );
     assert!(!document.source.node.is_empty());
     assert_eq!(document.source.git, "2.56.1");
-    assert!(
-        document
-            .source
-            .files
-            .contains(&String::from("package/git-policy/cli/e2e/scenario-shared-file-fixture.ts"))
-    );
-    assert!(
-        document
-            .source
-            .files
-            .contains(&String::from("package/git-policy/cli/e2e/scenario-subsumption-fixture.ts"))
-    );
+    assert!(document.source.files.contains(&String::from(
+        "package/git-policy/cli/e2e/scenario-shared-file-fixture.ts"
+    )));
+    assert!(document.source.files.contains(&String::from(
+        "package/git-policy/cli/e2e/scenario-subsumption-fixture.ts"
+    )));
     // What: Check that the capture declares no normalized fields and keeps a note.
     // Why: The workload values are directly comparable with the Rust output.
     //
@@ -374,7 +368,8 @@ fn seeded_decisions_and_content_match_typescript_for_every_captured_row() {
             let second_from: usize = overlapping_second_start(first_from as usize);
             assert_eq!(row.decisions.first_from, Some(first_from as usize));
             assert_eq!(row.decisions.second_from, Some(second_from));
-            let content = shared_hunk_content(base_lines.as_slice(), first_from as usize, second_from);
+            let content =
+                shared_hunk_content(base_lines.as_slice(), first_from as usize, second_from);
             assert_eq!(content.first, row.content.first);
             assert_eq!(content.second, row.content.second);
             assert_eq!(
@@ -402,10 +397,7 @@ fn seeded_decisions_and_content_match_typescript_for_every_captured_row() {
                 .expect("the placement draw succeeds");
             let placement = PLACEMENTS[placement_index as usize];
             assert_eq!(row.decisions.at, Some(at));
-            assert_eq!(
-                row.decisions.placement.as_deref(),
-                Some(placement.as_str())
-            );
+            assert_eq!(row.decisions.placement.as_deref(), Some(placement.as_str()));
             let content = adjacent_edit_content(base_lines.as_slice(), at, placement)
                 .expect("the adjacent content builds");
             assert_eq!(content.first, row.content.first);
@@ -496,11 +488,7 @@ fn current_service_reports_agree_with_captured_rows() {
         // ```ts
         // for (const row of document.rows.filter((row) => row.seed === seed)) { ... }
         // ```
-        for row in document
-            .rows
-            .iter()
-            .filter(|row| return row.seed == seed)
-        {
+        for row in document.rows.iter().filter(|row| return row.seed == seed) {
             // What: Find the report row for this scenario and Git release.
             // Why: Report order is catalog order and names are unique.
             //

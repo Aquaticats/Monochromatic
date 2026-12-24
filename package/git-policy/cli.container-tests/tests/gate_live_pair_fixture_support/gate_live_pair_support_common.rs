@@ -190,7 +190,9 @@ pub fn limits_from_input(input: &Value) -> GateLimits {
             .as_str()
             .expect("limits memory is a string")
             .to_string(),
-        cpus: given_value["cpus"].as_f64().expect("limits cpus is a number"),
+        cpus: given_value["cpus"]
+            .as_f64()
+            .expect("limits cpus is a number"),
         pids_limit: given_value["pidsLimit"]
             .as_u64()
             .expect("limits pidsLimit is a whole number"),
@@ -201,14 +203,16 @@ pub fn limits_from_input(input: &Value) -> GateLimits {
         .expect("givenFlags is an array")
     {
         let word: &str = item.as_str().expect("givenFlags item is a string");
-        flags.push(ContainerLimitFlag::from_argument(word).expect("given flag is a known limit flag"));
+        flags.push(
+            ContainerLimitFlag::from_argument(word).expect("given flag is a known limit flag"),
+        );
     }
     return gate_limits_from(&given, flags.as_slice());
 }
 
 /// Build the disk weight options that disable the host cgroup probe.
 pub fn disabled_disk_weight_options<'options>(
-    environment: &'options BTreeMap<String, String>,
+    environment: &'options BTreeMap<String, String>
 ) -> DiskWeightOptions<'options> {
     return DiskWeightOptions {
         environment: Some(environment),
@@ -224,12 +228,15 @@ pub fn bounds_from_input(
     shared: &[String],
     limits: &GateLimits,
 ) -> GateContainerBounds {
-    let disk_environment: BTreeMap<String, String> = BTreeMap::from([(
-        DISK_WEIGHT_SWITCH.to_string(),
-        DISK_WEIGHT_OFF.to_string(),
-    )]);
+    let disk_environment: BTreeMap<String, String> =
+        BTreeMap::from([(DISK_WEIGHT_SWITCH.to_string(), DISK_WEIGHT_OFF.to_string())]);
     let mut disk_options = disabled_disk_weight_options(&disk_environment);
-    return gate_container_bounds(shared, &limits.limits, &limits.clippy_limits, &mut disk_options);
+    return gate_container_bounds(
+        shared,
+        &limits.limits,
+        &limits.clippy_limits,
+        &mut disk_options,
+    );
 }
 
 /// Build the manifest-facing record array from the child run containers.
@@ -298,10 +305,7 @@ pub fn error_value(
     root: &Path,
 ) -> Value {
     let mut object = Map::new();
-    object.insert(
-        "name".to_string(),
-        Value::String(error.name().to_string()),
-    );
+    object.insert("name".to_string(), Value::String(error.name().to_string()));
     object.insert(
         "message".to_string(),
         Value::String(normalize_root(error.message(), root)),

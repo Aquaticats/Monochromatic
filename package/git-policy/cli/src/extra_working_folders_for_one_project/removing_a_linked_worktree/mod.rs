@@ -192,8 +192,11 @@
 //!   the last look at them before the destroy,
 //!   and the lock that keeps a worktree.
 //! - `worktree_removal_the_checkout_of_a_branch.rs`:
-//!   which checkout has one branch,
-//!   where a landed worktree's ignored files have to stand.
+//!   the checkouts that hold files,
+//!   and which of them has one branch.
+//! - `worktree_removal_the_checkout_a_landed_commit_is_compared_in.rs`:
+//!   where a landed worktree's ignored files have to stand,
+//!   and why that checkout.
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
@@ -518,8 +521,13 @@ pub(crate) mod worktree_deletions_when_git_removes_a_registered_worktree;
 /// The landing record the commit service reads for a removal it was handed.
 pub(crate) mod worktree_landed_kept_retry_queued_landing;
 
-/// Which checkout has one branch.
+/// The checkouts that hold files,
+/// and which of them has one branch.
 pub(crate) mod worktree_removal_the_checkout_of_a_branch;
+
+/// Which checkout a landed worktree's ignored files are compared with,
+/// and why that one.
+pub(crate) mod worktree_removal_the_checkout_a_landed_commit_is_compared_in;
 
 /// The proof that a removal may go,
 /// made again immediately before the destruction.

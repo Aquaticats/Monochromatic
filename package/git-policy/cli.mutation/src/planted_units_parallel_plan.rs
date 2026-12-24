@@ -14,37 +14,13 @@
 //! // authoritativeVariables, imageOptionOf, planControlsUnit
 //! ```
 
-/// Import the shared mutation-argument tooling error.
+/// Import the coordination variable name beside the tag variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CargoMutantsToolingError } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+/// plantedUnitsEnvironmentVariable
 /// ```
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
-/// Import the shared launcher options record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { LauncherOptions } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::LauncherOptions;
-/// Import JavaScript-compatible string quoting for name refusals.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(name);
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_json_text::javascript_json_string;
-/// Import the shared unit name and log path builders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { buildLogBase, buildUnitName } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_names::{
-    build_log_base,
-    build_unit_name,
-};
+use crate::planted_units_control_units::PLANTED_UNITS_ENVIRONMENT_VARIABLE;
 /// Import the compact JSON writer for option refusals.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,6 +44,37 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::s
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_systemd_run::{
     SystemdRunArgumentsInput,
     build_systemd_run_arguments,
+};
+/// Import the shared mutation-argument tooling error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
+/// Import JavaScript-compatible string quoting for name refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(name);
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_json_text::javascript_json_string;
+/// Import the shared launcher options record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { LauncherOptions } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::LauncherOptions;
+/// Import the shared unit name and log path builders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildLogBase, buildUnitName } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_names::{
+    build_log_base,
+    build_unit_name,
 };
 /// Import the shared unit environment builder.
 ///
@@ -93,13 +100,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_shell_body::{
     ShellBodyRequest,
     build_shell_body,
 };
-/// Import the coordination variable name beside the tag variable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// plantedUnitsEnvironmentVariable
-/// ```
-use crate::planted_units_control_units::PLANTED_UNITS_ENVIRONMENT_VARIABLE;
 
 /// Mise task that runs only the planted controls over one image and records their pass.
 ///
@@ -181,9 +181,7 @@ pub fn image_option_of(options: &[String]) -> Result<Vec<String>, CargoMutantsTo
     }
     // What: Match exactly two elements with `--image` first and a full ID second.
     // Why: Surplus arguments or a short ID refuse the task.
-    if options.len() == 2
-        && options[0] == "--image"
-        && is_content_addressed_id(options[1].as_str())
+    if options.len() == 2 && options[0] == "--image" && is_content_addressed_id(options[1].as_str())
     {
         // What: Return the accepted full image ID as the only element.
         // Why: TypeScript returns a one-element array.
@@ -279,10 +277,7 @@ pub fn plan_controls_unit(
     let log: String = format!("{log_base}.1");
     // What: Build the planted task arguments starting with the inspected image ID.
     // Why: The unit runs that image ID even if its tag moves while it waits.
-    let mut task_arguments: Vec<String> = vec![
-        String::from("--image"),
-        String::from(image),
-    ];
+    let mut task_arguments: Vec<String> = vec![String::from("--image"), String::from(image)];
     // What: Include the launcher memory and CPU options when present.
     // Why: The controls run under the campaign's container limits.
     if let Some(memory) = options.memory.as_ref() {

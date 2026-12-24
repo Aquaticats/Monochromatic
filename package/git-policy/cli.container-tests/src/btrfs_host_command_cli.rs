@@ -128,7 +128,11 @@ const ARGUMENT_SENTINEL: &str = "btrfs-host-command-first-word";
 struct BtrfsHostCommandWords {
     /// Every word after the program name,
     /// preserved in order.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
+    #[arg(
+        trailing_var_arg = true,
+        allow_hyphen_values = true,
+        value_name = "WORDS"
+    )]
     words: Vec<String>,
 }
 
@@ -175,7 +179,7 @@ pub enum BtrfsHostCommandInvocation {
 /// return { kind: 'run', program, args };
 /// ```
 pub fn parse_btrfs_host_command_words(
-    raw_words: &[String],
+    raw_words: &[String]
 ) -> Result<BtrfsHostCommandInvocation, BtrfsHostCommandError> {
     // What: build the argv array clap parses with program name and sentinel first.
     // Why:  the sentinel makes clap treat every following word as a positional value.
@@ -290,23 +294,23 @@ where
     // let result;
     // try { result = await run(parse(words)); } catch (caught) { result = error(caught); }
     // ```
-    let result: Result<i32, BtrfsHostCommandError> =
-        match parse_btrfs_host_command_words(raw_words) {
-            Ok(BtrfsHostCommandInvocation::Usage) => Err(BtrfsHostCommandError::Usage),
-            Ok(BtrfsHostCommandInvocation::Run {
-                program,
-                argument_words,
-            }) => {
-                run_and_summarize_awaiting(
-                    program.as_str(),
-                    argument_words.as_slice(),
-                    standard_output,
-                    standard_error,
-                )
-                .await
-            }
-            Err(error) => Err(error),
-        };
+    let result: Result<i32, BtrfsHostCommandError> = match parse_btrfs_host_command_words(raw_words)
+    {
+        Ok(BtrfsHostCommandInvocation::Usage) => Err(BtrfsHostCommandError::Usage),
+        Ok(BtrfsHostCommandInvocation::Run {
+            program,
+            argument_words,
+        }) => {
+            run_and_summarize_awaiting(
+                program.as_str(),
+                argument_words.as_slice(),
+                standard_output,
+                standard_error,
+            )
+            .await
+        }
+        Err(error) => Err(error),
+    };
     // What: answer a successful status or print the caught sentence and answer one.
     // Why:  the TypeScript catch prints the error message and returns one.
     //
@@ -320,7 +324,8 @@ where
         Ok(status) => status,
         Err(error) => {
             let text: String = format!("{}\n", error.message());
-            let written: Result<(), std::io::Error> = standard_error.write_all(text.as_bytes()).await;
+            let written: Result<(), std::io::Error> =
+                standard_error.write_all(text.as_bytes()).await;
             let _flushed: Result<(), std::io::Error> = standard_error.flush().await;
             let _ = written;
             return 1;

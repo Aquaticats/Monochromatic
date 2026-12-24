@@ -9,10 +9,10 @@
 //! normalizeOutcome(actual, root);
 //! ```
 
-/// Import the tree refusal type for path extraction.
-use git_policy_cli_container_tests::split_placement_tree::SplitPlacementTreeError;
 /// Import the input read refusal type for path extraction.
 use git_policy_cli_container_tests::split_placement_inputs::SplitPlacementInputsError;
+/// Import the tree refusal type for path extraction.
+use git_policy_cli_container_tests::split_placement_tree::SplitPlacementTreeError;
 /// Import JSON values and maps for envelopes without a macro.
 use serde_json::{
     Map,
@@ -105,10 +105,7 @@ pub(super) fn error_envelope(
     } else {
         normalize_text(message, root)
     };
-    let _ = record.insert(
-        "message".to_string(),
-        Value::String(normalized_message),
-    );
+    let _ = record.insert("message".to_string(), Value::String(normalized_message));
     if let Some(code_text) = code {
         let _ = record.insert("code".to_string(), Value::String(code_text.to_string()));
     }

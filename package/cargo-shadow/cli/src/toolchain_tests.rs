@@ -165,7 +165,8 @@ fn a_lock_this_run_cannot_read_is_refused() {
     // if (readFileSync(lock)) skipOrFail('this account may read a file of mode 0o000...')
     // ```
     if std::fs::read(&lock).is_ok() {
-        std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o600)).expect("allow the read again");
+        std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o600))
+            .expect("allow the read again");
         skip_or_fail(
             "this account may read a file of mode 0o000, as a test run as root does, so the lock cannot be shown unreadable",
         );

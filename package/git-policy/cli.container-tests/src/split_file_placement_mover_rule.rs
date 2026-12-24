@@ -117,15 +117,15 @@ use crate::source_placement_the_names_of_a_file::{
 /// import { indexTargetFoldersOf } from './native-source-placement-the-target-folders-of-an-index.ts';
 /// ```
 use crate::source_placement_the_target_folders_of_an_index::index_target_folders_of;
-/// Import the placement order and index.
-use crate::split_placement_destinations::{
-    PlacementIndex,
-    placement_in,
-};
 /// Import the placement records this rule reads.
 use crate::split_file_placement_types::{
     PlacementError,
     PlacementFolderFiles,
+};
+/// Import the placement order and index.
+use crate::split_placement_destinations::{
+    PlacementIndex,
+    placement_in,
 };
 /// Import the tree facts and the mover's data record.
 ///
@@ -193,10 +193,7 @@ pub(crate) fn placement_of_one_file(
         None => String::new(),
     };
     // The files whose `#[path]` lines name this file.
-    let declared_by: Vec<String> = match facts
-        .declarers
-        .get(format!("{module}.rs").as_str())
-    {
+    let declared_by: Vec<String> = match facts.declarers.get(format!("{module}.rs").as_str()) {
         Some(found) => found.clone(),
         None => Vec::new(),
     };
@@ -210,8 +207,7 @@ pub(crate) fn placement_of_one_file(
         declared_by,
     };
     // The declaring file of every `#[path]` name.
-    let declarations: BTreeMap<String, String> =
-        the_last_declarer_of_each_name(&facts.declarers);
+    let declarations: BTreeMap<String, String> = the_last_declarer_of_each_name(&facts.declarers);
     // The folder's own files, which a sidecar's subject is found in.
     let folder_files: &[SourceFile] = match files.own.get(folder) {
         Some(found) => found.as_slice(),
@@ -229,17 +225,10 @@ pub(crate) fn placement_of_one_file(
     // module, over this same placement reading.
     let place_the_subject = |subject: &SourceFile| -> Option<PlacementRowAnswer> {
         let subject_folder: String = folder_of(subject.path.as_str());
-        let standing_for_subject: Option<Vec<String>> = facts
-            .standing
-            .get(&subject_folder)
-            .cloned();
+        let standing_for_subject: Option<Vec<String>> =
+            facts.standing.get(&subject_folder).cloned();
         let standing_slice: Option<&[String]> = standing_for_subject.as_deref();
-        return match placement_in(
-            loop_data,
-            index,
-            subject.path.as_str(),
-            standing_slice,
-        ) {
+        return match placement_in(loop_data, index, subject.path.as_str(), standing_slice) {
             Some(found) => Some(PlacementRowAnswer {
                 row: source_row_of(found.row),
                 rule: "the rules of its own module".to_string(),
@@ -247,8 +236,7 @@ pub(crate) fn placement_of_one_file(
             None => None,
         };
     };
-    let place_the_subject_ref: &TheCallersOrderForASubject<'_> =
-        &place_the_subject;
+    let place_the_subject_ref: &TheCallersOrderForASubject<'_> = &place_the_subject;
     return placement_row_of_one_file(&OneFilePlacementInput {
         inputs,
         folder,
@@ -274,18 +262,15 @@ pub(crate) fn is_split_into_other_folders(
     facts: Option<&PlacementTree>,
     files: Option<&PlacementFolderFiles>,
 ) -> bool {
-    if !crate::split_rust_source_paths_paths::is_old_index_file(
-        path_under_source,
-    ) {
+    if !crate::split_rust_source_paths_paths::is_old_index_file(path_under_source) {
         return false;
     }
-    let (mover_reading, tree_facts, folder_file_maps) =
-        match (mover, facts, files) {
-            (Some(found_mover), Some(found_facts), Some(found_files)) => {
-                (found_mover, found_facts, found_files)
-            }
-            _ => return false,
-        };
+    let (mover_reading, tree_facts, folder_file_maps) = match (mover, facts, files) {
+        (Some(found_mover), Some(found_facts), Some(found_files)) => {
+            (found_mover, found_facts, found_files)
+        }
+        _ => return false,
+    };
     // The folder the index stands in.
     let folder: String = folder_of(path_under_source);
     // The index's whole text, read from the path the tree keys it by.

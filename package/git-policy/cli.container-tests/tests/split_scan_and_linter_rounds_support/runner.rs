@@ -59,8 +59,7 @@ fn evaluate_round_four(
             success_outcome(value, root_text)
         }
         Err(error) => {
-            let refusal: SplitScanAndLinterRoundsError =
-                SplitScanAndLinterRoundsError::from(error);
+            let refusal: SplitScanAndLinterRoundsError = SplitScanAndLinterRoundsError::from(error);
             failure_outcome(&refusal, root_text)
         }
     };
@@ -74,8 +73,7 @@ fn evaluate_folders(
     let context: ReadingContext = ReadingContext::new(root.to_path_buf());
     return match folders_handed_to_the_linter(&context) {
         Ok(handed) => {
-            let value: Value =
-                serde_json::to_value(&handed).expect("folders handed serializes");
+            let value: Value = serde_json::to_value(&handed).expect("folders handed serializes");
             success_outcome(value, root_text)
         }
         Err(error) => failure_outcome(&error, root_text),
@@ -174,10 +172,7 @@ pub fn check_pure_cases() -> usize {
             .map(|text| return PathBuf::from(text))
             .collect();
         let mut texts: BTreeMap<PathBuf, String> = BTreeMap::new();
-        for pair in case["input"]["texts"]
-            .as_array()
-            .expect("texts are a list")
-        {
+        for pair in case["input"]["texts"].as_array().expect("texts are a list") {
             let path: &str = pair[0].as_str().expect("text path is a string");
             let text: &str = pair[1].as_str().expect("source text is a string");
             let _previous = texts.insert(PathBuf::from(path), text.to_owned());

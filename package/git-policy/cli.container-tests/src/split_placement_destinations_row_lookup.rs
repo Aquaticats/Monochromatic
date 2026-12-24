@@ -14,11 +14,18 @@
 //! ```
 
 /// Import the current placement data and standing path key helper.
-use crate::crate_loop_placement_data::{PlacementData, key_of_standing_path};
+use crate::crate_loop_placement_data::{
+    PlacementData,
+    key_of_standing_path,
+};
+/// Import shared path helpers.
+use crate::crate_loop_placement_rows_helpers::{
+    folder_of,
+    module_of,
+    place_file_of,
+};
 /// Import the placement row record.
 use crate::crate_loop_reading_steps::PlacementRow;
-/// Import shared path helpers.
-use crate::crate_loop_placement_rows_helpers::{folder_of, module_of, place_file_of};
 /// Import the placement index and its split and target rules.
 use crate::split_placement_destinations_placement_index::{
     PlacementIndex,
@@ -69,21 +76,17 @@ impl RowRule {
     /// ```
     pub fn text(&self) -> String {
         return match self {
-            Self::PlanningRowOfItsModule => {
-                "the planning row of its module".to_string()
-            }
+            Self::PlanningRowOfItsModule => "the planning row of its module".to_string(),
             Self::PlanningRowWhoseFileStandsWhereThisOneStands => {
                 "the planning row whose file stands where this one stands".to_string()
             }
-            Self::SplitRule { joins } => {
+            Self::SplitRule {
+                joins,
+            } => {
                 format!("the split rule, joining {joins}")
             }
-            Self::OneTargetOfItsSourceFolder => {
-                "the one target of its source folder".to_string()
-            }
-            Self::DecidedRowAtItsPath => {
-                "the decided row at its path".to_string()
-            }
+            Self::OneTargetOfItsSourceFolder => "the one target of its source folder".to_string(),
+            Self::DecidedRowAtItsPath => "the decided row at its path".to_string(),
             Self::DecidedRowWhoseFileStandsWhereThisOneStands => {
                 "the decided row whose file stands where this one stands".to_string()
             }

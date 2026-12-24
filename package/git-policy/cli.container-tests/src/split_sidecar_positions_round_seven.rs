@@ -12,6 +12,18 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-round-seven.ts
 //! ```
 
+/// Import one file's placement reading.
+use crate::split_file_placement::{
+    PlacementRow,
+    Placements,
+    PlacementsInput,
+    WhereEachTargetFolderStands,
+    crate_of_row,
+    level_of_data_paths,
+    placements_in,
+    standing_twice_under,
+    target_path_of,
+};
 /// Import the shared reading records and source walk.
 use crate::split_placement_inputs::{
     CrateSources as InputSources,
@@ -29,18 +41,8 @@ use crate::split_placement_tree::{
     placement_data_of,
     placement_tree_of,
 };
-/// Import one file's placement reading.
-use crate::split_file_placement::{
-    PlacementRow,
-    Placements,
-    PlacementsInput,
-    WhereEachTargetFolderStands,
-    crate_of_row,
-    level_of_data_paths,
-    placements_in,
-    standing_twice_under,
-    target_path_of,
-};
+/// Import the group decision file constant.
+use crate::split_rust_source_paths::THE_GROUP_OF_EACH_TARGET_FOLDER;
 /// Import the source path helpers and source walk record.
 use crate::split_rust_source_paths::{
     CrateSources as TreeSources,
@@ -50,8 +52,6 @@ use crate::split_rust_source_paths::{
     is_sidecar,
     name_in_tree,
 };
-/// Import the group decision file constant.
-use crate::split_rust_source_paths::THE_GROUP_OF_EACH_TARGET_FOLDER;
 /// Import the sidecar and old-index reading.
 use crate::split_sidecar_positions_leftovers::{
     LeftoversInput,
@@ -109,8 +109,7 @@ pub fn round_seven(
         }
     }
     // The tree the caller handed, built from the passed source walk.
-    let passed_tree: PlacementTree =
-        placement_tree_of(&tree_sources, source_root.as_path());
+    let passed_tree: PlacementTree = placement_tree_of(&tree_sources, source_root.as_path());
     // If the same file stands at both levels, use the fallback facts of the placement data.
     let tree_argument = standing_twice.is_empty().then_some(&passed_tree);
     // The placing of one file in the placement guide's order.
@@ -199,10 +198,7 @@ pub fn round_seven(
             missing_target_files += 1;
             continue;
         }
-        let own = crate_and_path_of(
-            under.as_str(),
-            stands.crate_of_spelled_folder(),
-        );
+        let own = crate_and_path_of(under.as_str(), stands.crate_of_spelled_folder());
         let last_name: &str = own.path.split('/').next_back().unwrap_or("");
         let at_row: bool = own.crate_name == crate_of_row(&row, &folded)
             && folder_of(own.path.as_str()) == target.folder
@@ -321,9 +317,7 @@ pub fn round_seven(
     let reason: String = if release_under.is_empty() {
         format!("no release file stands under {PACKAGE_FOLDER}/{SOURCE_FOLDER}")
     } else {
-        format!(
-            "{release_files}; {sidecars}; {index_files}; {groups}; {at_the_level}{twice}"
-        )
+        format!("{release_files}; {sidecars}; {index_files}; {groups}; {at_the_level}{twice}")
     };
     return Ok(RoundReading {
         number: 7,

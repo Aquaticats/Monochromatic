@@ -228,10 +228,14 @@ pub fn unmount_arms<Runner: ProgramRunner>(
         format!("export CLI_GIT_ZFS_SWEEP_POOL={STORE_POOL}"),
         String::from("export CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin"),
         format!("export CLI_GIT_ZFS_SWEEP_CHECKOUT={SWEEP_CHECKOUT}"),
-        String::from("if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all --filterset \"test(zfs_unmount_guest)\" > /root/unmount-arm.log 2>&1; then status=0; else status=$?; fi"),
+        String::from(
+            "if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all --filterset \"test(zfs_unmount_guest)\" > /root/unmount-arm.log 2>&1; then status=0; else status=$?; fi",
+        ),
         String::from("tail --lines=60 /root/unmount-arm.log"),
         String::from("test \"$status\" = 0"),
-        String::from("if grep --quiet '^SKIPPED' /root/unmount-arm.log; then echo 'the unmount arm returned without running'; exit 1; fi"),
+        String::from(
+            "if grep --quiet '^SKIPPED' /root/unmount-arm.log; then echo 'the unmount arm returned without running'; exit 1; fi",
+        ),
     ];
     for marker in expected_unmount_markers() {
         lines.push(format!(
@@ -239,7 +243,9 @@ pub fn unmount_arms<Runner: ProgramRunner>(
             shell_quote(marker.as_str())
         ));
     }
-    lines.push(String::from("cp /root/unmount-arm.log /mnt/shared/unmount-arm.log"));
+    lines.push(String::from(
+        "cp /root/unmount-arm.log /mnt/shared/unmount-arm.log",
+    ));
     let script: String = lines.join("\n");
     detached_step(
         runner,
@@ -251,20 +257,14 @@ pub fn unmount_arms<Runner: ProgramRunner>(
         UNMOUNT_ARM_TIMEOUT_MILLISECONDS,
         UNMOUNT_ARM_TIMEOUT_MILLISECONDS + FINISH_MARGIN_MILLISECONDS,
     )?;
-    let pulled_path: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from(ARM_LOG),
-    ]);
+    let pulled_path: String = join_posix(&[chosen.log_dir.clone(), String::from(ARM_LOG)]);
     let log_folder: GuestLogFolder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };
     let mut pull_words: Vec<String> = target.backend.mvm_argument_words.clone();
     pull_words.push(String::from("pull"));
     pull_words.push(chosen.name.clone());
-    pull_words.push(format!(
-        "{}/{}",
-        target.words.guest_shared_folder, ARM_LOG
-    ));
+    pull_words.push(format!("{}/{}", target.words.guest_shared_folder, ARM_LOG));
     pull_words.push(pulled_path.clone());
     host(
         runner,

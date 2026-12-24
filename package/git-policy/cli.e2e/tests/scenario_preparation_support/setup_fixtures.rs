@@ -66,7 +66,10 @@ pub fn files_of(value: &Value) -> Vec<(String, String)> {
     let mut files: Vec<(String, String)> = Vec::new();
     for file in value.as_array().expect("fixture files are a list") {
         files.push((
-            file["path"].as_str().expect("a file names its path").to_owned(),
+            file["path"]
+                .as_str()
+                .expect("a file names its path")
+                .to_owned(),
             file["text"]
                 .as_str()
                 .expect("a file names its text")
@@ -84,7 +87,10 @@ pub fn seeds_of(case: &Value) -> Vec<TraceReplaySeed> {
     let mut seeds: Vec<TraceReplaySeed> = Vec::new();
     for row in case["seeds"].as_array().expect("a seed case has seeds") {
         seeds.push(TraceReplaySeed {
-            path: row["path"].as_str().expect("a seed names its path").to_owned(),
+            path: row["path"]
+                .as_str()
+                .expect("a seed names its path")
+                .to_owned(),
             binary: row["binary"].as_bool().expect("a seed names binary"),
             size: row["size"].as_f64().expect("a seed names its size"),
         });
@@ -97,8 +103,7 @@ pub fn seeds_of(case: &Value) -> Vec<TraceReplaySeed> {
 /// Why:
 ///  Actual ledger snapshots compare directly against the fixture record.
 pub fn expected_ledger(expected: &Value) -> ExpectedLedger {
-    return serde_json::from_value(expected["ledger"].clone())
-        .expect("the expected ledger parses");
+    return serde_json::from_value(expected["ledger"].clone()).expect("the expected ledger parses");
 }
 
 /// What:
@@ -152,18 +157,10 @@ pub async fn parent_head(root: &Path) -> String {
 /// Why:
 ///  Both setup commit helpers push their new commit upstream.
 pub async fn remote_head(root: &Path) -> String {
-    let remote: String = root
-        .join("remote.git")
-        .to_string_lossy()
-        .into_owned();
+    let remote: String = root.join("remote.git").to_string_lossy().into_owned();
     let output: String = run_git(
         root,
-        &words(&[
-            "--git-dir",
-            remote.as_str(),
-            "rev-parse",
-            "refs/heads/main",
-        ]),
+        &words(&["--git-dir", remote.as_str(), "rev-parse", "refs/heads/main"]),
         root,
     )
     .await;

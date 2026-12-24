@@ -22,10 +22,15 @@ pub fn check_commit_shape_log(bytes: &[u8]) {
     let Ok(commits) = parse_commit_shape_log(&input) else {
         return;
     };
-    let records = input.split(COMMIT_RECORD_SEPARATOR).filter(|s| return !s.is_empty());
+    let records = input
+        .split(COMMIT_RECORD_SEPARATOR)
+        .filter(|s| return !s.is_empty());
     assert_eq!(commits.len(), records.count());
     let terminated = format!("{input}{COMMIT_RECORD_SEPARATOR}");
-    assert_eq!(parse_commit_shape_log(&terminated).expect("trailing separator"), commits);
+    assert_eq!(
+        parse_commit_shape_log(&terminated).expect("trailing separator"),
+        commits
+    );
     for commit in commits {
         for change in commit.changes {
             assert!(!change.path.contains(['\0', COMMIT_RECORD_SEPARATOR]));
@@ -48,7 +53,10 @@ pub fn check_commit_shape_trace(bytes: &[u8]) {
         }
     }
     let stored = serialize_commit_shape_trace(&trace);
-    assert_eq!(parse_commit_shape_trace(&stored).expect("written trace"), trace);
+    assert_eq!(
+        parse_commit_shape_trace(&stored).expect("written trace"),
+        trace
+    );
 }
 
 /// Prefixing a line of ordinary Git output must not change event numbering or hide a broken event.
@@ -105,7 +113,9 @@ pub fn check_controls_record(bytes: &[u8]) {
         };
         key.names.push(name.to_owned());
     }
-    key.names.sort_by(|a, b| return git_policy_cli_mutation::planted_evidence_proof::compare_control_names(a, b));
+    key.names.sort_by(|a, b| {
+        return git_policy_cli_mutation::planted_evidence_proof::compare_control_names(a, b);
+    });
     assert_eq!(record_is_of_controls(&record, &key), digest.is_some());
     key.sha256.push('!');
     assert!(!record_is_of_controls(&record, &key));

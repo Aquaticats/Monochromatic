@@ -11,6 +11,7 @@
 //! ```
 
 use super::connection::RunningConnectionWait;
+use super::run_with_connection;
 use super::test_support::connection_support::ImmediateSettledConnection;
 use super::test_support::fixture_support::{
     create_fixture_layout,
@@ -19,7 +20,6 @@ use super::test_support::fixture_support::{
     tracked_trace,
 };
 use super::test_support::process_support::NativeWorkerProcess;
-use super::run_with_connection;
 use crate::concurrent_catalog_scenario_types::{
     Expectations,
     ScenarioContext,
@@ -67,9 +67,7 @@ fn options_for(
     // const row = rows.find(row => row.name === name && row.seed === seed);
     // ```
     for row in rows {
-        if row["name"].as_str() == Some(name)
-            && row["seed"].as_f64() == Some(seed)
-        {
+        if row["name"].as_str() == Some(name) && row["seed"].as_f64() == Some(seed) {
             return parse_repository_options(&row["options"]);
         }
     }
@@ -85,9 +83,7 @@ fn options_for(
 /// ```ts
 /// runWithConnection(name, context, conflictingProcess, connection)
 /// ```
-fn run_with_conflicting_commits(
-    name: &str,
-) -> (Result<Expectations, String>, usize) {
+fn run_with_conflicting_commits(name: &str) -> (Result<Expectations, String>, usize) {
     // What: Read the fixture seed and options for the scenario.
     // Why: The context label and seed files must match the owner seed zero capture.
     //
@@ -106,15 +102,10 @@ fn run_with_conflicting_commits(
     // const layout = await createFixtureLayout(root, options, {});
     // ```
     let root = fresh_root("workload-standard-commits-expectation-");
-    let layout = create_fixture_layout(
-        root.path(),
-        &options,
-        &std::collections::BTreeMap::new(),
-    )
-    .expect("the expectation fixture layout is created");
+    let layout = create_fixture_layout(root.path(), &options, &std::collections::BTreeMap::new())
+        .expect("the expectation fixture layout is created");
     let root_seed: u32 = derive_seed_from_number(seed, label.as_str());
-    let mut workload_random: SeededRandom =
-        SeededRandom::new(root_seed).fork("workload");
+    let mut workload_random: SeededRandom = SeededRandom::new(root_seed).fork("workload");
     let mut ledger = create_ledger();
     let trace = tracked_trace();
     let context = ScenarioContext {
@@ -173,8 +164,7 @@ fn conflicting_exits_distinguish_zero_only_workloads_from_landed_or_conflicted_r
     // ```ts
     // const [baseline] = runWithConflictingCommits('baseline-trace-sequential');
     // ```
-    let (baseline, baseline_attempts) =
-        run_with_conflicting_commits("baseline-trace-sequential");
+    let (baseline, baseline_attempts) = run_with_conflicting_commits("baseline-trace-sequential");
     let baseline_expectations = baseline.expect("baseline trace returns expectations");
     assert!(baseline_attempts > 0, "the baseline attempted commits");
     assert_eq!(baseline_expectations.len(), 1);
@@ -196,11 +186,12 @@ fn conflicting_exits_distinguish_zero_only_workloads_from_landed_or_conflicted_r
     // ```ts
     // const [disjoint] = runWithConflictingCommits('concurrent-disjoint-paths');
     // ```
-    let (disjoint, disjoint_attempts) =
-        run_with_conflicting_commits("concurrent-disjoint-paths");
-    let disjoint_expectations =
-        disjoint.expect("concurrent disjoint returns expectations");
-    assert!(disjoint_attempts > 0, "the disjoint scenario attempted commits");
+    let (disjoint, disjoint_attempts) = run_with_conflicting_commits("concurrent-disjoint-paths");
+    let disjoint_expectations = disjoint.expect("concurrent disjoint returns expectations");
+    assert!(
+        disjoint_attempts > 0,
+        "the disjoint scenario attempted commits"
+    );
     assert_eq!(disjoint_expectations.len(), 1);
     assert!(
         !disjoint_expectations[0].holds,
@@ -213,10 +204,8 @@ fn conflicting_exits_distinguish_zero_only_workloads_from_landed_or_conflicted_r
     // ```ts
     // const [concurrent] = runWithConflictingCommits('concurrent-trace-replay');
     // ```
-    let (concurrent, concurrent_attempts) =
-        run_with_conflicting_commits("concurrent-trace-replay");
-    let concurrent_expectations =
-        concurrent.expect("concurrent trace returns expectations");
+    let (concurrent, concurrent_attempts) = run_with_conflicting_commits("concurrent-trace-replay");
+    let concurrent_expectations = concurrent.expect("concurrent trace returns expectations");
     assert!(
         concurrent_attempts > 0,
         "the concurrent trace scenario attempted commits"

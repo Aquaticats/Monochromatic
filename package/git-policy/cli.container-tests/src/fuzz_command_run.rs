@@ -12,10 +12,10 @@
 //! // const { failure } = await fuzzTarget({ target, evidence, secondsPerTarget });
 //! ```
 
+/// Import the campaign's rendered container bounds.
+use crate::fuzz_command_bounds::FuzzCommandBounds;
 /// Import the typed refusal.
 use crate::fuzz_command_error::FuzzCommandError;
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import container creation,
 /// removal,
 /// attached start and command execution.
@@ -28,8 +28,8 @@ use crate::fuzz_command_process::{
     run_command,
     start_attached_to_files,
 };
-/// Import the campaign's rendered container bounds.
-use crate::fuzz_command_bounds::FuzzCommandBounds;
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import the pair of image names.
 use crate::fuzz_options_images::{
     FuzzImages,
@@ -127,7 +127,9 @@ pub fn executed_units_in(text: &str) -> f64 {
     let start_offset: usize = if trimmed_both.is_empty() {
         after_marker.len()
     } else {
-        after_marker.find(trimmed_both).unwrap_or(after_marker.len())
+        after_marker
+            .find(trimmed_both)
+            .unwrap_or(after_marker.len())
     };
     let after_space: &str = &after_marker[start_offset..];
     if after_space.len() == after_marker.len() {
@@ -258,9 +260,7 @@ fn exit_code_text(status: Option<i32>) -> String {
 /// // podman start --attach has no deadline; libFuzzer ends at -max_total_time.
 /// ```
 fn attached_deadline(seconds_per_target: u32) -> Duration {
-    return Duration::from_secs(
-        u64::from(seconds_per_target).saturating_add(UNIT_TIMEOUT_SECONDS),
-    );
+    return Duration::from_secs(u64::from(seconds_per_target).saturating_add(UNIT_TIMEOUT_SECONDS));
 }
 
 /// What:

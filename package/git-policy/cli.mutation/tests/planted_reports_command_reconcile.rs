@@ -15,22 +15,12 @@ mod planted_reports_command_fixture;
 #[path = "planted_reports_command_support/planted_reports_command_observe.rs"]
 mod planted_reports_command_observe;
 
-/// Import the file operations used by the late-record test.
-use std::fs;
-/// Import the shared unit state record used by the late-record inspector.
-use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
-/// Import the planted-evidence refusal type used by the late-record inspector.
-use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
-/// Import the reusable reconcile operation used by the late-record test.
-use git_policy_cli_mutation::planted_reports_command_reconcile::reconcile_planted_controls_into;
-/// Import the parsed JSON value type.
-use serde_json::Value;
 /// Import the fixture readers and disposable-tree helpers.
 use crate::planted_reports_command_fixture::{
     cases,
-    fixture,
     first_obligation_manifest_text,
     first_passing_record_text,
+    fixture,
     scratch,
     text,
 };
@@ -40,6 +30,16 @@ use crate::planted_reports_command_observe::{
     observe_binary,
     observe_operation,
 };
+/// Import the shared unit state record used by the late-record inspector.
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+/// Import the planted-evidence refusal type used by the late-record inspector.
+use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
+/// Import the reusable reconcile operation used by the late-record test.
+use git_policy_cli_mutation::planted_reports_command_reconcile::reconcile_planted_controls_into;
+/// Import the parsed JSON value type.
+use serde_json::Value;
+/// Import the file operations used by the late-record test.
+use std::fs;
 
 /// Names of the captured cases the real binary can run through the inert `systemctl` stand-in.
 ///
@@ -201,8 +201,7 @@ fn planted_reports_command_validates_a_record_published_during_inspection() {
     fs::write(campaign.join("manifest.json"), manifest_text).expect("the manifest is written");
     let record_path: std::path::PathBuf = campaign.join("planted-controls-passed.json");
     let mut inspect = |_unit: &str| -> Result<UnitState, PlantedEvidenceError> {
-        fs::write(record_path.as_path(), record_text.as_str())
-            .expect("the late record is written");
+        fs::write(record_path.as_path(), record_text.as_str()).expect("the late record is written");
         return Ok(UnitState {
             state: String::new(),
             invocation: String::new(),

@@ -12,6 +12,32 @@
 //! ```
 
 /// What:
+///  `collect_relative_files` lists repository files for the restore check.
+/// Why:
+///  The test snapshots every source file before and after the executable runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collectRelativeFiles } from './fuzz_controls_executable_support.rs';
+/// ```
+use crate::fuzz_controls_executable_support::collect_relative_files;
+/// What:
+///  `field`,
+///  `array`,
+///  `string` and `path_text` read fixture fields and spell paths.
+/// Why:
+///  The materializer reads case operations and writes deterministic placeholders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { array, field, path_text, string } from './fuzz_controls_executable_support.rs';
+/// ```
+use crate::fuzz_controls_executable_support::{
+    array,
+    field,
+    string,
+};
+/// What:
 ///  `SnapshotEntry`,
 ///  `CRATE_ENTRIES`,
 ///  `VERIFICATION_CRATE_ENTRIES` and `plants` drive the fixture tree the workflow copies.
@@ -52,10 +78,6 @@ use serde_json::Value;
 /// import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// What:
 ///  `PermissionsExt` sets the copied executable's mode bits.
 ///  Its sibling `fs::Permissions` alone does not expose numeric modes.
@@ -67,32 +89,10 @@ use std::path::{
 /// chmodSync(path, 0o755);
 /// ```
 use std::os::unix::fs::PermissionsExt;
-/// What:
-///  `field`,
-///  `array`,
-///  `string` and `path_text` read fixture fields and spell paths.
-/// Why:
-///  The materializer reads case operations and writes deterministic placeholders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { array, field, path_text, string } from './fuzz_controls_executable_support.rs';
-/// ```
-use crate::fuzz_controls_executable_support::{
-    array,
-    field,
-    string,
+use std::path::{
+    Path,
+    PathBuf,
 };
-/// What:
-///  `collect_relative_files` lists repository files for the restore check.
-/// Why:
-///  The test snapshots every source file before and after the executable runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { collectRelativeFiles } from './fuzz_controls_executable_support.rs';
-/// ```
-use crate::fuzz_controls_executable_support::collect_relative_files;
 
 /// What:
 ///  `DIRECTORY_ENTRIES` names the snapshot entry names that are folders in the fixture repository.
@@ -173,7 +173,10 @@ pub fn materialize_repository(
     // mkdirSync(repository, { recursive: true });
     // ```
     if let Err(error) = fs::create_dir_all(repository) {
-        panic!("create fixture repository {}: {error}", repository.display());
+        panic!(
+            "create fixture repository {}: {error}",
+            repository.display()
+        );
     }
     if sources_only {
         // What: Create only the sidecar folder marker for the missing-inputs case.
@@ -212,8 +215,7 @@ pub fn materialize_repository(
             // ```ts
             // const packageRelative = `package/${crate.crateFolder}/${name}`;
             // ```
-            let package_relative: String =
-                format!("package/{}/{}", crate_entry.crate_folder, name);
+            let package_relative: String = format!("package/{}/{}", crate_entry.crate_folder, name);
             if DIRECTORY_ENTRIES.contains(name) {
                 // What: Create a folder entry with one placeholder child file.
                 // Why:  The copy follows the directory recursively like the real crate.
@@ -335,10 +337,7 @@ pub fn materialize_repository(
         // ```ts
         // const body = `// Fixture module for ${module}\n${texts.join('\n')}\n`;
         // ```
-        let body: String = format!(
-            "// Fixture module for {module}\n{}\n",
-            texts.join("\n")
-        );
+        let body: String = format!("// Fixture module for {module}\n{}\n", texts.join("\n"));
         // What: `file` is the fixture module path inside its crate folder.
         // Why:  The planted workflow reads and restores this file.
         //
@@ -427,10 +426,7 @@ pub fn apply_overrides(
             // const changed = mode === 'remove' ? original.split(edit.from).join('') : `${original}${edit.from}\n`;
             // ```
             let changed: String = if mode == "remove" {
-                original
-                    .split(edit.from)
-                    .collect::<Vec<&str>>()
-                    .join("")
+                original.split(edit.from).collect::<Vec<&str>>().join("")
             } else if mode == "duplicate" {
                 format!("{original}{}\n", edit.from)
             } else {
@@ -510,7 +506,10 @@ pub fn apply_module_edits(
             if let Some(parent) = destination.parent()
                 && let Err(error) = fs::create_dir_all(parent)
             {
-                panic!("create duplicate module folder {}: {error}", parent.display());
+                panic!(
+                    "create duplicate module folder {}: {error}",
+                    parent.display()
+                );
             }
             if let Err(error) = fs::copy(file.as_path(), destination.as_path()) {
                 panic!("duplicate module {}: {error}", file.display());
@@ -545,7 +544,10 @@ pub fn install_cargo(
     // mkdirSync(programDirectory, { recursive: true });
     // ```
     if let Err(error) = fs::create_dir_all(program_directory) {
-        panic!("create stand-in folder {}: {error}", program_directory.display());
+        panic!(
+            "create stand-in folder {}: {error}",
+            program_directory.display()
+        );
     }
     // What: Serialize the outcome array into outcomes.json.
     // Why:  The shared stand-in binary reads it on each invocation.
@@ -617,7 +619,10 @@ pub fn copy_executable(repository: &Path) -> PathBuf {
     if let Some(parent) = target.parent()
         && let Err(error) = fs::create_dir_all(parent)
     {
-        panic!("create fixture executable folder {}: {error}", parent.display());
+        panic!(
+            "create fixture executable folder {}: {error}",
+            parent.display()
+        );
     }
     // What: Copy the compiled binary bytes into the fixture path.
     // Why:  Starting this copy resolves its repository from the fixture location.
@@ -636,11 +641,11 @@ pub fn copy_executable(repository: &Path) -> PathBuf {
     // ```ts
     // chmodSync(target, 0o755);
     // ```
-    if let Err(error) = fs::set_permissions(
-        target.as_path(),
-        fs::Permissions::from_mode(0o755),
-    ) {
-        panic!("make copied binary executable {}: {error}", target.display());
+    if let Err(error) = fs::set_permissions(target.as_path(), fs::Permissions::from_mode(0o755)) {
+        panic!(
+            "make copied binary executable {}: {error}",
+            target.display()
+        );
     }
     return target;
 }

@@ -30,6 +30,20 @@ mod support;
 mod normalize_root;
 
 /// What:
+///  Imports the captured outcome record type.
+///  The sibling fixture JSON would need separate field lookups;
+///  the typed record gives status,
+///  streams,
+///  timeout flag and problem.
+/// Why:
+///  Each case compares a real runner outcome with the captured one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean; problem?: string };
+/// ```
+use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
+/// What:
 ///  Imports the command runner under test.
 ///  `run_release_smoke_command` is the production entry the fixtures exercise.
 /// Why:
@@ -65,19 +79,15 @@ use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedRe
 /// ```
 use git_policy_cli_container_tests::smoke_execution_runner_support::SHARED_RUNNER_SUPPORT;
 /// What:
-///  Imports the captured outcome record type.
-///  The sibling fixture JSON would need separate field lookups;
-///  the typed record gives status,
-///  streams,
-///  timeout flag and problem.
+///  Imports serde's JSON value for fixture access and comparisons.
 /// Why:
-///  Each case compares a real runner outcome with the captured one.
+///  One fixture holds every command case with nested expectations.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean; problem?: string };
+/// JSON.parse(text)
 /// ```
-use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
+use serde_json::Value;
 /// What:
 ///  Imports filesystem operations for creating the non-executable fixture file.
 ///  `PermissionsExt` is imported below for mode 0644;
@@ -125,16 +135,6 @@ use std::path::PathBuf;
 /// timeout: deadlineMilliseconds
 /// ```
 use std::time::Duration;
-/// What:
-///  Imports serde's JSON value for fixture access and comparisons.
-/// Why:
-///  One fixture holds every command case with nested expectations.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(text)
-/// ```
-use serde_json::Value;
 
 /// What:
 ///  `stream_char_count` counts characters in one decoded stream.
@@ -226,19 +226,53 @@ fn compare_summary_case(
 ) {
     // `as_i64` reads the captured status.
     let status: i64 = expected["status"].as_i64().expect("status is a number");
-    assert_eq!(outcome.status, i32::try_from(status).expect("status fits i32"), "{name}");
+    assert_eq!(
+        outcome.status,
+        i32::try_from(status).expect("status fits i32"),
+        "{name}"
+    );
     // `as_u64` reads the expected stdout character length.
-    let stdout_length: u64 = expected["stdoutLength"].as_u64().expect("stdoutLength is a number");
-    assert_eq!(stream_char_count(outcome.stdout.as_str()) as u64, stdout_length, "{name}");
-    assert_eq!(first_two_chars(outcome.stdout.as_str()), expected["stdoutPrefix"].as_str().expect("stdoutPrefix"), "{name}");
-    assert_eq!(last_two_chars(outcome.stdout.as_str()), expected["stdoutSuffix"].as_str().expect("stdoutSuffix"), "{name}");
+    let stdout_length: u64 = expected["stdoutLength"]
+        .as_u64()
+        .expect("stdoutLength is a number");
+    assert_eq!(
+        stream_char_count(outcome.stdout.as_str()) as u64,
+        stdout_length,
+        "{name}"
+    );
+    assert_eq!(
+        first_two_chars(outcome.stdout.as_str()),
+        expected["stdoutPrefix"].as_str().expect("stdoutPrefix"),
+        "{name}"
+    );
+    assert_eq!(
+        last_two_chars(outcome.stdout.as_str()),
+        expected["stdoutSuffix"].as_str().expect("stdoutSuffix"),
+        "{name}"
+    );
     // `as_u64` reads the expected stderr character length.
-    let stderr_length: u64 = expected["stderrLength"].as_u64().expect("stderrLength is a number");
-    assert_eq!(stream_char_count(outcome.stderr.as_str()) as u64, stderr_length, "{name}");
-    assert_eq!(first_two_chars(outcome.stderr.as_str()), expected["stderrPrefix"].as_str().expect("stderrPrefix"), "{name}");
-    assert_eq!(last_two_chars(outcome.stderr.as_str()), expected["stderrSuffix"].as_str().expect("stderrSuffix"), "{name}");
+    let stderr_length: u64 = expected["stderrLength"]
+        .as_u64()
+        .expect("stderrLength is a number");
+    assert_eq!(
+        stream_char_count(outcome.stderr.as_str()) as u64,
+        stderr_length,
+        "{name}"
+    );
+    assert_eq!(
+        first_two_chars(outcome.stderr.as_str()),
+        expected["stderrPrefix"].as_str().expect("stderrPrefix"),
+        "{name}"
+    );
+    assert_eq!(
+        last_two_chars(outcome.stderr.as_str()),
+        expected["stderrSuffix"].as_str().expect("stderrSuffix"),
+        "{name}"
+    );
     // `as_bool` reads the expected timeout flag.
-    let timed_out: bool = expected["timedOut"].as_bool().expect("timedOut is a boolean");
+    let timed_out: bool = expected["timedOut"]
+        .as_bool()
+        .expect("timedOut is a boolean");
     assert_eq!(outcome.timed_out, timed_out, "{name}");
     // `as_str` reads the optional captured problem sentence without a path.
     let wanted_problem: Option<String> = expected["problem"].as_str().map(str::to_owned);
@@ -272,12 +306,15 @@ fn captured_run_command_cases_match() {
         // `bin_dir` matches the captured `<work-root>/command-run/bin` layout.
         let bin_dir: PathBuf = case_root.path().join("command-run").join("bin");
         // `program_kind` selects which fixture program path the case starts.
-        let program_kind: &str = input["programKind"].as_str().expect("programKind is a string");
+        let program_kind: &str = input["programKind"]
+            .as_str()
+            .expect("programKind is a string");
         // `program_path` is the path this case starts.
         let program_path: PathBuf = match program_kind {
             "fixture" | "env-printer" => {
                 // `from_value` deserializes the captured behavior into the helper schema.
-                let response: RecordedResponse = serde_json::from_value(input["behavior"].clone()).expect("fixture behavior deserializes");
+                let response: RecordedResponse = serde_json::from_value(input["behavior"].clone())
+                    .expect("fixture behavior deserializes");
                 // `write_response` stores the response beside the helper symlink.
                 support::write_response(bin_dir.join("response.json").as_path(), &response);
                 // `symlink_helper` points the case program at the native helper.
@@ -293,9 +330,11 @@ fn captured_run_command_cases_match() {
                 // `create_dir_all` makes the bin folder before writing the file.
                 fs::create_dir_all(bin_dir.as_path()).expect("fixture bin folder is created");
                 // `write` creates the plain file.
-                fs::write(path.as_path(), b"plain file\n").expect("non-executable fixture file is written");
+                fs::write(path.as_path(), b"plain file\n")
+                    .expect("non-executable fixture file is written");
                 // `from_mode` sets mode 0644 so the start fails with EACCES.
-                fs::set_permissions(path.as_path(), fs::Permissions::from_mode(0o644)).expect("non-executable mode is set");
+                fs::set_permissions(path.as_path(), fs::Permissions::from_mode(0o644))
+                    .expect("non-executable mode is set");
                 path
             }
             other => {
@@ -306,20 +345,29 @@ fn captured_run_command_cases_match() {
         // `argument_list` holds the captured argument words.
         let argument_list: Vec<String> = support::string_list(&input["args"]);
         // `as_u64` reads the captured deadline in milliseconds.
-        let deadline_ms: u64 = input["deadlineMilliseconds"].as_u64().expect("deadlineMilliseconds is a number");
+        let deadline_ms: u64 = input["deadlineMilliseconds"]
+            .as_u64()
+            .expect("deadlineMilliseconds is a number");
         // `environment_pairs` builds the explicit environment when the fixture gives one.
-        let environment_pairs: Option<Vec<(String, String)>> = match input.get("environment").and_then(Value::as_object) {
-            Some(map) => {
-                // `Vec::new` collects the captured environment entries.
-                let mut pairs: Vec<(String, String)> = Vec::new();
-                for (key, value) in map {
-                    // `push` stores one key and its string value.
-                    pairs.push((key.clone(), value.as_str().expect("environment value is a string").to_owned()));
+        let environment_pairs: Option<Vec<(String, String)>> =
+            match input.get("environment").and_then(Value::as_object) {
+                Some(map) => {
+                    // `Vec::new` collects the captured environment entries.
+                    let mut pairs: Vec<(String, String)> = Vec::new();
+                    for (key, value) in map {
+                        // `push` stores one key and its string value.
+                        pairs.push((
+                            key.clone(),
+                            value
+                                .as_str()
+                                .expect("environment value is a string")
+                                .to_owned(),
+                        ));
+                    }
+                    Some(pairs)
                 }
-                Some(pairs)
-            }
-            None => None,
-        };
+                None => None,
+            };
         // `environment_slice` views the optional pairs as a slice.
         let environment_slice: Option<&[(String, String)]> = environment_pairs.as_deref();
         // `outcome` is the production runner's answer for this case.
@@ -336,33 +384,59 @@ fn captured_run_command_cases_match() {
         }
         // `as_i64` reads the captured status.
         let status: i64 = expected["status"].as_i64().expect("status is a number");
-        assert_eq!(outcome.status, i32::try_from(status).expect("status fits i32"), "{name}");
+        assert_eq!(
+            outcome.status,
+            i32::try_from(status).expect("status fits i32"),
+            "{name}"
+        );
         // `as_bool` reads the captured timeout flag.
-        let timed_out: bool = expected["timedOut"].as_bool().expect("timedOut is a boolean");
+        let timed_out: bool = expected["timedOut"]
+            .as_bool()
+            .expect("timedOut is a boolean");
         assert_eq!(outcome.timed_out, timed_out, "{name}");
         if name == "deadline-partial-output" {
             // The shared supervisor returns no output on its ceiling error;
             // the fixture keeps the TypeScript partial-output expectation as the gap.
             let keeps_partial_output: bool = SHARED_RUNNER_SUPPORT.keeps_output_on_deadline;
             assert!(!keeps_partial_output, "{name}");
-            assert!(outcome.stdout.is_empty(), "{name}: supervisor gap is represented");
-            assert!(outcome.stderr.is_empty(), "{name}: supervisor gap is represented");
+            assert!(
+                outcome.stdout.is_empty(),
+                "{name}: supervisor gap is represented"
+            );
+            assert!(
+                outcome.stderr.is_empty(),
+                "{name}: supervisor gap is represented"
+            );
             assert_eq!(expected["stdout"].as_str(), Some("started\n"), "{name}");
             assert!(outcome.problem.is_none(), "{name}");
             continue;
         }
         // `normalize` compares the actual stdout with the fixture marker.
-        let actual_stdout: String = normalize_root::normalize_root(outcome.stdout.as_str(), case_root.path());
-        assert_eq!(actual_stdout, expected["stdout"].as_str().expect("stdout is a string"), "{name}");
+        let actual_stdout: String =
+            normalize_root::normalize_root(outcome.stdout.as_str(), case_root.path());
+        assert_eq!(
+            actual_stdout,
+            expected["stdout"].as_str().expect("stdout is a string"),
+            "{name}"
+        );
         // `normalize` compares the actual stderr with the fixture marker.
-        let actual_stderr: String = normalize_root::normalize_root(outcome.stderr.as_str(), case_root.path());
-        assert_eq!(actual_stderr, expected["stderr"].as_str().expect("stderr is a string"), "{name}");
+        let actual_stderr: String =
+            normalize_root::normalize_root(outcome.stderr.as_str(), case_root.path());
+        assert_eq!(
+            actual_stderr,
+            expected["stderr"].as_str().expect("stderr is a string"),
+            "{name}"
+        );
         // `expected_problem` reads the optional captured problem sentence.
         let wanted_problem: Option<String> = expected_problem(expected, case_root.path());
         match (&outcome.problem, wanted_problem) {
             (Some(found), Some(wanted)) => {
                 // `normalize_root` replaces the fixture path in the problem sentence.
-                assert_eq!(normalize_root::normalize_root(found.as_str(), case_root.path()), wanted, "{name}");
+                assert_eq!(
+                    normalize_root::normalize_root(found.as_str(), case_root.path()),
+                    wanted,
+                    "{name}"
+                );
             }
             (None, None) => {}
             (found, wanted) => {

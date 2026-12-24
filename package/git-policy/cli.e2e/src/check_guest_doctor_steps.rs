@@ -236,10 +236,8 @@ pub fn run_check_guest_doctor_create_step<Runner: ProgramRunner>(
     let listing: MachineListing = machine_listing(&mut bridge, &facts, context.backend);
     match listing {
         MachineListing::Unreadable(unreadable) => {
-            let message: String = refusal_of_a_listing_that_could_not_be_read(
-                chosen.name.as_str(),
-                &unreadable,
-            );
+            let message: String =
+                refusal_of_a_listing_that_could_not_be_read(chosen.name.as_str(), &unreadable);
             return Err(GuestScriptRefusal::plain(message));
         }
         MachineListing::Listed => {
@@ -344,18 +342,12 @@ pub fn run_check_guest_doctor_arm_step<Runner: ProgramRunner, Writer: Write>(
         let message: String = format!("the arm did not print: {}", missing.join(", "));
         return Err(GuestScriptRefusal::plain(message));
     }
-    let claim_line: String = format!(
-        "doctor route arm passed {} claim(s)\n",
-        GREEN_MARKERS.len()
-    );
+    let claim_line: String = format!("doctor route arm passed {} claim(s)\n", GREEN_MARKERS.len());
     return stdout.write_text(claim_line.as_str());
 }
 
 /// Destroy the guest unless the run asked to keep it.
-pub fn run_check_guest_doctor_destroy_step<
-    Runner: ProgramRunner,
-    Writer: Write,
->(
+pub fn run_check_guest_doctor_destroy_step<Runner: ProgramRunner, Writer: Write>(
     runner: &mut Runner,
     context: &CheckGuestDoctorRunContext<'_>,
     chosen: &GuestChosen,

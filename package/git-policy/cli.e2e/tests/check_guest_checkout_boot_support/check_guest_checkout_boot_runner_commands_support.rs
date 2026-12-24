@@ -87,11 +87,7 @@ impl RecordingRunner {
                 .get(4)
                 .map(|word| return basename_posix(word.as_str()))
                 .unwrap_or_default();
-            let destination: String = request
-                .argument_words
-                .get(5)
-                .cloned()
-                .unwrap_or_default();
+            let destination: String = request.argument_words.get(5).cloned().unwrap_or_default();
             let shared: std::path::PathBuf = self.shared_dir().join(source.as_str());
             if !shared.exists() {
                 self.open_step_log(request, Some("mvm pull failed\n"));

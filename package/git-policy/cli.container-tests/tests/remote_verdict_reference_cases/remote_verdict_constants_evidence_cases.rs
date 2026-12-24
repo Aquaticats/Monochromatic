@@ -6,8 +6,8 @@ use git_policy_cli_container_tests::guest_options_bounds::{
     HOST_COMMAND_TIMEOUT_MS,
 };
 use git_policy_cli_container_tests::remote_verdict_evidence::{
-    FLAVOR_VARIABLE,
     FAILED_GATE_TAIL_LINES,
+    FLAVOR_VARIABLE,
     GateEvidenceTexts,
     evidence_lines_of,
     worktree_root,
@@ -26,8 +26,8 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::{
     GATE_IMAGE_TAG_VARIABLE,
     GATE_SNAPSHOT_ARCHIVE,
     NATIVE_TEST_IMAGE_REPOSITORY,
-    RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_CHECK_TASKS,
+    RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
     RENTED_GATE_SAMPLES_FILE,
     RENTED_GATE_TIMELINE,
@@ -38,7 +38,10 @@ use serde_json::Value;
 
 use crate::remote_verdict_support::strings;
 
-fn text(value: &Value, key: &str) -> String {
+fn text(
+    value: &Value,
+    key: &str,
+) -> String {
     return value[key].as_str().expect("string field").to_string();
 }
 
@@ -54,8 +57,8 @@ fn replay_constants(expected: &Value) {
         .to_string_lossy()
         .replace(root_text.as_str(), "<root>");
     assert_eq!(expected["worktreeRoot"].as_str(), Some(worktree.as_str()));
-    let log_dir: String = default_log_dir_of(crate_directory().as_path())
-        .replace(root_text.as_str(), "<root>");
+    let log_dir: String =
+        default_log_dir_of(crate_directory().as_path()).replace(root_text.as_str(), "<root>");
     assert_eq!(expected["defaultLogDir"].as_str(), Some(log_dir.as_str()));
     assert_eq!(
         expected["rentedMachineRoot"].as_str(),
@@ -82,10 +85,7 @@ fn replay_constants(expected: &Value) {
         expected["gateSnapshotArchive"].as_str(),
         Some(GATE_SNAPSHOT_ARCHIVE)
     );
-    assert_eq!(
-        expected["checkEndMark"].as_str(),
-        Some(CHECK_END_MARK)
-    );
+    assert_eq!(expected["checkEndMark"].as_str(), Some(CHECK_END_MARK));
     assert_eq!(
         strings(&expected["rentedGateCheckTasks"]),
         RENTED_GATE_CHECK_TASKS
@@ -128,7 +128,10 @@ fn replay_constants(expected: &Value) {
     );
 }
 
-fn replay_evidence(input: &Value, expected: &Value) {
+fn replay_evidence(
+    input: &Value,
+    expected: &Value,
+) {
     let checks_text: String = text(input, "checksText");
     let gate_value: Option<&Value> = input.get("gate");
     let gate: Option<GateEvidenceTexts> = gate_value.map(|value| {

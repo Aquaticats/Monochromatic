@@ -13,10 +13,10 @@
 
 /// Import serialization for fixture comparisons.
 use serde::Serialize;
-/// Import JSON values for rule settings.
-use serde_json::Value;
 /// Import maps for rule objects.
 use serde_json::Map;
+/// Import JSON values for rule settings.
+use serde_json::Value;
 /// Import filesystem metadata for allow-list standing.
 use std::path::Path;
 

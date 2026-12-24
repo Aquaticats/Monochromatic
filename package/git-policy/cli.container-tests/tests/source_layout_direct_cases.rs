@@ -34,12 +34,8 @@ fn source_layout_manifest_empty_and_malformed_lines_do_not_panic() {
 
 #[test]
 fn source_layout_program_crate_refuses_two_alone_names_from_duplicates() {
-    let error = program_crate(
-        &["a".to_string(), "a".to_string()],
-        &[],
-        &[],
-    )
-    .expect_err("two alone names are refused");
+    let error = program_crate(&["a".to_string(), "a".to_string()], &[], &[])
+        .expect_err("two alone names are refused");
     assert_eq!(error.name(), "SourceLayoutError");
     assert!(error.message().contains("leaves 2 (a, a)"));
 }
@@ -47,8 +43,8 @@ fn source_layout_program_crate_refuses_two_alone_names_from_duplicates() {
 #[test]
 fn source_layout_source_tree_reports_a_missing_root() {
     let folder = scratch();
-    let error = source_tree_files(&folder.path().join("missing"))
-        .expect_err("a missing root is an error");
+    let error =
+        source_tree_files(&folder.path().join("missing")).expect_err("a missing root is an error");
     assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
 }
 
@@ -76,17 +72,15 @@ fn source_layout_layout_blocks_reports_a_shape_fault_and_a_missing_covered_block
     let block = format!(
         "[{{\"name\":\"{LAYOUT_BLOCK_PREFIX}disposable-test-folders\",\"files\":[\"package/disposable-test-folders/core-rust/**/*.rs\",\"package/other/core-rust/**/*.rs\"],\"rules\":{{}}}}]"
     );
-    fs::write(
-        folder.path().join("monochromatic-lint.config.jsonc"),
-        block,
-    )
-    .expect("configuration fixture is written");
-    let reading = layout_blocks_reading_of(
-        folder.path(),
-        &["disposable-test-folders"],
-    );
+    fs::write(folder.path().join("monochromatic-lint.config.jsonc"), block)
+        .expect("configuration fixture is written");
+    let reading = layout_blocks_reading_of(folder.path(), &["disposable-test-folders"]);
     assert!(reading.covered.is_empty());
     assert_eq!(reading.faults.len(), 2);
-    assert!(reading.faults[0].message.contains("names 2 package folders"));
+    assert!(
+        reading.faults[0]
+            .message
+            .contains("names 2 package folders")
+    );
     assert!(reading.faults[1].message.contains("no block of"));
 }

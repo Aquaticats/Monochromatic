@@ -427,11 +427,14 @@ fn span_of_positions(
     // ```ts
     // if (start.kind !== 'found' || end.kind !== 'found') return undefined;
     // ```
-    let (LinePosition::Found {
-        line: start_line,
-    }, LinePosition::Found {
-        line: end_line,
-    }) = (start, end)
+    let (
+        LinePosition::Found {
+            line: start_line,
+        },
+        LinePosition::Found {
+            line: end_line,
+        },
+    ) = (start, end)
     else {
         return None;
     };
@@ -498,9 +501,7 @@ pub fn gate_stages_of(
     lines: &[TimedLine],
     samples: &[MachineSample],
 ) -> GateStages {
-    let start_milliseconds: Option<f64> = lines
-        .first()
-        .map(|first| return first.at_milliseconds);
+    let start_milliseconds: Option<f64> = lines.first().map(|first| return first.at_milliseconds);
     let mut end_milliseconds: Option<f64> = None;
     for line in lines {
         if line.text.starts_with(GATE_END_MARK) {
@@ -550,12 +551,8 @@ pub fn gate_stages_of(
     let compile_start: LinePosition<'_> = match &base_commit {
         LinePosition::Found {
             line,
-        } => {
-            line_index_of(lines, STEP_MARK, Some(line))
-        }
-        LinePosition::Absent => {
-            line_index_of(lines, STEP_MARK, None)
-        }
+        } => line_index_of(lines, STEP_MARK, Some(line)),
+        LinePosition::Absent => line_index_of(lines, STEP_MARK, None),
     };
     let image_build: Option<StageSpan> = span_of_positions(&base_start, &base_commit);
     let compile: Option<StageSpan> = span_of_positions(&compile_start, &test_commit);

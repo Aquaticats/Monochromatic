@@ -19,13 +19,13 @@ use super::gate_measurements_case_support::{
     write_entries,
     write_scope_file,
 };
-/// Import the container cgroup path builder.
-use git_policy_cli_container_tests::gate_measurements_cgroup_path::container_cgroup_path_of;
 /// Import the cgroup memory reader and field splitter.
 use git_policy_cli_container_tests::gate_measurements_cgroup_memory::{
     fields_of,
     read_container_memory,
 };
+/// Import the container cgroup path builder.
+use git_policy_cli_container_tests::gate_measurements_cgroup_path::container_cgroup_path_of;
 /// Import the memory watch,
 /// kill predicate and kill line.
 use git_policy_cli_container_tests::gate_measurements_memory::{
@@ -72,11 +72,14 @@ fn replay_cgroup_path(
     expected: &Value,
     id: &str,
 ) {
-    let container_id: &str = input["containerId"].as_str().expect("containerId is a string");
+    let container_id: &str = input["containerId"]
+        .as_str()
+        .expect("containerId is a string");
     let root: PathBuf = PathBuf::from(input["root"].as_str().expect("root is a string"));
     let user_id: u32 = u32::try_from(input["userId"].as_u64().expect("userId is a number"))
         .expect("userId fits u32");
-    let actual: PathBuf = container_cgroup_path_of(container_id, Some(root.as_path()), Some(user_id));
+    let actual: PathBuf =
+        container_cgroup_path_of(container_id, Some(root.as_path()), Some(user_id));
     assert_eq!(
         Value::String(actual.to_string_lossy().into_owned()),
         *expected,
@@ -96,10 +99,7 @@ fn replay_fields(
     id: &str,
 ) {
     let line: &str = input["line"].as_str().expect("line is a string");
-    let fields: Vec<Value> = fields_of(line)
-        .into_iter()
-        .map(Value::String)
-        .collect();
+    let fields: Vec<Value> = fields_of(line).into_iter().map(Value::String).collect();
     assert_eq!(Value::Array(fields), *expected, "{id}");
 }
 
@@ -116,17 +116,20 @@ fn replay_read(
 ) {
     let tree = target_scratch("read-");
     let root_text: String = tree.path().to_string_lossy().into_owned();
-    let entries: &[Value] = input
-        .get("entries")
-        .map(array)
-        .unwrap_or(&[]);
-    write_entries(tree.path(), entries, &[("{{CASE_DIR}}", root_text.as_str())]);
-    let relative: &str = input["cgroupPath"].as_str().expect("cgroupPath is a string");
+    let entries: &[Value] = input.get("entries").map(array).unwrap_or(&[]);
+    write_entries(
+        tree.path(),
+        entries,
+        &[("{{CASE_DIR}}", root_text.as_str())],
+    );
+    let relative: &str = input["cgroupPath"]
+        .as_str()
+        .expect("cgroupPath is a string");
     let cgroup_path: PathBuf = tree.path().join(relative);
     let replaces: ContainerMemoryRead = match input.get("replaces") {
-        Some(Value::Object(_)) => ContainerMemoryRead::Sample(Box::new(
-            sample_from_json(&input["replaces"]),
-        )),
+        Some(Value::Object(_)) => {
+            ContainerMemoryRead::Sample(Box::new(sample_from_json(&input["replaces"])))
+        }
         _ => ContainerMemoryRead::CgroupNotThere,
     };
     let actual: Value = match read_container_memory(cgroup_path.as_path(), &replaces) {
@@ -168,7 +171,9 @@ fn replay_killed_line(
 ) {
     let role_text: &str = input["role"].as_str().expect("role is a string");
     let role: GateContainerRole = GateContainerRole::from_name(role_text).expect("known role");
-    let sample_kind: &str = input["sampleKind"].as_str().expect("sampleKind is a string");
+    let sample_kind: &str = input["sampleKind"]
+        .as_str()
+        .expect("sampleKind is a string");
     let sample: ContainerMemoryRead = match sample_kind {
         "sample" => ContainerMemoryRead::Sample(Box::new(sample_from_json(&input["sample"]))),
         "reading-not-whole" => ContainerMemoryRead::ReadingNotWhole,
@@ -212,13 +217,17 @@ fn replay_watch(
 ) {
     let tree = target_scratch("watch-");
     let scenario: &str = input["scenario"].as_str().expect("scenario is a string");
-    let container_id: &str = input["containerId"].as_str().expect("containerId is a string");
+    let container_id: &str = input["containerId"]
+        .as_str()
+        .expect("containerId is a string");
     let user_id: u32 = u32::try_from(input["userId"].as_u64().expect("userId is a number"))
         .expect("userId fits u32");
     let interval: u64 = input["intervalMilliseconds"]
         .as_u64()
         .expect("intervalMilliseconds is a number");
-    let root: PathBuf = tree.path().join(input["root"].as_str().expect("root is a string"));
+    let root: PathBuf = tree
+        .path()
+        .join(input["root"].as_str().expect("root is a string"));
     let relative: String = format!(
         "user.slice/user-{user_id}.slice/user@{user_id}.service/user.slice/libpod-{container_id}.scope"
     );
@@ -250,7 +259,10 @@ fn replay_watch(
                 id,
             );
             watch.stop().expect("watch stops");
-            json_object(vec![("lastRead", read_to_json(&watch.last_read(), tree.path()))])
+            json_object(vec![(
+                "lastRead",
+                read_to_json(&watch.last_read(), tree.path()),
+            )])
         }
         "absent" => {
             let watch = watch_container_memory(
@@ -261,7 +273,10 @@ fn replay_watch(
             );
             std::thread::sleep(Duration::from_millis(60));
             watch.stop().expect("watch stops");
-            json_object(vec![("lastRead", read_to_json(&watch.last_read(), tree.path()))])
+            json_object(vec![(
+                "lastRead",
+                read_to_json(&watch.last_read(), tree.path()),
+            )])
         }
         _ => {
             let scope: PathBuf = write_bounded_scope(root.as_path(), relative.as_str());
@@ -289,10 +304,8 @@ fn replay_watch(
             std::thread::sleep(Duration::from_millis(interval * 4));
             watch.stop().expect("watch stops");
             let last_read: ContainerMemoryRead = watch.last_read();
-            let line: MemoryKillLine = container_memory_killed_line(
-                GateContainerRole::Suite,
-                &last_read,
-            );
+            let line: MemoryKillLine =
+                container_memory_killed_line(GateContainerRole::Suite, &last_read);
             json_object(vec![
                 ("lastRead", read_to_json(&last_read, tree.path())),
                 ("killedLine", killed_line_to_json(&line)),

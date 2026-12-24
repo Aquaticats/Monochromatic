@@ -12,25 +12,25 @@
 //! // await buildInstrumentedTargets({ source, context, evidence, compiler, base });
 //! ```
 
-/// Import the typed refusal.
-use crate::fuzz_command_error::FuzzCommandError;
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
+/// Import the resolved base image record.
+use crate::fuzz_command_base_image::FuzzBaseImage;
+/// Import the campaign's rendered container bounds.
+use crate::fuzz_command_bounds::FuzzCommandBounds;
+/// Import control proof and target compilation.
+use crate::fuzz_command_compile::{
+    compile_targets,
+    prove_generator_controls,
+};
 /// Import container file generation and the vendored configuration rewrite.
 use crate::fuzz_command_containerfile::{
     build_image_containerfile_text,
     refuse_containerfile,
     vendored_config,
 };
-/// Import control proof and target compilation.
-use crate::fuzz_command_compile::{
-    compile_targets,
-    prove_generator_controls,
-};
-/// Import the campaign's rendered container bounds.
-use crate::fuzz_command_bounds::FuzzCommandBounds;
-/// Import the resolved base image record.
-use crate::fuzz_command_base_image::FuzzBaseImage;
+/// Import the environment reader for PATH discovery.
+use crate::fuzz_command_environment::environment_value;
+/// Import the typed refusal.
+use crate::fuzz_command_error::FuzzCommandError;
 /// Import the nextest snapshot integration point.
 use crate::fuzz_command_nextest::NextestSnapshot;
 /// Import command execution and capture controls.
@@ -39,8 +39,10 @@ use crate::fuzz_command_process::{
     NO_DEADLINE,
     run_command,
 };
-/// Import the environment reader for PATH discovery.
-use crate::fuzz_command_environment::environment_value;
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
+/// Import the pair of fuzz image names.
+use crate::fuzz_options_images::FuzzImages;
 /// Import existing fuzz input copying and PATH executable discovery.
 use crate::fuzz_options_inputs::{
     copy_inputs,
@@ -57,8 +59,6 @@ use crate::fuzz_options_inputs::{
 /// import { fuzzSnapshotEntries } from './fuzz-verification-inputs.ts';
 /// ```
 use crate::fuzz_verification_inputs::fuzz_snapshot_entries;
-/// Import the pair of fuzz image names.
-use crate::fuzz_options_images::FuzzImages;
 /// Import filesystem calls for context files and the copied helper.
 use std::fs;
 /// Import borrowed and owned path types.
@@ -180,11 +180,7 @@ fn prepare_context(
     let config: String = vendored_config(context, vendor.stdout.as_str())?;
     fs::write(cargo_folder.join("config.toml"), config.as_bytes()).map_err(plain_io_error)?;
     let path_value: Option<&str> = environment_value(runtime.environment, "PATH");
-    let helper_path: PathBuf = executable(
-        "cargo-fuzz",
-        path_value,
-        runtime.working_directory,
-    )?;
+    let helper_path: PathBuf = executable("cargo-fuzz", path_value, runtime.working_directory)?;
     fs::copy(&helper_path, context.join("cargo-fuzz")).map_err(plain_io_error)?;
     return Ok(());
 }

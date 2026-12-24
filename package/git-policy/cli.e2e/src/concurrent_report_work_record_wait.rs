@@ -193,12 +193,16 @@ pub fn wait_for_push_record_with(
 ) -> io::Result<PushRecordWait> {
     let deadline: Instant = Instant::now() + timeout;
     let record_states: &[&str] = match observation {
-        PushRecordObservation::Running { .. } => &STATES,
+        PushRecordObservation::Running {
+            ..
+        } => &STATES,
         PushRecordObservation::UntilClaimed => &["claimed"],
     };
     loop {
         let settled: bool = match observation {
-            PushRecordObservation::Running { is_settled } => is_settled(),
+            PushRecordObservation::Running {
+                is_settled,
+            } => is_settled(),
             PushRecordObservation::UntilClaimed => {
                 let finished: Vec<String> =
                     push_record_names(repository, Some(&["done", "failed"]))?;

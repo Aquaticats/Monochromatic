@@ -16,9 +16,15 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 use tempfile::TempDir;
 
 /// Absolute path of the committed gate live build fixture folder.
@@ -93,8 +99,7 @@ pub fn install_stand_in(
 ) -> PathBuf {
     let bin_directory: PathBuf = case_directory.join("fake-bin");
     fs::create_dir_all(bin_directory.as_path()).expect("fake bin directory exists");
-    let source: PathBuf =
-        PathBuf::from(env!("CARGO_BIN_EXE_gate_live_build_stand_in"));
+    let source: PathBuf = PathBuf::from(env!("CARGO_BIN_EXE_gate_live_build_stand_in"));
     let target: PathBuf = bin_directory.join(role);
     fs::copy(source.as_path(), target.as_path()).expect("stand-in binary is copied");
     let mode = fs::metadata(target.as_path())
@@ -212,8 +217,6 @@ pub fn write_responses(
     case_directory: &Path,
     responses: &Value,
 ) {
-    let text: String =
-        serde_json::to_string(responses).expect("responses serialize as JSON");
-    fs::write(case_directory.join("responses.json"), text)
-        .expect("responses file is written");
+    let text: String = serde_json::to_string(responses).expect("responses serialize as JSON");
+    fs::write(case_directory.join("responses.json"), text).expect("responses file is written");
 }

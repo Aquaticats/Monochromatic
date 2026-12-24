@@ -332,8 +332,7 @@ impl Step22LogReaders {
                 // ```ts
                 // const path = sharedFile({ home, name: chosen.name, file });
                 // ```
-                let path: String =
-                    shared_file(home.as_str(), chosen.name.as_str(), file);
+                let path: String = shared_file(home.as_str(), chosen.name.as_str(), file);
                 return Ok(last_line_with_text(path.as_str()));
             }
             // Ask the guest for the log's last line through `mvm exec`.
@@ -353,8 +352,7 @@ impl Step22LogReaders {
                 // ```ts
                 // const words = backend;
                 // ```
-                let words: GuestScriptBackendWords =
-                    execution_backend_words_of(backend);
+                let words: GuestScriptBackendWords = execution_backend_words_of(backend);
                 // Run the bounded host query and keep its standard output.
                 // Why: `tail --lines=1` prints the status line once the script ends.
                 //
@@ -444,8 +442,7 @@ impl Step22LogReaders {
                 // ```ts
                 // const words = backend;
                 // ```
-                let words: GuestScriptBackendWords =
-                    execution_backend_words_of(backend);
+                let words: GuestScriptBackendWords = execution_backend_words_of(backend);
                 // Share the mutable runner between the pull and probe closures.
                 // Why: The helper calls both callbacks in one operation.
                 //
@@ -476,14 +473,7 @@ impl Step22LogReaders {
                     let mut borrowed = runner_cell.borrow_mut();
                     return borrowed.run_quiet(request);
                 };
-                return pull_guest_log(
-                    chosen,
-                    file,
-                    log,
-                    &words,
-                    run_step,
-                    run_quiet,
-                );
+                return pull_guest_log(chosen, file, log, &words, run_step, run_quiet);
             }
         };
     }
@@ -516,11 +506,7 @@ impl Step22LogReaders {
             Step22LogReaders::HostShare {
                 home,
             } => {
-                return discard_shared_log(
-                    home.as_str(),
-                    chosen.name.as_str(),
-                    file,
-                );
+                return discard_shared_log(home.as_str(), chosen.name.as_str(), file);
             }
             // Remove the old log inside the guest through `mvm exec`.
             // Why: The backend keeps the log inside the guest's own folder.
@@ -539,8 +525,7 @@ impl Step22LogReaders {
                 // ```ts
                 // const words = backend;
                 // ```
-                let words: GuestScriptBackendWords =
-                    execution_backend_words_of(backend);
+                let words: GuestScriptBackendWords = execution_backend_words_of(backend);
                 // Run the quiet removal command through the shared runner.
                 // Why: A nonzero removal is a guest driver refusal.
                 //
@@ -616,11 +601,8 @@ pub fn detached_step<Runner: ProgramRunner>(
     // ```ts
     // const words = backend;
     // ```
-    let words: GuestScriptBackendWords = script_words_of(
-        backend,
-        chosen.name.as_str(),
-        provider_records_directory,
-    );
+    let words: GuestScriptBackendWords =
+        script_words_of(backend, chosen.name.as_str(), provider_records_directory);
     // Start the detached script through the shared starter,
     // sharing the runner and prepared-guest state across its callbacks.
     // Why: The starter pushes two files through the runner and starts the launcher.

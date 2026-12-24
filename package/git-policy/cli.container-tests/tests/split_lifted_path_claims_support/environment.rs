@@ -11,19 +11,15 @@
 //! const p = await pathsInputs(root, request);
 //! ```
 
-/// Import the placement data record and source walk.
-use git_policy_cli_container_tests::split_placement_inputs::CrateSources;
 /// Import the placement reader and its errors.
 use git_policy_cli_container_tests::split_file_placement::Placements;
+use git_policy_cli_container_tests::split_file_placement::level_of_data_paths;
+use git_policy_cli_container_tests::split_library_code_uses::is_the_program;
 /// Import the lifted library source reader.
 use git_policy_cli_container_tests::split_library_source_rounds::{
     LiftedLibrarySources,
     read_lifted_library_sources,
 };
-/// Import the lifted library source record uses.
-use git_policy_cli_container_tests::split_placement_inputs::ReadingContext;
-/// Import the data with facts record.
-use git_policy_cli_container_tests::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import the path helpers and record types.
 use git_policy_cli_container_tests::split_lifted_path_claims::{
     CrateUnderOf,
@@ -38,8 +34,12 @@ use git_policy_cli_container_tests::split_lifted_path_claims_conversions::{
     tree_name_of,
     tree_sources_from_inputs,
 };
-use git_policy_cli_container_tests::split_file_placement::level_of_data_paths;
-use git_policy_cli_container_tests::split_library_code_uses::is_the_program;
+/// Import the placement data record and source walk.
+use git_policy_cli_container_tests::split_placement_inputs::CrateSources;
+/// Import the lifted library source record uses.
+use git_policy_cli_container_tests::split_placement_inputs::ReadingContext;
+/// Import the data with facts record.
+use git_policy_cli_container_tests::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import ordered maps.
 use std::collections::BTreeMap;
 /// Import borrowed path type.
@@ -126,8 +126,7 @@ pub(super) fn build_path_environment(
     }
     let level: String = level_of_data_paths(data);
     let tree_sources = tree_sources_from_inputs(sources);
-    let crate_declarations: DeclaredFilesByFile =
-        declared_files_by_path(&tree_sources);
+    let crate_declarations: DeclaredFilesByFile = declared_files_by_path(&tree_sources);
     // Each lifted library's own package sources.
     let context = ReadingContext::new(root.to_path_buf());
     let mut packages: BTreeMap<String, LiftedLibrarySources> = BTreeMap::new();

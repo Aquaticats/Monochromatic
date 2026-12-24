@@ -129,10 +129,7 @@ pub fn build_image_containerfile_text() -> String {
 /// const text = ['# Fuzz execution has no compiler, registry, repository, home, or credential mounts.', ...baseImageInstructions(), 'COPY bin /fuzz/bin', 'COPY corpus /fuzz/corpus', 'COPY dictionary /fuzz/dictionary', `RUN ${JSON.stringify(['mkdir', '--parents', ...targets.map((target) => `/fuzz/artifacts/${target.name}`)])}`, 'WORKDIR /fuzz', ''].join('\n');
 /// ```
 pub fn run_image_containerfile_text() -> String {
-    let mut directory_command: Vec<String> = vec![
-        String::from("mkdir"),
-        String::from("--parents"),
-    ];
+    let mut directory_command: Vec<String> = vec![String::from("mkdir"), String::from("--parents")];
     for target in TARGETS {
         directory_command.push(format!("/fuzz/artifacts/{}", target.name));
     }
@@ -144,7 +141,10 @@ pub fn run_image_containerfile_text() -> String {
     lines.push(String::from("COPY bin /fuzz/bin"));
     lines.push(String::from("COPY corpus /fuzz/corpus"));
     lines.push(String::from("COPY dictionary /fuzz/dictionary"));
-    lines.push(format!("RUN {}", command_json(directory_command.as_slice())));
+    lines.push(format!(
+        "RUN {}",
+        command_json(directory_command.as_slice())
+    ));
     lines.push(String::from("WORKDIR /fuzz"));
     lines.push(String::new());
     return lines.join("\n");
@@ -166,8 +166,8 @@ pub fn vendored_config(
 ) -> Result<String, FuzzCommandError> {
     let vendor_path = context.join("vendor");
     let path_text: String = vendor_path.to_string_lossy().into_owned();
-    let needle: String = serde_json::to_string(path_text.as_str())
-        .expect("a path string always serializes to JSON");
+    let needle: String =
+        serde_json::to_string(path_text.as_str()).expect("a path string always serializes to JSON");
     let config: String = cargo_output.replace(needle.as_str(), "\"/work/vendor\"");
     if !config.contains("directory = \"/work/vendor\"") {
         return Err(FuzzCommandError::native(String::from(

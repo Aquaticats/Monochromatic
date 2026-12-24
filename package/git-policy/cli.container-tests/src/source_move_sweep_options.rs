@@ -339,19 +339,13 @@ fn refusal_of_clap(error: &clap::Error) -> SweepOptionRefusal {
         ));
     }
     if error.kind() == ErrorKind::TooManyValues && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag}' does not take an argument"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag}' does not take an argument"));
     }
     if rendered.contains("a value is required") && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag} <value>' argument missing"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag} <value>' argument missing"));
     }
     if rendered.contains("unexpected value") && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag}' does not take an argument"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag}' does not take an argument"));
     }
     if flag.starts_with('-') {
         return SweepOptionRefusal::new(format!("Unknown option '{flag}'"));

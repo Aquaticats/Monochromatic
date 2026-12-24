@@ -55,11 +55,7 @@ pub fn run_sweep_words<R: crate::source_move_sweep_report_views::MoveReportView>
 ) -> Result<RunnerOutcome, SweepFailure> {
     // Everything the run reads before its first folder moves.
     let mut stderr_bytes: Vec<u8> = Vec::new();
-    let read_result = read_the_sweep(
-        words,
-        callbacks.read_layout,
-        &mut stderr_bytes,
-    );
+    let read_result = read_the_sweep(words, callbacks.read_layout, &mut stderr_bytes);
     // The sweep reading, or the refusal the command prints.
     let sweep: SweepReading = match read_result {
         Ok(found) => found,

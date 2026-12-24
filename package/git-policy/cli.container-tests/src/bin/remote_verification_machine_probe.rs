@@ -436,7 +436,12 @@ fn main() -> ExitCode {
             backend,
             log_dir,
             root,
-        } => snapshot(name.as_str(), backend.as_str(), log_dir.as_path(), root.as_path()),
+        } => snapshot(
+            name.as_str(),
+            backend.as_str(),
+            log_dir.as_path(),
+            root.as_path(),
+        ),
         ProbeCommand::Interrupt {
             name,
             backend,

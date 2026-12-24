@@ -9,12 +9,6 @@
 //! // Direct assertions on the exported path claims surface.
 //! ```
 
-/// Import the shared source reader.
-use git_policy_cli_container_tests::split_placement_inputs::{
-    PLACEMENT_DATA,
-    ReadingContext,
-    read_crate_sources,
-};
 /// Import this group's public records and operations.
 use git_policy_cli_container_tests::split_lifted_path_claims::{
     ExpectedFiles,
@@ -25,10 +19,16 @@ use git_policy_cli_container_tests::split_lifted_path_claims::{
     no_expected_files,
     unplaced_files_sentence_of,
 };
-/// Import the placement data refusal and source read refusal.
-use git_policy_cli_container_tests::split_placement_tree::SplitPlacementTreeError;
 /// Import the shared error enum.
 use git_policy_cli_container_tests::split_placement_inputs::SplitPlacementInputsError;
+/// Import the shared source reader.
+use git_policy_cli_container_tests::split_placement_inputs::{
+    PLACEMENT_DATA,
+    ReadingContext,
+    read_crate_sources,
+};
+/// Import the placement data refusal and source read refusal.
+use git_policy_cli_container_tests::split_placement_tree::SplitPlacementTreeError;
 /// Import owned path type.
 use std::path::PathBuf;
 
@@ -122,8 +122,7 @@ fn split_lifted_path_claims_direct_missing_placement_data_is_not_found() {
 /// Malformed placement data rejects as a syntax error without a file code.
 #[test]
 fn split_lifted_path_claims_direct_invalid_placement_data_is_syntax_error() {
-    let (_temporary, root, _case) =
-        materialize_case("readings-reject-invalid-placement-data");
+    let (_temporary, root, _case) = materialize_case("readings-reject-invalid-placement-data");
     let context = ReadingContext::new(root.clone());
     let sources = read_crate_sources(&context).expect("program sources read");
     let libraries: [String; 1] = ["disposable-test-folders".to_string()];

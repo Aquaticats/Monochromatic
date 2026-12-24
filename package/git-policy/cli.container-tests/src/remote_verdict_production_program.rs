@@ -18,12 +18,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight
 
 /// Import the full pulled base record the later derived base step needs.
 use crate::remote_prepare_gate_images_pull::PulledCachyos;
-/// Import the record of a command's status and captured output.
-use crate::remote_verification_program_command::ProgramCommandOutcome;
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
-/// Import the bounds builder that turns the include flag and syscall profile into the two containers' arguments.
-use crate::remote_verdict_program_bounds::container_bounds_of;
 /// Import the reader of the machine's memory total.
 ///
 /// What:
@@ -36,6 +32,18 @@ use crate::remote_verdict_program_bounds::container_bounds_of;
 /// import { memoryTotalBytesOf } from './remote-verdict-memory.ts';
 /// ```
 use crate::remote_verdict_memory::memory_total_bytes_of;
+/// Import the bounds builder that turns the include flag and syscall profile into the two containers' arguments.
+use crate::remote_verdict_program_bounds::container_bounds_of;
+/// Import the program operations trait and its request and answer records that this module implements.
+use crate::remote_verdict_program_operations::{
+    BuiltImage,
+    ClippyToolchain,
+    ProgramCommandRequest,
+    ProgramContainerBounds,
+    PulledBase,
+    RemoteGateProgramOperations,
+    SyscallProfile,
+};
 /// Import the type of a stage that runs on a thread of its own.
 ///
 /// What:
@@ -48,16 +56,8 @@ use crate::remote_verdict_memory::memory_total_bytes_of;
 /// import type { StageJob } from './remote-verdict-stages.ts';
 /// ```
 use crate::remote_verdict_stages::StageJob;
-/// Import the program operations trait and its request and answer records that this module implements.
-use crate::remote_verdict_program_operations::{
-    BuiltImage,
-    ClippyToolchain,
-    ProgramCommandRequest,
-    ProgramContainerBounds,
-    PulledBase,
-    RemoteGateProgramOperations,
-    SyscallProfile,
-};
+/// Import the record of a command's status and captured output.
+use crate::remote_verification_program_command::ProgramCommandOutcome;
 /// Import the shared production layer record that runs the image,
 /// profile,
 /// toolchain and command steps.
@@ -87,7 +87,10 @@ impl SystemProgramOperations {
     }
 
     /// Remember the full pulled base record for the later derived base step.
-    pub fn remember_pulled(&self, pulled: PulledCachyos) {
+    pub fn remember_pulled(
+        &self,
+        pulled: PulledCachyos,
+    ) {
         self.layers.remember_pulled(pulled);
     }
 
@@ -255,9 +258,7 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
         context: &Path,
         test_image: &str,
     ) -> Result<BuiltImage, RemoteVerdictError> {
-        return self
-            .layers
-            .build_the_test_image(base, context, test_image);
+        return self.layers.build_the_test_image(base, context, test_image);
     }
 
     /// What:

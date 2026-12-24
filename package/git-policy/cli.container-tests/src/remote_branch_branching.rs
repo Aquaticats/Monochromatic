@@ -16,6 +16,8 @@
 //! await publishBranchToOrigin(...);
 //! ```
 
+/// Import JavaScript UTF-16 slicing.
+use crate::module_index_text_units::js_slice;
 /// Import the branch command seam and environment.
 use crate::remote_branch_commands::{
     BranchEnvironment,
@@ -23,12 +25,10 @@ use crate::remote_branch_commands::{
 };
 /// Import the branch refusal type.
 use crate::remote_branch_error::RemoteBranchError;
-/// Import the shared output tail helper.
-use crate::remote_branch_worktree::output_tail;
 /// Import the local clock text for printed lines.
 use crate::remote_branch_lines::time_text_of_milliseconds;
-/// Import JavaScript UTF-16 slicing.
-use crate::module_index_text_units::js_slice;
+/// Import the shared output tail helper.
+use crate::remote_branch_worktree::output_tail;
 /// Import JavaScript whitespace trimming.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
@@ -135,11 +135,7 @@ pub fn merge_main_into_branch_if_asked(
     // ```ts
     // const merged = await gitOf({ root: worktree, args: ['merge', '--no-edit', 'main'], environment });
     // ```
-    let merged = commands.git(
-        worktree,
-        &["merge", "--no-edit", "main"],
-        environment,
-    );
+    let merged = commands.git(worktree, &["merge", "--no-edit", "main"], environment);
     // What: `tail` is empty on success and the last output characters otherwise.
     // Why:  the printed line shows Git's reason only for a failed merge.
     //
@@ -297,14 +293,8 @@ pub fn publish_branch_to_origin(
         // ```ts
         // `refs/heads/${branch}:refs/heads/${branch}`
         // ```
-        let refspec: String = format!(
-            "refs/heads/{branch}:refs/heads/{branch}"
-        );
-        let pushed = commands.git(
-            worktree,
-            &["push", "origin", refspec.as_str()],
-            environment,
-        );
+        let refspec: String = format!("refs/heads/{branch}:refs/heads/{branch}");
+        let pushed = commands.git(worktree, &["push", "origin", refspec.as_str()], environment);
         // What: `tail` is empty on success and the failed push's last output.
         // Why:  the pushed line names Git's refusal when the push failed.
         //

@@ -111,7 +111,9 @@ fn text_field_of(
     if let Some(found) = text {
         return Ok(found.to_owned());
     }
-    return Err(FreshBuildError::WorkspaceMissingTextField { field });
+    return Err(FreshBuildError::WorkspaceMissingTextField {
+        field,
+    });
 }
 
 /// What:

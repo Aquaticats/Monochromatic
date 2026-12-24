@@ -20,17 +20,6 @@
 /// import type { WorkerProcess } from './process-fixture.ts';
 /// ```
 pub mod workload_client_death_check_support;
-/// Import the recording process stand-in.
-/// What:
-///     The submodule answers checked queries and simulated attempt starts.
-/// Why:
-///     Workload controls run without a wrapper or real Git.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const process = new FakeProcess(behavior);
-/// ```
-pub mod workload_client_death_test_process;
 /// Import the recording service and queued attempt launcher stand-ins.
 /// What:
 ///     The submodule records service stall and resume calls and starts queued attempts.
@@ -42,6 +31,17 @@ pub mod workload_client_death_test_process;
 /// const service = { stall() {}, resume() {} };
 /// ```
 pub mod workload_client_death_test_launcher;
+/// Import the recording process stand-in.
+/// What:
+///     The submodule answers checked queries and simulated attempt starts.
+/// Why:
+///     Workload controls run without a wrapper or real Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const process = new FakeProcess(behavior);
+/// ```
+pub mod workload_client_death_test_process;
 /// Import the disposable repository and live test service builder.
 /// What:
 ///     The submodule starts the native service helper and builds a scenario repository record.

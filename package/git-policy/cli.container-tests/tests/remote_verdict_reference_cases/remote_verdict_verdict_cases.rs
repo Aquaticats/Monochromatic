@@ -8,11 +8,18 @@ use serde_json::Value;
 
 use crate::remote_verdict_support::strings;
 
-fn text(value: &Value, key: &str) -> String {
+fn text(
+    value: &Value,
+    key: &str,
+) -> String {
     return value[key].as_str().expect("string field").to_string();
 }
 
-fn replay_verdict(input: &Value, expected: &Value, operation: &str) {
+fn replay_verdict(
+    input: &Value,
+    expected: &Value,
+    operation: &str,
+) {
     match operation {
         "checksAnswerLinesOf" => {
             let checks_text: String = text(input, "checksText");
@@ -32,10 +39,7 @@ fn replay_verdict(input: &Value, expected: &Value, operation: &str) {
                 input["controlsRan"].as_bool().expect("controls"),
                 input["checksPassed"].as_bool().expect("checks"),
             );
-            assert_eq!(
-                expected["value"].as_i64(),
-                Some(i64::from(actual))
-            );
+            assert_eq!(expected["value"].as_i64(), Some(i64::from(actual)));
         }
         _other => panic!("unknown verdict operation {operation}"),
     }

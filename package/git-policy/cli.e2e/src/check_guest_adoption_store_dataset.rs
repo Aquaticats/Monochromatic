@@ -266,7 +266,11 @@ pub fn publication_fsync<Runner: ProgramRunner>(
     push_words.push(String::from("push"));
     push_words.push(chosen.name.clone());
     push_words.push(probe);
-    push_words.push(target.backend.push_destination_of("probe-reaches-storage.py"));
+    push_words.push(
+        target
+            .backend
+            .push_destination_of("probe-reaches-storage.py"),
+    );
     host(
         runner,
         &log_folder,
@@ -305,10 +309,7 @@ pub fn publication_fsync<Runner: ProgramRunner>(
         ARM_TIMEOUT_MILLISECONDS,
         ARM_TIMEOUT_MILLISECONDS + FINISH_MARGIN_MILLISECONDS,
     )?;
-    let pulled_path: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from(FSYNC_LOG),
-    ]);
+    let pulled_path: String = join_posix(&[chosen.log_dir.clone(), String::from(FSYNC_LOG)]);
     let mut pull_words: Vec<String> = target.backend.mvm_argument_words.clone();
     pull_words.push(String::from("pull"));
     pull_words.push(chosen.name.clone());

@@ -35,7 +35,10 @@ fn fetch(
         for _ in 0..requests {
             let (mut stream, _) = listener.accept().expect("one request");
             let mut lines = BufReader::new(stream.try_clone().expect("a second handle")).lines();
-            let request = lines.next().expect("a request line").expect("readable text");
+            let request = lines
+                .next()
+                .expect("a request line")
+                .expect("readable text");
             // The empty line ends the request's headers.
             for header in lines {
                 if header.expect("readable header").is_empty() {
@@ -49,8 +52,12 @@ fn fetch(
             } else {
                 ("404 Not Found", b"no such file")
             };
-            write!(stream, "HTTP/1.1 {head}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len())
-                .expect("the answer's head");
+            write!(
+                stream,
+                "HTTP/1.1 {head}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .expect("the answer's head");
             stream.write_all(body).expect("the answer's body");
         }
     });
@@ -86,8 +93,16 @@ fn a_refused_status_is_an_answer_without_a_body() {
 #[test]
 fn an_unreachable_server_names_the_address() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a free local port");
-    let url = format!("http://{}/file", listener.local_addr().expect("the local address"));
+    let url = format!(
+        "http://{}/file",
+        listener.local_addr().expect("the local address")
+    );
     drop(listener);
-    let message = HttpsNextestArchive.fetch(url.as_str()).expect_err("nothing listens there");
-    assert!(message.starts_with(format!("Downloading {url} failed: ").as_str()), "{message}");
+    let message = HttpsNextestArchive
+        .fetch(url.as_str())
+        .expect_err("nothing listens there");
+    assert!(
+        message.starts_with(format!("Downloading {url} failed: ").as_str()),
+        "{message}"
+    );
 }

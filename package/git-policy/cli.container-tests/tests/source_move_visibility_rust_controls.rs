@@ -65,9 +65,11 @@ fn collision_existing_folder_target_is_refused() {
     let temp = disposable_dir();
     let target_folder: PathBuf = temp.path().join("src/native/target/alpha.rs");
     fs::create_dir_all(&target_folder).expect("target folder is created");
-    let placements: [VisibilityPlacement; 1] = [
-        placement("native/source/alpha.rs", "native/target/alpha.rs", "target"),
-    ];
+    let placements: [VisibilityPlacement; 1] = [placement(
+        "native/source/alpha.rs",
+        "native/target/alpha.rs",
+        "target",
+    )];
     let error = refuse_collisions(temp.path(), &placements)
         .expect_err("an existing folder at the target is refused");
     assert_eq!(error.name(), "SourceFolderMoveRefusalError");
@@ -85,13 +87,11 @@ fn collision_lookup_refuses_with_the_gate_error_name() {
     let locked_permissions = fs::Permissions::from_mode(LOCKED_FOLDER_MODE);
     fs::set_permissions(&locked_folder, locked_permissions)
         .expect("locked folder permissions are set");
-    let placements: [VisibilityPlacement; 1] = [
-        placement(
-            "native/source/alpha.rs",
-            "native/target/locked/alpha.rs",
-            "target",
-        ),
-    ];
+    let placements: [VisibilityPlacement; 1] = [placement(
+        "native/source/alpha.rs",
+        "native/target/locked/alpha.rs",
+        "target",
+    )];
     let outcome = refuse_collisions(temp.path(), &placements);
     restore_folder_mode(&locked_folder);
     let error = outcome.expect_err("an unreadable target lookup is refused");
@@ -123,11 +123,7 @@ fn retired_index_unreadable_child_folder_names_the_index_and_child() {
         "native/target/mod.rs",
         "target",
     )];
-    let outcome = a_retired_index_whose_child_still_stands(
-        temp.path(),
-        &placements,
-        &retired,
-    );
+    let outcome = a_retired_index_whose_child_still_stands(temp.path(), &placements, &retired);
     restore_folder_mode(&child_folder);
     let error = outcome.expect_err("an unreadable child folder refuses the retirement");
     assert_eq!(error.name(), "SourceFolderMoveRefusalError");
@@ -157,8 +153,5 @@ fn without_level_removes_the_source_level_from_both_path_shapes() {
         without_level("native/a_group/folder", "native"),
         "a_group/folder"
     );
-    assert_eq!(
-        without_level("other/a_group", "native"),
-        "other/a_group"
-    );
+    assert_eq!(without_level("other/a_group", "native"), "other/a_group");
 }

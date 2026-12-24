@@ -13,14 +13,14 @@ use super::gate_measurements_case_support::{
     write_running_scope,
     write_scope_file,
 };
+/// Import the both-roles replay.
+use super::gate_measurements_record_both_roles_replay::replay_both_roles;
 /// Import the shared recording helpers and constants.
 use super::gate_measurements_record_support::{
     FIXTURE_INTERVAL_MILLISECONDS,
     outcome_json,
     parsed_lines,
 };
-/// Import the both-roles replay.
-use super::gate_measurements_record_both_roles_replay::replay_both_roles;
 /// Import the recording function and its outcome type.
 use git_policy_cli_container_tests::gate_measurements_peaks_recording::record_gate_container_peaks_with;
 /// Import the peak types.
@@ -58,8 +58,7 @@ fn replay_lost_events(
     fs::create_dir_all(&tree).expect("fixture tree is made");
     let log_path: PathBuf = write_fixture_run(tree.as_path());
     let root: PathBuf = tree.join("cgroup");
-    let suite_scope: PathBuf =
-        scope_path_of(root.as_path(), container_id().as_str());
+    let suite_scope: PathBuf = scope_path_of(root.as_path(), container_id().as_str());
     write_running_scope(suite_scope.as_path(), 1_589_641_216);
     write_scope_file(
         suite_scope.as_path(),
@@ -97,13 +96,9 @@ fn replay_lost_events(
         }
         poll_index += 1;
     };
-    let outcome: GatePeakOutcome = record_gate_container_peaks_with(
-        &recording,
-        &mut now_ms,
-        &mut read_processes,
-        &mut pause,
-    )
-    .expect("lost events record");
+    let outcome: GatePeakOutcome =
+        record_gate_container_peaks_with(&recording, &mut now_ms, &mut read_processes, &mut pause)
+            .expect("lost events record");
     let lines: Vec<Value> = parsed_lines(out_path.as_path());
     let every_killed_once: bool = lines.iter().all(|line| {
         return line["events"]["oom_kill"].as_u64() == Some(1);
@@ -159,13 +154,9 @@ fn replay_deadline(case_dir: &Path) -> Value {
     let mut pause = |_milliseconds: u64| {
         return;
     };
-    let outcome: GatePeakOutcome = record_gate_container_peaks_with(
-        &recording,
-        &mut now_ms,
-        &mut read_processes,
-        &mut pause,
-    )
-    .expect("deadline record");
+    let outcome: GatePeakOutcome =
+        record_gate_container_peaks_with(&recording, &mut now_ms, &mut read_processes, &mut pause)
+            .expect("deadline record");
     return outcome_json(&outcome);
 }
 

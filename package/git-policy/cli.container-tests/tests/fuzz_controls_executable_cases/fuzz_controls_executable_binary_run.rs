@@ -11,20 +11,42 @@
 //! ```
 
 /// What:
-///  `Output` and `Command` start one program without a shell and collect its streams and status.
-///  Their sibling `spawn` alone would need manual stream reads and waits.
+///  `NormalizationPaths`,
+///  `normalize_text` and `normalize_value` replace disposable paths with placeholders.
 /// Why:
-///  Every captured case runs the actual compiled executable over fixture paths.
+///  Temporary root names differ between runs while captured text stays stable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { spawnSync } from 'node:child_process';
+/// import { normalizeText, normalizeValue } from './fuzz_controls_executable_support.rs';
 /// ```
-use std::process::{
-    Command,
-    Output,
-    Stdio,
+use crate::fuzz_controls_executable_support::{
+    NormalizationPaths,
+    collect_relative_files,
+    normalize_text,
+    normalize_value,
 };
+/// What:
+///  `Value` holds normalized invocation records as JSON.
+///  Its sibling typed structs would duplicate every optional field.
+/// Why:
+///  Invocation records are compared directly with the captured JSON array.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Value = unknown;
+/// ```
+use serde_json::Value;
+/// What:
+///  `fs` reads evidence and invocation files and lists scratch entries.
+/// Why:
+///  Captured evidence is compared content by content after each process exits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, readdirSync } from 'node:fs';
+/// ```
+use std::fs;
 /// What:
 ///  `Path` and `PathBuf` are borrowed and owned paths used by the process and artifact readers.
 ///  Their sibling `&str` would lose path joining.
@@ -41,41 +63,19 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///  `fs` reads evidence and invocation files and lists scratch entries.
+///  `Output` and `Command` start one program without a shell and collect its streams and status.
+///  Their sibling `spawn` alone would need manual stream reads and waits.
 /// Why:
-///  Captured evidence is compared content by content after each process exits.
+///  Every captured case runs the actual compiled executable over fixture paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readFileSync, readdirSync } from 'node:fs';
+/// import { spawnSync } from 'node:child_process';
 /// ```
-use std::fs;
-/// What:
-///  `Value` holds normalized invocation records as JSON.
-///  Its sibling typed structs would duplicate every optional field.
-/// Why:
-///  Invocation records are compared directly with the captured JSON array.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Value = unknown;
-/// ```
-use serde_json::Value;
-/// What:
-///  `NormalizationPaths`,
-///  `normalize_text` and `normalize_value` replace disposable paths with placeholders.
-/// Why:
-///  Temporary root names differ between runs while captured text stays stable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { normalizeText, normalizeValue } from './fuzz_controls_executable_support.rs';
-/// ```
-use crate::fuzz_controls_executable_support::{
-    NormalizationPaths,
-    collect_relative_files,
-    normalize_text,
-    normalize_value,
+use std::process::{
+    Command,
+    Output,
+    Stdio,
 };
 
 /// What:
@@ -174,7 +174,10 @@ impl ExecutableProcess {
         // ```
         return match command.output() {
             Ok(output) => output,
-            Err(error) => panic!("start fixture executable {}: {error}", self.executable.display()),
+            Err(error) => panic!(
+                "start fixture executable {}: {error}",
+                self.executable.display()
+            ),
         };
     }
 }
@@ -252,7 +255,10 @@ pub fn find_evidence_directory(working_directory: &Path) -> Option<PathBuf> {
         return None;
     }
     if names.len() > 1 {
-        panic!("multiple evidence folders under {}: {names:?}", verification.display());
+        panic!(
+            "multiple evidence folders under {}: {names:?}",
+            verification.display()
+        );
     }
     // What: Return the one evidence folder path.
     // Why:  The caller reads its files and normalizes its path in output.
@@ -294,7 +300,8 @@ pub fn read_evidence_files(
             // ```ts
             // const text = readFileSync(join(evidence, relative), 'utf8');
             // ```
-            let text: String = match fs::read_to_string(directory.join(relative.as_str()).as_path()) {
+            let text: String = match fs::read_to_string(directory.join(relative.as_str()).as_path())
+            {
                 Ok(found) => found,
                 Err(error) => panic!("read evidence file {relative}: {error}"),
             };

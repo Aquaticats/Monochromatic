@@ -1,6 +1,9 @@
 //! Tiny package tree materialization for the shared snapshot helper.
 use std::fs::write;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// for (const { crate,
 /// names } of CRATE_ENTRIES) for (const name of names) mkdir/write(...);
 /// ```rust
@@ -29,9 +32,7 @@ pub fn write_tiny_package_root(case_dir: &Path) -> PathBuf {
             // ```ts
             // const entry = join(root, crate.crate_folder, name);
             // ```
-            let entry_path: PathBuf = root
-                .join(crate_entries.crate_folder)
-                .join(name);
+            let entry_path: PathBuf = root.join(crate_entries.crate_folder).join(name);
             // Create the entry directory and one placeholder file.
             // Why: The shared copy reports a missing entry as a failed snapshot copy.
             //
@@ -40,10 +41,7 @@ pub fn write_tiny_package_root(case_dir: &Path) -> PathBuf {
             // mkdirSync(entry, { recursive: true }); writeFileSync(join(entry, 'placeholder.txt'), 'snapshot placeholder\n');
             // ```
             std::fs::create_dir_all(entry_path.as_path()).expect("snapshot entry folder is made");
-            let _written = write(
-                entry_path.join("placeholder.txt"),
-                "snapshot placeholder\n",
-            );
+            let _written = write(entry_path.join("placeholder.txt"), "snapshot placeholder\n");
         }
     }
     return root;
